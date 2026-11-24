@@ -4,6 +4,8 @@ import {
     AffectedEntity,
     type BlockDataInterface,
     BlocksTransformerService,
+    McpNotFoundFilter,
+    McpSignedInUserGuard,
     type PageTreeNodeInterface,
     PageTreeNodeVisibility,
     PageTreeService,
@@ -22,8 +24,6 @@ import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity.js";
 import { isEqual } from "date-fns";
 import { z } from "zod";
 
-import { NotFoundFilter } from "./not-found.filter.js";
-import { SignedInUserGuard } from "./signed-in-user.guard.js";
 import { validateInput } from "./validate-input.js";
 
 const getPageParameters = z.object({
@@ -74,7 +74,7 @@ const adminRequestHeaders = {
 
 @Injectable()
 @RequiredPermission("pageTree")
-@UseGuards(SignedInUserGuard)
+@UseGuards(McpSignedInUserGuard)
 export class PageTools {
     constructor(
         private readonly entityManager: EntityManager,
@@ -92,7 +92,7 @@ To change a page, read it with get_page_input instead, which returns the blocks 
         annotations: { readOnlyHint: true },
     })
     @AffectedEntity(Page)
-    @UseFilters(new NotFoundFilter("page"))
+    @UseFilters(new McpNotFoundFilter("page"))
     async getPage({ id }: z.infer<typeof getPageParameters>) {
         const page = await this.entityManager.findOne(Page, id);
         // The agent works on the admin's page tree, which shows unpublished and archived nodes too.
@@ -122,7 +122,7 @@ Unlike get_page, which shows the blocks as the site reads them, with link target
         annotations: { readOnlyHint: true },
     })
     @AffectedEntity(PageTreeNode, { idArg: "pageTreeNodeId" })
-    @UseFilters(new NotFoundFilter("page tree node", "pageTreeNodeId"))
+    @UseFilters(new McpNotFoundFilter("page tree node", "pageTreeNodeId"))
     async getPageInput({ pageTreeNodeId }: z.infer<typeof getPageInputParameters>) {
         const node = await this.getNode(pageTreeNodeId);
         const page = await this.findAttachedPage(node);
@@ -155,7 +155,7 @@ An invalid input is refused with the path and reason of each invalid value.`,
         annotations: { readOnlyHint: false },
     })
     @AffectedEntity(PageTreeNode, { idArg: "pageTreeNodeId" })
-    @UseFilters(new NotFoundFilter("page tree node", "pageTreeNodeId"))
+    @UseFilters(new McpNotFoundFilter("page tree node", "pageTreeNodeId"))
     async savePage({ pageTreeNodeId, lastUpdatedAt, ...input }: z.infer<typeof savePageParameters>) {
         const node = await this.getNode(pageTreeNodeId);
         if (node.visibility === PageTreeNodeVisibility.Archived) {

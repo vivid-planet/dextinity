@@ -1,4 +1,7 @@
+import { fileURLToPath } from "node:url";
+
 import {
+    AiModeMcpModule,
     BlocksTransformerService,
     type ContentScope,
     CorePermission,
@@ -17,10 +20,13 @@ import { type CanActivate, type ExecutionContext, type INestApplication, Injecta
 import { APP_GUARD } from "@nestjs/core";
 import { connectMcpClient } from "@nestjs/mcp/testing";
 import { Test } from "@nestjs/testing";
+import { DamFile } from "@src/dam/entities/dam-file.entity.js";
 import { PagesModule } from "@src/documents/pages/pages.module.js";
 import { PagesService } from "@src/documents/pages/pages.service.js";
 
-import { AiModeMcpModule } from "./mcp.module.js";
+import { PageTools } from "./page.tools.js";
+import { PageTreeTools } from "./page-tree.tools.js";
+import { damScopeSchema } from "./scope.schemas.js";
 
 // The app of the specs covers what a direct call to a tool method doesn't go through: the user the authentication puts
 // on the request, the permission checks of `UserPermissionsGuard` that the tools declare, and the answers to a refused
@@ -28,7 +34,7 @@ import { AiModeMcpModule } from "./mcp.module.js";
 
 export const allowedScope = { domain: "main", language: "en" };
 
-export const adminUrl = "https://admin.example.com";
+const adminUrl = "https://admin.example.com";
 
 const users: Record<string, CurrentUser | string> = {
     editor: { id: "editor", name: "Editor" } as CurrentUser,
@@ -133,7 +139,16 @@ export async function createMcpTestApp(providers: Provider[] = []) {
     const appProviders = [...permissionProviders, ...serviceStubs.filter((stub) => !providedTokens.has(getToken(stub))), ...providers];
 
     const moduleRef = await Test.createTestingModule({
-        imports: [{ module: AppServicesModule, global: true, providers: appProviders, exports: appProviders }, AiModeMcpModule.forRoot({ adminUrl })],
+        imports: [
+            { module: AppServicesModule, global: true, providers: appProviders, exports: appProviders },
+            AiModeMcpModule.forRoot({
+                adminUrl,
+                blockMetaPath: fileURLToPath(new URL("../../block-meta.json", import.meta.url)),
+                dam: { File: DamFile, scopeSchema: damScopeSchema },
+                imports: [PagesModule],
+                tools: [PageTools, PageTreeTools],
+            }),
+        ],
         providers: [{ provide: APP_GUARD, useClass: HeaderAuthGuard }, userPermissionsGuardProvider],
     })
         .overrideModule(PagesModule)

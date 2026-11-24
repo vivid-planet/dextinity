@@ -1,5 +1,8 @@
 import {
     AffectedEntity,
+    McpNotFoundFilter,
+    McpRefusalReasonFilter,
+    McpSignedInUserGuard,
     PAGE_TREE_CONFIG,
     type PageTreeConfig,
     type PageTreeNodeInterface,
@@ -17,10 +20,7 @@ import { PageTreeNodeCategory } from "@src/page-tree/page-tree-node-category.js"
 import { UserGroup } from "@src/user-groups/user-group.js";
 import { z } from "zod";
 
-import { NotFoundFilter } from "./not-found.filter.js";
-import { RefusalReasonFilter } from "./refusal-reason.filter.js";
 import { pageTreeScopeSchema } from "./scope.schemas.js";
-import { SignedInUserGuard } from "./signed-in-user.guard.js";
 import { validateInput } from "./validate-input.js";
 
 const listPageTreeNodesParameters = z.object({
@@ -99,7 +99,7 @@ function slugNotAvailableError(slug: string, slugAvailability: PageTreeSlugAvail
 
 @Injectable()
 @RequiredPermission("pageTree")
-@UseGuards(SignedInUserGuard)
+@UseGuards(McpSignedInUserGuard)
 export class PageTreeTools {
     constructor(
         private readonly pageTreeService: PageTreeService,
@@ -114,7 +114,7 @@ Use get_page_tree_node with a returned id for the node's children and attached d
         inputSchema: listPageTreeNodesParameters,
         annotations: { readOnlyHint: true },
     })
-    @UseFilters(new RefusalReasonFilter(refusedScopeReason))
+    @UseFilters(new McpRefusalReasonFilter(refusedScopeReason))
     async listPageTreeNodes({ scope, category, documentType, limit, offset }: z.infer<typeof listPageTreeNodesParameters>) {
         const readApi = this.createReadApi();
         await readApi.preloadNodes(scope);
@@ -132,7 +132,7 @@ For a node of document type "Page", pass the "documentId" to get_page for the pa
         annotations: { readOnlyHint: true },
     })
     @AffectedEntity(PageTreeNode)
-    @UseFilters(new NotFoundFilter("page tree node"))
+    @UseFilters(new McpNotFoundFilter("page tree node"))
     async getPageTreeNode({ id }: z.infer<typeof getPageTreeNodeParameters>) {
         const readApi = this.createReadApi();
         const node = await readApi.getNode(id);
@@ -149,7 +149,7 @@ For a node of document type "Page", pass the "documentId" to get_page for the pa
         inputSchema: getPageTreeNodeByPathParameters,
         annotations: { readOnlyHint: true },
     })
-    @UseFilters(new RefusalReasonFilter(refusedScopeReason))
+    @UseFilters(new McpRefusalReasonFilter(refusedScopeReason))
     async getPageTreeNodeByPath({ scope, path }: z.infer<typeof getPageTreeNodeByPathParameters>) {
         const readApi = this.createReadApi();
         const node = await readApi.getNodeByPath(path, { scope });
@@ -167,7 +167,7 @@ Answers "Available", "Taken" when a published or unpublished node already has th
         inputSchema: checkSlugAvailabilityParameters,
         annotations: { readOnlyHint: true },
     })
-    @UseFilters(new RefusalReasonFilter(refusedChangeReason))
+    @UseFilters(new McpRefusalReasonFilter(refusedChangeReason))
     async checkSlugAvailability({ scope, parentId, slug }: z.infer<typeof checkSlugAvailabilityParameters>) {
         if (parentId) {
             await this.getParentNodeInScope(parentId, scope);
@@ -184,7 +184,7 @@ The node has no document yet: for a node of document type "Page", save its first
         inputSchema: createPageTreeNodeParameters,
         annotations: { readOnlyHint: false },
     })
-    @UseFilters(new RefusalReasonFilter(refusedChangeReason))
+    @UseFilters(new McpRefusalReasonFilter(refusedChangeReason))
     async createPageTreeNode({ scope, category: rootCategory, documentType, ...parameters }: z.infer<typeof createPageTreeNodeParameters>) {
         const parentNode = parameters.parentId ? await this.getParentNodeInScope(parameters.parentId, scope) : undefined;
         if (parentNode?.visibility === PageTreeNodeVisibility.Archived) {
@@ -215,7 +215,7 @@ A changed slug changes the paths of the node and its descendants; by default, re
         annotations: { readOnlyHint: false },
     })
     @AffectedEntity(PageTreeNode)
-    @UseFilters(new NotFoundFilter("page tree node"))
+    @UseFilters(new McpNotFoundFilter("page tree node"))
     async updatePageTreeNode({ id, ...parameters }: z.infer<typeof updatePageTreeNodeParameters>) {
         const node = (await this.getNode(id)) as PageTreeNode;
         if (node.visibility === PageTreeNodeVisibility.Archived) {
@@ -259,7 +259,7 @@ An archived node and its page can't be changed until it is published or unpublis
         annotations: { readOnlyHint: false },
     })
     @AffectedEntity(PageTreeNode)
-    @UseFilters(new NotFoundFilter("page tree node"))
+    @UseFilters(new McpNotFoundFilter("page tree node"))
     async updatePageTreeNodeVisibility({ id, visibility }: z.infer<typeof updatePageTreeNodeVisibilityParameters>) {
         // Not refused for an archived node, as the updatePageTreeNodeVisibility mutation doesn't: this is how it is restored.
         const node = await this.getNode(id);
@@ -280,7 +280,7 @@ The node "home" can't be deleted.`,
         annotations: { readOnlyHint: false, destructiveHint: true },
     })
     @AffectedEntity(PageTreeNode)
-    @UseFilters(new NotFoundFilter("page tree node"))
+    @UseFilters(new McpNotFoundFilter("page tree node"))
     async deletePageTreeNode({ id }: z.infer<typeof deletePageTreeNodeParameters>) {
         const node = await this.getNode(id);
         if (!this.pageTreeConfig.allowPageDelete) {

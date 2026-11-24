@@ -1,22 +1,24 @@
-import { FilesService } from "@dextinity/cms-api";
-import { DamFile } from "@src/dam/entities/dam-file.entity.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { createMcpTestApp, createOrmProvider } from "./mcp.test-helper.js";
+import { FilesService } from "../dam/files/files.service.js";
+import { createMcpTestApp, createOrmProvider, TestDamFile } from "./__tests__/ai-mode-mcp-test-app.js";
 
 const damFile = { id: "0190a5f4-0000-7000-8000-000000000021", name: "spring.jpg", scope: { domain: "secondary" } };
+const unknownId = "0190a5f4-0000-7000-8000-000000000099";
 const findDamFiles = vi.fn(async () => [[], 0]);
 
 let mcpTestApp: Awaited<ReturnType<typeof createMcpTestApp>>;
 
 beforeAll(async () => {
-    mcpTestApp = await createMcpTestApp([
-        {
-            provide: FilesService,
-            useValue: { findAndCount: findDamFiles, findOneById: async (id: string) => (id === damFile.id ? damFile : null) },
-        },
-        createOrmProvider(new Map([[DamFile, [damFile]]])),
-    ]);
+    mcpTestApp = await createMcpTestApp({
+        providers: [
+            {
+                provide: FilesService,
+                useValue: { findAndCount: findDamFiles, findOneById: async (id: string) => (id === damFile.id ? damFile : null) },
+            },
+            createOrmProvider(new Map([[TestDamFile, [damFile]]])),
+        ],
+    });
 });
 
 afterAll(async () => {
@@ -38,10 +40,13 @@ describe("DamTools", () => {
         expect(findDamFiles).toHaveBeenCalledWith(expect.objectContaining({ sortColumnName: "name", sortDirection: "ASC" }), { domain: "main" });
     });
 
-    it("answers a DAM file of a scope the user may not read as if it didn't exist", async () => {
-        const { text, isError } = await mcpTestApp.callTool("get_dam_file", { id: damFile.id });
+    it.each([
+        ["of a scope the user may not read", damFile.id],
+        ["that doesn't exist", unknownId],
+    ])("answers a DAM file %s as if it didn't exist", async (_, id) => {
+        const { text, isError } = await mcpTestApp.callTool("get_dam_file", { id });
 
         expect(isError).toBe(true);
-        expect(text).toBe(`There is no DAM file ${damFile.id}.`);
+        expect(text).toBe(`There is no DAM file ${id}.`);
     });
 });

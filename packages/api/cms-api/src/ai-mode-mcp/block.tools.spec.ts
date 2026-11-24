@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createMcpTestApp } from "./mcp.test-helper.js";
+import { createMcpTestApp } from "./__tests__/ai-mode-mcp-test-app.js";
 
 let mcpTestApp: Awaited<ReturnType<typeof createMcpTestApp>>;
 
@@ -13,11 +13,11 @@ afterAll(async () => {
 });
 
 describe("BlockTools", () => {
-    it("lists the blocks of block-meta.json", async () => {
+    it("lists the blocks of the API's block-meta.json", async () => {
         const { text, isError } = await mcpTestApp.callTool("list_available_blocks", {});
 
         expect(isError).toBe(false);
-        expect(JSON.parse(text)).toContain("PageContent");
+        expect(JSON.parse(text)).toEqual(["PageContent", "RichText"]);
     });
 
     it("answers an unknown block name with the reason", async () => {
@@ -27,7 +27,7 @@ describe("BlockTools", () => {
         expect(text).toBe('Unknown block "Unknown". Use the list_available_blocks tool to get the available block names.');
     });
 
-    it("answers get_block_schema with the TipTap schema of a rich text block", async () => {
+    it("finds a block's schema regardless of the case of its name", async () => {
         const { text, isError } = await mcpTestApp.callTool("get_block_schema", { name: "richtext" });
 
         expect(isError).toBe(false);

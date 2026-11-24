@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { adminUrl, createMcpTestApp } from "./mcp.test-helper.js";
+import { adminUrl, createMcpTestApp } from "./__tests__/ai-mode-mcp-test-app.js";
 
 let mcpTestApp: Awaited<ReturnType<typeof createMcpTestApp>>;
 
@@ -12,8 +12,17 @@ afterAll(async () => {
     await mcpTestApp?.close();
 });
 
+describe("MCP server of the AI Mode", () => {
+    it("refuses a system user, whom the permission check lets through", async () => {
+        const { text, isError } = await mcpTestApp.callTool("list_available_blocks", {}, "system");
+
+        expect(isError).toBe(true);
+        expect(text).toBe("The MCP server answers only a user signed in to the admin.");
+    });
+});
+
 // The in-memory client skips the route, its guards, and the checks of the request's origin.
-describe("HTTP endpoint of the MCP server", () => {
+describe("HTTP endpoint of the AI Mode's MCP server", () => {
     async function listTools(headers: Record<string, string>) {
         return fetch(mcpTestApp.endpoint, {
             method: "POST",
@@ -32,7 +41,7 @@ describe("HTTP endpoint of the MCP server", () => {
         const response = await listTools({ origin: adminUrl });
 
         expect(response.status).toBe(200);
-        expect(await response.text()).toContain('"name":"get_page"');
+        expect(await response.text()).toContain('"name":"get_dam_file"');
     });
 
     it("refuses a page of another site", async () => {
@@ -42,7 +51,7 @@ describe("HTTP endpoint of the MCP server", () => {
     });
 
     it("refuses a user without the aiMode permission", async () => {
-        const response = await listTools({ origin: adminUrl, "x-test-user": "editorWithoutAiHub" });
+        const response = await listTools({ origin: adminUrl, "x-test-user": "editorWithoutAiMode" });
 
         expect(response.status).toBe(403);
     });

@@ -16,7 +16,11 @@ const columnWidths: TableColumnWidth[] = [{}];
 describe("TableRoot", () => {
     it("renders the contract classes of the table parts", () => {
         const { container } = render(
-            <TableRoot aria-label="Job ads" columnWidths={columnWidths} slotProps={{ scroller: { id: "scroller" } }}>
+            <TableRoot
+                aria-label="Job ads"
+                columnWidths={columnWidths}
+                slotProps={{ scrollerFrame: { id: "scrollerFrame" }, scroller: { id: "scroller" } }}
+            >
                 <TableHeader>
                     <TableHeaderCell>Title</TableHeaderCell>
                 </TableHeader>
@@ -29,6 +33,7 @@ describe("TableRoot", () => {
         );
 
         expect(container.firstElementChild).toHaveClass("dextinityTableRoot");
+        expect(document.getElementById("scrollerFrame")).toHaveClass("dextinityTableRoot__scrollerFrame");
         expect(document.getElementById("scroller")).toHaveClass("dextinityTableRoot__scroller");
         expect(screen.getByRole("table")).toHaveClass("dextinityTableRoot__table");
         expect(screen.getAllByRole("rowgroup")[0]).toHaveClass("dextinityTableHeader");
@@ -88,6 +93,24 @@ describe("TableRoot", () => {
         expect(ref.current).toBe(screen.getByRole("table"));
         expect(slotRef.current).toBe(screen.getByRole("table"));
     });
+
+    it.each([{ slot: "scroller", className: "dextinityTableRoot__scroller" }] as const)(
+        "passes the slot ref of $slot to its element",
+        ({ slot, className }) => {
+            const ref = createRef<HTMLDivElement>();
+            render(
+                <TableRoot aria-label="Job ads" columnWidths={columnWidths} slotProps={{ [slot]: { ref } }}>
+                    <TableBody>
+                        <TableRow>
+                            <TableCell>Senior UX Designer</TableCell>
+                        </TableRow>
+                    </TableBody>
+                </TableRoot>,
+            );
+
+            expect(ref.current).toHaveClass(className);
+        },
+    );
 
     it("warns in development when the table has no name", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

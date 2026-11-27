@@ -4,15 +4,21 @@ import { type CSSProperties, forwardRef, type ReactNode, type TableHTMLAttribute
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useMergedRef } from "../../utils/useMergedRef";
 import styles from "./TableRoot.module.scss";
+import { useOverflowing } from "./useOverflowing";
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
  */
-export type TableRootOwnerState = Record<string, never>;
+export type TableRootOwnerState = {
+    /** The table is wider than its container, so it scrolls horizontally. */
+    overflowing: boolean;
+};
 
 export interface TableRootSlotProps {
     /** Props for the root, which holds the scrolling area. */
     root?: SlotPropsValue<TableRootOwnerState, "div">;
+    /** Props for the `scrollerFrame` slot, which draws the focus ring of the scrolling area. */
+    scrollerFrame?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `scroller` slot, the area that scrolls the table horizontally. */
     scroller?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `table` slot. */
@@ -60,24 +66,27 @@ function getMinTableWidth(columnWidths: TableColumnWidth[]) {
 }
 
 /**
- * Shows rows of data in columns. When the columns don't fit, the table scrolls horizontally.
+ * Shows rows of data in columns. When the columns don't fit, the table scrolls horizontally, and its scrolling area takes keyboard
+ * focus.
  */
 export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function TableRoot(
     { columnWidths, children, className, style, slotProps, ...restProps },
     ref,
 ) {
+    const scrollerRef = useRef<HTMLDivElement>(null);
     const tableRef = useRef<HTMLTableElement>(null);
     useImperativeHandle(ref, () => tableRef.current as HTMLTableElement);
-    const ownerState: TableRootOwnerState = {};
+    const overflowing = useOverflowing(scrollerRef, tableRef);
+    const ownerState: TableRootOwnerState = { overflowing };
 
     const rootProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
         ownProps: { className: clsx(styles.root, className), style },
         slotProps: slotProps?.root,
         ownerState,
     });
-    const scrollerProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
-        ownProps: { className: styles.scroller },
-        slotProps: slotProps?.scroller,
+    const scrollerFrameProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+        ownProps: { className: styles.scrollerFrame },
+        slotProps: slotProps?.scrollerFrame,
         ownerState,
     });
     const tableProps = resolveSlotProps<TableRootOwnerState, "table", "table">({
@@ -103,21 +112,33 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         }
     }, [ariaLabel, ariaLabelledBy]);
 
+    const scrollerProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+        ownProps: {
+            className: styles.scroller,
+            ...(overflowing && { tabIndex: 0, role: "region", "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy }),
+        },
+        slotProps: slotProps?.scroller,
+        ownerState,
+    });
+    const setScrollerRef = useMergedRef(scrollerRef, scrollerProps.ref);
+
     return (
-        <div {...rootProps}>
-            <div {...scrollerProps}>
-                <table {...tableProps} ref={setTableRef}>
-                    <colgroup>
-                        {columnWidths.map((column, index) => (
-                            <col
-                                key={index}
-                                className={styles.column}
-                                style={column.width != null ? ({ "--_column-width": `${column.width}px` } as CSSProperties) : undefined}
-                            />
-                        ))}
-                    </colgroup>
-                    {children}
-                </table>
+        <div {...rootProps} data-overflowing={overflowing ? "" : undefined}>
+            <div {...scrollerFrameProps}>
+                <div {...scrollerProps} ref={setScrollerRef}>
+                    <table {...tableProps} ref={setTableRef}>
+                        <colgroup>
+                            {columnWidths.map((column, index) => (
+                                <col
+                                    key={index}
+                                    className={styles.column}
+                                    style={column.width != null ? ({ "--_column-width": `${column.width}px` } as CSSProperties) : undefined}
+                                />
+                            ))}
+                        </colgroup>
+                        {children}
+                    </table>
+                </div>
             </div>
         </div>
     );

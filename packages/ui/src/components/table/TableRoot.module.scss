@@ -1,3 +1,5 @@
+@use "../../theme/forcedColors" as forced-colors;
+
 .root {
     min-inline-size: 0;
     color: var(--dextinity-table-root-foreground);
@@ -6,10 +8,34 @@
     line-height: var(--dextinity-table-root-line-height);
 }
 
-.scroller {
+.scrollerFrame {
+    position: relative;
     margin-inline: calc(-1 * var(--dextinity-table-root-scroll-outset));
+
+    // Drawn on the frame rather than the scrolling area, so the scrolling doesn't move it and the table's parts don't cover it
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: var(--dextinity-table-root-row-radius);
+        pointer-events: none;
+    }
+
+    &:has(> .scroller:focus-visible)::after {
+        box-shadow: var(--dextinity-table-root-focus-ring);
+
+        @include forced-colors.focus-ring(-2px);
+    }
+}
+
+.scroller {
     padding-inline: var(--dextinity-table-root-scroll-outset);
     overflow-x: auto;
+
+    &:focus-visible {
+        outline: none;
+    }
 }
 
 .table {

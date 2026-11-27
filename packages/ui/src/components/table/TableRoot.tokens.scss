@@ -10,6 +10,15 @@
     // Space between the toolbar and the table
     --dextinity-table-root-toolbar-spacing: var(--dextinity-space-3);
 
+    // Fill of the skip link while it has focus
+    --dextinity-table-root-skip-link-background: var(--dextinity-color-surface);
+    // Text color of the skip link
+    --dextinity-table-root-skip-link-foreground: var(--dextinity-color-text);
+    // Corner radius of the skip link
+    --dextinity-table-root-skip-link-radius: var(--dextinity-radius-item);
+    // Stacking level of the skip link while it has focus, above the header and the sticky toolbar
+    --dextinity-table-root-skip-link-layer: 3;
+
     // Distance from the top of the window, or of the scroll container around the table, at which the toolbar and header stick, below
     // the top bar of the `AppShell`. Set it to `0px` in a scroll container without a top bar, e.g. the body of a `Drawer`
     --dextinity-table-root-sticky-offset: var(--dextinity-layout-sticky-offset);

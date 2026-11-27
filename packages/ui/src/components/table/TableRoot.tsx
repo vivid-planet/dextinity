@@ -1,5 +1,15 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type ReactNode, type TableHTMLAttributes, useEffect, useImperativeHandle, useRef } from "react";
+import {
+    type CSSProperties,
+    forwardRef,
+    type MouseEvent,
+    type ReactNode,
+    type TableHTMLAttributes,
+    useEffect,
+    useId,
+    useImperativeHandle,
+    useRef,
+} from "react";
 
 import { hasRenderableContent } from "../../utils/hasRenderableContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -31,6 +41,10 @@ export interface TableRootSlotProps {
     scroller?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `table` slot. */
     table?: SlotPropsValue<TableRootOwnerState, "table">;
+    /** Props for the `skipLink` slot, the link before the table that moves focus past it. It shows only while it has focus. */
+    skipLink?: SlotPropsValue<TableRootOwnerState, "a">;
+    /** Props for the `skipTarget` slot after the table, where the skip link moves focus. Its text is visually hidden. */
+    skipTarget?: SlotPropsValue<TableRootOwnerState, "span">;
 }
 
 /**
@@ -48,6 +62,18 @@ export interface TableColumnWidth {
 }
 
 const defaultColumnMinWidth = 80;
+
+export interface TableRootLabels {
+    /** Text of the link before the table that moves focus past it. With several tables on a page, name the table, e.g. `Skip job ads`. */
+    skipTable: string;
+    /** Read when the skip link moved focus past the table. With several tables on a page, name the table, e.g. `End of job ads`. */
+    tableEnd: string;
+}
+
+const defaultLabels: TableRootLabels = {
+    skipTable: "Skip table",
+    tableEnd: "End of table",
+};
 
 export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElement>, "className" | "style" | "children"> {
     /** The column widths, one for each column, in their order. */
@@ -73,6 +99,10 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
      * Keeps the `toolbar` in view as well, with the header below it.
      */
     stickyToolbar?: boolean;
+    /** The built-in texts. */
+    labels?: Partial<TableRootLabels>;
+    /** Leaves out the link before the table that moves focus past it, e.g. for a short table with few links or buttons. */
+    hideSkipLink?: boolean;
     /** Added alongside the component's own classes. */
     className?: string;
     /** Styles of the root. */
@@ -90,16 +120,31 @@ function getMinTableWidth(columnWidths: TableColumnWidth[]) {
 
 /**
  * Shows rows of data in columns. When the columns don't fit, the table scrolls horizontally, and its scrolling area takes keyboard
- * focus.
+ * focus. A link before the table, shown while it has focus, moves focus past it.
  */
 export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function TableRoot(
-    { columnWidths, children, toolbar, disableStickyHeader, stickyToolbar, className, style, slotProps, ...restProps },
+    {
+        columnWidths,
+        children,
+        toolbar,
+        disableStickyHeader,
+        stickyToolbar,
+        hideSkipLink,
+        labels: labelsProp,
+        className,
+        style,
+        slotProps,
+        ...restProps
+    },
     ref,
 ) {
     const rootRef = useRef<HTMLDivElement>(null);
     const toolbarRef = useRef<HTMLDivElement>(null);
     const scrollerRef = useRef<HTMLDivElement>(null);
     const tableRef = useRef<HTMLTableElement>(null);
+    const skipTargetRef = useRef<HTMLSpanElement>(null);
+    const skipTargetId = useId();
+    const labels = { ...defaultLabels, ...labelsProp };
     useImperativeHandle(ref, () => tableRef.current as HTMLTableElement);
     const overflowing = useOverflowing(scrollerRef, tableRef);
     const stickyHeader = !disableStickyHeader;
@@ -156,6 +201,32 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         ownerState,
     });
     const setScrollerRef = useMergedRef(scrollerRef, scrollerProps.ref);
+    const skipLinkProps = resolveSlotProps<TableRootOwnerState, "a", "a">({
+        ownProps: {
+            href: `#${skipTargetId}`,
+            className: styles.skipLink,
+            // Moves focus without changing the address, which a router may take for a navigation
+            onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+                event.preventDefault();
+                skipTargetRef.current?.focus();
+            },
+        },
+        slotProps: slotProps?.skipLink,
+        ownerState,
+    });
+    const skipTargetProps = resolveSlotProps<TableRootOwnerState, "span", "span">({
+        ownProps: {
+            id: skipTargetId,
+            tabIndex: -1,
+            className: styles.skipTarget,
+            // Without a role, the `span` can't take a name from `aria-label`
+            role: "group",
+            "aria-label": labels.tableEnd,
+        },
+        slotProps: slotProps?.skipTarget,
+        ownerState,
+    });
+    const setSkipTargetRef = useMergedRef(skipTargetRef, skipTargetProps.ref);
 
     return (
         <div
@@ -171,6 +242,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
                 </div>
             )}
             <div {...scrollerFrameProps}>
+                {!hideSkipLink && <a {...skipLinkProps}>{labels.skipTable}</a>}
                 <div {...scrollerProps} ref={setScrollerRef}>
                     <table {...tableProps} ref={setTableRef}>
                         <colgroup>
@@ -186,6 +258,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
                     </table>
                 </div>
             </div>
+            {!hideSkipLink && <span {...skipTargetProps} ref={setSkipTargetRef} />}
         </div>
     );
 });

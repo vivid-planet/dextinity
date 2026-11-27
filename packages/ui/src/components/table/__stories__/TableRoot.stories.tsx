@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor } from "storybook/test";
 
 import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { Button } from "../../button/Button";
 import { Link } from "../../link/Link";
 import { Panel } from "../../panel/Panel";
 import { TableBody } from "../TableBody";
@@ -36,6 +37,7 @@ const meta = {
         toolbar: { control: false },
         disableStickyHeader: { control: "boolean" },
         stickyToolbar: { control: "boolean" },
+        labels: { control: false },
         className: { control: false },
         style: { control: false },
         slotProps: { control: false },
@@ -144,7 +146,9 @@ export const HorizontalScroll: Story = {
             await expect(scroller?.scrollLeft).toBeGreaterThan(0);
         });
 
-        await step("The scrolling area takes keyboard focus", async () => {
+        await step("The scrolling area takes keyboard focus after the skip link", async () => {
+            await userEvent.tab();
+            await expect(canvas.getByRole("link", { name: "Skip table" })).toHaveFocus();
             await userEvent.tab();
             await expect(region).toHaveFocus();
             if (window.matchMedia("(forced-colors: active)").matches && region.parentElement != null) {
@@ -253,5 +257,58 @@ export const StickyToolbar: Story = {
         } finally {
             window.scrollTo({ top: 0, behavior: "instant" });
         }
+    },
+};
+
+/**
+ * Press Tab to show the skip link, then Enter to move focus to the button after the table.
+ */
+export const SkipLink: Story = {
+    tags: ["forced-colors"],
+    args: { labels: { skipTable: "Skip job ads", tableEnd: "End of job ads" } },
+    render: (args) => (
+        <Panel>
+            <TableRoot {...args}>
+                <TableHeader>
+                    <TableHeaderCell>Title</TableHeaderCell>
+                    <TableHeaderCell>Location</TableHeaderCell>
+                    <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    {manyJobAds.map((jobAd) => (
+                        <TableRow key={jobAd.id}>
+                            <TableCell>
+                                <Link href={`#job-ad-${jobAd.id}`}>{jobAd.title}</Link>
+                            </TableCell>
+                            <TableCell>{jobAd.location}</TableCell>
+                            <TableCell align="end">{jobAd.applicants}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </TableRoot>
+            <Button variant="outlined" color="secondary" size="small">
+                Load more
+            </Button>
+        </Panel>
+    ),
+    play: async ({ canvas, step }) => {
+        const skipLink = canvas.getByRole("link", { name: "Skip job ads" });
+
+        await step("The skip link is the first tab stop and shows while it has focus", async () => {
+            await userEvent.tab();
+            await expect(skipLink).toHaveFocus();
+            const { left, top, width, height } = skipLink.getBoundingClientRect();
+            await expect(skipLink.contains(document.elementFromPoint(left + width / 2, top + height / 2))).toBe(true);
+            if (window.matchMedia("(forced-colors: active)").matches) {
+                await expect(getComputedStyle(skipLink).outlineStyle).toBe("solid");
+            }
+        });
+
+        await step("Enter moves focus past the table, so the next tab stop follows the table", async () => {
+            await userEvent.keyboard("{Enter}");
+            await expect(canvas.getByRole("group", { name: "End of job ads" })).toHaveFocus();
+            await userEvent.tab();
+            await expect(canvas.getByRole("button", { name: "Load more" })).toHaveFocus();
+        });
     },
 };

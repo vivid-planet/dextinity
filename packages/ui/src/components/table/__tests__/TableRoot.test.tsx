@@ -1,0 +1,120 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { createRef } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { TableBody } from "../TableBody";
+import { TableCell } from "../TableCell";
+import { TableHeader } from "../TableHeader";
+import { TableHeaderCell } from "../TableHeaderCell";
+import { TableRoot } from "../TableRoot";
+import { TableRow } from "../TableRow";
+
+afterEach(cleanup);
+
+describe("TableRoot", () => {
+    it("renders the contract classes of the table parts", () => {
+        const { container } = render(
+            <TableRoot aria-label="Job ads">
+                <TableHeader>
+                    <TableHeaderCell>Title</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(container.firstElementChild).toHaveClass("dextinityTableRoot");
+        expect(screen.getByRole("table")).toHaveClass("dextinityTableRoot__table");
+        expect(screen.getAllByRole("rowgroup")[0]).toHaveClass("dextinityTableHeader");
+        expect(screen.getAllByRole("row")[0]).toHaveClass("dextinityTableHeader__row");
+        expect(screen.getByRole("columnheader", { name: "Title" })).toHaveClass("dextinityTableHeaderCell");
+        expect(screen.getAllByRole("rowgroup")[1]).toHaveClass("dextinityTableBody");
+        expect(screen.getAllByRole("row")[1]).toHaveClass("dextinityTableRow");
+        expect(screen.getByRole("cell", { name: "Senior UX Designer" })).toHaveClass("dextinityTableCell");
+    });
+
+    it("emits the alignment of a header cell and a cell", () => {
+        render(
+            <TableRoot aria-label="Job ads">
+                <TableHeader>
+                    <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    <TableRow>
+                        <TableCell align="end">12</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(screen.getByRole("columnheader")).toHaveAttribute("data-align", "end");
+        expect(screen.getByRole("cell")).toHaveAttribute("data-align", "end");
+    });
+
+    it("passes the table attributes to the table, not to the root", () => {
+        const { container } = render(
+            <TableRoot aria-label="Job ads" summary="Open job ads">
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(screen.getByRole("table", { name: "Job ads" })).toHaveAttribute("summary", "Open job ads");
+        expect(container.firstElementChild).not.toHaveAttribute("summary");
+    });
+
+    it("sets both the forwarded ref and the slot ref of the table", () => {
+        const ref = createRef<HTMLTableElement>();
+        const slotRef = createRef<HTMLTableElement>();
+        render(
+            <TableRoot ref={ref} aria-label="Job ads" slotProps={{ table: { ref: slotRef } }}>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(ref.current).toBe(screen.getByRole("table"));
+        expect(slotRef.current).toBe(screen.getByRole("table"));
+    });
+
+    it("warns in development when the table has no name", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(
+            <TableRoot>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("aria-label"));
+        warn.mockRestore();
+    });
+
+    it("doesn't warn when the table slot names the table", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(
+            <TableRoot slotProps={{ table: { "aria-label": "Job ads" } }}>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+});

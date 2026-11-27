@@ -1,0 +1,9 @@
+@use "cell";
+
+.root {
+    @include cell.cell;
+
+    block-size: var(--dextinity-table-root-header-height);
+    font: inherit;
+    vertical-align: middle;
+}

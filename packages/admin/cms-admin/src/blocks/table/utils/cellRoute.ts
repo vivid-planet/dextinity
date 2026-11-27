@@ -10,7 +10,8 @@ export const createCellKey = ({ columnId, rowId }: CellPosition) => `${columnId}
 export const createCellRoute = (tableRoute: string, cell: CellPosition) => `${tableRoute}#${createCellKey(cell)}`;
 
 export const parseCellHash = (hash: string): CellPosition | undefined => {
-    const [columnId, rowId] = hash.replace(/^#/, "").split(cellKeySeparator);
+    const [cellKey] = hash.replace(/^#/, "").split(/[#/]/);
+    const [columnId, rowId] = cellKey.split(cellKeySeparator);
     if (!columnId || !rowId) {
         return undefined;
     }

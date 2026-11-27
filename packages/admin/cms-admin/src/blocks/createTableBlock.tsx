@@ -165,13 +165,17 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
             columns: state.columns,
             rows: state.rows.map((row) => ({
                 ...row,
-                cellValues: row.cellValues.map((cell) => ({
-                    ...cell,
-                    value: {
-                        ...RichTextBlock.createPreviewState(cell.value, previewCtx),
-                        adminMeta: { route: createCellRoute(previewCtx.parentUrl, { columnId: cell.columnId, rowId: row.id }) },
-                    },
-                })),
+                cellValues: row.cellValues.map((cell) => {
+                    const cellRoute = createCellRoute(previewCtx.parentUrl, { columnId: cell.columnId, rowId: row.id });
+
+                    return {
+                        ...cell,
+                        value: {
+                            ...RichTextBlock.createPreviewState(cell.value, { ...previewCtx, parentUrl: cellRoute, parentUrlSubRoute: undefined }),
+                            adminMeta: { route: cellRoute },
+                        },
+                    };
+                }),
             })),
             adminMeta: { route: previewCtx.parentUrl },
         }),

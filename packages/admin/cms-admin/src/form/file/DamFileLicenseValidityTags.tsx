@@ -3,7 +3,11 @@ import { Stack } from "@mui/material";
 
 import { useDamConfig } from "../../dam/config/damConfig";
 import { LicenseValidityTags } from "../../dam/DataGrid/tags/LicenseValidityTags";
-import type { GQLDamFileLicenseValidityTagsQuery, GQLDamFileLicenseValidityTagsQueryVariables } from "./DamFileLicenseValidityTags.generated";
+import type {
+    GQLDamFileLicenseValidityFragment,
+    GQLDamFileLicenseValidityTagsQuery,
+    GQLDamFileLicenseValidityTagsQueryVariables,
+} from "./DamFileLicenseValidityTags.generated";
 
 const damFileLicenseValidityFragment = gql`
     fragment DamFileLicenseValidity on DamFile {
@@ -38,7 +42,8 @@ export const DamFileLicenseValidityTags = ({ fileId }: DamFileLicenseValidityTag
         fetchPolicy: "cache-and-network",
     });
 
-    const license = data?.damFile.license;
+    const file: GQLDamFileLicenseValidityFragment | undefined = data?.damFile;
+    const license = file?.license;
     if (!license || !(license.isNotValidYet || license.expiresWithinThirtyDays || license.hasExpired)) {
         return null;
     }

@@ -23,4 +23,4 @@ alwaysApply: false
 
 ## Branches
 
-- Never start a branch name with `feature/`. That prefix is reserved for protected, long-lived feature branches, which are created in the GitLab UI. Target such a branch with a normal branch and a merge request.
+- Use the `feature/` prefix only for a long-lived branch that collects several PRs for one feature. Such a branch is protected, so changes reach it through normal branches and PRs that target it. Never use the prefix for any other branch.

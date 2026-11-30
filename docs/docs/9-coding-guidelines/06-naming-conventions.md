@@ -27,7 +27,7 @@ Entities: Always singular starting with a capital letter (e.g., Product)
 - test (optional)
 - staging
 
-**Feature branches:** `feature/…`, protected and long-lived, see [Feature Branches](./04-git-guidelines.md#feature-branches). The prefix is reserved for them. Never use it for a normal branch.
+**Feature branches:** `feature/…`, protected and long-lived, collecting several merge requests for one feature, see [Feature Branches](./04-git-guidelines.md#feature-branches). The prefix is reserved for them. Never use it for any other branch.
 
 ## File/Folder Naming Conventions
 

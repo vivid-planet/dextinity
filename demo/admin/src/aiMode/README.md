@@ -3,7 +3,7 @@
 The AI Mode puts the chat of the Dextinity AI Hub next to the admin. A switch in the header (`AiModeHeaderItem`) opens the chat as a flyout (`AiModeFlyout`), which loads the AI Hub's web component and registers two sets of tools with it:
 
 - the **MCP server** of the API (`demo/api/src/mcp`, at `/api/mcp`), which reads from the API: the page tree, pages as they were last saved, DAM files, and the block schemas,
-- the **host tools** of the admin, which act on what is open in the admin. The pages that are open offer them through AI Mode toolsets (see below): the page tree offers `open_page_tree_node`, the page editor `get_page_state`, `edit_blocks`, and `update_seo` (`pageTreeTools.ts`, `pageTools.ts`).
+- the **host tools** of the admin, which act on what is open in the admin. The pages that are open offer them through AI Mode toolsets (see below): the admin as a whole offers `open_admin_page` and `open_page_tree_node`, the page editor `get_page_state` and `edit_blocks` (`adminTools.ts`, `pageTreeTools.ts`, `pageTools.ts`), and the grid and the form of an entity, such as the news, read and change them (`dataGridTools.ts`, `formTools.ts`).
 
 The AI Mode is ported from vivid-websites. This README explains the decisions the code doesn't show. It is written for developers who maintain the AI Mode in Demo or port it to a project.
 
@@ -14,9 +14,9 @@ The AI Mode needs three settings: the script of the web component (`AI_HUB_WEB_C
 - Without the key, the API registers neither the AI Hub proxy nor the MCP server.
 - Without the script or the widget ID, the admin shows no switch (`isAiHubConfigured`). A missing setting turns the AI Mode off rather than leaving an empty flyout.
 
-The user also needs the `aiHub` permission, for the switch as much as for the proxy. It is a permission of its own rather than the page tree's because the AI Hub will serve more than the editing of pages. In Demo, every user has it, as every permission other than `userPermissions`.
+The user also needs the `aiHub` permission, for the switch as much as for the proxy and the MCP server. It is a permission of its own rather than the page tree's because the AI Hub will serve more than the editing of pages. In Demo, every user has it, as every permission other than `userPermissions`.
 
-The AI Mode is available wherever a page registers an AI Mode toolset, which for now only the page tree does. Everywhere else, the switch is disabled and its tooltip says the AI Mode isn't available there yet. The flyout closes there and opens again on returning to a page with a toolset, because whether it is open is stored separately from whether it is available.
+The AI Mode is available wherever an AI Mode toolset is mounted. In Demo, that is every page, because the admin as a whole has a toolset. Without one, the switch is disabled and its tooltip says the AI Mode isn't available on this page. The flyout closes there and opens again on returning to a page with a toolset, because whether it is open is stored separately from whether it is available.
 
 ## The chat goes through the API
 
@@ -37,13 +37,13 @@ The admin loads the web component without a fixed version, so a new release can 
 
 ## The MCP server
 
-The MCP server is part of the API (`@rekog/mcp-nest`) rather than a service of its own, so it reads with the API's services and checks the API's permissions. Its route, `/api/mcp`, is a regular controller of the app, so the global `DextinityAuthGuard` authenticates every request, and the chat's requests carry the admin session like any other. The route requires the `pageTree` permission without a scope, because a JSON-RPC request carries none.
+The MCP server is part of the API (`@nestjs/mcp`) rather than a service of its own, so it reads with the API's services and checks the API's permissions. Its route, `/api/mcp`, is a regular route of the app, so the global `DextinityAuthGuard` authenticates every request, and the chat's requests carry the admin session like any other. The route requires the `aiHub` permission without a scope, as the AI Hub proxy does, because a JSON-RPC request carries none. It applies to every request, including `tools/list`; the tools check their own permissions on top. Only the admin may call it from a browser: requests with an `Origin` other than the host of `ADMIN_URL` are refused.
 
-The tools themselves, however, run in the strategy's own RPC pipeline, where none of the app's guards, interceptors, or decorators like `@AffectedEntity` run. Each tool therefore checks the permission and the scope it reads itself, as the corresponding resolver's decorators would. A node or file of a scope the user may not read is reported as not existing, as the resolvers do. A system user authenticated by basic auth is refused, because the tools serve the admin, which a person uses.
+The tools are methods of providers, and the app's guards, interceptors, and exception filters run around every call, as around a resolver. Each tool therefore declares the permission and the scope it reads with `@RequiredPermission` and `@AffectedEntity` or a `scope` argument, as the corresponding resolver does. A system user authenticated by basic auth is refused (`SignedInUserGuard`), because the tools serve the admin, which a person uses.
 
-A refusal is an expected outcome of a tool call, so a tool returns it as an error result with the reason (`errorResult`, `notSignedInResult`) rather than throwing: the agent can act on "You may not read the page tree of this scope", but not on the "Internal server error" the MCP layer makes of an exception.
+A refusal is an expected outcome of a tool call, and the agent reads it as the tool's error result, with the message of the exception it was refused with. The guards' own message is "Forbidden resource", so the tools replace it with the reason (`RefusalReasonFilter`): the agent can act on "You may not read the page tree of this scope". A node, page, or file of a scope the user may not read is reported as not existing, as is one with an unknown ID, which `@AffectedEntity` fails to find (`NotFoundFilter`), so the agent learns nothing about content it may not read.
 
-`get_page` returns the page as its editor sees it: with hidden blocks, unpublished and archived link targets, and DAM URLs that work before the page is published. The block transformers read that visibility from the headers of the GraphQL request, which a call in the RPC pipeline doesn't have, so `get_page` resolves them per call with the headers of the admin's requests. The registered request also has to carry its context ID (`REQUEST_CONTEXT_ID`), as the GraphQL module's does: `BlocksTransformerService` resolves the transformers' services under the context ID it finds on the request, and without it they would get a context without these headers.
+`get_page` returns the page as its editor sees it: with hidden blocks, unpublished and archived link targets, and DAM URLs that work before the page is published. The block transformers read that visibility from the headers of the GraphQL request, which an MCP call doesn't have, and `@nestjs/mcp` serves only tools of singleton providers, so `get_page` resolves them per call with the headers of the admin's requests. The registered request also has to carry its context ID (`REQUEST_CONTEXT_ID`), as the GraphQL module's does: `BlocksTransformerService` resolves the transformers' services under the context ID it finds on the request, and without it they would get a context without these headers.
 
 The server is stateless, so any replica of the API can answer a call.
 
@@ -95,14 +95,16 @@ The agent gets the text only, not where it is in the block. To change it, it rew
 
 The host tools are tools of the admin rather than of the MCP server, because they act on what only the admin knows: which page is open, and its unsaved state.
 
-- `open_page_tree_node` opens a page tree node's document in the editor. It takes the node's category as well as its ID, because the category is part of the URL. Unsaved changes of the page that is open aren't lost silently: the admin asks the user, as on any navigation. Because the user may stay on the page, `open_page_tree_node` reports only that it asked to open the page, and tells the agent to check with `get_page_state` (`pageTreeNodeId`) which page is open before referring to it. vivid-websites also has tools to list and navigate to any admin page; they are left out because the AI Mode is limited to the page tree.
+- `open_admin_page` opens a page of the main navigation, e.g. the assets or the redirects. The pages and their labels are in the description of its `path`, built from the master menu data with the permission checks of the menu (`adminPages.ts`), so the agent needs no call to list them, unlike in vivid-websites, and can't open a page the menu hides from the user. A route with a parameter in its path, such as the page tree's `/pages/pagetree/:category`, is left out unless its menu entry links to it with `to`. The admin toolset also pushes the menu page that is open, as `openPage`, so the agent knows where the user is, also on a page below it such as an edit page.
+- `open_page_tree_node` opens a page tree node's document in the editor. It takes the node's category as well as its ID, because the category is part of the URL. The admin's toolset offers it on every page, to users who may edit the page tree, so that the agent opens a page's editor from anywhere in one step rather than opening the page tree first. Unsaved changes of the page that is open aren't lost silently: the admin asks the user, as on any navigation. Because the user may stay on the page, `open_page_tree_node` reports only that it asked to open the page, and tells the agent to check with `get_page_state` (`pageTreeNodeId`) which page is open before referring to it.
 - `get_page_state` returns the page's metadata and the summary described above.
-- `edit_blocks` changes the blocks of the content and the stage, see below.
-- `update_seo` changes the SEO settings, see [The SEO settings](#the-seo-settings).
+- `edit_blocks` changes the content blocks, see below.
 
 ### AI Mode toolsets
 
-A page offers its context and tools by registering an AI Mode toolset (`AiModeToolsets.tsx`): an ID, a description of what the user is looking at, a small context to push, and its tools. The page tree registers its toolset with the `AiModeToolset` component (`PageTreeAiModeToolset`), because the page editor is opened inside it and registers its own toolset with `useAiModeToolset`. A toolset rendered inside another is listed after it, so the agent reads the toolsets from the outside in. React runs the effects of children first, so the order of the registrations alone would put the page editor before the page tree.
+A page offers its context and tools by registering an AI Mode toolset (`AiModeToolsets.tsx`): an ID, a description of what the user is looking at, a small context to push, and its tools. The admin (`AdminAiModeToolset`, around the routes of the master menu) and the page tree (`PageTreeAiModeToolset`) register their toolsets with the `AiModeToolset` component, because other toolsets are rendered inside them. The page editor registers its own with `useAiModeToolset`. A toolset rendered inside another is listed after it, so the agent reads the toolsets from the outside in. React runs the effects of children first, so the order of the registrations alone would put the page editor before the page tree.
+
+A tool belongs to the toolset of the page it needs. A tool that needs nothing of a page but an ID, because it only navigates, such as `open_page_tree_node`, is offered by the admin's toolset on every page, to the users who may open its target, so that the agent reaches it in one step from anywhere. A tool that works on what a page shows, such as one that shows the archived nodes of the page tree, stays in that page's toolset, and the agent opens the page with `open_admin_page` first. So does a tool that opens something only the page lists, such as `open_<entity>_form` of an entity's grid: the agent finds the IDs of the news only with `get_news_grid_rows`, because the MCP server has no tool for them, so it is on the grid anyway when it opens one. In the admin's toolset, the tool would be in every chat while it can't be used, and every entity would add one. It belongs there once the agent can find the entities without the grid. Every tool of the admin's toolset is in the chat on every page, so it only gets tools that open something. The tools of a feature are in one file, with a factory for each toolset that offers them: `pageTreeTools.ts` has `createPageTreeNavigationTools` for the admin's toolset, and gets a `createPageTreeTools` for the page tree's own toolset with its first tool that works on the page tree.
 
 The chat gets the tools of the toolsets that are mounted, so the agent sees only the tools of the page that is open. Each `registerHostTools` call of the bridge replaces the tools the chat had, so the flyout passes the tools of all mounted toolsets whenever a toolset mounts, unmounts, or changes a tool's definition. It registers them right away rather than debounced, so that the agent doesn't call a tool of a page that is gone. A page registers its toolset again on every render, so that the store always has the handlers of the latest render, but only a change the agent sees notifies the flyout: the handlers are looked up when a tool is called. The toolsets are kept in a store the flyout subscribes to, not in React context state, so that block edits don't re-render the flyout.
 
@@ -111,6 +113,22 @@ A call that arrives for a tool whose page is gone gets an answer that says so, r
 The chat gives a tool whose name another tool already has a suffix (`_2`), which no tool description mentions. The store therefore leaves out a tool whose name an outer toolset already has, and logs an error. It can't check the names of the MCP server's tools, so a host tool must not take one of those either.
 
 What the flyout owns rather than the page is passed to every handler as its second argument: `edit_blocks` clears the selected text with it.
+
+### Grids and forms of entities
+
+An entity's grid and form get their tools from `useAiModeDataGridToolset` and `AiModeFormToolset`, so an entity needs no tools of its own: the grid calls the hook with the props of `useDataGridRemote` and the rows of its query, and the form renders the component inside its `FinalForm` with a list of its fields. The news and the products use both. The grids of the product categories and the product highlights don't: they don't filter, sort, or page on the server, so `set_<entity>_grid_view` would change the URL but not the rows. A form declares only the fields the agent can fill in, and the agent sees nothing of the others: the product form leaves out its file uploads, its DAM files, its price range, and its date and time field. The tools are named after the entity (`get_news_grid_rows`, `set_news_form_values`), rather than being one set of tools that takes the entity as an argument: different entities then never have the same tool name, and each description can name the entity and its fields.
+
+The tools read and change what the user sees rather than calling the API themselves, which keeps the permissions where they are: the grid's query and the form's mutations go through the API's guards, as they do when the user works without the AI Mode.
+
+- `get_<entity>_grid_rows` returns the rows of the page the grid shows, with the values of its columns that are text, numbers, or booleans. A column that shows a block preview, such as the image of a news article, is left out, because the agent can't read it. While the grid's query is loading, e.g. right after the view changed, the tool says so rather than returning the rows of the previous view.
+- `set_<entity>_grid_view` changes the search, the filters, the sorting, or the page. Its description lists the filterable columns with the operators of their type, from MUI's lists, and the options of a select. The tool refuses any other operator, and a value that doesn't fit the column, such as a date that doesn't exist: `muiGridFilterToGql` passes both on to the API as they are, and the API's error would replace the grid with an error page. A new search or filter goes back to the first page, as it does in the grid, because `useDataGridRemote` keeps the page. The changes are applied one after another, each once the grid rendered the one before: each change handler of `useDataGridRemote` writes the URL from the search params of its render, so a second change in the same render would undo the first.
+- `open_<entity>_form` opens the form of a row, or the form for a new one. The grid passes `openEditForm` and `openAddForm` to the hook, and leaves out what it doesn't have: without either, the tool isn't offered, and without `openAddForm`, it requires an ID.
+- `get_<entity>_form_state` returns the values of the form's fields, which fields the user changed, and which are invalid. A block field is summarized like the content of a page.
+- `set_<entity>_form_values` sets fields as unsaved changes, which the user saves, like `edit_blocks`. Its schema lists the fields with their types and the options of a select, and the tool refuses a value that doesn't fit before it changes any field. A field's `description` tells the agent what its type and label don't, e.g. that a price is a number although the form holds it as text, or that the manufacturer can only be set once the manufacturer country is.
+- `get_<entity>_form_options` lists the options of a reference field, a select of other entities such as the manufacturer of a product, by ID and label. The agent sets the field by ID, and the tool loads the option objects the field holds. The options can depend on other fields, e.g. the manufacturers on the country, and are loaded for the form's current values, not for other values of the same call: the product form clears the manufacturer when the country changes, so a manufacturer set together with a new country would be lost. The tool refuses it instead, and the agent sets the country first.
+- `edit_<entity>_form_blocks` changes the blocks of a blocks field, such as the content of a news article, with the planner of `edit_blocks` (see below): the same operations, all or nothing, and rejected when the field changed while the batch was planned. A field declares its blocks block's `supportedBlocks` and its name in block-meta, where the agent starts the schema lookup, because the two names differ as for the page (`NewsContentBlock` is `NewsContent`). A single block, such as the image of a news article, can be read but not changed.
+
+`AiModeFormToolset` is a component rather than a hook, so that it can read the form with `useForm` and so that only it re-renders when the form's `dirty` changes: the form of the news subscribes to nothing, so that typing doesn't re-render it.
 
 ### Tool descriptions
 
@@ -121,13 +139,13 @@ The descriptions are where the agent learns how to use the tools, so they say mo
 
 ### Approval
 
-The user approves every edit. The chat runs a host tool without asking only if its `readOnlyHint` is `true`, and shows the call with an approve and a reject button otherwise; `edit_blocks` and `update_seo` set `readOnlyHint: false`. The description tells the agent about the approval, so that it calls the tool instead of first asking for permission in the chat, which would ask the user twice.
+The user approves every edit. The chat runs a host tool without asking only if its `readOnlyHint` is `true`, and shows the call with an approve and a reject button otherwise; `edit_blocks` sets `readOnlyHint: false`. The description tells the agent about the approval, so that it calls the tool instead of first asking for permission in the chat, which would ask the user twice.
 
-A tool that only navigates or changes what a page shows, such as `open_page_tree_node`, sets `readOnlyHint: true` although it changes the admin: it changes no data, and an approval for every step would slow the agent down without protecting anything. Unsaved changes aren't lost by it either, because the admin asks the user before it leaves a page with unsaved changes.
+A tool that only navigates or changes what a page shows, such as `open_page_tree_node`, `open_admin_page`, or the tools that change a grid's view and open a form, sets `readOnlyHint: true` although it changes the admin: it changes no data, and an approval for every step would slow the agent down without protecting anything. Unsaved changes aren't lost by it either, because the admin asks the user before it leaves a page with unsaved changes.
 
 ## Editing blocks
 
-`edit_blocks` inserts, updates, removes, moves, hides, and shows the blocks of the open page's content or stage. It is a host tool because it changes the state of the edit page, which the MCP server can't see. The changes are unsaved, like changes the user made by hand, and the user still saves the page.
+`edit_blocks` inserts, updates, removes, moves, hides, and shows the content blocks of the open page. It is a host tool because it changes the state of the edit page, which the MCP server can't see. The changes are unsaved, like changes the user made by hand, and the user still saves the page.
 
 The agent passes a block's fields in the shape the block is **saved** in (`inputFields` in `block-meta.json`), the shape `get_page` returns and `get_block_schema` describes. `output2State` converts it into editor state; it is async and needs a `BlockContext`, because it also resolves references, e.g. it loads the DAM file for a `damFileId`.
 
@@ -143,7 +161,7 @@ The conversions are awaited and can query the API, and the user can keep typing 
 
 The tool schema states the fields each operation needs as an `anyOf` over the six operations. `anyOf` rather than `oneOf` because that is the keyword tool schemas support, and the `operation` constants make the branches exclusive anyway. A tool schema is guidance for the agent, not enforced before the handler runs, so `asBlockEditOperations` checks the same requirements itself and names the missing field and what it is for.
 
-`editBlocks.ts` holds the operations, the results, and the planner; `blockChildren.ts` what one kind of change does to the list of blocks; `blockProps.ts` the conversion and the checks.
+`planBlockEdits.ts` holds the operations, the results, and the planner, which know nothing of the tools; `blockEditTool.ts` what `edit_blocks` and `edit_<entity>_form_blocks` share with the agent: the schema of the operations, the check of what the agent passes, the parts of the descriptions, and the result; `blockChildren.ts` what one kind of change does to the list of blocks; `blockProps.ts` the conversion and the checks. The schema and the check take the name of the tool that reports the keys of the blocks, e.g. `get_page_state`, because each of the two tools has its own.
 
 ### What is validated, and where
 
@@ -153,7 +171,7 @@ The tool schema states the fields each operation needs as an `anyOf` over the si
 - **`isValid`** is reported as a warning, never as a failure. Its default returns `true`, and the core blocks that implement it only check a format and give no message.
 - **The API's block input validators** are the final check, and they run when the page is saved. There is no validation-only endpoint.
 
-The wrong schema is easy to get, because a block's type on the page isn't its name in `block-meta.json`, and the name that suggests itself is often a real block: `media` is `StandaloneMedia` rather than `Media`, `richtext` is `StandaloneRichText` rather than `RichText`, `heading` is `StandaloneHeading` rather than `Heading`, and `image` is `DamImage`. The tool therefore tells the agent where to start the schema lookup: the content is the `PageContent` block, and the schema for a type is found by following `PageContent`'s `inputFields` → `blocks` → `props` mapping in `get_block_schema`, never by guessing the name from the type. For the same reason, the edit page passes the block-meta name of the root block (`schemaRootBlockName`) instead of letting the tool read the admin block's `name`, which differs for some blocks (`StandaloneMediaBlock` is called `Media` in the admin).
+The wrong schema is easy to get, because a block's type on the page isn't its name in `block-meta.json`, and the name that suggests itself is often a real block: `media` is `StandaloneMedia` rather than `Media`, and `image` is `DamImage`. The tool therefore tells the agent where to start the schema lookup: the content is the `PageContent` block, and the schema for a type is found by following `PageContent`'s `inputFields` → `blocks` → `props` mapping in `get_block_schema`, never by guessing the name from the type. For the same reason, the edit page passes the block-meta name of the root block (`schemaRootBlockName`) instead of letting the tool read the admin block's `name`, which differs for some blocks (`StandaloneMediaBlock` is called `Media` in the admin).
 
 ### Partial updates
 
@@ -177,21 +195,9 @@ A move to the current position, a `show` of a visible block, and a `hide` of a h
 
 A removal has no undo, unlike the admin's own deletion with its snackbar; leaving the page without saving still discards it.
 
-### The stage
-
-A call acts on the content unless its `target` is `stage`. One call acts on one of them, so that a batch is still planned against a single list and applied in a single update.
-
-The stage is a list block rather than a blocks block: its items are all `BasicStage` blocks and carry no `type`. The edit page gives them that type for planning and removes it again before applying the batch (`withListItemType`, `withoutListItemType`), so the planner handles both the same way. An insertion into the stage therefore needs no `type`.
-
-The stage shows at most one visible item (`maxVisibleBlocks`). As in the admin's own "add item", an item inserted while another one is visible is inserted hidden, and the result warns about it. Showing an item while another one is visible fails instead: the agent hides the visible one in a preceding operation of the same batch, which switches the stage in one approved call.
-
 ### Scope
 
-Only the top-level blocks of the content and the stage can be edited. Blocks inside a nested blocks block, such as a columns or content group block, can't be edited: that would need block routes instead of keys, and the block definition of a nested block is known only to its parent. `get_page_state` reports nested keys too, so `findBlockByKey` says that a key is nested instead of saying it doesn't exist.
-
-## The SEO settings
-
-The SEO block is a single composite block rather than a list, so it has a tool of its own, `update_seo`, instead of a target of `edit_blocks`, whose operations other than `update` would mean nothing for it. It merges the fields the agent passes into the current settings, as an update of a block does (see [Partial updates](#partial-updates)), and checks them against the fields of the `Seo` block. Like `edit_blocks`, it is rejected when the SEO settings changed while the change was converted, and it clears the selected text.
+Only the top-level blocks of the page's content can be edited. The stage is a one-of block, where a variant is switched rather than appended, and the SEO block is a composite. Blocks inside a nested blocks block, such as a columns or content group block, can't be edited either: that would need block routes instead of keys, and the block definition of a nested block is known only to its parent. `get_page_state` reports nested keys too, so `findBlockByKey` says that a key is nested instead of saying it doesn't exist.
 
 ## How to test locally
 

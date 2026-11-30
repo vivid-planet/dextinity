@@ -145,6 +145,8 @@ Items are installed into:
 
 Existing items in these directories are overwritten when an item with the same name is installed. Items not managed by the command are left untouched.
 
+Each directory gets a `.dextinity-agent-features.json` manifest listing the items the command installed there. On the next run, the command removes the items from the manifest that no source provides anymore, for instance a rule that was renamed or deleted upstream. Directories installed before the manifest existed have none; there, the command only removes broken symlinks.
+
 These directories should not be committed to your repository as they are created by the command during install.
 
 ## Options
@@ -152,7 +154,7 @@ These directories should not be committed to your repository as they are created
 | Option            | Description                                                                                           |
 | ----------------- | ----------------------------------------------------------------------------------------------------- |
 | `--config <path>` | Path to a JSON config file specifying repos to install features from (default: `agent-features.json`) |
-| `--dry-run`       | Print what would be installed without making any changes                                              |
+| `--dry-run`       | Print what would be installed or removed without making any changes                                   |
 
 Preview what would be installed without making changes:
 

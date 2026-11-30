@@ -392,3 +392,68 @@ describe("installFeatures – EPERM symlink fallback", () => {
         });
     });
 });
+
+describe("installFeatures – stale items", () => {
+    const claudeRulesDir = path.join("/proj", ".claude", "rules");
+    const claudeRulesManifest = path.join(claudeRulesDir, ".dextinity-agent-features.json");
+
+    function mockExistingPaths(paths: string[]): void {
+        const existsSync = vi.mocked(fs.existsSync).getMockImplementation();
+        vi.mocked(fs.existsSync).mockImplementation((p) => paths.includes(String(p)) || (existsSync?.(p) ?? false));
+    }
+
+    it("removes items from the manifest that no source installs anymore", () => {
+        mockFilesystem({
+            listings: { "/proj/rules": ["kept.md"] },
+            fileContents: { [claudeRulesManifest]: JSON.stringify(["kept.md", path.join("coding-guidelines", "removed.md")]) },
+        });
+        mockExistingPaths([claudeRulesManifest]);
+
+        installFeatures("/proj", [], { dryRun: false });
+
+        expect(fs.rmSync).toHaveBeenCalledWith(path.join(claudeRulesDir, "coding-guidelines", "removed.md"), { recursive: true, force: true });
+        expect(fs.rmSync).not.toHaveBeenCalledWith(path.join(claudeRulesDir, "kept.md"), expect.anything());
+    });
+
+    it("writes the installed items to the manifest of each target", () => {
+        mockFilesystem({ listings: { "/proj/rules": ["b.md", "a.md"], "/proj/skills": ["my-skill"] } });
+
+        installFeatures("/proj", [], { dryRun: false });
+
+        expect(fs.writeFileSync).toHaveBeenCalledWith(claudeRulesManifest, `${JSON.stringify(["a.md", "b.md"], null, 4)}\n`);
+        expect(fs.writeFileSync).toHaveBeenCalledWith(
+            path.join("/proj", ".agents", "skills", ".dextinity-agent-features.json"),
+            `${JSON.stringify(["my-skill"], null, 4)}\n`,
+        );
+    });
+
+    it("without a manifest, only removes broken symlinks", () => {
+        mockFilesystem({ listings: { "/proj/rules": ["kept.md"], [claudeRulesDir]: ["kept.md", "broken.md", "own.md"] } });
+        const brokenPath = path.join(claudeRulesDir, "broken.md");
+        const keptPath = path.join(claudeRulesDir, "kept.md");
+        mockExistingPaths([keptPath]);
+        vi.mocked(fs.lstatSync).mockImplementation((p) => {
+            const isSymbolicLink = String(p) === brokenPath || String(p) === keptPath;
+            return { isSymbolicLink: () => isSymbolicLink, isDirectory: () => false } as fs.Stats;
+        });
+
+        installFeatures("/proj", [], { dryRun: false });
+
+        expect(fs.rmSync).toHaveBeenCalledWith(brokenPath, { recursive: true, force: true });
+        expect(fs.rmSync).not.toHaveBeenCalledWith(path.join(claudeRulesDir, "own.md"), expect.anything());
+    });
+
+    it("in dry-run, only reports stale items and doesn't write the manifest", () => {
+        mockFilesystem({
+            listings: { "/proj/rules": ["kept.md"] },
+            fileContents: { [claudeRulesManifest]: JSON.stringify(["kept.md", "removed.md"]) },
+        });
+        mockExistingPaths([claudeRulesManifest]);
+
+        installFeatures("/proj", [], { dryRun: true });
+
+        expect(fs.rmSync).not.toHaveBeenCalled();
+        expect(fs.writeFileSync).not.toHaveBeenCalled();
+        expect(console.log).toHaveBeenCalledWith(expect.stringContaining(`[dry-run] Would remove: ${path.join(claudeRulesDir, "removed.md")}`));
+    });
+});

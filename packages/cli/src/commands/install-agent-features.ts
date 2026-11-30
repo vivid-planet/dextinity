@@ -8,6 +8,7 @@ import * as path from "path";
 
 const SKILL_SOURCE_PATHS = ["skills", "agentic-plugin/skills"];
 const RULE_SOURCE_PATHS = ["rules"];
+const MANIFEST_FILE_NAME = ".dextinity-agent-features.json";
 
 interface InstallOptions {
     dryRun: boolean;
@@ -235,6 +236,60 @@ function installItems(sources: InstallSource[], targetDirs: string[], { dryRun }
     return totalInstalled;
 }
 
+function readManifest(targetDir: string): string[] | undefined {
+    const manifestPath = path.join(targetDir, MANIFEST_FILE_NAME);
+    if (!fs.existsSync(manifestPath)) {
+        return undefined;
+    }
+    const parsed: unknown = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : undefined;
+}
+
+function findBrokenSymlinks(directory: string, relativePath = ""): string[] {
+    const results: string[] = [];
+    for (const entry of fs.readdirSync(directory)) {
+        const fullPath = path.join(directory, entry);
+        const relPath = relativePath ? path.join(relativePath, entry) : entry;
+        const stat = fs.lstatSync(fullPath);
+        if (stat.isSymbolicLink()) {
+            if (!fs.existsSync(fullPath)) {
+                results.push(relPath);
+            }
+        } else if (stat.isDirectory()) {
+            results.push(...findBrokenSymlinks(fullPath, relPath));
+        }
+    }
+    return results;
+}
+
+/**
+ * Removes items installed by an earlier run that no longer come from any source, e.g. a rule that was deleted or renamed upstream.
+ * The manifest limits removal to items this command installed. Without a manifest (installed before it existed), only broken symlinks are removed.
+ */
+function removeStaleItems(targetDirs: string[], installed: Set<string>, { dryRun }: InstallOptions): number {
+    let removedCount = 0;
+    for (const targetDir of targetDirs) {
+        const previouslyInstalled = readManifest(targetDir) ?? findBrokenSymlinks(targetDir);
+        for (const item of previouslyInstalled) {
+            if (installed.has(item)) {
+                continue;
+            }
+            const itemPath = path.join(targetDir, item);
+            if (dryRun) {
+                console.log(`  [dry-run] Would remove: ${itemPath}`);
+            } else {
+                fs.rmSync(itemPath, { recursive: true, force: true });
+                console.log(`  Removed: ${itemPath}`);
+            }
+            removedCount++;
+        }
+        if (!dryRun) {
+            fs.writeFileSync(path.join(targetDir, MANIFEST_FILE_NAME), `${JSON.stringify(Array.from(installed).sort(), null, 4)}\n`);
+        }
+    }
+    return removedCount;
+}
+
 interface AgentFeaturesConfig {
     repos?: string[];
 }
@@ -353,8 +408,13 @@ export function installFeatures(cwd: string, repos: string[], options: InstallOp
         }
         const skillCount = installItems(skillSources, skillsTargetDirs, options);
         const ruleCount = installItems(ruleSources, rulesTargetDirs, options);
+        const removedSkillCount = removeStaleItems(skillsTargetDirs, installedSkills, options);
+        const removedRuleCount = removeStaleItems(rulesTargetDirs, installedRules, options);
         console.log(`\nTotal skills installed: ${skillCount}`);
         console.log(`Total rules installed: ${ruleCount}`);
+        if (removedSkillCount + removedRuleCount > 0) {
+            console.log(`Total stale skills and rules removed: ${removedSkillCount + removedRuleCount}`);
+        }
     } finally {
         for (const tmpDir of tempDirs) {
             fs.rmSync(tmpDir, { recursive: true, force: true });

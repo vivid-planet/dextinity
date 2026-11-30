@@ -1,5 +1,5 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DamConfig } from "../dam.config";
 import type { FileInterface } from "./entities/file.entity";
@@ -21,8 +21,16 @@ describe("FileWarningService", () => {
         expect(await service.createWarnings(file)).toEqual([{ severity: "high", message: "fileLicenseExpired" }]);
     });
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it("warns that a license expires soon, not that it has expired, on the last day of its duration", async () => {
-        const file = { altText: "Alt", license: { type: LicenseType.RIGHTS_MANAGED, durationTo: new Date() } } as FileInterface;
+        vi.useFakeTimers({ now: new Date("2026-11-30T12:00:00.000Z") });
+        const file = {
+            altText: "Alt",
+            license: { type: LicenseType.RIGHTS_MANAGED, durationTo: new Date("2026-11-30T00:00:00.000Z") },
+        } as FileInterface;
 
         expect(await service.createWarnings(file)).toEqual([{ severity: "medium", message: "fileLicenseSoonToExpire" }]);
     });

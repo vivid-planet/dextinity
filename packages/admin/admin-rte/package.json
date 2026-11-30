@@ -58,7 +58,7 @@
         "@dextinity/eslint-config": "workspace:*",
         "@mui/material": "^7.3.11",
         "@types/draft-js": "^0.11.20",
-        "@types/react": "^19.3.0",
+        "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "draft-js": "^0.11.7",
         "eslint": "^9.39.5",
@@ -72,7 +72,7 @@
         "react-intl": "^7.1.14",
         "rimraf": "^6.1.4",
         "typescript": "^5.9.3",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "peerDependencies": {
         "@mui/material": "^7.0.0",

@@ -1,10 +1,10 @@
 import { Link } from "@dextinity/admin-icons";
-import { createEntityMethods, type EntityInterface } from "@dextinity/cms-admin";
+import { createEntityMethods, type EntityMeta } from "@dextinity/cms-admin";
 import { FormattedMessage } from "react-intl";
 
 import { RedirectsLinkBlock } from "./RedirectsPage";
 
-export const RedirectEntity: EntityInterface = {
+export const RedirectEntityMeta: EntityMeta = {
     displayName: <FormattedMessage id="redirect.displayName" defaultMessage="Redirect" />,
     icon: Link,
     ...createEntityMethods({

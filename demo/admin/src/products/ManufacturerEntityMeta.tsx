@@ -1,7 +1,7 @@
-import { createEntityMethods, type EntityInterface } from "@dextinity/cms-admin";
+import { createEntityMethods, type EntityMeta } from "@dextinity/cms-admin";
 import { FormattedMessage } from "react-intl";
 
-export const ManufacturerEntity: EntityInterface = {
+export const ManufacturerEntityMeta: EntityMeta = {
     displayName: <FormattedMessage id="manufacturer.displayName" defaultMessage="Manufacturer" />,
     ...createEntityMethods({
         rootQueryName: "manufacturer",

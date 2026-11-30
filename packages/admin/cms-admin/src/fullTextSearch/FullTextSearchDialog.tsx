@@ -13,7 +13,7 @@ import { useDebounce } from "use-debounce";
 
 import { useContentScope } from "../contentScope/Provider";
 import { useEntitiesConfig } from "../entities/entitiesConfig";
-import type { EntityInterface } from "../entities/types";
+import type { EntityMeta } from "../entities/types";
 import type { GQLFullTextSearchDialogQuery, GQLFullTextSearchDialogQueryVariables } from "./FullTextSearchDialog.generated";
 import { FullTextSearchMessage } from "./FullTextSearchMessage";
 import { FullTextSearchResultGroup } from "./FullTextSearchResultGroup";
@@ -104,7 +104,7 @@ function FullTextSearchDialogContent({ inputRef, onClose }: FullTextSearchDialog
     };
 
     const navigateToResult = async (result: GQLFullTextSearchResultItemFragment) => {
-        const entity = entities[result.entityName] as EntityInterface | undefined;
+        const entity = entities[result.entityName] as EntityMeta | undefined;
         if (!entity) {
             return;
         }

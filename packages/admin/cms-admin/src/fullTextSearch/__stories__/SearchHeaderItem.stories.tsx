@@ -6,7 +6,7 @@ import { expect, screen, waitFor, within } from "storybook/test";
 
 import { Header } from "../../common/header/Header";
 import { DextinityConfigProvider } from "../../config/DextinityConfigContext";
-import type { EntityInterface } from "../../entities/types";
+import type { EntityMeta } from "../../entities/types";
 import { CurrentUserContext, type CurrentUserInterface } from "../../userPermissions/hooks/currentUser";
 import { SearchHeaderItem } from "../SearchHeaderItem";
 
@@ -17,7 +17,7 @@ function CurrentPath() {
     return <Typography data-testid="current-path">{location.pathname}</Typography>;
 }
 
-function createEntity({ displayName, path }: { displayName: string; path: string }): EntityInterface {
+function createEntity({ displayName, path }: { displayName: string; path: string }): EntityMeta {
     return {
         displayName,
         resolvePath: async ({ id }) => `${path}/${id}/edit`,

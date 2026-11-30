@@ -3,20 +3,27 @@ import { Stack } from "@mui/material";
 
 import { useDamConfig } from "../../dam/config/damConfig";
 import { LicenseValidityTags } from "../../dam/DataGrid/tags/LicenseValidityTags";
-import type { GQLDamFileLicenseValidityQuery, GQLDamFileLicenseValidityQueryVariables } from "./DamFileLicenseValidityTags.generated";
+import type { GQLDamFileLicenseValidityTagsQuery, GQLDamFileLicenseValidityTagsQueryVariables } from "./DamFileLicenseValidityTags.generated";
 
-const damFileLicenseValidityQuery = gql`
-    query DamFileLicenseValidity($id: ID!) {
-        damFile(id: $id) {
-            id
-            license {
-                expirationDate
-                isNotValidYet
-                expiresWithinThirtyDays
-                hasExpired
-            }
+const damFileLicenseValidityFragment = gql`
+    fragment DamFileLicenseValidity on DamFile {
+        id
+        license {
+            expirationDate
+            isNotValidYet
+            expiresWithinThirtyDays
+            hasExpired
         }
     }
+`;
+
+const damFileLicenseValidityQuery = gql`
+    query DamFileLicenseValidityTags($id: ID!) {
+        damFile(id: $id) {
+            ...DamFileLicenseValidity
+        }
+    }
+    ${damFileLicenseValidityFragment}
 `;
 
 interface DamFileLicenseValidityTagsProps {
@@ -25,7 +32,7 @@ interface DamFileLicenseValidityTagsProps {
 
 export const DamFileLicenseValidityTags = ({ fileId }: DamFileLicenseValidityTagsProps) => {
     const { enableLicenseFeature } = useDamConfig();
-    const { data } = useQuery<GQLDamFileLicenseValidityQuery, GQLDamFileLicenseValidityQueryVariables>(damFileLicenseValidityQuery, {
+    const { data } = useQuery<GQLDamFileLicenseValidityTagsQuery, GQLDamFileLicenseValidityTagsQueryVariables>(damFileLicenseValidityQuery, {
         variables: { id: fileId },
         skip: !enableLicenseFeature,
         fetchPolicy: "cache-and-network",

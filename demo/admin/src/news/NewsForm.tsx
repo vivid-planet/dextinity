@@ -26,7 +26,7 @@ import type { FormApi } from "final-form";
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { NewsContentBlock, newsContentBlocks } from "./blocks/NewsContentBlock";
+import { NewsContentBlock } from "./blocks/NewsContentBlock";
 import { createNewsMutation, newsFormFragment, newsQuery, updateNewsMutation } from "./NewsForm.gql";
 import type {
     GQLCreateNewsMutation,
@@ -163,13 +163,13 @@ export function NewsForm({ onCreate, id }: FormProps) {
                                 label: intl.formatMessage({ id: "news.image", defaultMessage: "Image" }),
                                 type: "block",
                                 block: rootBlocks.image,
+                                schemaBlockName: "DamImage",
                             },
                             {
                                 name: "content",
                                 label: intl.formatMessage({ id: "news.content", defaultMessage: "Content" }),
-                                type: "blocks",
+                                type: "block",
                                 block: rootBlocks.content,
-                                supportedBlocks: newsContentBlocks,
                                 schemaBlockName: "NewsContent",
                             },
                         ]}

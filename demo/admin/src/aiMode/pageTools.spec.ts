@@ -1,5 +1,7 @@
+import type { BlockInterface } from "@dextinity/cms-admin";
 import { describe, expect, it, vi } from "vitest";
 
+import type { BlockEditRoot } from "./blockTree";
 import { type AiModePageState, createPageTools } from "./pageTools";
 import type { EditBlocks } from "./planBlockEdits";
 
@@ -12,9 +14,15 @@ const pageState: AiModePageState = {
     hasChanges: true,
 };
 
+const roots: BlockEditRoot[] = [
+    { name: "content", block: { childBlockList: { supportedBlocks: {} } } as unknown as BlockInterface, schemaBlockName: "PageContent" },
+    { name: "stage", block: { childBlockList: { block: {}, maxVisibleBlocks: 1 } } as unknown as BlockInterface, schemaBlockName: "Stage" },
+    { name: "seo", block: {} as BlockInterface, schemaBlockName: "Seo" },
+];
+
 function getPageTool(name: string, { editBlocks = vi.fn<EditBlocks>() }: { editBlocks?: EditBlocks } = {}) {
     const clearTextSelection = vi.fn();
-    const tool = createPageTools({ pageState, getDocumentSummary: () => ({ content: { blocks: [] } }), editBlocks }).find(
+    const tool = createPageTools({ pageState, roots, getDocumentSummary: () => ({ content: { blocks: [] } }), editBlocks }).find(
         (candidate) => candidate.name === name,
     );
     if (!tool) {
@@ -28,7 +36,7 @@ function getPageTool(name: string, { editBlocks = vi.fn<EditBlocks>() }: { editB
 }
 
 it("keeps every description within 4096 characters, the limit for a tool description", () => {
-    for (const tool of createPageTools({ pageState, getDocumentSummary: () => ({}), editBlocks: vi.fn() })) {
+    for (const tool of createPageTools({ pageState, roots, getDocumentSummary: () => ({}), editBlocks: vi.fn() })) {
         expect(tool.description.length, tool.name).toBeLessThanOrEqual(4096);
     }
 });
@@ -42,6 +50,14 @@ describe("get_page_state", () => {
 });
 
 describe("edit_blocks", () => {
+    it("describes the root blocks, with the block their schema lookup starts at", () => {
+        const { tool } = getPageTool("edit_blocks");
+
+        expect(tool.description).toContain(
+            "The root blocks: 'content' is the 'PageContent' block, a list of blocks of several types; 'stage' is the 'Stage' block, a list of blocks of one block, whose items have no type, of which at most 1 is shown at a time; 'seo' is the 'Seo' block, which holds no list, so its fields are changed with an update of 'seo'.",
+        );
+    });
+
     it("is not read-only, so the chat asks the user to approve every call", () => {
         const { tool } = getPageTool("edit_blocks");
 
@@ -70,12 +86,12 @@ describe("edit_blocks", () => {
                 { operation: "move", key: "b", index: 1 },
             ],
         });
-        expect(result).toMatchObject({ message: expect.stringMatching(/^Applied 1 change to the page's content/) });
+        expect(result).toMatchObject({ message: expect.stringMatching(/^Applied 1 change to the page\./) });
     });
 
     it("forgets the selected text once the change is applied, because the agent replaced it", async () => {
         const editBlocks = vi.fn<EditBlocks>().mockResolvedValue({
-            results: [{ operation: "update", key: "a", type: "richtext", index: 0 }],
+            results: [{ operation: "update", key: "a", type: "richtext" }],
         });
         const { call, clearTextSelection } = getPageTool("edit_blocks", { editBlocks });
 

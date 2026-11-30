@@ -7,10 +7,11 @@ import {
     createBlockEditOperationsSchema,
     describeBlockEditBatch,
     describeBlockEditResults,
+    describeBlockEditRoots,
     describeBlockSchemaLookup,
 } from "./blockEditTool";
-import type { BlocksBlockChild } from "./blockProps";
 import { summarizeBlockState } from "./blockStateSummary";
+import type { BlockEditRoot } from "./blockTree";
 import { isIsoDate } from "./isoDate";
 import { planBlockEdits } from "./planBlockEdits";
 
@@ -18,7 +19,7 @@ type FormValues = Record<string, unknown>;
 
 type ReferenceOption = Record<string, unknown> & { id: string };
 
-/** A field of a form the AI Mode reads, and except for a single block, also changes. */
+/** A field of a form the AI Mode reads and changes. */
 export type AiModeFormField = {
     /** The field's name in the form, also a nested one, e.g. "address.street". */
     name: string;
@@ -42,14 +43,10 @@ export type AiModeFormField = {
           loadOptions: (values: FormValues) => Promise<ReferenceOption[]>;
           getOptionLabel: (option: ReferenceOption) => string;
       }
-    /** A block the agent can read but not change, e.g. an image. */
-    | { type: "block"; block: BlockInterface }
-    /** A blocks block, whose blocks the agent inserts, updates, removes, moves, hides, and shows. */
+    /** A block, e.g. an image or the content of a news article, which the agent changes with `edit_<entity>_form_blocks`. */
     | {
-          type: "blocks";
+          type: "block";
           block: BlockInterface;
-          /** The `supportedBlocks` of the blocks block. */
-          supportedBlocks: Record<string, BlockInterface>;
           /** The block's name in block-meta, where the agent looks up the block schemas, e.g. "NewsContent" for `NewsContentBlock`. */
           schemaBlockName: string;
       }
@@ -57,10 +54,9 @@ export type AiModeFormField = {
 
 type SettableField = Extract<AiModeFormField, { type: "text" | "date" | "boolean" | "select" | "multiSelect" | "reference" }>;
 type ReferenceField = Extract<AiModeFormField, { type: "reference" }>;
-type BlocksField = Extract<AiModeFormField, { type: "blocks" }>;
-type BlocksState = { blocks: BlocksBlockChild[] };
+type BlockField = Extract<AiModeFormField, { type: "block" }>;
 
-const isSettable = (field: AiModeFormField): field is SettableField => field.type !== "block" && field.type !== "blocks";
+const isSettable = (field: AiModeFormField): field is SettableField => field.type !== "block";
 
 const describeOptions = (options: Array<{ value: string; label: string }>) => options.map(({ value, label }) => `${value} (${label})`).join(", ");
 
@@ -155,7 +151,7 @@ async function toFormValue(
 
 /** The value as the agent reads it: a summary for a block, the ID and label of a selected option. */
 function summarizeValue(field: AiModeFormField, value: unknown) {
-    if (field.type === "block" || field.type === "blocks") {
+    if (field.type === "block") {
         return summarizeBlockState(field.block, value);
     }
     if (field.type === "reference") {
@@ -170,7 +166,7 @@ function summarizeValue(field: AiModeFormField, value: unknown) {
 
 /**
  * The tools of an entity's create or edit form: `get_<entity>_form_state` and `set_<entity>_form_values`, for a form with a
- * reference field `get_<entity>_form_options`, and for a form with a blocks field `edit_<entity>_form_blocks`. Like
+ * reference field `get_<entity>_form_options`, and for a form with a block field `edit_<entity>_form_blocks`. Like
  * `edit_blocks`, they change the form as unsaved changes, which the user saves.
  */
 export function createFormTools({
@@ -192,8 +188,7 @@ export function createFormTools({
     isBlockInsertable?: (block: BlockInterface) => boolean;
 }): AiModeTool[] {
     const settableFields = fields.filter(isSettable);
-    const blockFields = fields.filter((field) => !isSettable(field));
-    const blocksFields = fields.filter((field): field is BlocksField => field.type === "blocks");
+    const blockFields = fields.filter((field): field is BlockField => field.type === "block");
     const referenceFields = fields.filter((field): field is ReferenceField => field.type === "reference");
     const listNames = (list: AiModeFormField[]) => list.map(({ name }) => name).join(", ");
 
@@ -249,8 +244,8 @@ export function createFormTools({
                 `The chat asks the user to approve every call before it runs, so call the tool instead of asking for permission in the chat first. ` +
                 `The values are set as unsaved changes, exactly as if the user had typed them, so the user sees them in the form, and saves or discards them; afterwards, tell the user briefly what was changed and that it still has to be saved. ` +
                 `Pass only the fields to change. All of them are set, or none is when one doesn't fit.${
-                    blockFields.length > 0 ? ` The block fields (${listNames(blockFields)}) can't be changed with this tool.` : ""
-                }${blocksFields.length > 0 ? ` Change the blocks of ${listNames(blocksFields)} with edit_${entityName}_form_blocks.` : ""}`,
+                    blockFields.length > 0 ? ` Change the block fields (${listNames(blockFields)}) with edit_${entityName}_form_blocks.` : ""
+                }`,
             inputSchema: {
                 type: "object",
                 properties: {
@@ -305,83 +300,71 @@ export function createFormTools({
                 return `Set ${entries.map(([name]) => name).join(", ")} in the ${entityLabel} form. The changes are unsaved — the user has to save the form.`;
             },
         },
-        ...(blocksFields.length > 0 ? [createEditBlocksTool({ entityName, entityLabel, blocksFields, form, blockContext, isBlockInsertable })] : []),
+        ...(blockFields.length > 0 ? [createEditBlocksTool({ entityName, entityLabel, blockFields, form, blockContext, isBlockInsertable })] : []),
     ];
 }
 
 function createEditBlocksTool({
     entityName,
     entityLabel,
-    blocksFields,
+    blockFields,
     form,
     blockContext,
     isBlockInsertable,
 }: {
     entityName: string;
     entityLabel: string;
-    blocksFields: BlocksField[];
+    blockFields: BlockField[];
     form: FormApi<FormValues>;
     blockContext: BlockContext;
     isBlockInsertable: (block: BlockInterface) => boolean;
 }): AiModeTool {
     const stateToolName = `get_${entityName}_form_state`;
+    const roots: BlockEditRoot[] = blockFields.map(({ name, block, schemaBlockName }) => ({ name, block, schemaBlockName }));
 
     return {
         name: `edit_${entityName}_form_blocks`,
         description:
-            `Change the blocks of a block field of the ${entityLabel} form open in the admin (${blocksFields.map(({ name, label }) => `${name} (${label})`).join(", ")}): insert, update, remove, move, hide, and show its blocks. ` +
-            `Use this tool whenever the user asks for anything in that content to be written, changed, or rearranged, rather than writing the new text into the chat. ` +
+            `Change the block fields of the ${entityLabel} form open in the admin (${blockFields.map(({ name, label }) => `${name} (${label})`).join(", ")}): insert, update, remove, move, hide, and show blocks, also blocks nested inside others. ` +
+            `Use this tool whenever the user asks for anything in these fields to be written, changed, or rearranged, rather than writing the new text into the chat. ` +
             `The chat asks the user to approve every call before it runs, so call the tool instead of asking for permission in the chat first. ` +
             `A request about 'this text' is about the text in the context's 'selection': change only that part of the block's text and keep the rest. ` +
             `The changes are applied as unsaved changes, exactly as if the user had made them by hand; afterwards, tell the user briefly what was changed and that the form still has to be saved. ` +
             `Typical flow: ${stateToolName} for the keys and types of the blocks, get_block_schema for the fields of the blocks to change, then one call of this tool. ${describeBlockEditBatch(
                 { stateToolName },
-            )}${blocksFields
-                .map(
-                    ({ name, schemaBlockName }) =>
-                        `The field '${name}' is the '${schemaBlockName}' block. ${describeBlockSchemaLookup({ schemaRootBlockName: schemaBlockName, stateToolName })}.`,
-                )
-                .join(" ")} Only the top-level blocks of the field can be edited.`,
+            )}Each block field is a root block, named like the field. ${describeBlockEditRoots(roots)}${describeBlockSchemaLookup()}`,
         inputSchema: {
             type: "object",
             properties: {
-                field: { type: "string", enum: blocksFields.map(({ name }) => name), description: "The block field to change." },
-                operations: createBlockEditOperationsSchema({ stateToolName }),
+                operations: createBlockEditOperationsSchema({ stateToolName, rootNames: roots.map(({ name }) => name) }),
             },
-            required: ["field", "operations"],
+            required: ["operations"],
         },
         readOnlyHint: false,
         handler: async (args, { clearTextSelection }) => {
-            const field = blocksFields.find((candidate) => candidate.name === args.field);
-            if (!field) {
-                throw new Error(
-                    `"${String(args.field)}" is no block field this tool can change. It can change: ${blocksFields.map(({ name }) => name).join(", ")}.`,
-                );
-            }
+            const operations = asBlockEditOperations(args.operations, { stateToolName });
+            const valuesOf = (values: FormValues) => Object.fromEntries(blockFields.map(({ name }) => [name, getIn(values, name)]));
+            const plannedStates = valuesOf(form.getState().values);
+            const { states, results } = await planBlockEdits({ roots, states: plannedStates, operations, isBlockInsertable, blockContext });
 
-            const plannedBlocks = (getIn(form.getState().values, field.name) as BlocksState).blocks;
-            const { apply, results } = await planBlockEdits({
-                blocks: plannedBlocks,
-                operations: asBlockEditOperations(args.operations, { stateToolName }),
-                supportedBlocks: field.supportedBlocks,
-                insertableBlocks: Object.fromEntries(Object.entries(field.supportedBlocks).filter(([, block]) => isBlockInsertable(block))),
-                schemaRootBlockName: field.schemaBlockName,
-                blockContext,
-            });
-
-            if (apply) {
+            if (states) {
                 // Planning awaits conversions that can query the API. Applied to blocks the user changed meanwhile, the batch
                 // would undo those changes, so it is rejected as a whole instead.
-                const current = getIn(form.getState().values, field.name) as BlocksState;
-                if (current.blocks !== plannedBlocks) {
+                const currentStates = valuesOf(form.getState().values);
+                const changedField = blockFields.find(({ name }) => currentStates[name] !== plannedStates[name]);
+                if (changedField) {
                     throw new Error(
-                        `The field '${field.name}' changed while the edits were prepared, so none of the operations were applied. Read the form state again and retry.`,
+                        `The field '${changedField.name}' changed while the edits were prepared, so none of the operations were applied. Read the form state again and retry.`,
                     );
                 }
-                form.change(field.name, { ...current, blocks: apply(current.blocks) });
+                form.batch(() => {
+                    for (const [name, state] of Object.entries(states)) {
+                        form.change(name, state);
+                    }
+                });
             }
 
-            const { changes, ...result } = describeBlockEditResults({ results, unsavedIn: `the field '${field.name}' of the ${entityLabel}` });
+            const { changes, ...result } = describeBlockEditResults({ results, unsavedIn: `the ${entityLabel} form` });
             if (changes > 0) {
                 // The selection is the text before the change. The user selects again to ask about the new text.
                 clearTextSelection();

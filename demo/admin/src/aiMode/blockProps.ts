@@ -1,36 +1,4 @@
-import type { BlockContext, BlockInterface, BlocksBlockState } from "@dextinity/cms-admin";
-
-import { collectBlockKeys } from "./blockStateSummary";
-
-export type BlocksBlockChild = BlocksBlockState["blocks"][number];
-
-const describeBlocks = (blocks: readonly BlocksBlockChild[]): string => {
-    return blocks.length > 0 ? blocks.map((block) => `"${block.key}" (${block.type})`).join(", ") : "none, the page has no content blocks yet";
-};
-
-/** `action` is named for the error messages only — resolving a key is the same question either way. */
-export function findBlockByKey({
-    blocks,
-    key,
-    action,
-}: {
-    blocks: readonly BlocksBlockChild[];
-    key: string;
-    action: "updated" | "removed" | "moved" | "shown" | "hidden";
-}): { child: BlocksBlockChild; index: number } {
-    const index = blocks.findIndex((block) => block.key === key);
-    if (index >= 0) {
-        return { child: blocks[index], index };
-    }
-
-    // The block state summary reports the keys of nested blocks as well, so the agent can plausibly
-    // address one. Say why it cannot be acted on rather than claiming the key does not exist.
-    if (blocks.some((block) => collectBlockKeys(block.props).includes(key))) {
-        throw new Error(`The block "${key}" is nested inside another block, and only the page's top-level content blocks can be ${action}.`);
-    }
-
-    throw new Error(`No block with the key "${key}" is in the page's content. Blocks that can be ${action}: ${describeBlocks(blocks)}.`);
-}
+import type { BlockContext, BlockInterface } from "@dextinity/cms-admin";
 
 export const describeType = (value: unknown): string => {
     if (value === null) {
@@ -71,6 +39,9 @@ export function mergeBlockProps(current: unknown, patch: Record<string, unknown>
     }
     return merged;
 }
+
+const describeSchemaLookup = (schemaRootBlockName: string) =>
+    `Look the block up with get_block_schema, starting at "${schemaRootBlockName}" and following the fields that lead to the block, through the inputFields -> blocks -> props mapping of a list for the type of an item — a name that exists is not proof that it is the right one — then call get_block_schema for the block's name to get its fields.`;
 
 const listFields = (fields: readonly string[]): string => fields.map((field) => `"${field}"`).join(", ");
 
@@ -128,13 +99,9 @@ export async function toBlockState({
     blockContext,
 }: {
     block: BlockInterface;
+    /** Names the block in the error messages, e.g. its type. */
     type: string;
-    /**
-     * The name the block holding `type` has in block-meta, which is what get_block_schema resolves.
-     * Stated by the caller rather than read off the Admin block, whose own `name` is not reliably
-     * the block-meta one (StandaloneMediaBlock, for instance, is called "Media" in the Admin but
-     * "StandaloneMedia" in block-meta).
-     */
+    /** The block-meta name of the root the block is in, where the agent starts the schema lookup. */
     schemaRootBlockName: string;
     props: Record<string, unknown>;
     /** The fields the agent supplied, which an update merges into more than it passes on. */
@@ -146,16 +113,14 @@ export async function toBlockState({
         state = await block.output2State(props, blockContext);
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(
-            `The given props are not valid for the "${type}" block: ${reason}. Call get_block_schema for "${schemaRootBlockName}" and follow its inputFields -> blocks -> props mapping for "${type}" to get the block name, then call get_block_schema for that name to get the fields.`,
-        );
+        throw new Error(`The given props are not valid for the "${type}" block: ${reason}. ${describeSchemaLookup(schemaRootBlockName)}`);
     }
 
     const unknownFields = findUnknownFields({ block, state, givenFields });
     if (unknownFields && unknownFields.unknown.length > 0) {
         throw new Error(
             `The "${type}" block has no ${unknownFields.unknown.length === 1 ? "field" : "fields"} ${listFields(unknownFields.unknown)}, so what was passed for ${unknownFields.unknown.length === 1 ? "it" : "them"} would be dropped and the block would keep the content it has. Its fields are ${listFields(unknownFields.fields)}. ` +
-                `Props built from another block's schema look like this: call get_block_schema for "${schemaRootBlockName}" and follow its inputFields -> blocks -> props mapping for "${type}" to get the block name — a name that exists is not proof that it is the right one — then call get_block_schema for that name to get the fields.`,
+                `Props built from another block's schema look like this. ${describeSchemaLookup(schemaRootBlockName)}`,
         );
     }
 

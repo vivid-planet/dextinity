@@ -1,17 +1,17 @@
 import { gql } from "@apollo/client";
 import { PageTree } from "@dextinity/admin-icons";
-import type { EntityInterface } from "@dextinity/cms-admin";
+import type { EntityMeta } from "@dextinity/cms-admin";
 import { categoryToUrlParam } from "@src/pageTree/pageTreeCategories";
-import type { GQLPageTreeNodeEntityQuery, GQLPageTreeNodeEntityQueryVariables } from "@src/pageTree/PageTreeNodeEntity.generated";
+import type { GQLPageTreeNodeEntityMetaQuery, GQLPageTreeNodeEntityMetaQueryVariables } from "@src/pageTree/PageTreeNodeEntityMeta.generated";
 import { FormattedMessage } from "react-intl";
 
-export const PageTreeNodeEntity: EntityInterface = {
+export const PageTreeNodeEntityMeta: EntityMeta = {
     displayName: <FormattedMessage id="pageTreeNode.displayName" defaultMessage="PageTreeNode" />,
     icon: PageTree,
     resolvePath: async ({ apolloClient, id }) => {
-        const { data, error } = await apolloClient.query<GQLPageTreeNodeEntityQuery, GQLPageTreeNodeEntityQueryVariables>({
+        const { data, error } = await apolloClient.query<GQLPageTreeNodeEntityMetaQuery, GQLPageTreeNodeEntityMetaQueryVariables>({
             query: gql`
-                query PageTreeNodeEntity($id: ID!) {
+                query PageTreeNodeEntityMeta($id: ID!) {
                     pageTreeNode(id: $id) {
                         id
                         category

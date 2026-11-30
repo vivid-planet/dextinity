@@ -9,7 +9,7 @@ import { useDebounce } from "use-debounce";
 
 import { useContentScope } from "../contentScope/Provider";
 import { useEntitiesConfig } from "../entities/entitiesConfig";
-import type { EntityInterface } from "../entities/types";
+import type { EntityMeta } from "../entities/types";
 import { useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
 import { FullTextSearchResultGroup } from "./FullTextSearchResultGroup";
 import { FullTextSearchResultItem, fullTextSearchResultItemFragment } from "./FullTextSearchResultItem";
@@ -61,7 +61,7 @@ export function SearchHeaderItem() {
     const typeCounts = data?.myFullTextSearch.types ?? [];
 
     const navigateToResult = async (result: { id: string; entityName: string }) => {
-        const entity = entities[result.entityName] as EntityInterface | undefined;
+        const entity = entities[result.entityName] as EntityMeta | undefined;
         if (!entity) {
             return;
         }

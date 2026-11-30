@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
  * All features that show or link to an entity look it up in the `entities` config: dependencies, warnings, links to the DAM and the full text search.
  * Register an entity type once there instead of in a map for each feature.
  */
-export interface EntityInterface {
+export interface EntityMeta {
     /**
      * Name of the entity type shown to the user, e.g. "News" or "Page".
      */

@@ -6,7 +6,7 @@ import {
     createDocumentRootBlocksMethods,
     createDocumentTranslationMethods,
     type DocumentInterface,
-    type EntityInterface,
+    type EntityMeta,
     type InfoTagProps,
     type TranslatableInterface,
 } from "@dextinity/cms-admin";
@@ -25,7 +25,7 @@ const rootBlocks = {
 
 export const Link: DocumentInterface<Pick<GQLLink, "content">, GQLLinkInput> &
     TranslatableInterface<Pick<GQLLink, "content">, GQLLinkInput> &
-    EntityInterface = {
+    EntityMeta = {
     displayName: <FormattedMessage {...messages.link} />,
     editComponent: EditLink,
     getQuery: gql`

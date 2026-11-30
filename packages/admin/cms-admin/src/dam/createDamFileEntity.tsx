@@ -3,10 +3,10 @@ import { messages } from "@dextinity/admin";
 import { Image } from "@dextinity/admin-icons";
 import { FormattedMessage } from "react-intl";
 
-import type { EntityInterface } from "../entities/types";
+import type { EntityMeta } from "../entities/types";
 import type { GQLDamFileEntityQuery, GQLDamFileEntityQueryVariables } from "./createDamFileEntity.generated";
 
-function createDamFileEntity(basePath = "/assets"): EntityInterface {
+function createDamFileEntity(basePath = "/assets"): EntityMeta {
     return {
         displayName: <FormattedMessage {...messages.file} />,
         icon: Image,
@@ -48,9 +48,3 @@ function createDamFileEntity(basePath = "/assets"): EntityInterface {
 }
 
 export { createDamFileEntity };
-
-/**
- * @deprecated Use `createDamFileEntity` instead. Will be removed in version 12.
- * @alias
- */
-export const createDamFileDependency = createDamFileEntity;

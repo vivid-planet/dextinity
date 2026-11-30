@@ -1,17 +1,11 @@
 ---
 description: NestJS service/controller layering, MikroORM, PostgreSQL, GraphQL, ACL
-applyTo: "**/api/**/*.ts,**/*.entity.ts,**/entities/**/*.ts,**/migrations/**/*.ts,**/*.sql"
+applyTo: "**/api/**/*.ts,**/*.sql"
 paths:
     - "**/api/**/*.ts"
-    - "**/*.entity.ts"
-    - "**/entities/**/*.ts"
-    - "**/migrations/**/*.ts"
     - "**/*.sql"
 globs:
     - "**/api/**/*.ts"
-    - "**/*.entity.ts"
-    - "**/entities/**/*.ts"
-    - "**/migrations/**/*.ts"
     - "**/*.sql"
 alwaysApply: false
 ---

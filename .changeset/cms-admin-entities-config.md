@@ -4,7 +4,7 @@
 
 Register entities with the new `entities` option of `DextinityConfigProvider`
 
-The `dependencies.entityDependencyMap` option has been removed. Pass the same entries to `entities` instead. Renaming your own constants, such as `NewsDependency` to `NewsEntity`, is optional:
+The `dependencies.entityDependencyMap` option has been removed. Pass the same entries to `entities` instead:
 
 ```diff
 <DextinityConfigProvider
@@ -17,17 +17,17 @@ The `dependencies.entityDependencyMap` option has been removed. Pass the same en
 -   }}
 +   entities={{
 +       Page,
-+       News: NewsEntity,
++       News: NewsEntityMeta,
 +       DamFile: createDamFileEntity(),
 +   }}
 >
 ```
 
-Besides the dependencies, the entries are used by the warnings, the DAM, the image block and the full text search. Each entry implements the new `EntityInterface`, which adds an optional `icon` to `displayName` and `resolvePath`.
+Besides the dependencies, the entries are used by the warnings, the DAM, the image block and the full text search. Each entry implements the new `EntityMeta`, which adds an optional `icon` to `displayName` and `resolvePath`.
 
-These exports are renamed. The old names remain as deprecated aliases until version 12:
+These exports are renamed:
 
-- `DependencyInterface` → `EntityInterface`
+- `DependencyInterface` → `EntityMeta`
 - `createDependencyMethods` → `createEntityMethods`
 - `createDocumentDependencyMethods` → `createDocumentEntityMethods`
 - `createDamFileDependency` → `createDamFileEntity`

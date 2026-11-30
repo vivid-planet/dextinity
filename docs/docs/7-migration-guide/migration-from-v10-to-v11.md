@@ -2267,33 +2267,35 @@ grep -rn "entityDependencyMap" src
 -   }}
 +   entities={{
 +       Page,
-+       News: NewsEntity,
++       News: NewsEntityMeta,
 +       DamFile: createDamFileEntity(),
 +   }}
 >
 ```
 
-These names are deprecated and will be removed in version 12. They still work, but replace them:
+These exports are renamed:
 
-| Deprecated                        | Replacement                   |
+| Before                            | After                         |
 | --------------------------------- | ----------------------------- |
-| `DependencyInterface`             | `EntityInterface`             |
+| `DependencyInterface`             | `EntityMeta`                  |
 | `createDependencyMethods`         | `createEntityMethods`         |
 | `createDocumentDependencyMethods` | `createDocumentEntityMethods` |
 | `createDamFileDependency`         | `createDamFileEntity`         |
 
+Find the usages:
+
 ```sh
-grep -rlE "DependencyInterface|createDependencyMethods|createDocumentDependencyMethods|createDamFileDependency" src
+grep -rlwE "DependencyInterface|createDependencyMethods|createDocumentDependencyMethods|createDamFileDependency" src
 ```
 
-Renaming your own constants, such as `NewsDependency` to `NewsEntity`, is optional:
+Rename your own constants as well, for example `NewsDependency` to `NewsEntityMeta`:
 
 ```diff
 - import { createDependencyMethods, type DependencyInterface } from "@dextinity/cms-admin";
-+ import { createEntityMethods, type EntityInterface } from "@dextinity/cms-admin";
++ import { createEntityMethods, type EntityMeta } from "@dextinity/cms-admin";
 
 - export const NewsDependency: DependencyInterface = {
-+ export const NewsEntity: EntityInterface = {
++ export const NewsEntityMeta: EntityMeta = {
       displayName: <FormattedMessage id="news.displayName" defaultMessage="News" />,
 -     ...createDependencyMethods({
 +     ...createEntityMethods({

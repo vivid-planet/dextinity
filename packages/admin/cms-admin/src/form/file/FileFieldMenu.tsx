@@ -5,7 +5,7 @@ import { type ComponentProps, isValidElement, type ReactElement, type ReactNode 
 import { FormattedMessage } from "react-intl";
 
 import { useContentScope } from "../../contentScope/Provider";
-import { useEntity } from "../../entities/entitiesConfig";
+import { useEntityMeta } from "../../entities/entitiesConfig";
 
 export interface ActionItem extends ComponentProps<typeof MenuItem> {
     label: ReactNode;
@@ -23,15 +23,15 @@ interface FileFieldMenuProps {
 export const FileFieldMenu = ({ fileId, anchorEl, onClose, menuActions, keepMounted }: FileFieldMenuProps) => {
     const contentScope = useContentScope();
     const apolloClient = useApolloClient();
-    const damFileEntity = useEntity("DamFile");
+    const damFileEntityMeta = useEntityMeta("DamFile");
 
     return (
         <Menu anchorEl={anchorEl} keepMounted={keepMounted} open={Boolean(anchorEl)} onClose={onClose}>
-            {damFileEntity && (
+            {damFileEntityMeta && (
                 <MenuItem
                     onClick={async () => {
                         onClose();
-                        const path = await damFileEntity.resolvePath({ apolloClient, id: fileId });
+                        const path = await damFileEntityMeta.resolvePath({ apolloClient, id: fileId });
                         window.open(contentScope.match.url + path, "_blank");
                     }}
                 >
@@ -61,6 +61,6 @@ export const FileFieldMenu = ({ fileId, anchorEl, onClose, menuActions, keepMoun
 };
 
 export const useHasFileFieldMenu = (menuActions: FileFieldMenuProps["menuActions"]): boolean => {
-    const damFileEntity = useEntity("DamFile");
-    return Boolean(damFileEntity) || (menuActions !== undefined && menuActions.length > 0);
+    const damFileEntityMeta = useEntityMeta("DamFile");
+    return Boolean(damFileEntityMeta) || (menuActions !== undefined && menuActions.length > 0);
 };

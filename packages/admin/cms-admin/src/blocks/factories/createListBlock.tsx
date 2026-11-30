@@ -574,6 +574,28 @@ export function createListBlock<T extends BlockInterface, AdditionalItemFields e
             );
             return { ...state, blocks: translatedBlocks };
         },
+        childBlocks: (state) =>
+            state.blocks.map((child) => ({ segment: child.key, block, state: child.props, type: block.name, visible: child.visible })),
+        replaceChildBlockState: (state, segment, childState) => ({
+            ...state,
+            blocks: state.blocks.map((child) => (child.key === segment ? { ...child, props: childState as BlockState<T> } : child)),
+        }),
+        blockList: {
+            supportedBlocks: { [block.name]: block },
+            minVisibleBlocks,
+            maxVisibleBlocks,
+            setItems: (state, items) => ({
+                ...state,
+                blocks: items.map((item) => {
+                    const existingChild = state.blocks.find((child) => child.key === item.key);
+                    if (existingChild) {
+                        return { ...existingChild, visible: item.visible, props: item.state as BlockState<T> };
+                    }
+
+                    return { ...getDefaultListEntry(), key: item.key, visible: item.visible, props: item.state as BlockState<T> };
+                }),
+            }),
+        },
     };
     if (override) {
         return override(BlockListBlock);

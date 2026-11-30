@@ -55,4 +55,29 @@ describe("createOneOfBlock", () => {
 
         await expect(block.output2State(block.state2Output(state), {} as BlockContext)).resolves.toEqual(state);
     });
+
+    describe("child blocks", () => {
+        const oneOfBlock = createOneOfBlock({ name: "testOneOfBlock", supportedBlocks: { first: TestBlock, second: TestBlock } });
+        const state = {
+            attachedBlocks: [
+                { type: "first", props: { text: "First" } },
+                { type: "second", props: { text: "Second" } },
+            ],
+            activeType: "first",
+        };
+
+        it("reports its attached variants by type", () => {
+            expect(oneOfBlock.childBlocks?.(state)).toEqual([
+                { segment: "first", block: TestBlock, state: { text: "First" } },
+                { segment: "second", block: TestBlock, state: { text: "Second" } },
+            ]);
+        });
+
+        it("replaces the state of the variant of the given type, keeping the active type", () => {
+            expect(oneOfBlock.replaceChildBlockState?.(state, "second", { text: "Changed" })).toEqual({
+                attachedBlocks: [state.attachedBlocks[0], { type: "second", props: { text: "Changed" } }],
+                activeType: "first",
+            });
+        });
+    });
 });

@@ -955,6 +955,42 @@ export function createBlocksBlock<AdditionalItemFields extends Record<string, un
             );
             return { ...state, blocks: translatedBlocks };
         },
+        childBlocks: (state) =>
+            state.blocks.flatMap((child) => {
+                const block = blockForType(child.type);
+                return block ? [{ segment: child.key, block, state: child.props, type: child.type, visible: child.visible }] : [];
+            }),
+        replaceChildBlockState: (state, segment, childState) => ({
+            ...state,
+            blocks: state.blocks.map((child) => (child.key === segment ? { ...child, props: childState as BlockState<BlockInterface> } : child)),
+        }),
+        blockList: {
+            supportedBlocks,
+            maxVisibleBlocks,
+            setItems: (state, items) => ({
+                ...state,
+                blocks: items.map((item) => {
+                    const existingChild = state.blocks.find((child) => child.key === item.key);
+                    if (existingChild) {
+                        return { ...existingChild, type: item.type, visible: item.visible, props: item.state as BlockState<BlockInterface> };
+                    }
+
+                    return {
+                        key: item.key,
+                        type: item.type,
+                        visible: item.visible,
+                        props: item.state as BlockState<BlockInterface>,
+                        selected: false,
+                        slideIn: true,
+                        // Type cast to suppress "'AdditionalItemFields' could be instantiated with a different subtype of constraint 'Record<string, unknown>'" error
+                        ...(Object.entries(additionalItemFields ?? {}).reduce(
+                            (fields, [field, { defaultValue }]) => ({ ...fields, [field]: defaultValue }),
+                            {},
+                        ) as AdditionalItemFields),
+                    };
+                }),
+            }),
+        },
     };
 
     if (override) {

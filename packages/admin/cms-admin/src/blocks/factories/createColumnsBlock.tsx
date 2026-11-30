@@ -22,6 +22,7 @@ import {
     type BlockDependency,
     type BlockInputApi,
     type BlockInterface,
+    type BlockState,
     type CustomBlockCategory,
     type PreviewContent,
 } from "../types";
@@ -506,6 +507,18 @@ export function createColumnsBlock<T extends BlockInterface>(
             );
             return { ...state, columns: translatedColumns };
         },
+        childBlocks: (state) =>
+            state.columns.map((column) => ({
+                segment: column.key,
+                block: contentBlock,
+                state: column.props,
+                type: contentBlock.name,
+                visible: column.visible,
+            })),
+        replaceChildBlockState: (state, segment, childState) => ({
+            ...state,
+            columns: state.columns.map((column) => (column.key === segment ? { ...column, props: childState as BlockState<T> } : column)),
+        }),
     };
 
     if (override) {

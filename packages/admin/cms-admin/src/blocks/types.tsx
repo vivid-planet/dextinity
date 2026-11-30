@@ -99,6 +99,54 @@ export interface BlockMethods<
      */
     translateContent?: (state: State, translate: (text: string) => Promise<string>) => Promise<State>;
     icon?: (state: State) => ReactNode;
+    /**
+     * The blocks directly nested in this block, e.g., the items of a blocks block or the block fields of a composite block.
+     * Together with `replaceChildBlockState`, it lets a tool reach and change a nested block without knowing what kind of block holds it.
+     */
+    childBlocks?: (state: State) => ChildBlock[];
+    /**
+     * Returns the state with the state of the child block named by `segment`, as `childBlocks` reports it, replaced.
+     */
+    replaceChildBlockState?: (state: State, segment: string, childState: unknown) => State;
+    /**
+     * Set by a block holding a list of blocks that can be added, removed, reordered, shown, and hidden, e.g., a blocks block or a list block.
+     * Its `childBlocks` are the list's items, with their `type` and `visible`.
+     */
+    blockList?: BlockListMethods<State>;
+}
+
+export interface ChildBlock {
+    /**
+     * Names the child among the block's children: the key of a list item, the name of a block field, the type of a one-of block's variant,
+     * or `block` for the block of an optional block.
+     */
+    segment: string;
+    block: BlockInterface;
+    state: unknown;
+    /** The type of a list item, a key of the list's `supportedBlocks`. */
+    type?: string;
+    /** Whether a list item is visible. */
+    visible?: boolean;
+}
+
+export interface BlockListItem {
+    key: string;
+    /** A key of the list's `supportedBlocks`. */
+    type: string;
+    visible: boolean;
+    state: unknown;
+}
+
+export interface BlockListMethods<State> {
+    /** The blocks an item can be, by type. A list block, whose items are all of one block, has a single type: the block's name. */
+    supportedBlocks: Record<string, BlockInterface>;
+    minVisibleBlocks?: number;
+    maxVisibleBlocks?: number;
+    /**
+     * Returns the state with the list's items replaced by the given ones, in their order.
+     * An item keeps the additional item fields it has, and an item with a key the list doesn't have yet gets their default values.
+     */
+    setItems: (state: State, items: BlockListItem[]) => State;
 }
 
 export interface AnonymousBlockInterface<

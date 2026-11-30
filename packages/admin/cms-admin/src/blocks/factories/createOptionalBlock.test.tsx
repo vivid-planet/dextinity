@@ -78,4 +78,31 @@ describe("createOptionalBlock", () => {
             expect(screen.getByText("Decorated block form")).toBeTruthy();
         });
     });
+
+    describe("child blocks", () => {
+        const decoratedBlock = {
+            ...createBlockSkeleton(),
+            name: "decorated",
+            displayName: "Decorated",
+            category: BlockCategory.Layout,
+            defaultValues: () => ({ text: "" }),
+        };
+        const optionalBlock = createOptionalBlock(decoratedBlock);
+
+        it("reports its block, with the block's default values when it has none yet", () => {
+            expect(optionalBlock.childBlocks?.({ visible: true, block: { text: "Text" } })).toEqual([
+                { segment: "block", block: decoratedBlock, state: { text: "Text" } },
+            ]);
+            expect(optionalBlock.childBlocks?.({ visible: false, block: undefined })).toEqual([
+                { segment: "block", block: decoratedBlock, state: { text: "" } },
+            ]);
+        });
+
+        it("replaces the state of its block, keeping the visibility", () => {
+            expect(optionalBlock.replaceChildBlockState?.({ visible: false, block: undefined }, "block", { text: "Changed" })).toEqual({
+                visible: false,
+                block: { text: "Changed" },
+            });
+        });
+    });
 });

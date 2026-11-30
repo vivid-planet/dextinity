@@ -29,4 +29,31 @@ describe("createColumnsBlock", () => {
         );
         expect(block.name).toBe(nameOverride);
     });
+
+    describe("child blocks", () => {
+        const layout = { name: "2-columns", columns: 2, label: "Two columns", preview: <div /> };
+        const columnsBlock = createColumnsBlock({ name: "testColumnsBlock", displayName: "Columns", contentBlock: TestBlock, layouts: [layout] });
+        const state = {
+            layout,
+            columns: [
+                { key: "a", visible: true, selected: false, slideIn: false, props: { text: "A" } },
+                { key: "b", visible: false, selected: false, slideIn: false, props: { text: "B" } },
+            ],
+        };
+
+        it("reports its columns by key, but no block list, because the layout decides the number of columns", () => {
+            expect(columnsBlock.childBlocks?.(state)).toEqual([
+                { segment: "a", block: TestBlock, state: { text: "A" }, type: "title", visible: true },
+                { segment: "b", block: TestBlock, state: { text: "B" }, type: "title", visible: false },
+            ]);
+            expect(columnsBlock.blockList).toBeUndefined();
+        });
+
+        it("replaces the state of the column with the given key", () => {
+            expect(columnsBlock.replaceChildBlockState?.(state, "b", { text: "Changed" }).columns[1]).toEqual({
+                ...state.columns[1],
+                props: { text: "Changed" },
+            });
+        });
+    });
 });

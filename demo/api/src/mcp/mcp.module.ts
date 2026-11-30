@@ -27,7 +27,7 @@ export class AiModeMcpModule {
                     path: "mcp",
                     // As the AI Hub proxy: the server serves the AI Mode's chat. No scope, because a JSON-RPC request
                     // carries none; each tool declares the permission and the scope it reads.
-                    decorators: [RequiredPermission("aiHub", { skipScopeCheck: true })],
+                    decorators: [RequiredPermission("aiMode", { skipScopeCheck: true })],
                     include: [AiModeMcpModule],
                     // The chat calls the server from the admin in the browser.
                     http: { allowedOrigins: [new URL(adminUrl).hostname] },

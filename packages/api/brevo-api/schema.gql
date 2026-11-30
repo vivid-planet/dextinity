@@ -24,7 +24,7 @@ enum Permission {
   sitePreview
   blockPreview
   fullTextSearch
-  aiHub
+  aiMode
   brevoNewsletterConfig
   brevoNewsletter
 }

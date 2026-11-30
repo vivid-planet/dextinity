@@ -1,7 +1,7 @@
 import { BrevoModule } from "@dextinity/brevo-api";
 import {
     AccessLogModule,
-    AiHubModule,
+    AiHubProxyModule,
     AzureAiTranslatorModule,
     AzureOpenAiContentGenerationModule,
     BlobStorageModule,
@@ -232,7 +232,7 @@ export class AppModule {
                 MailTemplatesModule,
                 ProductsModule,
                 ...(config.azureAiTranslator ? [AzureAiTranslatorModule.register(config.azureAiTranslator)] : []),
-                ...(config.aiHub ? [AiHubModule.register(config.aiHub), AiModeMcpModule.forRoot({ adminUrl: config.adminUrl })] : []),
+                ...(config.aiHub ? [AiHubProxyModule.register(config.aiHub), AiModeMcpModule.forRoot({ adminUrl: config.adminUrl })] : []),
                 ...(!config.debug
                     ? [
                           AccessLogModule.forRoot({

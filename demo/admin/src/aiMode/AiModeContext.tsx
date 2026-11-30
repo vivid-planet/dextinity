@@ -2,7 +2,7 @@ import { useStoredState } from "@dextinity/admin";
 import { createContext, type PropsWithChildren, useCallback, useContext, useMemo } from "react";
 
 type AiModeContextValue = {
-    /** Whether the AI Hub is configured, see `isAiHubConfigured`, and the user has the `aiHub` permission. */
+    /** Whether the AI Hub is configured, see `isAiHubConfigured`, and the user has the `aiMode` permission. */
     isEnabled: boolean;
     /** Whether the page that is open registers an AI Mode toolset. */
     isAvailable: boolean;

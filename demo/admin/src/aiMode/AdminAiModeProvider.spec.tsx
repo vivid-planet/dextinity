@@ -34,7 +34,7 @@ function PageWithAiModeToolset() {
     return null;
 }
 
-function renderHeaderItem({ hasToolset = true, permissions = ["aiHub"] }: { hasToolset?: boolean; permissions?: Permission[] } = {}) {
+function renderHeaderItem({ hasToolset = true, permissions = ["aiMode"] }: { hasToolset?: boolean; permissions?: Permission[] } = {}) {
     renderAdmin(
         <CurrentUserContext.Provider value={{ currentUser, isAllowed: (user, permission) => permissions.includes(permission) }}>
             <AdminAiModeProvider>
@@ -58,7 +58,7 @@ describe("AdminAiModeProvider", () => {
         expect(screen.getByRole("switch", { name: "AI Companion" })).toBeDisabled();
     });
 
-    it("doesn't offer the AI Mode to a user without the aiHub permission", () => {
+    it("doesn't offer the AI Mode to a user without the aiMode permission", () => {
         renderHeaderItem({ permissions: ["pageTree"] });
 
         expect(screen.queryByRole("switch", { name: "AI Companion" })).not.toBeInTheDocument();

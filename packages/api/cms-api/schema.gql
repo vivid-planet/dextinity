@@ -27,7 +27,7 @@ enum Permission {
   sitePreview
   blockPreview
   fullTextSearch
-  aiHub
+  aiMode
 }
 
 """

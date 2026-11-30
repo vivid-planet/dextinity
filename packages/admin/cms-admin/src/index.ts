@@ -186,7 +186,7 @@ export type { DocumentInterface, DocumentType, InfoTagProps, SitePreviewActionPr
 export { createDocumentEntityMethods } from "./entities/createDocumentEntityMethods";
 export { createEntityMethods } from "./entities/createEntityMethods";
 export { type EntitiesConfig, useEntitiesConfig, useEntity } from "./entities/entitiesConfig";
-export type { EntityInterface } from "./entities/types";
+export type { EntityMeta } from "./entities/types";
 export { ChooseDamFileDialog } from "./form/file/chooseFile/ChooseDamFileDialog";
 export { SearchHeaderItem } from "./fullTextSearch/SearchHeaderItem";
 /** @deprecated Use `ChooseDamFileDialog` instead. */

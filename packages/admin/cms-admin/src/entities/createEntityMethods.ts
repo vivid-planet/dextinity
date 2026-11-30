@@ -2,7 +2,7 @@ import { gql } from "@apollo/client";
 
 import type { BlockInputApi, BlockInterface } from "../blocks/types";
 import type { Maybe } from "../graphql.generated";
-import type { EntityInterface } from "./types";
+import type { EntityMeta } from "./types";
 
 interface Query<RootBlocks extends Record<string, BlockInterface>> {
     node: Maybe<{ id: string } & { [Key in keyof RootBlocks]: BlockInputApi<RootBlocks[Key]> }>;
@@ -20,7 +20,7 @@ export function createEntityMethods<RootBlocks extends Record<string, BlockInter
     rootQueryName: string;
     rootBlocks: { [Key in keyof RootBlocks]: RootBlocks[Key] | { block: RootBlocks[Key]; path?: string } };
     basePath: string | ((node: NonNullable<Query<RootBlocks>["node"]>) => string);
-}): Pick<EntityInterface, "resolvePath"> {
+}): Pick<EntityMeta, "resolvePath"> {
     return {
         resolvePath: async ({ rootColumnName, jsonPath, apolloClient, id }) => {
             const { data, error } = await apolloClient.query<Query<RootBlocks>, QueryVariables>({

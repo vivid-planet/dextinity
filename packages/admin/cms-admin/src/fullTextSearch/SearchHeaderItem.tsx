@@ -9,7 +9,7 @@ import { useDebounce } from "use-debounce";
 
 import { useContentScope } from "../contentScope/Provider";
 import { useEntitiesConfig } from "../entities/entitiesConfig";
-import type { EntityInterface } from "../entities/types";
+import type { EntityMeta } from "../entities/types";
 import { useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
 import type { GQLSearchHeaderItemQuery, GQLSearchHeaderItemQueryVariables } from "./SearchHeaderItem.generated";
 
@@ -52,7 +52,7 @@ export function SearchHeaderItem() {
     const results = data?.myFullTextSearch.nodes ?? [];
 
     const navigateToResult = async (result: { id: string; entityName: string }) => {
-        const entity = entities[result.entityName] as EntityInterface | undefined;
+        const entity = entities[result.entityName] as EntityMeta | undefined;
         if (!entity) {
             return;
         }

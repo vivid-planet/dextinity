@@ -2221,7 +2221,7 @@ grep -rn "entityDependencyMap" src
 -   }}
 +   entities={{
 +       Page,
-+       News: NewsEntity,
++       News: NewsEntityMeta,
 +       DamFile: createDamFileEntity(),
 +   }}
 >
@@ -2231,7 +2231,7 @@ These exports are renamed:
 
 | Before                            | After                         |
 | --------------------------------- | ----------------------------- |
-| `DependencyInterface`             | `EntityInterface`             |
+| `DependencyInterface`             | `EntityMeta`                  |
 | `createDependencyMethods`         | `createEntityMethods`         |
 | `createDocumentDependencyMethods` | `createDocumentEntityMethods` |
 | `createDamFileDependency`         | `createDamFileEntity`         |
@@ -2242,14 +2242,14 @@ Find the usages:
 grep -rlwE "DependencyInterface|createDependencyMethods|createDocumentDependencyMethods|createDamFileDependency" src
 ```
 
-Rename your own constants as well, for example `NewsDependency` to `NewsEntity`:
+Rename your own constants as well, for example `NewsDependency` to `NewsEntityMeta`:
 
 ```diff
 - import { createDependencyMethods, type DependencyInterface } from "@dextinity/cms-admin";
-+ import { createEntityMethods, type EntityInterface } from "@dextinity/cms-admin";
++ import { createEntityMethods, type EntityMeta } from "@dextinity/cms-admin";
 
 - export const NewsDependency: DependencyInterface = {
-+ export const NewsEntity: EntityInterface = {
++ export const NewsEntityMeta: EntityMeta = {
       displayName: <FormattedMessage id="news.displayName" defaultMessage="News" />,
 -     ...createDependencyMethods({
 +     ...createEntityMethods({

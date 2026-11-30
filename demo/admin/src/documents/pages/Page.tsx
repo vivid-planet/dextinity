@@ -6,7 +6,7 @@ import {
     createDocumentRootBlocksMethods,
     createDocumentTranslationMethods,
     type DocumentInterface,
-    type EntityInterface,
+    type EntityMeta,
     type InfoTagProps,
     type TranslatableInterface,
 } from "@dextinity/cms-admin";
@@ -29,7 +29,7 @@ const rootBlocks = {
 
 export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput> &
     TranslatableInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput> &
-    EntityInterface = {
+    EntityMeta = {
     displayName: <FormattedMessage {...messages.page} />,
     editComponent: EditPage,
     menuIcon: File,

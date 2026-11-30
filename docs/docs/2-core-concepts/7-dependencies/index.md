@@ -137,9 +137,9 @@ The query must return the columns `name`, `secondaryInformation`, `visible`, `id
 Document entities do **not** need an `@EntityInfo()` decorator.
 Their entity info is derived automatically from the `PageTreeNodeEntityInfo` SQL view, which resolves the page tree name and path for you.
 
-#### 2. Admin: Implement the `EntityInterface`
+#### 2. Admin: Implement the `EntityMeta`
 
-The `EntityInterface` requires a translatable `displayName` and a `resolvePath()` method.
+The `EntityMeta` requires a translatable `displayName` and a `resolvePath()` method.
 `resolvePath` provides a URL path to the edit page of an entity or a specific block.
 
 <details>
@@ -147,16 +147,16 @@ The `EntityInterface` requires a translatable `displayName` and a `resolvePath()
 <summary>Example of a `resolvePath` method</summary>
 
 ```tsx
-// NewsEntity.tsx
-export const NewsEntity: EntityInterface = {
+// NewsEntityMeta.tsx
+export const NewsEntityMeta: EntityMeta = {
     displayName: <FormattedMessage id="news.displayName" defaultMessage="News" />,
     resolvePath: async ({ apolloClient, id, rootColumnName, jsonPath }) => {
         const { data, error } = await apolloClient.query<
-            GQLNewsEntityQuery,
-            GQLNewsEntityQueryVariables
+            GQLNewsEntityMetaQuery,
+            GQLNewsEntityMetaQueryVariables
         >({
             query: gql`
-                query NewsEntity($id: ID!) {
+                query NewsEntityMeta($id: ID!) {
                     news(id: $id) {
                         id
                         content
@@ -204,12 +204,12 @@ You must also specify the used Block and - if necessary - the path under which t
 The `basePath` option specifies the URL path to the entity's edit page.
 
 ```tsx
-// NewsEntity.tsx
+// NewsEntityMeta.tsx
 import { createEntityMethods } from "@dextinity/cms-admin";
 
 // ...
 
-export const NewsEntity: EntityInterface = {
+export const NewsEntityMeta: EntityMeta = {
     displayName: <FormattedMessage id="news.displayName" defaultMessage="News" />,
     ...createEntityMethods({
         rootQueryName: "news",
@@ -230,19 +230,19 @@ import { createDocumentEntityMethods } from "@dextinity/cms-admin";
 
 // ...
 
-export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput> &
-    EntityInterface = {
-    // ...
-    ...createDocumentEntityMethods({
-        rootQueryName: "page",
-        rootBlocks: {
-            content: PageContentBlock,
-            seo: { block: SeoBlock, path: "/config" },
-        },
-        basePath: ({ pageTreeNode }) =>
-            `/pages/pagetree/${categoryToUrlParam(pageTreeNode.category)}/${pageTreeNode.id}/edit`,
-    }),
-};
+export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput> & EntityMeta =
+    {
+        // ...
+        ...createDocumentEntityMethods({
+            rootQueryName: "page",
+            rootBlocks: {
+                content: PageContentBlock,
+                seo: { block: SeoBlock, path: "/config" },
+            },
+            basePath: ({ pageTreeNode }) =>
+                `/pages/pagetree/${categoryToUrlParam(pageTreeNode.category)}/${pageTreeNode.id}/edit`,
+        }),
+    };
 ```
 
 #### 3. Admin: Register the entity at the `DextinityConfigProvider`
@@ -257,7 +257,7 @@ The key must be the name of the GraphQL object type associated with the entity.
     // ...
     entities={{
         // ...
-        News: NewsEntity,
+        News: NewsEntityMeta,
     }}
 >
     // ...
@@ -361,18 +361,18 @@ Entities with multiple scopes report their first scope.
 The `entities` option of the `DextinityConfigProvider` registers the entities the admin can link to.
 Besides the dependencies, the warnings, the DAM, the image block and the full text search use it to show an entity's name and to open it.
 
-Each entry implements the `EntityInterface`:
+Each entry implements the `EntityMeta`:
 
 - `displayName`: the translatable name of the entity
 - `icon` (optional): an icon component, for instance from `@dextinity/admin-icons`
 - `resolvePath()`: returns the URL path to the entity's edit page, relative to the content scope
 
 ```tsx
-// RedirectEntity.tsx
+// RedirectEntityMeta.tsx
 import { Link } from "@dextinity/admin-icons";
-import { createEntityMethods, type EntityInterface } from "@dextinity/cms-admin";
+import { createEntityMethods, type EntityMeta } from "@dextinity/cms-admin";
 
-export const RedirectEntity: EntityInterface = {
+export const RedirectEntityMeta: EntityMeta = {
     displayName: <FormattedMessage id="redirect.displayName" defaultMessage="Redirect" />,
     icon: Link,
     ...createEntityMethods({

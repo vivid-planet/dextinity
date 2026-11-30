@@ -163,7 +163,7 @@ export { damDefaultAcceptedMimeTypes } from "./dam/config/damDefaultAcceptedMime
 export { type DamFileCategory, getDamFileCategory } from "./dam/config/damFileCategory";
 export { useDamAcceptedMimeTypes } from "./dam/config/useDamAcceptedMimeTypes";
 export { useDamScope } from "./dam/config/useDamScope";
-export { createDamFileDependency, createDamFileEntity } from "./dam/createDamFileEntity";
+export { createDamFileEntity } from "./dam/createDamFileEntity";
 export { useCurrentDamFolder } from "./dam/CurrentDamFolderProvider";
 export { DamPage } from "./dam/DamPage";
 export type { FileWithDamUploadMetadata } from "./dam/DataGrid/fileUpload/useDamFileUpload";
@@ -176,7 +176,6 @@ export {
 } from "./dashboard/widgets/LatestContentUpdatesDashboardWidget";
 export { DependenciesList, type DependenciesListProps } from "./dependencies/DependenciesList";
 export { DependentsList, type DependentsListProps } from "./dependencies/DependentsList";
-export type { DependencyInterface } from "./dependencies/types";
 export {
     type ContentGenerationConfig,
     ContentGenerationConfigProvider,
@@ -184,8 +183,8 @@ export {
 } from "./documents/ContentGenerationConfigContext";
 export { createDocumentRootBlocksMethods } from "./documents/createDocumentRootBlocksMethods";
 export type { DocumentInterface, DocumentType, InfoTagProps, SitePreviewActionProps } from "./documents/types";
-export { createDocumentDependencyMethods, createDocumentEntityMethods } from "./entities/createDocumentEntityMethods";
-export { createDependencyMethods, createEntityMethods } from "./entities/createEntityMethods";
+export { createDocumentEntityMethods } from "./entities/createDocumentEntityMethods";
+export { createEntityMethods } from "./entities/createEntityMethods";
 export { type EntitiesConfig, useEntitiesConfig, useEntity } from "./entities/entitiesConfig";
 export type { EntityInterface } from "./entities/types";
 export { ChooseDamFileDialog } from "./form/file/chooseFile/ChooseDamFileDialog";

@@ -48,9 +48,3 @@ function createDamFileEntity(basePath = "/assets"): EntityInterface {
 }
 
 export { createDamFileEntity };
-
-/**
- * @deprecated Use `createDamFileEntity` instead. Will be removed in version 12.
- * @alias
- */
-export const createDamFileDependency = createDamFileEntity;

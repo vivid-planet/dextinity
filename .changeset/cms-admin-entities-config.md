@@ -25,7 +25,7 @@ The `dependencies.entityDependencyMap` option has been removed. Pass the same en
 
 Besides the dependencies, the entries are used by the warnings, the DAM, the image block and the full text search. Each entry implements the new `EntityInterface`, which adds an optional `icon` to `displayName` and `resolvePath`.
 
-These exports are renamed. The old names remain as deprecated aliases until version 12:
+These exports are renamed:
 
 - `DependencyInterface` → `EntityInterface`
 - `createDependencyMethods` → `createEntityMethods`

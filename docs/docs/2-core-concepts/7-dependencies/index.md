@@ -386,5 +386,3 @@ export const RedirectEntity: EntityInterface = {
 Register files of the DAM with `DamFile: createDamFileEntity()`.
 
 Use `useEntity(entityName)` or `useEntitiesConfig()` to read the registered entities in your own components.
-
-`DependencyInterface`, `createDependencyMethods`, `createDocumentDependencyMethods` and `createDamFileDependency` are deprecated aliases of `EntityInterface`, `createEntityMethods`, `createDocumentEntityMethods` and `createDamFileEntity` and will be removed in version 12.

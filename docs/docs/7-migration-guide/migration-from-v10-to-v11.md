@@ -2227,20 +2227,22 @@ grep -rn "entityDependencyMap" src
 >
 ```
 
-These names are deprecated and will be removed in version 12. They still work, but replace them:
+These exports are renamed:
 
-| Deprecated                        | Replacement                   |
+| Before                            | After                         |
 | --------------------------------- | ----------------------------- |
 | `DependencyInterface`             | `EntityInterface`             |
 | `createDependencyMethods`         | `createEntityMethods`         |
 | `createDocumentDependencyMethods` | `createDocumentEntityMethods` |
 | `createDamFileDependency`         | `createDamFileEntity`         |
 
+Find the usages:
+
 ```sh
-grep -rlE "DependencyInterface|createDependencyMethods|createDocumentDependencyMethods|createDamFileDependency" src
+grep -rlwE "DependencyInterface|createDependencyMethods|createDocumentDependencyMethods|createDamFileDependency" src
 ```
 
-Renaming your own constants, such as `NewsDependency` to `NewsEntity`, is optional:
+Rename your own constants as well, for example `NewsDependency` to `NewsEntity`:
 
 ```diff
 - import { createDependencyMethods, type DependencyInterface } from "@dextinity/cms-admin";

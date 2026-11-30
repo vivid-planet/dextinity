@@ -74,9 +74,3 @@ export function createEntityMethods<RootBlocks extends Record<string, BlockInter
 function isBlockInterface(block: unknown): block is BlockInterface {
     return typeof block === "object" && block !== null && "name" in block;
 }
-
-/**
- * @deprecated Use `createEntityMethods` instead. Will be removed in version 12.
- * @alias
- */
-export const createDependencyMethods = createEntityMethods;

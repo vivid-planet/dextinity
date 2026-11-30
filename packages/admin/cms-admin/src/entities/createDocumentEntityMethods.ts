@@ -101,9 +101,3 @@ function hasPageTreeNode(node: {
 }): node is { pageTreeNode: Pick<GQLPageTreeNode, "id" | "category"> } {
     return node.pageTreeNode !== null;
 }
-
-/**
- * @deprecated Use `createDocumentEntityMethods` instead. Will be removed in version 12.
- * @alias
- */
-export const createDocumentDependencyMethods = createDocumentEntityMethods;

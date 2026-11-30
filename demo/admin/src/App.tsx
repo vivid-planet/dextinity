@@ -19,7 +19,7 @@ import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { LicenseInfo } from "@mui/x-license";
 import { createApolloClient } from "@src/common/apollo/createApolloClient";
 import { createConfig } from "@src/config";
-import { PageTreeNodeEntity } from "@src/pageTree/PageTreeNodeEntity";
+import { PageTreeNodeEntityMeta } from "@src/pageTree/PageTreeNodeEntityMeta";
 import type { ContentScope as BaseContentScope } from "@src/site-configs";
 import { createTheme } from "@src/theme";
 import { HTML5toTouch } from "rdndmb-html5-to-touch";
@@ -46,11 +46,11 @@ import {
 import { NewsDetailBlock } from "./news/blocks/NewsDetailBlock";
 import { NewsLinkBlock } from "./news/blocks/NewsLinkBlock";
 import { NewsListBlock } from "./news/blocks/NewsListBlock";
-import { NewsEntity } from "./news/NewsEntity";
+import { NewsEntityMeta } from "./news/NewsEntityMeta";
 import { pageTreeCategories } from "./pageTree/pageTreeCategories";
-import { ManufacturerEntity } from "./products/ManufacturerEntity";
-import { ProductEntity } from "./products/ProductEntity";
-import { RedirectEntity } from "./redirects/RedirectEntity";
+import { ManufacturerEntityMeta } from "./products/ManufacturerEntityMeta";
+import { ProductEntityMeta } from "./products/ProductEntityMeta";
+import { RedirectEntityMeta } from "./redirects/RedirectEntityMeta";
 
 const GlobalStyle = () => (
     <Global
@@ -131,11 +131,11 @@ export function App() {
             entities={{
                 Page,
                 Link,
-                News: NewsEntity,
-                Redirect: RedirectEntity,
-                PageTreeNode: PageTreeNodeEntity,
-                Product: ProductEntity,
-                Manufacturer: ManufacturerEntity,
+                News: NewsEntityMeta,
+                Redirect: RedirectEntityMeta,
+                PageTreeNode: PageTreeNodeEntityMeta,
+                Product: ProductEntityMeta,
+                Manufacturer: ManufacturerEntityMeta,
                 DamFile: createDamFileEntity(),
             }}
             siteConfigs={{

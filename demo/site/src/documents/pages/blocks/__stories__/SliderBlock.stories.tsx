@@ -1,5 +1,5 @@
 import { SliderBlock } from "@src/documents/pages/blocks/SliderBlock";
-import { createImageMedia, createListItems, createRichText, createRichTextHeading,loremIpsum } from "@src/storybook/blockFixtures";
+import { createImageMedia, createListItems, createRichText, createRichTextHeading, loremIpsum } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 

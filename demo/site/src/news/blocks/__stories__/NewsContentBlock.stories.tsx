@@ -1,6 +1,6 @@
 import type { NewsContentBlockData } from "@src/blocks.generated";
 import { NewsContentBlock } from "@src/news/blocks/NewsContentBlock";
-import { createBlocksItems, createDamImage, createHeading, createRichText, createRichTextHeading,loremIpsum } from "@src/storybook/blockFixtures";
+import { createBlocksItems, createDamImage, createHeading, createRichText, createRichTextHeading, loremIpsum } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta: Meta<typeof NewsContentBlock> = {

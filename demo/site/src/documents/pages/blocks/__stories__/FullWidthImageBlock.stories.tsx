@@ -1,5 +1,5 @@
 import { FullWidthImageBlock } from "@src/documents/pages/blocks/FullWidthImageBlock";
-import { createDamImage, createRichText, createRichTextHeading,loremIpsum  } from "@src/storybook/blockFixtures";
+import { createDamImage, createRichText, createRichTextHeading, loremIpsum } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta: Meta<typeof FullWidthImageBlock> = {

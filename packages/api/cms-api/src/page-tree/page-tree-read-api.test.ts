@@ -1,5 +1,5 @@
 import { parseISO } from "date-fns";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SortDirection } from "../common/sorting/sort-direction.enum";
 import { getError, NoErrorThrownError } from "../common/test/get-error";
@@ -13,6 +13,24 @@ describe("PageTreeReadApi", () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const api = createReadApi({ pageTreeNodeRepository: {} as any, attachedDocumentsRepository: {} as any });
             await expect(api.getNodeByPath("/home")).resolves.toBeNull();
+        });
+    });
+
+    describe("getNode", () => {
+        it("should load concurrently requested nodes with a single query", async () => {
+            const nodeA = { id: "a" } as PageTreeNodeInterface;
+            const nodeB = { id: "b" } as PageTreeNodeInterface;
+            const find = vi.fn().mockResolvedValue([nodeA, nodeB]);
+            const findOne = vi.fn();
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const api = createReadApi({ pageTreeNodeRepository: { find, findOne } as any, attachedDocumentsRepository: {} as any });
+
+            const nodes = await Promise.all([api.getNode("a"), api.getNode("b"), api.getNode("missing"), api.getNode("a")]);
+
+            expect(nodes).toEqual([nodeA, nodeB, null, nodeA]);
+            expect(find).toHaveBeenCalledTimes(1);
+            expect(find.mock.calls[0][0].id.$in).toEqual(["a", "b", "missing"]);
+            expect(findOne).not.toHaveBeenCalled();
         });
     });
 

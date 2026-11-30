@@ -240,6 +240,25 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                 return block.isValid(c.props);
             }),
 
+        childBlocks: (state) => {
+            const { state: blockState, block } = getActiveBlock(state);
+            return blockState && block ? [{ key: blockState.type, block, state: blockState.props }] : [];
+        },
+
+        updateChildBlock: (state, key, childState) => {
+            if (key !== state.activeType) {
+                throw new Error(
+                    `No child block with the key "${key}". Only the active variant${state.activeType ? `, "${state.activeType}",` : ""} is a child block`,
+                );
+            }
+            return {
+                ...state,
+                attachedBlocks: state.attachedBlocks.map((attachedBlock) =>
+                    attachedBlock.type === key ? { ...attachedBlock, props: childState } : attachedBlock,
+                ),
+            };
+        },
+
         anchors: (state) => {
             const { state: blockState, block } = getActiveBlock(state);
 

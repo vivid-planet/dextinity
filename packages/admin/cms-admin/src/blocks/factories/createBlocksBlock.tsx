@@ -37,6 +37,14 @@ import { BlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
 import { useBlocksConfig } from "../config/BlocksConfigContext";
+import {
+    canShowAnotherChildBlockListItem,
+    insertChildBlockListItem,
+    moveChildBlockListItem,
+    removeChildBlockListItem,
+    setChildBlockListItemVisibility,
+    updateChildBlockListItemProps,
+} from "../helpers/childBlockListItems";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -283,6 +291,50 @@ export function createBlocksBlock<AdditionalItemFields extends Record<string, un
                 return block.isValid(c.props);
             }),
         childBlockCount: (state) => state.blocks.length,
+
+        childBlocks: (state) =>
+            state.blocks.map((child) => {
+                const block = blockForType(child.type);
+                if (!block) {
+                    throw new Error(`No Block found for type ${child.type}`);
+                }
+                return { key: child.key, block, state: child.props, type: child.type, visible: child.visible };
+            }),
+
+        updateChildBlock: (state, key, childState) => ({ ...state, blocks: updateChildBlockListItemProps(state.blocks, key, childState) }),
+
+        childBlockList: {
+            supportedBlocks,
+            maxVisibleBlocks,
+            insert: (state, { type, state: childState, index }) => {
+                const block = type === undefined ? null : blockForType(type);
+                if (type === undefined || !block) {
+                    throw new Error(`Unknown block type "${type}". Supported types: ${Object.keys(supportedBlocks).join(", ")}`);
+                }
+
+                const key = uuid();
+                const item: BlocksBlockItem<BlockInterface, AdditionalItemFields> = {
+                    key,
+                    type,
+                    visible: canShowAnotherChildBlockListItem(state.blocks, maxVisibleBlocks),
+                    selected: false,
+                    props: childState === undefined ? block.defaultValues() : childState,
+                    slideIn: true,
+                    ...(Object.entries(additionalItemFields ?? {}).reduce(
+                        (fields, [field, { defaultValue }]) => ({ ...fields, [field]: defaultValue }),
+                        {},
+                    ) as AdditionalItemFields),
+                };
+
+                return { state: { ...state, blocks: insertChildBlockListItem(state.blocks, item, index) }, key };
+            },
+            remove: (state, key) => ({ ...state, blocks: removeChildBlockListItem(state.blocks, key) }),
+            move: (state, key, index) => ({ ...state, blocks: moveChildBlockListItem(state.blocks, key, index) }),
+            setVisibility: (state, key, visible) => ({
+                ...state,
+                blocks: setChildBlockListItemVisibility(state.blocks, key, { visible, maxVisibleBlocks }),
+            }),
+        },
 
         anchors: (state) => {
             return state.blocks.reduce<string[]>((anchors, child) => {

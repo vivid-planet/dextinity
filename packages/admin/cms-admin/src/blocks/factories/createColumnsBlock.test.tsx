@@ -29,4 +29,21 @@ describe("createColumnsBlock", () => {
         );
         expect(block.name).toBe(nameOverride);
     });
+
+    it("should list and update its columns as child blocks", () => {
+        const block = createColumnsBlock({
+            name: "testColumnsBlock",
+            displayName: "Test Columns Block",
+            contentBlock: TestBlock,
+            layouts: [{ name: "test", columns: 2, label: "Test", preview: <div /> }],
+        });
+        const column = (key: string) => ({ key, visible: true, selected: false, slideIn: false, props: { text: key } });
+        const state = { layout: { name: "test", columns: 2, label: "Test", preview: <div /> }, columns: [column("a"), column("b")] };
+
+        expect(block.childBlocks?.(state)).toEqual([
+            { key: "a", block: TestBlock, state: { text: "a" }, visible: true },
+            { key: "b", block: TestBlock, state: { text: "b" }, visible: true },
+        ]);
+        expect(block.updateChildBlock?.(state, "b", { text: "New" }).columns[1].props).toEqual({ text: "New" });
+    });
 });

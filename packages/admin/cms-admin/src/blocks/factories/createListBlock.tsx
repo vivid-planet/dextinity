@@ -12,6 +12,14 @@ import { BlockAdminComponentButton } from "../common/BlockAdminComponentButton";
 import { BlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
+import {
+    canShowAnotherChildBlockListItem,
+    insertChildBlockListItem,
+    moveChildBlockListItem,
+    removeChildBlockListItem,
+    setChildBlockListItemVisibility,
+    updateChildBlockListItemProps,
+} from "../helpers/childBlockListItems";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -238,6 +246,34 @@ export function createListBlock<T extends BlockInterface, AdditionalItemFields e
         },
 
         childBlockCount: (state) => state.blocks.length,
+
+        childBlocks: (state) => state.blocks.map((child) => ({ key: child.key, block, state: child.props, visible: child.visible })),
+
+        updateChildBlock: (state, key, childState) => ({
+            ...state,
+            blocks: updateChildBlockListItemProps(state.blocks, key, childState as BlockState<T>),
+        }),
+
+        childBlockList: {
+            block,
+            maxVisibleBlocks,
+            insert: (state, { state: childState, index }) => {
+                const item: ListBlockItem<T, AdditionalItemFields> = {
+                    ...getDefaultListEntry(),
+                    visible: canShowAnotherChildBlockListItem(state.blocks, maxVisibleBlocks),
+                    slideIn: true,
+                    ...(childState === undefined ? {} : { props: childState as BlockState<T> }),
+                };
+
+                return { state: { ...state, blocks: insertChildBlockListItem(state.blocks, item, index) }, key: item.key };
+            },
+            remove: (state, key) => ({ ...state, blocks: removeChildBlockListItem(state.blocks, key) }),
+            move: (state, key, index) => ({ ...state, blocks: moveChildBlockListItem(state.blocks, key, index) }),
+            setVisibility: (state, key, visible) => ({
+                ...state,
+                blocks: setChildBlockListItemVisibility(state.blocks, key, { visible, maxVisibleBlocks }),
+            }),
+        },
 
         anchors: (state) => {
             return state.blocks.reduce<string[]>((anchors, child) => {

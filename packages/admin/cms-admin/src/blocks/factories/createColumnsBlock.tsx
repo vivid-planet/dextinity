@@ -13,6 +13,7 @@ import { BlockAdminComponentSection } from "../common/BlockAdminComponentSection
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
 import { BlocksFinalForm } from "../form/BlocksFinalForm";
+import { updateChildBlockListItemProps } from "../helpers/childBlockListItems";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -22,6 +23,7 @@ import {
     type BlockDependency,
     type BlockInputApi,
     type BlockInterface,
+    type BlockState,
     type CustomBlockCategory,
     type PreviewContent,
 } from "../types";
@@ -187,6 +189,14 @@ export function createColumnsBlock<T extends BlockInterface>(
         }),
 
         isValid: (state) => parallelAsyncEvery(state.columns, (column) => contentBlock.isValid(column.props)),
+
+        childBlocks: (state) =>
+            state.columns.map((column) => ({ key: column.key, block: contentBlock, state: column.props, visible: column.visible })),
+
+        updateChildBlock: (state, key, childState) => ({
+            ...state,
+            columns: updateChildBlockListItemProps(state.columns, key, childState as BlockState<T>),
+        }),
 
         anchors: (state) => {
             return state.columns.reduce<string[]>((anchors, column) => {

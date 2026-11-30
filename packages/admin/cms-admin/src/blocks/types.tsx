@@ -55,6 +55,47 @@ export type BlockDependency = { targetGraphqlObjectType: string; id: string; dat
 
 export type ReplaceDependencyObject = { originalId: string; replaceWithId: string | undefined; type: string };
 
+/**
+ * A block that another block holds directly, as returned by `BlockMethods.childBlocks`.
+ */
+export interface ChildBlock {
+    /**
+     * Identifies the child in its parent block: the item key in a blocks, list, or columns block, the field name in a composite block, the type of the active variant in a one-of block, and `"block"` in an optional block.
+     */
+    key: string;
+    block: BlockInterface;
+    state: unknown;
+    /** The type of an item of a blocks block. */
+    type?: string;
+    /** Whether an item of a blocks, list, or columns block, or the block of an optional block, is shown. */
+    visible?: boolean;
+}
+
+/**
+ * The block types a new child of a `ChildBlockListMethods` block can be: one of several types in a blocks block, or always the same block in a list block, whose items have no type.
+ */
+export type ChildBlockListTypes =
+    { supportedBlocks: Record<string, BlockInterface>; block?: never } | { block: BlockInterface; supportedBlocks?: never };
+
+/**
+ * Changes the items of a block that holds a list of child blocks the user adds, removes, moves, shows, and hides, i.e., a blocks block or a list block.
+ * The methods return the new state and throw when a key is not one of the block's items.
+ */
+export type ChildBlockListMethods<State> = ChildBlockListTypes & {
+    maxVisibleBlocks?: number;
+    /**
+     * Adds an item, with the default values of the block's additional item fields, and visible unless `maxVisibleBlocks` are visible already, as when the user adds one.
+     * `type` is required in a blocks block and ignored in a list block. `state` defaults to the default values of the block.
+     * Without `index`, the item is appended.
+     */
+    insert: (state: State, child: { type?: string; state?: unknown; index?: number }) => { state: State; key: string };
+    remove: (state: State, key: string) => State;
+    /** `index` is the item's position in the resulting order, clamped to the list. */
+    move: (state: State, key: string, index: number) => State;
+    /** Throws when showing an item would exceed `maxVisibleBlocks`. */
+    setVisibility: (state: State, key: string, visible: boolean) => State;
+};
+
 export interface BlockMethods<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     InputApi = any,
@@ -84,6 +125,19 @@ export interface BlockMethods<
     createPreviewState: (v: State, previewCtx: BlockPreviewContext & BlockContext) => PreviewState;
     isValid: (state: State) => Promise<boolean> | boolean;
     childBlockCount?: (state: State) => number;
+    /**
+     * The blocks this block holds directly, with their states. Implemented by blocks that hold other blocks.
+     * The fields of a composite block that aren't blocks of their own, such as a select, are part of the composite block's state and not listed.
+     */
+    childBlocks?: (state: State) => ChildBlock[];
+    /**
+     * Returns the state with the state of the child block `key` (see `ChildBlock.key`) replaced. Throws when there is no such child.
+     */
+    updateChildBlock?: (state: State, key: string, childState: unknown) => State;
+    /**
+     * Implemented by blocks whose children are a list the user changes, i.e., blocks blocks and list blocks.
+     */
+    childBlockList?: ChildBlockListMethods<State>;
     previewContent: (state: State, context: BlockContext) => PreviewContent[];
     dynamicDisplayName?: (state: State) => ReactNode;
     anchors?: (state: State) => string[];

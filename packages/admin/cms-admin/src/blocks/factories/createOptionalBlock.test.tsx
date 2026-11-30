@@ -78,4 +78,32 @@ describe("createOptionalBlock", () => {
             expect(screen.getByText("Decorated block form")).toBeTruthy();
         });
     });
+
+    describe("child blocks", () => {
+        const DecoratedBlock = {
+            ...createBlockSkeleton(),
+            name: "Decorated",
+            displayName: "Decorated block",
+            category: BlockCategory.Other,
+            defaultValues: () => ({}),
+        };
+        const OptionalBlock = createOptionalBlock(DecoratedBlock);
+
+        it("should list the block once it has one", () => {
+            expect(OptionalBlock.childBlocks?.({ block: undefined, visible: false })).toEqual([]);
+            expect(OptionalBlock.childBlocks?.({ block: { text: "a" }, visible: true })).toEqual([
+                { key: "block", block: DecoratedBlock, state: { text: "a" }, visible: true },
+            ]);
+        });
+
+        it("should set the block", () => {
+            expect(OptionalBlock.updateChildBlock?.({ block: undefined, visible: false }, "block", { text: "a" })).toEqual({
+                block: { text: "a" },
+                visible: false,
+            });
+            expect(() => OptionalBlock.updateChildBlock?.({ block: undefined, visible: false }, "other", {})).toThrow(
+                'No child block with the key "other"',
+            );
+        });
+    });
 });

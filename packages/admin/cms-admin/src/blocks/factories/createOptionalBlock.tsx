@@ -74,6 +74,16 @@ export function createOptionalBlock<T extends BlockInterface>(
         },
         isValid: async (state) => !state.block || decoratedBlock.isValid(state.block),
 
+        childBlocks: (state) =>
+            state.block === undefined ? [] : [{ key: "block", block: decoratedBlock, state: state.block, visible: state.visible }],
+
+        updateChildBlock: (state, key, childState) => {
+            if (key !== "block") {
+                throw new Error(`No child block with the key "${key}". The child block of an optional block has the key "block"`);
+            }
+            return { ...state, block: childState as BlockState<T> };
+        },
+
         anchors: (state) => {
             if (state.block === undefined) {
                 return [];

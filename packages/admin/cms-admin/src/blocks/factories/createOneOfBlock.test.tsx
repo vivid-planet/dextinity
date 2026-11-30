@@ -55,4 +55,31 @@ describe("createOneOfBlock", () => {
 
         await expect(block.output2State(block.state2Output(state), {} as BlockContext)).resolves.toEqual(state);
     });
+
+    describe("child blocks", () => {
+        const block = createOneOfBlock({
+            name: "testOneOfBlock",
+            displayName: "Test One Of Block",
+            supportedBlocks: { internal: TestBlock, external: TestBlock },
+        });
+        const state = {
+            attachedBlocks: [
+                { type: "internal", props: { id: "1" } },
+                { type: "external", props: { url: "https://example.com" } },
+            ],
+            activeType: "external",
+        };
+
+        it("should list only the active variant", () => {
+            expect(block.childBlocks?.(state)).toEqual([{ key: "external", block: TestBlock, state: { url: "https://example.com" } }]);
+            expect(block.childBlocks?.({ attachedBlocks: [], activeType: undefined })).toEqual([]);
+        });
+
+        it("should update only the active variant", () => {
+            expect(block.updateChildBlock?.(state, "external", { url: "https://example.org" }).attachedBlocks[1].props).toEqual({
+                url: "https://example.org",
+            });
+            expect(() => block.updateChildBlock?.(state, "internal", {})).toThrow('No child block with the key "internal"');
+        });
+    });
 });

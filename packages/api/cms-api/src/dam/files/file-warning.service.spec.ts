@@ -14,6 +14,12 @@ const yesterday = () => {
     return date;
 };
 
+const inTenDays = () => {
+    const date = new Date();
+    date.setDate(date.getDate() + 10);
+    return date;
+};
+
 describe("FileWarningService", () => {
     it("warns about a rights-managed license that has expired", async () => {
         const file = { altText: "Alt", license: { type: LicenseType.RIGHTS_MANAGED, durationTo: yesterday() } } as FileInterface;
@@ -23,6 +29,18 @@ describe("FileWarningService", () => {
 
     it("doesn't warn about a royalty-free license whose duration has ended", async () => {
         const file = { altText: "Alt", license: { type: LicenseType.ROYALTY_FREE, durationTo: yesterday() } } as FileInterface;
+
+        expect(await service.createWarnings(file)).toEqual([]);
+    });
+
+    it("warns about a license that isn't valid yet", async () => {
+        const file = { altText: "Alt", license: { type: LicenseType.RIGHTS_MANAGED, durationFrom: inTenDays() } } as FileInterface;
+
+        expect(await service.createWarnings(file)).toEqual([{ severity: "high", message: "fileLicenseNotValidYet" }]);
+    });
+
+    it("doesn't warn about a royalty-free license whose duration hasn't started", async () => {
+        const file = { altText: "Alt", license: { type: LicenseType.ROYALTY_FREE, durationFrom: inTenDays() } } as FileInterface;
 
         expect(await service.createWarnings(file)).toEqual([]);
     });

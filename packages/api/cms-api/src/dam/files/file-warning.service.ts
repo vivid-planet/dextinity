@@ -7,6 +7,7 @@ import { DamConfig } from "../dam.config";
 import { DAM_CONFIG } from "../dam.constants";
 import { FileInterface } from "./entities/file.entity";
 import { LicenseType } from "./entities/license.embeddable";
+import { isLicenseNotValidYet } from "./license-validity";
 
 @Injectable()
 export class FileWarningService implements CreateWarningsServiceInterface<FileInterface> {
@@ -29,6 +30,13 @@ export class FileWarningService implements CreateWarningsServiceInterface<FileIn
                 license: {
                     durationTo: {
                         $lt: soonToExpireDate,
+                    },
+                },
+            });
+            filterQuery.push({
+                license: {
+                    durationFrom: {
+                        $gt: new Date(),
                     },
                 },
             });
@@ -86,6 +94,13 @@ export class FileWarningService implements CreateWarningsServiceInterface<FileIn
                     message: "fileLicenseSoonToExpire",
                 });
             }
+        }
+
+        if (entity.license && isLicenseNotValidYet(entity.license)) {
+            warnings.push({
+                severity: "high",
+                message: "fileLicenseNotValidYet",
+            });
         }
 
         // if license feature is required, check if licenses are set

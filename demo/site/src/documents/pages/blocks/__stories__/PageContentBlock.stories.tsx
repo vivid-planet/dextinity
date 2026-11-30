@@ -29,8 +29,8 @@ const meta: Meta<typeof PageContentBlock> = {
     args: {
         data: {
             blocks: createBlocksItems<PageContentBlockData["blocks"][number]["props"]>([
-                { type: "heading", props: { heading: createHeading({ headline: "Page headline", htmlTag: "h1" }), textAlignment: "left" } },
-                { type: "richtext", props: { richText: createRichText(loremIpsum, loremIpsum), textAlignment: "left" } },
+                { type: "heading", props: createHeading({ headline: "Page headline", level: 1 }) },
+                { type: "richtext", props: createRichText(loremIpsum, loremIpsum) },
                 { type: "space", props: createSpace("d200") },
                 {
                     type: "teaser",

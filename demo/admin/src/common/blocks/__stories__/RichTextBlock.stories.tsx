@@ -1,22 +1,22 @@
 import type { BlockState } from "@dextinity/cms-admin";
-import { TipTapRichTextBlock } from "@src/common/blocks/TipTapRichTextBlock";
+import { RichTextBlock } from "@src/common/blocks/RichTextBlock";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-function TipTapRichTextBlockStory() {
-    const [state, setState] = useState<BlockState<typeof TipTapRichTextBlock>>(TipTapRichTextBlock.defaultValues());
+function RichTextBlockStory() {
+    const [state, setState] = useState<BlockState<typeof RichTextBlock>>(RichTextBlock.defaultValues());
 
-    return <TipTapRichTextBlock.AdminComponent state={state} updateState={setState} />;
+    return <RichTextBlock.AdminComponent state={state} updateState={setState} />;
 }
 
-const meta: Meta<typeof TipTapRichTextBlockStory> = {
-    title: "Blocks/TipTapRichTextBlock",
-    component: TipTapRichTextBlockStory,
+const meta: Meta<typeof RichTextBlockStory> = {
+    title: "Blocks/RichTextBlock",
+    component: RichTextBlockStory,
 };
 
 export default meta;
-type Story = StoryObj<typeof TipTapRichTextBlockStory>;
+type Story = StoryObj<typeof RichTextBlockStory>;
 
 export const Default: Story = {};
 

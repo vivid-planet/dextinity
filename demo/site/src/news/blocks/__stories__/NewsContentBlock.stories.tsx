@@ -9,7 +9,7 @@ const meta: Meta<typeof NewsContentBlock> = {
     args: {
         data: {
             blocks: createBlocksItems<NewsContentBlockData["blocks"][number]["props"]>([
-                { type: "heading", props: createHeading({ headline: "Dextinity 10 released", htmlTag: "h1" }) },
+                { type: "heading", props: createHeading({ headline: "Dextinity 10 released", level: 1 }) },
                 { type: "richText", props: createRichText(loremIpsum, loremIpsum) },
                 { type: "image", props: createDamImage({ seed: "news" }) },
                 {

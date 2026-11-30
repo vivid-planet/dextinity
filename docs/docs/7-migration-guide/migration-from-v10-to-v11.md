@@ -98,6 +98,31 @@ The API Generator and the Admin Generator have been removed and have no v11 rele
 }
 ```
 
+The `@dextinity/*` packages now require the other `@dextinity/*` packages they build on as peer dependencies instead of installing them as their own dependencies. Add the required packages to the `dependencies` of each `package.json` that uses the package, in the same version as the other `@dextinity/*` packages:
+
+| If the `package.json` contains | Add                                                                  |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `@dextinity/admin`             | `@dextinity/admin-icons`                                             |
+| `@dextinity/admin-date-time`   | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+| `@dextinity/admin-rte`         | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+| `@dextinity/cms-admin`         | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/admin-rte` |
+| `@dextinity/brevo-admin`       | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/cms-admin` |
+| `@dextinity/brevo-api`         | `@dextinity/cms-api`                                                 |
+| `@dextinity/site-nextjs`       | `@dextinity/site-react`                                              |
+
+For instance, an admin that uses `@dextinity/cms-admin` but doesn't list `@dextinity/admin-rte` yet:
+
+```diff title="admin/package.json"
+{
+    "dependencies": {
+        "@dextinity/admin": "11.0.0",
+        "@dextinity/admin-icons": "11.0.0",
++       "@dextinity/admin-rte": "11.0.0",
+        "@dextinity/cms-admin": "11.0.0",
+    }
+}
+```
+
 Then install the updated dependencies:
 
 ```sh

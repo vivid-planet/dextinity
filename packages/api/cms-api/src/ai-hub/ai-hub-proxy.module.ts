@@ -1,7 +1,7 @@
 import { type DynamicModule, Module } from "@nestjs/common";
 
 import { AI_HUB_CONFIG, type AiHubConfig } from "./ai-hub.config.js";
-import { AiHubController } from "./ai-hub.controller.js";
+import { AiHubProxyController } from "./ai-hub-proxy.controller.js";
 
 /**
  * Serves a proxy at `/ai-hub` for the chat web component of the Dextinity AI Hub, which keeps the widget's secret key on
@@ -15,7 +15,7 @@ export class AiHubProxyModule {
     static register(config: AiHubConfig): DynamicModule {
         return {
             module: AiHubProxyModule,
-            controllers: [AiHubController],
+            controllers: [AiHubProxyController],
             providers: [{ provide: AI_HUB_CONFIG, useValue: config }],
         };
     }

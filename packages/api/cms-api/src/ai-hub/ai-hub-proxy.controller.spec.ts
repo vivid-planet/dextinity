@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
 import type { CurrentUser } from "../user-permissions/dto/current-user.js";
-import { AiHubController } from "./ai-hub.controller.js";
+import { AiHubProxyController } from "./ai-hub-proxy.controller.js";
 import { forwardToAiHub } from "./ai-hub-proxy.js";
 
 vi.mock("./ai-hub-proxy.js", async (importOriginal) => ({
@@ -11,7 +11,7 @@ vi.mock("./ai-hub-proxy.js", async (importOriginal) => ({
     forwardToAiHub: vi.fn(),
 }));
 
-describe("AiHubController", () => {
+describe("AiHubProxyController", () => {
     const user = { id: "user-1", name: "User", email: "user@example.com", permissions: [] } as unknown as CurrentUser;
     const response = {} as Response;
 
@@ -36,8 +36,8 @@ describe("AiHubController", () => {
         } as unknown as Request;
     }
 
-    function controller(): AiHubController {
-        return new AiHubController({ apiUrl: "https://ai-hub.test", apiKey: "sk_secret" });
+    function controller(): AiHubProxyController {
+        return new AiHubProxyController({ apiUrl: "https://ai-hub.test", apiKey: "sk_secret" });
     }
 
     it.each([

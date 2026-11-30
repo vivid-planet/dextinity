@@ -25,8 +25,8 @@ import {
 @Controller("ai-hub")
 // No scope check, because the chat's requests carry none.
 @RequiredPermission(CorePermission.aiMode, { skipScopeCheck: true })
-export class AiHubController {
-    private readonly logger = new Logger(AiHubController.name);
+export class AiHubProxyController {
+    private readonly logger = new Logger(AiHubProxyController.name);
 
     constructor(@Inject(AI_HUB_CONFIG) private readonly config: AiHubConfig) {}
 

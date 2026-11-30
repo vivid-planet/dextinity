@@ -385,4 +385,4 @@ export const RedirectEntityMeta: EntityMeta = {
 
 Register files of the DAM with `DamFile: createDamFileEntity()`.
 
-Use `useEntity(entityName)` or `useEntitiesConfig()` to read the registered entities in your own components.
+Use `useEntityMeta(entityName)` or `useEntitiesConfig()` to read the registered entities in your own components.

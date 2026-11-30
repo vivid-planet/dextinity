@@ -28,4 +28,4 @@ alwaysApply: false
 ## Admin / public separation
 
 - Keep administrative interfaces separate from public ones.
-- The site never calls the API directly without user auth. It goes through a BFF (Backend for Frontend) in the site, e.g. the GraphQL route built with `persistedQueryRoute` from `@dextinity/site-nextjs`, which only forwards known persisted queries and adds the system user's credentials on the server.
+- The site never calls the API directly without user auth. It goes through a BFF (Backend for Frontend) in the site, e.g. the GraphQL route built with `persistedQueryRoute` from `@dextinity/site-nextjs/server`, which only forwards known persisted queries and adds the system user's credentials on the server.

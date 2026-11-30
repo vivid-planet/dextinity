@@ -5,7 +5,7 @@ import { GetCurrentUser } from "../auth/decorators/get-current-user.decorator.js
 import { CorePermission } from "../common/enum/core-permission.enum.js";
 import { RequiredPermission } from "../user-permissions/decorators/required-permission.decorator.js";
 import { CurrentUser } from "../user-permissions/dto/current-user.js";
-import { AI_HUB_CONFIG, type AiHubConfig } from "./ai-hub.config.js";
+import { AI_HUB_PROXY_CONFIG, type AiHubProxyConfig } from "./ai-hub-proxy.config.js";
 import {
     type AiHubRequestBody,
     type AiHubRoute,
@@ -28,7 +28,7 @@ import {
 export class AiHubProxyController {
     private readonly logger = new Logger(AiHubProxyController.name);
 
-    constructor(@Inject(AI_HUB_CONFIG) private readonly config: AiHubConfig) {}
+    constructor(@Inject(AI_HUB_PROXY_CONFIG) private readonly config: AiHubProxyConfig) {}
 
     @All("*path")
     proxy(@Req() request: Request, @Res() response: Response, @GetCurrentUser() user: CurrentUser): void {

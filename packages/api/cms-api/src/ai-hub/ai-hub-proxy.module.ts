@@ -1,6 +1,6 @@
 import { type DynamicModule, Module } from "@nestjs/common";
 
-import { AI_HUB_CONFIG, type AiHubConfig } from "./ai-hub.config.js";
+import { AI_HUB_PROXY_CONFIG, type AiHubProxyConfig } from "./ai-hub-proxy.config.js";
 import { AiHubProxyController } from "./ai-hub-proxy.controller.js";
 
 /**
@@ -12,11 +12,11 @@ import { AiHubProxyController } from "./ai-hub-proxy.controller.js";
  */
 @Module({})
 export class AiHubProxyModule {
-    static register(config: AiHubConfig): DynamicModule {
+    static register(config: AiHubProxyConfig): DynamicModule {
         return {
             module: AiHubProxyModule,
             controllers: [AiHubProxyController],
-            providers: [{ provide: AI_HUB_CONFIG, useValue: config }],
+            providers: [{ provide: AI_HUB_PROXY_CONFIG, useValue: config }],
         };
     }
 }

@@ -32,7 +32,7 @@ import {
 } from "@dextinity/cms-admin";
 import { IconButton, Stack } from "@mui/material";
 import { useAiModeToolset } from "@src/aiMode/AiModeToolsets";
-import type { BlocksBlockChild } from "@src/aiMode/blockProps";
+import type { BlockRoot } from "@src/aiMode/blockRoutes";
 import { summarizeBlockState, summarizeSeoBlockState } from "@src/aiMode/blockStateSummary";
 import { type AiModePageState, createPageTools } from "@src/aiMode/pageTools";
 import { type EditBlocks, planBlockEdits } from "@src/aiMode/planBlockEdits";
@@ -40,10 +40,17 @@ import { useEffect, useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { matchPath, useLocation } from "react-router";
 
-import { pageContentAdditionalItemFields, PageContentBlock, pageContentBlocks } from "./blocks/PageContentBlock";
+import { PageContentBlock } from "./blocks/PageContentBlock";
 import { SeoBlock } from "./blocks/SeoBlock";
 import { StageBlock } from "./blocks/StageBlock";
 import type { GQLEditPageQuery, GQLEditPageQueryVariables, GQLUpdatePageMutation, GQLUpdatePageMutationVariables } from "./EditPage.generated";
+
+// The schema block names are the blocks' names in block-meta, where the agent looks up the schemas.
+const aiModeRootBlocks: BlockRoot[] = [
+    { name: "content", block: PageContentBlock, schemaBlockName: "PageContent" },
+    { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
+    { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
+];
 
 interface Props {
     id: string;
@@ -166,64 +173,47 @@ export const EditPage = ({ id }: Props) => {
 
     const document = pageState?.document;
 
-    const updateContentBlocks = (update: (blocks: BlocksBlockChild[]) => BlocksBlockChild[]) => {
-        setPageState((previous) => {
-            if (!previous?.document) {
-                return previous;
-            }
-
-            return {
-                ...previous,
-                document: {
-                    ...previous.document,
-                    content: {
-                        ...previous.document.content,
-                        // The steps keep the item fields of every block and give an inserted one the default values of
-                        // `pageContentAdditionalItemFields`, which the generic block child type doesn't know about.
-                        blocks: update(previous.document.content.blocks) as typeof previous.document.content.blocks,
-                    },
-                },
-            };
-        });
-    };
-
     const { isBlockSupported } = useBlocksConfig();
-    const insertablePageContentBlocks = isBlockSupported
-        ? Object.fromEntries(Object.entries(pageContentBlocks).filter(([, block]) => isBlockSupported(block, scope)))
-        : pageContentBlocks;
 
-    const latestContentBlocksRef = useRef(document?.content.blocks);
+    const latestDocumentRef = useRef(document);
     useEffect(() => {
-        latestContentBlocksRef.current = document?.content.blocks;
+        latestDocumentRef.current = document;
     });
 
     // Deliberately not memoized: useAiModeToolset registers it again on every render, so the agent always reaches the
     // callback of the latest one.
     const editBlocks: EditBlocks = async ({ operations }) => {
-        const plannedContentBlocks = document?.content.blocks ?? [];
-        const { apply, results } = await planBlockEdits({
-            blocks: plannedContentBlocks,
+        if (!document) {
+            throw new Error("The page is still loading. Read the page state again and retry.");
+        }
+
+        const plannedStates = { content: document.content, stage: document.stage, seo: document.seo };
+        const { changedStates, results } = await planBlockEdits({
+            roots: aiModeRootBlocks,
+            states: plannedStates,
             operations,
-            supportedBlocks: pageContentBlocks,
-            insertableBlocks: insertablePageContentBlocks,
-            additionalItemFields: pageContentAdditionalItemFields,
-            // PageContentBlock's name in block-meta, where the agent resolves the block schemas.
-            schemaRootBlockName: "PageContent",
+            // As the admin's own block picker, which offers fewer blocks in some content scopes.
+            isBlockInsertable: isBlockSupported ? (block) => isBlockSupported(block, scope) : undefined,
             blockContext,
         });
 
-        if (apply) {
-            // Planning awaits conversions that can query the API. Applying the batch to content that changed
+        const changedRoots = Object.keys(changedStates) as Array<keyof typeof plannedStates>;
+        if (changedRoots.length > 0) {
+            // Planning awaits conversions that can query the API. Applying the batch to root blocks that changed
             // meanwhile, by the user or because another page was opened, would undo those changes or edit the
             // wrong page, so the batch is rejected as a whole instead.
-            if (latestContentBlocksRef.current !== plannedContentBlocks) {
+            if (changedRoots.some((root) => latestDocumentRef.current?.[root] !== plannedStates[root])) {
                 throw new Error(
-                    "The page's content changed while the edits were prepared, so none of the operations were applied. Read the page state again and retry.",
+                    "The page changed while the edits were prepared, so none of the operations were applied. Read the page state again and retry.",
                 );
             }
 
             // One update for the whole batch, so the page is marked as changed once rather than per operation.
-            updateContentBlocks(apply);
+            setPageState((previous) =>
+                previous?.document
+                    ? { ...previous, document: { ...previous.document, ...(changedStates as Partial<typeof previous.document>) } }
+                    : previous,
+            );
         }
 
         return { results };
@@ -253,10 +243,11 @@ export const EditPage = ({ id }: Props) => {
                   context: aiModePageState,
                   tools: createPageTools({
                       pageState: aiModePageState,
+                      roots: aiModeRootBlocks,
                       getDocumentSummary: () => ({
-                          content: summarizeBlockState(PageContentBlock, document.content),
-                          stage: summarizeBlockState(StageBlock, document.stage),
-                          seo: summarizeSeoBlockState(SeoBlock, document.seo),
+                          content: summarizeBlockState(PageContentBlock, document.content, { route: "content" }),
+                          stage: summarizeBlockState(StageBlock, document.stage, { route: "stage" }),
+                          seo: summarizeSeoBlockState(SeoBlock, document.seo, { route: "seo" }),
                       }),
                       editBlocks,
                   }),

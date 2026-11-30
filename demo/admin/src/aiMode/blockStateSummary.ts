@@ -1,5 +1,7 @@
 import type { BlockInterface } from "@dextinity/cms-admin";
 
+import { collectListItemRoutes } from "./blockRoutes";
+
 type DamFileReference = {
     id: string;
     name: string;
@@ -14,6 +16,8 @@ type VideoReference = {
 
 type BlockOutline = {
     key: string;
+    /** Where the edit tools find the block, see `resolveBlockRoute`. */
+    route?: string;
     type?: string;
     hidden?: true;
     files?: DamFileReference[];
@@ -165,10 +169,10 @@ const collectOutlines = (state: unknown, visited: WeakSet<object> = new WeakSet(
 // the block structure (so block keys can be matched against the selected block route), the referenced
 // DAM files, link targets (pages, URLs, email addresses, phone numbers), and platform videos (usable with
 // the MCP server's DAM and page tree tools), and the text contents.
-export const summarizeBlockState = (block: BlockInterface, state: unknown) => {
+export const summarizeBlockState = (block: BlockInterface, state: unknown, { route }: { route?: string } = {}) => {
     const { blocks, files, links, videos } = collectOutlines(state);
     return {
-        blocks,
+        blocks: route ? addRoutes(blocks, collectListItemRoutes({ route, block, state })) : blocks,
         ...(files.length > 0 ? { files } : {}),
         ...(links.length > 0 ? { links } : {}),
         ...(videos.length > 0 ? { videos } : {}),
@@ -176,12 +180,20 @@ export const summarizeBlockState = (block: BlockInterface, state: unknown) => {
     };
 };
 
-// The same keys the summary above reports, so a key the agent read there can be resolved back to a
-// block.
-export const collectBlockKeys = (state: unknown): string[] => {
-    const keysOf = (outlines: BlockOutline[]): string[] => outlines.flatMap((outline) => [outline.key, ...keysOf(outline.blocks ?? [])]);
-    return keysOf(collectOutlines(state).blocks);
-};
+// The outline is collected without the block definitions, which a route needs; the definitions are what the routes are
+// collected with, and they don't know the files, links, and videos. The key is what both have.
+const addRoutes = (outlines: BlockOutline[], routes: Map<string, { route: string; type?: string }>): BlockOutline[] =>
+    outlines.map(({ key, type, blocks, ...references }) => {
+        const listItem = routes.get(key);
+        const itemType = type ?? listItem?.type;
+        return {
+            key,
+            ...(listItem ? { route: listItem.route } : {}),
+            ...(itemType ? { type: itemType } : {}),
+            ...references,
+            ...(blocks ? { blocks: addRoutes(blocks, routes) } : {}),
+        };
+    });
 
 const seoFieldNames = [
     "htmlTitle",
@@ -198,8 +210,8 @@ const seoFieldNames = [
 
 // The SEO block has no extractTextContents, so its fields would be missing from the generic summary
 // even though they are prime material for the agent (e.g. "improve my meta description").
-export const summarizeSeoBlockState = (block: BlockInterface, state: unknown) => {
-    const summary = summarizeBlockState(block, state);
+export const summarizeSeoBlockState = (block: BlockInterface, state: unknown, options: { route?: string } = {}) => {
+    const summary = summarizeBlockState(block, state, options);
     if (!isPlainDataObject(state)) {
         return summary;
     }

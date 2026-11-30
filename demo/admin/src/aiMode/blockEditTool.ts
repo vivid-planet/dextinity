@@ -1,4 +1,5 @@
 import { describeType } from "./blockProps";
+import type { BlockRoot } from "./blockRoutes";
 import { type BlockEditOperation, type BlockEditResult, describeOperation, isBlockEditChange } from "./planBlockEdits";
 
 const blockEditOperations = ["insert", "update", "remove", "move", "show", "hide"] as const;
@@ -8,7 +9,7 @@ const isBlockEditOperation = (value: unknown): value is BlockEditOperation["oper
 
 /**
  * The JSON schema of the operations a block editing tool takes, as `asBlockEditOperations` checks them.
- * `stateToolName` is the tool that reports the keys of the blocks, e.g. get_page_state.
+ * `stateToolName` is the tool that reports the routes of the blocks, e.g. get_page_state.
  */
 export function createBlockEditOperationsSchema({ stateToolName }: { stateToolName: string }) {
     return {
@@ -23,18 +24,18 @@ export function createBlockEditOperationsSchema({ stateToolName }: { stateToolNa
                     description:
                         "The change to make: 'insert' adds a block, 'update' changes the content of one, 'remove' takes one out, 'move' reorders one, 'show' and 'hide' decide whether one is rendered on the site. A hidden block stays where it is with its content intact.",
                 },
+                route: {
+                    type: "string",
+                    description: `The block to act on, as ${stateToolName} reports the routes of the blocks, or continued below one (see the tool's description). insert: the list to insert into, e.g. the route of a root such as 'content'. update: any block. remove, move, show, hide: a block in a list.`,
+                },
                 type: {
                     type: "string",
-                    description: `insert: the block type to insert, as ${stateToolName} reports the types of the blocks. Pass an unknown value to list the insertable types.`,
-                },
-                key: {
-                    type: "string",
-                    description: `update, remove, move, show, hide: the key of the block to change, as reported by ${stateToolName}.`,
+                    description: `insert: the block type to insert, as ${stateToolName} reports the types of the blocks; not needed for a list whose blocks are all of one type. Pass an unknown value to list the insertable types.`,
                 },
                 props: {
                     type: "object",
                     description:
-                        "insert, update: the block's fields, in the shape the block is saved in ('inputFields'), per the schema resolved through the props mapping the tool's description names. On an update, fields that are left out keep their current value, nested fields included, so only what should change has to be passed; a list, however, is passed whole and replaces the current one.",
+                        "insert, update: the block's fields, in the shape the block is saved in ('inputFields'), per the schema the tool's description says how to find. On an update, fields that are left out keep their current value, nested fields included, so only what should change has to be passed; a list, however, is passed whole and replaces the current one.",
                 },
                 index: {
                     type: "number",
@@ -47,12 +48,12 @@ export function createBlockEditOperationsSchema({ stateToolName }: { stateToolNa
             // branches mutually exclusive anyway. A tool schema is guidance to the agent, not enforced before the
             // handler runs, so asBlockEditOperations checks the same requirements itself.
             anyOf: [
-                { properties: { operation: { const: "insert" } }, required: ["operation", "type", "props"] },
-                { properties: { operation: { const: "update" } }, required: ["operation", "key", "props"] },
-                { properties: { operation: { const: "remove" } }, required: ["operation", "key"] },
-                { properties: { operation: { const: "move" } }, required: ["operation", "key", "index"] },
-                { properties: { operation: { const: "show" } }, required: ["operation", "key"] },
-                { properties: { operation: { const: "hide" } }, required: ["operation", "key"] },
+                { properties: { operation: { const: "insert" } }, required: ["operation", "route", "props"] },
+                { properties: { operation: { const: "update" } }, required: ["operation", "route", "props"] },
+                { properties: { operation: { const: "remove" } }, required: ["operation", "route"] },
+                { properties: { operation: { const: "move" } }, required: ["operation", "route", "index"] },
+                { properties: { operation: { const: "show" } }, required: ["operation", "route"] },
+                { properties: { operation: { const: "hide" } }, required: ["operation", "route"] },
             ],
         },
     };
@@ -83,7 +84,7 @@ const requireField = ({
 };
 
 /**
- * Only the shape of an operation is checked here — whether a key resolves, whether a type exists, and
+ * Only the shape of an operation is checked here — whether a route resolves, whether a type exists, and
  * whether the props fit are questions for the actual content, answered while the batch is planned.
  */
 export function asBlockEditOperations(value: unknown, { stateToolName }: { stateToolName: string }): BlockEditOperation[] {
@@ -94,14 +95,14 @@ export function asBlockEditOperations(value: unknown, { stateToolName }: { state
         throw new Error(`"operations" is empty, so there is nothing to apply.`);
     }
 
-    const keyPurpose = `the key of the block to act on, as ${stateToolName} reports it`;
+    const routePurpose = `the route of the block to act on, as ${stateToolName} reports it`;
 
     return value.map((entry, position) => {
         if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
             throw new Error(`${describeOperation(position)} must be an object describing one change, but was ${describeType(entry)}.`);
         }
 
-        const { operation, key, type, props, index } = entry as Record<string, unknown>;
+        const { operation, route, type, props, index } = entry as Record<string, unknown>;
         if (!isBlockEditOperation(operation)) {
             throw new Error(`${describeOperation(position)} has no valid "operation". It must be one of: ${blockEditOperations.join(", ")}.`);
         }
@@ -110,25 +111,26 @@ export function asBlockEditOperations(value: unknown, { stateToolName }: { state
             case "insert":
                 return {
                     operation,
-                    type: requireField({ value: type, field: "type", purpose: "the type of block to insert", position, operation }),
+                    route: requireField({ value: route, field: "route", purpose: "the route of the list to insert into", position, operation }),
+                    type: typeof type === "string" && type.length > 0 ? type : undefined,
                     props,
                     index: typeof index === "number" ? index : undefined,
                 };
             case "update":
-                return { operation, key: requireField({ value: key, field: "key", purpose: keyPurpose, position, operation }), props };
+                return { operation, route: requireField({ value: route, field: "route", purpose: routePurpose, position, operation }), props };
             case "remove":
-                return { operation, key: requireField({ value: key, field: "key", purpose: keyPurpose, position, operation }) };
+                return { operation, route: requireField({ value: route, field: "route", purpose: routePurpose, position, operation }) };
             case "move":
                 return {
                     operation,
-                    key: requireField({ value: key, field: "key", purpose: keyPurpose, position, operation }),
+                    route: requireField({ value: route, field: "route", purpose: routePurpose, position, operation }),
                     // Not defaulted: clampMoveIndex rejects the NaN a missing or non-numeric index
                     // produces, and names what the field is for.
                     index: Number(index),
                 };
             case "show":
             case "hide":
-                return { operation, key: requireField({ value: key, field: "key", purpose: keyPurpose, position, operation }) };
+                return { operation, route: requireField({ value: route, field: "route", purpose: routePurpose, position, operation }) };
         }
     });
 }
@@ -136,16 +138,17 @@ export function asBlockEditOperations(value: unknown, { stateToolName }: { state
 /** The rules of a batch of block edits, for the description of a tool that takes `createBlockEditOperationsSchema`. */
 export function describeBlockEditBatch({ stateToolName }: { stateToolName: string }) {
     return (
-        "Pass every change a request needs as one batch. The operations are applied in the order given, each one seeing the content as the preceding ones left it, and they either all apply or none do: an operation that fails — an unknown block type, a key that does not resolve, props that do not fit — leaves the content untouched and says what was wrong, so nothing is left half-changed. " +
-        `Blocks are addressed by the 'key' ${stateToolName} reports for them; a block inserted by the batch cannot be addressed by a later operation in it, because its key is generated on insertion. `
+        "Pass every change a request needs as one batch. The operations are applied in the order given, each one seeing the content as the preceding ones left it, and they either all apply or none do: an operation that fails — an unknown block type, a route that does not resolve, props that do not fit — leaves the content untouched and says what was wrong, so nothing is left half-changed. " +
+        `Blocks are addressed by their 'route', which ${stateToolName} reports for every block in a list, e.g. 'content/<key>'. A route continues below a block by the segments of its saved shape: the name of a field holding a block, the key of an item in a list, the type of a one-of block's variant (e.g. 'image' below a media field), or 'block' below an optional block. ` +
+        "Any block can be updated, e.g. a single field of a block nested deep inside another one, so update the block closest to the change rather than its parent. Only the blocks of a list, such as the content's, can be inserted, removed, moved, shown, and hidden. A block inserted by the batch cannot be addressed by a later operation in it, because its key is generated on insertion; its route is in the result. "
     );
 }
 
-/** How the agent finds the fields of a block type, starting from the block that holds the editable blocks. */
-export function describeBlockSchemaLookup({ schemaRootBlockName, stateToolName }: { schemaRootBlockName: string; stateToolName: string }) {
+/** How the agent finds the fields of a block, starting from the schemas of the roots that routes start with. */
+export function describeBlockSchemaLookup({ roots }: { roots: ReadonlyArray<Pick<BlockRoot, "name" | "schemaBlockName">> }) {
     return (
-        `To find out what to pass, start at the '${schemaRootBlockName}' block: call get_block_schema for '${schemaRootBlockName}', follow its inputFields -> blocks -> props mapping to get the block name for the type you want — the type ${stateToolName} reports, for a block already there — then call get_block_schema for that name for the fields to put in 'props'. ` +
-        "Do not guess a block's name from its type — resolve it through that mapping, because the two differ, and a name that exists is not proof that it is the right one"
+        `The routes start with ${roots.map(({ name, schemaBlockName }) => `'${name}', the '${schemaBlockName}' block`).join(", ")}. To find out what to pass for a block, call get_block_schema for the root's block and follow the route through its inputFields to the block's name — through 'blocks' -> 'props' by the block's type for a block in a list — then call get_block_schema for that name. ` +
+        "Do not guess a block's name from its type, because the two differ, and a name that exists is not proof that it is the right one"
     );
 }
 

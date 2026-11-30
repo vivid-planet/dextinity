@@ -3,8 +3,8 @@ import { createForm, type FormApi } from "final-form";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AiModeTool } from "./AiModeToolsets";
-import type { BlocksBlockChild } from "./blockProps";
 import { type AiModeFormField, createFormTools } from "./formTools";
+import { createTestBlocks, teaserItem, textItem } from "./testBlocks";
 
 const fields: AiModeFormField[] = [
     { name: "title", label: "Title", type: "text" },
@@ -18,7 +18,7 @@ const fields: AiModeFormField[] = [
             { value: "awards", label: "Awards" },
         ],
     },
-    { name: "image", label: "Image", type: "block", block: DamImageBlock },
+    { name: "image", label: "Image", type: "block", block: DamImageBlock, schemaBlockName: "DamImage" },
 ];
 
 function createTools({
@@ -47,7 +47,7 @@ function findTool(tools: AiModeTool[], name: string) {
 }
 
 it("names the tools after the entity", () => {
-    expect(createTools().tools.map(({ name }) => name)).toEqual(["get_news_form_state", "set_news_form_values"]);
+    expect(createTools().tools.map(({ name }) => name)).toEqual(["get_news_form_state", "set_news_form_values", "edit_news_form_blocks"]);
 });
 
 describe("get_<entity>_form_state", () => {
@@ -106,29 +106,14 @@ describe("set_<entity>_form_values", () => {
 });
 
 describe("edit_<entity>_form_blocks", () => {
-    // Converts like a block that declares the field "text". `onConvert` runs while the conversion is awaited.
-    const createTextBlock = (onConvert: () => void = () => undefined) =>
-        ({
-            defaultValues: () => ({ text: "" }),
-            output2State: async (output: Record<string, unknown>) => {
-                onConvert();
-                return { text: output.text };
-            },
-            state2Output: (state: unknown) => state,
-            isValid: async () => true,
-        }) as unknown as BlockInterface;
-
-    const contentBlock = { extractTextContents: () => [] } as unknown as BlockInterface;
-
-    const child = (key: string): BlocksBlockChild => ({ key, type: "text", visible: true, selected: false, slideIn: false, props: { text: key } });
-
     function createBlocksTools({
-        textBlock = createTextBlock(),
+        onConvert,
         isBlockInsertable,
-    }: { textBlock?: BlockInterface; isBlockInsertable?: (block: BlockInterface) => boolean } = {}) {
+    }: { onConvert?: () => void; isBlockInsertable?: (block: BlockInterface) => boolean } = {}) {
+        const { ContentBlock } = createTestBlocks({ onConvert });
         const form = createForm<Record<string, unknown>>({
             onSubmit: vi.fn(),
-            initialValues: { title: "Hello", content: { blocks: [child("a"), child("b")] } },
+            initialValues: { title: "Hello", content: { blocks: [textItem("a"), teaserItem("t")] } },
         });
         form.registerField("title", () => undefined, { value: true });
         form.registerField("content", () => undefined, { value: true, dirty: true });
@@ -137,14 +122,7 @@ describe("edit_<entity>_form_blocks", () => {
             entityLabel: "news article",
             fields: [
                 { name: "title", label: "Title", type: "text" },
-                {
-                    name: "content",
-                    label: "Content",
-                    type: "blocks",
-                    block: contentBlock,
-                    supportedBlocks: { text: textBlock },
-                    schemaBlockName: "NewsContent",
-                },
+                { name: "content", label: "Content", type: "block", block: ContentBlock, schemaBlockName: "NewsContent" },
             ],
             form,
             blockContext: {} as BlockContext,
@@ -152,51 +130,72 @@ describe("edit_<entity>_form_blocks", () => {
         });
         const clearTextSelection = vi.fn();
         const call = (args: Record<string, unknown>) => findTool(tools, "edit_news_form_blocks").handler(args, { clearTextSelection });
-        const getKeys = () => (form.getState().values.content as { blocks: BlocksBlockChild[] }).blocks.map(({ key }) => key);
-        return { form, tools, call, getKeys, clearTextSelection };
+        const getContent = () => form.getState().values.content as { blocks: Array<ReturnType<typeof teaserItem>> };
+        const getKeys = () => getContent().blocks.map(({ key }) => key);
+        return { form, tools, call, getContent, getKeys, clearTextSelection };
     }
 
-    it("is offered only by a form with a blocks field, and names the block to start the schema lookup at", () => {
-        expect(createTools().tools.map(({ name }) => name)).not.toContain("edit_news_form_blocks");
+    it("is offered only by a form with a block field, and names the block to start the schema lookup at", () => {
+        const formWithoutBlocks = createForm<Record<string, unknown>>({ onSubmit: vi.fn() });
+        const toolsWithoutBlocks = createFormTools({
+            entityName: "news",
+            entityLabel: "news article",
+            fields: [{ name: "title", label: "Title", type: "text" }],
+            form: formWithoutBlocks,
+            blockContext: {} as BlockContext,
+        });
+        expect(toolsWithoutBlocks.map(({ name }) => name)).not.toContain("edit_news_form_blocks");
 
         const { description } = findTool(createBlocksTools().tools, "edit_news_form_blocks");
-        expect(description).toContain("The field 'content' is the 'NewsContent' block.");
+        expect(description).toContain("The routes start with 'content', the 'NewsContent' block.");
     });
 
-    it("changes the blocks of the field as unsaved changes, and forgets the selected text", async () => {
-        const { form, call, getKeys, clearTextSelection } = createBlocksTools();
+    it("reports the routes of the blocks in the form's state", () => {
+        const { tools } = createBlocksTools();
+
+        const state = findTool(tools, "get_news_form_state").handler({}, { clearTextSelection: vi.fn() }) as {
+            values: { content: { blocks: Array<{ key: string; route: string; blocks?: Array<{ route: string }> }> } };
+        };
+
+        expect(state.values.content.blocks.map(({ route }) => route)).toEqual(["content/a", "content/t"]);
+        expect(state.values.content.blocks[1].blocks?.map(({ route }) => route)).toEqual(["content/t/items/item1", "content/t/items/item2"]);
+    });
+
+    it("changes blocks at any depth of the field as unsaved changes, and forgets the selected text", async () => {
+        const { form, call, getContent, getKeys, clearTextSelection } = createBlocksTools();
 
         const result = await call({
-            field: "content",
             operations: [
-                { operation: "remove", key: "a" },
-                { operation: "insert", type: "text", props: { text: "New" } },
+                { operation: "remove", route: "content/a" },
+                { operation: "insert", route: "content", type: "text", props: { text: "New" } },
+                { operation: "update", route: "content/t/items/item1", props: { text: "Changed" } },
             ],
         });
 
-        expect(result).toMatchObject({ message: expect.stringMatching(/^Applied 2 changes to the field 'content' of the news article/) });
+        expect(result).toMatchObject({ message: expect.stringMatching(/^Applied 3 changes to the news article form/) });
         expect(getKeys()).toHaveLength(2);
-        expect(getKeys()[0]).toBe("b");
+        expect(getKeys()[0]).toBe("t");
+        expect(getContent().blocks[0].props.items.blocks[0].props.text).toBe("Changed");
         expect(form.getState().dirty).toBe(true);
         expect(clearTextSelection).toHaveBeenCalledTimes(1);
     });
 
-    it("refers the agent to the form's state for the keys of the blocks, not to the page editor's", async () => {
+    it("refers the agent to the form's state for the routes of the blocks, not to the page editor's", async () => {
         const { tools, call } = createBlocksTools();
 
         const { inputSchema } = findTool(tools, "edit_news_form_blocks");
         expect(JSON.stringify(inputSchema)).toContain("get_news_form_state");
         expect(JSON.stringify(inputSchema)).not.toContain("get_page_state");
-        await expect(async () => call({ field: "content", operations: [{ operation: "remove" }] })).rejects.toThrow(
-            'Operation 1 ("remove") needs a "key", the key of the block to act on, as get_news_form_state reports it.',
+        await expect(async () => call({ operations: [{ operation: "remove" }] })).rejects.toThrow(
+            'Operation 1 ("remove") needs a "route", the route of the block to act on, as get_news_form_state reports it.',
         );
     });
 
-    it("refuses a field that isn't a blocks field", async () => {
+    it("refuses a route that doesn't start at a block field", async () => {
         const { call } = createBlocksTools();
 
-        await expect(async () => call({ field: "title", operations: [{ operation: "remove", key: "a" }] })).rejects.toThrow(
-            '"title" is no block field this tool can change. It can change: content.',
+        await expect(async () => call({ operations: [{ operation: "update", route: "title", props: {} }] })).rejects.toThrow(
+            'The route "title" does not start at a block that can be edited. A route starts with one of: content.',
         );
     });
 
@@ -204,19 +203,19 @@ describe("edit_<entity>_form_blocks", () => {
         const { call, getKeys } = createBlocksTools({ isBlockInsertable: () => false });
 
         await expect(async () =>
-            call({ field: "content", operations: [{ operation: "insert", type: "text", props: { text: "New" } }] }),
+            call({ operations: [{ operation: "insert", route: "content", type: "text", props: { text: "New" } }] }),
         ).rejects.toThrow();
-        expect(getKeys()).toEqual(["a", "b"]);
+        expect(getKeys()).toEqual(["a", "t"]);
     });
 
     it("rejects the batch when the field changed while it was prepared, rather than undoing that change", async () => {
         const formHolder: { form?: ReturnType<typeof createBlocksTools>["form"] } = {};
-        const tools = createBlocksTools({ textBlock: createTextBlock(() => formHolder.form?.change("content", { blocks: [child("c")] })) });
+        const tools = createBlocksTools({ onConvert: () => formHolder.form?.change("content", { blocks: [textItem("c")] }) });
         formHolder.form = tools.form;
 
         await expect(async () =>
-            tools.call({ field: "content", operations: [{ operation: "insert", type: "text", props: { text: "New" } }] }),
-        ).rejects.toThrow("The field 'content' changed while the edits were prepared");
+            tools.call({ operations: [{ operation: "insert", route: "content", type: "text", props: { text: "New" } }] }),
+        ).rejects.toThrow("The news article form changed while the edits were prepared");
         expect(tools.getKeys()).toEqual(["c"]);
     });
 });

@@ -1,139 +1,224 @@
-import type { BlockContext, BlockInterface } from "@dextinity/cms-admin";
+import type { BlockContext } from "@dextinity/cms-admin";
 import { describe, expect, it } from "vitest";
 
-import type { BlocksBlockChild } from "./blockProps";
-import { planBlockEdits } from "./planBlockEdits";
+import { type BlockEditOperation, planBlockEdits } from "./planBlockEdits";
+import { createTestBlocks, stageItem, teaserItem, textItem } from "./testBlocks";
 
-// Converts like a block that declares the fields "text" and "alignment": fields it does not declare are dropped on the
-// way in.
-const textBlock = {
-    defaultValues: () => ({ text: "", alignment: "left" }),
-    output2State: async (output: Record<string, unknown>) => ({ text: output.text, alignment: output.alignment }),
-    state2Output: (state: unknown) => state,
-    isValid: async () => true,
-} as unknown as BlockInterface;
-
-const supportedBlocks = { text: textBlock };
 const blockContext = {} as BlockContext;
 
-const child = (key: string, props: unknown = { text: key, alignment: "left" }, visible = true): BlocksBlockChild => ({
-    key,
-    type: "text",
-    visible,
-    selected: false,
-    slideIn: false,
-    props,
-});
+type ContentState = { blocks: Array<ReturnType<typeof textItem> | ReturnType<typeof teaserItem>> };
+type StageState = { blocks: Array<ReturnType<typeof stageItem>> };
 
-const plan = (blocks: BlocksBlockChild[], operations: Parameters<typeof planBlockEdits>[0]["operations"]) =>
-    planBlockEdits({
-        blocks,
-        operations,
-        supportedBlocks,
-        additionalItemFields: { userGroup: { defaultValue: "all" } },
-        schemaRootBlockName: "PageContent",
-        blockContext,
-    });
+function plan({
+    content = { blocks: [textItem("a"), textItem("b")] },
+    stage = { blocks: [stageItem("s1")] },
+    operations,
+    isBlockInsertable,
+}: {
+    content?: ContentState;
+    stage?: StageState;
+    operations: BlockEditOperation[];
+    isBlockInsertable?: Parameters<typeof planBlockEdits>[0]["isBlockInsertable"];
+}) {
+    const { roots } = createTestBlocks();
+    return planBlockEdits({ roots, states: { content, stage }, operations, isBlockInsertable, blockContext });
+}
 
-const keysOf = (blocks: BlocksBlockChild[]) => blocks.map((block) => block.key);
+const keysOf = (state: unknown) => (state as { blocks: Array<{ key: string }> }).blocks.map((block) => block.key);
 
 describe("planBlockEdits", () => {
-    it("inserts a block at the given position, with a new key and the converted props", async () => {
-        const blocks = [child("a"), child("b")];
+    it("inserts a block at the given position, with a new key, the converted props, and the default values", async () => {
+        const { changedStates, results } = await plan({
+            operations: [{ operation: "insert", route: "content", type: "text", props: { text: "New" }, index: 1 }],
+        });
+        const blocks = (changedStates.content as ContentState).blocks;
 
-        const { apply, results } = await plan(blocks, [{ operation: "insert", type: "text", props: { text: "New" }, index: 1 }]);
-        const applied = apply?.(blocks) ?? [];
-
-        expect(results).toEqual([{ operation: "insert", key: applied[1].key, type: "text", index: 1 }]);
-        expect(applied[1]).toMatchObject({ type: "text", visible: true, props: { text: "New" } });
-        expect(applied[1].userGroup).toBe("all");
-        expect(keysOf(applied)).toEqual(["a", applied[1].key, "b"]);
+        expect(results).toEqual([{ operation: "insert", route: `content/${blocks[1].key}`, type: "text", index: 1 }]);
+        expect(blocks[1]).toMatchObject({ type: "text", visible: true, props: { text: "New", alignment: "left" }, userGroup: "all" });
+        expect(keysOf(changedStates.content)).toEqual(["a", blocks[1].key, "b"]);
+        expect(changedStates).not.toHaveProperty("stage");
     });
 
     it("applies the operations in order, each one seeing what the preceding ones left", async () => {
-        const blocks = [child("a"), child("b"), child("c")];
-
-        const { apply, results } = await plan(blocks, [
-            { operation: "remove", key: "a" },
-            { operation: "move", key: "c", index: 0 },
-        ]);
+        const { changedStates, results } = await plan({
+            content: { blocks: [textItem("a"), textItem("b"), textItem("c")] },
+            operations: [
+                { operation: "remove", route: "content/a" },
+                { operation: "move", route: "content/c", index: 0 },
+            ],
+        });
 
         expect(results).toEqual([
-            { operation: "remove", key: "a", type: "text", index: 0 },
-            { operation: "move", key: "c", type: "text", from: 1, index: 0 },
+            { operation: "remove", route: "content/a", type: "text", index: 0 },
+            { operation: "move", route: "content/c", type: "text", from: 1, index: 0 },
         ]);
-        expect(keysOf(apply?.(blocks) ?? [])).toEqual(["c", "b"]);
+        expect(keysOf(changedStates.content)).toEqual(["c", "b"]);
     });
 
     it("applies none of the operations when one fails, and names the one that did", async () => {
-        const blocks = [child("a")];
-
         await expect(
-            plan(blocks, [
-                { operation: "remove", key: "a" },
-                { operation: "update", key: "missing", props: { text: "Changed" } },
-            ]),
-        ).rejects.toThrow('Operation 2 ("update") failed, so none of the 2 operations were applied and the content is unchanged.');
+            plan({
+                operations: [
+                    { operation: "remove", route: "content/a" },
+                    { operation: "update", route: "content/missing", props: { text: "Changed" } },
+                ],
+            }),
+        ).rejects.toThrow(
+            'Operation 2 ("update") failed, so none of the 2 operations were applied and the content is unchanged. "content" holds no block "missing".',
+        );
     });
 
-    it("inserts only the blocks the content scope offers, but still updates a block of another type", async () => {
-        const blocks = [{ ...child("a"), type: "news" }];
-        const planWithNews = (operations: Parameters<typeof planBlockEdits>[0]["operations"]) =>
-            planBlockEdits({
-                blocks,
-                operations,
-                supportedBlocks: { text: textBlock, news: textBlock },
-                insertableBlocks: { text: textBlock },
-                schemaRootBlockName: "PageContent",
-                blockContext,
-            });
+    it("inserts only the blocks that may be inserted, but still updates a block of another type", async () => {
+        const isBlockInsertable = (block: { name: string }) => block.name !== "Quote";
+        const content = { blocks: [textItem("a", { type: "quote" })] };
 
-        await expect(planWithNews([{ operation: "insert", type: "news", props: {} }])).rejects.toThrow(
-            'Unknown block type "news". Insertable types: text.',
-        );
-        await expect(planWithNews([{ operation: "update", key: "a", props: { text: "Changed" } }])).resolves.toMatchObject({
-            results: [{ operation: "update", key: "a", type: "news" }],
+        await expect(
+            plan({ content, isBlockInsertable, operations: [{ operation: "insert", route: "content", type: "quote", props: {} }] }),
+        ).rejects.toThrow('Unknown block type "quote". The types that can be inserted into "content": teaser, text.');
+        await expect(
+            plan({ content, isBlockInsertable, operations: [{ operation: "update", route: "content/a", props: { text: "Changed" } }] }),
+        ).resolves.toMatchObject({
+            results: [{ operation: "update", route: "content/a" }],
         });
     });
 
     it("refuses a field the block does not have instead of dropping it silently", async () => {
-        await expect(plan([child("a")], [{ operation: "update", key: "a", props: { headline: "Changed" } }])).rejects.toThrow(
-            'The "text" block has no field "headline"',
+        await expect(plan({ operations: [{ operation: "update", route: "content/a", props: { headline: "Changed" } }] })).rejects.toThrow(
+            'The block at "content/a" has no field "headline"',
         );
     });
 
-    it("fills the fields an inserted block is given no value for with the block's default values", async () => {
-        const { apply } = await plan([], [{ operation: "insert", type: "text", props: { text: "New" } }]);
+    it("keeps the key, visibility, item fields, and untouched fields of an updated block", async () => {
+        const block = { ...textItem("a", { visible: false }), props: { text: "Old", alignment: "right" }, userGroup: "admin" };
 
-        expect(apply?.([])[0].props).toEqual({ text: "New", alignment: "left" });
-    });
+        const { changedStates } = await plan({
+            content: { blocks: [block] },
+            operations: [{ operation: "update", route: "content/a", props: { text: "New" } }],
+        });
 
-    it("keeps the key, visibility, user group, and untouched fields of an updated block", async () => {
-        const blocks = [{ ...child("a", { text: "Old", alignment: "right" }, false), userGroup: "admin" }];
-
-        const { apply } = await plan(blocks, [{ operation: "update", key: "a", props: { text: "New" } }]);
-
-        expect(apply?.(blocks)).toEqual([{ ...child("a", { text: "New", alignment: "right" }, false), userGroup: "admin" }]);
+        expect((changedStates.content as ContentState).blocks).toEqual([{ ...block, props: { text: "New", alignment: "right" } }]);
     });
 
     it("changes nothing for a move to the position the block holds, or a show of a visible block", async () => {
-        const { apply, results } = await plan(
-            [child("a"), child("b")],
-            [
-                { operation: "move", key: "a", index: 0 },
-                { operation: "show", key: "b" },
+        const { changedStates, results } = await plan({
+            operations: [
+                { operation: "move", route: "content/a", index: 0 },
+                { operation: "show", route: "content/b" },
             ],
-        );
+        });
 
-        expect(apply).toBeNull();
-        expect(results).toContainEqual({ operation: "show", key: "b", type: "text", index: 1, wasVisible: true });
+        expect(changedStates).toEqual({});
+        expect(results).toContainEqual({ operation: "show", route: "content/b", type: "text", index: 1, wasVisible: true });
     });
 
-    it("says that a nested block cannot be acted on, rather than that its key does not exist", async () => {
-        const blocks = [child("group", { content: { blocks: [child("nested")] } })];
+    describe("nested blocks", () => {
+        const text = textItem("a");
+        const teaser = teaserItem("t");
+        const content = { blocks: [text, teaser] };
 
-        await expect(plan(blocks, [{ operation: "remove", key: "nested" }])).rejects.toThrow(
-            "is nested inside another block, and only the page's top-level content blocks can be removed.",
-        );
+        it("updates a block nested in another one, leaving every other block's state as it is", async () => {
+            const { changedStates } = await plan({
+                content,
+                operations: [{ operation: "update", route: "content/t/items/item2", props: { text: "Changed" } }],
+            });
+            const [changedText, changedTeaser] = (changedStates.content as ContentState).blocks as [
+                ReturnType<typeof textItem>,
+                ReturnType<typeof teaserItem>,
+            ];
+
+            expect(changedTeaser.props.items.blocks[1].props).toEqual({ text: "Changed", alignment: "left" });
+            expect(changedTeaser.props.items.blocks[0]).toBe(teaser.props.items.blocks[0]);
+            expect(changedTeaser.props.title).toBe(teaser.props.title);
+            expect(changedText).toBe(text);
+        });
+
+        it("updates a field block, a one-of block's variant, and an optional block's block", async () => {
+            const { changedStates } = await plan({
+                content,
+                operations: [
+                    { operation: "update", route: "content/t/title", props: { text: "New title" } },
+                    { operation: "update", route: "content/t/media/quote", props: { text: "New quote" } },
+                    { operation: "update", route: "content/t/caption", props: { visible: true } },
+                    // The block of an optional block that was never turned on starts from its default values.
+                    { operation: "update", route: "content/t/caption/block", props: { text: "Caption" } },
+                ],
+            });
+            const { props } = (changedStates.content as ContentState).blocks[1] as ReturnType<typeof teaserItem>;
+
+            expect(props.title).toEqual({ text: "New title", alignment: "left" });
+            expect(props.media.attachedBlocks[0].props).toEqual({ text: "New quote", alignment: "left" });
+            expect(props.caption).toEqual({ visible: true, block: { text: "Caption", alignment: "left" } });
+        });
+
+        it("inserts into, moves in, and removes from a list nested in a block, whose blocks are all of one type", async () => {
+            const { changedStates, results } = await plan({
+                content,
+                operations: [
+                    { operation: "insert", route: "content/t/items", props: { text: "Item 3" } },
+                    { operation: "move", route: "content/t/items/item2", index: 0 },
+                    { operation: "remove", route: "content/t/items/item1" },
+                ],
+            });
+            const { props } = (changedStates.content as ContentState).blocks[1] as ReturnType<typeof teaserItem>;
+
+            expect(results[0]).toMatchObject({ operation: "insert", type: "Text", index: 2 });
+            expect(props.items.blocks.map(({ props }) => props.text)).toEqual(["Item 2", "Item 3"]);
+        });
+
+        it("says where a route stops resolving, and which blocks are there", async () => {
+            await expect(plan({ content, operations: [{ operation: "update", route: "content/t/subtitle", props: {} }] })).rejects.toThrow(
+                '"content/t" holds no block "subtitle". The blocks it holds: "title", "items", "media", "caption".',
+            );
+            await expect(plan({ content, operations: [{ operation: "update", route: "seo", props: {} }] })).rejects.toThrow(
+                'The route "seo" does not start at a block that can be edited. A route starts with one of: content, stage.',
+            );
+        });
+
+        it("refuses to insert into, or to remove, move, show, or hide, a block that isn't part of a list", async () => {
+            await expect(plan({ content, operations: [{ operation: "insert", route: "content/t/title", props: {} }] })).rejects.toThrow(
+                'The block at "content/t/title" is no list of blocks, so no block can be inserted into it.',
+            );
+            await expect(plan({ content, operations: [{ operation: "remove", route: "content/t/title" }] })).rejects.toThrow(
+                'The block at "content/t/title" is no item of a list, so it cannot be removed',
+            );
+        });
+
+        it("keeps the minimum of visible blocks of a list", async () => {
+            const teaser = teaserItem("t");
+            teaser.props.items.blocks[1].visible = false;
+
+            await expect(
+                plan({ content: { blocks: [teaser] }, operations: [{ operation: "hide", route: "content/t/items/item1" }] }),
+            ).rejects.toThrow(
+                '"content/t/items" shows at least 1 visible block, so "content/t/items/item1" cannot be hidden until another one is shown.',
+            );
+        });
+    });
+
+    describe("a list that shows a single visible block, like the stage", () => {
+        it("inserts a block hidden while another one is visible, and says so", async () => {
+            const { changedStates, results } = await plan({ operations: [{ operation: "insert", route: "stage", props: { text: "New" } }] });
+
+            expect((changedStates.stage as StageState).blocks[1]).toMatchObject({ visible: false, props: { text: "New", alignment: "left" } });
+            expect(results[0]).toMatchObject({ type: "Text", warnings: [expect.stringContaining("The block was inserted hidden")] });
+        });
+
+        it("refuses to show a block while another one is visible", async () => {
+            await expect(
+                plan({ stage: { blocks: [stageItem("s1"), stageItem("s2", false)] }, operations: [{ operation: "show", route: "stage/s2" }] }),
+            ).rejects.toThrow('"stage" shows at most 1 visible block, so "stage/s2" can only be shown once "stage/s1" is hidden.');
+        });
+
+        it("switches the visible block when the visible one is hidden first", async () => {
+            const { changedStates } = await plan({
+                stage: { blocks: [stageItem("s1"), stageItem("s2", false)] },
+                operations: [
+                    { operation: "hide", route: "stage/s1" },
+                    { operation: "show", route: "stage/s2" },
+                ],
+            });
+
+            expect((changedStates.stage as StageState).blocks.map(({ visible }) => visible)).toEqual([false, true]);
+        });
     });
 });

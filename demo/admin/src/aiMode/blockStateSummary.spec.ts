@@ -2,6 +2,7 @@ import type { BlockInterface } from "@dextinity/cms-admin";
 import { describe, expect, it } from "vitest";
 
 import { summarizeBlockState, summarizeSeoBlockState } from "./blockStateSummary";
+import { createTestBlocks, stageItem, teaserItem, textItem } from "./testBlocks";
 
 const contentBlock = { extractTextContents: () => ["Hello"] } as unknown as BlockInterface;
 
@@ -104,6 +105,29 @@ describe("summarizeBlockState", () => {
             { key: "a", type: "teaser", links: [{ pageTreeNodeId: "node-1", name: "About us", path: "/about-us" }] },
             { key: "b", type: "media", videos: [{ platform: "youtube", identifier: "dQw4w9WgXcQ" }] },
         ]);
+    });
+});
+
+describe("summarizeBlockState with a route", () => {
+    it("adds the route of every block in a list, also nested ones, and the type of a list's single block", () => {
+        const { ContentBlock, StageBlock } = createTestBlocks();
+
+        const content = summarizeBlockState(ContentBlock, { blocks: [textItem("a"), teaserItem("t")] }, { route: "content" });
+        const stage = summarizeBlockState(StageBlock, { blocks: [stageItem("s1")] }, { route: "stage" });
+
+        expect(content.blocks).toEqual([
+            { key: "a", route: "content/a", type: "text" },
+            {
+                key: "t",
+                route: "content/t",
+                type: "teaser",
+                blocks: [
+                    { key: "item1", route: "content/t/items/item1", type: "Text" },
+                    { key: "item2", route: "content/t/items/item2", type: "Text" },
+                ],
+            },
+        ]);
+        expect(stage.blocks).toEqual([{ key: "s1", route: "stage/s1", type: "Text" }]);
     });
 });
 

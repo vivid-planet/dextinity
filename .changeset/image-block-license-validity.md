@@ -2,6 +2,6 @@
 "@dextinity/cms-admin": minor
 ---
 
-Show the license validity of the selected file in `DamImageBlock`
+Show the license validity of the selected file in `FileField`
 
-When the license feature is enabled, the pixel and SVG image blocks show the same tags as the DAM below the selected file: "License expires in …", "License expired" and "License not valid yet". Editors see the problem where they use the file, not only in the DAM.
+When the license feature is enabled, `FileField` shows a notice below the selected file if its license expires within 30 days, has expired, or isn't valid yet. Editors see the problem in every block where they use the file, for instance `DamImageBlock`, not only in the DAM.

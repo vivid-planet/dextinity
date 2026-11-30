@@ -6,7 +6,6 @@ import { FormattedMessage } from "react-intl";
 import type { SvgImageBlockData, SvgImageBlockInput } from "../blocks.generated";
 import { useDextinityConfig } from "../config/DextinityConfigContext";
 import { useDamAcceptedMimeTypes } from "../dam/config/useDamAcceptedMimeTypes";
-import { DamFileLicenseValidityTags } from "../form/file/DamFileLicenseValidityTags";
 import { FileField } from "../form/file/FileField";
 import { BlocksFinalForm } from "./form/BlocksFinalForm";
 import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
@@ -139,7 +138,6 @@ export const SvgImageBlock: BlockInterface<SvgImageBlockData, SvgImageBlockState
                         preview={<img src={previewUrl} width="70" height="70" />}
                     />
                 </BlocksFinalForm>
-                {state.damFile && <DamFileLicenseValidityTags fileId={state.damFile.id} />}
             </SelectPreviewComponent>
         );
     },

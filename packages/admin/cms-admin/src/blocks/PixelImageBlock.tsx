@@ -11,7 +11,6 @@ import { isUsableCropArea } from "../common/image/cropArea";
 import { useDextinityConfig } from "../config/DextinityConfigContext";
 import { useDamBasePath } from "../dam/config/damConfig";
 import { useDamAcceptedMimeTypes } from "../dam/config/useDamAcceptedMimeTypes";
-import { DamFileLicenseValidityTags } from "../form/file/DamFileLicenseValidityTags";
 import { FileField } from "../form/file/FileField";
 import { BlocksFinalForm } from "./form/BlocksFinalForm";
 import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
@@ -187,7 +186,6 @@ export const PixelImageBlock: BlockInterface<PixelImageBlockData, ImageBlockStat
                         ]}
                     />
                 </BlocksFinalForm>
-                {state.damFile && <DamFileLicenseValidityTags fileId={state.damFile.id} />}
                 {open && state.damFile?.image && (
                     <EditImageDialog
                         image={{

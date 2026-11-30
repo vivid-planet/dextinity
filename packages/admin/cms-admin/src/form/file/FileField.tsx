@@ -12,7 +12,7 @@ import { DamScopeProvider } from "../../dam/config/DamScopeProvider";
 import { useDamScope } from "../../dam/config/useDamScope";
 import { ChooseDamFileDialog } from "./chooseFile/ChooseDamFileDialog";
 import { ChooseDamFilesDialog } from "./chooseFile/ChooseDamFilesDialog";
-import { DamFileLicenseValidityAlert } from "./DamFileLicenseValidityAlert";
+import { DamFileLicenseValidityTags } from "./DamFileLicenseValidityTags";
 import { DamPathLazy } from "./DamPathLazy";
 import type { GQLDamFileFieldFileFragment } from "./FileField.fragment.generated";
 import { damFileFieldFileQuery, damFileFieldFilesByIdsQuery } from "./FileField.gql";
@@ -77,6 +77,7 @@ const SingleFileField = ({ buttonText, input, allowedMimetypes, preview, menuAct
                                 <Typography variant="body1" color="textSecondary">
                                     <DamPathLazy fileId={damFile.id} />
                                 </Typography>
+                                <DamFileLicenseValidityTags fileId={damFile.id} />
                             </Grid>
                             {showMenu && (
                                 <Grid>
@@ -94,7 +95,6 @@ const SingleFileField = ({ buttonText, input, allowedMimetypes, preview, menuAct
                             )}
                         </Grid>
                     </Box>
-                    <DamFileLicenseValidityAlert fileId={damFile.id} />
                     <Divider />
                     <BlockAdminComponentButton startIcon={<Delete />} onClick={() => input.onChange(undefined)}>
                         <FormattedMessage id="dextinity.form.file.empty" defaultMessage="Empty" />

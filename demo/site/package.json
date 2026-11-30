@@ -90,7 +90,7 @@
         "@types/node": "^24.19.4",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
-        "@vitest/browser-playwright": "5.1.1",
+        "@vitest/browser-playwright": "5.1.2",
         "check-node-version": "^4.2.1",
         "chokidar-cli": "^3.0.0",
         "eslint": "^9.39.5",
@@ -107,7 +107,7 @@
         "stylelint-config-standard-scss": "^18.0.0",
         "typed-scss-modules": "^8.1.1",
         "typescript": "^5.9.3",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "engines": {
         "node": "24"

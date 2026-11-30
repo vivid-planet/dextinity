@@ -21,6 +21,18 @@ alwaysApply: false
 - Put codemod or CRUD-generator output in its own commit so reviewers can skip it.
 - Don't split changes to `api`, `admin`, and `site` that belong to one change into separate commits.
 
+## Merging
+
+- If the `main` pipeline is red, don't merge anything that doesn't help fix it.
+- Merge only when all reviewers approved and all concerns are resolved.
+- Squash-merge by default. A PR with a messy commit history must be squashed.
+- Never squash-merge a `feature/` branch. To resolve its conflicts with `main`, merge `main` into a new branch and open a new PR for it.
+
+## Reviews
+
+- The reviewer resolves their own concerns, except obvious ones like typos.
+- Prefix optional suggestions with `OPT:`, `Note:` or `Nit:`.
+
 ## Branches
 
 - Use the `feature/` prefix only for a long-lived branch that collects several PRs for one feature. Such a branch is protected, so changes reach it through normal branches and PRs that target it. Never use the prefix for any other branch.

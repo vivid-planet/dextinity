@@ -14,6 +14,6 @@ export function useEntitiesConfig(): EntitiesConfig {
 /**
  * Returns the entry registered for `entityName` in the `entities` config, or `undefined` if the project hasn't registered this entity type.
  */
-export function useEntity(entityName: string): EntityMeta | undefined {
+export function useEntityMeta(entityName: string): EntityMeta | undefined {
     return useEntitiesConfig()[entityName];
 }

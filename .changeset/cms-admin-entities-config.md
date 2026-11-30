@@ -32,6 +32,6 @@ These exports are renamed:
 - `createDocumentDependencyMethods` → `createDocumentEntityMethods`
 - `createDamFileDependency` → `createDamFileEntity`
 
-Use `useEntity(entityName)` or `useEntitiesConfig()` to read the registered entities in your own components.
+Use `useEntityMeta(entityName)` or `useEntitiesConfig()` to read the registered entities in your own components.
 
 See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.

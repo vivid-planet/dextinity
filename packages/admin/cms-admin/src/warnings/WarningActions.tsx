@@ -6,7 +6,7 @@ import { FormattedMessage } from "react-intl";
 import { useNavigate } from "react-router";
 
 import { type ContentScope, useContentScope } from "../contentScope/Provider";
-import { useEntity } from "../entities/entitiesConfig";
+import { useEntityMeta } from "../entities/entitiesConfig";
 
 interface Props {
     sourceInfo: {
@@ -24,14 +24,14 @@ export function WarningActions({ sourceInfo, scope }: Props) {
     const contentScope = useContentScope();
     const { createUrl } = useContentScope();
 
-    const entity = useEntity(sourceInfo.rootEntityName);
+    const entityMeta = useEntityMeta(sourceInfo.rootEntityName);
 
-    if (!entity) {
+    if (!entityMeta) {
         return null;
     } // to some warnings it cannot be linked to. When missing a dependency or for example a failing job cannot be resolved in the admin and therefore cannot have a link
 
     const loadUrl = async () => {
-        const path = await entity.resolvePath({
+        const path = await entityMeta.resolvePath({
             rootColumnName: sourceInfo.rootColumnName ?? undefined,
             jsonPath: sourceInfo.jsonPath ?? undefined,
             apolloClient,

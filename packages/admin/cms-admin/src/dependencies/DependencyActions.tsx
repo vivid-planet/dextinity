@@ -6,7 +6,7 @@ import { FormattedMessage } from "react-intl";
 import { useNavigate } from "react-router";
 
 import { type ContentScope, useContentScope } from "../contentScope/Provider";
-import { useEntity } from "../entities/entitiesConfig";
+import { useEntityMeta } from "../entities/entitiesConfig";
 import { resolveDependencyScope } from "./resolveDependencyScope";
 
 interface DependencyActionsProps {
@@ -22,12 +22,12 @@ interface DependencyActionsProps {
 }
 
 export const DependencyActions = ({ graphqlObjectType, id, rootColumnName, jsonPath, scope }: DependencyActionsProps) => {
-    const entity = useEntity(graphqlObjectType);
+    const entityMeta = useEntityMeta(graphqlObjectType);
     const apolloClient = useApolloClient();
     const navigate = useNavigate();
     const contentScope = useContentScope();
 
-    if (entity === undefined) {
+    if (entityMeta === undefined) {
         if (process.env.NODE_ENV === "development") {
             console.warn(`Cannot load URL because no entity ${graphqlObjectType} was registered in DextinityConfig.entities`);
         }
@@ -63,7 +63,7 @@ export const DependencyActions = ({ graphqlObjectType, id, rootColumnName, jsonP
     }
 
     const loadUrl = async () => {
-        const path = await entity.resolvePath({
+        const path = await entityMeta.resolvePath({
             rootColumnName,
             jsonPath,
             apolloClient,

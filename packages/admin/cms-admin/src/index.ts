@@ -185,7 +185,7 @@ export { createDocumentRootBlocksMethods } from "./documents/createDocumentRootB
 export type { DocumentInterface, DocumentType, InfoTagProps, SitePreviewActionProps } from "./documents/types";
 export { createDocumentEntityMethods } from "./entities/createDocumentEntityMethods";
 export { createEntityMethods } from "./entities/createEntityMethods";
-export { type EntitiesConfig, useEntitiesConfig, useEntity } from "./entities/entitiesConfig";
+export { type EntitiesConfig, useEntitiesConfig, useEntityMeta } from "./entities/entitiesConfig";
 export type { EntityMeta } from "./entities/types";
 export { ChooseDamFileDialog } from "./form/file/chooseFile/ChooseDamFileDialog";
 export { SearchHeaderItem } from "./fullTextSearch/SearchHeaderItem";

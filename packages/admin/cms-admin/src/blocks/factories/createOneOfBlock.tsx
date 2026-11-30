@@ -545,10 +545,15 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                 const block = blockForType(child.type);
                 return block ? [{ segment: child.type, block, state: child.props }] : [];
             }),
-        replaceChildBlockState: (state, segment, childState) => ({
-            ...state,
-            attachedBlocks: state.attachedBlocks.map((child) => (child.type === segment ? { ...child, props: childState } : child)),
-        }),
+        replaceChildBlockState: (state, segment, childState) => {
+            if (!state.attachedBlocks.some((child) => child.type === segment)) {
+                throw new Error(`No attached block of the type "${segment}"`);
+            }
+            return {
+                ...state,
+                attachedBlocks: state.attachedBlocks.map((child) => (child.type === segment ? { ...child, props: childState } : child)),
+            };
+        },
     };
     if (override) {
         return override(OneOfBlock);

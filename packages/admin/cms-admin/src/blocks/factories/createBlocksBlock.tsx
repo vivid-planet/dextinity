@@ -37,6 +37,14 @@ import { BlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
 import { useBlocksConfig } from "../config/BlocksConfigContext";
+import {
+    canShowAnotherBlockListItem,
+    insertBlockListItem,
+    moveBlockListItem,
+    removeBlockListItem,
+    replaceBlockListItemProps,
+    setBlockListItemVisibility,
+} from "../helpers/blockListItems";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -960,35 +968,37 @@ export function createBlocksBlock<AdditionalItemFields extends Record<string, un
                 const block = blockForType(child.type);
                 return block ? [{ segment: child.key, block, state: child.props, type: child.type, visible: child.visible }] : [];
             }),
-        replaceChildBlockState: (state, segment, childState) => ({
-            ...state,
-            blocks: state.blocks.map((child) => (child.key === segment ? { ...child, props: childState as BlockState<BlockInterface> } : child)),
-        }),
+        replaceChildBlockState: (state, segment, childState) => ({ ...state, blocks: replaceBlockListItemProps(state.blocks, segment, childState) }),
         blockList: {
             supportedBlocks,
             maxVisibleBlocks,
-            setItems: (state, items) => ({
-                ...state,
-                blocks: items.map((item) => {
-                    const existingChild = state.blocks.find((child) => child.key === item.key);
-                    if (existingChild) {
-                        return { ...existingChild, type: item.type, visible: item.visible, props: item.state as BlockState<BlockInterface> };
-                    }
+            insert: (state, { type, state: childState, index }) => {
+                const block = blockForType(type);
+                if (!block) {
+                    throw new Error(`Unknown block type "${type}". Supported types: ${Object.keys(supportedBlocks).join(", ")}`);
+                }
 
-                    return {
-                        key: item.key,
-                        type: item.type,
-                        visible: item.visible,
-                        props: item.state as BlockState<BlockInterface>,
-                        selected: false,
-                        slideIn: true,
-                        // Type cast to suppress "'AdditionalItemFields' could be instantiated with a different subtype of constraint 'Record<string, unknown>'" error
-                        ...(Object.entries(additionalItemFields ?? {}).reduce(
-                            (fields, [field, { defaultValue }]) => ({ ...fields, [field]: defaultValue }),
-                            {},
-                        ) as AdditionalItemFields),
-                    };
-                }),
+                const item: BlocksBlockItem<BlockInterface, AdditionalItemFields> = {
+                    key: uuid(),
+                    type,
+                    visible: canShowAnotherBlockListItem(state.blocks, { maxVisibleBlocks }),
+                    selected: false,
+                    props: childState === undefined ? block.defaultValues() : (childState as BlockState<BlockInterface>),
+                    slideIn: true,
+                    // Type cast to suppress "'AdditionalItemFields' could be instantiated with a different subtype of constraint 'Record<string, unknown>'" error
+                    ...(Object.entries(additionalItemFields ?? {}).reduce(
+                        (fields, [field, { defaultValue }]) => ({ ...fields, [field]: defaultValue }),
+                        {},
+                    ) as AdditionalItemFields),
+                };
+
+                return { state: { ...state, blocks: insertBlockListItem(state.blocks, item, index) }, key: item.key };
+            },
+            remove: (state, key) => ({ ...state, blocks: removeBlockListItem(state.blocks, key, { maxVisibleBlocks }) }),
+            move: (state, key, index) => ({ ...state, blocks: moveBlockListItem(state.blocks, key, index) }),
+            setVisibility: (state, key, visible) => ({
+                ...state,
+                blocks: setBlockListItemVisibility(state.blocks, key, visible, { maxVisibleBlocks }),
             }),
         },
     };

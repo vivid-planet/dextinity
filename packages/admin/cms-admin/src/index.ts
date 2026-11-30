@@ -101,7 +101,6 @@ export type {
     BlockDependency,
     BlockInputApi,
     BlockInterface,
-    BlockListItem,
     BlockListMethods,
     BlockMethods,
     BlockOutputApi,

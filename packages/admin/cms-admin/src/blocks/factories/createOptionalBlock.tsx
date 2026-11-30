@@ -194,7 +194,12 @@ export function createOptionalBlock<T extends BlockInterface>(
         },
         // The block of an optional block that was never turned on has no state yet, so its default values stand in for it.
         childBlocks: (state) => [{ segment: "block", block: decoratedBlock, state: state.block ?? decoratedBlock.defaultValues() }],
-        replaceChildBlockState: (state, segment, childState) => (segment === "block" ? { ...state, block: childState as BlockState<T> } : state),
+        replaceChildBlockState: (state, segment, childState) => {
+            if (segment !== "block") {
+                throw new Error(`No child block "${segment}". The child block of an optional block is "block"`);
+            }
+            return { ...state, block: childState as BlockState<T> };
+        },
     };
 
     if (override) {

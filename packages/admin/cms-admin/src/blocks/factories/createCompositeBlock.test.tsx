@@ -60,5 +60,9 @@ describe("createCompositeBlock", () => {
                 subtitle: { text: "Changed" },
             });
         });
+
+        it("refuses to replace the state of a child block it doesn't have", () => {
+            expect(() => compositeBlock.replaceChildBlockState?.(state, "alignment", "right")).toThrow('No child block "alignment"');
+        });
     });
 });

@@ -247,13 +247,10 @@ export function composeBlocks<C extends CompositeBlocksConfig>(compositeBlocks: 
                     return [{ segment: attr, block, state: extractData([block, options], attr, state) }];
                 }),
             replaceChildBlockState: (state, segment, childState) => {
-                const blockConfig = compositeBlocks[segment];
-                if (!blockConfig) {
-                    return state;
-                }
-                const [block, options] = normalizedBlockConfig(blockConfig);
-                if (options.flatten || !isBlockInterface(block)) {
-                    return state;
+                const blockConfig = compositeBlocks[segment] as CompositeBlocksConfig[string] | undefined;
+                const [block, options] = blockConfig ? normalizedBlockConfig(blockConfig) : [];
+                if (!block || options?.flatten || !isBlockInterface(block)) {
+                    throw new Error(`No child block "${segment}"`);
                 }
                 return { ...state, [segment]: childState };
             },

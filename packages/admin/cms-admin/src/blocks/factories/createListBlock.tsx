@@ -12,6 +12,14 @@ import { BlockAdminComponentButton } from "../common/BlockAdminComponentButton";
 import { BlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
+import {
+    canShowAnotherBlockListItem,
+    insertBlockListItem,
+    moveBlockListItem,
+    removeBlockListItem,
+    replaceBlockListItemProps,
+    setBlockListItemVisibility,
+} from "../helpers/blockListItems";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -576,24 +584,30 @@ export function createListBlock<T extends BlockInterface, AdditionalItemFields e
         },
         childBlocks: (state) =>
             state.blocks.map((child) => ({ segment: child.key, block, state: child.props, type: block.name, visible: child.visible })),
-        replaceChildBlockState: (state, segment, childState) => ({
-            ...state,
-            blocks: state.blocks.map((child) => (child.key === segment ? { ...child, props: childState as BlockState<T> } : child)),
-        }),
+        replaceChildBlockState: (state, segment, childState) => ({ ...state, blocks: replaceBlockListItemProps(state.blocks, segment, childState) }),
         blockList: {
             supportedBlocks: { [block.name]: block },
             minVisibleBlocks,
             maxVisibleBlocks,
-            setItems: (state, items) => ({
-                ...state,
-                blocks: items.map((item) => {
-                    const existingChild = state.blocks.find((child) => child.key === item.key);
-                    if (existingChild) {
-                        return { ...existingChild, visible: item.visible, props: item.state as BlockState<T> };
-                    }
+            insert: (state, { type, state: childState, index }) => {
+                if (type !== block.name) {
+                    throw new Error(`Unknown block type "${type}". Supported types: ${block.name}`);
+                }
 
-                    return { ...getDefaultListEntry(), key: item.key, visible: item.visible, props: item.state as BlockState<T> };
-                }),
+                const item: ListBlockItem<T, AdditionalItemFields> = {
+                    ...getDefaultListEntry(),
+                    visible: canShowAnotherBlockListItem(state.blocks, { maxVisibleBlocks }),
+                    slideIn: true,
+                    ...(childState === undefined ? {} : { props: childState as BlockState<T> }),
+                };
+
+                return { state: { ...state, blocks: insertBlockListItem(state.blocks, item, index) }, key: item.key };
+            },
+            remove: (state, key) => ({ ...state, blocks: removeBlockListItem(state.blocks, key, { minVisibleBlocks, maxVisibleBlocks }) }),
+            move: (state, key, index) => ({ ...state, blocks: moveBlockListItem(state.blocks, key, index) }),
+            setVisibility: (state, key, visible) => ({
+                ...state,
+                blocks: setBlockListItemVisibility(state.blocks, key, visible, { minVisibleBlocks, maxVisibleBlocks }),
             }),
         },
     };

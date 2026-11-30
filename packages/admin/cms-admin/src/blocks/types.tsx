@@ -106,6 +106,7 @@ export interface BlockMethods<
     childBlocks?: (state: State) => ChildBlock[];
     /**
      * Returns the state with the state of the child block named by `segment`, as `childBlocks` reports it, replaced.
+     * Throws when the block has no such child.
      */
     replaceChildBlockState?: (state: State, segment: string, childState: unknown) => State;
     /**
@@ -129,24 +130,25 @@ export interface ChildBlock {
     visible?: boolean;
 }
 
-export interface BlockListItem {
-    key: string;
-    /** A key of the list's `supportedBlocks`. */
-    type: string;
-    visible: boolean;
-    state: unknown;
-}
-
+/**
+ * Changes the items of a list of blocks as the list's Admin component does, keeping `minVisibleBlocks` and `maxVisibleBlocks`.
+ * The methods return the new state and throw when no item has the given key, or when a change would break the limits.
+ */
 export interface BlockListMethods<State> {
     /** The blocks an item can be, by type. A list block, whose items are all of one block, has a single type: the block's name. */
     supportedBlocks: Record<string, BlockInterface>;
     minVisibleBlocks?: number;
     maxVisibleBlocks?: number;
     /**
-     * Returns the state with the list's items replaced by the given ones, in their order.
-     * An item keeps the additional item fields it has, and an item with a key the list doesn't have yet gets their default values.
+     * Adds an item of the given type, with the default values of the list's additional item fields, and visible unless the list shows
+     * `maxVisibleBlocks` already, as the list's "add block" does. `state` defaults to the block's default values, and without `index`,
+     * the item is appended.
      */
-    setItems: (state: State, items: BlockListItem[]) => State;
+    insert: (state: State, item: { type: string; state?: unknown; index?: number }) => { state: State; key: string };
+    remove: (state: State, key: string) => State;
+    /** `index` is the item's position in the resulting order, clamped to the list. */
+    move: (state: State, key: string, index: number) => State;
+    setVisibility: (state: State, key: string, visible: boolean) => State;
 }
 
 export interface AnonymousBlockInterface<

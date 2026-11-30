@@ -104,5 +104,9 @@ describe("createOptionalBlock", () => {
                 block: { text: "Changed" },
             });
         });
+
+        it("refuses to replace the state of a child block it doesn't have", () => {
+            expect(() => optionalBlock.replaceChildBlockState?.({ visible: false, block: undefined }, "other", {})).toThrow('No child block "other"');
+        });
     });
 });

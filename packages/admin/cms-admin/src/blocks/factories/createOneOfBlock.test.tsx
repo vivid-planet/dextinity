@@ -79,5 +79,9 @@ describe("createOneOfBlock", () => {
                 activeType: "first",
             });
         });
+
+        it("refuses to replace the state of a child block it doesn't have", () => {
+            expect(() => oneOfBlock.replaceChildBlockState?.(state, "third", {})).toThrow('No attached block of the type "third"');
+        });
     });
 });

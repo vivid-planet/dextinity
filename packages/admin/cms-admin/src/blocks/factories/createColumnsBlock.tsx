@@ -13,6 +13,7 @@ import { BlockAdminComponentSection } from "../common/BlockAdminComponentSection
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
 import { BlocksFinalForm } from "../form/BlocksFinalForm";
+import { replaceBlockListItemProps } from "../helpers/blockListItems";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -517,7 +518,7 @@ export function createColumnsBlock<T extends BlockInterface>(
             })),
         replaceChildBlockState: (state, segment, childState) => ({
             ...state,
-            columns: state.columns.map((column) => (column.key === segment ? { ...column, props: childState as BlockState<T> } : column)),
+            columns: replaceBlockListItemProps(state.columns, segment, childState as BlockState<T>),
         }),
     };
 

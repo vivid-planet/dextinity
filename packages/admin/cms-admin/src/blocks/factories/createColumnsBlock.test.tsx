@@ -55,5 +55,9 @@ describe("createColumnsBlock", () => {
                 props: { text: "Changed" },
             });
         });
+
+        it("refuses to replace the state of a child block it doesn't have", () => {
+            expect(() => columnsBlock.replaceChildBlockState?.(state, "unknown", {})).toThrow('No item with the key "unknown"');
+        });
     });
 });

@@ -744,7 +744,7 @@ export const pageTreeDocumentTypes: Record<string, DocumentInterface<any, any>> 
     Page,
     Link,
 };
-const RedirectsPage = createRedirectsPage({ scopeParts: ["domain"] });
+const RedirectsPage = createRedirectsPage();
 
 const getMasterMenuData = ({
     brevoContactConfig,

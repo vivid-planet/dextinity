@@ -8,6 +8,7 @@ import { type CanActivate, type ExecutionContext, type INestApplication, Injecta
 import { APP_GUARD } from "@nestjs/core";
 import { connectMcpClient } from "@nestjs/mcp/testing";
 import { Test } from "@nestjs/testing";
+import { IsEnum, IsOptional } from "class-validator";
 import { z } from "zod";
 
 import { getRequestFromExecutionContext } from "../../common/decorators/utils.js";
@@ -15,6 +16,10 @@ import { CorePermission } from "../../common/enum/core-permission.enum.js";
 import { ExceptionFilter } from "../../common/errors/exception.filter.js";
 import type { FileInterface } from "../../dam/files/entities/file.entity.js";
 import { FilesService } from "../../dam/files/files.service.js";
+import { PageTreeNodeBaseCreateInput, PageTreeNodeBaseUpdateInput } from "../../page-tree/dto/page-tree-node.input.js";
+import { PAGE_TREE_CONFIG } from "../../page-tree/page-tree.constants.js";
+import { PageTreeService } from "../../page-tree/page-tree.service.js";
+import type { PageTreeNodeInterface } from "../../page-tree/types.js";
 import { UserPermissionsGuard } from "../../user-permissions/auth/user-permissions.guard.js";
 import { ContentScopeService } from "../../user-permissions/content-scope.service.js";
 import type { CurrentUser } from "../../user-permissions/dto/current-user.js";
@@ -31,6 +36,25 @@ export const adminUrl = "https://admin.example.com";
 
 // Only the classes matter, as the entities `@AffectedEntity` reads the scope of.
 export class TestDamFile {}
+export class TestPageTreeNode {}
+
+enum UserGroup {
+    all = "all",
+    editor = "editor",
+}
+
+// As a project's inputs of the page tree mutations, with a field of its own.
+class TestPageTreeNodeCreateInput extends PageTreeNodeBaseCreateInput {
+    @IsEnum(UserGroup)
+    @IsOptional()
+    userGroup?: UserGroup;
+}
+
+class TestPageTreeNodeUpdateInput extends PageTreeNodeBaseUpdateInput {
+    @IsEnum(UserGroup)
+    @IsOptional()
+    userGroup?: UserGroup;
+}
 
 const users: Record<string, CurrentUser | string> = {
     editor: { id: "editor", name: "Editor" } as CurrentUser,
@@ -67,7 +91,10 @@ const permissionProviders: Provider[] = [
 ];
 
 // Nest resolves the services of all tools of the module, also of those a spec doesn't call.
-const serviceStubs: Provider[] = [FilesService, MikroORM].map((token) => ({ provide: token, useValue: {} }));
+const serviceStubs: Provider[] = [FilesService, MikroORM, PageTreeService, PAGE_TREE_CONFIG].map((token) => ({
+    provide: token,
+    useValue: {},
+}));
 
 function getToken(provider: Provider): unknown {
     return typeof provider === "function" ? provider : provider.provide;
@@ -98,7 +125,8 @@ class AppServicesModule {}
 
 /**
  * Builds the app with the services the spec provides for the tools it calls. The module serves the blocks `PageContent`
- * and `RichText` and a DAM scoped by domain, unless the spec passes options of its own.
+ * and `RichText`, a DAM scoped by domain and a page tree scoped by domain and language, whose nodes have a user group,
+ * unless the spec passes options of its own.
  */
 export async function createMcpTestApp({ providers = [], options = {} }: { providers?: Provider[]; options?: Partial<AiModeMcpModuleOptions> } = {}) {
     const blockMetaDirectory = await mkdtemp(join(tmpdir(), "ai-mode-mcp-"));
@@ -115,6 +143,16 @@ export async function createMcpTestApp({ providers = [], options = {} }: { provi
                 adminUrl,
                 blockMetaPath,
                 dam: { File: TestDamFile as Type<FileInterface>, scopeSchema: z.strictObject({ domain: z.string() }) },
+                pageTree: {
+                    PageTreeNode: TestPageTreeNode as Type<PageTreeNodeInterface>,
+                    PageTreeNodeCreateInput: TestPageTreeNodeCreateInput,
+                    PageTreeNodeUpdateInput: TestPageTreeNodeUpdateInput,
+                    scopeSchema: z.strictObject({ domain: z.string(), language: z.string() }),
+                    categorySchema: z.enum(["mainNavigation", "topMenu"]),
+                    defaultCategory: "mainNavigation",
+                    documentTypes: ["Page", "Link"],
+                    additionalFields: { userGroup: z.enum(UserGroup).default(UserGroup.all).describe("The users the node is shown to") },
+                },
                 ...options,
             }),
         ],

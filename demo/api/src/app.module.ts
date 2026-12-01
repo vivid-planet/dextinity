@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import { BrevoModule } from "@dextinity/brevo-api";
 import {
     AccessLogModule,
@@ -47,9 +45,7 @@ import { ContentGenerationService } from "@src/content-generation/content-genera
 import { DbModule } from "@src/db/db.module.js";
 import { LinksModule } from "@src/documents/links/links.module.js";
 import { PagesModule } from "@src/documents/pages/pages.module.js";
-import { PageTools } from "@src/mcp/page.tools.js";
-import { PageTreeTools } from "@src/mcp/page-tree.tools.js";
-import { damScopeSchema } from "@src/mcp/scope.schemas.js";
+import { createAiModeMcpModuleOptions } from "@src/mcp/ai-mode-mcp.options.js";
 import { TranslationModule } from "@src/translation/translation.module.js";
 import type { Request } from "express";
 
@@ -236,16 +232,7 @@ export class AppModule {
                 ProductsModule,
                 ...(config.azureAiTranslator ? [AzureAiTranslatorModule.register(config.azureAiTranslator)] : []),
                 ...(config.aiHub
-                    ? [
-                          AiHubProxyModule.register(config.aiHub),
-                          AiModeMcpModule.forRoot({
-                              adminUrl: config.adminUrl,
-                              blockMetaPath: fileURLToPath(new URL("../block-meta.json", import.meta.url)),
-                              dam: { File: DamFile, scopeSchema: damScopeSchema },
-                              imports: [PagesModule],
-                              tools: [PageTools, PageTreeTools],
-                          }),
-                      ]
+                    ? [AiHubProxyModule.register(config.aiHub), AiModeMcpModule.forRoot(createAiModeMcpModuleOptions({ adminUrl: config.adminUrl }))]
                     : []),
                 ...(!config.debug
                     ? [

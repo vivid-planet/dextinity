@@ -11,6 +11,7 @@ import {
     PageTreeService,
     RequiredPermission,
     transformToBlockSave,
+    validateMcpInput,
 } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UseFilters, UseGuards } from "@nestjs/common";
@@ -23,8 +24,6 @@ import { PagesService } from "@src/documents/pages/pages.service.js";
 import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity.js";
 import { isEqual } from "date-fns";
 import { z } from "zod";
-
-import { validateInput } from "./validate-input.js";
 
 const getPageParameters = z.object({
     id: z.uuid().describe('The page document ID, which a page tree node of document type "Page" names as "documentId"'),
@@ -179,7 +178,7 @@ An invalid input is refused with the path and reason of each invalid value.`,
             }
         }
 
-        const pageInput = await validateInput(input, PageInput);
+        const pageInput = await validateMcpInput(input, PageInput);
         const savedPage = await this.pagesService.savePage({
             pageId: page?.id ?? randomUUID(),
             input: pageInput,

@@ -1,8 +1,9 @@
-import { PAGE_TREE_CONFIG, PageTreeService, PageTreeSlugAvailability } from "@dextinity/cms-api";
-import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { allowedScope, createMcpTestApp, createOrmProvider } from "./mcp.test-helper.js";
+import { PageTreeSlugAvailability } from "../page-tree/dto/page-tree-slug-availability.enum.js";
+import { PAGE_TREE_CONFIG } from "../page-tree/page-tree.constants.js";
+import { PageTreeService } from "../page-tree/page-tree.service.js";
+import { allowedScope, createMcpTestApp, createOrmProvider, TestPageTreeNode } from "./__tests__/ai-mode-mcp-test-app.js";
 
 const otherScope = { domain: "secondary", language: "en" };
 const homeNode = {
@@ -29,6 +30,7 @@ const aboutNode = {
     documentType: "Page",
     category: "topMenu",
     scope: allowedScope,
+    userGroup: "editor",
 };
 const archivedNode = { id: "0190a5f4-0000-7000-8000-000000000004", slug: "old", visibility: "Archived", documentType: "Page", scope: allowedScope };
 const newNode = { id: "0190a5f4-0000-7000-8000-000000000005", slug: "new", visibility: "Unpublished", documentType: "Page", scope: allowedScope };
@@ -64,11 +66,13 @@ const pageTreeService = {
 let mcpTestApp: Awaited<ReturnType<typeof createMcpTestApp>>;
 
 beforeAll(async () => {
-    mcpTestApp = await createMcpTestApp([
-        { provide: PageTreeService, useValue: pageTreeService },
-        { provide: PAGE_TREE_CONFIG, useValue: { reservedPaths: [], allowPageDelete: true } },
-        createOrmProvider(new Map<unknown, { id: string }[]>([[PageTreeNode, nodes]])),
-    ]);
+    mcpTestApp = await createMcpTestApp({
+        providers: [
+            { provide: PageTreeService, useValue: pageTreeService },
+            { provide: PAGE_TREE_CONFIG, useValue: { reservedPaths: [], allowPageDelete: true } },
+            createOrmProvider(new Map<unknown, { id: string }[]>([[TestPageTreeNode, nodes]])),
+        ],
+    });
 });
 
 beforeEach(() => {
@@ -85,6 +89,13 @@ describe("PageTreeTools", () => {
 
         expect(isError).toBe(false);
         expect(JSON.parse(text)).toMatchObject({ id: homeNode.id, path: "/home", documentId: homePageId, scope: allowedScope });
+    });
+
+    it("answers a page tree node with the fields of the project's node", async () => {
+        const { text, isError } = await mcpTestApp.callTool("get_page_tree_node", { id: aboutNode.id });
+
+        expect(isError).toBe(false);
+        expect(JSON.parse(text)).toMatchObject({ id: aboutNode.id, userGroup: "editor" });
     });
 
     it.each([
@@ -227,6 +238,13 @@ describe("PageTreeTools that change the page tree", () => {
         },
     );
 
+    it("sets a field of the project's node", async () => {
+        const { isError } = await mcpTestApp.callTool("update_page_tree_node", { id: aboutNode.id, userGroup: "all" });
+
+        expect(isError).toBe(false);
+        expect(pageTreeService.updateNode).toHaveBeenCalledWith(aboutNode.id, expect.objectContaining({ userGroup: "all" }));
+    });
+
     it("refuses to update an archived node", async () => {
         const { text, isError } = await mcpTestApp.callTool("update_page_tree_node", { id: archivedNode.id, name: "Older" });
 
@@ -259,7 +277,7 @@ describe("PageTreeTools that change the page tree", () => {
         expect(isError).toBe(false);
         expect(pageTreeService.updateNode).toHaveBeenCalledWith(
             aboutNode.id,
-            expect.objectContaining({ name: "About us", slug: "about", createAutomaticRedirectsOnSlugChange: true }),
+            expect.objectContaining({ name: "About us", slug: "about", userGroup: "editor", createAutomaticRedirectsOnSlugChange: true }),
         );
     });
 

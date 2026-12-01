@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import {
     AiModeMcpModule,
     BlocksTransformerService,
@@ -20,13 +18,10 @@ import { type CanActivate, type ExecutionContext, type INestApplication, Injecta
 import { APP_GUARD } from "@nestjs/core";
 import { connectMcpClient } from "@nestjs/mcp/testing";
 import { Test } from "@nestjs/testing";
-import { DamFile } from "@src/dam/entities/dam-file.entity.js";
 import { PagesModule } from "@src/documents/pages/pages.module.js";
 import { PagesService } from "@src/documents/pages/pages.service.js";
 
-import { PageTools } from "./page.tools.js";
-import { PageTreeTools } from "./page-tree.tools.js";
-import { damScopeSchema } from "./scope.schemas.js";
+import { createAiModeMcpModuleOptions } from "./ai-mode-mcp.options.js";
 
 // The app of the specs covers what a direct call to a tool method doesn't go through: the user the authentication puts
 // on the request, the permission checks of `UserPermissionsGuard` that the tools declare, and the answers to a refused
@@ -141,13 +136,7 @@ export async function createMcpTestApp(providers: Provider[] = []) {
     const moduleRef = await Test.createTestingModule({
         imports: [
             { module: AppServicesModule, global: true, providers: appProviders, exports: appProviders },
-            AiModeMcpModule.forRoot({
-                adminUrl,
-                blockMetaPath: fileURLToPath(new URL("../../block-meta.json", import.meta.url)),
-                dam: { File: DamFile, scopeSchema: damScopeSchema },
-                imports: [PagesModule],
-                tools: [PageTools, PageTreeTools],
-            }),
+            AiModeMcpModule.forRoot(createAiModeMcpModuleOptions({ adminUrl })),
         ],
         providers: [{ provide: APP_GUARD, useClass: HeaderAuthGuard }, userPermissionsGuardProvider],
     })

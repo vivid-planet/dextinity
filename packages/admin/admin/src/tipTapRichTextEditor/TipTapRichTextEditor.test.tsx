@@ -193,7 +193,7 @@ describe("TipTapRichTextEditor", () => {
                 getApi().editor.commands.setTextSelection(4);
             });
 
-            fireEvent.mouseDown(screen.getByRole("combobox"));
+            fireEvent.mouseDown(screen.getByRole("combobox", { name: "Text type" }));
             fireEvent.click(within(screen.getByRole("listbox")).getByText("Heading 2"));
 
             expect(onChange).toHaveBeenLastCalledWith(doc(textBlock("heading-2", text("Item"))));
@@ -208,7 +208,7 @@ describe("TipTapRichTextEditor", () => {
                     ],
                 },
             });
-            fireEvent.mouseDown(screen.getByRole("combobox"));
+            fireEvent.mouseDown(screen.getByRole("combobox", { name: "Text type" }));
             expect(
                 within(screen.getByRole("listbox"))
                     .getAllByRole("option")
@@ -217,7 +217,24 @@ describe("TipTapRichTextEditor", () => {
             unmount();
 
             renderEditor({ options: { textBlocks: [{ name: "paragraph", label: "Paragraph", tag: "p" }] } });
-            expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+            expect(screen.queryByRole("combobox", { name: "Text type" })).not.toBeInTheDocument();
+        });
+
+        it("should name the text style select", () => {
+            renderEditor({
+                options: {
+                    textBlocks: [
+                        {
+                            name: "paragraph",
+                            label: "Paragraph",
+                            tag: "p",
+                            styles: [{ name: "small", label: "Small", element: (props, Tag) => <Tag {...props} /> }],
+                        },
+                    ],
+                },
+            });
+
+            expect(screen.getByRole("combobox", { name: "Text style" })).toBeInTheDocument();
         });
 
         it("should only show the buttons of enabled features", () => {
@@ -253,16 +270,10 @@ describe("TipTapRichTextEditor", () => {
     });
 
     describe("listLevelMax", () => {
-        it("should not allow indenting flat lists", () => {
-            const { getApi } = renderEditor({
-                value: doc(bulletList(listItem(paragraph(text("A"))), listItem(paragraph(text("B"))))),
-                options: { listLevelMax: 1 },
-            });
-            act(() => {
-                getApi().editor.commands.setTextSelection(8);
-            });
+        it("should not offer indenting for flat lists", () => {
+            renderEditor({ options: { listLevelMax: 1 } });
 
-            expect(screen.getByRole("button", { name: "Increase indent" })).toBeDisabled();
+            expect(screen.queryByRole("button", { name: "Increase indent" })).not.toBeInTheDocument();
         });
 
         it("should disable indenting at the maximum list level", () => {

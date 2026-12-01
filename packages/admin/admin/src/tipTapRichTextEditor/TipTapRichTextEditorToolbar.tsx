@@ -66,6 +66,11 @@ const ToolbarButton = ({
     />
 );
 
+const selectMessages = defineMessages({
+    textBlockType: { id: "dextinity.tipTapRichTextEditor.textBlockType", defaultMessage: "Text type" },
+    textBlockStyle: { id: "dextinity.tipTapRichTextEditor.textBlockStyle", defaultMessage: "Text style" },
+});
+
 const textAlignMessages = defineMessages({
     left: { id: "dextinity.tipTapRichTextEditor.alignLeft.tooltip", defaultMessage: "Align left" },
     center: { id: "dextinity.tipTapRichTextEditor.alignCenter.tooltip", defaultMessage: "Align center" },
@@ -123,6 +128,8 @@ export const TipTapRichTextEditorToolbar = ({
     const hasInlineFormatButtons = resolvedOptions.bold || resolvedOptions.italic || resolvedOptions.underline || resolvedOptions.strike;
     const moreOptions = resolvedOptions.sub || resolvedOptions.sup;
     const lists = resolvedOptions.orderedList || resolvedOptions.unorderedList;
+    // With flat lists only, indenting can never become possible.
+    const showIndentButtons = lists && resolvedOptions.listLevelMax !== 1;
     const specialChars = resolvedOptions.nonBreakingSpace || resolvedOptions.softHyphen;
     const { inlineStyles, placeholders, link, listLevelMax, toolbarItems: ToolbarItems } = resolvedOptions;
     const textBlocks = resolvedOptions.textBlocks;
@@ -319,6 +326,7 @@ export const TipTapRichTextEditorToolbar = ({
                         <ToolbarSelect {...slotProps?.toolbarSelect}>
                             <Select
                                 value={editorState.activeTextBlock}
+                                inputProps={{ "aria-label": intl.formatMessage(selectMessages.textBlockType) }}
                                 disabled={disabled}
                                 onChange={handleTextBlockChange}
                                 displayEmpty
@@ -339,6 +347,7 @@ export const TipTapRichTextEditorToolbar = ({
                         <ToolbarSelect {...slotProps?.toolbarSelect}>
                             <Select
                                 value={editorState.activeTextBlockStyle}
+                                inputProps={{ "aria-label": intl.formatMessage(selectMessages.textBlockStyle) }}
                                 disabled={disabled || applicableTextBlockStyles.length === 0}
                                 onChange={handleTextBlockStyleChange}
                                 displayEmpty
@@ -492,20 +501,24 @@ export const TipTapRichTextEditorToolbar = ({
                                 onToggle={() => handleListToggle(resolvedOptions.unorderedList as TipTapResolvedList)}
                             />
                         )}
-                        <ToolbarButton
-                            editor={editor}
-                            icon={icons.indent}
-                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.indent.tooltip" defaultMessage="Increase indent" />}
-                            disabled={!editorState.canIndent}
-                            onToggle={() => editor.chain().focus().sinkListItem("listItem").run()}
-                        />
-                        <ToolbarButton
-                            editor={editor}
-                            icon={icons.dedent}
-                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.dedent.tooltip" defaultMessage="Decrease indent" />}
-                            disabled={!editorState.canDedent}
-                            onToggle={() => editor.chain().focus().liftListItem("listItem").run()}
-                        />
+                        {showIndentButtons && (
+                            <>
+                                <ToolbarButton
+                                    editor={editor}
+                                    icon={icons.indent}
+                                    tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.indent.tooltip" defaultMessage="Increase indent" />}
+                                    disabled={!editorState.canIndent}
+                                    onToggle={() => editor.chain().focus().sinkListItem("listItem").run()}
+                                />
+                                <ToolbarButton
+                                    editor={editor}
+                                    icon={icons.dedent}
+                                    tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.dedent.tooltip" defaultMessage="Decrease indent" />}
+                                    disabled={!editorState.canDedent}
+                                    onToggle={() => editor.chain().focus().liftListItem("listItem").run()}
+                                />
+                            </>
+                        )}
                     </ToolbarGroup>
                 )}
                 {link && (

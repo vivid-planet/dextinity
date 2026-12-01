@@ -60,6 +60,7 @@ Extract from the user's request:
     - **Image** — choose `DamImageBlock`, `PixelImageBlock`, `SvgImageBlock`, or a project-specific `MediaBlock`. See [image.md](references/image.md).
     - **Child block** — any other existing block used as a property.
     - **List** — multiple instances of a child block; requires a list block + item block pair. See [block-types.md](references/block-types.md).
+    - **Table** — rows and columns of cells, created with `createTableBlock`. For cells with content other than rich text, such as images or prices, see [table-cells.md](references/table-cells.md).
 3. **Registration target** — where the block is added. Default: `PageContentBlock` (and `ContentGroupBlock` if it exists). Ask if unclear.
 4. **Ambiguities** — if "image" is mentioned without specifics, or a referenced block may not exist, ask before proceeding.
 
@@ -112,6 +113,7 @@ Ask the user before creating a migration if they haven't mentioned it. Explain t
 - **Changing** a field's type (old data has the old shape).
 - **Removing** a field (recommended to keep data clean).
 - **Renaming** a field (old data uses the old name).
+- **Changing** the cell block of a table, e.g. rich text → one-of. See [table-cells.md](references/table-cells.md#switching-an-existing-table-to-a-one-of-cell-block).
 
 **Migration is NOT needed:**
 
@@ -250,6 +252,7 @@ The `name` parameter in `createBlock`, `createCompositeBlock`, `createListBlock`
 | Image block selection and site wrappers             | [image.md](references/image.md)                           |
 | Migration decision matrix, class template, examples | [migration.md](references/migration.md)                   |
 | Block fixture patterns and faker guidelines         | [fixtures.md](references/fixtures.md)                     |
+| Table cell blocks, grid display, cell migration     | [table-cells.md](references/table-cells.md)               |
 | Block loaders for server-side data fetching         | [block-loader.md](references/block-loader.md)             |
 | Custom block fields for entity selection            | [custom-block-field.md](references/custom-block-field.md) |
 | Response template for creation/editing output       | [response-summary.md](references/response-summary.md)     |

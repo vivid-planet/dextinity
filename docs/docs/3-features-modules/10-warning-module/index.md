@@ -225,17 +225,15 @@ class NewsWarningService implements CreateWarningsServiceInterface<NewsPageType>
         private readonly newsRepository: EntityRepository<News>,
     ) {}
 
-    async createWarnings(entity: MyEntity): Promise<EntityWarning[]> {
-        const warnings: EntityWarning[] = [];
-
+    async createWarnings(entity: NewsPageType) {
         if (entity.newsId) {
             const news = await this.newsRepository.findOne(entity.newsId);
             if (!news) {
-                warnings.push({ severity: "high", message: "invalidNewsTarget" });
+                return [{ severity: "high" as const, message: "invalidNewsTarget" }];
             }
         }
 
-        return warnings;
+        return [];
     }
 }
 ```

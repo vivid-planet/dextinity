@@ -6,13 +6,7 @@ title: Building HTML Emails
 
 The guide for `@dextinity/mail-react` — installation, theme, components, blocks, layout patterns, and the pitfalls of email clients — is in its [Storybook](https://cms-storybook.dextinity.com/?path=/docs/@dextinity/mail-react_docs-intro--docs), next to the live component previews.
 
-AI agents can read the same guide through the MCP server of the Storybook. Connect it to your agent, for example to Claude Code:
-
-```bash
-claude mcp add --transport http dextinity-mail-react https://main--69df33e9280a36be495d6521.chromatic.com/mcp
-```
-
-In Claude Code, consider adding it to your project's `.mcp.json` and to `enabledMcpjsonServers` in `.claude/settings.json` instead, so that everyone working on the project gets it:
+AI agents can read the same guide through the MCP server of the Storybook. For Claude Code, consider adding it to your project's `.mcp.json` and to `enabledMcpjsonServers` in `.claude/settings.json`, so that everyone working on the project gets it:
 
 ```json
 {
@@ -23,6 +17,12 @@ In Claude Code, consider adding it to your project's `.mcp.json` and to `enabled
         }
     }
 }
+```
+
+To connect it only for yourself in Claude Code:
+
+```bash
+claude mcp add --transport http dextinity-mail-react https://main--69df33e9280a36be495d6521.chromatic.com/mcp
 ```
 
 :::info

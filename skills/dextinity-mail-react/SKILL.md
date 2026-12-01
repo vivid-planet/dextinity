@@ -17,7 +17,7 @@ When the `dextinity-mail-react` MCP server is connected:
 
 ## Without the MCP server
 
-When you run in Claude Code, suggest to the user to add the server to the project's `.mcp.json`, and add it once the user agrees:
+When you work on mails with `@dextinity/mail-react` in Claude Code and the `dextinity-mail-react` MCP server isn't connected, suggest to the user to add it to the project's `.mcp.json`, and add it once the user agrees:
 
 ```json
 {

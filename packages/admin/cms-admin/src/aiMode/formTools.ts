@@ -40,7 +40,6 @@ export type AiModeFormField = {
           loadOptions: (values: FormValues) => Promise<ReferenceOption[]>;
           getOptionLabel: (option: ReferenceOption) => string;
       }
-    /** A block the agent can read but not change, e.g. an image. */
     /**
      * A single block, e.g. an image or a link. With its name in block-meta, the agent sets it in the shape it is saved in,
      * merged into its current content; without it, the agent can only read it.

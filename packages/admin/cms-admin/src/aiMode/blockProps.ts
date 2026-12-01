@@ -112,15 +112,6 @@ function findUnknownFields({
 }
 
 /**
- * Converts a block's saved shape into editor state.
- *
- * `output2State` also resolves references, e.g. fetching the DAM file behind a `damFileId`. The
- * conversion is the only structural check coming from the block definitions themselves, and it is a
- * weak one: the default implementation passes its input through unchanged, so field-level
- * correctness is not checked here and the API's validators remain the authority when the page is
- * saved. `isValid` is likewise too weak to refuse on, so it is reported as a warning.
- */
-/**
  * A one-of block's `output2State` takes `activeType` as it is, so switching the type without an attachment of that type,
  * e.g. a link from internal to external, converts without an error and only fails once the admin renders the block.
  */
@@ -155,6 +146,15 @@ function findActiveTypeWithoutAttachment(state: unknown): { activeType: string; 
     return undefined;
 }
 
+/**
+ * Converts a block's saved shape into editor state.
+ *
+ * `output2State` also resolves references, e.g. fetching the DAM file behind a `damFileId`. The
+ * conversion is the only structural check coming from the block definitions themselves, and it is a
+ * weak one: the default implementation passes its input through unchanged, so field-level
+ * correctness is not checked here and the API's validators remain the authority when the page is
+ * saved. `isValid` is likewise too weak to refuse on, so it is reported as a warning.
+ */
 export async function toBlockState({
     block,
     type,

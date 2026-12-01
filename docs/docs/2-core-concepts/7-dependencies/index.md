@@ -190,9 +190,9 @@ export const NewsEntityMeta: EntityMeta = {
 Usually, you don't have to write the `resolvePath` method yourself.
 Instead, use one of our helpers:
 
-##### `createEntityMethods`
+##### `createEntityMetaMethods`
 
-For most entities, you can use the `createEntityMethods` helper.
+For most entities, you can use the `createEntityMetaMethods` helper.
 
 The `rootQueryName` specifies the name of the GraphQL query used to load the entity.
 It should normally be the camelCase version of the entity name.
@@ -205,13 +205,13 @@ The `basePath` option specifies the URL path to the entity's edit page.
 
 ```tsx
 // NewsEntityMeta.tsx
-import { createEntityMethods } from "@dextinity/cms-admin";
+import { createEntityMetaMethods } from "@dextinity/cms-admin";
 
 // ...
 
 export const NewsEntityMeta: EntityMeta = {
     displayName: <FormattedMessage id="news.displayName" defaultMessage="News" />,
-    ...createEntityMethods({
+    ...createEntityMetaMethods({
         rootQueryName: "news",
         rootBlocks: { content: { block: NewsContentBlock, path: "/form" }, image: DamImageBlock },
         basePath: ({ id }) => `/structured-content/news/${id}/edit`,
@@ -219,21 +219,21 @@ export const NewsEntityMeta: EntityMeta = {
 };
 ```
 
-##### `createDocumentEntityMethods`
+##### `createDocumentEntityMetaMethods`
 
-For document types you can use the `createDocumentEntityMethods` helper.
+For document types you can use the `createDocumentEntityMetaMethods` helper.
 It loads the document and also the `PageTreeNode` the document is attached to.
 
 ```tsx
 // Page.tsx
-import { createDocumentEntityMethods } from "@dextinity/cms-admin";
+import { createDocumentEntityMetaMethods } from "@dextinity/cms-admin";
 
 // ...
 
 export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput> & EntityMeta =
     {
         // ...
-        ...createDocumentEntityMethods({
+        ...createDocumentEntityMetaMethods({
             rootQueryName: "page",
             rootBlocks: {
                 content: PageContentBlock,
@@ -247,7 +247,7 @@ export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageIn
 
 #### 3. Admin: Register the entity at the `DextinityConfigProvider`
 
-Add the entity to the `entities` option of the `DextinityConfigProvider`.
+Add the entity to the `entityMeta` option of the `DextinityConfigProvider`.
 The key must be the name of the GraphQL object type associated with the entity.
 
 ```tsx
@@ -255,7 +255,7 @@ The key must be the name of the GraphQL object type associated with the entity.
 // ...
 <DextinityConfigProvider
     // ...
-    entities={{
+    entityMeta={{
         // ...
         News: NewsEntityMeta,
     }}
@@ -358,7 +358,7 @@ Entities with multiple scopes report their first scope.
 
 ## Entities
 
-The `entities` option of the `DextinityConfigProvider` registers the entities the admin can link to.
+The `entityMeta` option of the `DextinityConfigProvider` registers the entities the admin can link to.
 Besides the dependencies, the warnings, the DAM, the image block and the full text search use it to show an entity's name and to open it.
 
 Each entry implements the `EntityMeta`:
@@ -370,12 +370,12 @@ Each entry implements the `EntityMeta`:
 ```tsx
 // RedirectEntityMeta.tsx
 import { Link } from "@dextinity/admin-icons";
-import { createEntityMethods, type EntityMeta } from "@dextinity/cms-admin";
+import { createEntityMetaMethods, type EntityMeta } from "@dextinity/cms-admin";
 
 export const RedirectEntityMeta: EntityMeta = {
     displayName: <FormattedMessage id="redirect.displayName" defaultMessage="Redirect" />,
     icon: Link,
-    ...createEntityMethods({
+    ...createEntityMetaMethods({
         rootQueryName: "redirect",
         rootBlocks: { target: { block: RedirectsLinkBlock } },
         basePath: ({ id }) => `/system/redirects/${id}/edit`,
@@ -383,6 +383,6 @@ export const RedirectEntityMeta: EntityMeta = {
 };
 ```
 
-Register files of the DAM with `DamFile: createDamFileEntity()`.
+Register files of the DAM with `DamFile: createDamFileEntityMeta()`.
 
-Use `useEntityMeta(entityName)` or `useEntitiesConfig()` to read the registered entities in your own components.
+Use `useEntityMeta(entityName)` or `useEntityMetaConfig()` to read the registered entities in your own components.

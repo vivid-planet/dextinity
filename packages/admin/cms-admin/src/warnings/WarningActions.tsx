@@ -6,7 +6,7 @@ import { FormattedMessage } from "react-intl";
 import { useNavigate } from "react-router";
 
 import { type ContentScope, useContentScope } from "../contentScope/Provider";
-import { useEntityMeta } from "../entities/entitiesConfig";
+import { useEntityMeta } from "../entities/entityMetaConfig";
 
 interface Props {
     sourceInfo: {

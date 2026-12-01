@@ -4,16 +4,16 @@ import { Image } from "@dextinity/admin-icons";
 import { FormattedMessage } from "react-intl";
 
 import type { EntityMeta } from "../entities/types";
-import type { GQLDamFileEntityQuery, GQLDamFileEntityQueryVariables } from "./createDamFileEntity.generated";
+import type { GQLDamFileEntityMetaQuery, GQLDamFileEntityMetaQueryVariables } from "./createDamFileEntityMeta.generated";
 
-function createDamFileEntity(basePath = "/assets"): EntityMeta {
+function createDamFileEntityMeta(basePath = "/assets"): EntityMeta {
     return {
         displayName: <FormattedMessage {...messages.file} />,
         icon: Image,
         resolvePath: async ({ apolloClient, id }) => {
-            const { data, error } = await apolloClient.query<GQLDamFileEntityQuery, GQLDamFileEntityQueryVariables>({
+            const { data, error } = await apolloClient.query<GQLDamFileEntityMetaQuery, GQLDamFileEntityMetaQueryVariables>({
                 query: gql`
-                    query DamFileEntity($id: ID!) {
+                    query DamFileEntityMeta($id: ID!) {
                         damFile(id: $id) {
                             id
                             folder {
@@ -47,4 +47,4 @@ function createDamFileEntity(basePath = "/assets"): EntityMeta {
     };
 }
 
-export { createDamFileEntity };
+export { createDamFileEntityMeta };

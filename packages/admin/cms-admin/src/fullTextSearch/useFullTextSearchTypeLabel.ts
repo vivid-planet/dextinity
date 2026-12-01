@@ -2,15 +2,18 @@ import { capitalCase } from "change-case";
 import { type ReactNode, useCallback } from "react";
 
 import { useDextinityConfig } from "../config/DextinityConfigContext";
-import { useEntitiesConfig } from "../entities/entitiesConfig";
+import { useEntityMetaConfig } from "../entities/entityMetaConfig";
 
 export function useFullTextSearchTypeLabel(): (options: { type: string; entityName: string }) => ReactNode {
-    const entities = useEntitiesConfig();
+    const entityMetaConfig = useEntityMetaConfig();
     const { pageTree } = useDextinityConfig();
 
     return useCallback(
         ({ type, entityName }) =>
-            entities[type]?.displayName ?? pageTree?.documentTypes[type]?.displayName ?? entities[entityName]?.displayName ?? capitalCase(type),
-        [entities, pageTree],
+            entityMetaConfig[type]?.displayName ??
+            pageTree?.documentTypes[type]?.displayName ??
+            entityMetaConfig[entityName]?.displayName ??
+            capitalCase(type),
+        [entityMetaConfig, pageTree],
     );
 }

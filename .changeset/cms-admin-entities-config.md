@@ -2,9 +2,9 @@
 "@dextinity/cms-admin": major
 ---
 
-Register entities with the new `entities` option of `DextinityConfigProvider`
+Register entities with the new `entityMeta` option of `DextinityConfigProvider`
 
-The `dependencies.entityDependencyMap` option has been removed. Pass the same entries to `entities` instead:
+The `dependencies.entityDependencyMap` option has been removed. Pass the same entries to `entityMeta` instead:
 
 ```diff
 <DextinityConfigProvider
@@ -15,10 +15,10 @@ The `dependencies.entityDependencyMap` option has been removed. Pass the same en
 -           DamFile: createDamFileDependency(),
 -       },
 -   }}
-+   entities={{
++   entityMeta={{
 +       Page,
 +       News: NewsEntityMeta,
-+       DamFile: createDamFileEntity(),
++       DamFile: createDamFileEntityMeta(),
 +   }}
 >
 ```
@@ -28,10 +28,10 @@ Besides the dependencies, the entries are used by the warnings, the DAM, the ima
 These exports are renamed:
 
 - `DependencyInterface` → `EntityMeta`
-- `createDependencyMethods` → `createEntityMethods`
-- `createDocumentDependencyMethods` → `createDocumentEntityMethods`
-- `createDamFileDependency` → `createDamFileEntity`
+- `createDependencyMethods` → `createEntityMetaMethods`
+- `createDocumentDependencyMethods` → `createDocumentEntityMetaMethods`
+- `createDamFileDependency` → `createDamFileEntityMeta`
 
-Use `useEntityMeta(entityName)` or `useEntitiesConfig()` to read the registered entities in your own components.
+Use `useEntityMeta(entityName)` or `useEntityMetaConfig()` to read the registered entities in your own components.
 
 See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.

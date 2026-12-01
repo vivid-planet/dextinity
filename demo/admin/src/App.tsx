@@ -7,7 +7,7 @@ import {
     AzureAiTranslatorProvider,
     type ContentScope,
     ContentScopeProvider,
-    createDamFileEntity,
+    createDamFileEntityMeta,
     CurrentUserProvider,
     DextinityConfigProvider,
     SitePreview,
@@ -128,7 +128,7 @@ export function App() {
                     generateImageTitle: true,
                 },
             }}
-            entities={{
+            entityMeta={{
                 Page,
                 Link,
                 News: NewsEntityMeta,
@@ -136,7 +136,7 @@ export function App() {
                 PageTreeNode: PageTreeNodeEntityMeta,
                 Product: ProductEntityMeta,
                 Manufacturer: ManufacturerEntityMeta,
-                DamFile: createDamFileEntity(),
+                DamFile: createDamFileEntityMeta(),
             }}
             siteConfigs={{
                 configs: config.siteConfigs,

@@ -2,7 +2,7 @@ import { gql } from "@apollo/client";
 import { messages } from "@dextinity/admin";
 import { File, FileNotMenu } from "@dextinity/admin-icons";
 import {
-    createDocumentEntityMethods,
+    createDocumentEntityMetaMethods,
     createDocumentRootBlocksMethods,
     createDocumentTranslationMethods,
     type DocumentInterface,
@@ -74,7 +74,7 @@ export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageIn
     },
     ...createDocumentRootBlocksMethods(rootBlocks),
     ...createDocumentTranslationMethods(rootBlocks),
-    ...createDocumentEntityMethods({
+    ...createDocumentEntityMetaMethods({
         rootQueryName: "page",
         rootBlocks: {
             content: PageContentBlock,

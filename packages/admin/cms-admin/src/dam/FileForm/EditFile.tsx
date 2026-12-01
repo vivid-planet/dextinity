@@ -27,7 +27,7 @@ import ReactSplit from "react-split";
 import { fullCropArea } from "../../common/image/cropArea";
 import { useContentScope } from "../../contentScope/Provider";
 import { DependentsList } from "../../dependencies/DependentsList";
-import { useEntitiesConfig } from "../../entities/entitiesConfig";
+import { useEntityMetaConfig } from "../../entities/entityMetaConfig";
 import type { GQLDamFileAiContentType, GQLFocalPoint, GQLImageCropAreaInput, GQLLicenseInput } from "../../graphql.generated";
 import { useUserPermissionCheck } from "../../userPermissions/hooks/currentUser";
 import { useDamConfig, useVideoPerformanceWarning } from "../config/damConfig";
@@ -115,7 +115,7 @@ interface EditFileInnerProps {
 }
 
 const EditFileInner = ({ file, id, contentScopeIndicator }: EditFileInnerProps) => {
-    const entities = useEntitiesConfig();
+    const entityMetaConfig = useEntityMetaConfig();
     const acceptedMimeTypes = useDamAcceptedMimeTypes();
     const intl = useIntl();
     const damConfig = useDamConfig();
@@ -296,7 +296,7 @@ const EditFileInner = ({ file, id, contentScopeIndicator }: EditFileInnerProps) 
                                 >
                                     <Duplicates fileId={file.id} />
                                 </RouterTab>
-                                {isAllowed("dependencies") && Object.keys(entities).length > 0 && (
+                                {isAllowed("dependencies") && Object.keys(entityMetaConfig).length > 0 && (
                                     <RouterTab
                                         key="dependents"
                                         label={intl.formatMessage({ id: "dextinity.dam.file.dependents", defaultMessage: "Dependents" })}

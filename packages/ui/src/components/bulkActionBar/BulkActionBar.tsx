@@ -1,8 +1,10 @@
 import { Toolbar } from "@base-ui/react/toolbar";
 import { clsx } from "clsx";
 import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { Icon } from "../icon/Icon";
 import { Menu } from "../menu/Menu";
 import { Tooltip } from "../tooltip/Tooltip";
@@ -118,6 +120,8 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
         setShownCount(count);
     }
 
+    const { anchor, anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
+
     const countProps = resolveSlotProps<BulkActionBarOwnerState, "span", "span">({
         ownProps: { className: styles.count, role: "status" },
         slotProps: slotProps?.count,
@@ -129,7 +133,7 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
         ownerState,
     });
 
-    return (
+    const bar = (
         <Toolbar.Root
             {...restProps}
             ref={ref}
@@ -205,5 +209,13 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
                 </Toolbar.Button>
             </Tooltip>
         </Toolbar.Root>
+    );
+
+    return (
+        <>
+            <span ref={anchorRef} hidden />
+            {/* A panel with `backdrop-filter` around the bar would hold it in place of the window */}
+            {anchor != null && createPortal(bar, container ?? anchor.ownerDocument.body)}
+        </>
     );
 });

@@ -3,6 +3,7 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MenuItem } from "../../menu/MenuItem";
+import { Theme } from "../../theme/Theme";
 import { BulkActionBar } from "../BulkActionBar";
 
 afterEach(cleanup);
@@ -17,6 +18,20 @@ describe("BulkActionBar", () => {
         expect(root.className).toContain("dextinityBulkActionBar");
         expect(root.hasAttribute("data-open")).toBe(true);
         expect(screen.getByText("3 selected").className).toContain("dextinityBulkActionBar__count");
+    });
+
+    it("renders outside the element it is placed in, within its theme", () => {
+        render(
+            <Theme data-testid="theme">
+                <div data-testid="panel">
+                    <BulkActionBar count={1} actions={[]} onClear={noop} />
+                </div>
+            </Theme>,
+        );
+
+        const root = screen.getByRole("toolbar", { name: "Bulk actions" });
+        expect(screen.getByTestId("panel").contains(root)).toBe(false);
+        expect(screen.getByTestId("theme").contains(root)).toBe(true);
     });
 
     it("marks destructive actions with their color", () => {
@@ -45,9 +60,9 @@ describe("BulkActionBar", () => {
     });
 
     it("is closed and inert without a selection", () => {
-        const { container } = render(<BulkActionBar count={0} actions={[]} onClear={noop} />);
+        render(<BulkActionBar count={0} actions={[]} onClear={noop} />);
 
-        const root = container.firstElementChild as HTMLElement;
+        const root = screen.getByRole("toolbar", { name: "Bulk actions" });
         expect(root.hasAttribute("data-open")).toBe(false);
         expect(root.hasAttribute("inert")).toBe(true);
     });

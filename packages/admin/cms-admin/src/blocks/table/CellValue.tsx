@@ -1,5 +1,7 @@
 import { alpha, styled } from "@mui/material/styles";
 
+import { PreviewContentReadOnlyView } from "../common/PreviewContentReadOnlyView";
+import { hasReadOnlyComponent } from "../types";
 import { useTableBlockContext } from "./TableBlockContext";
 
 type Props = {
@@ -15,7 +17,11 @@ export const CellValue = ({ highlighted, isTemporarilyHighlighted, value }: Prop
         <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted}>
             <RteContentWrapper>
                 <RteContent>
-                    <RichTextBlock.ReadOnlyComponent state={value} />
+                    {hasReadOnlyComponent(RichTextBlock) ? (
+                        <RichTextBlock.ReadOnlyComponent state={value} />
+                    ) : (
+                        <PreviewContentReadOnlyView block={RichTextBlock} state={value} />
+                    )}
                 </RteContent>
             </RteContentWrapper>
         </CellValueContainer>

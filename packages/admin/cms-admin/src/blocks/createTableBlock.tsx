@@ -10,24 +10,16 @@ import type { BlockContext } from "./context/BlockContext";
 import type { RichTextBlock } from "./createRichTextBlock";
 import { BlocksFinalForm } from "./form/BlocksFinalForm";
 import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
+import { deduplicateBlockDependencies } from "./helpers/deduplicateBlockDependencies";
 import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
 import { TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
-import { createCellRoute, parseCellHash } from "./table/utils/cellRoute";
+import { createCellKey, createCellRoute, parseCellHash } from "./table/utils/cellRoute";
 import { createTablePreviewText, getPlainTexts } from "./table/utils/createTablePreviewText";
-import {
-    BlockCategory,
-    type BlockInputApi,
-    type BlockInterface,
-    type BlockOutputApi,
-    type BlockPreviewContext,
-    type BlockState,
-    type ReadOnlyBlockRenderInterface,
-} from "./types";
+import { BlockCategory, type BlockInputApi, type BlockInterface, type BlockOutputApi, type BlockPreviewContext, type BlockState } from "./types";
+import { parallelAsyncEvery } from "./utils/parallelAsyncEvery";
 
-type RichTextBlockInterface = BlockInterface & ReadOnlyBlockRenderInterface;
-
-export type TableBlockFactoryOptions<RichText extends RichTextBlockInterface = RichTextBlock> = {
+export type TableBlockFactoryOptions<RichText extends BlockInterface = RichTextBlock> = {
     richText: RichText;
     name?: string;
 };
@@ -73,7 +65,7 @@ interface TableBlockCells<Value> {
     rows: TableBlockRow<Value>[];
 }
 
-type TableBlock<RichText extends RichTextBlockInterface> = BlockInterface<
+type TableBlock<RichText extends BlockInterface> = BlockInterface<
     TableBlockCells<BlockInputApi<RichText>>,
     TableBlockState<BlockState<RichText>>,
     TableBlockCells<BlockOutputApi<RichText>>
@@ -87,7 +79,7 @@ const getCellsWithColumn = <CellState,>(state: TableBlockState<CellState>) => {
     return getCells(state).filter((cell) => columnIds.has(cell.columnId));
 };
 
-export const createTableBlock = <RichText extends RichTextBlockInterface = RichTextBlock>(
+export const createTableBlock = <RichText extends BlockInterface = RichTextBlock>(
     { richText: RichTextBlock, name = "Table" }: TableBlockFactoryOptions<RichText>,
     override?: (block: TableBlock<RichText>) => TableBlock<RichText>,
 ): TableBlock<RichText> => {
@@ -188,6 +180,41 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
             const previewText = createTablePreviewText(state, (cellState) => getPlainTexts(RichTextBlock.previewContent(cellState, context)));
 
             return previewText.length > 0 ? [{ type: "text", content: previewText }] : [];
+        },
+
+        isValid: (state) => parallelAsyncEvery(getCellsWithColumn(state), (cell) => RichTextBlock.isValid(cell.value)),
+
+        dependencies: (state) => {
+            const cellDependencies = getCells(state).flatMap((cell) => RichTextBlock.dependencies?.(cell.value) ?? []);
+
+            return deduplicateBlockDependencies(cellDependencies);
+        },
+
+        replaceDependenciesInOutput: (output, replacements) => ({
+            ...output,
+            rows: output.rows.map((row) => ({
+                ...row,
+                cellValues: row.cellValues.map((cell) => ({
+                    ...cell,
+                    value: RichTextBlock.replaceDependenciesInOutput(cell.value, replacements),
+                })),
+            })),
+        }),
+
+        resolveDependencyPath: (state, jsonPath) => {
+            const match = /^rows\.(\d+)\.cellValues\.(\d+)\.value(?:\.(.*))?$/.exec(jsonPath);
+            if (!match) {
+                throw new Error("TableBlock: Invalid jsonPath");
+            }
+
+            const [, rowIndex, cellIndex, cellJsonPath = ""] = match;
+            const row = state.rows[Number(rowIndex)];
+            const cell = row.cellValues[Number(cellIndex)];
+
+            const cellHash = `#${createCellKey({ columnId: cell.columnId, rowId: row.id })}`;
+            const cellBlockPath = RichTextBlock.resolveDependencyPath(cell.value, cellJsonPath);
+
+            return cellBlockPath.length > 0 ? `${cellHash}/${cellBlockPath}` : cellHash;
         },
 
         extractTextContents: (state, options) => {

@@ -8,12 +8,21 @@ import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { useContentScope } from "../../contentScope/Provider";
 import { useBlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { HiddenInSubroute } from "../common/HiddenInSubroute";
+import { PreviewContentReadOnlyView } from "../common/PreviewContentReadOnlyView";
 import { useBlocksConfig } from "../config/BlocksConfigContext";
 import { BlocksFinalForm } from "../form/BlocksFinalForm";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
 import { SelectPreviewComponent } from "../iframebridge/SelectPreviewComponent";
-import { BlockCategory, type BlockInterface, type BlockPreviewStateInterface, type BlockState, type CustomBlockCategory } from "../types";
+import {
+    BlockCategory,
+    type BlockInterface,
+    type BlockPreviewStateInterface,
+    type BlockState,
+    type CustomBlockCategory,
+    hasReadOnlyComponent,
+    type ReadOnlyBlockRenderInterface,
+} from "../types";
 import { resolveNewState } from "../utils";
 import { parallelAsyncEvery } from "../utils/parallelAsyncEvery";
 
@@ -81,9 +90,11 @@ export const createOneOfBlock = <T extends boolean = boolean>(
         tags,
     }: CreateOneOfBlockOptions<T>,
     override?: (
-        block: BlockInterface<OneOfBlockFragment, OneOfBlockState, OneOfBlockOutput<T>, OneOfBlockPreviewState>,
+        block: BlockInterface<OneOfBlockFragment, OneOfBlockState, OneOfBlockOutput<T>, OneOfBlockPreviewState> &
+            ReadOnlyBlockRenderInterface<OneOfBlockState>,
     ) => BlockInterface<OneOfBlockFragment, OneOfBlockState, OneOfBlockOutput<T>, OneOfBlockPreviewState>,
-): BlockInterface<OneOfBlockFragment, OneOfBlockState, OneOfBlockOutput<T>, OneOfBlockPreviewState> => {
+): BlockInterface<OneOfBlockFragment, OneOfBlockState, OneOfBlockOutput<T>, OneOfBlockPreviewState> &
+    ReadOnlyBlockRenderInterface<OneOfBlockState> => {
     // allowEmpty can't have a default type because it's typed by a generic
     const allowEmpty = (passedAllowEmpty ?? true) satisfies boolean;
 
@@ -126,7 +137,8 @@ export const createOneOfBlock = <T extends boolean = boolean>(
         return acc;
     }, []);
 
-    const OneOfBlock: BlockInterface<OneOfBlockFragment, OneOfBlockState, OneOfBlockOutput<T>, OneOfBlockPreviewState> = {
+    const OneOfBlock: BlockInterface<OneOfBlockFragment, OneOfBlockState, OneOfBlockOutput<T>, OneOfBlockPreviewState> &
+        ReadOnlyBlockRenderInterface<OneOfBlockState> = {
         ...createBlockSkeleton(),
 
         name,
@@ -457,6 +469,20 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                 </SelectPreviewComponent>
             );
         },
+        ReadOnlyComponent: ({ state }) => {
+            const { block, state: activeBlockState } = getActiveBlock(state);
+
+            if (!block || !activeBlockState) {
+                return null;
+            }
+
+            return hasReadOnlyComponent(block) ? (
+                <block.ReadOnlyComponent state={activeBlockState.props} />
+            ) : (
+                <PreviewContentReadOnlyView block={block} state={activeBlockState.props} />
+            );
+        },
+
         previewContent: (state, ctx) => {
             const { block, state: activeBlockState } = getActiveBlock(state);
 
@@ -520,7 +546,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
         },
     };
     if (override) {
-        return override(OneOfBlock);
+        return { ReadOnlyComponent: OneOfBlock.ReadOnlyComponent, ...override(OneOfBlock) };
     }
     return OneOfBlock;
 };

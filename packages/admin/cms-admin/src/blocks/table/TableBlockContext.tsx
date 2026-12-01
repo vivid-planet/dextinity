@@ -1,9 +1,9 @@
 import { createContext, type ReactNode, useContext } from "react";
 
-import type { BlockInterface, ReadOnlyBlockRenderInterface } from "../types";
+import type { BlockInterface } from "../types";
 
 type TableBlockContextValue = {
-    RichTextBlock: BlockInterface & ReadOnlyBlockRenderInterface;
+    RichTextBlock: BlockInterface;
 };
 
 const TableBlockContext = createContext<TableBlockContextValue | undefined>(undefined);

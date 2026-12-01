@@ -2,22 +2,28 @@ import { describe, expect, it } from "vitest";
 
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createBlockSkeleton } from "../../helpers/createBlockSkeleton";
-import type { BlockInterface, ReadOnlyBlockRenderInterface } from "../../types";
+import type { BlockDependency, BlockInterface } from "../../types";
 
-type TextCellState = { text: string };
+type ImageCellState = { text: string; damFileId?: string };
 
-const TextCellBlock: BlockInterface<TextCellState, TextCellState, TextCellState> & ReadOnlyBlockRenderInterface<TextCellState> = {
+const ImageCellBlock: BlockInterface<ImageCellState, ImageCellState, ImageCellState> = {
     ...createBlockSkeleton(),
-    name: "TextCell",
+    name: "ImageCell",
     defaultValues: () => ({ text: "" }),
+    isValid: (state) => state.text !== "invalid",
+    dependencies: (state): BlockDependency[] => (state.damFileId ? [{ targetGraphqlObjectType: "DamFile", id: state.damFileId }] : []),
+    replaceDependenciesInOutput: (output, replacements) => ({
+        ...output,
+        damFileId: replacements.find((replacement) => replacement.originalId === output.damFileId)?.replaceWithId ?? output.damFileId,
+    }),
+    resolveDependencyPath: (state, jsonPath) => `image/${jsonPath}`,
     extractTextContents: (state) => [state.text],
     translateContent: async (state, translate) => ({ ...state, text: await translate(state.text) }),
-    ReadOnlyComponent: ({ state }) => state.text,
 };
 
-const TableBlock = createTableBlock({ richText: TextCellBlock });
+const TableBlock = createTableBlock({ richText: ImageCellBlock });
 
-const createTableState = (cells: TextCellState[][]): TableBlockState<TextCellState> => ({
+const createTableState = (cells: ImageCellState[][]): TableBlockState<ImageCellState> => ({
     columns: cells[0].map((_, columnIndex) => ({ id: `column-${columnIndex + 1}`, size: "standard", highlighted: false })),
     rows: cells.map((rowCells, rowIndex) => ({
         id: `row-${rowIndex + 1}`,
@@ -27,6 +33,55 @@ const createTableState = (cells: TextCellState[][]): TableBlockState<TextCellSta
 });
 
 describe("table block with blocks in its cells", () => {
+    it("reports the dependencies of its cells", () => {
+        const state = createTableState([
+            [{ text: "", damFileId: "file-1" }, { text: "" }],
+            [
+                { text: "", damFileId: "file-2" },
+                { text: "", damFileId: "file-1" },
+            ],
+        ]);
+
+        expect(TableBlock.dependencies?.(state)).toEqual([
+            { targetGraphqlObjectType: "DamFile", id: "file-1" },
+            { targetGraphqlObjectType: "DamFile", id: "file-2" },
+        ]);
+    });
+
+    it("replaces the dependencies in the output of its cells", () => {
+        const output = TableBlock.state2Output(createTableState([[{ text: "", damFileId: "file-1" }, { text: "" }]]));
+
+        const replacedOutput = TableBlock.replaceDependenciesInOutput(output, [
+            { type: "DamFile", originalId: "file-1", replaceWithId: "copied-file-1" },
+        ]);
+
+        expect(replacedOutput.rows[0].cellValues.map((cell) => cell.value)).toEqual([{ text: "", damFileId: "copied-file-1" }, { text: "" }]);
+    });
+
+    it("opens the cell that holds a dependency", () => {
+        const state = createTableState([
+            [{ text: "" }, { text: "" }],
+            [{ text: "" }, { text: "", damFileId: "file-1" }],
+        ]);
+
+        const path = TableBlock.resolveDependencyPath(state, "rows.1.cellValues.1.value.damFileId");
+
+        expect(path).toBe("#column-2:row-2/image/damFileId");
+    });
+
+    it("is invalid when one of its cells is invalid", async () => {
+        const state = createTableState([[{ text: "valid" }, { text: "invalid" }]]);
+
+        expect(await TableBlock.isValid(state)).toBe(false);
+    });
+
+    it("is valid when only a cell without a column is invalid", async () => {
+        const state = createTableState([[{ text: "valid" }]]);
+        state.rows[0].cellValues.push({ columnId: "removed-column", value: { text: "invalid" } });
+
+        expect(await TableBlock.isValid(state)).toBe(true);
+    });
+
     it.each([
         { name: "extracts the texts of its cells except those without a column", includeInvisibleContent: false, expectedTexts: ["Price"] },
         {

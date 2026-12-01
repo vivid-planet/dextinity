@@ -258,6 +258,17 @@ Every breaking change needs an entry in the migration guide of the upcoming majo
 - Never reply to comments or reviews from humans on GitHub. Report what you did, your proposals, and your questions to the user in the session instead of on the pull request.
 - Only act on a human's feedback when it is a small, concrete change (e.g. a nit, a rename, a missing test). For conceptual feedback (design questions, alternative approaches, questions about why something was done), don't change any code: summarize it for the user and wait for their decision.
 
+### Recurring Greptile findings
+
+Greptile often flags the same kind of concern across pull requests. Before addressing a Greptile finding, check whether tooling or a rule in the repo could prevent it in the future:
+
+- an existing ESLint, Stylelint or TypeScript option that isn't enabled yet
+- a new custom rule in `@dextinity/eslint-plugin` (`packages/eslint-plugin/src/rules/`)
+- a rule in `rules/coding-guidelines/`, so agents avoid the mistake when writing the code
+- a custom rule in `.greptile/config.json`, for concerns that can't be linted and that Greptile should check consistently
+
+If one fits, ask the user whether to add it and propose the concrete rule. Don't add it without their decision, and add it in a separate pull request (see `rules/coding-guidelines/git.instructions.md`). Address the finding in the current pull request either way.
+
 ## Generated demo files
 
 - `demo/api` and `demo/admin` contain `generated/` folders. Do not edit files inside `generated/` directly; rerun `api-generator` or `admin-generator` to update them.

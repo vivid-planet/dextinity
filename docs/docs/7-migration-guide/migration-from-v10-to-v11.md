@@ -98,6 +98,31 @@ The API Generator and the Admin Generator have been removed and have no v11 rele
 }
 ```
 
+The `@dextinity/*` packages now require the other `@dextinity/*` packages they build on as peer dependencies instead of installing them as their own dependencies. Add the required packages to the `dependencies` of each `package.json` that uses the package, in the same version as the other `@dextinity/*` packages:
+
+| If the `package.json` contains | Add                                                                  |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `@dextinity/admin`             | `@dextinity/admin-icons`                                             |
+| `@dextinity/admin-date-time`   | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+| `@dextinity/admin-rte`         | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+| `@dextinity/cms-admin`         | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/admin-rte` |
+| `@dextinity/brevo-admin`       | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/cms-admin` |
+| `@dextinity/brevo-api`         | `@dextinity/cms-api`                                                 |
+| `@dextinity/site-nextjs`       | `@dextinity/site-react`                                              |
+
+For instance, an admin that uses `@dextinity/cms-admin` but doesn't list `@dextinity/admin-rte` yet:
+
+```diff title="admin/package.json"
+{
+    "dependencies": {
+        "@dextinity/admin": "11.0.0",
+        "@dextinity/admin-icons": "11.0.0",
++       "@dextinity/admin-rte": "11.0.0",
+        "@dextinity/cms-admin": "11.0.0",
+    }
+}
+```
+
 Then install the updated dependencies:
 
 ```sh
@@ -989,6 +1014,39 @@ The `ExceptionFilter` returns `validationErrors` of a `DextinityValidationExcept
 
 Read `path` and `message` instead of walking `property`, `constraints` and `children`. The path contains the whole way to the invalid value, for instance `content.blocks[3].props.height`.
 
+### Remove the `BuildsModule`
+
+The `BuildsModule` and everything else for static site generation are removed, including the `check-changes` console command, the `@SkipBuild()` decorator and the `builds` permission.
+
+Find the usages:
+
+```sh
+grep -rnE "BuildsModule|BuildsService|BuildsResolver|AutoBuildStatus|ChangesSinceLastBuild|SkipBuild|SKIP_BUILD_METADATA_KEY|BUILDS_CONFIG|BUILDS_MODULE_OPTIONS|\"builds\"" src
+```
+
+Remove the module from the `AppModule`, and remove the `@SkipBuild()` decorators:
+
+```diff title="api/src/app.module.ts"
+  KubernetesModule.register({
+      helmRelease: config.helmRelease,
+  }),
+- BuildsModule,
+```
+
+```diff
+  @Mutation(() => Boolean)
+- @SkipBuild()
+  async updateProduct(/* … */) {
+```
+
+Remove `builds` wherever the project assigns or checks permissions, for instance in its `AccessControlService` or user permission fixtures.
+
+The cron jobs and jobs check the content scope of a Kubernetes CronJob against the `cronJobs` permission instead of the `builds` permission now. Users who see the CronJobs of a content scope need the `cronJobs` permission for that scope.
+
+Remove the `check-changes` CronJob and the builder CronJobs (labeled `dextinity.com/builder: "true"`) from the deployment, for instance from the Helm chart. The cron jobs page lists the builder CronJobs otherwise.
+
+The `ChangesSinceLastBuild` table is dropped by a migration of `@dextinity/cms-api`.
+
 ### Verify the API still starts
 
 Type checks don't catch a broken NestJS module graph or entity metadata that fails discovery. Verify the AppModule still resolves and the generated artifacts are up to date:
@@ -1343,6 +1401,25 @@ export const TeaserVideoBlock = createDamVideoBlock({ previewImage: false }, "Te
 
 Then regenerate `block-meta.json` and the block types in the Admin and the Site.
 The factory carries the migrations of `DamVideoBlock`, so existing content keeps loading.
+
+### Remove `disableTypography` from `FormSection`
+
+The deprecated `disableTypography` prop of `FormSection` is removed. The title is always rendered with `SectionHeadline` now.
+
+Find the usages:
+
+```sh
+grep -rn "disableTypography" src
+```
+
+`AppHeaderButton` has a `disableTypography` prop as well, which is unchanged. Only update the matches on a `FormSection`.
+
+Remove the prop and customize the title with `slotProps.title` instead, for example to set a custom `variant` on the underlying `Typography` or to hide the divider:
+
+```diff
+- <FormSection title="General" disableTypography>
++ <FormSection title="General" slotProps={{ title: { divider: false, slotProps: { headline: { variant: "h5" } } } }}>
+```
 
 ### Update MUI to v9
 
@@ -2148,6 +2225,94 @@ Import its components and types from `@dextinity/admin` instead:
 - import { ColorField } from "@dextinity/admin-color-picker";
 + import { ColorField } from "@dextinity/admin";
 ```
+
+### Move the entity map to the `entityMeta` option
+
+`DextinityConfigProvider` no longer has a `dependencies` option. Pass the map of `entityDependencyMap` directly to the new `entityMeta` option. Find the usage:
+
+```sh
+grep -rn "entityDependencyMap" src
+```
+
+```diff title="admin/src/App.tsx"
+<DextinityConfigProvider
+    // ...
+-   dependencies={{
+-       entityDependencyMap: {
+-           Page,
+-           News: NewsDependency,
+-           DamFile: createDamFileDependency(),
+-       },
+-   }}
++   entityMeta={{
++       Page,
++       News: NewsEntityMeta,
++       DamFile: createDamFileEntityMeta(),
++   }}
+>
+```
+
+These exports are renamed:
+
+| Before                            | After                             |
+| --------------------------------- | --------------------------------- |
+| `DependencyInterface`             | `EntityMeta`                      |
+| `createDependencyMethods`         | `createEntityMetaMethods`         |
+| `createDocumentDependencyMethods` | `createDocumentEntityMetaMethods` |
+| `createDamFileDependency`         | `createDamFileEntityMeta`         |
+
+Find the usages:
+
+```sh
+grep -rlwE "DependencyInterface|createDependencyMethods|createDocumentDependencyMethods|createDamFileDependency" src
+```
+
+Rename your own constants as well, for example `NewsDependency` to `NewsEntityMeta`:
+
+```diff
+- import { createDependencyMethods, type DependencyInterface } from "@dextinity/cms-admin";
++ import { createEntityMetaMethods, type EntityMeta } from "@dextinity/cms-admin";
+
+- export const NewsDependency: DependencyInterface = {
++ export const NewsEntityMeta: EntityMeta = {
+      displayName: <FormattedMessage id="news.displayName" defaultMessage="News" />,
+-     ...createDependencyMethods({
++     ...createEntityMetaMethods({
+```
+
+### Remove the publisher and the builds UI
+
+`BuildEntry`, `PublisherPage` and `LatestBuildsDashboardWidget` are removed together with the API for builds. The `SsgRunning` and `SsgStandby` icons are removed from `@dextinity/admin-icons`.
+
+Find the usages:
+
+```sh
+grep -rnE "BuildEntry|PublisherPage|LatestBuildsDashboardWidget|SsgRunning|SsgStandby|\"builds\"" src
+```
+
+Remove `BuildEntry` from the header:
+
+```diff title="admin/src/common/MasterHeader.tsx"
+  <ContentScopeControls />
+- <BuildEntry />
+  <UserHeaderItem />
+```
+
+Remove the publisher route from the master menu:
+
+```diff title="admin/src/common/MasterMenu.tsx"
+- {
+-     type: "route",
+-     primary: <FormattedMessage id="menu.publisher" defaultMessage="Publisher" />,
+-     route: {
+-         path: "/system/publisher",
+-         element: <PublisherPage />,
+-     },
+-     requiredPermission: "builds",
+- },
+```
+
+Remove `LatestBuildsDashboardWidget` from the dashboard, and remove every other check for the `builds` permission, for instance `isAllowed("builds")`.
 
 ### Update styles targeting the TipTap rich text toolbar
 

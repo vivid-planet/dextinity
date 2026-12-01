@@ -95,7 +95,7 @@ You can think of the block data as the GraphQL object type and the block input a
 %%{ init: { 'flowchart': { 'curve': 'linear' } } }%%
 flowchart LR;
     input[Block input]-->|transformToBlockData|data[Block data];
-    data[Block data]-->|transformToSave|save[Block save];
+    data[Block data]-->|transformToBlockSave|save[Block save];
     save[Block save]-->|blockDataFactory|data[Block data];
     data[Block data]-->|transformToPlain|plain[Block plain];
 ```
@@ -119,12 +119,12 @@ The following methods are used to transition between the different block states:
     }
     ```
 
-- The `transformToSave` function is used to transition from data to save.
+- The `transformToBlockSave` function is used to transition from data to save.
   You likely won't call this function directly, since `RootBlockType` takes care of this.
 
     ```ts
     const headlineBlockData = /* Block instance in the API */;
-    const headlineBlockSave = transformToSave(headlineBlockData);
+    const headlineBlockSave = transformToBlockSave(headlineBlockData);
     ```
 
 - The `Block#blockDataFactory` method is used to transition from save to data.

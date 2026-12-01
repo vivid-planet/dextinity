@@ -1,6 +1,6 @@
 import { gql } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { Button, DataGridToolbar, DeleteDialog, FieldSet, FillSpace, GridCellContent, type GridColDef } from "@dextinity/admin";
+import { Button, DataGridToolbar, DeleteDialog, FieldSet, FillSpace, GridCellContent, type GridColDef, Tooltip } from "@dextinity/admin";
 import { Add, Delete, Edit, StateFilled, Time } from "@dextinity/admin-icons";
 import { IconButton, Typography } from "@mui/material";
 import type { GridToolbarProps } from "@mui/x-data-grid";
@@ -172,9 +172,11 @@ export const PermissionGrid = ({ userId }: { userId: string }) => {
 
                         {row.source !== "BY_RULE" && (
                             <>
-                                <IconButton onClick={() => setActionLogPermission(row)}>
-                                    <Time />
-                                </IconButton>
+                                <Tooltip title={<FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />}>
+                                    <IconButton onClick={() => setActionLogPermission(row)}>
+                                        <Time />
+                                    </IconButton>
+                                </Tooltip>
                                 <IconButton onClick={() => setPermissionToDelete(row.id)}>
                                     <Delete />
                                 </IconButton>

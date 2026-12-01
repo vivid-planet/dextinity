@@ -105,8 +105,6 @@ app.useGlobalPipes(
 );
 ```
 
-For dynamically typed args (for example a scope or an input whose type is only known at runtime), use `DynamicDtoValidationPipe` from `@dextinity/cms-api`, which is a `ValidationPipe` preconfigured with `ValidationExceptionFactory`.
-
 ### Throwing it manually
 
 Throw a `DextinityValidationException` from a resolver or service for validation rules that can't be expressed with decorators — for example a uniqueness check that requires a database lookup:

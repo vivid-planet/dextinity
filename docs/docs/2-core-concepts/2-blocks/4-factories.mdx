@@ -1289,14 +1289,17 @@ A setting is one of these types:
 | `multiSelect` | An array of the `options` | A submenu in which any option can be checked |
 
 The table stores the value as a field of the row or column, next to `id` and `cellValues`, so these keys can't be settings.
-`size` and `highlighted` are reserved as well, for the column width and the highlighting.
 When a row or column is loaded without a valid value for a setting, it gets the `defaultValue`, and the fields of settings that aren't declared are dropped.
 So you can add a setting, or an option of a select, without a block migration.
+
+The column width and the highlighting are settings as well: `columnWidthSetting` (stored as `size`) and `highlightSetting` (stored as `highlighted`).
+A table without own `columnSettings` uses both for its columns, and a table without own `rowSettings` uses `highlightSetting` for its rows.
+When you pass own settings, the table only has the default settings you spread into them, as in the examples below.
 
 #### API
 
 ```ts title="table.block.ts"
-import { createTableBlock, createTableSettings } from "@dextinity/cms-api";
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting } from "@dextinity/cms-api";
 
 import { RichTextBlock } from "./rich-text.block";
 
@@ -1306,8 +1309,8 @@ const thickBordersSettings = createTableSettings({
 
 export const TableBlock = createTableBlock({
     cellBlock: RichTextBlock,
-    rowSettings: thickBordersSettings,
-    columnSettings: thickBordersSettings,
+    rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSettings }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSettings }),
 });
 ```
 
@@ -1317,12 +1320,13 @@ The options of a `select` or `multiSelect` are an array of strings, e.g. `{ type
 
 Declare the same keys, options and defaults as in the API, with a `label` for each setting and option.
 An optional `icon` is shown in front of the menu item.
+Use the `columnWidthSetting` and `highlightSetting` of `@dextinity/cms-admin`, which also set the width of a column and the grey background of a highlighted row or column in the grid.
 
 `getCellStyle` styles a cell in the grid from the settings of its row and column.
-It returns the `sx` of the cell, which is applied on top of the background of a highlighted row or column.
+It returns the `sx` of the cell, which is applied on top of the background that `highlightSetting` gives a highlighted row or column.
 
 ```tsx title="TableBlock.tsx"
-import { createTableBlock, createTableSettings } from "@dextinity/cms-admin";
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting } from "@dextinity/cms-admin";
 import { FormattedMessage } from "react-intl";
 
 import { RichTextBlock } from "./RichTextBlock";
@@ -1337,8 +1341,8 @@ const thickBordersSettings = createTableSettings({
 
 export const TableBlock = createTableBlock({
     cellBlock: RichTextBlock,
-    rowSettings: thickBordersSettings,
-    columnSettings: thickBordersSettings,
+    rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSettings }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSettings }),
     getCellStyle: ({ rowSettings, columnSettings }) => ({
         borderTop: rowSettings.thickBorders === true ? 2 : undefined,
         borderLeft: columnSettings.thickBorders === true ? 2 : undefined,
@@ -1363,6 +1367,39 @@ Read them where the table renders a cell, like `highlighted`:
     )}
 >
 ```
+
+### Replacing a default setting
+
+To replace a default setting, e.g. the highlighting with a select of several strengths, leave it out of the settings and declare your own:
+
+```ts
+const settings = createTableSettings({
+    highlight: { type: "select", options: ["plain", "subtle", "prominent"], defaultValue: "plain" },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: settings,
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...settings }),
+});
+```
+
+Do the same in the admin, and show the new setting in the grid with `getCellStyle`.
+A table that leaves out a default setting ignores its stored field when loading, e.g. `highlighted`, and drops it on the next save.
+To keep the editors' choices, add a [block migration](./5-migrations.mdx) that maps the old field to the new setting, as in [Switching an existing table to other cell blocks](#switching-an-existing-table-to-other-cell-blocks):
+
+```ts
+protected migrate(from: From): To {
+    const toHighlight = ({ highlighted, ...rowOrColumn }: { highlighted?: boolean }) => ({
+        ...rowOrColumn,
+        highlight: highlighted ? "subtle" : "plain",
+    });
+
+    return { ...from, columns: from.columns.map(toHighlight), rows: from.rows.map(toHighlight) };
+}
+```
+
+Also update the site, which reads the field from the generated block data, and the fixtures of the table.
 
 ## TextImageBlock
 

@@ -1,6 +1,6 @@
 # Table Row and Column Settings
 
-Load this file when the rows or columns of a table block need options that editors set, such as thick borders, a highlight style, or badges.
+Load this file when the rows or columns of a table block need options that editors set, such as thick borders, a highlight style, or badges, or when a table should drop or replace its column width or highlighting.
 
 ---
 
@@ -14,12 +14,14 @@ Declare the settings with `createTableSettings` and pass them to `createTableBlo
 | `select`      | One of `options`   | Submenu, the current option checked |
 | `multiSelect` | Array of `options` | Submenu with checkable options      |
 
-Reserved keys: `id`, `cellValues`, `size`, `highlighted`. Declaring one is a type error, and the API throws.
+Reserved keys: `id`, `cellValues`. Declaring one is a type error, and the API throws.
 
 **API:** options are strings.
 
 ```ts
 const columnSettings = createTableSettings({
+    ...columnWidthSetting,
+    ...highlightSetting,
     thickBorders: { type: "checkbox", defaultValue: false },
     hiddenBelow: { type: "select", options: ["never", "tablet", "desktop"], defaultValue: "never" },
 });
@@ -31,6 +33,8 @@ export const TableBlock = createTableBlock({ cellBlock: RichTextBlock, columnSet
 
 ```tsx
 const columnSettings = createTableSettings({
+    ...columnWidthSetting,
+    ...highlightSetting,
     thickBorders: {
         type: "checkbox",
         label: <FormattedMessage id="tableBlock.thickBorders" defaultMessage="Thick borders" />,
@@ -58,14 +62,36 @@ export const TableBlock = createTableBlock({
 });
 ```
 
-Add `getCellStyle` when a setting should be visible in the grid. It returns the `sx` of a cell and is applied on top of the background of highlighted rows and columns. The admin values are `unknown`: compare explicitly (`=== true`, `=== "prominent"`).
+Add `getCellStyle` when a setting should be visible in the grid. It returns the `sx` of a cell and is applied on top of the background that `highlightSetting` gives highlighted rows and columns. The admin values are `unknown`: compare explicitly (`=== true`, `=== "prominent"`).
 
 **Site:** the settings are fields of the rows and columns in the generated block data (`row.thickBorders`, `column.hiddenBelow`). Apply them where the table renders a cell, like `highlighted`, with a modifier class from the SCSS module.
+
+---
+
+## Default settings
+
+API and Admin export two default settings:
+
+| Setting              | Stored as     | Type                                                                         | Admin behavior                               |
+| -------------------- | ------------- | ---------------------------------------------------------------------------- | -------------------------------------------- |
+| `columnWidthSetting` | `size`        | `select`: `extraSmall`, `small`, `standard` (default), `large`, `extraLarge` | Sets the width of the column in the grid     |
+| `highlightSetting`   | `highlighted` | `checkbox`, default `false`                                                  | Grey background of the row or column in grid |
+
+Without own `columnSettings` a table uses `{ ...columnWidthSetting, ...highlightSetting }`, without own `rowSettings` it uses `highlightSetting`. **Passing own settings replaces these defaults**, so spread the defaults to keep them:
+
+```ts
+rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSettings }),
+columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSettings }),
+```
+
+Import them from `@dextinity/cms-api` in the API and from `@dextinity/cms-admin` in the Admin. Leave a default setting out to drop it, or to replace it with an own setting (e.g. a `highlight` select instead of `highlightSetting`).
 
 ---
 
 ## Stored data and migrations
 
 The values are stored flat on the row or column (`{ id, highlighted, thickBorders, cellValues }`). Loading fills in the `defaultValue` for a missing or invalid value and drops undeclared fields. So adding a setting, adding an option, or removing either **needs no migration**. Removing an option resets the rows and columns that used it to the default; add a block migration only if their value should map to another option.
+
+The same applies to the default settings: a table that leaves out or replaces `columnWidthSetting` or `highlightSetting` ignores the stored `size` or `highlighted` when loading, and drops it on the next save. If the editors' choices should be kept, add a block migration that maps the old field to the new setting (e.g. `highlighted: true` → `highlight: "subtle"`), and update the site, which reads the field from the generated block data.
 
 Update the table's block fixture: its hand-written row and column types get the new fields, and a few rows or columns should set non-default values so the effect is visible.

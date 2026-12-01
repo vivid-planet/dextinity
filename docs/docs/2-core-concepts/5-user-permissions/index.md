@@ -3,7 +3,7 @@ title: User Permissions
 sidebar_position: 5
 ---
 
-While Dextinity does not provide authentication, it handles authorization by providing a User Permissions system.
+Dextinity handles authorization with a User Permissions system. For authentication, see [Authentication](/docs/core-concepts/authentication).
 
 ## Key concepts
 
@@ -30,4 +30,23 @@ There are no roles as they can easily be represented as a combination of permiss
 - `User` is provided by Dextinity as an interface so that it's possible to enhance the type by TypeScript module augmentation. By default, a ` User` object contains the fields `id`, `name` and `email`.
 - `CurrentUser` is used as a GraphQL-type and is returned by `@GetCurrentUser`. It's not customizable and enhances the default `User` type with the current permissions and scopes.
 - `ContentScope` is provided as an interface and should be augmented in the application.
-- There is no custom type for permissions, they are reflected as plain strings.
+- `Permission` is a string union type of the core permissions (`CorePermission`) and the permissions the application adds. To add permissions, define them in an enum and add the enum to `PermissionOverrides` by module augmentation. Then pass the enum as `AppPermission` to the `UserPermissionsModule` (see [Setup](./1-setup.md)):
+
+```ts title="api/src/auth/app-permission.enum.ts"
+export enum AppPermission {
+    news = "news",
+    products = "products",
+}
+
+registerEnumType(AppPermission, { name: "AppPermission" });
+```
+
+```ts title="api/src/auth/permission.interface.ts"
+declare module "@dextinity/cms-api" {
+    export interface PermissionOverrides {
+        app: AppPermission;
+    }
+}
+```
+
+In the admin, augment `PermissionOverrides` of `@dextinity/cms-admin` with the generated `GQLPermission` type.

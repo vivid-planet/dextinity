@@ -36,7 +36,7 @@ Skills should trigger automatically based on your prompt. If a skill does not ac
 
 > Create the API for a `BlogPost` entity with title, content, author (string), and publishedAt (date).
 
-The skill will create a scoped entity with a resolver, DTOs, and module registration using sensible defaults.
+The prompt doesn't say whether the entity is scoped, so the skill will ask. It then creates the entity with a resolver, DTOs, and module registration using sensible defaults.
 
 ### Scoped entity with relations and slug validation
 

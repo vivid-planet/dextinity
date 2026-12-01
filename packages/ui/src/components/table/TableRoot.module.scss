@@ -1,8 +1,15 @@
 .root {
+    min-inline-size: 0;
     color: var(--dextinity-table-root-foreground);
     font-family: var(--dextinity-font-family-text);
     font-size: var(--dextinity-table-root-font-size);
     line-height: var(--dextinity-table-root-line-height);
+}
+
+.scroller {
+    margin-inline: calc(-1 * var(--dextinity-table-root-scroll-outset));
+    padding-inline: var(--dextinity-table-root-scroll-outset);
+    overflow-x: auto;
 }
 
 .table {

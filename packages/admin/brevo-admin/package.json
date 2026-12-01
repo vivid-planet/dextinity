@@ -40,9 +40,6 @@
         "start:types": "tsc --project ./tsconfig.json --emitDeclarationOnly --watch --preserveWatchOutput"
     },
     "dependencies": {
-        "@dextinity/admin": "workspace:*",
-        "@dextinity/admin-icons": "workspace:*",
-        "@dextinity/cms-admin": "workspace:*",
         "date-fns": "^4.4.0",
         "react-dropzone": "^20.2.1"
     },
@@ -50,7 +47,10 @@
         "@apollo/client": "^4.3.5",
         "@babel/cli": "^8.0.6",
         "@babel/core": "^8.0.10",
+        "@dextinity/admin": "workspace:*",
         "@dextinity/admin-babel-preset": "workspace:*",
+        "@dextinity/admin-icons": "workspace:*",
+        "@dextinity/cms-admin": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
@@ -83,6 +83,9 @@
     },
     "peerDependencies": {
         "@apollo/client": "^4.0.0",
+        "@dextinity/admin": "workspace:^",
+        "@dextinity/admin-icons": "workspace:^",
+        "@dextinity/cms-admin": "workspace:^",
         "@emotion/react": "^11.5.0",
         "@emotion/styled": "^11.3.0",
         "@mui/material": "^9.0.0",

@@ -1,7 +1,5 @@
 import {
     AffectedEntity,
-    BuildsService,
-    type ContentScope,
     PAGE_TREE_CONFIG,
     type PageTreeConfig,
     type PageTreeNodeInterface,
@@ -105,9 +103,6 @@ function slugNotAvailableError(slug: string, slugAvailability: PageTreeSlugAvail
 export class PageTreeTools {
     constructor(
         private readonly pageTreeService: PageTreeService,
-        // Marks the scope of a change as changed since the last build, as `ChangesCheckerInterceptor` does for a GraphQL
-        // mutation only.
-        private readonly buildsService: BuildsService,
         @Inject(PAGE_TREE_CONFIG) private readonly pageTreeConfig: PageTreeConfig,
     ) {}
 
@@ -205,7 +200,6 @@ The node has no document yet: for a node of document type "Page", save its first
         }
 
         const node = await this.pageTreeService.createNode(input, category, scope);
-        await this.buildsService.setChangesSinceLastBuild(scope);
         if (input.pos !== undefined) {
             await this.pageTreeService.updateNodePosition(node.id, { parentId: node.parentId, pos: input.pos });
         }
@@ -253,7 +247,6 @@ A changed slug changes the paths of the node and its descendants; by default, re
         }
 
         await this.pageTreeService.updateNode(id, input);
-        await this.buildsService.setChangesSinceLastBuild(node.scope as ContentScope);
 
         return this.toChangedNode(id);
     }
@@ -275,7 +268,6 @@ An archived node and its page can't be changed until it is published or unpublis
         }
 
         await this.pageTreeService.updateNodeVisibility(id, visibility);
-        await this.buildsService.setChangesSinceLastBuild(node.scope as ContentScope);
 
         return this.toChangedNode(id);
     }
@@ -301,7 +293,6 @@ The node "home" can't be deleted.`,
         if (!(await this.pageTreeService.delete(node))) {
             throw new BadRequestException(`The page tree node ${id} couldn't be deleted.`);
         }
-        await this.buildsService.setChangesSinceLastBuild(node.scope as ContentScope);
 
         return { deleted: id };
     }

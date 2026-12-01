@@ -40,7 +40,7 @@ const meta: Meta<typeof RichTextBlock> = {
                 ],
             },
             createParagraph("A small paragraph.", "paragraph200"),
-            createBulletList("Unordered list item", "Another unordered list item"),
+            createBulletList(["Unordered list item", "Another unordered list item"]),
             createOrderedList("Ordered list item", "Another ordered list item"),
         ),
     },

@@ -1,7 +1,5 @@
 import {
     BlocksTransformerService,
-    BuildsModule,
-    BuildsService,
     type ContentScope,
     CorePermission,
     type CurrentUser,
@@ -91,7 +89,6 @@ const serviceStubs: Provider[] = [
     EntityManager,
     FilesService,
     MikroORM,
-    BuildsService,
     PagesService,
     PAGE_TREE_CONFIG,
 ].map((token) => ({
@@ -139,8 +136,6 @@ export async function createMcpTestApp(providers: Provider[] = []) {
         imports: [{ module: AppServicesModule, global: true, providers: appProviders, exports: appProviders }, AiModeMcpModule.forRoot({ adminUrl })],
         providers: [{ provide: APP_GUARD, useClass: HeaderAuthGuard }, userPermissionsGuardProvider],
     })
-        .overrideModule(BuildsModule)
-        .useModule(ImportedServicesModule)
         .overrideModule(PagesModule)
         .useModule(ImportedServicesModule)
         .compile();

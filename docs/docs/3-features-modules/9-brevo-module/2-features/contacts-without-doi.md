@@ -103,8 +103,8 @@ To prevent re-adding contacts, that unsubscribed (are blacklisted), those contac
         apiKey: envVars.ECG_RTR_LIST_API_KEY,
     },
     contactsWithoutDoi: {
-        allowAddingContactsWithoutDoi: config.contactsWithoutDoi.allowAddingContactsWithoutDoi,
-+       emailHashKey: config.contactsWithoutDoi.emailHashKey,
+        allowAddingContactsWithoutDoi: true,
++       emailHashKey: envVars.EMAIL_HASH_KEY,
     },
     sitePreviewSecret: envVars.SITE_PREVIEW_SECRET,
 ```
@@ -125,7 +125,7 @@ To prevent re-adding contacts, that unsubscribed (are blacklisted), those contac
 
 ## Add action logging for adding contacts without sending a double opt-in
 
-When a user adds a contact and skips sending the double opt-in email, the action is logged.
+When a user adds a contact and skips sending the double opt-in email, the action is logged. The log stores the email address hashed with the `emailHashKey`, so you must [add the `emailHashKey`](#add-blacklistedcontacts-table) first. Without it, the API throws an error when it logs the action.
 
 1. Use `createBrevoEmailImportLogEntity` for creating `BrevoEmailImportLog` entity. Pass `Scope` and add it to the `AppModule`:
 

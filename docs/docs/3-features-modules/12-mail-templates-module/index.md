@@ -47,18 +47,20 @@ Create class in the module the mail belongs to, e.g. `api/src/my-module/my-custo
 
 ```tsx title="/api/src/my-module/my-custom.mail.tsx"
 import { MjmlColumn, MjmlMailRoot, MjmlSection, MjmlText } from "@dextinity/mail-react";
-import { renderMailHtml } from "@dextinity/mail-react/server";
 
 @MailTemplate()
 export class MyCustomMail implements MailTemplateInterface<MailProps> {
     constructor(private readonly translationService: TranslationService) {} // add dependencies if needed
 
     async generateMail(props: MailProps) {
-        const intl = this.translationService.getIntl();
+        // Import lazily so the MJML rendering dependencies are only loaded when a mail is rendered, not on API startup
+        const { renderMailHtml } = await import("@dextinity/mail-react/server");
+
+        const intl = await this.translationService.getIntl(props.recipient.language);
 
         const { html, mjmlWarnings } = renderMailHtml(
             <MjmlMailRoot>
-                <IntlProvider locale="de" defaultLocale="de" messages={intl.messages}>
+                <IntlProvider {...intl}>
                     <MailContent {...props} />
                 </IntlProvider>
             </MjmlMailRoot>,

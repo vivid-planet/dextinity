@@ -1,0 +1,71 @@
+# Table Row and Column Settings
+
+Load this file when the rows or columns of a table block need options that editors set, such as thick borders, a highlight style, or badges.
+
+---
+
+## Declaring settings
+
+Declare the settings with `createTableSettings` and pass them to `createTableBlock` as `rowSettings` and/or `columnSettings`, in API and Admin with the **same keys, options and `defaultValue`s**.
+
+| Type          | Value              | Admin menu                          |
+| ------------- | ------------------ | ----------------------------------- |
+| `checkbox`    | `boolean`          | Menu item with a checkmark          |
+| `select`      | One of `options`   | Submenu, the current option checked |
+| `multiSelect` | Array of `options` | Submenu with checkable options      |
+
+Reserved keys: `id`, `cellValues`, `size`, `highlighted`. Declaring one is a type error, and the API throws.
+
+**API:** options are strings.
+
+```ts
+const columnSettings = createTableSettings({
+    thickBorders: { type: "checkbox", defaultValue: false },
+    hiddenBelow: { type: "select", options: ["never", "tablet", "desktop"], defaultValue: "never" },
+});
+
+export const TableBlock = createTableBlock({ cellBlock: RichTextBlock, columnSettings }, "Table");
+```
+
+**Admin:** each setting and option has a `label`; `icon` is optional.
+
+```tsx
+const columnSettings = createTableSettings({
+    thickBorders: {
+        type: "checkbox",
+        label: <FormattedMessage id="tableBlock.thickBorders" defaultMessage="Thick borders" />,
+        defaultValue: false,
+    },
+    hiddenBelow: {
+        type: "select",
+        label: <FormattedMessage id="tableBlock.hiddenBelow" defaultMessage="Hidden below" />,
+        options: [
+            { value: "never", label: <FormattedMessage id="tableBlock.hiddenBelow.never" defaultMessage="Never" /> },
+            { value: "tablet", label: <FormattedMessage id="tableBlock.hiddenBelow.tablet" defaultMessage="Tablet" /> },
+            { value: "desktop", label: <FormattedMessage id="tableBlock.hiddenBelow.desktop" defaultMessage="Desktop" /> },
+        ],
+        defaultValue: "never",
+    },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    columnSettings,
+    getCellStyle: ({ columnSettings }) => ({
+        borderLeft: columnSettings.thickBorders === true ? 2 : undefined,
+        borderRight: columnSettings.thickBorders === true ? 2 : undefined,
+    }),
+});
+```
+
+Add `getCellStyle` when a setting should be visible in the grid. It returns the `sx` of a cell and is applied on top of the background of highlighted rows and columns. The admin values are `unknown`: compare explicitly (`=== true`, `=== "prominent"`).
+
+**Site:** the settings are fields of the rows and columns in the generated block data (`row.thickBorders`, `column.hiddenBelow`). Apply them where the table renders a cell, like `highlighted`, with a modifier class from the SCSS module.
+
+---
+
+## Stored data and migrations
+
+The values are stored flat on the row or column (`{ id, highlighted, thickBorders, cellValues }`). Loading fills in the `defaultValue` for a missing or invalid value and drops undeclared fields. So adding a setting, adding an option, or removing either **needs no migration**. Removing an option resets the rows and columns that used it to the default; add a block migration only if their value should map to another option.
+
+Update the table's block fixture: its hand-written row and column types get the new fields, and a few rows or columns should set non-default values so the effect is visible.

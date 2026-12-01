@@ -1276,6 +1276,94 @@ export const TableBlock = createTableBlock(
 
 If the table has migrations already, append the new one with the next `toVersion` and raise `version` to match.
 
+### Row and column settings
+
+Rows and columns can have settings of their own, which editors change in the menu of the row or column.
+Declare them with `createTableSettings` and pass them to `createTableBlock` as `rowSettings` or `columnSettings`.
+A setting is one of these types:
+
+| Type          | Value                     | Shown in the menu as                         |
+| ------------- | ------------------------- | -------------------------------------------- |
+| `checkbox`    | `true` or `false`         | A menu item with a checkmark                 |
+| `select`      | One of the `options`      | A submenu with one checked option            |
+| `multiSelect` | An array of the `options` | A submenu in which any option can be checked |
+
+The table stores the value as a field of the row or column, next to `id` and `cellValues`, so these keys can't be settings.
+`size` and `highlighted` are reserved as well, for the column width and the highlighting.
+When a row or column is loaded without a valid value for a setting, it gets the `defaultValue`, and the fields of settings that aren't declared are dropped.
+So you can add a setting, or an option of a select, without a block migration.
+
+#### API
+
+```ts title="table.block.ts"
+import { createTableBlock, createTableSettings } from "@dextinity/cms-api";
+
+import { RichTextBlock } from "./rich-text.block";
+
+const thickBordersSettings = createTableSettings({
+    thickBorders: { type: "checkbox", defaultValue: false },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: thickBordersSettings,
+    columnSettings: thickBordersSettings,
+});
+```
+
+The options of a `select` or `multiSelect` are an array of strings, e.g. `{ type: "select", options: ["plain", "subtle", "prominent"], defaultValue: "plain" }`.
+
+#### Admin
+
+Declare the same keys, options and defaults as in the API, with a `label` for each setting and option.
+An optional `icon` is shown in front of the menu item.
+
+`getCellStyle` styles a cell in the grid from the settings of its row and column.
+It returns the `sx` of the cell, which is applied on top of the background of a highlighted row or column.
+
+```tsx title="TableBlock.tsx"
+import { createTableBlock, createTableSettings } from "@dextinity/cms-admin";
+import { FormattedMessage } from "react-intl";
+
+import { RichTextBlock } from "./RichTextBlock";
+
+const thickBordersSettings = createTableSettings({
+    thickBorders: {
+        type: "checkbox",
+        label: <FormattedMessage id="tableBlock.thickBorders" defaultMessage="Thick borders" />,
+        defaultValue: false,
+    },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: thickBordersSettings,
+    columnSettings: thickBordersSettings,
+    getCellStyle: ({ rowSettings, columnSettings }) => ({
+        borderTop: rowSettings.thickBorders === true ? 2 : undefined,
+        borderLeft: columnSettings.thickBorders === true ? 2 : undefined,
+    }),
+});
+```
+
+The values in the admin are typed as `unknown`, so compare them explicitly, as in `rowSettings.thickBorders === true`.
+
+#### Site
+
+The generated block data contains the settings as fields of the rows and columns.
+Read them where the table renders a cell, like `highlighted`:
+
+```tsx
+<td
+    key={column.id}
+    className={clsx(
+        styles.cell,
+        row.thickBorders && styles["cell--thickRowBorders"],
+        column.thickBorders && styles["cell--thickColumnBorders"],
+    )}
+>
+```
+
 ## TextImageBlock
 
 The TextImageBlock factory can be used to combine a text and an image block.

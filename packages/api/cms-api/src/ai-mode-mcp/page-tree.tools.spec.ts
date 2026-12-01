@@ -31,6 +31,7 @@ const aboutNode = {
     category: "topMenu",
     scope: allowedScope,
     userGroup: "editor",
+    note: "Update with the new team",
 };
 const archivedNode = { id: "0190a5f4-0000-7000-8000-000000000004", slug: "old", visibility: "Archived", documentType: "Page", scope: allowedScope };
 const newNode = { id: "0190a5f4-0000-7000-8000-000000000005", slug: "new", visibility: "Unpublished", documentType: "Page", scope: allowedScope };
@@ -243,6 +244,13 @@ describe("PageTreeTools that change the page tree", () => {
 
         expect(isError).toBe(false);
         expect(pageTreeService.updateNode).toHaveBeenCalledWith(aboutNode.id, expect.objectContaining({ userGroup: "all" }));
+    });
+
+    it("clears a nullable field of the project's node", async () => {
+        const { isError } = await mcpTestApp.callTool("update_page_tree_node", { id: aboutNode.id, note: null });
+
+        expect(isError).toBe(false);
+        expect(pageTreeService.updateNode).toHaveBeenCalledWith(aboutNode.id, expect.objectContaining({ note: null, userGroup: "editor" }));
     });
 
     it("refuses to update an archived node", async () => {

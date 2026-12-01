@@ -4,7 +4,7 @@ import { type CanActivate, type ExecutionContext, type INestApplication, Injecta
 import { APP_GUARD } from "@nestjs/core";
 import { connectMcpClient } from "@nestjs/mcp/testing";
 import { Test } from "@nestjs/testing";
-import { IsEnum, IsOptional } from "class-validator";
+import { IsEnum, IsOptional, IsString } from "class-validator";
 import { z } from "zod";
 
 import { BlockData, BlockInput, blockInputToData, createBlock } from "../../blocks/block.js";
@@ -57,12 +57,20 @@ class TestPageTreeNodeCreateInput extends PageTreeNodeBaseCreateInput {
     @IsEnum(UserGroup)
     @IsOptional()
     userGroup?: UserGroup;
+
+    @IsString()
+    @IsOptional()
+    note?: string | null;
 }
 
 class TestPageTreeNodeUpdateInput extends PageTreeNodeBaseUpdateInput {
     @IsEnum(UserGroup)
     @IsOptional()
     userGroup?: UserGroup;
+
+    @IsString()
+    @IsOptional()
+    note?: string | null;
 }
 
 const users: Record<string, CurrentUser | string> = {
@@ -135,7 +143,7 @@ class AppServicesModule {}
 
 /**
  * Builds the app with the services the spec provides for the tools it calls. The module serves the blocks `PageContent`
- * and `RichText`, a DAM scoped by domain and a page tree scoped by domain and language, whose nodes have a user group,
+ * and `RichText`, a DAM scoped by domain and a page tree scoped by domain and language, whose nodes have a user group and a note,
  * unless the spec passes options of its own.
  */
 export async function createMcpTestApp({ providers = [], options = {} }: { providers?: Provider[]; options?: Partial<AiModeMcpModuleOptions> } = {}) {
@@ -156,7 +164,10 @@ export async function createMcpTestApp({ providers = [], options = {} }: { provi
                     categorySchema: z.enum(["mainNavigation", "topMenu"]),
                     defaultCategory: "mainNavigation",
                     documentTypes: ["Page", "Link"],
-                    additionalFields: { userGroup: z.enum(UserGroup).default(UserGroup.all).describe("The users the node is shown to") },
+                    additionalFields: {
+                        userGroup: z.enum(UserGroup).default(UserGroup.all).describe("The users the node is shown to"),
+                        note: z.string().nullable().optional().describe("A note for the editors, null for none"),
+                    },
                 },
                 ...options,
             }),

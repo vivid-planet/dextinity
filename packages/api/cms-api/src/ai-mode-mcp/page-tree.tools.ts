@@ -278,7 +278,10 @@ A changed slug changes the paths of the node and its descendants; by default, re
                     slug: parameters.slug ?? node.slug,
                     hideInMenu: parameters.hideInMenu ?? node.hideInMenu,
                     ...Object.fromEntries(
-                        additionalFieldNames.map((name) => [name, parameters[name] ?? (node as unknown as Record<string, unknown>)[name]]),
+                        additionalFieldNames.map((name) => [
+                            name,
+                            parameters[name] === undefined ? (node as unknown as Record<string, unknown>)[name] : parameters[name],
+                        ]),
                     ),
                     createAutomaticRedirectsOnSlugChange: parameters.createAutomaticRedirectsOnSlugChange,
                 },

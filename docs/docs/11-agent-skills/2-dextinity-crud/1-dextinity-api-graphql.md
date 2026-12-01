@@ -5,14 +5,17 @@ sidebar_position: 1
 
 The `dextinity-api-graphql` skill generates the NestJS/GraphQL API layer for a MikroORM entity. It produces the same output style as `@dextinity/api-generator`: **resolvers contain the CRUD logic** (injecting `EntityManager` directly), while services are generated only when needed — position helpers for ordered entities and hand-written business-logic services for validation hooks.
 
+The skill reads the entity file if it exists, or works from your description of the entity.
+
 ## What It Generates
 
-- **Entity** — MikroORM entity with decorators, validation, and relations
 - **Resolver** — CRUD queries and mutations inline, plus `@ResolveField` for every relation and block
 - **Services** (conditional) — position helpers for entities with a `position` field; a business-logic (hooks) service for validation and side effects
 - **DTOs** — input, filter, sort, and args classes
 - **Paginated Response** — `ObjectType` for paginated list queries
 - **Module Registration** — adds the entity, resolver, and any services to the NestJS module
+- **Permission** — adds the entity's permission to the `AppPermission` enum
+- **Migration** — creates and runs the database migration for the entity
 
 ## Key Features
 

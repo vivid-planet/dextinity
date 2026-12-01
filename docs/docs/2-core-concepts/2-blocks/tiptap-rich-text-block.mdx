@@ -631,4 +631,8 @@ export class ManufacturerInput {
 }
 ```
 
+To insert text at the cursor from outside the editor, for instance placeholder buttons above several fields, keep the API the field's `onFocus` receives and call its `insertText`. `apiRef` gives the same API for a single field.
+
+To switch a field from `@dextinity/admin-rte`, convert its stored Draft.js content with `convertDraftJsToTipTapRichTextContent` and the field's options when loading the form. The content is stored in the new format on the next save.
+
 On the site, render the content with `renderTipTapRichText` from `@dextinity/site-react`, the same way as the block's content.

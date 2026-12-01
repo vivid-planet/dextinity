@@ -22,6 +22,7 @@ import { toggleTextBlockList } from "./extensions/TextBlockList";
 import { findListNodeType } from "./findListNodeType";
 import { liftOutOfList } from "./liftOutOfList";
 import { LinkDialog } from "./LinkDialog";
+import { canIndentListItem } from "./listLevelMax";
 import type { TipTapResolvedOptions } from "./options";
 import {
     findTextBlock,
@@ -35,6 +36,7 @@ import {
 } from "./textBlocks";
 import type { TipTapRichTextEditorClassKey, TipTapRichTextEditorIconMapping } from "./TipTapRichTextEditor";
 import { TipTapRichTextEditorToolbarButton } from "./TipTapRichTextEditorToolbarButton";
+import { ToolbarDisabledContext } from "./ToolbarDisabledContext";
 import { updateTextBlockStyles } from "./updateTextBlockStyles";
 
 const ToolbarButton = ({
@@ -102,6 +104,7 @@ export const TipTapRichTextEditorToolbar = ({
     resolvedOptions,
     canTranslate,
     onTranslateClick,
+    disabled = false,
     icons,
     slotProps,
 }: {
@@ -109,6 +112,7 @@ export const TipTapRichTextEditorToolbar = ({
     resolvedOptions: TipTapResolvedOptions;
     canTranslate?: boolean;
     onTranslateClick?: () => void;
+    disabled?: boolean;
     icons: Required<TipTapRichTextEditorIconMapping>;
     slotProps?: TipTapRichTextEditorToolbarSlotProps;
 }) => {
@@ -143,22 +147,7 @@ export const TipTapRichTextEditorToolbar = ({
                 }
                 return activeTextBlock.name;
             })();
-            // Calculate current list nesting depth for listLevelMax enforcement.
-            // The list item node only exists in the schema when lists are enabled.
-            let canIndent = lists && e.can().sinkListItem("listItem");
-            if (canIndent && listLevelMax !== undefined) {
-                const { $from } = e.state.selection;
-                let listDepth = 0;
-                for (let d = 0; d <= $from.depth; d++) {
-                    const node = $from.node(d);
-                    if (node.type.name === "bulletList" || node.type.name === "orderedList") {
-                        listDepth++;
-                    }
-                }
-                if (listDepth >= listLevelMax) {
-                    canIndent = false;
-                }
-            }
+            const canIndent = lists && canIndentListItem(e, listLevelMax);
 
             return {
                 activeTextBlock: activeTextBlock.name,
@@ -305,298 +294,301 @@ export const TipTapRichTextEditorToolbar = ({
     };
 
     return (
-        <Toolbar {...slotProps?.toolbar}>
-            {resolvedOptions.undoRedoButtons && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    <ToolbarButton
-                        editor={editor}
-                        icon={icons.undo}
-                        tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.undo.tooltip" defaultMessage="Undo" />}
-                        disabled={!editorState.canUndo}
-                        onToggle={() => editor.chain().focus().undo().run()}
-                    />
-                    <ToolbarButton
-                        editor={editor}
-                        icon={icons.redo}
-                        tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.redo.tooltip" defaultMessage="Redo" />}
-                        disabled={!editorState.canRedo}
-                        onToggle={() => editor.chain().focus().redo().run()}
-                    />
-                </ToolbarGroup>
-            )}
-            {textBlocks.length > 1 && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    <ToolbarSelect {...slotProps?.toolbarSelect}>
-                        <Select
-                            value={editorState.activeTextBlock}
-                            onChange={handleTextBlockChange}
-                            displayEmpty
-                            variant="filled"
-                            MenuProps={{ elevation: 1 }}
-                        >
-                            {textBlocks.map((textBlock) => (
-                                <MenuItem key={textBlock.name} value={textBlock.name} dense>
-                                    {textBlock.label}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </ToolbarSelect>
-                </ToolbarGroup>
-            )}
-            {hasTextBlockStyles(styledNodes) && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    <ToolbarSelect {...slotProps?.toolbarSelect}>
-                        <Select
-                            value={editorState.activeTextBlockStyle}
-                            disabled={applicableTextBlockStyles.length === 0}
-                            onChange={handleTextBlockStyleChange}
-                            displayEmpty
-                            variant="filled"
-                            MenuProps={{ elevation: 1 }}
-                        >
-                            {activeDefaultStyle === null && (
-                                <MenuItem value="" dense>
-                                    <FormattedMessage id="dextinity.tipTapRichTextEditor.textBlockStyle.default" defaultMessage="Default" />
-                                </MenuItem>
-                            )}
-                            {applicableTextBlockStyles.map((style) => (
-                                <MenuItem key={style.name} value={style.name} dense>
-                                    {style.label}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </ToolbarSelect>
-                </ToolbarGroup>
-            )}
-            {canTranslate && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    <ToolbarButton
-                        editor={editor}
-                        icon={icons.translate}
-                        tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.translate.tooltip" defaultMessage="Translate" />}
-                        onToggle={() => onTranslateClick?.()}
-                    />
-                </ToolbarGroup>
-            )}
-            {(hasInlineFormatButtons || moreOptions || applicableInlineStyles.length > 0) && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    {resolvedOptions.bold && (
+        <ToolbarDisabledContext.Provider value={disabled}>
+            <Toolbar {...slotProps?.toolbar}>
+                {resolvedOptions.undoRedoButtons && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
                         <ToolbarButton
                             editor={editor}
-                            icon={icons.bold}
-                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.bold.tooltip" defaultMessage="Bold" />}
-                            isActive="bold"
-                            onToggle={() => editor.chain().focus().toggleBold().run()}
+                            icon={icons.undo}
+                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.undo.tooltip" defaultMessage="Undo" />}
+                            disabled={!editorState.canUndo}
+                            onToggle={() => editor.chain().focus().undo().run()}
                         />
-                    )}
-                    {resolvedOptions.italic && (
                         <ToolbarButton
                             editor={editor}
-                            icon={icons.italic}
-                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.italic.tooltip" defaultMessage="Italic" />}
-                            isActive="italic"
-                            onToggle={() => editor.chain().focus().toggleItalic().run()}
+                            icon={icons.redo}
+                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.redo.tooltip" defaultMessage="Redo" />}
+                            disabled={!editorState.canRedo}
+                            onToggle={() => editor.chain().focus().redo().run()}
                         />
-                    )}
-                    {resolvedOptions.underline && (
-                        <ToolbarButton
-                            editor={editor}
-                            icon={icons.underline}
-                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.underline.tooltip" defaultMessage="Underline" />}
-                            isActive="underline"
-                            onToggle={() => editor.chain().focus().toggleUnderline().run()}
-                        />
-                    )}
-                    {resolvedOptions.strike && (
-                        <ToolbarButton
-                            editor={editor}
-                            icon={icons.strike}
-                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.strike.tooltip" defaultMessage="Strikethrough" />}
-                            isActive="strike"
-                            onToggle={() => editor.chain().focus().toggleStrike().run()}
-                        />
-                    )}
-                    {(moreOptions || applicableInlineStyles.length > 0) &&
-                        (showMoreOptionsAsButtons ? (
-                            <>
-                                {moreOptionsItems.map((item) => (
-                                    <ToolbarButton
-                                        key={item.key}
-                                        editor={editor}
-                                        icon={item.icon}
-                                        tooltip={item.label}
-                                        isActive={item.isActive}
-                                        onToggle={item.onToggle}
-                                    />
-                                ))}
-                            </>
-                        ) : (
-                            <>
-                                <TipTapRichTextEditorToolbarButton
-                                    icon={icons.moreOptions}
-                                    tooltip={
-                                        <FormattedMessage id="dextinity.tipTapRichTextEditor.moreOptions.tooltip" defaultMessage="More options" />
-                                    }
-                                    ariaLabel={intl.formatMessage({
-                                        id: "dextinity.tipTapRichTextEditor.moreOptions.tooltip",
-                                        defaultMessage: "More options",
-                                    })}
-                                    onClick={(e) => setMoreAnchorEl(e.currentTarget)}
-                                />
-                                <Menu open={Boolean(moreAnchorEl)} anchorEl={moreAnchorEl} onClose={handleMoreClose}>
-                                    {moreOptionsItems.map((item) => {
-                                        return (
-                                            <MenuItem
-                                                key={item.key}
-                                                selected={item.isActive}
-                                                onMouseDown={() => runMenuItemAction(item.onToggle)}
-                                                onClick={(e) => handleMenuItemKeyboardActivate(e, item.onToggle)}
-                                            >
-                                                {item.icon && <ListItemIcon>{item.icon}</ListItemIcon>}
-                                                <ListItemText>{item.label}</ListItemText>
-                                            </MenuItem>
-                                        );
-                                    })}
-                                </Menu>
-                            </>
-                        ))}
-                </ToolbarGroup>
-            )}
-            {resolvedOptions.textAlign.length > 0 && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    {resolvedOptions.textAlign.map((textAlign) => (
-                        <ToolbarButton
-                            key={textAlign}
-                            editor={editor}
-                            icon={icons[textAlignIconKeys[textAlign]]}
-                            tooltip={<FormattedMessage {...textAlignMessages[textAlign]} />}
-                            ariaLabel={intl.formatMessage(textAlignMessages[textAlign])}
-                            isActive={editorState.activeTextAlign === textAlign}
-                            onToggle={() => {
-                                if (!isSelectionAligned(editor, textAlign)) {
-                                    editor.chain().focus().updateAttributes("textBlock", { textAlign }).run();
-                                }
-                            }}
-                        />
-                    ))}
-                </ToolbarGroup>
-            )}
-            {lists && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    {resolvedOptions.orderedList && (
-                        <ToolbarButton
-                            editor={editor}
-                            icon={icons.orderedList}
-                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.orderedList.tooltip" defaultMessage="Ordered list" />}
-                            isActive="orderedList"
-                            onToggle={() => handleListToggle(resolvedOptions.orderedList as TipTapResolvedList)}
-                        />
-                    )}
-                    {resolvedOptions.unorderedList && (
-                        <ToolbarButton
-                            editor={editor}
-                            icon={icons.unorderedList}
-                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.bulletList.tooltip" defaultMessage="Bullet list" />}
-                            isActive="bulletList"
-                            onToggle={() => handleListToggle(resolvedOptions.unorderedList as TipTapResolvedList)}
-                        />
-                    )}
-                    <ToolbarButton
-                        editor={editor}
-                        icon={icons.indent}
-                        tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.indent.tooltip" defaultMessage="Increase indent" />}
-                        disabled={!editorState.canIndent}
-                        onToggle={() => editor.chain().focus().sinkListItem("listItem").run()}
-                    />
-                    <ToolbarButton
-                        editor={editor}
-                        icon={icons.dedent}
-                        tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.dedent.tooltip" defaultMessage="Decrease indent" />}
-                        disabled={!editorState.canDedent}
-                        onToggle={() => editor.chain().focus().liftListItem("listItem").run()}
-                    />
-                </ToolbarGroup>
-            )}
-            {link && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    <ToolbarButton
-                        editor={editor}
-                        icon={icons.link}
-                        tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.link.tooltip" defaultMessage="Link" />}
-                        isActive="link"
-                        disabled={editorState.selectionEmpty && !editorState.isLinkActive}
-                        onToggle={() => setLinkDialogOpen(true)}
-                    />
-                    <ToolbarButton
-                        editor={editor}
-                        icon={icons.removeLink}
-                        tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.removeLink.tooltip" defaultMessage="Remove link" />}
-                        disabled={!editorState.isLinkActive}
-                        onToggle={() => editor.chain().focus().extendMarkRange("link").unsetLinkData().run()}
-                    />
-                </ToolbarGroup>
-            )}
-            {hasPlaceholders && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    <TipTapRichTextEditorToolbarButton
-                        icon={icons.placeholder}
-                        tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.placeholder.tooltip" defaultMessage="Insert placeholder" />}
-                        ariaLabel={intl.formatMessage({
-                            id: "dextinity.tipTapRichTextEditor.placeholder.tooltip",
-                            defaultMessage: "Insert placeholder",
-                        })}
-                        onClick={(e) => setPlaceholderAnchorEl(e.currentTarget)}
-                    />
-                    <Menu open={Boolean(placeholderAnchorEl)} anchorEl={placeholderAnchorEl} onClose={handlePlaceholderClose}>
-                        {placeholders.map((placeholder) => (
-                            <MenuItem
-                                key={placeholder.name}
-                                onMouseDown={(e) => {
-                                    handlePlaceholderClose();
-                                    e.persist();
-                                    setTimeout(() => editor.chain().focus().insertPlaceholder(placeholder.name).run(), 0);
-                                }}
+                    </ToolbarGroup>
+                )}
+                {textBlocks.length > 1 && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        <ToolbarSelect {...slotProps?.toolbarSelect}>
+                            <Select
+                                value={editorState.activeTextBlock}
+                                disabled={disabled}
+                                onChange={handleTextBlockChange}
+                                displayEmpty
+                                variant="filled"
+                                MenuProps={{ elevation: 1 }}
                             >
-                                {placeholder.label}
-                            </MenuItem>
+                                {textBlocks.map((textBlock) => (
+                                    <MenuItem key={textBlock.name} value={textBlock.name} dense>
+                                        {textBlock.label}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        </ToolbarSelect>
+                    </ToolbarGroup>
+                )}
+                {hasTextBlockStyles(styledNodes) && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        <ToolbarSelect {...slotProps?.toolbarSelect}>
+                            <Select
+                                value={editorState.activeTextBlockStyle}
+                                disabled={disabled || applicableTextBlockStyles.length === 0}
+                                onChange={handleTextBlockStyleChange}
+                                displayEmpty
+                                variant="filled"
+                                MenuProps={{ elevation: 1 }}
+                            >
+                                {activeDefaultStyle === null && (
+                                    <MenuItem value="" dense>
+                                        <FormattedMessage id="dextinity.tipTapRichTextEditor.textBlockStyle.default" defaultMessage="Default" />
+                                    </MenuItem>
+                                )}
+                                {applicableTextBlockStyles.map((style) => (
+                                    <MenuItem key={style.name} value={style.name} dense>
+                                        {style.label}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        </ToolbarSelect>
+                    </ToolbarGroup>
+                )}
+                {canTranslate && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        <ToolbarButton
+                            editor={editor}
+                            icon={icons.translate}
+                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.translate.tooltip" defaultMessage="Translate" />}
+                            onToggle={() => onTranslateClick?.()}
+                        />
+                    </ToolbarGroup>
+                )}
+                {(hasInlineFormatButtons || moreOptions || applicableInlineStyles.length > 0) && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        {resolvedOptions.bold && (
+                            <ToolbarButton
+                                editor={editor}
+                                icon={icons.bold}
+                                tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.bold.tooltip" defaultMessage="Bold" />}
+                                isActive="bold"
+                                onToggle={() => editor.chain().focus().toggleBold().run()}
+                            />
+                        )}
+                        {resolvedOptions.italic && (
+                            <ToolbarButton
+                                editor={editor}
+                                icon={icons.italic}
+                                tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.italic.tooltip" defaultMessage="Italic" />}
+                                isActive="italic"
+                                onToggle={() => editor.chain().focus().toggleItalic().run()}
+                            />
+                        )}
+                        {resolvedOptions.underline && (
+                            <ToolbarButton
+                                editor={editor}
+                                icon={icons.underline}
+                                tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.underline.tooltip" defaultMessage="Underline" />}
+                                isActive="underline"
+                                onToggle={() => editor.chain().focus().toggleUnderline().run()}
+                            />
+                        )}
+                        {resolvedOptions.strike && (
+                            <ToolbarButton
+                                editor={editor}
+                                icon={icons.strike}
+                                tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.strike.tooltip" defaultMessage="Strikethrough" />}
+                                isActive="strike"
+                                onToggle={() => editor.chain().focus().toggleStrike().run()}
+                            />
+                        )}
+                        {(moreOptions || applicableInlineStyles.length > 0) &&
+                            (showMoreOptionsAsButtons ? (
+                                <>
+                                    {moreOptionsItems.map((item) => (
+                                        <ToolbarButton
+                                            key={item.key}
+                                            editor={editor}
+                                            icon={item.icon}
+                                            tooltip={item.label}
+                                            isActive={item.isActive}
+                                            onToggle={item.onToggle}
+                                        />
+                                    ))}
+                                </>
+                            ) : (
+                                <>
+                                    <TipTapRichTextEditorToolbarButton
+                                        icon={icons.moreOptions}
+                                        tooltip={
+                                            <FormattedMessage id="dextinity.tipTapRichTextEditor.moreOptions.tooltip" defaultMessage="More options" />
+                                        }
+                                        ariaLabel={intl.formatMessage({
+                                            id: "dextinity.tipTapRichTextEditor.moreOptions.tooltip",
+                                            defaultMessage: "More options",
+                                        })}
+                                        onClick={(e) => setMoreAnchorEl(e.currentTarget)}
+                                    />
+                                    <Menu open={Boolean(moreAnchorEl)} anchorEl={moreAnchorEl} onClose={handleMoreClose}>
+                                        {moreOptionsItems.map((item) => {
+                                            return (
+                                                <MenuItem
+                                                    key={item.key}
+                                                    selected={item.isActive}
+                                                    onMouseDown={() => runMenuItemAction(item.onToggle)}
+                                                    onClick={(e) => handleMenuItemKeyboardActivate(e, item.onToggle)}
+                                                >
+                                                    {item.icon && <ListItemIcon>{item.icon}</ListItemIcon>}
+                                                    <ListItemText>{item.label}</ListItemText>
+                                                </MenuItem>
+                                            );
+                                        })}
+                                    </Menu>
+                                </>
+                            ))}
+                    </ToolbarGroup>
+                )}
+                {resolvedOptions.textAlign.length > 0 && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        {resolvedOptions.textAlign.map((textAlign) => (
+                            <ToolbarButton
+                                key={textAlign}
+                                editor={editor}
+                                icon={icons[textAlignIconKeys[textAlign]]}
+                                tooltip={<FormattedMessage {...textAlignMessages[textAlign]} />}
+                                ariaLabel={intl.formatMessage(textAlignMessages[textAlign])}
+                                isActive={editorState.activeTextAlign === textAlign}
+                                onToggle={() => {
+                                    if (!isSelectionAligned(editor, textAlign)) {
+                                        editor.chain().focus().updateAttributes("textBlock", { textAlign }).run();
+                                    }
+                                }}
+                            />
                         ))}
-                    </Menu>
-                </ToolbarGroup>
-            )}
-            {specialChars && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    {resolvedOptions.nonBreakingSpace && (
+                    </ToolbarGroup>
+                )}
+                {lists && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        {resolvedOptions.orderedList && (
+                            <ToolbarButton
+                                editor={editor}
+                                icon={icons.orderedList}
+                                tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.orderedList.tooltip" defaultMessage="Ordered list" />}
+                                isActive="orderedList"
+                                onToggle={() => handleListToggle(resolvedOptions.orderedList as TipTapResolvedList)}
+                            />
+                        )}
+                        {resolvedOptions.unorderedList && (
+                            <ToolbarButton
+                                editor={editor}
+                                icon={icons.unorderedList}
+                                tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.bulletList.tooltip" defaultMessage="Bullet list" />}
+                                isActive="bulletList"
+                                onToggle={() => handleListToggle(resolvedOptions.unorderedList as TipTapResolvedList)}
+                            />
+                        )}
                         <ToolbarButton
                             editor={editor}
-                            icon={icons.nonBreakingSpace}
-                            tooltip={
-                                <FormattedMessage
-                                    id="dextinity.tipTapRichTextEditor.nonBreakingSpace.tooltip"
-                                    defaultMessage="Insert a non-breaking space"
-                                />
-                            }
-                            onToggle={() => editor.chain().focus().insertNonBreakingSpace().run()}
+                            icon={icons.indent}
+                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.indent.tooltip" defaultMessage="Increase indent" />}
+                            disabled={!editorState.canIndent}
+                            onToggle={() => editor.chain().focus().sinkListItem("listItem").run()}
                         />
-                    )}
-                    {resolvedOptions.softHyphen && (
                         <ToolbarButton
                             editor={editor}
-                            icon={icons.softHyphen}
-                            tooltip={
-                                <FormattedMessage id="dextinity.tipTapRichTextEditor.softHyphen.tooltip" defaultMessage="Insert a soft hyphen" />
-                            }
-                            onToggle={() => editor.chain().focus().insertSoftHyphen().run()}
+                            icon={icons.dedent}
+                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.dedent.tooltip" defaultMessage="Decrease indent" />}
+                            disabled={!editorState.canDedent}
+                            onToggle={() => editor.chain().focus().liftListItem("listItem").run()}
                         />
-                    )}
-                </ToolbarGroup>
-            )}
-            {ToolbarItems && (
-                <ToolbarGroup {...slotProps?.toolbarGroup}>
-                    <ToolbarItems editor={editor} />
-                </ToolbarGroup>
-            )}
-            {linkDialogOpen && link && <LinkDialog editor={editor} link={link} onClose={() => setLinkDialogOpen(false)} />}
-        </Toolbar>
+                    </ToolbarGroup>
+                )}
+                {link && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        <ToolbarButton
+                            editor={editor}
+                            icon={icons.link}
+                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.link.tooltip" defaultMessage="Link" />}
+                            isActive="link"
+                            disabled={editorState.selectionEmpty && !editorState.isLinkActive}
+                            onToggle={() => setLinkDialogOpen(true)}
+                        />
+                        <ToolbarButton
+                            editor={editor}
+                            icon={icons.removeLink}
+                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.removeLink.tooltip" defaultMessage="Remove link" />}
+                            disabled={!editorState.isLinkActive}
+                            onToggle={() => editor.chain().focus().extendMarkRange("link").unsetLinkData().run()}
+                        />
+                    </ToolbarGroup>
+                )}
+                {hasPlaceholders && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        <TipTapRichTextEditorToolbarButton
+                            icon={icons.placeholder}
+                            tooltip={<FormattedMessage id="dextinity.tipTapRichTextEditor.placeholder.tooltip" defaultMessage="Insert placeholder" />}
+                            ariaLabel={intl.formatMessage({
+                                id: "dextinity.tipTapRichTextEditor.placeholder.tooltip",
+                                defaultMessage: "Insert placeholder",
+                            })}
+                            onClick={(e) => setPlaceholderAnchorEl(e.currentTarget)}
+                        />
+                        <Menu open={Boolean(placeholderAnchorEl)} anchorEl={placeholderAnchorEl} onClose={handlePlaceholderClose}>
+                            {placeholders.map((placeholder) => (
+                                <MenuItem
+                                    key={placeholder.name}
+                                    onMouseDown={(e) => {
+                                        handlePlaceholderClose();
+                                        e.persist();
+                                        setTimeout(() => editor.chain().focus().insertPlaceholder(placeholder.name).run(), 0);
+                                    }}
+                                >
+                                    {placeholder.label}
+                                </MenuItem>
+                            ))}
+                        </Menu>
+                    </ToolbarGroup>
+                )}
+                {specialChars && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        {resolvedOptions.nonBreakingSpace && (
+                            <ToolbarButton
+                                editor={editor}
+                                icon={icons.nonBreakingSpace}
+                                tooltip={
+                                    <FormattedMessage
+                                        id="dextinity.tipTapRichTextEditor.nonBreakingSpace.tooltip"
+                                        defaultMessage="Insert a non-breaking space"
+                                    />
+                                }
+                                onToggle={() => editor.chain().focus().insertNonBreakingSpace().run()}
+                            />
+                        )}
+                        {resolvedOptions.softHyphen && (
+                            <ToolbarButton
+                                editor={editor}
+                                icon={icons.softHyphen}
+                                tooltip={
+                                    <FormattedMessage id="dextinity.tipTapRichTextEditor.softHyphen.tooltip" defaultMessage="Insert a soft hyphen" />
+                                }
+                                onToggle={() => editor.chain().focus().insertSoftHyphen().run()}
+                            />
+                        )}
+                    </ToolbarGroup>
+                )}
+                {ToolbarItems && (
+                    <ToolbarGroup {...slotProps?.toolbarGroup}>
+                        <ToolbarItems editor={editor} disabled={disabled} />
+                    </ToolbarGroup>
+                )}
+                {linkDialogOpen && link && <LinkDialog editor={editor} link={link} onClose={() => setLinkDialogOpen(false)} />}
+            </Toolbar>
+        </ToolbarDisabledContext.Provider>
     );
 };
 

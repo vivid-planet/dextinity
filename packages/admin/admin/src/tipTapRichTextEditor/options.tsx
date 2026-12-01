@@ -66,6 +66,10 @@ export interface TipTapRichTextEditorLink<LinkData = unknown> {
 
 export interface TipTapRichTextEditorToolbarItemsProps {
     editor: Editor;
+    /**
+     * Whether the editor is disabled. `TipTapRichTextEditorToolbarButton` is disabled then by itself.
+     */
+    disabled: boolean;
 }
 
 export interface TipTapRichTextEditorOptions {
@@ -255,6 +259,10 @@ export function resolveTipTapOptions({
     toolbarItems,
     translateNodeData,
 }: TipTapRichTextEditorOptions = {}): TipTapResolvedOptions {
+    if (listLevelMax !== undefined && (!Number.isInteger(listLevelMax) || listLevelMax < 1)) {
+        throw new Error(`listLevelMax must be a whole number of at least 1, got ${listLevelMax}`);
+    }
+
     const resolvedTextBlocks = resolveTextBlocks(textBlocks);
     const hasParagraph = hasParagraphTextBlock(resolvedTextBlocks);
 

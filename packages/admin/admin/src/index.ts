@@ -342,6 +342,7 @@ export { createTypographyOptions } from "./theme/typographyOptions";
 export { getTipTapRichTextExtensions } from "./tipTapRichTextEditor/buildExtensions";
 export { createEmptyTipTapRichTextContent, isTipTapRichTextEmpty } from "./tipTapRichTextEditor/content";
 export { translateTipTapRichTextContent } from "./tipTapRichTextEditor/contentTranslation";
+export { convertDraftJsToTipTapRichTextContent, type DraftJsRawContent } from "./tipTapRichTextEditor/convertDraftJsToTipTapRichTextContent";
 export { createJsonDataAttribute as createTipTapRichTextDataAttribute } from "./tipTapRichTextEditor/extensions/jsonDataAttribute";
 export type { TipTapTextAlign } from "./tipTapRichTextEditor/extensions/textBlockAttributes";
 export type {
@@ -366,6 +367,7 @@ export {
     type TipTapRichTextEditorIconMapping,
     type TipTapRichTextEditorProps,
 } from "./tipTapRichTextEditor/TipTapRichTextEditor";
+export type { TipTapRichTextEditorApi } from "./tipTapRichTextEditor/tipTapRichTextEditorApi";
 export {
     FinalFormTipTapRichTextEditor,
     type FinalFormTipTapRichTextEditorProps,

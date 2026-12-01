@@ -1,20 +1,22 @@
 import { type ComponentsOverrides, css, type Theme, useThemeProps } from "@mui/material";
 import { grey as muiGreyPalette } from "@mui/material/colors";
-import type { MouseEvent, ReactNode } from "react";
+import { type MouseEvent, type ReactNode, useContext } from "react";
 
 import { Tooltip } from "../common/Tooltip";
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
+import { ToolbarDisabledContext } from "./ToolbarDisabledContext";
 
-export type TipTapRichTextEditorToolbarButtonClassKey = "root" | "selected" | "disabled";
+export type TipTapRichTextEditorToolbarButtonClassKey = "root" | "label" | "selected" | "disabled";
 
 export interface TipTapRichTextEditorToolbarButtonProps extends ThemedComponentBaseProps<{
     root: "button";
+    label: "span";
 }> {
     icon: ReactNode;
     tooltip: ReactNode;
     /**
-     * Defaults to `tooltip` if it is a string.
+     * The button's accessible name. Defaults to `tooltip`.
      */
     ariaLabel?: string;
     selected?: boolean;
@@ -29,10 +31,21 @@ export interface TipTapRichTextEditorToolbarButtonProps extends ThemedComponentB
 type OwnerState = Pick<TipTapRichTextEditorToolbarButtonProps, "selected" | "disabled">;
 
 export function TipTapRichTextEditorToolbarButton(inProps: TipTapRichTextEditorToolbarButtonProps) {
-    const { icon, tooltip, ariaLabel, selected, disabled, onClick, slotProps, ...restProps } = useThemeProps({
+    const {
+        icon,
+        tooltip,
+        ariaLabel,
+        selected,
+        disabled: buttonDisabled,
+        onClick,
+        slotProps,
+        ...restProps
+    } = useThemeProps({
         props: inProps,
         name: "DextinityAdminTipTapRichTextEditorToolbarButton",
     });
+    const isToolbarDisabled = useContext(ToolbarDisabledContext);
+    const disabled = buttonDisabled || isToolbarDisabled;
     const ownerState: OwnerState = { selected, disabled };
 
     return (
@@ -57,10 +70,27 @@ export function TipTapRichTextEditorToolbarButton(inProps: TipTapRichTextEditorT
                 {...restProps}
             >
                 {icon}
+                {ariaLabel === undefined && typeof tooltip !== "string" && <Label {...slotProps?.label}>{tooltip}</Label>}
             </Root>
         </Tooltip>
     );
 }
+
+// Names the button for assistive technology when the tooltip isn't a string, e.g. a `FormattedMessage`.
+const Label = createComponentSlot("span")<TipTapRichTextEditorToolbarButtonClassKey>({
+    componentName: "TipTapRichTextEditorToolbarButton",
+    slotName: "label",
+})(css`
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+    padding: 0;
+    margin: -1px;
+`);
 
 const Root = createComponentSlot("button")<TipTapRichTextEditorToolbarButtonClassKey, OwnerState>({
     componentName: "TipTapRichTextEditorToolbarButton",

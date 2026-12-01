@@ -10,10 +10,8 @@ import { TipTapRichTextEditor, type TipTapRichTextEditorProps } from "./TipTapRi
 
 type FinalFormTipTapRichTextEditorOwnProps = Pick<
     TipTapRichTextEditorProps,
-    "options" | "readOnly" | "iconMapping" | "sx" | "className" | "slotProps"
-> & {
-    disabled?: boolean;
-};
+    "options" | "readOnly" | "disabled" | "apiRef" | "onFocus" | "onBlur" | "iconMapping" | "sx" | "className" | "slotProps"
+>;
 
 export type FinalFormTipTapRichTextEditorProps = FieldRenderProps<JSONContent | undefined> & FinalFormTipTapRichTextEditorOwnProps;
 
@@ -23,10 +21,13 @@ export type FinalFormTipTapRichTextEditorProps = FieldRenderProps<JSONContent | 
  * @see {@link TipTapRichTextEditorField} – preferred for typical form use. Use this only if no Field wrapper is needed.
  */
 export function FinalFormTipTapRichTextEditor({
-    input: { value, onChange },
+    input: { value, onChange, onFocus, onBlur },
     options,
     readOnly,
     disabled,
+    apiRef,
+    onFocus: onEditorFocus,
+    onBlur: onEditorBlur,
     iconMapping,
     sx,
     className,
@@ -35,12 +36,23 @@ export function FinalFormTipTapRichTextEditor({
     // Final Form holds an empty string until the field has a value.
     const emptyContent = useMemo(() => createEmptyTipTapRichTextContent(options), [options]);
 
+    // Field passes its own props (e.g. `fullWidth`, `variant`) on as well, so only the editor's are forwarded.
     return (
         <TipTapRichTextEditor
             value={value || emptyContent}
             onChange={onChange}
+            onFocus={(api) => {
+                onFocus();
+                onEditorFocus?.(api);
+            }}
+            onBlur={() => {
+                onBlur();
+                onEditorBlur?.();
+            }}
             options={options}
-            readOnly={readOnly || disabled}
+            readOnly={readOnly}
+            disabled={disabled}
+            apiRef={apiRef}
             iconMapping={iconMapping}
             sx={sx}
             className={className}

@@ -1127,6 +1127,9 @@ importers:
       final-form:
         specifier: ^4.20.10
         version: 4.20.10
+      final-form-arrays:
+        specifier: ^3.1.0
+        version: 3.1.0(final-form@4.20.10)
       graphql:
         specifier: ^16.15.0
         version: 16.15.0
@@ -1160,6 +1163,9 @@ importers:
       react-final-form:
         specifier: ^6.5.9
         version: 6.5.9(final-form@4.20.10)(react@19.3.1)
+      react-final-form-arrays:
+        specifier: ^3.1.4
+        version: 3.1.4(final-form-arrays@3.1.0(final-form@4.20.10))(final-form@4.20.10)(react-final-form@6.5.9(final-form@4.20.10)(react@19.3.1))(react@19.3.1)
       react-intl:
         specifier: ^12.1.4
         version: 12.1.5(@types/react@19.3.0)(react@19.3.1)

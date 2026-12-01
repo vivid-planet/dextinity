@@ -22,3 +22,16 @@ const options: TipTapRichTextEditorOptions = {
 ```
 
 A required field also rejects an editor the user emptied. Use `isTipTapRichTextEmpty` for the same check elsewhere.
+
+`disabled` keeps the field's frame and disables its toolbar, while `readOnly` shows only the content.
+
+To insert text at the cursor from outside the editor, e.g. placeholder buttons above several fields, use the API that `apiRef` and `onFocus` receive:
+
+```tsx
+const lastFocusedEditor = useRef<TipTapRichTextEditorApi | null>(null);
+
+<Button onClick={() => lastFocusedEditor.current?.insertText("{{firstName}}")}>Insert first name</Button>
+<TipTapRichTextEditorField name="greeting" label="Greeting" onFocus={(api) => (lastFocusedEditor.current = api)} />
+```
+
+To switch a field from `@dextinity/admin-rte`, convert its stored Draft.js content with `convertDraftJsToTipTapRichTextContent` when loading the form. The content is stored in the new format on the next save.

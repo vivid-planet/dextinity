@@ -26,7 +26,7 @@ import {
 import { type ComponentsOverrides, css, type FormControl, type Theme, useThemeProps } from "@mui/material";
 import { EditorContent, type JSONContent, useEditor } from "@tiptap/react";
 import { deepEqual } from "fast-equals";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { useErrorDialog } from "../error/errordialog/useErrorDialog";
@@ -37,12 +37,13 @@ import { buildTipTapExtensions } from "./buildExtensions";
 import { translateTipTapContent } from "./contentTranslation";
 import { ContentTranslationDialog } from "./ContentTranslationDialog";
 import { InlineStyleContext } from "./InlineStyleContext";
-import { getListNestingDepthFromJson, trimListNesting } from "./listLevelMaxHelpers";
+import { limitListNesting } from "./listLevelMax";
 import { resolveTipTapOptions, type TipTapResolvedOptions, type TipTapRichTextEditorOptions } from "./options";
 import { TextBlockContext } from "./TextBlockContext";
+import { createTipTapRichTextEditorApi, type TipTapRichTextEditorApi } from "./tipTapRichTextEditorApi";
 import { TipTapRichTextEditorToolbar } from "./TipTapRichTextEditorToolbar";
 
-export type TipTapRichTextEditorClassKey = "root" | "readOnly" | "content" | "toolbar" | "toolbarGroup" | "toolbarSelect";
+export type TipTapRichTextEditorClassKey = "root" | "readOnly" | "disabled" | "content" | "toolbar" | "toolbarGroup" | "toolbarSelect";
 
 export interface TipTapRichTextEditorIconMapping {
     undo?: ReactNode;
@@ -83,14 +84,37 @@ export interface TipTapRichTextEditorProps extends ThemedComponentBaseProps<{
      * Define the options outside of the component, so they keep their identity between renders.
      */
     options?: TipTapRichTextEditorOptions;
+    /**
+     * Shows the content without the toolbar and the field's frame.
+     */
     readOnly?: boolean;
+    /**
+     * Shows the field with a disabled toolbar and prevents editing.
+     */
+    disabled?: boolean;
+    /**
+     * Receives the API to insert content at the cursor from outside the editor.
+     */
+    apiRef?: Ref<TipTapRichTextEditorApi | null>;
+    /**
+     * Receives the API too, e.g. to insert content into the last focused of several editors.
+     */
+    onFocus?: (api: TipTapRichTextEditorApi) => void;
+    onBlur?: () => void;
     iconMapping?: TipTapRichTextEditorIconMapping;
 }
 
 type OwnerState = {
     readOnly: boolean;
+    disabled: boolean;
     minHeight: number;
 };
+
+/**
+ * Applies the limits the schema can't express to content that doesn't come in through a transaction.
+ */
+const normalizeContent = (content: JSONContent, listLevelMax: number | undefined) =>
+    listLevelMax === undefined ? content : limitListNesting(content, listLevelMax);
 
 export function TipTapRichTextEditor(inProps: TipTapRichTextEditorProps) {
     const { options, ...props } = useThemeProps({ props: inProps, name: "DextinityAdminTipTapRichTextEditor" });
@@ -157,12 +181,20 @@ export const ResolvedTipTapRichTextEditor = ({
     onChange,
     resolvedOptions,
     readOnly = false,
+    disabled = false,
+    apiRef,
+    onFocus,
+    onBlur,
     iconMapping = {},
     slotProps,
     ...restProps
 }: ResolvedTipTapRichTextEditorProps) => {
     const { maxTextBlocks, listLevelMax, minHeight } = resolvedOptions;
-    const ownerState: OwnerState = { readOnly, minHeight };
+    const ownerState: OwnerState = { readOnly, disabled, minHeight };
+    const editable = !readOnly && !disabled;
+
+    const latestCallbacks = useRef({ onChange, onFocus, onBlur });
+    latestCallbacks.current = { onChange, onFocus, onBlur };
 
     // Content the editor holds that hasn't come back through `value` yet. Matched by identity, not by
     // value: content set from outside can be equal to one of these and still has to be applied.
@@ -178,8 +210,8 @@ export const ResolvedTipTapRichTextEditor = ({
 
     const editor = useEditor({
         extensions,
-        content: value,
-        editable: !readOnly,
+        content: normalizeContent(value, listLevelMax),
+        editable,
         onUpdate: ({ editor }) => {
             if (maxTextBlocks !== undefined && editor.state.doc.childCount > maxTextBlocks) {
                 // Remove excess text blocks (e.g. from paste)
@@ -195,22 +227,26 @@ export const ResolvedTipTapRichTextEditor = ({
                 return;
             }
 
-            if (listLevelMax !== undefined) {
-                const json = editor.getJSON();
-                const currentDepth = getListNestingDepthFromJson(json);
-                if (currentDepth > listLevelMax) {
-                    // Trim nested lists that exceed the limit (e.g. from paste)
-                    const trimmed = trimListNesting(json, listLevelMax);
-                    editor.commands.setContent(trimmed);
-                    return;
-                }
-            }
-
             const content = editor.getJSON();
             contentEmittedByEditor.current.push(content);
-            onChange?.(content);
+            latestCallbacks.current.onChange?.(content);
         },
+        onFocus: ({ editor }) => latestCallbacks.current.onFocus?.(createTipTapRichTextEditorApi(editor)),
+        onBlur: () => latestCallbacks.current.onBlur?.(),
     });
+
+    useEffect(() => {
+        if (editor && editor.isEditable !== editable) {
+            // Without emitting an update, which would change the value.
+            editor.setEditable(editable, false);
+        }
+    }, [editor, editable]);
+
+    useImperativeHandle<TipTapRichTextEditorApi | null, TipTapRichTextEditorApi | null>(
+        apiRef,
+        () => (editor ? createTipTapRichTextEditorApi(editor) : null),
+        [editor],
+    );
 
     // useEditor applies its content once, at creation, so content set from outside needs re-syncing here.
     useEffect(() => {
@@ -234,9 +270,9 @@ export const ResolvedTipTapRichTextEditor = ({
 
         // setContent replaces the whole document, which moves the caret to the end.
         const { from, to } = editor.state.selection;
-        editor.commands.setContent(value, { emitUpdate: false });
+        editor.commands.setContent(normalizeContent(value, listLevelMax), { emitUpdate: false });
         editor.commands.setTextSelection({ from, to });
-    }, [editor, value]);
+    }, [editor, value, listLevelMax]);
 
     const translationContext = useContentTranslationService();
     const canTranslate = translationContext.enabled && resolvedOptions.contentTranslation;
@@ -280,6 +316,7 @@ export const ResolvedTipTapRichTextEditor = ({
                             resolvedOptions={resolvedOptions}
                             canTranslate={canTranslate}
                             onTranslateClick={handleTranslateClick}
+                            disabled={disabled}
                             icons={resolveIcons(iconMapping)}
                             slotProps={slotProps}
                         />
@@ -311,7 +348,7 @@ const Root = createComponentSlot("div")<TipTapRichTextEditorClassKey, OwnerState
     componentName: "TipTapRichTextEditor",
     slotName: "root",
     classesResolver(ownerState) {
-        return [ownerState.readOnly && "readOnly"];
+        return [ownerState.readOnly && "readOnly", ownerState.disabled && "disabled"];
     },
 })(
     ({ theme, ownerState }) => css`
@@ -322,6 +359,14 @@ const Root = createComponentSlot("div")<TipTapRichTextEditorClassKey, OwnerState
                 border-top-width: 0;
                 background-color: white;
                 border-radius: 2px;
+            `
+        }
+
+        ${
+            ownerState.disabled &&
+            css`
+                color: ${theme.palette.text.disabled};
+                background-color: ${theme.palette.grey[50]};
             `
         }
     `,

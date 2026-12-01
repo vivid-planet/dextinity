@@ -13,7 +13,7 @@ import { SoftHyphen } from "./extensions/SoftHyphen";
 import { createTextBlock } from "./extensions/TextBlock";
 import { createTextBlockList } from "./extensions/TextBlockList";
 import { TextBlockListItem } from "./extensions/TextBlockListItem";
-import { createListLevelMaxExtension } from "./listLevelMaxHelpers";
+import { createListLevelMaxExtension } from "./listLevelMax";
 import { resolveTipTapOptions, type TipTapResolvedOptions, type TipTapRichTextEditorOptions } from "./options";
 import { getStyledNodes, hasParagraphTextBlock, hasTextBlockStyles } from "./textBlocks";
 

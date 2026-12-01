@@ -196,7 +196,7 @@ const MasterHeader = () => {
 };
 ```
 
-The search bar groups the results by type. It labels a group with the `displayName` of the type in [`entities`](../../2-core-concepts/7-dependencies/index.md#entities) or in the document types of the page tree, and opens a result with the `resolvePath()` of its entity in `entities`. Results of entities that aren't registered in `entities` can't be opened.
+The search bar groups the results by type. It labels a group with the `displayName` of the type in [`entityMeta`](../../2-core-concepts/7-dependencies/index.md#entities) or in the document types of the page tree, and opens a result with the `resolvePath()` of its entity in `entityMeta`. Results of entities that aren't registered in `entityMeta` can't be opened.
 
 ### Site
 

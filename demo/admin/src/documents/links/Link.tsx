@@ -2,7 +2,7 @@ import { gql } from "@apollo/client";
 import { messages } from "@dextinity/admin";
 import { Link as LinkIcon } from "@dextinity/admin-icons";
 import {
-    createDocumentEntityMethods,
+    createDocumentEntityMetaMethods,
     createDocumentRootBlocksMethods,
     createDocumentTranslationMethods,
     type DocumentInterface,
@@ -67,7 +67,7 @@ export const Link: DocumentInterface<Pick<GQLLink, "content">, GQLLinkInput> &
     hasNoSitePreview: true,
     ...createDocumentRootBlocksMethods(rootBlocks),
     ...createDocumentTranslationMethods(rootBlocks),
-    ...createDocumentEntityMethods({
+    ...createDocumentEntityMetaMethods({
         rootQueryName: "link",
         rootBlocks,
         basePath: ({ pageTreeNode }) => `/pages/pagetree/${categoryToUrlParam(pageTreeNode.category)}/${pageTreeNode.id}/edit`,

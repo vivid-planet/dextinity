@@ -6,7 +6,7 @@ import { FormattedMessage } from "react-intl";
 import { useNavigate } from "react-router";
 
 import { type ContentScope, useContentScope } from "../contentScope/Provider";
-import { useEntityMeta } from "../entities/entitiesConfig";
+import { useEntityMeta } from "../entities/entityMetaConfig";
 import { resolveDependencyScope } from "./resolveDependencyScope";
 
 interface DependencyActionsProps {
@@ -29,7 +29,7 @@ export const DependencyActions = ({ graphqlObjectType, id, rootColumnName, jsonP
 
     if (entityMeta === undefined) {
         if (process.env.NODE_ENV === "development") {
-            console.warn(`Cannot load URL because no entity ${graphqlObjectType} was registered in DextinityConfig.entities`);
+            console.warn(`Cannot load URL because no entity ${graphqlObjectType} was registered in DextinityConfig.entityMeta`);
         }
         return <FormattedMessage id="dextinity.dependencies.dataGrid.cannotLoadUrl" defaultMessage="Cannot determine URL" />;
     }

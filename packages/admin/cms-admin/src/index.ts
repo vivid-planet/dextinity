@@ -163,7 +163,7 @@ export { damDefaultAcceptedMimeTypes } from "./dam/config/damDefaultAcceptedMime
 export { type DamFileCategory, getDamFileCategory } from "./dam/config/damFileCategory";
 export { useDamAcceptedMimeTypes } from "./dam/config/useDamAcceptedMimeTypes";
 export { useDamScope } from "./dam/config/useDamScope";
-export { createDamFileEntity } from "./dam/createDamFileEntity";
+export { createDamFileEntityMeta } from "./dam/createDamFileEntityMeta";
 export { useCurrentDamFolder } from "./dam/CurrentDamFolderProvider";
 export { DamPage } from "./dam/DamPage";
 export type { FileWithDamUploadMetadata } from "./dam/DataGrid/fileUpload/useDamFileUpload";
@@ -183,9 +183,9 @@ export {
 } from "./documents/ContentGenerationConfigContext";
 export { createDocumentRootBlocksMethods } from "./documents/createDocumentRootBlocksMethods";
 export type { DocumentInterface, DocumentType, InfoTagProps, SitePreviewActionProps } from "./documents/types";
-export { createDocumentEntityMethods } from "./entities/createDocumentEntityMethods";
-export { createEntityMethods } from "./entities/createEntityMethods";
-export { type EntitiesConfig, useEntitiesConfig, useEntityMeta } from "./entities/entitiesConfig";
+export { createDocumentEntityMetaMethods } from "./entities/createDocumentEntityMetaMethods";
+export { createEntityMetaMethods } from "./entities/createEntityMetaMethods";
+export { type EntityMetaConfig, useEntityMeta, useEntityMetaConfig } from "./entities/entityMetaConfig";
 export type { EntityMeta } from "./entities/types";
 export { ChooseDamFileDialog } from "./form/file/chooseFile/ChooseDamFileDialog";
 export { SearchHeaderItem } from "./fullTextSearch/SearchHeaderItem";

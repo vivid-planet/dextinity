@@ -556,8 +556,43 @@ You can use the [implementation of PixelImageBlock for Next.js in the Dextinity 
 
 ### Handling rich text
 
-In Dextinity we use the rich text editor [Draft.js](https://draftjs.org/) to handle rich text content.
-We persist the rich text content in the raw Draft.js object format, which is a JSON object containing blocks and entity map.
+Dextinity has two rich text blocks: the [TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx) (`createTipTapRichTextBlock`) and the older Draft.js-based `RichTextBlock` (`createRichTextBlock`).
+They store their content in different formats, so the site renders them differently.
+
+#### TipTap Rich Text Block
+
+The TipTap Rich Text Block stores its content in the `tipTapContent` field as [TipTap](https://tiptap.dev/) JSON, a nested tree of nodes (e.g., `textBlock`, `bulletList`) with marks (e.g., `bold`, `link`).
+
+To render this content in the site, use `renderTipTapRichText` from the `@dextinity/site-react` package.
+It renders the standard nodes and marks by default.
+Pass a `nodeMapping` and a `markMapping` to render other nodes and marks, such as `link`, `inlineStyle` or `cmsBlock`, with your own components:
+
+```tsx
+import {
+    renderTipTapRichText,
+    type PropsWithData,
+    type TipTapMarkHandler,
+} from "@dextinity/site-react";
+import { LinkBlockData, RichTextBlockData } from "@src/blocks.generated";
+
+const markMapping: Record<string, TipTapMarkHandler> = {
+    link: ({ mark, children }) => (
+        <LinkBlock data={mark.attrs?.data as LinkBlockData}>{children}</LinkBlock>
+    ),
+};
+
+export const RichTextBlock = ({ data }: PropsWithData<RichTextBlockData>) => {
+    return renderTipTapRichText({ content: data.tipTapContent, markMapping });
+};
+```
+
+`hasTipTapRichTextContent` returns whether the content contains any text or other content, e.g., to render a placeholder for an empty block.
+See the [site setup of the TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#site) for the default mappings and a complete example.
+
+#### Draft.js-based `RichTextBlock`
+
+The `RichTextBlock` uses the rich text editor [Draft.js](https://draftjs.org/).
+It persists the rich text content in the raw Draft.js object format, which is a JSON object containing blocks and entity map.
 
 <details>
 

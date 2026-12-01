@@ -5,7 +5,7 @@ import { type ComponentProps, isValidElement, type ReactElement, type ReactNode 
 import { FormattedMessage } from "react-intl";
 
 import { useContentScope } from "../../contentScope/Provider";
-import { useEntityMeta } from "../../entities/entitiesConfig";
+import { useEntityMeta } from "../../entities/entityMetaConfig";
 
 export interface ActionItem extends ComponentProps<typeof MenuItem> {
     label: ReactNode;

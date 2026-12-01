@@ -8,7 +8,7 @@ import { useNavigate } from "react-router";
 import { useDebounce } from "use-debounce";
 
 import { useContentScope } from "../contentScope/Provider";
-import { useEntitiesConfig } from "../entities/entitiesConfig";
+import { useEntityMetaConfig } from "../entities/entityMetaConfig";
 import type { EntityMeta } from "../entities/types";
 import { useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
 import type { GQLSearchHeaderItemQuery, GQLSearchHeaderItemQueryVariables } from "./SearchHeaderItem.generated";
@@ -31,7 +31,7 @@ export function SearchHeaderItem() {
     const navigate = useNavigate();
     const apolloClient = useApolloClient();
     const contentScope = useContentScope();
-    const entities = useEntitiesConfig();
+    const entityMetaConfig = useEntityMetaConfig();
     const isAllowed = useUserPermissionCheck();
 
     const [search, setSearch] = useState("");
@@ -52,7 +52,7 @@ export function SearchHeaderItem() {
     const results = data?.myFullTextSearch.nodes ?? [];
 
     const navigateToResult = async (result: { id: string; entityName: string }) => {
-        const entity = entities[result.entityName] as EntityMeta | undefined;
+        const entity = entityMetaConfig[result.entityName] as EntityMeta | undefined;
         if (!entity) {
             return;
         }
@@ -101,7 +101,7 @@ export function SearchHeaderItem() {
                         ) : (
                             <List disablePadding>
                                 {results.map((result) => {
-                                    const isLinkable = entities[result.entityName] !== undefined;
+                                    const isLinkable = entityMetaConfig[result.entityName] !== undefined;
                                     return (
                                         <ListItemButton
                                             key={`${result.entityName}:${result.id}`}

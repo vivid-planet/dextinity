@@ -62,7 +62,7 @@ See the table below for information on how to find the config values and what th
 Email campaigns and target groups are scoped. Define the scope of your project as an embeddable, for example:
 
 ```typescript title="api/src/brevo/email-campaign/email-campaign-content-scope.ts"
-import { Embeddable, Property } from "@mikro-orm/core";
+import { Embeddable, Property } from "@mikro-orm/decorators/legacy";
 import { Field, InputType, ObjectType } from "@nestjs/graphql";
 import { IsString } from "class-validator";
 

@@ -20,7 +20,7 @@ export type TableSettingsDeclaration = Record<string, TableSetting>;
 export type TableSettingsValues = Record<string, unknown>;
 
 // The table stores the settings next to these fields of a row or column
-type ReservedTableSettingKeys = { id?: never; cellValues?: never; size?: never; highlighted?: never };
+type ReservedTableSettingKeys = { id?: never; cellValues?: never };
 
 /**
  * Declares the settings of a table's rows or columns, shown in the row and column menus.

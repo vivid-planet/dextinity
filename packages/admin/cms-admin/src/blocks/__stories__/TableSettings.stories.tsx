@@ -53,13 +53,12 @@ const createCellInput = (text: string): BlockInputApi<typeof RichTextBlock> => (
 
 const products = TableBlock.input2State({
     columns: [
-        { id: "product", size: "standard", highlighted: false, hiddenBelow: "never" },
-        { id: "price", size: "standard", highlighted: false, hiddenBelow: "tablet" },
+        { id: "product", hiddenBelow: "never" },
+        { id: "price", hiddenBelow: "tablet" },
     ],
     rows: [
         {
             id: "espresso-machine",
-            highlighted: false,
             soldOut: false,
             badges: ["new"],
             cellValues: [
@@ -69,7 +68,6 @@ const products = TableBlock.input2State({
         },
         {
             id: "coffee-grinder",
-            highlighted: false,
             soldOut: true,
             badges: [],
             cellValues: [

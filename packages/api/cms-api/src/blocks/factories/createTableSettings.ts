@@ -12,7 +12,7 @@ type TableSetting =
 export type TableSettingsDeclaration = Record<string, TableSetting>;
 
 // The table stores the settings next to these fields of a row or column
-const reservedTableSettingKeys = ["id", "cellValues", "size", "highlighted"] as const;
+const reservedTableSettingKeys = ["id", "cellValues"] as const;
 
 type ReservedTableSettingKeys = { [Key in (typeof reservedTableSettingKeys)[number]]?: never };
 
@@ -23,6 +23,20 @@ type ReservedTableSettingKeys = { [Key in (typeof reservedTableSettingKeys)[numb
 export function createTableSettings<const Settings extends TableSettingsDeclaration>(settings: Settings & ReservedTableSettingKeys): Settings {
     return settings;
 }
+
+/**
+ * Lets the editor choose the width of a column. Part of the column settings of a table without own `columnSettings`.
+ */
+export const columnWidthSetting = createTableSettings({
+    size: { type: "select", options: ["extraSmall", "small", "standard", "large", "extraLarge"], defaultValue: "standard" },
+});
+
+/**
+ * Lets the editor highlight a row or column. Part of the row and column settings of a table without own settings.
+ */
+export const highlightSetting = createTableSettings({
+    highlighted: { type: "checkbox", defaultValue: false },
+});
 
 export function assertNoReservedTableSettingKeys(settings: TableSettingsDeclaration): void {
     const reservedKeys = Object.keys(settings).filter((key) => (reservedTableSettingKeys as readonly string[]).includes(key));
@@ -69,7 +83,11 @@ const getBlockField = (setting: TableSetting): PropertyDecorator => {
         return BlockField({ type: "boolean" });
     }
 
-    return BlockField({ type: "enum", enum: [...setting.options], array: setting.type === "multiSelect" });
+    if (setting.type === "multiSelect") {
+        return BlockField({ type: "enum", enum: [...setting.options], array: true });
+    }
+
+    return BlockField({ type: "enum", enum: [...setting.options] });
 };
 
 /**

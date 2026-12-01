@@ -9,12 +9,10 @@ import { rteSchema } from "./rteSchema";
 
 // Keeps the settings, which are validated when the row is inserted
 export const rowInsertSchema = z.looseObject({
-    highlighted: z.boolean(),
     cellValues: z.array(rteSchema),
 });
 
 export type RowInsertData = TableSettingsValues & {
-    highlighted: boolean;
     cellValues: unknown[];
 };
 
@@ -44,7 +42,6 @@ export const insertRowDataAtIndex = (
 
     const newRow: TableBlockRowState = {
         id: newRowId,
-        highlighted: false,
         ...getTableSettingsValues(rowSettings, insertData),
         cellValues: cellValuesToInsert.map((value, index) => {
             return { columnId: updatedColumns[index].id, value };
@@ -95,7 +92,6 @@ export const getDuplicatedRowInsertData = (
 
     return {
         ...getTableSettingsValues(rowSettings, row),
-        highlighted: row.highlighted,
         cellValues: cellValuesInOrderOfColumns,
     };
 };
@@ -116,7 +112,6 @@ export const getInsertDataFromRowById = (
 
     return {
         ...getTableSettingsValues(rowSettings, row),
-        highlighted: row.highlighted,
         cellValues: cellValuesInOrderOfColumns,
     };
 };

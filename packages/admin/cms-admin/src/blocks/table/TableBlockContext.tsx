@@ -3,6 +3,7 @@ import { createContext, type PropsWithChildren, useContext, useMemo } from "reac
 
 import type { BlockInterface } from "../types";
 import type { TableSettingsDeclaration, TableSettingsValues } from "./createTableSettings";
+import { defaultTableColumnSettings, defaultTableRowSettings } from "./defaultTableSettings";
 
 export type TableCellSettingsValues = {
     rowSettings: TableSettingsValues;
@@ -18,14 +19,12 @@ export type TableBlockConfig = {
 
 const TableBlockContext = createContext<TableBlockConfig | undefined>(undefined);
 
-const noSettings: TableSettingsDeclaration = {};
-
 type TableBlockContextProviderProps = PropsWithChildren<Pick<TableBlockConfig, "CellBlock"> & Partial<Omit<TableBlockConfig, "CellBlock">>>;
 
 export const TableBlockContextProvider = ({
     CellBlock,
-    rowSettings = noSettings,
-    columnSettings = noSettings,
+    rowSettings = defaultTableRowSettings,
+    columnSettings = defaultTableColumnSettings,
     getCellStyle,
     children,
 }: TableBlockContextProviderProps) => {

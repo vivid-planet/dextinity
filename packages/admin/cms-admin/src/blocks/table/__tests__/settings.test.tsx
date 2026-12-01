@@ -8,6 +8,7 @@ vi.mock("../../context/useBlockContext", () => ({
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createRteInput, createRteState, MockRichTextBlock } from "../__mocks__/TableBlockData.mocks";
 import { createTableSettings } from "../createTableSettings";
+import { highlightSetting } from "../defaultTableSettings";
 import {
     clickButtonOfColumnAtIndex,
     clickButtonOfRowAtIndex,
@@ -47,8 +48,8 @@ const defaultColumnSettingsValues = { background: "none", badges: [] };
 
 const createState = ({ backgroundOfFirstColumn = "none", isRowHighlighted = false, hasRowThickBorders = false } = {}): TableBlockState => ({
     columns: [
-        { id: "first", size: "standard", highlighted: false, ...defaultColumnSettingsValues, background: backgroundOfFirstColumn },
-        { id: "second", size: "standard", highlighted: false, ...defaultColumnSettingsValues },
+        { id: "first", ...defaultColumnSettingsValues, background: backgroundOfFirstColumn },
+        { id: "second", ...defaultColumnSettingsValues },
     ],
     rows: [
         {
@@ -146,7 +147,7 @@ describe("TableBlock: Cell style", () => {
         const greyFiftyOfTheDefaultTheme = "rgb(250, 250, 250)";
 
         const rendered = renderTableBlock(createState({ isRowHighlighted: true }), undefined, {
-            rowSettings,
+            rowSettings: { ...highlightSetting, ...rowSettings },
             columnSettings,
             getCellStyle: () => ({ borderLeft: "2px solid rgb(0, 0, 0)" }),
         });
@@ -166,7 +167,53 @@ describe("createTableBlock with settings", () => {
             rows: [{ id: "row", highlighted: false, cellValues: [{ columnId: "column", value: createRteInput("Text") }] }],
         });
 
-        expect(state.columns[0]).toEqual({ id: "column", size: "large", highlighted: true, background: "none", badges: ["sale"] });
-        expect(state.rows[0]).toEqual({ id: "row", highlighted: false, thickBorders: false, cellValues: [expect.anything()] });
+        expect(state.columns[0]).toEqual({ id: "column", background: "none", badges: ["sale"] });
+        expect(state.rows[0]).toEqual({ id: "row", thickBorders: false, cellValues: [expect.anything()] });
+    });
+
+    it("should keep the column width and highlighting of a table without own settings", () => {
+        const TableBlock = createTableBlock({ cellBlock: MockRichTextBlock });
+
+        const state = TableBlock.input2State({
+            columns: [{ id: "column", size: "large", highlighted: true }],
+            rows: [{ id: "row", highlighted: true, cellValues: [{ columnId: "column", value: createRteInput("Text") }] }],
+        });
+
+        expect(state.columns[0]).toEqual({ id: "column", size: "large", highlighted: true });
+        expect(state.rows[0]).toMatchObject({ id: "row", highlighted: true });
+    });
+});
+
+describe("TableBlock: Default settings", () => {
+    const createDefaultState = (): TableBlockState => ({
+        columns: [{ id: "column", size: "standard", highlighted: false }],
+        rows: [{ id: "row", highlighted: false, cellValues: [{ columnId: "column", value: createRteState("Text") }] }],
+    });
+
+    it("should set the column width", () => {
+        const rendered = renderTableBlock(createDefaultState());
+
+        clickButtonOfColumnAtIndex(rendered, 0, /column width/i);
+        fireEvent.click(rendered.getByRole("menuitem", { name: /^large$/i }));
+
+        expect(rendered.getState().columns[0].size).toBe("large");
+    });
+
+    it("should highlight a row and then offer to remove the highlighting", () => {
+        const rendered = renderTableBlock(createDefaultState());
+
+        clickButtonOfRowAtIndex(rendered, 0, /highlight row/i);
+        openRowOptionsAtIndex(rendered, 0);
+
+        expect(rendered.getState().rows[0].highlighted).toBe(true);
+        expect(rendered.queryByRole("menuitem", { name: /remove highlighting/i })).not.toBeNull();
+    });
+
+    it("should not offer the highlighting when the row settings leave it out", () => {
+        const rendered = renderTableBlock(createDefaultState(), undefined, { rowSettings });
+
+        openRowOptionsAtIndex(rendered, 0);
+
+        expect(rendered.queryByRole("menuitem", { name: /highlight row/i })).toBeNull();
     });
 });

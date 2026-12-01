@@ -5,7 +5,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router";
 import { v4 as uuid } from "uuid";
 
-import type { TableBlockData } from "../blocks.generated";
 import type { BlockContext } from "./context/BlockContext";
 import type { RichTextBlock } from "./createRichTextBlock";
 import { BlocksFinalForm } from "./form/BlocksFinalForm";
@@ -13,6 +12,7 @@ import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "./helpers/deduplicateBlockDependencies";
 import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
 import { getTableSettingsValues, type TableSettingsDeclaration, type TableSettingsValues } from "./table/createTableSettings";
+import { defaultTableColumnSettings, defaultTableRowSettings } from "./table/defaultTableSettings";
 import { type TableBlockConfig, TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellKey, createCellRoute, parseCellHash } from "./table/utils/cellRoute";
@@ -25,16 +25,18 @@ export type TableBlockFactoryOptions<Cell extends BlockInterface = RichTextBlock
     /**
      * Declared with `createTableSettings`, shown in the menu of each row and stored as fields of the row.
      * The API must declare the same settings.
+     * Defaults to `highlightSetting`.
      */
     rowSettings?: TableSettingsDeclaration;
     /**
      * Declared with `createTableSettings`, shown in the menu of each column and stored as fields of the column.
      * The API must declare the same settings.
+     * Defaults to `columnWidthSetting` and `highlightSetting`.
      */
     columnSettings?: TableSettingsDeclaration;
     /**
      * Styles a cell in the grid depending on the settings of its row and column, e.g. with a border.
-     * The style is applied on top of the background of a highlighted row or column.
+     * The style is applied on top of the background that `highlightSetting` gives a highlighted row or column.
      */
     getCellStyle?: TableBlockConfig["getCellStyle"];
 } & (
@@ -62,11 +64,12 @@ export interface TableBlockRowState<
     CellState = any,
 > extends TableSettingsValues {
     id: string;
-    highlighted: boolean;
     cellValues: TableBlockCellValueState<CellState>[];
 }
 
-export type TableBlockColumnState = TableBlockData["columns"][number] & TableSettingsValues;
+export interface TableBlockColumnState extends TableSettingsValues {
+    id: string;
+}
 
 export interface TableBlockState<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -83,7 +86,6 @@ interface TableBlockCellValue<Value> {
 
 interface TableBlockRow<Value> extends TableSettingsValues {
     id: string;
-    highlighted: boolean;
     cellValues: TableBlockCellValue<Value>[];
 }
 
@@ -98,8 +100,6 @@ type TableBlock<Cell extends BlockInterface> = BlockInterface<
     TableBlockCells<BlockOutputApi<Cell>>
 >;
 
-const noSettings: TableSettingsDeclaration = {};
-
 const getCells = <CellState,>(state: TableBlockState<CellState>) => state.rows.flatMap((row) => row.cellValues);
 
 // The grid doesn't show a cell value whose column was removed, so it can't be edited. The API also treats it as invisible.
@@ -112,25 +112,22 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
     options: TableBlockFactoryOptions<Cell>,
     override?: (block: TableBlock<Cell>) => TableBlock<Cell>,
 ): TableBlock<Cell> => {
-    const { name = "Table", rowSettings = noSettings, columnSettings = noSettings, getCellStyle } = options;
+    const { name = "Table", rowSettings = defaultTableRowSettings, columnSettings = defaultTableColumnSettings, getCellStyle } = options;
     // TypeScript can't narrow the options union by `cellBlock` because the block type is generic
     const CellBlock = options.cellBlock ?? (options.richText as Cell);
     type CellState = BlockState<Cell>;
 
     // Ignores the fields of settings that aren't declared (anymore)
-    const createColumnState = ({ id, size, highlighted, ...settingsValues }: TableBlockColumnState): TableBlockColumnState => ({
+    const createColumnState = ({ id, ...settingsValues }: TableBlockColumnState): TableBlockColumnState => ({
         id,
-        size,
-        highlighted,
         ...getTableSettingsValues(columnSettings, settingsValues),
     });
 
     const createRowState = <Value, NewValue>(
-        { id, highlighted, cellValues, ...settingsValues }: TableBlockRow<Value>,
+        { id, cellValues, ...settingsValues }: TableBlockRow<Value>,
         newCellValues: TableBlockCellValue<NewValue>[],
     ) => ({
         id,
-        highlighted,
         ...getTableSettingsValues(rowSettings, settingsValues),
         cellValues: newCellValues,
     });
@@ -141,13 +138,12 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
 
         return {
             columns: [
-                { id: columnIdOne, size: "standard", highlighted: false, ...getTableSettingsValues(columnSettings) },
-                { id: columnIdTwo, size: "standard", highlighted: false, ...getTableSettingsValues(columnSettings) },
+                { id: columnIdOne, ...getTableSettingsValues(columnSettings) },
+                { id: columnIdTwo, ...getTableSettingsValues(columnSettings) },
             ],
             rows: [
                 {
                     id: uuid(),
-                    highlighted: false,
                     ...getTableSettingsValues(rowSettings),
                     cellValues: [
                         { columnId: columnIdOne, value: CellBlock.defaultValues() },
@@ -156,7 +152,6 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
                 },
                 {
                     id: uuid(),
-                    highlighted: false,
                     ...getTableSettingsValues(rowSettings),
                     cellValues: [
                         { columnId: columnIdOne, value: CellBlock.defaultValues() },

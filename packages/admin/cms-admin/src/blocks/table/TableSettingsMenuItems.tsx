@@ -1,17 +1,36 @@
 import { RowActionsItem, RowActionsMenu } from "@dextinity/admin";
-import { Check, Settings } from "@dextinity/admin-icons";
+import { Add, Check, Remove, Settings } from "@dextinity/admin-icons";
+import { FormattedMessage } from "react-intl";
 
 import type { TableSettingsDeclaration, TableSettingsValues } from "./createTableSettings";
+import { isHighlightSetting } from "./defaultTableSettings";
 
 type Props = {
     settings: TableSettingsDeclaration;
     values: TableSettingsValues;
     onChange: (key: string, value: unknown) => void;
+    settingsOf: "row" | "column";
 };
 
-export const TableSettingsMenuItems = ({ settings, values, onChange }: Props) =>
+export const TableSettingsMenuItems = ({ settings, values, onChange, settingsOf }: Props) =>
     Object.entries(settings).map(([key, setting]) => {
         const value = values[key];
+
+        if (isHighlightSetting(setting)) {
+            const isHighlighted = value === true;
+
+            return (
+                <RowActionsItem key={key} icon={isHighlighted ? <Remove /> : <Add />} onClick={() => onChange(key, !isHighlighted)}>
+                    {isHighlighted ? (
+                        <FormattedMessage id="dextinity.tableBlock.removeHighlighting" defaultMessage="Remove highlighting" />
+                    ) : settingsOf === "row" ? (
+                        <FormattedMessage id="dextinity.tableBlock.highlightRow" defaultMessage="Highlight row" />
+                    ) : (
+                        <FormattedMessage id="dextinity.tableBlock.highlightColumn" defaultMessage="Highlight column" />
+                    )}
+                </RowActionsItem>
+            );
+        }
 
         if (setting.type === "checkbox") {
             const isChecked = value === true;

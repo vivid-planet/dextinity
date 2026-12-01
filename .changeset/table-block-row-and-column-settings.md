@@ -9,7 +9,7 @@ Declare the settings with `createTableSettings` and pass them as `rowSettings` o
 A setting is a `checkbox`, a `select` or a `multiSelect`. The admin shows it in the menu of each row or column.
 The table stores the value as a field of the row or column, so the site gets it with the row and column, e.g. `row.thickBorders`.
 A row or column saved without a valid value gets the `defaultValue`.
-The keys `id`, `cellValues`, `size` and `highlighted` are reserved.
+The keys `id` and `cellValues` are reserved.
 
 ```ts
 // API

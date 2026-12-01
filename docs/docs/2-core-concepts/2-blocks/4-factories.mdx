@@ -910,6 +910,9 @@ import { SeoBlock } from "@dextinity/site-nextjs";
 <SeoBlock data={document.seo} title="Custom title" />;
 ```
 
+The `SeoBlock` component is deprecated because it doesn't work with the App Router.
+In the App Router, map the SEO block data to the `Metadata` object returned from `generateMetadata` instead (see `demo/site/src/documents/pages/Page.tsx`).
+
 ## SpaceBlock
 
 The SpaceBlock factory can be used to create a block where a spacing can be selected from a list of available options.
@@ -1176,11 +1179,11 @@ export const TextLinkBlock = createTextLinkBlock({ link: LinkBlock });
 
 ```tsx title="TextLinkBlock.tsx"
 import { PropsWithData } from "@dextinity/site-nextjs";
-import { DemoTextLinkBlockData } from "@src/blocks.generated";
+import { TextLinkBlockData } from "@src/blocks.generated";
 
 import { LinkBlock } from "./LinkBlock";
 
-export function TextLinkBlock({ data: { link, text } }: PropsWithData<DemoTextLinkBlockData>) {
+export function TextLinkBlock({ data: { link, text } }: PropsWithData<TextLinkBlockData>) {
     return <LinkBlock data={link}>{text}</LinkBlock>;
 }
 ```

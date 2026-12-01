@@ -63,7 +63,7 @@ No folders necessary.
 `ImageSliderItemBlock.tsx`<br />
 `MediaBlock.tsx`<br />
 `FullWidthImageBlock.tsx`<br />
-`FulWidthImageContentBlock.tsx`
+`FullWidthImageContentBlock.tsx`
 
 ### SITE (Same as ADMIN)
 
@@ -76,4 +76,4 @@ No folders necessary.
 `ImageSliderItemBlock.tsx`<br />
 `MediaBlock.tsx`<br />
 `FullWidthImageBlock.tsx`<br />
-`FulWidthImageContentBlock.tsx`<br />
+`FullWidthImageContentBlock.tsx`<br />

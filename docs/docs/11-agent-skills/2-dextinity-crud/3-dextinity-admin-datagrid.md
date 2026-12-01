@@ -16,7 +16,7 @@ The `dextinity-admin-datagrid` skill generates server-side MUI DataGrid componen
 
 - Column types: string, boolean, number, date/time, enum (with chips), relations, file uploads
 - Multiple variants: standard paginated, non-paginated, row reordering, sub-entity grids
-- Selection/checkbox mode for bulk actions
+- Select grid with checkboxes for picking entities in a dialog
 - Excel export support
 - Responsive column visibility
 

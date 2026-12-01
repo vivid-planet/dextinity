@@ -23,9 +23,9 @@ const RichTextBlock = createRichTextBlock(
     { name: "MigratedRichText", migrate: { version: 1, migrations: typeSafeBlockMigrationPipe([FailingMigration]) } },
 );
 
-const TableBlock = createTableBlock({ richText: RichTextBlock }, "TableMigrationTest");
+const TableBlock = createTableBlock({ cellBlock: RichTextBlock }, "TableMigrationTest");
 
-const ImageTableBlock = createTableBlock({ richText: ImageBlock }, "ImageTableTest");
+const ImageTableBlock = createTableBlock({ cellBlock: ImageBlock }, "ImageTableTest");
 
 function createTableInputWithLink(targetUrl: string) {
     return TableBlock.blockInputFactory({
@@ -122,6 +122,18 @@ describe("createTableBlock", () => {
 
         expect(transformToBlockSaveIndex(ImageTableBlock, data)).toContainEqual(
             expect.objectContaining({ jsonPath: "root.rows.0.cellValues.1.value", visible: false }),
+        );
+    });
+
+    it("uses the block passed as the deprecated `richText` option for the cells", () => {
+        const DeprecatedOptionTableBlock = createTableBlock({ richText: ImageBlock }, "DeprecatedOptionTableTest");
+        const data = DeprecatedOptionTableBlock.blockInputFactory({
+            columns: [{ id: "column", size: "standard", highlighted: false }],
+            rows: [{ id: "row", highlighted: false, cellValues: [{ columnId: "column", value: { damFileId: "file" } }] }],
+        }).transformToBlockData();
+
+        expect(transformToBlockSaveIndex(DeprecatedOptionTableBlock, data)).toContainEqual(
+            expect.objectContaining({ blockname: "ImageBlock", dependencies: [{ targetEntityName: "DamFile", id: "file" }] }),
         );
     });
 });

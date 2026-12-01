@@ -20,7 +20,7 @@ describe("CellValue", () => {
         };
 
         const rendered = render(
-            <TableBlockContextProvider RichTextBlock={editorAgnosticBlock}>
+            <TableBlockContextProvider CellBlock={editorAgnosticBlock}>
                 <CellValue value={{ label: "cell content" }} highlighted={false} />
             </TableBlockContextProvider>,
         );
@@ -40,7 +40,7 @@ describe("CellValue", () => {
         };
 
         const rendered = render(
-            <TableBlockContextProvider RichTextBlock={blockWithoutReadOnlyComponent}>
+            <TableBlockContextProvider CellBlock={blockWithoutReadOnlyComponent}>
                 <CellValue value={{ fileName: "product.jpg", imageUrl: "https://example.com/product.jpg" }} highlighted={false} />
             </TableBlockContextProvider>,
         );

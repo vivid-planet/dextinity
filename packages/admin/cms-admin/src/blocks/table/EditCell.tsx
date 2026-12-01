@@ -8,7 +8,7 @@ import { resolveNewState } from "../utils";
 import { useTableBlockContext } from "./TableBlockContext";
 
 export const EditCell = ({ id, field, value }: GridRenderEditCellParams) => {
-    const { RichTextBlock } = useTableBlockContext();
+    const { CellBlock } = useTableBlockContext();
     const [valueState, setValueState] = useState(value);
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>();
     const [editorWrapper, setEditorWrapper] = useState<HTMLElement | null>(null);
@@ -30,7 +30,7 @@ export const EditCell = ({ id, field, value }: GridRenderEditCellParams) => {
     }, [editorWrapper]);
 
     const cellBlockForm = (
-        <RichTextBlock.AdminComponent
+        <CellBlock.AdminComponent
             state={valueState}
             updateState={(setStateAction) => {
                 const newContent = resolveNewState({ prevState: valueState, setStateAction });
@@ -54,7 +54,7 @@ export const EditCell = ({ id, field, value }: GridRenderEditCellParams) => {
                         event.stopPropagation();
                     }}
                 >
-                    {RichTextBlock.definesOwnPadding ? (
+                    {CellBlock.definesOwnPadding ? (
                         <BlockAdminComponentPaper disablePadding>{cellBlockForm}</BlockAdminComponentPaper>
                     ) : (
                         cellBlockForm

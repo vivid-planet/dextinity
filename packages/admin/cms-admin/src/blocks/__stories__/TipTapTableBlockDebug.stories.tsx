@@ -17,7 +17,7 @@ const TipTapRichTextBlock = createTipTapRichTextBlock({
         },
     ],
 });
-const TableBlock = createTableBlock({ richText: TipTapRichTextBlock, name: "TipTapTable" });
+const TableBlock = createTableBlock({ cellBlock: TipTapRichTextBlock, name: "TipTapTable" });
 
 const numberedParagraphs = Array.from({ length: 50 }, (_, index) => ({
     type: "textBlock",

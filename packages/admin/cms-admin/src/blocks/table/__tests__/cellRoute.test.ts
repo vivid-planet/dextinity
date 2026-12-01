@@ -10,7 +10,7 @@ import { parseCellHash } from "../utils/cellRoute";
 describe("cell routes in the preview", () => {
     const TextBlock = { ...createBlockSkeleton(), name: "Text", defaultValues: () => ({}) };
     const TableBlock = createTableBlock({
-        richText: createOneOfBlock({ name: "Cell", displayName: "Cell", supportedBlocks: { text: TextBlock } }),
+        cellBlock: createOneOfBlock({ name: "Cell", displayName: "Cell", supportedBlocks: { text: TextBlock } }),
     });
 
     const previewState = TableBlock.createPreviewState(

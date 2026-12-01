@@ -19,10 +19,19 @@ import { createTablePreviewText, getPlainTexts } from "./table/utils/createTable
 import { BlockCategory, type BlockInputApi, type BlockInterface, type BlockOutputApi, type BlockPreviewContext, type BlockState } from "./types";
 import { parallelAsyncEvery } from "./utils/parallelAsyncEvery";
 
-export type TableBlockFactoryOptions<RichText extends BlockInterface = RichTextBlock> = {
-    richText: RichText;
+export type TableBlockFactoryOptions<Cell extends BlockInterface = RichTextBlock> = {
     name?: string;
-};
+} & (
+    | {
+          cellBlock: Cell;
+          richText?: never;
+      }
+    | {
+          /** @deprecated Use `cellBlock` instead. */
+          richText: Cell;
+          cellBlock?: never;
+      }
+);
 
 interface TableBlockCellValueState<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,10 +74,10 @@ interface TableBlockCells<Value> {
     rows: TableBlockRow<Value>[];
 }
 
-type TableBlock<RichText extends BlockInterface> = BlockInterface<
-    TableBlockCells<BlockInputApi<RichText>>,
-    TableBlockState<BlockState<RichText>>,
-    TableBlockCells<BlockOutputApi<RichText>>
+type TableBlock<Cell extends BlockInterface> = BlockInterface<
+    TableBlockCells<BlockInputApi<Cell>>,
+    TableBlockState<BlockState<Cell>>,
+    TableBlockCells<BlockOutputApi<Cell>>
 >;
 
 const getCells = <CellState,>(state: TableBlockState<CellState>) => state.rows.flatMap((row) => row.cellValues);
@@ -79,11 +88,14 @@ const getCellsWithColumn = <CellState,>(state: TableBlockState<CellState>) => {
     return getCells(state).filter((cell) => columnIds.has(cell.columnId));
 };
 
-export const createTableBlock = <RichText extends BlockInterface = RichTextBlock>(
-    { richText: RichTextBlock, name = "Table" }: TableBlockFactoryOptions<RichText>,
-    override?: (block: TableBlock<RichText>) => TableBlock<RichText>,
-): TableBlock<RichText> => {
-    type CellState = BlockState<RichText>;
+export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
+    options: TableBlockFactoryOptions<Cell>,
+    override?: (block: TableBlock<Cell>) => TableBlock<Cell>,
+): TableBlock<Cell> => {
+    const { name = "Table" } = options;
+    // TypeScript can't narrow the options union by `cellBlock` because the block type is generic
+    const CellBlock = options.cellBlock ?? (options.richText as Cell);
+    type CellState = BlockState<Cell>;
 
     const getInitialTableState = (): TableBlockState<CellState> => {
         const columnIdOne = uuid();
@@ -99,23 +111,23 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
                     id: uuid(),
                     highlighted: false,
                     cellValues: [
-                        { columnId: columnIdOne, value: RichTextBlock.defaultValues() },
-                        { columnId: columnIdTwo, value: RichTextBlock.defaultValues() },
+                        { columnId: columnIdOne, value: CellBlock.defaultValues() },
+                        { columnId: columnIdTwo, value: CellBlock.defaultValues() },
                     ],
                 },
                 {
                     id: uuid(),
                     highlighted: false,
                     cellValues: [
-                        { columnId: columnIdOne, value: RichTextBlock.defaultValues() },
-                        { columnId: columnIdTwo, value: RichTextBlock.defaultValues() },
+                        { columnId: columnIdOne, value: CellBlock.defaultValues() },
+                        { columnId: columnIdTwo, value: CellBlock.defaultValues() },
                     ],
                 },
             ],
         };
     };
 
-    const TableBlock: TableBlock<RichText> = {
+    const TableBlock: TableBlock<Cell> = {
         ...createBlockSkeleton(),
 
         name,
@@ -124,29 +136,29 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
 
         defaultValues: getInitialTableState,
 
-        input2State: (input: TableBlockCells<BlockInputApi<RichText>>): TableBlockState<CellState> => ({
+        input2State: (input: TableBlockCells<BlockInputApi<Cell>>): TableBlockState<CellState> => ({
             columns: input.columns,
             rows: input.rows.map((row) => ({
                 ...row,
                 cellValues: row.cellValues.map((cell) => ({
                     ...cell,
-                    value: RichTextBlock.input2State(cell.value),
+                    value: CellBlock.input2State(cell.value),
                 })),
             })),
         }),
 
-        state2Output: (state: TableBlockState<CellState>): TableBlockCells<BlockOutputApi<RichText>> => ({
+        state2Output: (state: TableBlockState<CellState>): TableBlockCells<BlockOutputApi<Cell>> => ({
             columns: state.columns,
             rows: state.rows.map((row) => ({
                 ...row,
                 cellValues: row.cellValues.map((cell) => ({
                     ...cell,
-                    value: RichTextBlock.state2Output(cell.value),
+                    value: CellBlock.state2Output(cell.value),
                 })),
             })),
         }),
 
-        output2State: async (output: TableBlockCells<BlockOutputApi<RichText>>, context: BlockContext): Promise<TableBlockState<CellState>> => ({
+        output2State: async (output: TableBlockCells<BlockOutputApi<Cell>>, context: BlockContext): Promise<TableBlockState<CellState>> => ({
             columns: output.columns,
             rows: await Promise.all(
                 output.rows.map(async (row) => ({
@@ -154,7 +166,7 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
                     cellValues: await Promise.all(
                         row.cellValues.map(async (cell) => ({
                             ...cell,
-                            value: await RichTextBlock.output2State(cell.value, context),
+                            value: await CellBlock.output2State(cell.value, context),
                         })),
                     ),
                 })),
@@ -171,7 +183,7 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
                     return {
                         ...cell,
                         value: {
-                            ...RichTextBlock.createPreviewState(cell.value, { ...previewCtx, parentUrl: cellRoute, parentUrlSubRoute: undefined }),
+                            ...CellBlock.createPreviewState(cell.value, { ...previewCtx, parentUrl: cellRoute, parentUrlSubRoute: undefined }),
                             adminMeta: { route: cellRoute },
                         },
                     };
@@ -181,15 +193,15 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
         }),
 
         previewContent: (state: TableBlockState<CellState>, context: BlockContext) => {
-            const previewText = createTablePreviewText(state, (cellState) => getPlainTexts(RichTextBlock.previewContent(cellState, context)));
+            const previewText = createTablePreviewText(state, (cellState) => getPlainTexts(CellBlock.previewContent(cellState, context)));
 
             return previewText.length > 0 ? [{ type: "text", content: previewText }] : [];
         },
 
-        isValid: (state) => parallelAsyncEvery(getCellsWithColumn(state), (cell) => RichTextBlock.isValid(cell.value)),
+        isValid: (state) => parallelAsyncEvery(getCellsWithColumn(state), (cell) => CellBlock.isValid(cell.value)),
 
         dependencies: (state) => {
-            const cellDependencies = getCells(state).flatMap((cell) => RichTextBlock.dependencies?.(cell.value) ?? []);
+            const cellDependencies = getCells(state).flatMap((cell) => CellBlock.dependencies?.(cell.value) ?? []);
 
             return deduplicateBlockDependencies(cellDependencies);
         },
@@ -200,7 +212,7 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
                 ...row,
                 cellValues: row.cellValues.map((cell) => ({
                     ...cell,
-                    value: RichTextBlock.replaceDependenciesInOutput(cell.value, replacements),
+                    value: CellBlock.replaceDependenciesInOutput(cell.value, replacements),
                 })),
             })),
         }),
@@ -216,14 +228,14 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
             const cell = row.cellValues[Number(cellIndex)];
 
             const cellHash = `#${createCellKey({ columnId: cell.columnId, rowId: row.id })}`;
-            const cellBlockPath = RichTextBlock.resolveDependencyPath(cell.value, cellJsonPath);
+            const cellBlockPath = CellBlock.resolveDependencyPath(cell.value, cellJsonPath);
 
             return cellBlockPath.length > 0 ? `${cellHash}/${cellBlockPath}` : cellHash;
         },
 
         extractTextContents: (state, options) => {
             const cells = options.includeInvisibleContent ? getCells(state) : getCellsWithColumn(state);
-            return cells.flatMap((cell) => RichTextBlock.extractTextContents?.(cell.value, options) ?? []);
+            return cells.flatMap((cell) => CellBlock.extractTextContents?.(cell.value, options) ?? []);
         },
 
         translateContent: async (state, translate) => ({
@@ -234,7 +246,7 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
                     cellValues: await Promise.all(
                         row.cellValues.map(async (cell) => ({
                             ...cell,
-                            value: RichTextBlock.translateContent ? await RichTextBlock.translateContent(cell.value, translate) : cell.value,
+                            value: CellBlock.translateContent ? await CellBlock.translateContent(cell.value, translate) : cell.value,
                         })),
                     ),
                 })),
@@ -257,7 +269,7 @@ export const createTableBlock = <RichText extends BlockInterface = RichTextBlock
             };
 
             return (
-                <TableBlockContextProvider RichTextBlock={RichTextBlock}>
+                <TableBlockContextProvider CellBlock={CellBlock}>
                     <SelectPreviewComponent>
                         <BlocksFinalForm<TableBlockState<CellState>> onSubmit={updateState} initialValues={state}>
                             <Dialog

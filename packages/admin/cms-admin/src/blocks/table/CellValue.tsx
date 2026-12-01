@@ -11,16 +11,16 @@ type Props = {
 };
 
 export const CellValue = ({ highlighted, isTemporarilyHighlighted, value }: Props) => {
-    const { RichTextBlock } = useTableBlockContext();
+    const { CellBlock } = useTableBlockContext();
 
     return (
         <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted}>
             <RteContentWrapper>
                 <RteContent>
-                    {hasReadOnlyComponent(RichTextBlock) ? (
-                        <RichTextBlock.ReadOnlyComponent state={value} />
+                    {hasReadOnlyComponent(CellBlock) ? (
+                        <CellBlock.ReadOnlyComponent state={value} />
                     ) : (
-                        <PreviewContentReadOnlyView block={RichTextBlock} state={value} />
+                        <PreviewContentReadOnlyView block={CellBlock} state={value} />
                     )}
                 </RteContent>
             </RteContentWrapper>

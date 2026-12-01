@@ -21,7 +21,7 @@ const ImageCellBlock: BlockInterface<ImageCellState, ImageCellState, ImageCellSt
     translateContent: async (state, translate) => ({ ...state, text: await translate(state.text) }),
 };
 
-const TableBlock = createTableBlock({ richText: ImageCellBlock });
+const TableBlock = createTableBlock({ cellBlock: ImageCellBlock });
 
 const createTableState = (cells: ImageCellState[][]): TableBlockState<ImageCellState> => ({
     columns: cells[0].map((_, columnIndex) => ({ id: `column-${columnIndex + 1}`, size: "standard", highlighted: false })),

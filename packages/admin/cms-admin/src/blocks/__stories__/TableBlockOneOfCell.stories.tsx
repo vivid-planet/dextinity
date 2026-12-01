@@ -18,7 +18,7 @@ const CellBlock = createOneOfBlock({
     allowEmpty: false,
 });
 
-const TableBlock = createTableBlock({ richText: CellBlock });
+const TableBlock = createTableBlock({ cellBlock: CellBlock });
 
 const createTextCellInput = (text: string) => ({
     attachedBlocks: [

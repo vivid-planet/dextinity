@@ -2,7 +2,7 @@
 title: Deployment
 ---
 
-Deploying a Dextinity application requires a couple of [microservices](/docs/#microservices). The following sections describe how to deploy them.
+Deploying a Dextinity application requires a couple of [microservices](../1-getting-started/3-application-structure.md#dextinity-microservices). The following sections describe how to deploy them.
 
 ## IDP
 

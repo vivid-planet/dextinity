@@ -43,7 +43,6 @@
         "test:watch": "vitest --watch"
     },
     "dependencies": {
-        "@dextinity/admin-icons": "workspace:*",
         "@mui/utils": "^9.5.0",
         "date-fns": "^4.4.0",
         "exceljs": "^4.4.0",
@@ -64,6 +63,7 @@
         "@babel/cli": "^8.0.6",
         "@babel/core": "^8.0.10",
         "@dextinity/admin-babel-preset": "workspace:*",
+        "@dextinity/admin-icons": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
         "@dextinity/eslint-plugin": "workspace:*",
         "@emotion/react": "^11.14.0",
@@ -117,6 +117,7 @@
     },
     "peerDependencies": {
         "@apollo/client": "^4.0.0",
+        "@dextinity/admin-icons": "workspace:^",
         "@emotion/react": "^11.5.0",
         "@emotion/styled": "^11.3.0",
         "@mui/material": "^9.0.0",

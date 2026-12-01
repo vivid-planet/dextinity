@@ -45,6 +45,7 @@
         "@base-ui/react": "^1.9.0",
         "@dextinity/mail-react": "workspace:*",
         "@dextinity/site-nextjs": "workspace:*",
+        "@dextinity/site-react": "workspace:*",
         "@formatjs/cli": "^6.23.0",
         "@google-cloud/recaptcha-enterprise": "^7.3.0",
         "@next/bundle-analyzer": "^16.4.6",

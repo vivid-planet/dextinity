@@ -3,6 +3,7 @@ import {
     createBlocksItems,
     createInternalLink,
     createRichText,
+    createRichTextHeading,
     createSvgDamImage,
     createTextLink,
     emptyDamImage,
@@ -17,7 +18,7 @@ const meta: Meta<typeof FooterContentBlock> = {
     parameters: { layout: "fullscreen" },
     args: {
         data: {
-            text: createRichText({ text: "Dextinity", type: "header-four" }, loremIpsum),
+            text: createRichText(createRichTextHeading("Dextinity", 4), loremIpsum),
             image: createSvgDamImage(),
             caption: "Image caption",
             linkList: {

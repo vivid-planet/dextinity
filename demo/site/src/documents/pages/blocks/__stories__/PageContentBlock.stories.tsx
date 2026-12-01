@@ -8,6 +8,7 @@ import {
     createImageMedia,
     createListItems,
     createRichText,
+    createRichTextHeading,
     createSpace,
     loremIpsum,
 } from "@src/storybook/blockFixtures";
@@ -29,8 +30,8 @@ const meta: Meta<typeof PageContentBlock> = {
     args: {
         data: {
             blocks: createBlocksItems<PageContentBlockData["blocks"][number]["props"]>([
-                { type: "heading", props: { heading: createHeading({ headline: "Page headline", htmlTag: "h1" }), textAlignment: "left" } },
-                { type: "richtext", props: { richText: createRichText(loremIpsum, loremIpsum), textAlignment: "left" } },
+                { type: "heading", props: createHeading({ headline: "Page headline", level: 1 }) },
+                { type: "richtext", props: createRichText(loremIpsum, loremIpsum) },
                 { type: "space", props: createSpace("d200") },
                 {
                     type: "teaser",
@@ -68,7 +69,7 @@ const meta: Meta<typeof PageContentBlock> = {
                 {
                     type: "textImage",
                     props: {
-                        text: createRichText({ text: "Text and image", type: "header-three" }, loremIpsum),
+                        text: createRichText(createRichTextHeading("Text and image", 3), loremIpsum),
                         image: createDamImage({ seed: "page-text-image" }),
                         imagePosition: "right",
                         imageAspectRatio: "16x9",

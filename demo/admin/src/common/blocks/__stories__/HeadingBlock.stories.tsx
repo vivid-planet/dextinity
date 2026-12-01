@@ -26,16 +26,14 @@ type Story = StoryObj<typeof HeadingBlockStory>;
 
 export const Default: Story = {};
 
-// Draft.js, which the eyebrow and headline editors use, doesn't support typing through `userEvent`.
-export const SelectHtmlTag: Story = {
+export const TypeHeadline: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        // The select's label isn't linked to it, so it's found by its default value.
-        const htmlTagSelect = await canvas.findByText("Headline 2");
+        const [, headlineEditor] = await canvas.findAllByRole("textbox", {}, { timeout: 5000 });
 
-        await userEvent.click(htmlTagSelect);
-        await userEvent.click(await within(document.body).findByRole("option", { name: "Headline 1" }));
+        await userEvent.click(headlineEditor);
+        await userEvent.keyboard("Hello Dextinity");
 
-        await waitFor(() => expect(htmlTagSelect).toHaveTextContent("Headline 1"));
+        await waitFor(() => expect(headlineEditor).toHaveTextContent("Hello Dextinity"));
     },
 };

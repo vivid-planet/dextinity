@@ -177,8 +177,12 @@ export class MyRedirectTargetUrlService implements RedirectTargetUrlServiceInter
 
 </details>
 
+Register the service in `RedirectsModule` and pass the modules that provide its dependencies in `imports`:
+
 ```ts title=app.module.ts
 RedirectsModule.register({
+    // highlight-next-line
+    imports: [MikroOrmModule.forFeature([News]), PredefinedPagesModule],
     customTargets: { news: NewsLinkBlock },
     // highlight-next-line
     TargetUrlService: MyRedirectTargetUrlService,

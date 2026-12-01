@@ -26,7 +26,7 @@ MJML (`mjml` and `mjml-browser`) comes with the package. A framework that bundle
 
 ## MCP
 
-The Storybook serves an MCP server, so that AI agents can look up the components, their props, and examples. Add it to the `.mcp.json` in the root of your project, so that everyone who opens the project in Claude Code gets it, in cloud sessions too:
+The Storybook serves an MCP server, so that AI agents can look up the components, their props, and examples. Add it to your project's `.mcp.json` and to `enabledMcpjsonServers` in `.claude/settings.json`, so that everyone who opens the project in Claude Code gets it:
 
 ```json
 {
@@ -39,9 +39,7 @@ The Storybook serves an MCP server, so that AI agents can look up the components
 }
 ```
 
-To let Claude Code connect it without asking each developer to approve it, add `"enabledMcpjsonServers": ["dextinity-mail-react"]` to `.claude/settings.json` and commit that file too.
-
-To connect it only for yourself, add it through your agent instead, for example in Claude Code:
+To connect it only for yourself in Claude Code:
 
 ```sh
 claude mcp add --transport http dextinity-mail-react https://main--69df33e9280a36be495d6521.chromatic.com/mcp

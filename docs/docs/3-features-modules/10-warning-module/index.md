@@ -219,21 +219,25 @@ class NewsPageType {
 #### Example of the Service:
 
 ```typescript
+import { CreateWarningsServiceInterface, WarningData } from "@dextinity/cms-api";
+
 class NewsWarningService implements CreateWarningsServiceInterface<NewsPageType> {
     constructor(
         @InjectRepository(News)
         private readonly newsRepository: EntityRepository<News>,
     ) {}
 
-    async createWarnings(entity: NewsPageType) {
+    async createWarnings(entity: NewsPageType): Promise<WarningData[]> {
+        const warnings: WarningData[] = [];
+
         if (entity.newsId) {
             const news = await this.newsRepository.findOne(entity.newsId);
             if (!news) {
-                return [{ severity: "high" as const, message: "invalidNewsTarget" }];
+                warnings.push({ severity: "high", message: "invalidNewsTarget" });
             }
         }
 
-        return [];
+        return warnings;
     }
 }
 ```

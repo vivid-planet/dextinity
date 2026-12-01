@@ -39,7 +39,7 @@ const withSearchPermissionAndEntities: Decorator = (Story) => (
         graphQLApiUrl="/graphql"
         apiUrl=""
         adminUrl=""
-        entities={{
+        entityMeta={{
             Page: createEntity({ displayName: "Page", path: "/pages" }),
             Link: createEntity({ displayName: "Link", path: "/pages" }),
             PredefinedPage: createEntity({ displayName: "Predefined page", path: "/pages" }),
@@ -108,7 +108,7 @@ export const EmptySearch: Story = {
 /**
  * Search for "ab" to see the results grouped by type, each group with the number of results of its type.
  * The search terms are marked in the names and in the snippets of the content.
- * The product result isn't registered in `entities`, so it can't be opened.
+ * The product result isn't registered in `entityMeta`, so it can't be opened.
  */
 export const Default: Story = {
     play: async ({ canvas, userEvent, step }) => {

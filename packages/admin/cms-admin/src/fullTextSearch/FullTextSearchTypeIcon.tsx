@@ -2,7 +2,7 @@ import { Document } from "@dextinity/admin-icons";
 import type { SvgIconProps } from "@mui/material";
 
 import { useDextinityConfig } from "../config/DextinityConfigContext";
-import { useEntitiesConfig } from "../entities/entitiesConfig";
+import { useEntityMetaConfig } from "../entities/entityMetaConfig";
 import type { FullTextSearchType } from "./useFullTextSearchTypes";
 
 interface FullTextSearchTypeIconProps extends SvgIconProps {
@@ -10,9 +10,9 @@ interface FullTextSearchTypeIconProps extends SvgIconProps {
 }
 
 export function FullTextSearchTypeIcon({ searchType: { type, entityName }, ...iconProps }: FullTextSearchTypeIconProps) {
-    const entities = useEntitiesConfig();
+    const entityMetaConfig = useEntityMetaConfig();
     const { pageTree } = useDextinityConfig();
-    const Icon = entities[type]?.icon ?? pageTree?.documentTypes[type]?.menuIcon ?? entities[entityName]?.icon ?? Document;
+    const Icon = entityMetaConfig[type]?.icon ?? pageTree?.documentTypes[type]?.menuIcon ?? entityMetaConfig[entityName]?.icon ?? Document;
 
     return <Icon {...iconProps} />;
 }

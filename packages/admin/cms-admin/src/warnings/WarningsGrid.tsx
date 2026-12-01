@@ -24,7 +24,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { useContentScope } from "../contentScope/Provider";
 import { DataGrid } from "../dataGrid/DataGrid";
-import { useEntitiesConfig } from "../entities/entitiesConfig";
+import { useEntityMetaConfig } from "../entities/entityMetaConfig";
 import { getDisplayNameString } from "../entities/getDisplayNameString";
 import { WarningActions } from "./WarningActions";
 import { WarningMessage } from "./WarningMessage";
@@ -90,7 +90,7 @@ export function WarningsGrid({ showAllScopes = false }: WarningsGridProps) {
         ...usePersistentColumnState("WarningsGrid"),
     };
     const { messages: warningMessages } = useWarningsConfig();
-    const entities = useEntitiesConfig();
+    const entityMetaConfig = useEntityMetaConfig();
     const { scope: currentScope, values: scopeValues } = useContentScope();
     const scopes = showAllScopes ? scopeValues.map((item) => item.scope) : [currentScope];
 
@@ -161,13 +161,13 @@ export function WarningsGrid({ showAllScopes = false }: WarningsGridProps) {
             field: "type",
             headerName: intl.formatMessage({ id: "dextinity.warning.type", defaultMessage: "Type" }),
             type: "singleSelect",
-            valueOptions: Object.entries(entities).map(([value, entity]) => ({
+            valueOptions: Object.entries(entityMetaConfig).map(([value, entity]) => ({
                 value,
                 label: getDisplayNameString(entity.displayName, intl, value),
             })),
             width: 100,
             valueGetter: (params, row) => row.sourceInfo.rootEntityName,
-            renderCell: ({ row }) => <Chip label={entities[row.sourceInfo.rootEntityName]?.displayName ?? row.sourceInfo.rootEntityName} />,
+            renderCell: ({ row }) => <Chip label={entityMetaConfig[row.sourceInfo.rootEntityName]?.displayName ?? row.sourceInfo.rootEntityName} />,
         },
         {
             field: "message",

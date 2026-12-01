@@ -1,7 +1,6 @@
 import {
     type BlockDataInterface,
     BlocksTransformerService,
-    BuildsService,
     type ExtractBlockInputFactoryProps,
     getRequestContextHeadersFromRequest,
     PageTreeNodeVisibility,
@@ -98,8 +97,6 @@ const pagesService = {
     }),
 };
 
-const buildsService = { setChangesSinceLastBuild: vi.fn(async () => undefined) };
-
 const validPage = {
     content: { blocks: [] },
     stage: { blocks: [] },
@@ -139,7 +136,6 @@ beforeAll(async () => {
             },
         },
         { provide: PagesService, useValue: pagesService },
-        { provide: BuildsService, useValue: buildsService },
         createOrmProvider(
             new Map<unknown, { id: string }[]>([
                 [PageTreeNode, nodes],
@@ -278,7 +274,6 @@ describe("PageTools that save pages", () => {
         expect(isError).toBe(true);
         expect(text).toContain("The page was changed since you read it.");
         expect(pagesService.savePage).not.toHaveBeenCalled();
-        expect(buildsService.setChangesSinceLastBuild).not.toHaveBeenCalled();
     });
 
     it("refuses to replace a saved page without the updatedAt the agent read", async () => {
@@ -294,7 +289,6 @@ describe("PageTools that save pages", () => {
         expect(isError).toBe(false);
         expect(pagesService.savePage).toHaveBeenCalledWith(expect.objectContaining({ attachedPageTreeNodeId: newNode.id }));
         expect(pagesService.savePage.mock.calls[0][0].pageId).not.toBe(aboutPageId);
-        expect(buildsService.setChangesSinceLastBuild).toHaveBeenCalledWith(allowedScope);
     });
 
     it("refuses to save the page of an archived node", async () => {

@@ -1,4 +1,4 @@
-import { BuildsService, PAGE_TREE_CONFIG, PageTreeService, PageTreeSlugAvailability } from "@dextinity/cms-api";
+import { PAGE_TREE_CONFIG, PageTreeService, PageTreeSlugAvailability } from "@dextinity/cms-api";
 import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,14 +61,11 @@ const pageTreeService = {
     delete: vi.fn(async () => true),
 };
 
-const buildsService = { setChangesSinceLastBuild: vi.fn(async () => undefined) };
-
 let mcpTestApp: Awaited<ReturnType<typeof createMcpTestApp>>;
 
 beforeAll(async () => {
     mcpTestApp = await createMcpTestApp([
         { provide: PageTreeService, useValue: pageTreeService },
-        { provide: BuildsService, useValue: buildsService },
         { provide: PAGE_TREE_CONFIG, useValue: { reservedPaths: [], allowPageDelete: true } },
         createOrmProvider(new Map<unknown, { id: string }[]>([[PageTreeNode, nodes]])),
     ]);
@@ -206,7 +203,6 @@ describe("PageTreeTools that change the page tree", () => {
             "mainNavigation",
             allowedScope,
         );
-        expect(buildsService.setChangesSinceLastBuild).toHaveBeenCalledWith(allowedScope);
     });
 
     it("adds a child node to the page tree of its parent", async () => {

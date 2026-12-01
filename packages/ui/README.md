@@ -164,7 +164,9 @@ The contract has two parts: **structural class names** for a component's element
 
 The Storybook sidebar mirrors the design system's areas — Foundations, Building blocks, Shell, Patterns, Page types — and each area's pages: a story title is `<Area>/<Page>/<Component>`, e.g. `Building blocks/Buttons/IconButton`. Each consumer-facing component has its own story file in an `__stories__/` directory next to its source; story-only helpers such as decorators live in [`src/storybook/`](src/storybook). The component's TSDoc and prop table (see [TSDoc](#tsdoc)) drive its autodocs page, so stories don't restate it. The page ends with a table of the tokens that `meta.component` reads, with their live values (see [Component tokens](#component-tokens)); a page without `meta.component` has no table.
 
-The docs show only the body of a story's `render` function, so everything the example needs goes inside it. A `render` function names its parameter `args`. To show a story's full source instead of its `render` body, set `parameters.docs.source.type` to `"code"`.
+The docs show only the body of a story's `render` function, or `meta.component` when it has none, so everything the example needs goes inside it. A `render` function names its parameter `args`.
+
+The docs don't show decorators, so a decorator only sets the stage, such as the theme or a background. A parent that the component needs, such as the `Toolbar` of a `ToolbarButton`, goes into `render`.
 
 On the docs page, each story is only as tall as its content, and its frame cuts off what overflows it. So that a popup, such as a select's options, a menu, a calendar, or a dialog, isn't cut off or shrunk, the story grows when the popup opens: it measures the open popup and makes room for it, and keeps that room once the popup closes. When the popup still lacks room because its trigger is next to the window's edge, e.g. a select at the window's bottom, the page scrolls so that the popup opens in full. No story sets a height for this. A story whose popup opens above its trigger, e.g. a menu in a bar at the bottom of the page, sets `parameters.popupRoom` to `{ side: "above" }`, so the room is made above the story and the popup doesn't flip below. `test:storybook` checks that the frame doesn't cut off or shrink a popup (see [Testing](#testing)).
 
@@ -262,6 +264,16 @@ The package has two dev-pm scripts:
 | `storybook-dextinity-ui` | `storybook dev -p 26648 --no-open`                                |
 
 The `@dextinity-ui` group starts `dextinity-ui`. Start `storybook-dextinity-ui` on its own, or with the `@storybook` group. The Storybook then runs at `http://localhost:26648`.
+
+### Workbench
+
+The Workbench, `Workbench/Shell`, shows clickable prototypes of whole apps (`Workbench/Prototypes`) so that they behave like the app in the browser: by default a prototype fills all the room below the Workbench's toolbar and follows the window's width; a viewport preset or size puts it in a frame on a canvas instead, whose width its media queries see. Open it on its own at `http://localhost:26648/iframe.html?id=workspace-shell--shell&viewMode=story`.
+
+- The Prototypes tab lists the prototypes with their pages and opens a page in one click. The Storybook tab shows Storybook's own UI, unchanged, so the stories, docs, and controls are the same as in the Storybook.
+- The toolbar has one button with a menu each for the viewport, color scheme, brand, and density, and buttons to reload and to open in a new tab. Drag the frame's edges to resize it.
+- The pick button turns the prototype into a picker: a click on a component in it opens that component's story in the Storybook tab, and the back button returns to the prototype page it was picked on.
+
+Work in progress goes into `Workbench/Canvas` ([`src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx`](src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx)). The `design-workspace` skill in [`skills/design-workspace/`](../../skills/design-workspace/SKILL.md) covers adding prototypes and keeping a shareable link to the Workbench up to date.
 
 ## Testing
 

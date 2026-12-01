@@ -1,4 +1,4 @@
-import { BuildsModule, RequiredPermission } from "@dextinity/cms-api";
+import { RequiredPermission } from "@dextinity/cms-api";
 import { type DynamicModule, Module } from "@nestjs/common";
 import { McpModule } from "@nestjs/mcp";
 import { PagesModule } from "@src/documents/pages/pages.module.js";
@@ -18,8 +18,7 @@ export class AiModeMcpModule {
         return {
             module: AiModeMcpModule,
             imports: [
-                // For the BuildsService and the PagesService the tools mark changes and save pages with.
-                BuildsModule,
+                // For the PagesService the tools save pages with.
                 PagesModule,
                 McpModule.forRoot({
                     name: "dextinity-demo-admin",

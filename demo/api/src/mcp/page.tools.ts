@@ -4,8 +4,6 @@ import {
     AffectedEntity,
     type BlockDataInterface,
     BlocksTransformerService,
-    BuildsService,
-    type ContentScope,
     type PageTreeNodeInterface,
     PageTreeNodeVisibility,
     PageTreeService,
@@ -82,9 +80,6 @@ export class PageTools {
         private readonly entityManager: EntityManager,
         private readonly pageTreeService: PageTreeService,
         private readonly pagesService: PagesService,
-        // Marks the scope of a change as changed since the last build, as `ChangesCheckerInterceptor` does for a GraphQL
-        // mutation only.
-        private readonly buildsService: BuildsService,
         private readonly moduleRef: ModuleRef,
     ) {}
 
@@ -190,7 +185,6 @@ An invalid input is refused with the path and reason of each invalid value.`,
             input: pageInput,
             attachedPageTreeNodeId: node.id,
         });
-        await this.buildsService.setChangesSinceLastBuild(node.scope as ContentScope);
 
         return { id: savedPage.id, pageTreeNodeId: node.id, updatedAt: savedPage.updatedAt };
     }

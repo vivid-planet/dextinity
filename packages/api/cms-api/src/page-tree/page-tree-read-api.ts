@@ -86,7 +86,8 @@ export function createReadApi(
                     nodesById.set(node.id, node);
                 }
                 span.end();
-                return ids.map((id) => nodesById.get(id) ?? null);
+                // PostgreSQL matches uuids case-insensitively but always returns them in lowercase
+                return ids.map((id) => nodesById.get(id.toLowerCase()) ?? null);
             }),
         // nodesById caches found nodes; DataLoader's own cache would also keep "not found" for the read API's lifetime
         { cache: false },

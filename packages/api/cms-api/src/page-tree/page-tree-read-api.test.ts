@@ -32,6 +32,15 @@ describe("PageTreeReadApi", () => {
             expect(find.mock.calls[0][0].id.$in).toEqual(["a", "b", "missing"]);
             expect(findOne).not.toHaveBeenCalled();
         });
+
+        it("should find a node requested with an uppercase id", async () => {
+            const node = { id: "b5f7b55c-824c-4a16-96e1-53f4cba74612" } as PageTreeNodeInterface;
+            const find = vi.fn().mockResolvedValue([node]);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const api = createReadApi({ pageTreeNodeRepository: { find } as any, attachedDocumentsRepository: {} as any });
+
+            await expect(api.getNode("B5F7B55C-824C-4A16-96E1-53F4CBA74612")).resolves.toBe(node);
+        });
     });
 
     describe("sortPreloadedNodes", () => {

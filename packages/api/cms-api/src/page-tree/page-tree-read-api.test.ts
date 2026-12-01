@@ -41,6 +41,29 @@ describe("PageTreeReadApi", () => {
 
             await expect(api.getNode("B5F7B55C-824C-4A16-96E1-53F4CBA74612")).resolves.toBe(node);
         });
+
+        it("should query a missing node again on a later call", async () => {
+            const find = vi.fn().mockResolvedValue([]);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const api = createReadApi({ pageTreeNodeRepository: { find } as any, attachedDocumentsRepository: {} as any });
+
+            await api.getNode("missing");
+            await api.getNode("missing");
+
+            expect(find).toHaveBeenCalledTimes(2);
+        });
+
+        it("should not query a found node again on a later call", async () => {
+            const node = { id: "a" } as PageTreeNodeInterface;
+            const find = vi.fn().mockResolvedValue([node]);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const api = createReadApi({ pageTreeNodeRepository: { find } as any, attachedDocumentsRepository: {} as any });
+
+            await api.getNode("a");
+
+            await expect(api.getNode("a")).resolves.toBe(node);
+            expect(find).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe("sortPreloadedNodes", () => {

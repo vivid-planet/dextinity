@@ -20,7 +20,7 @@ UserPermissionsModule.forRootAsync({
 
 **Available Content Scopes**
 
-The module needs all scopes available in the system. If this information can only be gathered in runtime, a callback can be used (please make sure to cache the return value as it will be requested at least once per request): `availableContentScopes?: ContentScope[] | (() => Promise<ContentScope[]> | ContentScope[]);`
+The module needs all scopes available in the system. If this information can only be gathered in runtime, a callback can be used (please make sure to cache the return value as it will be requested at least once per request): `availableContentScopes?: AvailableContentScope[] | (() => Promise<AvailableContentScope[]> | AvailableContentScope[]);`. An `AvailableContentScope` is either a `ContentScope` or `{ scope, label }` to show a label in the admin.
 
 :::note
 If you handle a huge amount (thousands) of content scopes you might want **not** to define this scope part in `getContentScopesForUser`. Instead, you can check the scopes manually by overriding `isAllowed`. A a side-effect, these scopes will not be available in the admin panel.
@@ -32,13 +32,18 @@ The User Permissions system does not provide users by itself, so you need to pro
 
 ```ts
 class UserService implements UserPermissionsUserServiceInterface {
-    getUser: (id: string) => Promise<User> | User;
+    findUser?: (id: string) => Promise<User | null> | User | null;
+    findUserOrThrow?: (id: string) => Promise<User> | User;
+    findUserForLogin?: (id: string) => Promise<User | null> | User | null;
+    findUserForLoginOrThrow?: (id: string) => Promise<User> | User;
     findUsers: (args: FindUsersArgs) => Promise<Users> | Users;
-    createUserFromRequest?: (request: Request, idToken: JwtPayload) => Promise<User> | User;
+    getAccountUrl?: (user: User) => Promise<string> | string;
 }
 ```
 
-While `getUser` and `findUsers` are self-explaining, `createUserFromRequest` needs some context about the authorization strategies provided by NestJS. Dextinity provides a custom strategy that expects a signed JWT in the Authorization Header. When using `createAuthProxyJwtStrategy`, the current user has to be loaded from the information of the submitted JWT. By default the `getUser` method is called, however, by providing `createUserFromRequest` a custom implementation is possible.
+When an auth service authenticates a request by the user ID only, the user is loaded with `findUserForLoginOrThrow`, falling back to `findUserOrThrow`. Implement the login-specific methods only if loading the user for the login needs a different code path.
+
+The JWT auth service created with `createJwtAuthService` builds the user from the JWT itself (`sub`, `name` and `email`) by default. Use its `convertJwtToUser` option to convert the JWT yourself, or `shouldInvokeUserService` to load the user from the User Service instead.
 
 :::info
 There may exist ready-to-use UserService-libraries that support the identity provider of your choice.
@@ -55,7 +60,10 @@ export interface AccessControlServiceInterface {
         permission: Permission,
         contentScope?: ContentScope,
     ): boolean;
-    getPermissionsForUser?: (user: User) => Promise<PermissionsForUser> | PermissionsForUser;
+    getPermissionsForUser?: (
+        user: User,
+        availablePermissions: Permission[],
+    ) => Promise<PermissionsForUser> | PermissionsForUser;
     getContentScopesForUser?: (user: User) => Promise<ContentScopesForUser> | ContentScopesForUser;
 }
 ```

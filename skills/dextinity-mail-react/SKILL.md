@@ -25,6 +25,23 @@ claude mcp add --transport http dextinity-mail-react https://main--69df33e9280a3
 
 Until it is connected, read the pages from https://main--69df33e9280a36be495d6521.chromatic.com/manifests/docs.json, and the props in the TSDoc of `@dextinity/mail-react` in `node_modules`.
 
+## Add the MCP server to the project config
+
+When the project's `.mcp.json` has no `dextinity-mail-react` entry, suggest adding it, and add it once the user agrees. Then every developer who opens the project in Claude Code gets the server, in cloud sessions too, without installing anything. Add the server to `.mcp.json` in the repository root:
+
+```json
+{
+    "mcpServers": {
+        "dextinity-mail-react": {
+            "type": "http",
+            "url": "https://main--69df33e9280a36be495d6521.chromatic.com/mcp"
+        }
+    }
+}
+```
+
+Add `"enabledMcpjsonServers": ["dextinity-mail-react"]` to `.claude/settings.json`, so Claude Code connects it without asking each developer to approve it. If `.gitignore` ignores all of `.claude`, ignore `.claude/*` instead and add `!.claude/settings.json`. Locally the server connects once the developer accepts the workspace trust dialog.
+
 ## Decisions for the user
 
 The guide gives starting points, not rules. When it is unclear which stacking strategy a multi-column layout needs, infer it from the content (dense text, short labels, or fixed-width icons and numbers) or ask the user.

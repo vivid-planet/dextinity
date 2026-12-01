@@ -10,11 +10,13 @@ import {
     messages,
     SwitchField,
     TextField,
+    TipTapRichTextEditorField,
+    type TipTapRichTextEditorOptions,
     useFormApiRef,
     useStackSwitchApi,
 } from "@dextinity/admin";
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
-import { Collapse, Divider } from "@mui/material";
+import { Collapse, Divider, TextField as MuiTextField } from "@mui/material";
 import { deepEqual } from "fast-equals";
 import type { FormApi } from "final-form";
 import { useMemo } from "react";
@@ -52,6 +54,26 @@ type FormValues = Omit<GQLManufacturerFormDetailsFragment, "address" | "addressA
             streetNumber: string | null;
         };
     };
+};
+
+const descriptionOptions: TipTapRichTextEditorOptions = {
+    textBlocks: [
+        { name: "paragraph", tag: "p", label: <FormattedMessage id="manufacturer.description.paragraph" defaultMessage="Paragraph" /> },
+        { name: "heading", tag: "h2", label: <FormattedMessage id="manufacturer.description.heading" defaultMessage="Heading" /> },
+    ],
+    listLevelMax: 1,
+    link: {
+        createInitialData: () => ({ url: "" }),
+        Form: ({ data, onChange }) => (
+            <MuiTextField
+                fullWidth
+                type="url"
+                label={<FormattedMessage id="manufacturer.description.linkUrl" defaultMessage="URL" />}
+                value={data.url}
+                onChange={(event) => onChange({ url: event.target.value })}
+            />
+        ),
+    },
 };
 
 interface FormProps {
@@ -193,6 +215,12 @@ export function ManufacturerForm({ id }: FormProps) {
                 <>
                     <FieldSet>
                         <TextField required fullWidth name="name" label={<FormattedMessage id="manufacturer.name" defaultMessage="Name" />} />
+                        <TipTapRichTextEditorField
+                            fullWidth
+                            name="description"
+                            label={<FormattedMessage id="manufacturer.description" defaultMessage="Description" />}
+                            options={descriptionOptions}
+                        />
                     </FieldSet>
                     <FieldSet
                         title={<FormattedMessage id="manufacturer.address" defaultMessage="Address" />}

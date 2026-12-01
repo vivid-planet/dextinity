@@ -29,7 +29,7 @@ const meta = {
         className: { control: false },
     },
     render: (args) => (
-        <TableRoot aria-label="Job ads">
+        <TableRoot aria-label="Job ads" columnWidths={[{}, {}]}>
             <TableBody {...args} />
         </TableRoot>
     ),

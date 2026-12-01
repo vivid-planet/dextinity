@@ -19,7 +19,25 @@ export interface TableRootSlotProps {
     table?: SlotPropsValue<TableRootOwnerState, "table">;
 }
 
+/**
+ * The width of a table column.
+ */
+export interface TableColumnWidth {
+    /** Width in pixels. Without it, the column shares the space left by the columns that have one. */
+    width?: number;
+    /**
+     * Smallest width in pixels of a column without `width`. The table scrolls horizontally instead of making the column narrower.
+     *
+     * @defaultValue `80`
+     */
+    minWidth?: number;
+}
+
+const defaultColumnMinWidth = 80;
+
 export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElement>, "className" | "style" | "children"> {
+    /** The column widths, one for each column, in their order. */
+    columnWidths: TableColumnWidth[];
     /** The table's name for screen readers. The table needs a name, from `aria-label` or `aria-labelledby`. */
     "aria-label"?: string;
     /** The ids of the elements whose text is the table's name, e.g. a heading. The table needs a name, from `aria-label` or `aria-labelledby`. */
@@ -34,11 +52,18 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
     slotProps?: TableRootSlotProps;
 }
 
+// The columns without a `width` share the remaining space equally, so each gets as wide as the widest minimum among them
+function getMinTableWidth(columnWidths: TableColumnWidth[]) {
+    const fixedWidth = columnWidths.reduce((sum, column) => sum + (column.width ?? 0), 0);
+    const autoMinWidths = columnWidths.filter((column) => column.width == null).map((column) => column.minWidth ?? defaultColumnMinWidth);
+    return fixedWidth + autoMinWidths.length * Math.max(0, ...autoMinWidths);
+}
+
 /**
  * Shows rows of data in columns. When the columns don't fit, the table scrolls horizontally.
  */
 export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function TableRoot(
-    { children, className, style, slotProps, ...restProps },
+    { columnWidths, children, className, style, slotProps, ...restProps },
     ref,
 ) {
     const tableRef = useRef<HTMLTableElement>(null);
@@ -56,7 +81,14 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         ownerState,
     });
     const tableProps = resolveSlotProps<TableRootOwnerState, "table", "table">({
-        ownProps: { ...restProps, className: styles.table },
+        ownProps: {
+            ...restProps,
+            className: styles.table,
+            style: {
+                [columnWidths.length > 0 && columnWidths.every((column) => column.width != null) ? "--_table-width" : "--_min-table-width"]:
+                    `${getMinTableWidth(columnWidths)}px`,
+            } as CSSProperties,
+        },
         slotProps: slotProps?.table,
         ownerState,
     });
@@ -75,6 +107,15 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         <div {...rootProps}>
             <div {...scrollerProps}>
                 <table {...tableProps} ref={setTableRef}>
+                    <colgroup>
+                        {columnWidths.map((column, index) => (
+                            <col
+                                key={index}
+                                className={styles.column}
+                                style={column.width != null ? ({ "--_column-width": `${column.width}px` } as CSSProperties) : undefined}
+                            />
+                        ))}
+                    </colgroup>
                     {children}
                 </table>
             </div>

@@ -13,7 +13,13 @@
 }
 
 .table {
-    inline-size: 100%;
+    // Without a column that takes the remaining space, a fixed table layout would widen every column to fill it
+    inline-size: var(--_table-width, max(100%, var(--_min-table-width, 0px)));
     border-collapse: separate;
     border-spacing: 0;
+    table-layout: fixed;
+}
+
+.column {
+    inline-size: var(--_column-width, auto);
 }

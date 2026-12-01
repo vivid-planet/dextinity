@@ -23,7 +23,7 @@ const meta = {
         slotProps: { control: false },
     },
     render: (args) => (
-        <TableRoot aria-label="Job ads">
+        <TableRoot aria-label="Job ads" columnWidths={[{}, {}]}>
             <TableHeader {...args} />
         </TableRoot>
     ),

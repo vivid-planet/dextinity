@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import type { AiModeMcpModuleOptions } from "@dextinity/cms-api";
 import { DamFile } from "@src/dam/entities/dam-file.entity.js";
 import { PagesModule } from "@src/documents/pages/pages.module.js";
@@ -17,7 +15,6 @@ const domainSchema = z.string().describe('Domain, e.g. "main"');
 export function createAiModeMcpModuleOptions({ adminUrl }: { adminUrl: string }): AiModeMcpModuleOptions {
     return {
         adminUrl,
-        blockMetaPath: fileURLToPath(new URL("../../block-meta.json", import.meta.url)),
         dam: { File: DamFile, scopeSchema: z.strictObject({ domain: domainSchema }).describe("Scope of the DAM") },
         pageTree: {
             PageTreeNode,

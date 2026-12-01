@@ -4,6 +4,7 @@ import {
     type ContentScope,
     CorePermission,
     type CurrentUser,
+    DependenciesModule,
     ExceptionFilter,
     FilesService,
     getRequestFromExecutionContext,
@@ -14,7 +15,7 @@ import {
 } from "@dextinity/cms-api";
 import { EntityManager, MikroORM, NotFoundError } from "@mikro-orm/postgresql";
 import type { Client } from "@modelcontextprotocol/client";
-import { type CanActivate, type ExecutionContext, type INestApplication, Injectable, Module, type Provider } from "@nestjs/common";
+import { type CanActivate, type ExecutionContext, type INestApplication, Injectable, Module, type Provider, type Type } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { connectMcpClient } from "@nestjs/mcp/testing";
 import { Test } from "@nestjs/testing";
@@ -76,6 +77,14 @@ const contentScopeServiceProvider = findUserPermissionsProvider(
     (provider) => typeof provider === "function" && provider.name === "ContentScopeService",
 );
 
+// Nor does it export the service the block tools discover the blocks with, which `DependenciesModule` provides.
+const discoverServiceToken = (Reflect.getMetadata("providers", DependenciesModule) as Provider[]).find(
+    (provider): provider is Type => typeof provider === "function" && provider.name === "DiscoverService",
+);
+if (!discoverServiceToken) {
+    throw new Error("DependenciesModule no longer provides what the test takes from it");
+}
+
 const permissionProviders: Provider[] = [
     PageTreeNodeDocumentEntityScopeService,
     contentScopeServiceProvider,
@@ -86,6 +95,7 @@ const permissionProviders: Provider[] = [
 // Nest resolves the services of all tools of the module, also of those a spec doesn't call.
 const serviceStubs: Provider[] = [
     BlocksTransformerService,
+    discoverServiceToken,
     PageTreeService,
     EntityManager,
     FilesService,

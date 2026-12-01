@@ -13,7 +13,7 @@ afterAll(async () => {
 });
 
 describe("BlockTools", () => {
-    it("lists the blocks of the API's block-meta.json", async () => {
+    it("lists the root blocks of the project's entities and the blocks they nest", async () => {
         const { text, isError } = await mcpTestApp.callTool("list_available_blocks", {});
 
         expect(isError).toBe(false);
@@ -31,6 +31,6 @@ describe("BlockTools", () => {
         const { text, isError } = await mcpTestApp.callTool("get_block_schema", { name: "richtext" });
 
         expect(isError).toBe(false);
-        expect(text).toContain('"tipTap"');
+        expect(JSON.parse(text)).toMatchObject({ name: "RichText" });
     });
 });

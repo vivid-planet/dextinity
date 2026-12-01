@@ -5,7 +5,6 @@ import type { z } from "zod";
 import { CorePermission } from "../common/enum/core-permission.enum.js";
 import type { FileInterface } from "../dam/files/entities/file.entity.js";
 import { RequiredPermission } from "../user-permissions/decorators/required-permission.decorator.js";
-import { AI_MODE_MCP_OPTIONS } from "./ai-mode-mcp.constants.js";
 import { BlockTools } from "./block.tools.js";
 import { createDamTools } from "./dam.tools.js";
 import { createPageTreeTools, type PageTreeToolsOptions } from "./page-tree.tools.js";
@@ -13,14 +12,14 @@ import { createPageTreeTools, type PageTreeToolsOptions } from "./page-tree.tool
 export interface AiModeMcpModuleOptions {
     /** The URL of the admin, from whose pages the AI Mode's chat calls the server. */
     adminUrl: string;
-    /** The `block-meta.json` of the API, which the block tools answer from. */
-    blockMetaPath: string;
-    dam: {
+    /** The project's DAM. Leave it out for a project without DAM. */
+    dam?: {
         File: Type<FileInterface>;
         /** The schema of the DAM's scope, which the agent passes to list the files of a scope. Leave it out for a DAM without scope. */
         scopeSchema?: z.ZodType;
     };
-    pageTree: PageTreeToolsOptions;
+    /** The project's page tree. Leave it out for a project without page tree. */
+    pageTree?: PageTreeToolsOptions;
     /** The project's own tools, e.g. for its documents. */
     tools?: Type[];
     /** The modules of the services the project's tools inject, e.g. the module of its pages. */
@@ -33,13 +32,13 @@ export interface AiModeMcpModuleOptions {
  */
 @Module({})
 export class AiModeMcpModule {
-    static forRoot({ adminUrl, blockMetaPath, dam, pageTree, tools = [], imports = [] }: AiModeMcpModuleOptions): DynamicModule {
+    static forRoot({ adminUrl, dam, pageTree, tools = [], imports = [] }: AiModeMcpModuleOptions): DynamicModule {
         return {
             module: AiModeMcpModule,
             imports: [
                 ...imports,
                 McpModule.forRoot({
-                    name: "dextinity-admin",
+                    name: "dextinity-cms-ai-mode",
                     version: "1.0.0",
                     path: "mcp",
                     // As the AI Hub proxy: the server serves the AI Mode's chat. No scope, because a JSON-RPC request
@@ -50,13 +49,7 @@ export class AiModeMcpModule {
                     http: { allowedOrigins: [new URL(adminUrl).hostname] },
                 }),
             ],
-            providers: [
-                { provide: AI_MODE_MCP_OPTIONS, useValue: { blockMetaPath } },
-                BlockTools,
-                createDamTools(dam),
-                createPageTreeTools(pageTree),
-                ...tools,
-            ],
+            providers: [BlockTools, ...(dam ? [createDamTools(dam)] : []), ...(pageTree ? [createPageTreeTools(pageTree)] : []), ...tools],
         };
     }
 }

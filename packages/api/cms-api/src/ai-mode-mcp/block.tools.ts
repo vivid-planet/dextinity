@@ -1,18 +1,12 @@
-import { readFile } from "node:fs/promises";
-
-import { Inject, Injectable, NotFoundException, UseGuards } from "@nestjs/common";
+import { Injectable, NotFoundException, UseGuards } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 
+import { type BlockMeta, getBlocksMeta } from "../blocks/blocks-meta.js";
 import { CorePermission } from "../common/enum/core-permission.enum.js";
+import { DiscoverService } from "../dependencies/discover.service.js";
 import { RequiredPermission } from "../user-permissions/decorators/required-permission.decorator.js";
-import { AI_MODE_MCP_OPTIONS } from "./ai-mode-mcp.constants.js";
 import { McpSignedInUserGuard } from "./mcp-signed-in-user.guard.js";
-
-// The entries are returned unchanged, so only the field the tools look at is typed.
-type BlockMeta = {
-    name: string;
-};
 
 const getBlockSchemaParameters = z.object({
     name: z.string().describe('The block name, e.g. "Accordion" (case-insensitive)'),
@@ -23,7 +17,9 @@ const getBlockSchemaParameters = z.object({
 @RequiredPermission(CorePermission.pageTree, { skipScopeCheck: true })
 @UseGuards(McpSignedInUserGuard)
 export class BlockTools {
-    constructor(@Inject(AI_MODE_MCP_OPTIONS) private readonly options: { blockMetaPath: string }) {}
+    private blocksMeta?: BlockMeta[];
+
+    constructor(private readonly discoverService: DiscoverService) {}
 
     @Tool({
         name: "list_available_blocks",
@@ -32,8 +28,8 @@ export class BlockTools {
 Pass one of the returned names to the get_block_schema tool to get that block's fields and nesting.`,
         annotations: { readOnlyHint: true },
     })
-    async listAvailableBlocks() {
-        return (await this.loadBlockMeta()).map((block) => block.name);
+    listAvailableBlocks() {
+        return this.getBlocksMeta().map((block) => block.name);
     }
 
     @Tool({
@@ -50,15 +46,17 @@ A block's "description" says what the block is for and, where the fields alone d
         inputSchema: getBlockSchemaParameters,
         annotations: { readOnlyHint: true },
     })
-    async getBlockSchema({ name }: z.infer<typeof getBlockSchemaParameters>) {
-        const block = (await this.loadBlockMeta()).find((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
+    getBlockSchema({ name }: z.infer<typeof getBlockSchemaParameters>) {
+        const block = this.getBlocksMeta().find((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
         if (!block) {
             throw new NotFoundException(`Unknown block "${name}". Use the list_available_blocks tool to get the available block names.`);
         }
         return block;
     }
 
-    private async loadBlockMeta(): Promise<BlockMeta[]> {
-        return JSON.parse(await readFile(this.options.blockMetaPath, "utf-8")) as BlockMeta[];
+    // The same metadata the API writes to block-meta.json, which a deployed API may not have written.
+    private getBlocksMeta(): BlockMeta[] {
+        this.blocksMeta ??= getBlocksMeta(this.discoverService.discoverRootBlocks().map(({ block }) => block));
+        return this.blocksMeta;
     }
 }

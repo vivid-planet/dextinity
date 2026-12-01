@@ -21,6 +21,24 @@ describe("MCP server of the AI Mode", () => {
     });
 });
 
+describe("MCP server of the AI Mode of a project without DAM and page tree", () => {
+    let mcpTestAppWithoutFeatures: Awaited<ReturnType<typeof createMcpTestApp>>;
+
+    beforeAll(async () => {
+        mcpTestAppWithoutFeatures = await createMcpTestApp({ options: { dam: undefined, pageTree: undefined } });
+    });
+
+    afterAll(async () => {
+        await mcpTestAppWithoutFeatures?.close();
+    });
+
+    it("offers only the block tools", async () => {
+        const tools = await mcpTestAppWithoutFeatures.listTools();
+
+        expect(tools.map(({ name }) => name).sort()).toEqual(["get_block_schema", "list_available_blocks"]);
+    });
+});
+
 // The in-memory client skips the route, its guards, and the checks of the request's origin.
 describe("HTTP endpoint of the AI Mode's MCP server", () => {
     async function listTools(headers: Record<string, string>) {

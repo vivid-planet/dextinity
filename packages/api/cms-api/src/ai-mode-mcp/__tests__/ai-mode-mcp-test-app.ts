@@ -1,7 +1,3 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import { MikroORM, NotFoundError } from "@mikro-orm/postgresql";
 import type { Client } from "@modelcontextprotocol/client";
 import { type CanActivate, type ExecutionContext, type INestApplication, Injectable, Module, type Provider, type Type } from "@nestjs/common";
@@ -11,11 +7,13 @@ import { Test } from "@nestjs/testing";
 import { IsEnum, IsOptional } from "class-validator";
 import { z } from "zod";
 
+import { BlockData, BlockInput, blockInputToData, createBlock } from "../../blocks/block.js";
 import { getRequestFromExecutionContext } from "../../common/decorators/utils.js";
 import { CorePermission } from "../../common/enum/core-permission.enum.js";
 import { ExceptionFilter } from "../../common/errors/exception.filter.js";
 import type { FileInterface } from "../../dam/files/entities/file.entity.js";
 import { FilesService } from "../../dam/files/files.service.js";
+import { DiscoverService } from "../../dependencies/discover.service.js";
 import { PageTreeNodeBaseCreateInput, PageTreeNodeBaseUpdateInput } from "../../page-tree/dto/page-tree-node.input.js";
 import { PAGE_TREE_CONFIG } from "../../page-tree/page-tree.constants.js";
 import { PageTreeService } from "../../page-tree/page-tree.service.js";
@@ -33,6 +31,17 @@ import { AiModeMcpModule, type AiModeMcpModuleOptions } from "../ai-mode-mcp.mod
 export const allowedScope = { domain: "main", language: "en" };
 
 export const adminUrl = "https://admin.example.com";
+
+class TestBlockData extends BlockData {}
+
+class TestBlockInput extends BlockInput {
+    transformToBlockData(): TestBlockData {
+        return blockInputToData(TestBlockData, this);
+    }
+}
+
+// The root blocks of the project's entities, which the block tools describe.
+const rootBlocks = ["PageContent", "RichText"].map((name) => ({ block: createBlock(TestBlockData, TestBlockInput, { name }) }));
 
 // Only the classes matter, as the entities `@AffectedEntity` reads the scope of.
 export class TestDamFile {}
@@ -88,6 +97,7 @@ const permissionProviders: Provider[] = [
     ContentScopeService,
     { provide: ACCESS_CONTROL_SERVICE, useValue: accessControlService },
     { provide: USER_PERMISSIONS_OPTIONS, useValue: { systemUsers: ["system-user"] } },
+    { provide: DiscoverService, useValue: { discoverRootBlocks: () => rootBlocks } },
 ];
 
 // Nest resolves the services of all tools of the module, also of those a spec doesn't call.
@@ -129,10 +139,6 @@ class AppServicesModule {}
  * unless the spec passes options of its own.
  */
 export async function createMcpTestApp({ providers = [], options = {} }: { providers?: Provider[]; options?: Partial<AiModeMcpModuleOptions> } = {}) {
-    const blockMetaDirectory = await mkdtemp(join(tmpdir(), "ai-mode-mcp-"));
-    const blockMetaPath = join(blockMetaDirectory, "block-meta.json");
-    await writeFile(blockMetaPath, JSON.stringify([{ name: "PageContent" }, { name: "RichText", fields: [{ name: "tipTap" }] }]));
-
     const providedTokens = new Set(providers.map(getToken));
     const appProviders = [...permissionProviders, ...serviceStubs.filter((stub) => !providedTokens.has(getToken(stub))), ...providers];
 
@@ -141,7 +147,6 @@ export async function createMcpTestApp({ providers = [], options = {} }: { provi
             { module: AppServicesModule, global: true, providers: appProviders, exports: appProviders },
             AiModeMcpModule.forRoot({
                 adminUrl,
-                blockMetaPath,
                 dam: { File: TestDamFile as Type<FileInterface>, scopeSchema: z.strictObject({ domain: z.string() }) },
                 pageTree: {
                     PageTreeNode: TestPageTreeNode as Type<PageTreeNodeInterface>,
@@ -183,7 +188,6 @@ export async function createMcpTestApp({ providers = [], options = {} }: { provi
         async close() {
             await Promise.all(Object.values(clients).map((client) => client.close()));
             await app.close();
-            await rm(blockMetaDirectory, { recursive: true, force: true });
         },
     };
 }

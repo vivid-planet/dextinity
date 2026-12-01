@@ -79,6 +79,14 @@ type TableBlock<RichText extends RichTextBlockInterface> = BlockInterface<
     TableBlockCells<BlockOutputApi<RichText>>
 >;
 
+const getCells = <CellState,>(state: TableBlockState<CellState>) => state.rows.flatMap((row) => row.cellValues);
+
+// The grid doesn't show a cell value whose column was removed, so it can't be edited. The API also treats it as invisible.
+const getCellsWithColumn = <CellState,>(state: TableBlockState<CellState>) => {
+    const columnIds = new Set(state.columns.map((column) => column.id));
+    return getCells(state).filter((cell) => columnIds.has(cell.columnId));
+};
+
 export const createTableBlock = <RichText extends RichTextBlockInterface = RichTextBlock>(
     { richText: RichTextBlock, name = "Table" }: TableBlockFactoryOptions<RichText>,
     override?: (block: TableBlock<RichText>) => TableBlock<RichText>,
@@ -181,6 +189,26 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
 
             return previewText.length > 0 ? [{ type: "text", content: previewText }] : [];
         },
+
+        extractTextContents: (state, options) => {
+            const cells = options.includeInvisibleContent ? getCells(state) : getCellsWithColumn(state);
+            return cells.flatMap((cell) => RichTextBlock.extractTextContents?.(cell.value, options) ?? []);
+        },
+
+        translateContent: async (state, translate) => ({
+            ...state,
+            rows: await Promise.all(
+                state.rows.map(async (row) => ({
+                    ...row,
+                    cellValues: await Promise.all(
+                        row.cellValues.map(async (cell) => ({
+                            ...cell,
+                            value: RichTextBlock.translateContent ? await RichTextBlock.translateContent(cell.value, translate) : cell.value,
+                        })),
+                    ),
+                })),
+            ),
+        }),
 
         AdminComponent: ({ state, updateState }) => {
             const stackApi = useStackApi();

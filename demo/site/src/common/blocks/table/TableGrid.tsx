@@ -46,10 +46,12 @@ export function TableGrid<CellValue>({ columns, rows, renderCell, headerPosition
                                     className={clsx(
                                         styles.cell,
                                         isCellHighlighted && styles["cell--highlighted"],
+                                        row.thickBorders && styles["cell--thickRowBorders"],
+                                        column.thickBorders && styles["cell--thickColumnBorders"],
                                         hasMinimumColumnWidths && minimumWidthClassByColumnSize[column.size],
                                     )}
                                 >
-                                    {cellValue !== undefined && <div className={styles.cell__content}>{renderCell(cellValue, column)}</div>}
+                                    {cellValue !== undefined && <div className={styles.cell__content}>{renderCell(cellValue, { row, column })}</div>}
                                 </CellTag>
                             );
                         })}

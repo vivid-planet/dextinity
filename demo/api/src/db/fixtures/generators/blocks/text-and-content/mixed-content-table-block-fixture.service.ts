@@ -13,11 +13,13 @@ interface TableColumnInput {
     id: string;
     size: ColumnSize;
     highlighted: boolean;
+    thickBorders: boolean;
 }
 
 interface TableRowInput {
     id: string;
     highlighted: boolean;
+    thickBorders: boolean;
     cellValues: Array<{ columnId: string; value: CellInput }>;
 }
 
@@ -43,15 +45,16 @@ export class MixedContentTableBlockFixtureService {
 
     async generateBlockInput(): Promise<MixedContentTableBlockInput> {
         const columns: TableColumnInput[] = [
-            { id: columnIds.photo, size: "small", highlighted: false },
-            { id: columnIds.name, size: "standard", highlighted: false },
-            { id: columnIds.jobTitle, size: "large", highlighted: false },
-            { id: columnIds.hourlyRate, size: "small", highlighted: false },
+            { id: columnIds.photo, size: "small", highlighted: false, thickBorders: false },
+            { id: columnIds.name, size: "standard", highlighted: false, thickBorders: true },
+            { id: columnIds.jobTitle, size: "large", highlighted: false, thickBorders: false },
+            { id: columnIds.hourlyRate, size: "small", highlighted: false, thickBorders: false },
         ];
 
         const headerRow: TableRowInput = {
             id: faker.string.uuid(),
             highlighted: true,
+            thickBorders: true,
             cellValues: [
                 { columnId: columnIds.photo, value: createTextCell("Photo") },
                 { columnId: columnIds.name, value: createTextCell("Name") },
@@ -76,6 +79,7 @@ export class MixedContentTableBlockFixtureService {
         return {
             id: faker.string.uuid(),
             highlighted: false,
+            thickBorders: false,
             cellValues: [
                 { columnId: columnIds.photo, value: await this.createImageCell() },
                 { columnId: columnIds.name, value: createTextCell(faker.person.fullName()) },

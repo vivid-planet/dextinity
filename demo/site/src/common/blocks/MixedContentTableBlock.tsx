@@ -15,7 +15,7 @@ const getSupportedCellBlocks = (column: TableColumn): SupportedBlocks => ({
     price: (data) => <PriceCellBlock data={data} />,
 });
 
-const renderCell: RenderTableCell<CellValue> = (value, column) => <OneOfBlock data={value} supportedBlocks={getSupportedCellBlocks(column)} />;
+const renderCell: RenderTableCell<CellValue> = (value, { column }) => <OneOfBlock data={value} supportedBlocks={getSupportedCellBlocks(column)} />;
 
 const hasCellContent = ({ block }: CellValue) => {
     if (block?.type === "text") {

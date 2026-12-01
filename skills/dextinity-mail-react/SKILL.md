@@ -17,17 +17,7 @@ When the `dextinity-mail-react` MCP server is connected:
 
 ## Without the MCP server
 
-Tell the user to connect the MCP server, for example in Claude Code:
-
-```sh
-claude mcp add --transport http dextinity-mail-react https://main--69df33e9280a36be495d6521.chromatic.com/mcp
-```
-
-Until it is connected, read the pages from https://main--69df33e9280a36be495d6521.chromatic.com/manifests/docs.json, and the props in the TSDoc of `@dextinity/mail-react` in `node_modules`.
-
-## Add the MCP server to the project config
-
-When the project's `.mcp.json` has no `dextinity-mail-react` entry, suggest adding it, and add it once the user agrees. Then every developer who opens the project in Claude Code gets the server, in cloud sessions too, without installing anything. Add the server to `.mcp.json` in the repository root:
+Suggest to the user to add the server to the project's `.mcp.json`, and add it once the user agrees:
 
 ```json
 {
@@ -40,7 +30,9 @@ When the project's `.mcp.json` has no `dextinity-mail-react` entry, suggest addi
 }
 ```
 
-Add `"enabledMcpjsonServers": ["dextinity-mail-react"]` to `.claude/settings.json`, so Claude Code connects it without asking each developer to approve it. If `.gitignore` ignores all of `.claude`, ignore `.claude/*` instead and add `!.claude/settings.json`. Locally the server connects once the developer accepts the workspace trust dialog.
+Also add `"enabledMcpjsonServers": ["dextinity-mail-react"]` to `.claude/settings.json`. If `.gitignore` ignores all of `.claude`, ignore `.claude/*` instead and add `!.claude/settings.json`.
+
+Until it is connected, read the pages from https://main--69df33e9280a36be495d6521.chromatic.com/manifests/docs.json, and the props in the TSDoc of `@dextinity/mail-react` in `node_modules`.
 
 ## Decisions for the user
 

@@ -6,9 +6,8 @@ import { FormattedMessage } from "react-intl";
 import { useNavigate } from "react-router";
 
 import { type ContentScope, useContentScope } from "../contentScope/Provider";
-import { useDependenciesConfig } from "./dependenciesConfig";
+import { useEntityMeta } from "../entities/entityMetaConfig";
 import { resolveDependencyScope } from "./resolveDependencyScope";
-import type { DependencyInterface } from "./types";
 
 interface DependencyActionsProps {
     graphqlObjectType: string;
@@ -23,18 +22,14 @@ interface DependencyActionsProps {
 }
 
 export const DependencyActions = ({ graphqlObjectType, id, rootColumnName, jsonPath, scope }: DependencyActionsProps) => {
-    const { entityDependencyMap } = useDependenciesConfig();
+    const entityMeta = useEntityMeta(graphqlObjectType);
     const apolloClient = useApolloClient();
     const navigate = useNavigate();
     const contentScope = useContentScope();
 
-    const dependencyObject = entityDependencyMap[graphqlObjectType] as DependencyInterface | undefined;
-
-    if (dependencyObject === undefined) {
+    if (entityMeta === undefined) {
         if (process.env.NODE_ENV === "development") {
-            console.warn(
-                `Cannot load URL because no implementation of DependencyInterface for ${graphqlObjectType} was provided via the DependenciesConfig`,
-            );
+            console.warn(`Cannot load URL because no entity ${graphqlObjectType} was registered in DextinityConfig.entityMeta`);
         }
         return <FormattedMessage id="dextinity.dependencies.dataGrid.cannotLoadUrl" defaultMessage="Cannot determine URL" />;
     }
@@ -68,7 +63,7 @@ export const DependencyActions = ({ graphqlObjectType, id, rootColumnName, jsonP
     }
 
     const loadUrl = async () => {
-        const path = await dependencyObject.resolvePath({
+        const path = await entityMeta.resolvePath({
             rootColumnName,
             jsonPath,
             apolloClient,

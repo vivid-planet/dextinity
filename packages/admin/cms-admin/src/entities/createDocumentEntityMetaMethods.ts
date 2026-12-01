@@ -2,7 +2,7 @@ import { gql } from "@apollo/client";
 
 import type { BlockInputApi, BlockInterface } from "../blocks/types";
 import type { GQLPageTreeNode, Maybe } from "../graphql.generated";
-import type { DependencyInterface } from "./types";
+import type { EntityMeta } from "./types";
 
 interface Query<RootBlocks extends Record<string, BlockInterface>> {
     node: Maybe<
@@ -14,7 +14,7 @@ interface QueryVariables {
     id: string;
 }
 
-export function createDocumentDependencyMethods<RootBlocks extends Record<string, BlockInterface>>({
+export function createDocumentEntityMetaMethods<RootBlocks extends Record<string, BlockInterface>>({
     rootQueryName,
     rootBlocks,
     basePath,
@@ -28,12 +28,12 @@ export function createDocumentDependencyMethods<RootBlocks extends Record<string
                   [Key in keyof RootBlocks]: BlockInputApi<RootBlocks[Key]>;
               },
           ) => string);
-}): Pick<DependencyInterface, "resolvePath"> {
+}): Pick<EntityMeta, "resolvePath"> {
     return {
         resolvePath: async ({ rootColumnName, jsonPath, apolloClient, id }) => {
             const { data, error } = await apolloClient.query<Query<RootBlocks>, QueryVariables>({
                 query: gql`
-                    query ${rootQueryName}Dependency($id: ID!) {
+                    query ${rootQueryName}Entity($id: ID!) {
                         node: ${rootQueryName}(id: $id) {
                             id
                             ${Object.keys(rootBlocks).join("\n")}

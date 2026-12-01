@@ -1,17 +1,19 @@
 import { gql } from "@apollo/client";
 import { messages } from "@dextinity/admin";
+import { Image } from "@dextinity/admin-icons";
 import { FormattedMessage } from "react-intl";
 
-import type { DependencyInterface } from "../../dependencies/types";
-import type { GQLFileDependencyQuery, GQLFileDependencyQueryVariables } from "./createDamFileDependency.generated";
+import type { EntityMeta } from "../entities/types";
+import type { GQLDamFileEntityMetaQuery, GQLDamFileEntityMetaQueryVariables } from "./createDamFileEntityMeta.generated";
 
-function createDamFileDependency(basePath = "/assets"): DependencyInterface {
+function createDamFileEntityMeta(basePath = "/assets"): EntityMeta {
     return {
         displayName: <FormattedMessage {...messages.file} />,
+        icon: Image,
         resolvePath: async ({ apolloClient, id }) => {
-            const { data, error } = await apolloClient.query<GQLFileDependencyQuery, GQLFileDependencyQueryVariables>({
+            const { data, error } = await apolloClient.query<GQLDamFileEntityMetaQuery, GQLDamFileEntityMetaQueryVariables>({
                 query: gql`
-                    query FileDependency($id: ID!) {
+                    query DamFileEntityMeta($id: ID!) {
                         damFile(id: $id) {
                             id
                             folder {
@@ -45,4 +47,4 @@ function createDamFileDependency(basePath = "/assets"): DependencyInterface {
     };
 }
 
-export { createDamFileDependency };
+export { createDamFileEntityMeta };

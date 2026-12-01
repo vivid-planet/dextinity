@@ -1,4 +1,4 @@
-import { alpha, styled } from "@mui/material/styles";
+import { alpha, styled, type SxProps, type Theme } from "@mui/material/styles";
 
 import { PreviewContentReadOnlyView } from "../common/PreviewContentReadOnlyView";
 import { hasReadOnlyComponent } from "../types";
@@ -8,13 +8,14 @@ type Props = {
     highlighted: boolean;
     isTemporarilyHighlighted?: boolean;
     value: unknown;
+    sx?: SxProps<Theme>;
 };
 
-export const CellValue = ({ highlighted, isTemporarilyHighlighted, value }: Props) => {
+export const CellValue = ({ highlighted, isTemporarilyHighlighted, value, sx }: Props) => {
     const { CellBlock } = useTableBlockContext();
 
     return (
-        <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted}>
+        <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted} sx={sx}>
             <RteContentWrapper>
                 <RteContent>
                     {hasReadOnlyComponent(CellBlock) ? (

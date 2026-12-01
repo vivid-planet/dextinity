@@ -19,6 +19,7 @@ import { type DextinityConfig, useDextinityConfig } from "../../config/Dextinity
 import type { TableBlockState } from "../createTableBlock";
 import { CellValue } from "./CellValue";
 import { ColumnHeader } from "./ColumnHeader";
+import { getTableSettingsValues } from "./createTableSettings";
 import { dataGridStyles, freeDataGridStyles, lastContentColumnClassName } from "./dataGridStyles";
 import { EditCell } from "./EditCell";
 import { RowActionsCell } from "./RowActionsCell";
@@ -155,6 +156,10 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
                     <CellValue
                         value={value}
                         highlighted={rowFromState?.highlighted || column.highlighted}
+                        sx={table.getCellStyle?.({
+                            rowSettings: getTableSettingsValues(table.rowSettings, rowFromState),
+                            columnSettings: getTableSettingsValues(table.columnSettings, column),
+                        })}
                         isTemporarilyHighlighted={rowWasRecentlyPasted || columnWasRecentlyPasted || cellWasRecentlyClicked}
                     />
                 );

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent } from "test-utils";
+import { cleanup, fireEvent, type RenderResult, within } from "test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../context/useBlockContext", () => ({
@@ -8,7 +8,13 @@ vi.mock("../../context/useBlockContext", () => ({
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createRteInput, createRteState, MockRichTextBlock } from "../__mocks__/TableBlockData.mocks";
 import { createTableSettings } from "../createTableSettings";
-import { clickButtonOfColumnAtIndex, clickButtonOfRowAtIndex, openRowOptionsAtIndex, renderTableBlock } from "./utils";
+import {
+    clickButtonOfColumnAtIndex,
+    clickButtonOfRowAtIndex,
+    getCellsExcludingTheDragHandleAndActionsCells,
+    openRowOptionsAtIndex,
+    renderTableBlock,
+} from "./utils";
 
 afterEach(cleanup);
 
@@ -39,7 +45,7 @@ const rowSettings = createTableSettings({
 
 const defaultColumnSettingsValues = { background: "none", badges: [] };
 
-const createState = ({ backgroundOfFirstColumn = "none" } = {}): TableBlockState => ({
+const createState = ({ backgroundOfFirstColumn = "none", isRowHighlighted = false, hasRowThickBorders = false } = {}): TableBlockState => ({
     columns: [
         { id: "first", size: "standard", highlighted: false, ...defaultColumnSettingsValues, background: backgroundOfFirstColumn },
         { id: "second", size: "standard", highlighted: false, ...defaultColumnSettingsValues },
@@ -47,8 +53,8 @@ const createState = ({ backgroundOfFirstColumn = "none" } = {}): TableBlockState
     rows: [
         {
             id: "row",
-            highlighted: false,
-            thickBorders: false,
+            highlighted: isRowHighlighted,
+            thickBorders: hasRowThickBorders,
             cellValues: [
                 { columnId: "first", value: createRteState("First") },
                 { columnId: "second", value: createRteState("Second") },
@@ -110,6 +116,44 @@ describe("TableBlock: Row and column settings", () => {
         clickButtonOfColumnAtIndex(rendered, 0, /duplicate/i);
 
         expect(rendered.getState().columns[1].background).toBe("grey");
+    });
+});
+
+describe("TableBlock: Cell style", () => {
+    const getCellValueStyles = (rendered: RenderResult) => {
+        const [row] = within(rendered.getByRole("rowgroup")).getAllByRole("row");
+        return getCellsExcludingTheDragHandleAndActionsCells(row).map((cell) => getComputedStyle(cell.firstElementChild as Element));
+    };
+
+    it("should style each cell with getCellStyle from the settings of its row and column", () => {
+        const rendered = renderTableBlock(createState({ backgroundOfFirstColumn: "grey", hasRowThickBorders: true }), undefined, {
+            rowSettings,
+            columnSettings,
+            getCellStyle: ({ rowSettings, columnSettings }) => ({
+                color: columnSettings.background === "grey" ? "rgb(255, 0, 0)" : undefined,
+                fontWeight: rowSettings.thickBorders ? 700 : undefined,
+            }),
+        });
+
+        const [firstCellStyle, secondCellStyle] = getCellValueStyles(rendered);
+        expect(firstCellStyle.color).toBe("rgb(255, 0, 0)");
+        expect(firstCellStyle.fontWeight).toBe("700");
+        expect(secondCellStyle.color).not.toBe("rgb(255, 0, 0)");
+        expect(secondCellStyle.fontWeight).toBe("700");
+    });
+
+    it("should keep the background of a highlighted row under the style of getCellStyle", () => {
+        const greyFiftyOfTheDefaultTheme = "rgb(250, 250, 250)";
+
+        const rendered = renderTableBlock(createState({ isRowHighlighted: true }), undefined, {
+            rowSettings,
+            columnSettings,
+            getCellStyle: () => ({ borderLeft: "2px solid rgb(0, 0, 0)" }),
+        });
+
+        const [firstCellStyle] = getCellValueStyles(rendered);
+        expect(firstCellStyle.backgroundColor).toBe(greyFiftyOfTheDefaultTheme);
+        expect(firstCellStyle.borderLeft).toBe("2px solid rgb(0, 0, 0)");
     });
 });
 

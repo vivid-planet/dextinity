@@ -13,7 +13,7 @@ import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "./helpers/deduplicateBlockDependencies";
 import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
 import { getTableSettingsValues, type TableSettingsDeclaration, type TableSettingsValues } from "./table/createTableSettings";
-import { TableBlockContextProvider } from "./table/TableBlockContext";
+import { type TableBlockConfig, TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellKey, createCellRoute, parseCellHash } from "./table/utils/cellRoute";
 import { createTablePreviewText, getPlainTexts } from "./table/utils/createTablePreviewText";
@@ -32,6 +32,11 @@ export type TableBlockFactoryOptions<Cell extends BlockInterface = RichTextBlock
      * The API must declare the same settings.
      */
     columnSettings?: TableSettingsDeclaration;
+    /**
+     * Styles a cell in the grid depending on the settings of its row and column, e.g. with a border.
+     * The style is applied on top of the background of a highlighted row or column.
+     */
+    getCellStyle?: TableBlockConfig["getCellStyle"];
 } & (
     | {
           cellBlock: Cell;
@@ -107,7 +112,7 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
     options: TableBlockFactoryOptions<Cell>,
     override?: (block: TableBlock<Cell>) => TableBlock<Cell>,
 ): TableBlock<Cell> => {
-    const { name = "Table", rowSettings = noSettings, columnSettings = noSettings } = options;
+    const { name = "Table", rowSettings = noSettings, columnSettings = noSettings, getCellStyle } = options;
     // TypeScript can't narrow the options union by `cellBlock` because the block type is generic
     const CellBlock = options.cellBlock ?? (options.richText as Cell);
     type CellState = BlockState<Cell>;
@@ -308,7 +313,12 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
             };
 
             return (
-                <TableBlockContextProvider CellBlock={CellBlock} rowSettings={rowSettings} columnSettings={columnSettings}>
+                <TableBlockContextProvider
+                    CellBlock={CellBlock}
+                    rowSettings={rowSettings}
+                    columnSettings={columnSettings}
+                    getCellStyle={getCellStyle}
+                >
                     <SelectPreviewComponent>
                         <BlocksFinalForm<TableBlockState<CellState>> onSubmit={updateState} initialValues={state}>
                             <Dialog

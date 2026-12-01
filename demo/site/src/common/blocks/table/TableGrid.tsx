@@ -1,6 +1,15 @@
 import clsx from "clsx";
 
-import { findCellValue, type RenderTableCell, type TableColumn, type TableColumnSize, type TableHeaderPosition, type TableRow } from "./tableData";
+import {
+    findCellValue,
+    getCellHighlight,
+    type RenderTableCell,
+    type TableColumn,
+    type TableColumnSize,
+    type TableHeaderPosition,
+    type TableHighlight,
+    type TableRow,
+} from "./tableData";
 import styles from "./TableGrid.module.scss";
 
 const minimumWidthClassByColumnSize: Record<TableColumnSize, string> = {
@@ -9,6 +18,12 @@ const minimumWidthClassByColumnSize: Record<TableColumnSize, string> = {
     standard: styles["cell--minWidthStandard"],
     large: styles["cell--minWidthLarge"],
     extraLarge: styles["cell--minWidthExtraLarge"],
+};
+
+const highlightClassByHighlight: Record<TableHighlight, string | undefined> = {
+    plain: undefined,
+    subtle: styles["cell--highlighted"],
+    prominent: styles["cell--prominentHighlighted"],
 };
 
 const headerCellScopeByHeaderPosition: Record<TableHeaderPosition, "col" | "row"> = {
@@ -34,7 +49,6 @@ export function TableGrid<CellValue>({ columns, rows, renderCell, headerPosition
                     <tr key={row.id} className={styles.row}>
                         {columns.map((column, columnIndex) => {
                             const cellValue = findCellValue(row, column);
-                            const isCellHighlighted = row.highlighted || column.highlighted;
                             const isHeaderCell =
                                 (headerPosition === "firstRow" && rowIndex === 0) || (headerPosition === "firstColumn" && columnIndex === 0);
                             const CellTag = isHeaderCell ? "th" : "td";
@@ -45,7 +59,7 @@ export function TableGrid<CellValue>({ columns, rows, renderCell, headerPosition
                                     scope={isHeaderCell ? headerCellScope : undefined}
                                     className={clsx(
                                         styles.cell,
-                                        isCellHighlighted && styles["cell--highlighted"],
+                                        highlightClassByHighlight[getCellHighlight(row, column)],
                                         row.thickBorders && styles["cell--thickRowBorders"],
                                         column.thickBorders && styles["cell--thickColumnBorders"],
                                         hasMinimumColumnWidths && minimumWidthClassByColumnSize[column.size],

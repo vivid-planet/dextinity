@@ -9,16 +9,18 @@ type CellInput = ExtractBlockInputFactoryProps<typeof MixedContentTableCellBlock
 
 type ColumnSize = "extraSmall" | "small" | "standard" | "large" | "extraLarge";
 
+type Highlight = "plain" | "subtle" | "prominent";
+
 interface TableColumnInput {
     id: string;
     size: ColumnSize;
-    highlighted: boolean;
+    highlight: Highlight;
     thickBorders: boolean;
 }
 
 interface TableRowInput {
     id: string;
-    highlighted: boolean;
+    highlight: Highlight;
     thickBorders: boolean;
     cellValues: Array<{ columnId: string; value: CellInput }>;
 }
@@ -45,15 +47,15 @@ export class MixedContentTableBlockFixtureService {
 
     async generateBlockInput(): Promise<MixedContentTableBlockInput> {
         const columns: TableColumnInput[] = [
-            { id: columnIds.photo, size: "small", highlighted: false, thickBorders: false },
-            { id: columnIds.name, size: "standard", highlighted: false, thickBorders: true },
-            { id: columnIds.jobTitle, size: "large", highlighted: false, thickBorders: false },
-            { id: columnIds.hourlyRate, size: "small", highlighted: false, thickBorders: false },
+            { id: columnIds.photo, size: "small", highlight: "plain", thickBorders: false },
+            { id: columnIds.name, size: "standard", highlight: "plain", thickBorders: true },
+            { id: columnIds.jobTitle, size: "large", highlight: "plain", thickBorders: false },
+            { id: columnIds.hourlyRate, size: "small", highlight: "subtle", thickBorders: false },
         ];
 
         const headerRow: TableRowInput = {
             id: faker.string.uuid(),
-            highlighted: true,
+            highlight: "prominent",
             thickBorders: true,
             cellValues: [
                 { columnId: columnIds.photo, value: createTextCell("Photo") },
@@ -78,7 +80,7 @@ export class MixedContentTableBlockFixtureService {
     private async generateDataRow(hourlyRate?: number): Promise<TableRowInput> {
         return {
             id: faker.string.uuid(),
-            highlighted: false,
+            highlight: "plain",
             thickBorders: false,
             cellValues: [
                 { columnId: columnIds.photo, value: await this.createImageCell() },

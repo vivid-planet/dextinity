@@ -2,8 +2,14 @@ import clsx from "clsx";
 import { Fragment } from "react";
 
 import { convertTableDataToRecordList } from "./convertTableDataToRecordList";
-import type { RenderTableCell, TableColumn, TableHeaderPosition, TableRow } from "./tableData";
+import type { RenderTableCell, TableColumn, TableHeaderPosition, TableHighlight, TableRow } from "./tableData";
 import styles from "./TableRecordList.module.scss";
+
+const highlightClassByHighlight: Record<TableHighlight, string | undefined> = {
+    plain: undefined,
+    subtle: styles["cell--highlighted"],
+    prominent: styles["cell--prominentHighlighted"],
+};
 
 type TableRecordListProps<CellValue> = {
     columns: TableColumn[];
@@ -42,7 +48,7 @@ export function TableRecordList<CellValue>({ columns, rows, headerPosition, rend
                                         className={clsx(
                                             styles.cell,
                                             styles["cell--label"],
-                                            entry.label.isHighlighted && styles["cell--highlighted"],
+                                            highlightClassByHighlight[entry.label.highlight],
                                             record.hasThickLabelBorders && styles["cell--thickLabelBorder"],
                                         )}
                                     >
@@ -51,7 +57,7 @@ export function TableRecordList<CellValue>({ columns, rows, headerPosition, rend
                                 )}
                                 <td
                                     colSpan={hasContent(entry.label.value) ? undefined : 2}
-                                    className={clsx(styles.cell, entry.value.isHighlighted && styles["cell--highlighted"])}
+                                    className={clsx(styles.cell, highlightClassByHighlight[entry.value.highlight])}
                                 >
                                     {hasContent(entry.value.value) && (
                                         <div className={styles.cell__content}>{renderCell(entry.value.value, entry.value)}</div>

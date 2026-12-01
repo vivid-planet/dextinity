@@ -2940,8 +2940,13 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
                             "nullable": false
                         },
                         {
@@ -2984,8 +2989,13 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
                             "nullable": false
                         },
                         {
@@ -3022,8 +3032,13 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
                             "nullable": false
                         },
                         {
@@ -3066,8 +3081,13 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
                             "nullable": false
                         },
                         {

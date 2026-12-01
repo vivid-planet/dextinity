@@ -1,10 +1,10 @@
-import { findCellValue, type TableColumn, type TableHeaderPosition, type TableRow } from "./tableData";
+import { findCellValue, getCellHighlight, type TableColumn, type TableHeaderPosition, type TableHighlight, type TableRow } from "./tableData";
 
 type TableRecordCell<CellValue> = {
     value: CellValue | undefined;
     row: TableRow<CellValue>;
     column: TableColumn;
-    isHighlighted: boolean;
+    highlight: TableHighlight;
 };
 
 type TableRecordEntry<CellValue> = {
@@ -29,7 +29,7 @@ function toRecordCell<CellValue>(row: TableRow<CellValue>, column: TableColumn):
         value: findCellValue(row, column),
         row,
         column,
-        isHighlighted: row.highlighted || column.highlighted,
+        highlight: getCellHighlight(row, column),
     };
 }
 

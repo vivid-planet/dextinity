@@ -332,6 +332,28 @@ export { createDextinityTheme } from "./theme/createDextinityTheme";
 export { paletteOptions } from "./theme/paletteOptions";
 export { shadows } from "./theme/shadows";
 export { createTypographyOptions } from "./theme/typographyOptions";
+export { createEmptyTipTapRichTextContent, isTipTapRichTextEmpty } from "./tipTapRichTextEditor/content";
+export { convertDraftJsToTipTapRichTextContent, type DraftJsRawContent } from "./tipTapRichTextEditor/convertDraftJsToTipTapRichTextContent";
+export type { TipTapRichTextEditorLink, TipTapRichTextEditorLinkFormProps, TipTapRichTextEditorOptions } from "./tipTapRichTextEditor/options";
+export type { TipTapTextBlock, TipTapTextBlockTag } from "./tipTapRichTextEditor/textBlocks";
+export {
+    TipTapRichTextEditor,
+    type TipTapRichTextEditorClassKey,
+    type TipTapRichTextEditorIconMapping,
+    type TipTapRichTextEditorProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditor";
+export {
+    FinalFormTipTapRichTextEditor,
+    type FinalFormTipTapRichTextEditorProps,
+    TipTapRichTextEditorField,
+    type TipTapRichTextEditorFieldProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditorField";
+export {
+    TipTapRichTextEditorToolbarButton,
+    type TipTapRichTextEditorToolbarButtonClassKey,
+    type TipTapRichTextEditorToolbarButtonProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditorToolbarButton";
+export type { TipTapRichTextEditorApi } from "./tipTapRichTextEditor/useTipTapRichTextEditor";
 export { BaseTranslationDialog } from "./translator/BaseTranslationDialog";
 export { ContentTranslationServiceProvider } from "./translator/ContentTranslationServiceProvider";
 export { useContentTranslationService } from "./translator/useContentTranslationService";

@@ -25,7 +25,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useContentScope } from "../contentScope/Provider";
 import { getContentScopeLabel } from "../contentScope/utils/getContentScopeLabel";
 import { DataGrid } from "../dataGrid/DataGrid";
-import { useEntitiesConfig } from "../entities/entitiesConfig";
+import { useEntityMetaConfig } from "../entities/entityMetaConfig";
 import { getDisplayNameString } from "../entities/getDisplayNameString";
 import type { GQLDependency } from "../graphql.generated";
 import { DependencyActions } from "./DependencyActions";
@@ -96,7 +96,7 @@ export interface DependenciesListProps {
 
 export const DependenciesList = ({ query, variables }: DependenciesListProps) => {
     const intl = useIntl();
-    const entities = useEntitiesConfig();
+    const entityMetaConfig = useEntityMetaConfig();
     const contentScope = useContentScope();
 
     const dataGridProps = {
@@ -138,11 +138,11 @@ export const DependenciesList = ({ query, variables }: DependenciesListProps) =>
                 headerName: intl.formatMessage({ id: "dextinity.dependencies.dataGrid.type", defaultMessage: "Type" }),
                 type: "singleSelect",
                 sortBy: "graphqlObjectType",
-                valueOptions: Object.entries(entities).map(([value, dep]) => ({
+                valueOptions: Object.entries(entityMetaConfig).map(([value, dep]) => ({
                     value,
                     label: getDisplayNameString(dep.displayName, intl, value),
                 })),
-                renderCell: ({ row }) => <Chip label={entities[row.targetGraphqlObjectType]?.displayName ?? row.targetGraphqlObjectType} />,
+                renderCell: ({ row }) => <Chip label={entityMetaConfig[row.targetGraphqlObjectType]?.displayName ?? row.targetGraphqlObjectType} />,
             },
             {
                 field: "visible",
@@ -180,7 +180,7 @@ export const DependenciesList = ({ query, variables }: DependenciesListProps) =>
                 ),
             },
         ],
-        [intl, entities, shouldShowScopeColumn, contentScope.values],
+        [intl, entityMetaConfig, shouldShowScopeColumn, contentScope.values],
     );
 
     const { filter: gqlFilter } = muiGridFilterToGql(columns, dataGridProps.filterModel);

@@ -12,7 +12,7 @@ import { useNavigate } from "react-router";
 import { useDebounce } from "use-debounce";
 
 import { useContentScope } from "../contentScope/Provider";
-import { useEntitiesConfig } from "../entities/entitiesConfig";
+import { useEntityMetaConfig } from "../entities/entityMetaConfig";
 import type { EntityMeta } from "../entities/types";
 import type { GQLFullTextSearchDialogQuery, GQLFullTextSearchDialogQueryVariables } from "./FullTextSearchDialog.generated";
 import { FullTextSearchMessage } from "./FullTextSearchMessage";
@@ -78,7 +78,7 @@ function FullTextSearchDialogContent({ inputRef, onClose }: FullTextSearchDialog
     const navigate = useNavigate();
     const apolloClient = useApolloClient();
     const contentScope = useContentScope();
-    const entities = useEntitiesConfig();
+    const entityMetaConfig = useEntityMetaConfig();
     const getTypeLabel = useFullTextSearchTypeLabel();
     const { types = [], error: typesError } = useFullTextSearchTypes();
 
@@ -104,7 +104,7 @@ function FullTextSearchDialogContent({ inputRef, onClose }: FullTextSearchDialog
     };
 
     const navigateToResult = async (result: GQLFullTextSearchResultItemFragment) => {
-        const entity = entities[result.entityName] as EntityMeta | undefined;
+        const entity = entityMetaConfig[result.entityName] as EntityMeta | undefined;
         if (!entity) {
             return;
         }
@@ -186,7 +186,7 @@ function FullTextSearchDialogContent({ inputRef, onClose }: FullTextSearchDialog
                             <FullTextSearchResultItem
                                 key={`${result.entityName}:${result.id}`}
                                 result={result}
-                                linkable={entities[result.entityName] !== undefined}
+                                linkable={entityMetaConfig[result.entityName] !== undefined}
                                 onClick={() => navigateToResult(result)}
                             />
                         ))}

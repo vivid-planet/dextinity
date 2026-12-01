@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 /**
  * Describes how the admin shows and opens entities of one type.
  *
- * All features that show or link to an entity look it up in the `entities` config: dependencies, warnings, links to the DAM and the full text search.
+ * All features that show or link to an entity look it up in the `entityMeta` config: dependencies, warnings, links to the DAM and the full text search.
  * Register an entity type once there instead of in a map for each feature.
  */
 export interface EntityMeta {

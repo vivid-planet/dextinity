@@ -2247,9 +2247,9 @@ Import its components and types from `@dextinity/admin` instead:
 + import { ColorField } from "@dextinity/admin";
 ```
 
-### Move the entity map to the `entities` option
+### Move the entity map to the `entityMeta` option
 
-`DextinityConfigProvider` no longer has a `dependencies` option. Pass the map of `entityDependencyMap` directly to the new `entities` option. Find the usage:
+`DextinityConfigProvider` no longer has a `dependencies` option. Pass the map of `entityDependencyMap` directly to the new `entityMeta` option. Find the usage:
 
 ```sh
 grep -rn "entityDependencyMap" src
@@ -2265,22 +2265,22 @@ grep -rn "entityDependencyMap" src
 -           DamFile: createDamFileDependency(),
 -       },
 -   }}
-+   entities={{
++   entityMeta={{
 +       Page,
 +       News: NewsEntityMeta,
-+       DamFile: createDamFileEntity(),
++       DamFile: createDamFileEntityMeta(),
 +   }}
 >
 ```
 
 These exports are renamed:
 
-| Before                            | After                         |
-| --------------------------------- | ----------------------------- |
-| `DependencyInterface`             | `EntityMeta`                  |
-| `createDependencyMethods`         | `createEntityMethods`         |
-| `createDocumentDependencyMethods` | `createDocumentEntityMethods` |
-| `createDamFileDependency`         | `createDamFileEntity`         |
+| Before                            | After                             |
+| --------------------------------- | --------------------------------- |
+| `DependencyInterface`             | `EntityMeta`                      |
+| `createDependencyMethods`         | `createEntityMetaMethods`         |
+| `createDocumentDependencyMethods` | `createDocumentEntityMetaMethods` |
+| `createDamFileDependency`         | `createDamFileEntityMeta`         |
 
 Find the usages:
 
@@ -2292,13 +2292,13 @@ Rename your own constants as well, for example `NewsDependency` to `NewsEntityMe
 
 ```diff
 - import { createDependencyMethods, type DependencyInterface } from "@dextinity/cms-admin";
-+ import { createEntityMethods, type EntityMeta } from "@dextinity/cms-admin";
++ import { createEntityMetaMethods, type EntityMeta } from "@dextinity/cms-admin";
 
 - export const NewsDependency: DependencyInterface = {
 + export const NewsEntityMeta: EntityMeta = {
       displayName: <FormattedMessage id="news.displayName" defaultMessage="News" />,
 -     ...createDependencyMethods({
-+     ...createEntityMethods({
++     ...createEntityMetaMethods({
 ```
 
 ### Remove the publisher and the builds UI

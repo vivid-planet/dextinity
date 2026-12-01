@@ -29,7 +29,7 @@ import { ImageCrop } from "../../common/image/ImageCrop";
 import { useContentScope } from "../../contentScope/Provider";
 import { CropSettingsFields } from "../../dam/FileForm/CropSettingsFields";
 import type { EditImageFormValues } from "../../dam/FileForm/EditFile";
-import { useEntityMeta } from "../../entities/entitiesConfig";
+import { useEntityMeta } from "../../entities/entityMetaConfig";
 import { DamPathLazy } from "../../form/file/DamPathLazy";
 import type { GQLFocalPoint } from "../../graphql.generated";
 

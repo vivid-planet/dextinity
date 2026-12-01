@@ -41,7 +41,7 @@ describe("HTTP endpoint of the MCP server", () => {
         expect(response.status).toBe(403);
     });
 
-    it("refuses a user without the aiHub permission", async () => {
+    it("refuses a user without the aiMode permission", async () => {
         const response = await listTools({ origin: adminUrl, "x-test-user": "editorWithoutAiHub" });
 
         expect(response.status).toBe(403);

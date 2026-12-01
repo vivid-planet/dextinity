@@ -14,18 +14,18 @@ The AI Mode needs three settings: the script of the web component (`AI_HUB_WEB_C
 - Without the key, the API registers neither the AI Hub proxy nor the MCP server.
 - Without the script or the widget ID, the admin shows no switch (`isAiHubConfigured`). A missing setting turns the AI Mode off rather than leaving an empty flyout.
 
-The user also needs the `aiHub` permission, for the switch as much as for the proxy and the MCP server. It is a permission of its own rather than the page tree's because the AI Hub will serve more than the editing of pages. In Demo, every user has it, as every permission other than `userPermissions`.
+The user also needs the `aiMode` permission (`CorePermission.aiMode`), for the switch as much as for the proxy and the MCP server. It is a permission of its own rather than the page tree's because the AI Mode will be used for more than editing pages. In Demo, every user has it, as every permission other than `userPermissions`.
 
 The AI Mode is available wherever an AI Mode toolset is mounted. In Demo, that is every page, because the admin as a whole has a toolset. Without one, the switch is disabled and its tooltip says the AI Mode isn't available on this page. The flyout closes there and opens again on returning to a page with a toolset, because whether it is open is stored separately from whether it is available.
 
 ## The chat goes through the API
 
-The chat doesn't talk to the AI Hub API itself. It sends its requests to the API (`api-url`, `/api/ai-hub`), which forwards them with the secret key and with the ID of the user the request was authenticated as. This is the server-to-server embedding of the AI Hub:
+The chat doesn't talk to the AI Hub API itself. It sends its requests to the API (`api-url`, `/api/ai-hub`), whose `AiHubProxyModule` of `@dextinity/cms-api` (`packages/api/cms-api/src/ai-hub`) forwards them with the secret key and with the ID of the user the request was authenticated as. This is the server-to-server embedding of the AI Hub:
 
 - The key never reaches the browser. A key of type Widget in the browser would let anyone who reads it chat on the widget's account, as any user.
 - The conversations belong to the verified user. The chat sends a `user-id` too, but it is only a hint: the proxy replaces it with the authenticated user's ID wherever the AI Hub reads one.
 
-The proxy forwards only the requests the chat makes. They are listed in a route table in `ai-hub-proxy.ts`, taken from the bundle of the prod web component, which differs from the staging one only in its base URLs. For each request, the table lists the query parameters the chat sends and says where the AI Hub reads the user ID: in the query, in the body, or nowhere. No other query parameter is forwarded, so a variant such as `userId[0]` can't reach the AI Hub as a second user ID. The proxy sets the verified ID rather than replacing one the chat sent, because the AI Hub doesn't require a user ID everywhere it reads one: it checks the message feedback against the owner of the conversation only when it gets a `userId`.
+The proxy forwards only the requests the chat makes. They are listed in a route table in `packages/api/cms-api/src/ai-hub/ai-hub-proxy.ts`, taken from the bundle of the prod web component, which differs from the staging one only in its base URLs. For each request, the table lists the query parameters the chat sends and says where the AI Hub reads the user ID: in the query, in the body, or nowhere. No other query parameter is forwarded, so a variant such as `userId[0]` can't reach the AI Hub as a second user ID. The proxy sets the verified ID rather than replacing one the chat sent, because the AI Hub doesn't require a user ID everywhere it reads one: it checks the message feedback against the owner of the conversation only when it gets a `userId`.
 
 Only the file upload and the speech transcription send a body that isn't JSON, and the proxy pipes it through unread. Neither carries a user ID, and an uploaded file isn't tied to a user: any user of the AI Mode who has a file's ID can download it through the proxy.
 
@@ -37,7 +37,7 @@ The admin loads the web component without a fixed version, so a new release can 
 
 ## The MCP server
 
-The MCP server is part of the API (`@nestjs/mcp`) rather than a service of its own, so it reads with the API's services and checks the API's permissions. Its route, `/api/mcp`, is a regular route of the app, so the global `DextinityAuthGuard` authenticates every request, and the chat's requests carry the admin session like any other. The route requires the `aiHub` permission without a scope, as the AI Hub proxy does, because a JSON-RPC request carries none. It applies to every request, including `tools/list`; the tools check their own permissions on top. Only the admin may call it from a browser: requests with an `Origin` other than the host of `ADMIN_URL` are refused.
+The MCP server is part of the API (`@nestjs/mcp`) rather than a service of its own, so it reads with the API's services and checks the API's permissions. Its route, `/api/mcp`, is a regular route of the app, so the global `DextinityAuthGuard` authenticates every request, and the chat's requests carry the admin session like any other. The route requires the `aiMode` permission without a scope, as the AI Hub proxy does, because a JSON-RPC request carries none. It applies to every request, including `tools/list`; the tools check their own permissions on top. Only the admin may call it from a browser: requests with an `Origin` other than the host of `ADMIN_URL` are refused.
 
 The tools are methods of providers, and the app's guards, interceptors, and exception filters run around every call, as around a resolver. Each tool therefore declares the permission and the scope it reads with `@RequiredPermission` and `@AffectedEntity` or a `scope` argument, as the corresponding resolver does. A system user authenticated by basic auth is refused (`SignedInUserGuard`), because the tools serve the admin, which a person uses.
 
@@ -212,7 +212,7 @@ AI_HUB_API_KEY=…
 AI_HUB_WIDGET_ID=…
 ```
 
-They turn on the AI Hub proxy and the MCP server in the API, and the switch and the CSP directives in the admin. The key and the ID of Demo's widget come from the team. Restart the API and the admin afterwards, and log in as a user with the `aiHub` permission, which every user in Demo has. Open the page tree and turn on the switch in the header.
+They turn on the AI Hub proxy and the MCP server in the API, and the switch and the CSP directives in the admin. The key and the ID of Demo's widget come from the team. Restart the API and the admin afterwards, and log in as a user with the `aiMode` permission, which every user in Demo has. Open the page tree and turn on the switch in the header.
 
 The chat talks to the staging AI Hub through the API, so the requests of the chat and their warnings show up in the API's logs (`pnpm exec dev-pm logs --lines 100 demo-api`).
 

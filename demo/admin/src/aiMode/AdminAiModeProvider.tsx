@@ -14,7 +14,7 @@ export function AdminAiModeProvider({ children }: PropsWithChildren) {
 
     return (
         <AiModeToolsetsProvider>
-            <AiModeProviderForToolsets isEnabled={isAiHubConfigured(config) && isAllowed("aiHub")}>{children}</AiModeProviderForToolsets>
+            <AiModeProviderForToolsets isEnabled={isAiHubConfigured(config) && isAllowed("aiMode")}>{children}</AiModeProviderForToolsets>
         </AiModeToolsetsProvider>
     );
 }

@@ -54,7 +54,7 @@ class HeaderAuthGuard implements CanActivate {
 
 const accessControlService = {
     isAllowed: (user: CurrentUser, permission: string, scope?: ContentScope) =>
-        permission === "aiHub"
+        permission === "aiMode"
             ? user.id !== "editorWithoutAiHub"
             : ["pageTree", CorePermission.dam].includes(permission) &&
               Object.entries(scope ?? {}).every(([dimension, value]) => value === (allowedScope as Record<string, string>)[dimension]),

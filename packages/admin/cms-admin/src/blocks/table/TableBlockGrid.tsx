@@ -31,7 +31,6 @@ import { moveRowToIndex } from "./utils/row";
 import { useTemporarilyHighlightedIds } from "./utils/useTemporarilyHighlightedIds";
 
 type ColumnSize = TableBlockData["columns"][number]["size"];
-type TableBlockColumn = TableBlockData["columns"][number];
 
 type ConfiguredDataGrid = NonNullable<DextinityConfig["dataGrid"]>["component"];
 
@@ -67,7 +66,7 @@ type Props = {
 };
 
 export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
-    const { CellBlock } = useTableBlockContext();
+    const table = useTableBlockContext();
     const { dataGrid: { component: ConfiguredDataGrid } = {} } = useDextinityConfig();
     const hasDragAndDrop = isProOrPremiumDataGrid(ConfiguredDataGrid);
     const apiRef = useRef<GridApiPro | null>(null);
@@ -80,9 +79,9 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
 
     useEffect(() => {
         if (state.columns.length === 0 || state.rows.length === 0) {
-            updateState((prevState) => ensureMinimumTableState(prevState, CellBlock));
+            updateState((prevState) => ensureMinimumTableState(prevState, table));
         }
-    }, [state.columns.length, state.rows.length, updateState, CellBlock]);
+    }, [state.columns.length, state.rows.length, updateState, table]);
 
     const setRowData: Dispatch<SetStateAction<TableBlockState["rows"]>> = (newRows) => {
         updateState((state) => {
@@ -125,20 +124,21 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
     }, [apiRef, updateState]);
 
     const dataGridColumns: GridColDef[] = [
-        ...state.columns.map(({ id: columnId, highlighted, size }: TableBlockColumn, index: number) => ({
-            field: columnId,
+        ...state.columns.map((column, index) => ({
+            field: column.id,
             editable: true,
             sortable: false,
-            flex: flexForColumnSize[size],
-            minWidth: widthForColumnSize[size],
+            flex: flexForColumnSize[column.size],
+            minWidth: widthForColumnSize[column.size],
             headerClassName: getLastContentColumnClassName(index, state.columns.length),
             cellClassName: getLastContentColumnClassName(index, state.columns.length),
             renderHeader: (params: GridColumnHeaderParams) => (
                 <ColumnHeader
                     {...params}
                     state={state}
-                    columnSize={size}
-                    highlighted={highlighted}
+                    columnSize={column.size}
+                    highlighted={column.highlighted}
+                    settingsValues={column}
                     updateState={updateState}
                     columnIndex={index}
                     isDraggable={hasDragAndDrop}
@@ -154,7 +154,7 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
                 return (
                     <CellValue
                         value={value}
-                        highlighted={rowFromState?.highlighted || highlighted}
+                        highlighted={rowFromState?.highlighted || column.highlighted}
                         isTemporarilyHighlighted={rowWasRecentlyPasted || columnWasRecentlyPasted || cellWasRecentlyClicked}
                     />
                 );

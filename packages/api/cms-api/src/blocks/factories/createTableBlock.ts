@@ -1,13 +1,14 @@
-import { plainToInstance, Type } from "class-transformer";
+import { plainToInstance, Transform, Type } from "class-transformer";
 import { IsArray, IsBoolean, IsEnum, IsString, ValidateNested } from "class-validator";
 
 import { Block, BlockData, BlockDataInterface, BlockInput, BlockInputInterface, blockInputToData, ChildBlockInfo, createBlock } from "../block";
 import { ChildBlock } from "../decorators/child-block";
 import { ChildBlockInput } from "../decorators/child-block-input";
 import { BlockField } from "../decorators/field";
+import { addTableSettingFields, assertNoReservedTableSettingKeys, pickTableFields, type TableSettingsDeclaration } from "./createTableSettings";
 import { BlockFactoryNameOrOptions } from "./types";
 
-type CreateTableBlockOptions =
+type CreateTableBlockOptions = (
     | {
           cellBlock: Block;
           richText?: never;
@@ -16,7 +17,13 @@ type CreateTableBlockOptions =
           /** @deprecated Use `cellBlock` instead. */
           richText: Block;
           cellBlock?: never;
-      };
+      }
+) & {
+    /** Declared with `createTableSettings`. Stored as fields of each row. */
+    rowSettings?: TableSettingsDeclaration;
+    /** Declared with `createTableSettings`. Stored as fields of each column. */
+    columnSettings?: TableSettingsDeclaration;
+};
 
 enum ColumnSize {
     extraSmall = "extraSmall",
@@ -26,37 +33,45 @@ enum ColumnSize {
     extraLarge = "extraLarge",
 }
 
-class TableBlockColumnData extends BlockData {
-    @BlockField()
-    id: string;
-
-    @BlockField({ type: "enum", enum: ColumnSize })
-    size: ColumnSize;
-
-    @BlockField()
-    highlighted: boolean;
-}
-
-class TableBlockColumnInput extends BlockInput {
-    @BlockField()
-    @IsString()
-    id: string;
-
-    @BlockField({ type: "enum", enum: ColumnSize })
-    @IsEnum(ColumnSize)
-    size: ColumnSize;
-
-    @BlockField()
-    @IsBoolean()
-    highlighted: boolean;
-
-    transformToBlockData(): TableBlockColumnData {
-        return blockInputToData(TableBlockColumnData, this);
-    }
-}
-
-export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions: BlockFactoryNameOrOptions = "Table"): Block {
+export function createTableBlock(
+    { rowSettings = {}, columnSettings = {}, ...options }: CreateTableBlockOptions,
+    nameOrOptions: BlockFactoryNameOrOptions = "Table",
+): Block {
     const CellBlock = options.cellBlock ?? options.richText;
+    assertNoReservedTableSettingKeys(rowSettings);
+    assertNoReservedTableSettingKeys(columnSettings);
+
+    class TableBlockColumnData extends BlockData {
+        @BlockField()
+        id: string;
+
+        @BlockField({ type: "enum", enum: ColumnSize })
+        size: ColumnSize;
+
+        @BlockField()
+        highlighted: boolean;
+    }
+
+    class TableBlockColumnInput extends BlockInput {
+        @BlockField()
+        @IsString()
+        id: string;
+
+        @BlockField({ type: "enum", enum: ColumnSize })
+        @IsEnum(ColumnSize)
+        size: ColumnSize;
+
+        @BlockField()
+        @IsBoolean()
+        highlighted: boolean;
+
+        transformToBlockData(): TableBlockColumnData {
+            return blockInputToData(TableBlockColumnData, this);
+        }
+    }
+
+    addTableSettingFields({ settings: columnSettings, dataClass: TableBlockColumnData, inputClass: TableBlockColumnInput });
+    const columnFieldNames = ["id", "size", "highlighted", ...Object.keys(columnSettings)];
 
     class TableBlockRowColumnValueData extends BlockData {
         @BlockField()
@@ -113,12 +128,20 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
         }
     }
 
+    addTableSettingFields({ settings: rowSettings, dataClass: TableBlockRowData, inputClass: TableBlockRowInput });
+    const rowFieldNames = ["id", "highlighted", "cellValues", ...Object.keys(rowSettings)];
+
+    const pickDeclaredFields = (value: unknown, fieldNames: string[]) =>
+        Array.isArray(value) ? value.map((item) => pickTableFields(item, fieldNames)) : value;
+
     class TableBlockData extends BlockData {
         @BlockField(TableBlockColumnData)
+        @Transform(({ value }) => pickDeclaredFields(value, columnFieldNames), { toClassOnly: true })
         @Type(() => TableBlockColumnData)
         columns: TableBlockColumnData[] = [];
 
         @BlockField(TableBlockRowData)
+        @Transform(({ value }) => pickDeclaredFields(value, rowFieldNames), { toClassOnly: true })
         @Type(() => TableBlockRowData)
         rows: TableBlockRowData[] = [];
 

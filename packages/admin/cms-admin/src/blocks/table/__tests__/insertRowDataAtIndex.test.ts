@@ -35,7 +35,13 @@ describe("insertRowDataAtIndex", () => {
     it("should insert a row with the specified id at index 0", () => {
         const newRowId = uuid();
         const targetIndex = 0;
-        const newState = insertRowDataAtIndex(mockStates.default, insertDataWithFourValues, targetIndex, MockRichTextBlock, newRowId);
+        const newState = insertRowDataAtIndex(
+            mockStates.default,
+            insertDataWithFourValues,
+            targetIndex,
+            { CellBlock: MockRichTextBlock, rowSettings: {}, columnSettings: {} },
+            newRowId,
+        );
 
         const insertedRow = newState.rows[targetIndex];
         expect(insertedRow.id).toBe(newRowId);
@@ -47,7 +53,13 @@ describe("insertRowDataAtIndex", () => {
     it("should insert a row with the specified id at index 2", () => {
         const newRowId = uuid();
         const targetIndex = 2;
-        const newState = insertRowDataAtIndex(mockStates.default, insertDataWithFourValues, targetIndex, MockRichTextBlock, newRowId);
+        const newState = insertRowDataAtIndex(
+            mockStates.default,
+            insertDataWithFourValues,
+            targetIndex,
+            { CellBlock: MockRichTextBlock, rowSettings: {}, columnSettings: {} },
+            newRowId,
+        );
 
         const insertedRow = newState.rows[targetIndex];
         expect(insertedRow.id).toBe(newRowId);
@@ -61,7 +73,13 @@ describe("insertRowDataAtIndex", () => {
         const targetIndex = 0;
 
         const initialBlockData = mockStates.default;
-        const newState = insertRowDataAtIndex(initialBlockData, insertDataWithTwoValues, targetIndex, MockRichTextBlock, newRowId);
+        const newState = insertRowDataAtIndex(
+            initialBlockData,
+            insertDataWithTwoValues,
+            targetIndex,
+            { CellBlock: MockRichTextBlock, rowSettings: {}, columnSettings: {} },
+            newRowId,
+        );
         const insertedRow = newState.rows[targetIndex];
 
         expect(getPlainTextFromState(insertedRow.cellValues[0].value)).toBe("Two Values - Value 1");
@@ -77,7 +95,13 @@ describe("insertRowDataAtIndex", () => {
     it("should increase the number of columns when inserting a row with more values than the existing number of columns", () => {
         const newRowId = uuid();
         const targetIndex = 0;
-        const newState = insertRowDataAtIndex(mockStates.default, insertDataWithSixValues, targetIndex, MockRichTextBlock, newRowId);
+        const newState = insertRowDataAtIndex(
+            mockStates.default,
+            insertDataWithSixValues,
+            targetIndex,
+            { CellBlock: MockRichTextBlock, rowSettings: {}, columnSettings: {} },
+            newRowId,
+        );
 
         expect(newState.columns.length).toBe(insertDataWithSixValues.cellValues.length);
     });
@@ -85,7 +109,13 @@ describe("insertRowDataAtIndex", () => {
     it("should add empty cell-values to all existing rows when new columns are created due to the insert-data having more values than the existing number of columns", () => {
         const newRowId = uuid();
         const targetIndex = 0;
-        const newState = insertRowDataAtIndex(mockStates.default, insertDataWithSixValues, targetIndex, MockRichTextBlock, newRowId);
+        const newState = insertRowDataAtIndex(
+            mockStates.default,
+            insertDataWithSixValues,
+            targetIndex,
+            { CellBlock: MockRichTextBlock, rowSettings: {}, columnSettings: {} },
+            newRowId,
+        );
 
         newState.rows.forEach((row) => {
             if (row.id === newRowId) {

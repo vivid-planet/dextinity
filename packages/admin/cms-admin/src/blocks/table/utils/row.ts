@@ -2,20 +2,18 @@ import { v4 as uuid } from "uuid";
 import { z } from "zod";
 
 import type { TableBlockRowState, TableBlockState } from "../../createTableBlock";
-import type { BlockInterface } from "../../types";
+import { getTableSettingsValues, type TableSettingsValues } from "../createTableSettings";
+import type { TableBlockConfig } from "../TableBlockContext";
 import { getNewColumn } from "./column";
 import { rteSchema } from "./rteSchema";
 
-const getNewRow = (cellValues: TableBlockRowState["cellValues"], newRowId: string = uuid()): TableBlockRowState => {
-    return { id: newRowId, highlighted: false, cellValues };
-};
-
-export const rowInsertSchema = z.object({
+// Keeps the settings, which are validated when the row is inserted
+export const rowInsertSchema = z.looseObject({
     highlighted: z.boolean(),
     cellValues: z.array(rteSchema),
 });
 
-export type RowInsertData = {
+export type RowInsertData = TableSettingsValues & {
     highlighted: boolean;
     cellValues: unknown[];
 };
@@ -24,7 +22,7 @@ export const insertRowDataAtIndex = (
     state: TableBlockState,
     insertData: RowInsertData,
     index: number,
-    CellBlock: BlockInterface,
+    { CellBlock, rowSettings, columnSettings }: TableBlockConfig,
     newRowId: string = uuid(),
 ): TableBlockState => {
     const updatedColumns = [...state.columns];
@@ -34,7 +32,7 @@ export const insertRowDataAtIndex = (
 
     const numberOfValuesWithoutColumns = cellValuesToInsert.length - updatedColumns.length;
     Array.from({ length: numberOfValuesWithoutColumns }).forEach(() => {
-        const newColumn = getNewColumn();
+        const newColumn = getNewColumn(columnSettings);
         updatedColumns.push(newColumn);
         newColumnIds.push(newColumn.id);
     });
@@ -44,12 +42,14 @@ export const insertRowDataAtIndex = (
         cellValuesToInsert.push(CellBlock.defaultValues());
     });
 
-    const newRow = getNewRow(
-        cellValuesToInsert.map((value, index) => {
+    const newRow: TableBlockRowState = {
+        id: newRowId,
+        highlighted: false,
+        ...getTableSettingsValues(rowSettings, insertData),
+        cellValues: cellValuesToInsert.map((value, index) => {
             return { columnId: updatedColumns[index].id, value };
         }),
-        newRowId,
-    );
+    };
 
     let rowsBeforeTargetIndex = state.rows.slice(0, index);
     let rowsAfterTargetIndex = state.rows.slice(index);
@@ -79,7 +79,11 @@ export const deleteRowById = (state: TableBlockState, rowIdToDelete: string): Ta
     };
 };
 
-export const getDuplicatedRowInsertData = (state: TableBlockState, rowId: string, CellBlock: BlockInterface): RowInsertData | null => {
+export const getDuplicatedRowInsertData = (
+    state: TableBlockState,
+    rowId: string,
+    { CellBlock, rowSettings }: TableBlockConfig,
+): RowInsertData | null => {
     const row = state.rows.find(({ id }) => id === rowId);
     if (!row) {
         return null;
@@ -90,12 +94,17 @@ export const getDuplicatedRowInsertData = (state: TableBlockState, rowId: string
     });
 
     return {
+        ...getTableSettingsValues(rowSettings, row),
         highlighted: row.highlighted,
         cellValues: cellValuesInOrderOfColumns,
     };
 };
 
-export const getInsertDataFromRowById = (state: TableBlockState, rowId: string, CellBlock: BlockInterface): RowInsertData | null => {
+export const getInsertDataFromRowById = (
+    state: TableBlockState,
+    rowId: string,
+    { CellBlock, rowSettings }: TableBlockConfig,
+): RowInsertData | null => {
     const row = state.rows.find(({ id }) => id === rowId);
     if (!row) {
         return null;
@@ -106,8 +115,16 @@ export const getInsertDataFromRowById = (state: TableBlockState, rowId: string, 
     });
 
     return {
+        ...getTableSettingsValues(rowSettings, row),
         highlighted: row.highlighted,
         cellValues: cellValuesInOrderOfColumns,
+    };
+};
+
+export const setRowSetting = (state: TableBlockState, rowId: string, key: string, value: unknown): TableBlockState => {
+    return {
+        ...state,
+        rows: state.rows.map((row) => (row.id === rowId ? { ...row, [key]: value } : row)),
     };
 };
 

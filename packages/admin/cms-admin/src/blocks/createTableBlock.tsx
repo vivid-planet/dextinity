@@ -12,6 +12,7 @@ import { BlocksFinalForm } from "./form/BlocksFinalForm";
 import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "./helpers/deduplicateBlockDependencies";
 import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
+import { getTableSettingsValues, type TableSettingsDeclaration, type TableSettingsValues } from "./table/createTableSettings";
 import { TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellKey, createCellRoute, parseCellHash } from "./table/utils/cellRoute";
@@ -21,6 +22,16 @@ import { parallelAsyncEvery } from "./utils/parallelAsyncEvery";
 
 export type TableBlockFactoryOptions<Cell extends BlockInterface = RichTextBlock> = {
     name?: string;
+    /**
+     * Declared with `createTableSettings`, shown in the menu of each row and stored as fields of the row.
+     * The API must declare the same settings.
+     */
+    rowSettings?: TableSettingsDeclaration;
+    /**
+     * Declared with `createTableSettings`, shown in the menu of each column and stored as fields of the column.
+     * The API must declare the same settings.
+     */
+    columnSettings?: TableSettingsDeclaration;
 } & (
     | {
           cellBlock: Cell;
@@ -44,17 +55,19 @@ interface TableBlockCellValueState<
 export interface TableBlockRowState<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     CellState = any,
-> {
+> extends TableSettingsValues {
     id: string;
     highlighted: boolean;
     cellValues: TableBlockCellValueState<CellState>[];
 }
 
+export type TableBlockColumnState = TableBlockData["columns"][number] & TableSettingsValues;
+
 export interface TableBlockState<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     CellState = any,
 > {
-    columns: TableBlockData["columns"];
+    columns: TableBlockColumnState[];
     rows: TableBlockRowState<CellState>[];
 }
 
@@ -63,14 +76,14 @@ interface TableBlockCellValue<Value> {
     value: Value;
 }
 
-interface TableBlockRow<Value> {
+interface TableBlockRow<Value> extends TableSettingsValues {
     id: string;
     highlighted: boolean;
     cellValues: TableBlockCellValue<Value>[];
 }
 
 interface TableBlockCells<Value> {
-    columns: TableBlockData["columns"];
+    columns: TableBlockColumnState[];
     rows: TableBlockRow<Value>[];
 }
 
@@ -79,6 +92,8 @@ type TableBlock<Cell extends BlockInterface> = BlockInterface<
     TableBlockState<BlockState<Cell>>,
     TableBlockCells<BlockOutputApi<Cell>>
 >;
+
+const noSettings: TableSettingsDeclaration = {};
 
 const getCells = <CellState,>(state: TableBlockState<CellState>) => state.rows.flatMap((row) => row.cellValues);
 
@@ -92,10 +107,28 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
     options: TableBlockFactoryOptions<Cell>,
     override?: (block: TableBlock<Cell>) => TableBlock<Cell>,
 ): TableBlock<Cell> => {
-    const { name = "Table" } = options;
+    const { name = "Table", rowSettings = noSettings, columnSettings = noSettings } = options;
     // TypeScript can't narrow the options union by `cellBlock` because the block type is generic
     const CellBlock = options.cellBlock ?? (options.richText as Cell);
     type CellState = BlockState<Cell>;
+
+    // Ignores the fields of settings that aren't declared (anymore)
+    const createColumnState = ({ id, size, highlighted, ...settingsValues }: TableBlockColumnState): TableBlockColumnState => ({
+        id,
+        size,
+        highlighted,
+        ...getTableSettingsValues(columnSettings, settingsValues),
+    });
+
+    const createRowState = <Value, NewValue>(
+        { id, highlighted, cellValues, ...settingsValues }: TableBlockRow<Value>,
+        newCellValues: TableBlockCellValue<NewValue>[],
+    ) => ({
+        id,
+        highlighted,
+        ...getTableSettingsValues(rowSettings, settingsValues),
+        cellValues: newCellValues,
+    });
 
     const getInitialTableState = (): TableBlockState<CellState> => {
         const columnIdOne = uuid();
@@ -103,13 +136,14 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
 
         return {
             columns: [
-                { id: columnIdOne, size: "standard", highlighted: false },
-                { id: columnIdTwo, size: "standard", highlighted: false },
+                { id: columnIdOne, size: "standard", highlighted: false, ...getTableSettingsValues(columnSettings) },
+                { id: columnIdTwo, size: "standard", highlighted: false, ...getTableSettingsValues(columnSettings) },
             ],
             rows: [
                 {
                     id: uuid(),
                     highlighted: false,
+                    ...getTableSettingsValues(rowSettings),
                     cellValues: [
                         { columnId: columnIdOne, value: CellBlock.defaultValues() },
                         { columnId: columnIdTwo, value: CellBlock.defaultValues() },
@@ -118,6 +152,7 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
                 {
                     id: uuid(),
                     highlighted: false,
+                    ...getTableSettingsValues(rowSettings),
                     cellValues: [
                         { columnId: columnIdOne, value: CellBlock.defaultValues() },
                         { columnId: columnIdTwo, value: CellBlock.defaultValues() },
@@ -137,14 +172,16 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
         defaultValues: getInitialTableState,
 
         input2State: (input: TableBlockCells<BlockInputApi<Cell>>): TableBlockState<CellState> => ({
-            columns: input.columns,
-            rows: input.rows.map((row) => ({
-                ...row,
-                cellValues: row.cellValues.map((cell) => ({
-                    ...cell,
-                    value: CellBlock.input2State(cell.value),
-                })),
-            })),
+            columns: input.columns.map(createColumnState),
+            rows: input.rows.map((row) =>
+                createRowState(
+                    row,
+                    row.cellValues.map((cell) => ({
+                        ...cell,
+                        value: CellBlock.input2State(cell.value),
+                    })),
+                ),
+            ),
         }),
 
         state2Output: (state: TableBlockState<CellState>): TableBlockCells<BlockOutputApi<Cell>> => ({
@@ -159,17 +196,19 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
         }),
 
         output2State: async (output: TableBlockCells<BlockOutputApi<Cell>>, context: BlockContext): Promise<TableBlockState<CellState>> => ({
-            columns: output.columns,
+            columns: output.columns.map(createColumnState),
             rows: await Promise.all(
-                output.rows.map(async (row) => ({
-                    ...row,
-                    cellValues: await Promise.all(
-                        row.cellValues.map(async (cell) => ({
-                            ...cell,
-                            value: await CellBlock.output2State(cell.value, context),
-                        })),
+                output.rows.map(async (row) =>
+                    createRowState(
+                        row,
+                        await Promise.all(
+                            row.cellValues.map(async (cell) => ({
+                                ...cell,
+                                value: await CellBlock.output2State(cell.value, context),
+                            })),
+                        ),
                     ),
-                })),
+                ),
             ),
         }),
 
@@ -269,7 +308,7 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
             };
 
             return (
-                <TableBlockContextProvider CellBlock={CellBlock}>
+                <TableBlockContextProvider CellBlock={CellBlock} rowSettings={rowSettings} columnSettings={columnSettings}>
                     <SelectPreviewComponent>
                         <BlocksFinalForm<TableBlockState<CellState>> onSubmit={updateState} initialValues={state}>
                             <Dialog

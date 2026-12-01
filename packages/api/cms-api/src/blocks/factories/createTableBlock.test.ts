@@ -1,6 +1,7 @@
 import { validate } from "class-validator";
 import { describe, expect, it } from "vitest";
 
+import { transformToBlockSave } from "../block";
 import { ExternalLinkBlock } from "../externalLink/external-link.block";
 import { BlockMigration } from "../migrations/BlockMigration";
 import type { BlockMigrationInterface } from "../migrations/types";
@@ -9,6 +10,7 @@ import { ImageBlock } from "../transformToBlockSaveIndex/test/blocks/ImageBlock"
 import { transformToBlockSaveIndex } from "../transformToBlockSaveIndex/transformToBlockSaveIndex";
 import { createRichTextBlock } from "./createRichTextBlock";
 import { createTableBlock } from "./createTableBlock";
+import { createTableSettings, type TableSettingsDeclaration } from "./createTableSettings";
 
 class FailingMigration extends BlockMigration<(from: object) => object> implements BlockMigrationInterface {
     public readonly toVersion = 1;
@@ -135,5 +137,71 @@ describe("createTableBlock", () => {
         expect(transformToBlockSaveIndex(DeprecatedOptionTableBlock, data)).toContainEqual(
             expect.objectContaining({ blockname: "ImageBlock", dependencies: [{ targetEntityName: "DamFile", id: "file" }] }),
         );
+    });
+
+    describe("with row and column settings", () => {
+        const SettingsTableBlock = createTableBlock(
+            {
+                cellBlock: ImageBlock,
+                rowSettings: createTableSettings({ thickBorders: { type: "checkbox", defaultValue: false } }),
+                columnSettings: createTableSettings({
+                    background: { type: "select", options: ["none", "grey"], defaultValue: "none" },
+                    badges: { type: "multiSelect", options: ["new", "sale"], defaultValue: [] },
+                }),
+            },
+            "SettingsTableTest",
+        );
+
+        const createSettingsTableInput = ({ row = {}, column = {} }: { row?: object; column?: object }) =>
+            SettingsTableBlock.blockInputFactory({
+                columns: [{ id: "column", size: "standard", highlighted: false, ...column }],
+                rows: [{ id: "row", highlighted: false, cellValues: [{ columnId: "column", value: { damFileId: "file" } }], ...row }],
+            });
+
+        const validateLikeTheApi = (input: object) => validate(input, { whitelist: true, forbidNonWhitelisted: true });
+
+        it("accepts declared setting values", async () => {
+            const input = createSettingsTableInput({ row: { thickBorders: true }, column: { background: "grey", badges: ["new", "sale"] } });
+
+            expect(await validateLikeTheApi(input)).toHaveLength(0);
+        });
+
+        it.each([
+            { row: { thickBorders: "yes" } },
+            { column: { background: "red" } },
+            { column: { badges: ["new", "old"] } },
+            { column: { badges: "new" } },
+            { column: { undeclared: true } },
+        ])("rejects the invalid setting value %j", async (settings) => {
+            expect(await validateLikeTheApi(createSettingsTableInput(settings))).not.toHaveLength(0);
+        });
+
+        it("loads saved settings with the default for a missing or invalid value and without undeclared fields", () => {
+            const data = SettingsTableBlock.blockDataFactory({
+                columns: [{ id: "column", size: "large", highlighted: true, background: "red", badges: ["sale"], removedSetting: true }],
+                rows: [{ id: "row", highlighted: false, cellValues: [] }],
+            });
+
+            expect(JSON.parse(JSON.stringify(transformToBlockSave(data)))).toEqual({
+                columns: [{ id: "column", size: "large", highlighted: true, background: "none", badges: ["sale"] }],
+                rows: [{ id: "row", highlighted: false, thickBorders: false, cellValues: [] }],
+            });
+        });
+
+        it("describes the settings in the block meta", () => {
+            const getFieldNamesOfList = (listName: string) => {
+                const list = SettingsTableBlock.blockMeta.fields.find((field) => field.name === listName);
+                return list && "object" in list ? list.object.fields.map((field) => field.name) : [];
+            };
+
+            expect(getFieldNamesOfList("columns")).toEqual(["id", "size", "highlighted", "background", "badges"]);
+            expect(getFieldNamesOfList("rows")).toEqual(["id", "highlighted", "cellValues", "thickBorders"]);
+        });
+
+        it.each(["id", "cellValues", "size", "highlighted"])("throws for a setting with the reserved key %s", (key) => {
+            const settings: TableSettingsDeclaration = { [key]: { type: "checkbox", defaultValue: false } };
+
+            expect(() => createTableBlock({ cellBlock: ImageBlock, rowSettings: settings }, "ReservedKeyTableTest")).toThrow(key);
+        });
     });
 });

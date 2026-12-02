@@ -15,6 +15,9 @@ import { checkDocsPopups, docsFrameDecorator } from "../src/storybook/docsPopups
 import { keyboardPlatformDecorator } from "../src/storybook/keyboardPlatformDecorator";
 import { renderSourceWithArgs } from "../src/storybook/renderSourceWithArgs";
 import { restoreMocksOnFirstRender } from "../src/storybook/restoreMocksOnFirstRender";
+import { followStorybookLinks } from "../src/storybook/storybookLinks";
+
+followStorybookLinks();
 
 const preview: Preview = {
     tags: ["autodocs"],

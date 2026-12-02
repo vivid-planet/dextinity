@@ -68,7 +68,7 @@ export const PrototypeBar = ({ onStartGuide, onRestart }: PrototypeBarProps) => 
                 type="button"
                 onClick={() => {
                     window.dispatchEvent(new CustomEvent(prototypeEvents.reset));
-                    setVariant("stepper");
+                    window.dispatchEvent(new CustomEvent(prototypeEvents.setStepIndicatorVariant, { detail: variant }));
                     onStartGuide();
                 }}
             >

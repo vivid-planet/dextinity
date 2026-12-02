@@ -10,14 +10,46 @@ interface GuideStep {
     text: string;
     findTarget: () => Element | null | undefined;
     isReached: () => boolean;
+    /** Does on screen what the step asks for, so that Next keeps the click dummy in the matching state */
+    next?: () => Promise<void>;
+    /** Undoes the step on screen; without it, Back only moves the guide */
+    back?: () => Promise<void>;
+    isBackDisabled?: boolean;
 }
 
-const findByText = (selector: string, text: string) =>
-    [...document.querySelectorAll(selector)].reverse().find((element) => element.textContent?.includes(text));
+const findByText = (selector: string, text: string, root: ParentNode = document) =>
+    [...root.querySelectorAll(selector)].reverse().find((element) => element.textContent?.includes(text));
 
 const openDialog = () => [...document.querySelectorAll(".MuiDialog-paper")].pop();
 
 const dialogText = () => openDialog()?.textContent ?? "";
+
+const sleep = (milliseconds: number) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+
+async function waitFor<T>(find: () => T | null | undefined | false, timeout = 3000): Promise<T | undefined> {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+        const result = find();
+        if (result) {
+            return result;
+        }
+        await sleep(100);
+    }
+    return undefined;
+}
+
+const click = (element: Element | null | undefined) => (element as HTMLElement | null | undefined)?.click();
+
+const clickDialogButton = async (text: string) => {
+    const dialog = openDialog();
+    click(dialog && findByText("button", text, dialog));
+};
+
+const closeDialog = () => {
+    openDialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+};
+
+let sourceFileName = "03.jpg";
 
 const guideSteps: GuideStep[] = [
     {
@@ -28,39 +60,103 @@ const guideSteps: GuideStep[] = [
     },
     {
         title: "Start the change",
-        text: "New: “Change dependents” moves usages of this image to another file from the DAM. Click it.",
+        text: "New: “Change dependents” moves usages of this image to another file from the DAM. Click it, or click Next.",
         findTarget: () => findByText("button", "Change dependents"),
         isReached: () => !openDialog() && !findByText(".MuiAlert-root", "now use") && !findByText(".MuiAlert-root", "changed dependents"),
+        next: async () => {
+            sourceFileName = document.querySelector("h1, .DextinityAdminToolbarTitleItem-root")?.textContent?.trim() || sourceFileName;
+            click(findByText("button", "Change dependents"));
+        },
     },
     {
         title: "Step 1: Select dependents",
         text: "Select the dependents that should use a different file. Dependents with a custom crop are marked, because their crop is reset to smart crop. Then click Next.",
         findTarget: () => openDialog()?.querySelector(".MuiDataGrid-root"),
         isReached: () => dialogText().includes("Select the dependents"),
+        next: async () => {
+            const checkboxes = await waitFor(() => {
+                const found = openDialog()?.querySelectorAll<HTMLInputElement>(".MuiDataGrid-row input[type=checkbox]");
+                return found && found.length > 0 && [...found];
+            });
+            if (checkboxes && !checkboxes.some((checkbox) => checkbox.checked)) {
+                checkboxes.slice(0, 2).forEach((checkbox) => checkbox.click());
+                await sleep(200);
+            }
+            await clickDialogButton("Next");
+        },
+        back: async () => clickDialogButton("Cancel"),
     },
     {
         title: "Step 2: Choose the new file",
         text: "Pick the replacement in the existing DAM chooser. Search and folders work as usual. Then click Next.",
         findTarget: () => openDialog(),
         isReached: () => dialogText().includes("Asset Manager"),
+        next: async () => {
+            const rows = await waitFor(() => {
+                const found = openDialog()?.querySelectorAll(".MuiDataGrid-row");
+                return found && found.length > 0 && [...found];
+            });
+            const isAnyFileChecked = openDialog()?.querySelector(".MuiDataGrid-row input[type=checkbox]:checked");
+            if (rows && !isAnyFileChecked) {
+                const row = rows.find((candidate) => !candidate.textContent?.includes(sourceFileName)) ?? rows[0];
+                const checkbox = row.querySelector("input[type=checkbox]");
+                // Variant "separate dialogs" uses the DAM dialog without checkboxes, there the file name is a button
+                click(checkbox ?? row.querySelector("button"));
+                await sleep(300);
+            }
+            if (dialogText().includes("Change dependents")) {
+                await clickDialogButton("Next");
+            }
+        },
+        back: async () => {
+            if (openDialog() && findByText("button", "Back", openDialog() as Element)) {
+                await clickDialogButton("Back");
+            } else {
+                closeDialog();
+            }
+        },
     },
     {
         title: "Step 3: Confirm",
         text: "The warnings explain that crops are reset to smart crop and that all changed dependents must be reviewed. Tick the checkbox and apply the change.",
         findTarget: () => findByText("label", "I understand"),
         isReached: () => Boolean(findByText("label", "I understand")),
+        next: async () => {
+            const checkbox = findByText("label", "I understand")?.querySelector<HTMLInputElement>("input[type=checkbox]");
+            if (checkbox && !checkbox.checked) {
+                checkbox.click();
+                await sleep(200);
+            }
+            const dialog = openDialog();
+            const applyButton =
+                dialog && [...dialog.querySelectorAll("button")].find((button) => /Change \d+ dependent/.test(button.textContent ?? ""));
+            click(applyButton);
+        },
+        back: async () => clickDialogButton("Back"),
     },
     {
         title: "Nothing is deleted",
         text: "The old file stays in the DAM. Open the new file to review the changed dependents.",
         findTarget: () => findByText(".MuiAlert-root", "now use"),
         isReached: () => !openDialog() && Boolean(findByText(".MuiAlert-root", "now use")),
+        next: async () => click(findByText(".MuiAlert-root a, .MuiAlert-root button", "to review")),
+        isBackDisabled: true,
     },
     {
         title: "Review the changed dependents",
-        text: "Every changed dependent is marked “Needs review”. Click a chip to compare before and after, adjust the crop in the editor if needed, and mark it as reviewed.",
+        text: "Every changed dependent is marked “Needs review”. Click a chip to compare before and after.",
         findTarget: () => findByText(".MuiChip-root", "Needs review") ?? findByText(".MuiAlert-root", "changed dependents"),
         isReached: () => !openDialog() && Boolean(findByText(".MuiAlert-root", "changed dependents")),
+        next: async () => click(findByText(".MuiChip-root", "Needs review")),
+        isBackDisabled: true,
+    },
+    {
+        title: "Before and after",
+        text: "Compare the old crop with the new smart crop. Adjust the crop in the editor if needed, then mark the dependent as reviewed.",
+        findTarget: () => openDialog(),
+        isReached: () => dialogText().includes("Mark as reviewed"),
+        next: async () => clickDialogButton("Mark as reviewed"),
+        back: async () => closeDialog(),
     },
 ];
 
@@ -73,6 +169,7 @@ interface PrototypeGuideProps {
 export const PrototypeGuide = ({ onClose }: PrototypeGuideProps) => {
     const [stepIndex, setStepIndex] = useState(0);
     const [targetRect, setTargetRect] = useState<DOMRect>();
+    const [isBusy, setIsBusy] = useState(false);
     const step = guideSteps[stepIndex];
     const isLastStep = stepIndex === guideSteps.length - 1;
 
@@ -95,6 +192,36 @@ export const PrototypeGuide = ({ onClose }: PrototypeGuideProps) => {
         const interval = window.setInterval(updateTargetRect, 250);
         return () => window.clearInterval(interval);
     }, [stepIndex]);
+
+    const moveTo = async (action: (() => Promise<void>) | undefined, fallbackStepIndex: number) => {
+        if (!action) {
+            setStepIndex(fallbackStepIndex);
+            return;
+        }
+        setIsBusy(true);
+        try {
+            const reachedStepIndexBefore = getFurthestReachedStepIndex();
+            await action();
+            const reachedStepIndex = await waitFor(() => {
+                const reached = getFurthestReachedStepIndex();
+                return reached !== reachedStepIndexBefore && reached;
+            });
+            setStepIndex(reachedStepIndex ?? fallbackStepIndex);
+        } finally {
+            setIsBusy(false);
+        }
+    };
+
+    const goNext = async () => {
+        if (isLastStep) {
+            await step.next?.();
+            onClose();
+            return;
+        }
+        await moveTo(step.next, stepIndex + 1);
+    };
+
+    const goBack = () => moveTo(step.back, stepIndex - 1);
 
     const cardPosition = getCardPosition(targetRect);
 
@@ -127,10 +254,10 @@ export const PrototypeGuide = ({ onClose }: PrototypeGuideProps) => {
                     <Typography variant="h5">{step.title}</Typography>
                     <Typography variant="body2">{step.text}</Typography>
                     <Stack direction="row" spacing={2} justifyContent="flex-end">
-                        <Button variant="textDark" disabled={stepIndex === 0} onClick={() => setStepIndex(stepIndex - 1)}>
+                        <Button variant="textDark" disabled={stepIndex === 0 || step.isBackDisabled || isBusy} onClick={goBack}>
                             <FormattedMessage id="clickDummy.guide.back" defaultMessage="Back" />
                         </Button>
-                        <Button onClick={() => (isLastStep ? onClose() : setStepIndex(stepIndex + 1))}>
+                        <Button disabled={isBusy} onClick={goNext}>
                             {isLastStep ? (
                                 <FormattedMessage id="clickDummy.guide.finish" defaultMessage="Finish" />
                             ) : (

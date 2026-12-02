@@ -851,7 +851,6 @@ export function AssetLibrary() {
                             )}
                             {selectedIds.length > 0 && (
                                 <BulkActionBar
-                                    className={styles.bulkActionBar}
                                     count={selectedIds.length}
                                     onClear={selection.clear}
                                     actions={[

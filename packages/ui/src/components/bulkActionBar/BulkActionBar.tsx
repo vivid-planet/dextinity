@@ -4,7 +4,7 @@ import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type Rea
 import { createPortal } from "react-dom";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
-import { useThemePortalContainer } from "../../utils/themePortalContainer";
+import { useAppShellContext } from "../appShell/appShellContext";
 import { Icon } from "../icon/Icon";
 import { Menu } from "../menu/Menu";
 import { Tooltip } from "../tooltip/Tooltip";
@@ -104,13 +104,18 @@ export interface BulkActionBarProps extends Omit<HTMLAttributes<HTMLDivElement>,
 }
 
 /**
- * Appears while items are selected, with their number and the actions that apply to all of them. It floats centered at the bottom of
- * the window, above the page, so it stays in reach however far the list scrolls; render it anywhere in the page.
+ * Appears while items are selected, with their number and the actions that apply to all of them. It floats at the bottom of the
+ * window, centered over the page, so it stays in reach however far the list scrolls. Render it anywhere inside the `AppShell`, which
+ * keeps its place.
  */
 export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(function BulkActionBar(
     { count, actions, onClear, labels: labelsProp, className, slotProps, onKeyDown, ...restProps },
     ref,
 ) {
+    const shell = useAppShellContext();
+    if (shell == null) {
+        throw new Error("`BulkActionBar` needs an `AppShell` around it, which keeps its place at the bottom of the window.");
+    }
     const labels = { ...defaultBulkActionBarLabels, ...labelsProp };
     const reasonIdPrefix = useId();
     const ownerState: BulkActionBarOwnerState = { open: count > 0 };
@@ -119,8 +124,6 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
     if (count > 0 && count !== shownCount) {
         setShownCount(count);
     }
-
-    const { anchor, anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
 
     const countProps = resolveSlotProps<BulkActionBarOwnerState, "span", "span">({
         ownProps: { className: styles.count, role: "status" },
@@ -211,11 +214,5 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
         </Toolbar.Root>
     );
 
-    return (
-        <>
-            <span ref={anchorRef} hidden />
-            {/* A panel with `backdrop-filter` around the bar would hold it in place of the window */}
-            {anchor != null && createPortal(bar, container ?? anchor.ownerDocument.body)}
-        </>
-    );
+    return shell.bulkActionBarSlot != null ? createPortal(bar, shell.bulkActionBarSlot) : null;
 });

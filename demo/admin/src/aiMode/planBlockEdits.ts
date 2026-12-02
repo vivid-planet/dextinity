@@ -1,4 +1,4 @@
-import type { BlockContext, BlockInterface, BlockListMethods } from "@dextinity/cms-admin";
+import type { BlockChildList, BlockContext, BlockInterface, BlockListItem } from "@dextinity/cms-admin";
 
 import { asBlockProps, mergeBlockProps, toBlockState } from "./blockProps";
 import { type BlockRoot, type BlockRootStates, joinRoute, replaceBlockState, resolveBlockRoute, type ResolvedBlock, splitRoute } from "./blockRoutes";
@@ -92,7 +92,7 @@ const describeSchemaLookup = ({ root, route, type }: { root: BlockRoot; route: s
  * reason about.
  *
  * Every change replaces the state of only the blocks on the route to the changed one, through the
- * parents' `replaceChildBlockState`, so the other blocks keep their state, the user's unsaved changes
+ * children's `replaceState`, so the other blocks keep their state, the user's unsaved changes
  * included. The caller must apply the returned states only to the very states it planned against, and
  * reject the batch when the user changed them while the conversions were awaited.
  */
@@ -180,9 +180,9 @@ async function planOperation({
         }
         case "insert": {
             const list = resolveBlockList({ roots, states, route: edit.route, action: "inserted into" });
-            const insertableBlocks = Object.entries(list.blockList.supportedBlocks).filter(([, block]) => isBlockInsertable(block));
+            const insertableBlocks = Object.entries(list.list.supportedBlocks).filter(([, block]) => isBlockInsertable(block));
             const insertableTypes = insertableBlocks.map(([type]) => type).sort();
-            const supportedTypes = Object.keys(list.blockList.supportedBlocks);
+            const supportedTypes = Object.keys(list.list.supportedBlocks);
             const type = edit.type ?? (supportedTypes.length === 1 ? supportedTypes[0] : undefined);
             const block = insertableBlocks.find(([candidate]) => candidate === type)?.[1];
             if (!type || !block) {
@@ -203,18 +203,14 @@ async function planOperation({
                 blockContext,
             });
 
-            const { state: listState, key } = list.blockList.insert(list.state, {
-                type,
-                state,
-                index: clampInsertIndex(edit.index, list.items.length),
-            });
+            const { state: listState, key } = list.list.insert({ type, state, index: clampInsertIndex(edit.index, list.items.length) });
             const insertedItems = itemsOf(list.block, listState);
             const index = insertedItems.findIndex((item) => item.key === key);
             // The list inserts a block hidden once it shows as many as it may, as the admin's own "add block" does.
             if (!insertedItems[index].visible) {
                 const visibleItems = list.items.filter((item) => item.visible);
                 warnings.push(
-                    `The block was inserted hidden, because "${list.route}" shows at most ${describeCount(list.blockList.maxVisibleBlocks)}. To insert it visible, hide ${describeRoutes(list, visibleItems)} in a preceding operation of the same batch.`,
+                    `The block was inserted hidden, because "${list.route}" shows at most ${describeCount(list.list.maxVisibleBlocks)}. To insert it visible, hide ${describeRoutes(list, visibleItems)} in a preceding operation of the same batch.`,
                 );
             }
 
@@ -237,10 +233,7 @@ async function planOperation({
 
             return {
                 result: { operation: "remove", route: joinRoute([list.route, item.key]), type: item.type, index },
-                change: {
-                    root: list.root.name,
-                    state: replaceBlockState(list, list.blockList.remove(list.state, item.key)),
-                },
+                change: { root: list.root.name, state: replaceBlockState(list, item.remove()) },
             };
         }
         case "move": {
@@ -254,7 +247,7 @@ async function planOperation({
                         ? null
                         : {
                               root: list.root.name,
-                              state: replaceBlockState(list, list.blockList.move(list.state, item.key, index)),
+                              state: replaceBlockState(list, item.move(index)),
                           },
             };
         }
@@ -266,9 +259,9 @@ async function planOperation({
 
             if (visible && !wasVisible) {
                 const visibleItems = list.items.filter((candidate) => candidate.visible);
-                if (isAtMaximum(list.blockList, visibleItems.length)) {
+                if (isAtMaximum(list.list, visibleItems.length)) {
                     throw new Error(
-                        `"${list.route}" shows at most ${describeCount(list.blockList.maxVisibleBlocks)}, so "${edit.route}" can only be shown once ${describeRoutes(list, visibleItems)} ${visibleItems.length === 1 ? "is" : "are"} hidden. Hide ${visibleItems.length === 1 ? "it" : "them"} in a preceding operation of the same batch.`,
+                        `"${list.route}" shows at most ${describeCount(list.list.maxVisibleBlocks)}, so "${edit.route}" can only be shown once ${describeRoutes(list, visibleItems)} ${visibleItems.length === 1 ? "is" : "are"} hidden. Hide ${visibleItems.length === 1 ? "it" : "them"} in a preceding operation of the same batch.`,
                     );
                 }
             }
@@ -283,26 +276,24 @@ async function planOperation({
                         ? null
                         : {
                               root: list.root.name,
-                              state: replaceBlockState(list, list.blockList.setVisibility(list.state, item.key, visible)),
+                              state: replaceBlockState(list, item.setVisibility(visible)),
                           },
             };
         }
     }
 }
 
-type BlockListItem = { key: string; type: string; visible: boolean };
+type ListItem = BlockListItem<unknown> & { key: string };
 
-const itemsOf = (block: BlockInterface, state: unknown): BlockListItem[] =>
-    (block.childBlocks?.(state) ?? []).map((child) => ({
-        key: child.segment,
-        type: child.type ?? "",
+const itemsOf = (block: BlockInterface, state: unknown): ListItem[] =>
+    (block.getChildren?.(state).children ?? []).flatMap((child) =>
         // Visible unless the state says otherwise: an older block state may not carry the flag.
-        visible: child.visible !== false,
-    }));
+        child.listItem ? [{ ...child.listItem, key: child.segment, visible: child.listItem.visible !== false }] : [],
+    );
 
 type ResolvedBlockList = ResolvedBlock & {
-    blockList: BlockListMethods<unknown>;
-    items: BlockListItem[];
+    list: BlockChildList<unknown>;
+    items: ListItem[];
 };
 
 /** `action` is named for the error messages only. */
@@ -328,17 +319,17 @@ function resolveBlockList({
 }
 
 function asBlockList(resolved: ResolvedBlock): ResolvedBlockList | null {
-    const { blockList } = resolved.block;
-    if (!blockList) {
+    const list = resolved.block.getChildren?.(resolved.state).list;
+    if (!list) {
         return null;
     }
 
-    return { ...resolved, blockList, items: itemsOf(resolved.block, resolved.state) };
+    return { ...resolved, list, items: itemsOf(resolved.block, resolved.state) };
 }
 
 function resolveListItem({ roots, states, route, action }: { roots: readonly BlockRoot[]; states: BlockRootStates; route: string; action: string }): {
     list: ResolvedBlockList;
-    item: BlockListItem;
+    item: ListItem;
     index: number;
 } {
     // Resolving the whole route first reports a route that doesn't resolve, before its parent is asked to be a list.
@@ -358,11 +349,11 @@ function resolveListItem({ roots, states, route, action }: { roots: readonly Blo
 }
 
 // The list's own methods keep its limits too, but these checks name the blocks in the way, so the agent can make room.
-const isAtMaximum = (blockList: BlockListMethods<unknown>, visibleCount: number) =>
-    blockList.maxVisibleBlocks !== undefined && visibleCount >= blockList.maxVisibleBlocks;
+const isAtMaximum = (list: BlockChildList<unknown>, visibleCount: number) =>
+    list.maxVisibleBlocks !== undefined && visibleCount >= list.maxVisibleBlocks;
 
 function checkMinimum({ list, action, route }: { list: ResolvedBlockList; action: string; route: string }) {
-    const { minVisibleBlocks } = list.blockList;
+    const { minVisibleBlocks } = list.list;
     const visibleCount = list.items.filter((item) => item.visible).length;
     if (minVisibleBlocks !== undefined && visibleCount <= minVisibleBlocks) {
         throw new Error(
@@ -373,7 +364,7 @@ function checkMinimum({ list, action, route }: { list: ResolvedBlockList; action
 
 const describeCount = (count: number | undefined) => `${count} visible ${count === 1 ? "block" : "blocks"}`;
 
-const describeRoutes = (list: ResolvedBlockList, items: readonly BlockListItem[]) =>
+const describeRoutes = (list: ResolvedBlockList, items: readonly ListItem[]) =>
     items.map((item) => `"${joinRoute([list.route, item.key])}"`).join(", ");
 
 function clampInsertIndex(index: number | undefined, blockCount: number): number {

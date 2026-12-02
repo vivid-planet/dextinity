@@ -238,22 +238,22 @@ export function composeBlocks<C extends CompositeBlocksConfig>(compositeBlocks: 
             },
             // A flattened block's fields are the composite block's own, and an anonymous block, such as a text field, holds a value
             // rather than blocks, so neither is a child block.
-            childBlocks: (state) =>
-                Object.entries(compositeBlocks).flatMap(([attr, blockConfig]) => {
+            getChildren: (state) => ({
+                children: Object.entries(compositeBlocks).flatMap(([attr, blockConfig]) => {
                     const [block, options] = normalizedBlockConfig(blockConfig);
                     if (options.flatten || !isBlockInterface(block)) {
                         return [];
                     }
-                    return [{ segment: attr, block, state: extractData([block, options], attr, state) }];
+                    return [
+                        {
+                            segment: attr,
+                            block,
+                            state: extractData([block, options], attr, state),
+                            replaceState: (childState: unknown) => ({ ...state, [attr]: childState }),
+                        },
+                    ];
                 }),
-            replaceChildBlockState: (state, segment, childState) => {
-                const blockConfig = compositeBlocks[segment] as CompositeBlocksConfig[string] | undefined;
-                const [block, options] = blockConfig ? normalizedBlockConfig(blockConfig) : [];
-                if (!block || options?.flatten || !isBlockInterface(block)) {
-                    throw new Error(`No child block "${segment}"`);
-                }
-                return { ...state, [segment]: childState };
-            },
+            }),
         },
         api: {
             adminComponentProps,

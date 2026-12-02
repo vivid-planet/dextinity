@@ -23,7 +23,7 @@ describe("createCompositeBlock", () => {
         expect(block.name).toBe(nameOverride);
     });
 
-    describe("child blocks", () => {
+    describe("getChildren", () => {
         const TestBlock = {
             ...createBlockSkeleton(),
             category: BlockCategory.TextAndContent,
@@ -48,21 +48,17 @@ describe("createCompositeBlock", () => {
         const state = { title: { text: "Title" }, subtitle: { text: "Subtitle" }, alignment: "left" };
 
         it("reports its block fields by name, but not the fields holding a value", () => {
-            expect(compositeBlock.childBlocks?.(state)).toEqual([
+            expect(compositeBlock.getChildren?.(state).children.map(({ segment, block, state }) => ({ segment, block, state }))).toEqual([
                 { segment: "title", block: TestBlock, state: { text: "Title" } },
                 { segment: "subtitle", block: TestBlock, state: { text: "Subtitle" } },
             ]);
         });
 
-        it("replaces the state of the block field with the given name", () => {
-            expect(compositeBlock.replaceChildBlockState?.(state, "subtitle", { text: "Changed" })).toEqual({
+        it("replaces the state of a block field", () => {
+            expect(compositeBlock.getChildren?.(state).children[1].replaceState({ text: "Changed" })).toEqual({
                 ...state,
                 subtitle: { text: "Changed" },
             });
-        });
-
-        it("refuses to replace the state of a child block it doesn't have", () => {
-            expect(() => compositeBlock.replaceChildBlockState?.(state, "alignment", "right")).toThrow('No child block "alignment"');
         });
     });
 });

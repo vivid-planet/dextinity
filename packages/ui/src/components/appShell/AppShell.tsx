@@ -77,19 +77,28 @@ export interface AppShellSlotProps {
 }
 
 export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
-    /** The navigation, usually a `SideNav` without `collapsed` and `onCollapsedChange`, which then follows the shell. */
-    nav: ReactNode;
+    /**
+     * The navigation, usually a `SideNav` without `collapsed` and `onCollapsedChange`, which then follows the shell. Leave it out on
+     * screens without one, e.g. a sign-in page.
+     */
+    nav?: ReactNode;
     /**
      * The top bar, usually a `TopBar`; it sticks to the top. Without `onMenuClick`, its menu button opens the navigation drawer.
+     * Leave it out on screens without one, e.g. a sign-in page.
      */
-    topBar: ReactNode;
+    topBar?: ReactNode;
     /**
      * Whether the navigation shows only icons. A user setting for wide windows; on medium windows the navigation starts collapsed,
      * and expanding it lays it over the content until a page is picked.
+     *
+     * @defaultValue `false`
      */
-    navCollapsed: boolean;
-    /** Called to collapse or expand the navigation, with its footer button or ⌘\ / Ctrl+\. */
-    onNavCollapsedChange: (collapsed: boolean) => void;
+    navCollapsed?: boolean;
+    /**
+     * Called to collapse or expand the navigation, with its footer button or ⌘\ / Ctrl+\. Without it, the navigation can't be
+     * collapsed on wide windows.
+     */
+    onNavCollapsedChange?: (collapsed: boolean) => void;
     /**
      * The AI assistant, e.g. a chat. It gets a column of its own at the end, so the page gets narrower instead of being covered; on
      * narrow windows it opens as a bottom sheet. It stays mounted while hidden, so a conversation is kept. Leave it out for users
@@ -119,16 +128,16 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "cla
 }
 
 /**
- * The frame of every admin app: navigation, top bar, and content, as glass panels over the ambient light field. It stays in place
- * when the page changes and adapts to the window width: the navigation collapses to icons, then moves into a drawer. On medium
- * windows, the collapsed navigation can still be expanded; it then lies over the content instead of pushing it aside.
+ * The frame of every app: the content, optionally with a navigation and a top bar, as glass panels over the ambient light field. It
+ * stays in place when the page changes and adapts to the window width: the navigation collapses to icons, then moves into a drawer.
+ * On medium windows, the collapsed navigation can still be expanded; it then lies over the content instead of pushing it aside.
  */
 export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppShell(
     {
         nav,
         topBar,
         children,
-        navCollapsed,
+        navCollapsed = false,
         onNavCollapsedChange,
         assistant,
         assistantOpen = false,
@@ -146,6 +155,8 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     const narrow = useMediaQuery(narrowQuery);
     const medium = useMediaQuery(mediumQuery);
     const layout: AppShellLayout = narrow ? "narrow" : medium ? "medium" : "wide";
+    const hasNav = nav != null;
+    const hasTopBar = topBar != null;
     const hasAssistant = assistant != null;
     const ownerState: AppShellOwnerState = {
         layout,
@@ -194,8 +205,8 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     const isMedium = layout === "medium";
     const columnNavCollapsed = isMedium ? !navOverlayOpen : navCollapsed;
     const changeColumnNavCollapsed = isMedium ? (collapsed: boolean) => setNavOverlayOpen(!collapsed) : onNavCollapsedChange;
-    const navCollapseShortcutEnabled = !disableKeyboardShortcuts && layout !== "narrow";
-    useKeyboardShortcut(navCollapseKeyboardShortcut, () => changeColumnNavCollapsed(!columnNavCollapsed), {
+    const navCollapseShortcutEnabled = !disableKeyboardShortcuts && layout !== "narrow" && changeColumnNavCollapsed != null && hasNav;
+    useKeyboardShortcut(navCollapseKeyboardShortcut, () => changeColumnNavCollapsed?.(!columnNavCollapsed), {
         enabled: navCollapseShortcutEnabled,
     });
 
@@ -263,7 +274,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     const drawerContext: AppShellContextValue = { navCollapsed: false, onNavigate: () => setNavDrawerOpen(false), environment };
     const mainContext: AppShellContextValue = {
         navCollapsed: navCollapsed || isMedium,
-        onNavDrawerOpen: layout === "narrow" ? () => setNavDrawerOpen(true) : undefined,
+        onNavDrawerOpen: layout === "narrow" && hasNav ? () => setNavDrawerOpen(true) : undefined,
         layout,
         assistantOpen: hasAssistant ? assistantOpen : undefined,
         onAssistantOpenChange: hasAssistant ? changeAssistantOpen : undefined,
@@ -287,6 +298,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             data-navoverlay={isMedium && navOverlayOpen ? "" : undefined}
             data-assistantopen={ownerState.assistantOpen ? "" : undefined}
             data-hasenvironment={ownerState.hasEnvironment ? "" : undefined}
+            data-hastopbar={hasTopBar ? "" : undefined}
             className={clsx(styles.root, className)}
         >
             <span ref={anchorRef} hidden />
@@ -294,7 +306,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             <div className={styles.lightField} aria-hidden>
                 <span />
             </div>
-            {layout === "narrow" ? (
+            {!hasNav ? null : layout === "narrow" ? (
                 <AppShellContext.Provider value={drawerContext}>
                     <BaseDialog.Root open={navDrawerOpen} onOpenChange={setNavDrawerOpen}>
                         <BaseDialog.Portal container={container}>
@@ -314,7 +326,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             )}
             <AppShellContext.Provider value={mainContext}>
                 <main {...mainProps}>
-                    <div className={styles.topBar}>{topBar}</div>
+                    {hasTopBar && <div className={styles.topBar}>{topBar}</div>}
                     <div className={styles.content}>{children}</div>
                 </main>
             </AppShellContext.Provider>

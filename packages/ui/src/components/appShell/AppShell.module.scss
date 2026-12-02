@@ -185,6 +185,10 @@
     .root[data-layout="narrow"] & {
         padding-block-start: var(--dextinity-app-shell-content-offset-narrow);
     }
+
+    .root:not([data-hastopbar]) & {
+        padding-block-start: 0;
+    }
 }
 
 .backdrop {

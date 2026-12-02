@@ -84,7 +84,7 @@ const meta = {
                     navCollapsed={navCollapsed}
                     onNavCollapsedChange={(collapsed) => {
                         setNavCollapsed(collapsed);
-                        args.onNavCollapsedChange(collapsed);
+                        args.onNavCollapsedChange?.(collapsed);
                     }}
                     assistant={
                         args.assistant != null ? (
@@ -316,5 +316,21 @@ export const WithEnvironmentNavCollapsed: Story = {
         const label = within(canvas.getByRole("navigation", { name: "Main navigation" })).getByText("Pre-live").parentElement;
         await userEvent.hover(label as HTMLElement);
         await expect(await screen.findByRole("tooltip")).toHaveTextContent("Pre-live");
+    },
+};
+
+/**
+ * Screens without a navigation and top bar, e.g. a sign-in page, still sit in the shell and keep its background.
+ */
+export const WithoutNavigation: Story = {
+    render: (args) => (
+        <AppShell {...args}>
+            <Panel title="Sign in">
+                <p className={styles.placeholder}>Sign-in form</p>
+            </Panel>
+        </AppShell>
+    ),
+    play: async ({ canvas }) => {
+        await expect(canvas.queryByRole("navigation")).toBeNull();
     },
 };

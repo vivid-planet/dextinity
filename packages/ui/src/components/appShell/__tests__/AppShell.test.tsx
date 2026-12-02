@@ -143,6 +143,15 @@ describe("AppShell", () => {
         expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(false);
     });
 
+    it("shows only the content without a navigation and a top bar, also on narrow windows", () => {
+        windowWidth = 600;
+        render(<AppShell>Content</AppShell>);
+
+        expect(screen.getByRole("main").textContent).toBe("Content");
+        expect(screen.queryByRole("navigation")).toBeNull();
+        expect(screen.queryByLabelText("Open navigation")).toBeNull();
+    });
+
     it("gives the assistant a column of its own that is inert while hidden", () => {
         windowWidth = 1440;
         const { container } = renderShell({ withAssistant: true });

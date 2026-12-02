@@ -11,7 +11,7 @@ The `dextinity-admin-form` skill generates Final Form components for the Dextini
 - Apollo `useQuery` for loading existing data (edit mode)
 - Apollo `useMutation` for create and update operations
 - Field layout using `FieldSet` grouping
-- Save conflict detection via `SaveConflictDialog`
+- Save conflict detection via `useFormSaveConflict` and `resolveHasSaveConflict`
 
 ## Key Features
 

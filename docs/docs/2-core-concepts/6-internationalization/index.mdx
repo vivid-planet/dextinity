@@ -49,40 +49,47 @@ Before using the translation strings, they are compiled using `intl:compile` to 
 ## Application integration
 
 ```ts title="lang.ts"
-import { ResolvedIntlConfig } from "react-intl";
+import type { ResolvedIntlConfig } from "react-intl";
 
 import dextinity_demo_messages_de from "../lang-compiled/dextinity-demo-lang-admin/de.json";
 import dextinity_demo_messages_en from "../lang-compiled/dextinity-demo-lang-admin/en.json";
 import dextinity_messages_de from "../lang-compiled/dextinity-lang/de.json";
 import dextinity_messages_en from "../lang-compiled/dextinity-lang/en.json";
 
+export const supportedLanguages = ["en", "de"] as const;
+export type SupportedLanguage = (typeof supportedLanguages)[number];
+
 const dextinityMessages = {
     en: dextinity_messages_en,
     de: dextinity_messages_de,
-};
+} satisfies Record<SupportedLanguage, ResolvedIntlConfig["messages"]>;
 
 const dextinityDemoMessages = {
     en: dextinity_demo_messages_en,
     de: dextinity_demo_messages_de,
-};
+} satisfies Record<SupportedLanguage, ResolvedIntlConfig["messages"]>;
 
-export const getMessages = (): ResolvedIntlConfig["messages"] => {
-    // in dev mode we use the default messages to have immediate changes
-    if (process.env.NODE_ENV === "development") {
-        return {};
-    }
-
+function getMessages(language: SupportedLanguage): ResolvedIntlConfig["messages"] {
     return {
-        ...dextinityMessages["en"],
-        ...dextinityDemoMessages["en"],
+        ...dextinityMessages[language],
+        ...dextinityDemoMessages[language],
     };
-};
+}
+
+export function getLanguageConfig(language: SupportedLanguage) {
+    return {
+        messages: getMessages(language),
+        // Also return the matching date-fns and MUI locales here
+    };
+}
 ```
 
-```ts title="App.tsx"
-import { getMessages } from "./lang";
+```tsx title="App.tsx"
+import { getLanguageConfig } from "./lang";
 
-<IntlProvider locale="en" messages={getMessages()}>
+const { messages } = useMemo(() => getLanguageConfig(language), [language]);
+
+<IntlProvider locale={language} messages={messages}>
     ...
 </IntlProvider>;
 ```

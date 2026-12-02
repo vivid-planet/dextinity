@@ -19,6 +19,10 @@ A Dextinity application, at a minimum, consists of the following packages:
 
 Used to integrate Dextinity into a NestJS application.
 
+### @dextinity/brevo-api
+
+Integrates the newsletter and email marketing service Brevo into the API. See [Brevo Module](../3-features-modules/9-brevo-module/index.md).
+
 ## Admin {#adminPackage}
 
 The Admin's user interface is built using [MUI](https://mui.com/), [react-final-form](https://final-form.org/react), [react-router](https://reactrouter.com/), and the `@dextinity/admin` library, which provides commonly used components and tools for creating forms, UI, and data visualization.
@@ -42,9 +46,7 @@ Using the `createDextinityTheme` function, you can create a theme that contains 
 #### @dextinity/admin-icons
 
 Provides a set of icon components, based on MUI's [SvgIcon](https://mui.com/material-ui/icons/#svgicon) component.
-A complete list of the admin-icons can be found here: [Storybook](https://cms-storybook.dextinity.com/?path=/story/docs-icons-list--page)
-
-<!--TODO: The link will change to “https://cms-storybook.dextinity.com/?path=/story/docs-icons-all-icons--page“ when merged: -->
+A complete list of the admin-icons can be found here: [Storybook](https://cms-storybook.dextinity.com/?path=/story/docs-icons-all-icons--all-icons)
 
 #### @dextinity/admin-rte
 
@@ -65,8 +67,38 @@ Provides components for selecting date and time or a range or combination of dat
 
 Provides a component for selecting colors in forms, built with react-final-form.
 
+### @dextinity/cms-admin
+
+Provides the Admin UI for the CMS features of `@dextinity/cms-api`, such as the page tree, blocks, and the DAM.
+
+### @dextinity/brevo-admin
+
+Provides the Admin UI for the [Brevo Module](../3-features-modules/9-brevo-module/index.md).
+
 ## Site {#sitePackage}
 
 ### @dextinity/site-nextjs
 
 Used to integrate Dextinity into a Next.js application.
+
+### @dextinity/site-react
+
+Provides the framework-independent React components and helpers for the site, e.g., for rendering blocks. `@dextinity/site-nextjs` builds on this package and re-exports its components and helpers.
+
+## Other packages {#otherPackages}
+
+### @dextinity/mail-react
+
+Provides utilities for building HTML emails with React and [MJML](https://mjml.io/). See [Building HTML emails](../3-features-modules/13-building-html-emails/index.md).
+
+### @dextinity/cli
+
+Provides the `dextinity` CLI, e.g., for generating block types from the API's block meta, for injecting site configs into files, and for installing agent features.
+
+### @dextinity/agent-features
+
+Contains the agent skills and rules for Dextinity projects. See [Installing agent features](../4-guides/5-installing-agent-features.md).
+
+### @dextinity/eslint-config and @dextinity/eslint-plugin
+
+Provide the ESLint configurations for the API, Admin, and Site of Dextinity projects. `@dextinity/eslint-plugin` contains the custom ESLint rules that `@dextinity/eslint-config` uses.

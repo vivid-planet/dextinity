@@ -32,7 +32,6 @@ function AiMode({ children }: PropsWithChildren) {
                     widgetId="widget-1"
                     aiHubProxyUrl="https://admin.test/api/ai-hub"
                     mcpServerUrl="https://admin.test/api/mcp"
-                    requiredPermission="pageTree"
                 >
                     {children}
                 </AiModeProvider>

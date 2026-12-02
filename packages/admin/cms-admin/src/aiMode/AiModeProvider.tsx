@@ -1,7 +1,7 @@
 import { useStoredState } from "@dextinity/admin";
 import { createContext, type PropsWithChildren, useCallback, useContext, useMemo } from "react";
 
-import { type Permission, useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
+import { useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
 import { isAiHubConfigured } from "./aiHubConfig";
 import { AiModeToolsetsProvider, useHasAiModeToolsets } from "./AiModeToolsets";
 
@@ -13,10 +13,8 @@ export type AiModeProviderProps = {
     widgetId?: string;
     /** The API route that forwards the chat's requests to the AI Hub API with the widget's secret key, which must not reach the browser. */
     aiHubProxyUrl: string;
-    /** The MCP server the chat registers, which the agent reads the API with. */
+    /** The MCP server the chat registers, which the agent reads the API with. It should require the `aiMode` permission, as the AI Hub proxy does. */
     mcpServerUrl: string;
-    /** The permission a user needs for the AI Mode. The AI Hub proxy and the MCP server should require it as well. */
-    requiredPermission: Permission;
 };
 
 type AiModeChatConfig = Pick<AiModeProviderProps, "aiHubProxyUrl" | "mcpServerUrl"> & {
@@ -43,20 +41,13 @@ const AiModeChatConfigContext = createContext<AiModeChatConfig | null>(null);
  *
  * @experimental
  */
-export function AiModeProvider({
-    webComponentScriptSrc,
-    widgetId,
-    aiHubProxyUrl,
-    mcpServerUrl,
-    requiredPermission,
-    children,
-}: PropsWithChildren<AiModeProviderProps>) {
+export function AiModeProvider({ webComponentScriptSrc, widgetId, aiHubProxyUrl, mcpServerUrl, children }: PropsWithChildren<AiModeProviderProps>) {
     const isAllowed = useUserPermissionCheck();
 
     const chatConfig = useMemo(() => {
         const config = { webComponentScriptSrc, widgetId, aiHubProxyUrl, mcpServerUrl };
-        return isAiHubConfigured(config) && isAllowed(requiredPermission) ? config : null;
-    }, [webComponentScriptSrc, widgetId, aiHubProxyUrl, mcpServerUrl, isAllowed, requiredPermission]);
+        return isAiHubConfigured(config) && isAllowed("aiMode") ? config : null;
+    }, [webComponentScriptSrc, widgetId, aiHubProxyUrl, mcpServerUrl, isAllowed]);
 
     return (
         <AiModeToolsetsProvider>

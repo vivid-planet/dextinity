@@ -16,7 +16,7 @@ The AI Mode needs three settings: the script of the web component (`AI_HUB_WEB_C
 - Without the key, the API registers neither the AI Hub proxy nor the MCP server.
 - Without the script or the widget ID, the admin shows no switch (`isAiHubConfigured` of `@dextinity/cms-admin`). A missing setting turns the AI Mode off rather than leaving an empty flyout.
 
-The user also needs the `aiMode` permission (`CorePermission.aiMode`), for the switch as much as for the proxy and the MCP server. Demo passes it to `AiModeProvider` as its `requiredPermission`. It is a permission of its own rather than the page tree's because the AI Mode will be used for more than editing pages. In Demo, every user has it, as every permission other than `userPermissions`.
+The user also needs the `aiMode` permission (`CorePermission.aiMode`), for the switch as much as for the proxy and the MCP server. It is a permission of its own rather than the page tree's because the AI Mode will be used for more than editing pages. In Demo, every user has it, as every permission other than `userPermissions`.
 
 The AI Mode is available wherever an AI Mode toolset is mounted. In Demo, that is every page, because the admin as a whole has a toolset. Without one, the switch is disabled and its tooltip says the AI Mode isn't available on this page. The flyout closes there and opens again on returning to a page with a toolset, because whether it is open is stored separately from whether it is available.
 

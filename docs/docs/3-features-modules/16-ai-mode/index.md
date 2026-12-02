@@ -16,7 +16,6 @@ The AI Mode puts the chat of the Dextinity AI Hub next to the pages of the admin
     widgetId={config.aiHubWidgetId}
     aiHubProxyUrl={`${config.apiUrl}/ai-hub`}
     mcpServerUrl={`${config.apiUrl}/mcp`}
-    requiredPermission="aiMode"
 >
     <MasterLayout headerComponent={MasterHeader} menuComponent={MasterMenu}>
         <MasterMenuRoutes />
@@ -32,7 +31,7 @@ The AI Mode puts the chat of the Dextinity AI Hub next to the pages of the admin
 </Header>
 ```
 
-The AI Mode is off unless the script of the web component and the widget ID are set and the user has the `requiredPermission`. While it's off, `AiModeHeaderItem` and `AiModeFlyout` render nothing. While it's on, the switch is disabled on a page without an AI Mode toolset.
+The AI Mode is off unless the script of the web component and the widget ID are set and the user has the `aiMode` permission. While it's off, `AiModeHeaderItem` and `AiModeFlyout` render nothing. While it's on, the switch is disabled on a page without an AI Mode toolset.
 
 The chat doesn't talk to the AI Hub API itself, but to `aiHubProxyUrl`, the route of `AiHubProxyModule` in the project's API, which forwards its requests with the widget's secret key. The key must not reach the browser: anyone who reads it could chat on the widget's account as any user.
 

@@ -24,7 +24,7 @@ function PageWithAiModeToolset() {
 
 function renderHeaderItem({
     hasToolset = true,
-    permissions = ["pageTree"],
+    permissions = ["aiMode"],
     ...props
 }: { hasToolset?: boolean; permissions?: Permission[] } & Partial<AiModeProviderProps> = {}) {
     render(
@@ -35,7 +35,6 @@ function renderHeaderItem({
                     widgetId="widget-1"
                     aiHubProxyUrl="https://admin.test/api/ai-hub"
                     mcpServerUrl="https://admin.test/api/mcp"
-                    requiredPermission="pageTree"
                     {...props}
                 >
                     <AiModeHeaderItem />
@@ -63,8 +62,8 @@ describe("AiModeProvider", () => {
         expect(screen.getByRole("switch", { name: "AI Companion" })).toBeDisabled();
     });
 
-    it("doesn't offer the AI Mode to a user without the required permission", () => {
-        renderHeaderItem({ permissions: ["dam"] });
+    it("doesn't offer the AI Mode to a user without the aiMode permission", () => {
+        renderHeaderItem({ permissions: ["pageTree"] });
 
         expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     });

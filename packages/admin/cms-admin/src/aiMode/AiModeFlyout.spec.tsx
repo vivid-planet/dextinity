@@ -86,7 +86,6 @@ function renderFlyout({ beforeFlyout }: { beforeFlyout?: ReactNode } = {}) {
                     widgetId="widget-1"
                     aiHubProxyUrl="https://admin.test/api/ai-hub"
                     mcpServerUrl="https://admin.test/api/mcp"
-                    requiredPermission="pageTree"
                 >
                     <AiModeToolset id="pageTree" description="The page tree" tools={[createTool("open_page_tree_node")]}>
                         {beforeFlyout}

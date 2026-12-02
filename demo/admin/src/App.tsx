@@ -214,7 +214,6 @@ export function App() {
                                                                                 widgetId={config.aiHubWidgetId}
                                                                                 aiHubProxyUrl={`${config.apiUrl}/ai-hub`}
                                                                                 mcpServerUrl={`${config.apiUrl}/mcp`}
-                                                                                requiredPermission="aiMode"
                                                                             >
                                                                                 <AppMasterLayout />
                                                                             </AiModeProvider>

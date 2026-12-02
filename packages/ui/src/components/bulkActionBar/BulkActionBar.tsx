@@ -1,8 +1,10 @@
 import { Toolbar } from "@base-ui/react/toolbar";
 import { clsx } from "clsx";
-import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { Icon } from "../icon/Icon";
 import { Menu } from "../menu/Menu";
 import { Tooltip } from "../tooltip/Tooltip";
@@ -118,43 +120,7 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
         setShownCount(count);
     }
 
-    const [element, setElement] = useState<HTMLDivElement | null>(null);
-    const setRefs = useCallback(
-        (node: HTMLDivElement | null) => {
-            setElement(node);
-            if (typeof ref === "function") {
-                // React 19 callback refs may return a cleanup, which `ForwardedRef` doesn't type
-                const refCleanup: unknown = ref(node);
-                // React 19 runs this cleanup instead of calling the ref with `null`, so a ref without its own cleanup gets the `null` here;
-                // React 18 ignores it and calls the ref with `null` itself
-                return () => {
-                    setElement(null);
-                    if (typeof refCleanup === "function") {
-                        refCleanup();
-                    } else {
-                        ref(null);
-                    }
-                };
-            }
-            if (ref) {
-                ref.current = node;
-            }
-        },
-        [ref],
-    );
-    // The toasts move up by the bar's height, which grows when its actions wrap on a narrow window
-    useEffect(() => {
-        if (element == null || !ownerState.open || typeof ResizeObserver === "undefined") {
-            return;
-        }
-        const rootStyle = element.ownerDocument.documentElement.style;
-        const observer = new ResizeObserver(() => rootStyle.setProperty("--dextinity-bulk-action-bar-height", `${element.offsetHeight}px`));
-        observer.observe(element);
-        return () => {
-            observer.disconnect();
-            rootStyle.removeProperty("--dextinity-bulk-action-bar-height");
-        };
-    }, [element, ownerState.open]);
+    const { anchor, anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
 
     const countProps = resolveSlotProps<BulkActionBarOwnerState, "span", "span">({
         ownProps: { className: styles.count, role: "status" },
@@ -167,10 +133,10 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
         ownerState,
     });
 
-    return (
+    const bar = (
         <Toolbar.Root
             {...restProps}
-            ref={setRefs}
+            ref={ref}
             aria-label={restProps["aria-label"] ?? labels.toolbar}
             data-open={ownerState.open ? "" : undefined}
             inert={!ownerState.open}
@@ -243,5 +209,13 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
                 </Toolbar.Button>
             </Tooltip>
         </Toolbar.Root>
+    );
+
+    return (
+        <>
+            <span ref={anchorRef} hidden />
+            {/* A panel with `backdrop-filter` around the bar would hold it in place of the window */}
+            {anchor != null && createPortal(bar, container ?? anchor.ownerDocument.body)}
+        </>
     );
 });

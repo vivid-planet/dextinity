@@ -1,16 +1,13 @@
-import {
-    type AiModeEditableBlocks,
-    BlockCategory,
-    type BlockContext,
-    type BlockInterface,
-    createBlocksBlock,
-    createBlockSkeleton,
-} from "@dextinity/cms-admin";
 import { describe, expect, it, vi } from "vitest";
 
-import { type AiModePageState, createPageTools } from "./pageTools";
+import type { BlockContext } from "../blocks/context/BlockContext";
+import { createBlocksBlock } from "../blocks/factories/createBlocksBlock";
+import { createBlockSkeleton } from "../blocks/helpers/createBlockSkeleton";
+import { BlockCategory, type BlockInterface } from "../blocks/types";
+import type { AiModeEditableBlocks } from "./blockEditTool";
+import { type AiModePageTreeDocumentState, createPageTreeDocumentTools } from "./pageTreeDocumentTools";
 
-const pageState: AiModePageState = {
+const state: AiModePageTreeDocumentState = {
     pageTreeNodeId: "1",
     documentType: "Page",
     documentId: "2",
@@ -67,9 +64,12 @@ function createEditableBlocks(blocks: Array<ReturnType<typeof contentBlock>> = [
 
 function getPageTool(name: string, { editableBlocks = createEditableBlocks().editableBlocks }: { editableBlocks?: AiModeEditableBlocks } = {}) {
     const clearTextSelection = vi.fn();
-    const tool = createPageTools({ pageState, getDocumentSummary: () => ({ content: { blocks: [] } }), editableBlocks }).find(
-        (candidate) => candidate.name === name,
-    );
+    const tool = createPageTreeDocumentTools({
+        state,
+        getDocumentSummary: () => ({ content: { blocks: [] } }),
+        editableBlocks,
+        schemaNameExamples: "'media' is the 'StandaloneMedia' block",
+    }).find((candidate) => candidate.name === name);
     if (!tool) {
         throw new Error(`No page tool "${name}"`);
     }
@@ -81,7 +81,11 @@ function getPageTool(name: string, { editableBlocks = createEditableBlocks().edi
 }
 
 it("keeps every description within 4096 characters, the limit for a tool description", () => {
-    for (const tool of createPageTools({ pageState, getDocumentSummary: () => ({}), editableBlocks: createEditableBlocks().editableBlocks })) {
+    for (const tool of createPageTreeDocumentTools({
+        state,
+        getDocumentSummary: () => ({}),
+        editableBlocks: createEditableBlocks().editableBlocks,
+    })) {
         expect(tool.description.length, tool.name).toBeLessThanOrEqual(4096);
     }
 });
@@ -90,7 +94,7 @@ describe("get_page_state", () => {
     it("returns the metadata and the summary of the open page", () => {
         const { call } = getPageTool("get_page_state");
 
-        expect(call({})).toEqual({ ...pageState, document: { content: { blocks: [] } } });
+        expect(call({})).toEqual({ ...state, document: { content: { blocks: [] } } });
     });
 });
 

@@ -38,6 +38,20 @@ describe("ErrorBoundary", () => {
         expect(screen.getByText("Content")).toBeInTheDocument();
     });
 
+    test("shows the error when the children throw null", () => {
+        const ThrowNull = () => {
+            throw null;
+        };
+
+        render(
+            <ErrorBoundary>
+                <ThrowNull />
+            </ErrorBoundary>,
+        );
+
+        expect(screen.getByText("An error has occurred")).toBeInTheDocument();
+    });
+
     test("keeps the error while the reset keys stay the same", () => {
         const { rerender } = render(
             <ErrorBoundary resetKeys={["a"]}>

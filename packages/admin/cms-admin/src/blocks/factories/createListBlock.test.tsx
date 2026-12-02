@@ -34,7 +34,7 @@ describe("createListBlock", () => {
         expect(block.name).toBe(nameOverride);
     });
 
-    describe("getChildren", () => {
+    describe("children and list", () => {
         const listBlock = createListBlock({
             name: "testListBlock",
             block: TestListItemBlock,
@@ -45,38 +45,34 @@ describe("createListBlock", () => {
             blocks: [{ key: "a", visible: true, selected: false, slideIn: false, props: { text: "A" }, userGroup: "admin" }],
         };
 
-        it("reports its items by key, as list items typed with the name of the list's block", () => {
-            const { children, list } = listBlock.getChildren?.(state) ?? { children: [] };
-
-            expect(children).toMatchObject([
-                { segment: "a", block: TestListItemBlock, state: { text: "A" }, listItem: { type: "title", visible: true } },
+        it("reports its items by key, typed with the name of the list's block", () => {
+            expect(listBlock.children?.get(state)).toEqual([
+                { segment: "a", block: TestListItemBlock, state: { text: "A" }, type: "title", visible: true },
             ]);
-            expect(list).toMatchObject({ supportedBlocks: { title: TestListItemBlock }, maxVisibleBlocks: 1 });
+            expect(listBlock.list).toMatchObject({ supportedBlocks: { title: TestListItemBlock }, maxVisibleBlocks: 1 });
         });
 
         it("replaces the state of an item, keeping its other fields", () => {
-            expect(listBlock.getChildren?.(state).children[0].replaceState({ text: "Changed" }).blocks).toEqual([
-                { ...state.blocks[0], props: { text: "Changed" } },
-            ]);
+            expect(listBlock.children?.replace(state, "a", { text: "Changed" }).blocks).toEqual([{ ...state.blocks[0], props: { text: "Changed" } }]);
         });
 
         it("inserts an item of the list's block with the defaults, hidden once the list shows its maximum of visible items", () => {
-            const list = listBlock.getChildren?.(state).list;
-            const result = list?.insert({ type: "title", state: { text: "New" } });
+            const result = listBlock.list?.insert(state, { type: "title", state: { text: "New" } });
 
             expect(result?.state.blocks).toEqual([
                 state.blocks[0],
                 { key: result?.key, visible: false, props: { text: "New" }, selected: false, slideIn: true, userGroup: "all" },
             ]);
-            expect(() => list?.insert({ type: "other" })).toThrow('Unknown block type "other". Supported types: title');
+            expect(() => listBlock.list?.insert(state, { type: "other" })).toThrow('Unknown block type "other". Supported types: title');
         });
 
         it("refuses to hide or remove an item that would leave fewer visible items than the minimum", () => {
             const minimumListBlock = createListBlock({ name: "testListBlock", block: TestListItemBlock, minVisibleBlocks: 1 });
-            const { listItem } = minimumListBlock.getChildren?.(state).children[0] ?? {};
 
-            expect(() => listItem?.setVisibility(false)).toThrow('Can\'t hide or remove the item "a", because the list must show at least 1 items');
-            expect(() => listItem?.remove()).toThrow('Can\'t hide or remove the item "a"');
+            expect(() => minimumListBlock.list?.setVisibility(state, "a", false)).toThrow(
+                'Can\'t hide or remove the item "a", because the list must show at least 1 items',
+            );
+            expect(() => minimumListBlock.list?.remove(state, "a")).toThrow('Can\'t hide or remove the item "a"');
         });
     });
 });

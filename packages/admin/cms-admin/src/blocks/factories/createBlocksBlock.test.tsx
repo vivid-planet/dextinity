@@ -31,7 +31,7 @@ describe("createBlocksBlock", () => {
         expect(block.name).toBe(nameOverride);
     });
 
-    describe("getChildren", () => {
+    describe("children and list", () => {
         const blocksBlock = createBlocksBlock({
             name: "testBlocksBlock",
             supportedBlocks: { TestBlock, TestBlock2 },
@@ -44,32 +44,25 @@ describe("createBlocksBlock", () => {
                 { key: "b", type: "TestBlock2", visible: false, selected: false, slideIn: false, props: { text: "B" }, userGroup: "all" },
             ],
         };
-        const childOf = (blocksState: typeof state, segment: string) => {
-            const child = blocksBlock.getChildren?.(blocksState).children.find((candidate) => candidate.segment === segment);
-            if (!child?.listItem) {
-                throw new Error(`No list item "${segment}"`);
-            }
-            return { ...child, listItem: child.listItem };
-        };
 
-        it("reports its items by key, as list items with their type and visibility", () => {
-            const { children, list } = blocksBlock.getChildren?.(state) ?? { children: [] };
-
-            expect(
-                children.map(({ segment, block, state, listItem }) => ({ segment, block, state, type: listItem?.type, visible: listItem?.visible })),
-            ).toEqual([
+        it("reports its items by key, with their type and visibility", () => {
+            expect(blocksBlock.children?.get(state)).toEqual([
                 { segment: "a", block: TestBlock, state: { text: "A" }, type: "TestBlock", visible: true },
                 { segment: "b", block: TestBlock2, state: { text: "B" }, type: "TestBlock2", visible: false },
             ]);
-            expect(list).toMatchObject({ supportedBlocks: { TestBlock, TestBlock2 }, maxVisibleBlocks: 2 });
+            expect(blocksBlock.list).toMatchObject({ supportedBlocks: { TestBlock, TestBlock2 }, maxVisibleBlocks: 2 });
         });
 
-        it("replaces the state of an item, keeping its other fields", () => {
-            expect(childOf(state, "b").replaceState({ text: "Changed" }).blocks[1]).toEqual({ ...state.blocks[1], props: { text: "Changed" } });
+        it("replaces the state of an item, keeping its other fields, and refuses an item it doesn't have", () => {
+            expect(blocksBlock.children?.replace(state, "b", { text: "Changed" }).blocks[1]).toEqual({
+                ...state.blocks[1],
+                props: { text: "Changed" },
+            });
+            expect(() => blocksBlock.children?.replace(state, "unknown", {})).toThrow('No item with the key "unknown"');
         });
 
         it("inserts an item with the defaults of the additional item fields", () => {
-            const result = blocksBlock.getChildren?.(state).list?.insert({ type: "TestBlock2", state: { text: "New" }, index: 0 });
+            const result = blocksBlock.list?.insert(state, { type: "TestBlock2", state: { text: "New" }, index: 0 });
 
             expect(result?.state.blocks).toEqual([
                 { key: result?.key, type: "TestBlock2", visible: true, props: { text: "New" }, selected: false, slideIn: true, userGroup: "all" },
@@ -80,38 +73,28 @@ describe("createBlocksBlock", () => {
         it("inserts an item hidden once the list shows its maximum of visible items", () => {
             const full = { blocks: state.blocks.map((block) => ({ ...block, visible: true })) };
 
-            const result = blocksBlock.getChildren?.(full).list?.insert({ type: "TestBlock" });
+            const result = blocksBlock.list?.insert(full, { type: "TestBlock" });
 
             expect(result?.state.blocks[2]).toMatchObject({ key: result?.key, visible: false, props: {} });
         });
 
         it("refuses to insert a type it doesn't support", () => {
-            expect(() => blocksBlock.getChildren?.(state).list?.insert({ type: "Unknown" })).toThrow(
+            expect(() => blocksBlock.list?.insert(state, { type: "Unknown" })).toThrow(
                 'Unknown block type "Unknown". Supported types: TestBlock, TestBlock2',
             );
         });
 
         it("removes, moves, shows, and hides items, and refuses to show more than the maximum", () => {
+            const list = blocksBlock.list;
             const three = { blocks: [...state.blocks, { ...state.blocks[1], key: "c" }] };
 
-            expect(
-                childOf(three, "b")
-                    .listItem.remove()
-                    .blocks.map(({ key }) => key),
-            ).toEqual(["a", "c"]);
-            expect(
-                childOf(three, "a")
-                    .listItem.move(2)
-                    .blocks.map(({ key }) => key),
-            ).toEqual(["b", "c", "a"]);
-            expect(
-                childOf(three, "a")
-                    .listItem.setVisibility(false)
-                    .blocks.map(({ visible }) => visible),
-            ).toEqual([false, false, false]);
-            expect(() => childOf(childOf(three, "b").listItem.setVisibility(true), "c").listItem.setVisibility(true)).toThrow(
+            expect(list?.remove(three, "b").blocks.map(({ key }) => key)).toEqual(["a", "c"]);
+            expect(list?.move(three, "a", 2).blocks.map(({ key }) => key)).toEqual(["b", "c", "a"]);
+            expect(list?.setVisibility(three, "a", false).blocks.map(({ visible }) => visible)).toEqual([false, false, false]);
+            expect(() => list?.setVisibility(list.setVisibility(three, "b", true), "c", true)).toThrow(
                 'Can\'t show the item "c", because the list shows at most 2 items',
             );
+            expect(() => list?.remove(three, "unknown")).toThrow('No item with the key "unknown"');
         });
     });
 });

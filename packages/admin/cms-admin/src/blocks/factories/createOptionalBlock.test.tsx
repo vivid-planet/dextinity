@@ -79,7 +79,7 @@ describe("createOptionalBlock", () => {
         });
     });
 
-    describe("getChildren", () => {
+    describe("children", () => {
         const decoratedBlock = {
             ...createBlockSkeleton(),
             name: "decorated",
@@ -90,19 +90,19 @@ describe("createOptionalBlock", () => {
         const optionalBlock = createOptionalBlock(decoratedBlock);
 
         it("reports its block, with the block's default values when it has none yet", () => {
-            expect(optionalBlock.getChildren?.({ visible: true, block: { text: "Text" } }).children).toMatchObject([
+            expect(optionalBlock.children?.get({ visible: true, block: { text: "Text" } })).toEqual([
                 { segment: "block", block: decoratedBlock, state: { text: "Text" } },
             ]);
-            expect(optionalBlock.getChildren?.({ visible: false, block: undefined }).children).toMatchObject([
+            expect(optionalBlock.children?.get({ visible: false, block: undefined })).toEqual([
                 { segment: "block", block: decoratedBlock, state: { text: "" } },
             ]);
         });
 
-        it("replaces the state of its block, keeping the visibility", () => {
-            expect(optionalBlock.getChildren?.({ visible: false, block: undefined }).children[0].replaceState({ text: "Changed" })).toEqual({
-                visible: false,
-                block: { text: "Changed" },
-            });
+        it("replaces the state of its block, keeping the visibility, and refuses another child", () => {
+            const state = { visible: false, block: undefined };
+
+            expect(optionalBlock.children?.replace(state, "block", { text: "Changed" })).toEqual({ visible: false, block: { text: "Changed" } });
+            expect(() => optionalBlock.children?.replace(state, "other", {})).toThrow('No child block "other"');
         });
     });
 });

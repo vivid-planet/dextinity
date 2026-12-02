@@ -37,7 +37,14 @@ import { BlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
 import { useBlocksConfig } from "../config/BlocksConfigContext";
-import { canShowAnotherBlockListItem, getBlockListItemChildren, insertBlockListItem } from "../helpers/blockListItems";
+import {
+    canShowAnotherBlockListItem,
+    insertBlockListItem,
+    moveBlockListItem,
+    removeBlockListItem,
+    replaceBlockListItemProps,
+    setBlockListItemVisibility,
+} from "../helpers/blockListItems";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -956,45 +963,45 @@ export function createBlocksBlock<AdditionalItemFields extends Record<string, un
             );
             return { ...state, blocks: translatedBlocks };
         },
-        getChildren: (state) => {
-            const setItems = (blocks: BlocksBlockItem<BlockInterface, AdditionalItemFields>[]) => ({ ...state, blocks });
-            return {
-                children: getBlockListItemChildren({
-                    items: state.blocks,
-                    setItems,
-                    blockForItem: (child) => {
-                        const block = blockForType(child.type);
-                        return block ? { block, type: child.type } : null;
-                    },
-                    listLimits: { maxVisibleBlocks },
+        children: {
+            get: (state) =>
+                state.blocks.flatMap((child) => {
+                    const block = blockForType(child.type);
+                    return block ? [{ segment: child.key, block, state: child.props, type: child.type, visible: child.visible }] : [];
                 }),
-                list: {
-                    supportedBlocks,
-                    maxVisibleBlocks,
-                    insert: ({ type, state: childState, index }) => {
-                        const block = blockForType(type);
-                        if (!block) {
-                            throw new Error(`Unknown block type "${type}". Supported types: ${Object.keys(supportedBlocks).join(", ")}`);
-                        }
+            replace: (state, segment, childState) => ({ ...state, blocks: replaceBlockListItemProps(state.blocks, segment, childState) }),
+        },
+        list: {
+            supportedBlocks,
+            maxVisibleBlocks,
+            insert: (state, { type, state: childState, index }) => {
+                const block = blockForType(type);
+                if (!block) {
+                    throw new Error(`Unknown block type "${type}". Supported types: ${Object.keys(supportedBlocks).join(", ")}`);
+                }
 
-                        const item: BlocksBlockItem<BlockInterface, AdditionalItemFields> = {
-                            key: uuid(),
-                            type,
-                            visible: canShowAnotherBlockListItem(state.blocks, { maxVisibleBlocks }),
-                            selected: false,
-                            props: childState === undefined ? block.defaultValues() : (childState as BlockState<BlockInterface>),
-                            slideIn: true,
-                            // Type cast to suppress "'AdditionalItemFields' could be instantiated with a different subtype of constraint 'Record<string, unknown>'" error
-                            ...(Object.entries(additionalItemFields ?? {}).reduce(
-                                (fields, [field, { defaultValue }]) => ({ ...fields, [field]: defaultValue }),
-                                {},
-                            ) as AdditionalItemFields),
-                        };
+                const item: BlocksBlockItem<BlockInterface, AdditionalItemFields> = {
+                    key: uuid(),
+                    type,
+                    visible: canShowAnotherBlockListItem(state.blocks, { maxVisibleBlocks }),
+                    selected: false,
+                    props: childState === undefined ? block.defaultValues() : (childState as BlockState<BlockInterface>),
+                    slideIn: true,
+                    // Type cast to suppress "'AdditionalItemFields' could be instantiated with a different subtype of constraint 'Record<string, unknown>'" error
+                    ...(Object.entries(additionalItemFields ?? {}).reduce(
+                        (fields, [field, { defaultValue }]) => ({ ...fields, [field]: defaultValue }),
+                        {},
+                    ) as AdditionalItemFields),
+                };
 
-                        return { state: setItems(insertBlockListItem(state.blocks, item, index)), key: item.key };
-                    },
-                },
-            };
+                return { state: { ...state, blocks: insertBlockListItem(state.blocks, item, index) }, key: item.key };
+            },
+            remove: (state, key) => ({ ...state, blocks: removeBlockListItem(state.blocks, key, { maxVisibleBlocks }) }),
+            move: (state, key, index) => ({ ...state, blocks: moveBlockListItem(state.blocks, key, index) }),
+            setVisibility: (state, key, visible) => ({
+                ...state,
+                blocks: setBlockListItemVisibility(state.blocks, key, visible, { maxVisibleBlocks }),
+            }),
         },
     };
 

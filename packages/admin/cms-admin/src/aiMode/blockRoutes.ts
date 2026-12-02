@@ -16,16 +16,17 @@ export type AiModeBlockRoot = {
 /** The states of the roots, by the roots' names. */
 export type BlockRootStates = Record<string, unknown>;
 
+type BlockOnRoute = { block: BlockInterface; state: unknown; segment: string };
+
 export type ResolvedBlock = {
     root: AiModeBlockRoot;
     route: string;
     block: BlockInterface;
     state: unknown;
-    /**
-     * The children the route went through, from the root's child down to the block itself, as their parents' `getChildren` reported
-     * them. The last one is the block itself, with its `listItem` for the item of a list; none for a root.
-     */
-    path: Array<BlockChild<unknown>>;
+    /** What the parent reports about the block, e.g. the type and visibility of a list item; none for a root. */
+    child?: BlockChild;
+    /** The blocks from the root down to the block's parent, each with the segment of the next block on the route. */
+    ancestors: BlockOnRoute[];
 };
 
 export const joinRoute = (segments: readonly string[]): string => segments.join("/");
@@ -33,7 +34,7 @@ export const joinRoute = (segments: readonly string[]): string => segments.join(
 export const splitRoute = (route: string): string[] => route.split("/").filter((segment) => segment.length > 0);
 
 /**
- * A route names a block by the segments that lead to it from a root, each one as the parent block's `getChildren` reports it: the
+ * A route names a block by the segments that lead to it from a root, each one as the parent block's `children` report it: the
  * key of a list item or a column, the name of a block field, the type of a one-of block's variant, or `block` for the block of an
  * optional block. E.g. `content/<key>/media/image` is the image variant of the media field of a block in the content.
  */
@@ -56,38 +57,46 @@ export function resolveBlockRoute({
 
     let block = root.block;
     let state = states[root.name];
-    const path: Array<BlockChild<unknown>> = [];
+    let child: BlockChild | undefined;
+    const ancestors: BlockOnRoute[] = [];
 
     for (const [position, segment] of segments.entries()) {
         const parentRoute = joinRoute([root.name, ...segments.slice(0, position)]);
-        const children = block.getChildren?.(state).children;
+        const children = block.children?.get(state);
         if (!children) {
             throw new Error(
                 `The route "${route}" goes below "${parentRoute}", whose block holds no blocks that can be addressed. Change what is below it by updating "${parentRoute}" itself.`,
             );
         }
 
-        const child = children.find((candidate) => candidate.segment === segment);
-        if (!child) {
+        const next = children.find((candidate) => candidate.segment === segment);
+        if (!next) {
             throw new Error(
                 `"${parentRoute}" holds no block "${segment}". The blocks it holds: ${children.length > 0 ? children.map((candidate) => `"${candidate.segment}"`).join(", ") : "none"}.`,
             );
         }
 
-        path.push(child);
-        block = child.block;
-        state = child.state;
+        ancestors.push({ block, state, segment });
+        block = next.block;
+        state = next.state;
+        child = next;
     }
 
-    return { root, route: joinRoute([root.name, ...segments]), block, state, path };
+    return { root, route: joinRoute([root.name, ...segments]), block, state, child, ancestors };
 }
 
 /**
- * Returns the state of the block's root with the block's state replaced. Each child on the route replaces its state in its parent's,
- * so every block off the route keeps its state.
+ * Returns the state of the block's root with the block's state replaced. Each block on the route replaces its child's state in its
+ * own, so every block off the route keeps its state.
  */
 export function replaceBlockState(resolved: ResolvedBlock, state: unknown): unknown {
-    return resolved.path.reduceRight<unknown>((childState, child) => child.replaceState(childState), state);
+    return resolved.ancestors.reduceRight<unknown>((childState, { block, state: parentState, segment }) => {
+        if (!block.children) {
+            // resolveBlockRoute only descends into blocks that report their children.
+            throw new Error(`The block "${block.name}" has no children.`);
+        }
+        return block.children.replace(parentState, segment, childState);
+    }, state);
 }
 
 /** The route of every keyed child below the block, e.g. of the blocks of a page's content, by the child's key. */
@@ -103,10 +112,10 @@ export function collectListItemRoutes({
     const routes = new Map<string, { route: string; type?: string }>();
 
     const collect = (parentRoute: string, parentBlock: BlockInterface, parentState: unknown) => {
-        for (const child of parentBlock.getChildren?.(parentState).children ?? []) {
+        for (const child of parentBlock.children?.get(parentState) ?? []) {
             const childRoute = joinRoute([parentRoute, child.segment]);
             if (!routes.has(child.segment)) {
-                routes.set(child.segment, { route: childRoute, type: child.listItem?.type });
+                routes.set(child.segment, { route: childRoute, type: child.type });
             }
             collect(childRoute, child.block, child.state);
         }

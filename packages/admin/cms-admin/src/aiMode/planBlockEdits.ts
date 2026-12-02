@@ -1,5 +1,5 @@
 import type { BlockContext } from "../blocks/context/BlockContext";
-import type { BlockChildList, BlockInterface, BlockListItem } from "../blocks/types";
+import type { BlockInterface, BlockList } from "../blocks/types";
 import { asBlockProps, mergeBlockProps, toBlockState } from "./blockProps";
 import {
     type AiModeBlockRoot,
@@ -89,7 +89,7 @@ const describeSchemaLookup = ({ root, route, type }: { root: AiModeBlockRoot; ro
  * reason about.
  *
  * Every change replaces the state of only the blocks on the route to the changed one, through the
- * children's `replaceState`, so the other blocks keep their state, the user's unsaved changes
+ * parents' `children.replace`, so the other blocks keep their state, the user's unsaved changes
  * included. The caller must apply the returned states only to the very states it planned against, and
  * reject the batch when the user changed them while the conversions were awaited.
  */
@@ -200,7 +200,7 @@ async function planOperation({
                 blockContext,
             });
 
-            const { state: listState, key } = list.list.insert({ type, state, index: clampInsertIndex(edit.index, list.items.length) });
+            const { state: listState, key } = list.list.insert(list.state, { type, state, index: clampInsertIndex(edit.index, list.items.length) });
             const insertedItems = itemsOf(list.block, listState);
             const index = insertedItems.findIndex((item) => item.key === key);
             // The list inserts a block hidden once it shows as many as it may, as the admin's own "add block" does.
@@ -230,7 +230,7 @@ async function planOperation({
 
             return {
                 result: { operation: "remove", route: joinRoute([list.route, item.key]), type: item.type, index },
-                change: { root: list.root.name, state: replaceBlockState(list, item.remove()) },
+                change: { root: list.root.name, state: replaceBlockState(list, list.list.remove(list.state, item.key)) },
             };
         }
         case "move": {
@@ -244,7 +244,7 @@ async function planOperation({
                         ? null
                         : {
                               root: list.root.name,
-                              state: replaceBlockState(list, item.move(index)),
+                              state: replaceBlockState(list, list.list.move(list.state, item.key, index)),
                           },
             };
         }
@@ -273,23 +273,25 @@ async function planOperation({
                         ? null
                         : {
                               root: list.root.name,
-                              state: replaceBlockState(list, item.setVisibility(visible)),
+                              state: replaceBlockState(list, list.list.setVisibility(list.state, item.key, visible)),
                           },
             };
         }
     }
 }
 
-type ListItem = BlockListItem<unknown> & { key: string };
+type ListItem = { key: string; type: string; visible: boolean };
 
 const itemsOf = (block: BlockInterface, state: unknown): ListItem[] =>
-    (block.getChildren?.(state).children ?? []).flatMap((child) =>
+    (block.children?.get(state) ?? []).map((child) => ({
+        key: child.segment,
+        type: child.type ?? "",
         // Visible unless the state says otherwise: an older block state may not carry the flag.
-        child.listItem ? [{ ...child.listItem, key: child.segment, visible: child.listItem.visible !== false }] : [],
-    );
+        visible: child.visible !== false,
+    }));
 
 type ResolvedBlockList = ResolvedBlock & {
-    list: BlockChildList<unknown>;
+    list: BlockList<unknown>;
     items: ListItem[];
 };
 
@@ -316,7 +318,7 @@ function resolveBlockList({
 }
 
 function asBlockList(resolved: ResolvedBlock): ResolvedBlockList | null {
-    const list = resolved.block.getChildren?.(resolved.state).list;
+    const { list } = resolved.block;
     if (!list) {
         return null;
     }
@@ -356,8 +358,7 @@ function resolveListItem({
 }
 
 // The list's own methods keep its limits too, but these checks name the blocks in the way, so the agent can make room.
-const isAtMaximum = (list: BlockChildList<unknown>, visibleCount: number) =>
-    list.maxVisibleBlocks !== undefined && visibleCount >= list.maxVisibleBlocks;
+const isAtMaximum = (list: BlockList<unknown>, visibleCount: number) => list.maxVisibleBlocks !== undefined && visibleCount >= list.maxVisibleBlocks;
 
 function checkMinimum({ list, action, route }: { list: ResolvedBlockList; action: string; route: string }) {
     const { minVisibleBlocks } = list.list;

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
+import { appShellDecorator } from "../../../storybook/appShellDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { BulkActionBar } from "../../bulkActionBar/BulkActionBar";
 import { Button } from "../../button/Button";
@@ -123,16 +124,15 @@ export const Static: Story = {
 };
 
 /**
- * While a `BulkActionBar` is open, e.g. at the bottom of a list, the toasts move up above it, so its actions stay reachable.
- * `--dextinity-toast-viewport-offset-above-bulk-action-bar` sets the distance.
+ * While a `BulkActionBar` is open, e.g. at the bottom of a list, the toasts move up above it, so its actions stay reachable. The
+ * `AppShell` measures the bar, and `--dextinity-toast-viewport-offset-above-bulk-action-bar` sets the distance.
  */
 export const AboveBulkActionBar: Story = {
+    decorators: [appShellDecorator],
     render: (args) => (
         <>
             <ToastDemo {...args} toast={{ message: "2 jobs archived", action: { label: "Undo", onClick: onUndo } }} />
-            <div className={styles.bottomBar}>
-                <BulkActionBar count={2} actions={[{ label: "Archive", onClick: fn() }]} onClear={fn()} />
-            </div>
+            <BulkActionBar count={2} actions={[{ label: "Archive", onClick: fn() }]} onClear={fn()} />
         </>
     ),
     play: async ({ canvas }) => {

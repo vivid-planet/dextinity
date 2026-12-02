@@ -1,6 +1,6 @@
 import { Button } from "@dextinity/admin";
 import { Close } from "@dextinity/admin-icons";
-import { IconButton, Paper, Portal, Stack, Typography } from "@mui/material";
+import { Paper, Portal, Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
@@ -9,7 +9,7 @@ interface GuideStep {
     title: string;
     text: string;
     findTarget: () => Element | null | undefined;
-    isDone?: () => boolean;
+    isReached: () => boolean;
 }
 
 const findByText = (selector: string, text: string) =>
@@ -17,49 +17,54 @@ const findByText = (selector: string, text: string) =>
 
 const openDialog = () => [...document.querySelectorAll(".MuiDialog-paper")].pop();
 
+const dialogText = () => openDialog()?.textContent ?? "";
+
 const guideSteps: GuideStep[] = [
     {
         title: "Dependents of an image",
         text: "This is the Dependents tab of 03.jpg in the asset manager. It lists all pages, news and other content that use this image.",
         findTarget: () => findByText('[role="tab"]', "Dependents"),
-        isDone: () => Boolean(findByText("button", "Change dependents")),
+        isReached: () => true,
     },
     {
         title: "Start the change",
         text: "New: “Change dependents” moves usages of this image to another file from the DAM. Click it.",
         findTarget: () => findByText("button", "Change dependents"),
-        isDone: () => Boolean(openDialog()),
+        isReached: () => !openDialog() && !findByText(".MuiAlert-root", "now use") && !findByText(".MuiAlert-root", "changed dependents"),
     },
     {
         title: "Step 1: Select dependents",
         text: "Select the dependents that should use a different file. Dependents with a custom crop are marked, because their crop is reset to smart crop. Then click Next.",
         findTarget: () => openDialog()?.querySelector(".MuiDataGrid-root"),
-        isDone: () => Boolean(openDialog()?.textContent?.includes("Asset Manager")),
+        isReached: () => dialogText().includes("Select the dependents"),
     },
     {
         title: "Step 2: Choose the new file",
         text: "Pick the replacement in the existing DAM chooser. Search and folders work as usual. Then click Next.",
         findTarget: () => openDialog(),
-        isDone: () => Boolean(findByText("label", "I understand")),
+        isReached: () => dialogText().includes("Asset Manager"),
     },
     {
         title: "Step 3: Confirm",
         text: "The warnings explain that crops are reset to smart crop and that all changed dependents must be reviewed. Tick the checkbox and apply the change.",
         findTarget: () => findByText("label", "I understand"),
-        isDone: () => !openDialog() && Boolean(findByText(".MuiAlert-root", "now use")),
+        isReached: () => Boolean(findByText("label", "I understand")),
     },
     {
         title: "Nothing is deleted",
         text: "The old file stays in the DAM. Open the new file to review the changed dependents.",
         findTarget: () => findByText(".MuiAlert-root", "now use"),
-        isDone: () => Boolean(findByText(".MuiAlert-root", "changed dependents")),
+        isReached: () => !openDialog() && Boolean(findByText(".MuiAlert-root", "now use")),
     },
     {
         title: "Review the changed dependents",
         text: "Every changed dependent is marked “Needs review”. Click a chip to compare before and after, adjust the crop in the editor if needed, and mark it as reviewed.",
         findTarget: () => findByText(".MuiChip-root", "Needs review") ?? findByText(".MuiAlert-root", "changed dependents"),
+        isReached: () => !openDialog() && Boolean(findByText(".MuiAlert-root", "changed dependents")),
     },
 ];
+
+const getFurthestReachedStepIndex = () => guideSteps.reduce((furthest, step, index) => (step.isReached() ? index : furthest), 0);
 
 interface PrototypeGuideProps {
     onClose: () => void;
@@ -72,15 +77,24 @@ export const PrototypeGuide = ({ onClose }: PrototypeGuideProps) => {
     const isLastStep = stepIndex === guideSteps.length - 1;
 
     useEffect(() => {
+        // Follow the click dummy: jump to a step when the screen state changes, but leave Back/Next of the guide alone otherwise
+        let lastReachedStepIndex = getFurthestReachedStepIndex();
         const interval = window.setInterval(() => {
-            if (step.isDone?.() && !isLastStep) {
-                setStepIndex((index) => index + 1);
-                return;
+            const reachedStepIndex = getFurthestReachedStepIndex();
+            if (reachedStepIndex !== lastReachedStepIndex) {
+                lastReachedStepIndex = reachedStepIndex;
+                setStepIndex(reachedStepIndex);
             }
-            setTargetRect(step.findTarget()?.getBoundingClientRect());
         }, 250);
         return () => window.clearInterval(interval);
-    }, [step, isLastStep]);
+    }, []);
+
+    useEffect(() => {
+        const updateTargetRect = () => setTargetRect(guideSteps[stepIndex].findTarget()?.getBoundingClientRect());
+        updateTargetRect();
+        const interval = window.setInterval(updateTargetRect, 250);
+        return () => window.clearInterval(interval);
+    }, [stepIndex]);
 
     const cardPosition = getCardPosition(targetRect);
 
@@ -106,9 +120,9 @@ export const PrototypeGuide = ({ onClose }: PrototypeGuideProps) => {
                                 values={{ step: stepIndex + 1, total: guideSteps.length }}
                             />
                         </Typography>
-                        <IconButton size="small" onClick={onClose}>
-                            <Close />
-                        </IconButton>
+                        <Button variant="textDark" size="small" startIcon={<Close />} onClick={onClose}>
+                            <FormattedMessage id="clickDummy.guide.end" defaultMessage="End guide" />
+                        </Button>
                     </Stack>
                     <Typography variant="h5">{step.title}</Typography>
                     <Typography variant="body2">{step.text}</Typography>

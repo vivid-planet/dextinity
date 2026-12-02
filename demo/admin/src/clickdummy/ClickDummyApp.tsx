@@ -135,8 +135,8 @@ export function ClickDummyApp() {
                                                 }}
                                                 onRestart={() => setAppKey((key) => key + 1)}
                                             />
-                                            {isGuideOpen && <PrototypeGuide key={appKey} onClose={() => setIsGuideOpen(false)} />}
-                                            <AppViewport key={appKey}>
+                                            {isGuideOpen && <PrototypeGuide key={`guide-${appKey}`} onClose={() => setIsGuideOpen(false)} />}
+                                            <AppViewport key={`app-${appKey}`}>
                                                 <RouterMemoryRouter initialEntries={[`/main/en/assets/${startFileId}/edit/form/dependents`]}>
                                                     <Global
                                                         styles={css`

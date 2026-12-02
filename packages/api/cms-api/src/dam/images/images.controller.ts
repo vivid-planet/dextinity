@@ -16,13 +16,16 @@ import {
 import { Response } from "express";
 import { OutgoingHttpHeaders } from "http";
 import mime from "mime";
+import { PassThrough, Readable } from "stream";
 
 import { DisableDextinityGuards } from "../../auth/decorators/disable-dextinity-guards.decorator";
 import { GetCurrentUser } from "../../auth/decorators/get-current-user.decorator";
+import { ScaledImagesCacheService } from "../../blob-storage/cache/scaled-images-cache.service";
 import { FocalPoint } from "../../file-utils/focal-point.enum";
 import { MODERN_TYPES } from "../../file-utils/images.constants";
 import { getBasicImageMimeType, getSupportedMimeType } from "../../file-utils/images.util";
 import { Extension } from "../../imgproxy/imgproxy.enum";
+import { ImgproxyService } from "../../imgproxy/imgproxy.service";
 import { RequiredPermission } from "../../user-permissions/decorators/required-permission.decorator";
 import { CurrentUser } from "../../user-permissions/dto/current-user";
 import { FileInterface } from "../files/entities/file.entity";
@@ -45,6 +48,8 @@ export const createImagesController = ({ damBasePath }: { damBasePath: string })
             @Inject(forwardRef(() => FilesService)) private readonly filesService: FilesService,
             private readonly imagesService: ImagesService,
             private readonly scaledImagesService: ScaledImagesService,
+            private readonly imgproxyService: ImgproxyService,
+            private readonly cacheService: ScaledImagesCacheService,
             private readonly scopeAccessControl: DamScopeAccessControlService,
         ) {}
 
@@ -187,12 +192,46 @@ export const createImagesController = ({ damBasePath }: { damBasePath: string })
 
             const format = mime.getExtension(getSupportedMimeType(MODERN_TYPES, accept) ?? getBasicImageMimeType(file.mimetype)) as Extension;
 
+            const path = this.scaledImagesService.createImgproxyPath(file, params, format);
+
             res.vary("Accept");
 
-            const { status, contentType, contentLength, body, cacheWrite } = await this.scaledImagesService.getScaledImage(file, params, format);
-            res.writeHead(status, { ...headers, "content-length": contentLength, "content-type": contentType });
-            body.pipe(res);
-            await cacheWrite;
+            const cache = await this.cacheService.get(file.contentHash, path);
+            if (!cache) {
+                const response = await fetch(this.imgproxyService.getSignedUrl(path));
+                if (response.body === null) {
+                    throw new Error("Response body is null");
+                }
+
+                const contentLength = response.headers.get("content-length");
+                if (!contentLength) {
+                    throw new Error("Content length not found");
+                }
+
+                const contentType = response.headers.get("content-type");
+                if (!contentType) {
+                    throw new Error("Content type not found");
+                }
+
+                res.writeHead(response.status, { ...headers, "content-length": contentLength, "content-type": contentType });
+
+                const readableBody = Readable.fromWeb(response.body);
+                readableBody.pipe(new PassThrough()).pipe(res);
+
+                if (response.ok) {
+                    await this.cacheService.set(file.contentHash, path, {
+                        file: readableBody.pipe(new PassThrough()),
+                        metaData: {
+                            size: Number(contentLength),
+                            contentType: contentType,
+                        },
+                    });
+                }
+            } else {
+                res.writeHead(200, { ...headers, "content-type": cache.metaData.contentType, "content-length": cache.metaData.size });
+
+                cache.file.pipe(res);
+            }
         }
     }
     return ImagesController;

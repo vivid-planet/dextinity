@@ -55,18 +55,15 @@ function createController({
     } as unknown as ScaledImagesCacheService;
     const blobStorageBackendService = { getBackendFilePathPrefix: () => "" };
 
-    const scaledImagesService = new ScaledImagesService(
-        config,
-        imgproxyService,
-        cacheService,
-        blobStorageBackendService as unknown as BlobStorageBackendService,
-    );
+    const scaledImagesService = new ScaledImagesService(config, imgproxyService, blobStorageBackendService as unknown as BlobStorageBackendService);
 
     const ImagesController = createImagesController({ damBasePath });
     return new (ImagesController as unknown as new (...dependencies: unknown[]) => ImagesControllerForTest)(
         filesService,
         new ImagesService(config),
         scaledImagesService,
+        imgproxyService,
+        cacheService,
         null,
     );
 }

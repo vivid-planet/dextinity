@@ -1,17 +1,19 @@
+import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
-import { finished } from "node:stream/promises";
 
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
+import { ScaledImagesCacheService } from "../blob-storage/cache/scaled-images-cache.service";
 import { DamConfig } from "../dam/dam.config";
 import { DAM_CONFIG } from "../dam/dam.constants";
 import { FileInterface } from "../dam/files/entities/file.entity";
 import { FilesService } from "../dam/files/files.service";
 import { ImagesService } from "../dam/images/images.service";
-import { ScaledImage, ScaledImagesService } from "../dam/images/scaled-images.service";
+import { ScaledImagesService } from "../dam/images/scaled-images.service";
 import { FocalPoint } from "../file-utils/focal-point.enum";
 import { getBasicImageExtension } from "../file-utils/images.util";
 import { Extension } from "../imgproxy/imgproxy.enum";
+import { ImgproxyService } from "../imgproxy/imgproxy.service";
 import { MailImage, MailImageFetchError } from "./mail-image";
 import { MailImageLimits } from "./mail-images.config";
 
@@ -48,6 +50,8 @@ export class DamMailImageFetcherService {
         private readonly filesService: FilesService,
         private readonly imagesService: ImagesService,
         private readonly scaledImagesService: ScaledImagesService,
+        private readonly scaledImagesCacheService: ScaledImagesCacheService,
+        private readonly imgproxyService: ImgproxyService,
     ) {}
 
     get imagesPath(): string {
@@ -89,51 +93,77 @@ export class DamMailImageFetcherService {
         { background }: { background?: string } = {},
     ): Promise<MailImage | null> {
         const what = `the ${format} variant of DAM file ${file.id}`;
-        const cropArea = {
-            focalPoint: params.focalPoint,
-            width: params.cropWidth,
-            height: params.cropHeight,
-            x: params.cropX,
-            y: params.cropY,
-        };
+        const path = this.scaledImagesService.createImgproxyPath(
+            file,
+            {
+                cropArea: { focalPoint: params.focalPoint, width: params.cropWidth, height: params.cropHeight, x: params.cropX, y: params.cropY },
+                focalPoint: params.focalPoint,
+                resizeWidth: params.resizeWidth,
+                resizeHeight: params.resizeHeight,
+            },
+            format,
+            { background },
+        );
 
-        let scaledImage: ScaledImage;
+        const content = await this.readVariant(what, file, path, limits);
+        if (!content) {
+            return null;
+        }
+        if (content.byteLength > limits.maxBytesPerImage) {
+            this.logger.warn(`${what} is ${content.byteLength} bytes, over the limit of ${limits.maxBytesPerImage} bytes.`);
+            return null;
+        }
+
+        return {
+            buffer: content,
+            filename: `${file.name.replace(/\.[^./]*$/, "")}.${format}`,
+            contentType: CONTENT_TYPE_BY_EXTENSION[format] ?? "application/octet-stream",
+        };
+    }
+
+    // From the scaled images cache that the image route shares, or else from imgproxy, storing it in the cache afterwards.
+    private async readVariant(what: string, file: FileInterface, path: string, limits: MailImageLimits): Promise<Buffer | null> {
+        const cached = await this.scaledImagesCacheService.get(file.contentHash, path);
+        if (cached) {
+            return buffer(cached.file);
+        }
+
+        let response: Response;
         try {
-            scaledImage = await this.scaledImagesService.getScaledImage(
-                file,
-                { cropArea, focalPoint: params.focalPoint, resizeWidth: params.resizeWidth, resizeHeight: params.resizeHeight },
-                format,
-                { background, signal: AbortSignal.timeout(limits.fetchTimeoutMs) },
-            );
+            response = await fetch(this.imgproxyService.getSignedUrl(path), { signal: AbortSignal.timeout(limits.fetchTimeoutMs) });
         } catch (error) {
             throw new MailImageFetchError(what, error instanceof Error ? error.message : String(error));
         }
 
-        const { status, contentLength, body } = scaledImage;
-        if (status >= 300 || contentLength > limits.maxBytesPerImage) {
-            await this.discard(scaledImage);
-            if (status >= 500 || status === 408 || status === 429) {
-                throw new MailImageFetchError(what, `status ${status}`);
+        const declaredByteLength = Number(response.headers.get("content-length"));
+        if (!response.ok || declaredByteLength > limits.maxBytesPerImage) {
+            // Released, or the connection stays taken until the unread body is garbage-collected.
+            await response.body?.cancel().catch(() => undefined);
+            if (response.status >= 500 || response.status === 408 || response.status === 429) {
+                throw new MailImageFetchError(what, `status ${response.status}`);
             }
-            if (status < 300) {
-                this.logger.warn(`${what} is ${contentLength} bytes, over the limit of ${limits.maxBytesPerImage} bytes.`);
+            if (response.ok) {
+                this.logger.warn(`${what} is ${declaredByteLength} bytes, over the limit of ${limits.maxBytesPerImage} bytes.`);
             }
             return null;
         }
 
         let content: Buffer;
         try {
-            content = await buffer(body);
+            content = Buffer.from(await response.arrayBuffer());
         } catch (error) {
             throw new MailImageFetchError(what, error instanceof Error ? error.message : String(error));
         }
-        await this.waitForCacheWrite(scaledImage);
 
-        return {
-            buffer: content,
-            filename: `${file.name.replace(/\.[^./]*$/, "")}.${format}`,
-            contentType: CONTENT_TYPE_BY_EXTENSION[format] ?? scaledImage.contentType,
-        };
+        try {
+            await this.scaledImagesCacheService.set(file.contentHash, path, {
+                file: Readable.from(content),
+                metaData: { size: content.byteLength, contentType: response.headers.get("content-type") ?? "application/octet-stream" },
+            });
+        } catch (error) {
+            this.logger.warn(`Storing ${what} in the scaled images cache failed: ${String(error)}`);
+        }
+        return content;
     }
 
     private parsePath(path: string): DamImageUrlParams | undefined {
@@ -174,16 +204,5 @@ export class DamMailImageFetcherService {
 
     private isValidHash({ hash, fileId, filename, focalPoint, cropWidth, cropHeight, cropX, cropY }: DamImageUrlParams): boolean {
         return hash === this.imagesService.createHash({ fileId, filename, focalPoint, cropWidth, cropHeight, cropX, cropY });
-    }
-
-    // The scaled images cache reads the body at the same pace as the caller, so a body that isn't used must still be read to the end.
-    private async discard(scaledImage: ScaledImage): Promise<void> {
-        scaledImage.body.resume();
-        await finished(scaledImage.body).catch(() => undefined);
-        await this.waitForCacheWrite(scaledImage);
-    }
-
-    private async waitForCacheWrite({ cacheWrite }: ScaledImage): Promise<void> {
-        await cacheWrite?.catch((error: unknown) => this.logger.warn(`Storing a scaled image in the cache failed: ${String(error)}`));
     }
 }

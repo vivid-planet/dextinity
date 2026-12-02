@@ -30,7 +30,7 @@ describe("createColumnsBlock", () => {
         expect(block.name).toBe(nameOverride);
     });
 
-    describe("getChildren", () => {
+    describe("children", () => {
         const layout = { name: "2-columns", columns: 2, label: "Two columns", preview: <div /> };
         const columnsBlock = createColumnsBlock({ name: "testColumnsBlock", displayName: "Columns", contentBlock: TestBlock, layouts: [layout] });
         const state = {
@@ -41,21 +41,20 @@ describe("createColumnsBlock", () => {
             ],
         };
 
-        it("reports its columns by key, but not as a list, because the layout decides the number of columns", () => {
-            const { children, list } = columnsBlock.getChildren?.(state) ?? { children: [] };
-
-            expect(children.map(({ segment, block, state, listItem }) => ({ segment, block, state, listItem }))).toEqual([
-                { segment: "a", block: TestBlock, state: { text: "A" }, listItem: undefined },
-                { segment: "b", block: TestBlock, state: { text: "B" }, listItem: undefined },
+        it("reports its columns by key, but has no list, because the layout decides the number of columns", () => {
+            expect(columnsBlock.children?.get(state)).toEqual([
+                { segment: "a", block: TestBlock, state: { text: "A" } },
+                { segment: "b", block: TestBlock, state: { text: "B" } },
             ]);
-            expect(list).toBeUndefined();
+            expect(columnsBlock.list).toBeUndefined();
         });
 
-        it("replaces the state of a column, keeping its other fields", () => {
-            expect(columnsBlock.getChildren?.(state).children[1].replaceState({ text: "Changed" }).columns[1]).toEqual({
+        it("replaces the state of a column, keeping its other fields, and refuses a column it doesn't have", () => {
+            expect(columnsBlock.children?.replace(state, "b", { text: "Changed" }).columns[1]).toEqual({
                 ...state.columns[1],
                 props: { text: "Changed" },
             });
+            expect(() => columnsBlock.children?.replace(state, "unknown", {})).toThrow('No item with the key "unknown"');
         });
     });
 });

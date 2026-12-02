@@ -56,7 +56,7 @@ describe("createOneOfBlock", () => {
         await expect(block.output2State(block.state2Output(state), {} as BlockContext)).resolves.toEqual(state);
     });
 
-    describe("getChildren", () => {
+    describe("children", () => {
         const oneOfBlock = createOneOfBlock({ name: "testOneOfBlock", supportedBlocks: { first: TestBlock, second: TestBlock } });
         const state = {
             attachedBlocks: [
@@ -66,21 +66,20 @@ describe("createOneOfBlock", () => {
             activeType: "first",
         };
 
-        it("reports its attached variants by type, without a list", () => {
-            const { children, list } = oneOfBlock.getChildren?.(state) ?? { children: [] };
-
-            expect(children.map(({ segment, block, state, listItem }) => ({ segment, block, state, listItem }))).toEqual([
-                { segment: "first", block: TestBlock, state: { text: "First" }, listItem: undefined },
-                { segment: "second", block: TestBlock, state: { text: "Second" }, listItem: undefined },
+        it("reports its attached variants by type, and has no list", () => {
+            expect(oneOfBlock.children?.get(state)).toEqual([
+                { segment: "first", block: TestBlock, state: { text: "First" } },
+                { segment: "second", block: TestBlock, state: { text: "Second" } },
             ]);
-            expect(list).toBeUndefined();
+            expect(oneOfBlock.list).toBeUndefined();
         });
 
-        it("replaces the state of a variant, keeping the active type", () => {
-            expect(oneOfBlock.getChildren?.(state).children[1].replaceState({ text: "Changed" })).toEqual({
+        it("replaces the state of a variant, keeping the active type, and refuses a variant it doesn't have", () => {
+            expect(oneOfBlock.children?.replace(state, "second", { text: "Changed" })).toEqual({
                 attachedBlocks: [state.attachedBlocks[0], { type: "second", props: { text: "Changed" } }],
                 activeType: "first",
             });
+            expect(() => oneOfBlock.children?.replace(state, "third", {})).toThrow('No attached block of the type "third"');
         });
     });
 });

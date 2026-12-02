@@ -1,5 +1,3 @@
-import type { BlockChild, BlockInterface } from "../types";
-
 interface BlockListItemState {
     key: string;
     visible: boolean;
@@ -42,7 +40,7 @@ export function insertBlockListItem<Item extends BlockListItemState>(items: read
     return [...items.slice(0, position), item, ...items.slice(position)];
 }
 
-function removeBlockListItem<Item extends BlockListItemState>(items: readonly Item[], key: string, limits: VisibilityLimits): Item[] {
+export function removeBlockListItem<Item extends BlockListItemState>(items: readonly Item[], key: string, limits: VisibilityLimits): Item[] {
     const index = findItemIndex(items, key);
     if (items[index].visible) {
         checkCanHide(items, key, limits);
@@ -50,14 +48,14 @@ function removeBlockListItem<Item extends BlockListItemState>(items: readonly It
     return [...items.slice(0, index), ...items.slice(index + 1)];
 }
 
-function moveBlockListItem<Item extends BlockListItemState>(items: readonly Item[], key: string, index: number): Item[] {
+export function moveBlockListItem<Item extends BlockListItemState>(items: readonly Item[], key: string, index: number): Item[] {
     const from = findItemIndex(items, key);
     const to = clampIndex(index, items.length - 1);
     const remaining = [...items.slice(0, from), ...items.slice(from + 1)];
     return [...remaining.slice(0, to), items[from], ...remaining.slice(to)];
 }
 
-function setBlockListItemVisibility<Item extends BlockListItemState>(
+export function setBlockListItemVisibility<Item extends BlockListItemState>(
     items: readonly Item[],
     key: string,
     visible: boolean,
@@ -73,44 +71,12 @@ function setBlockListItemVisibility<Item extends BlockListItemState>(
     return items.map((item) => (item.key === key ? { ...item, visible } : item));
 }
 
-/**
- * The children of a block holding its blocks in a list of items, e.g., a blocks block or a columns block. With `listLimits`, the items
- * are those of a list that can be changed, see `BlockChildren.list`.
- */
-export function getBlockListItemChildren<State, Item extends BlockListItemState & { props: unknown }>({
-    items,
-    setItems,
-    blockForItem,
-    listLimits,
-}: {
-    items: readonly Item[];
-    setItems: (items: Item[]) => State;
-    blockForItem: (item: Item) => { block: BlockInterface; type: string } | null;
-    listLimits?: VisibilityLimits;
-}): Array<BlockChild<State>> {
-    return items.flatMap((item) => {
-        const resolved = blockForItem(item);
-        if (!resolved) {
-            return [];
-        }
-
-        return [
-            {
-                segment: item.key,
-                block: resolved.block,
-                state: item.props,
-                replaceState: (childState) =>
-                    setItems(items.map((candidate) => (candidate.key === item.key ? ({ ...candidate, props: childState } as Item) : candidate))),
-                listItem: listLimits
-                    ? {
-                          type: resolved.type,
-                          visible: item.visible,
-                          remove: () => setItems(removeBlockListItem(items, item.key, listLimits)),
-                          move: (index) => setItems(moveBlockListItem(items, item.key, index)),
-                          setVisibility: (visible) => setItems(setBlockListItemVisibility(items, item.key, visible, listLimits)),
-                      }
-                    : undefined,
-            },
-        ];
-    });
+/** Throws when no item has the key, rather than leaving the list as it is, which would look like a successful change. */
+export function replaceBlockListItemProps<Item extends BlockListItemState & { props: unknown }>(
+    items: readonly Item[],
+    key: string,
+    props: unknown,
+): Item[] {
+    findItemIndex(items, key);
+    return items.map((item) => (item.key === key ? { ...item, props } : item));
 }

@@ -244,7 +244,7 @@ const collectDetails = (
     const childTexts: string[] = [];
     const nestedTexts: string[] = [];
 
-    for (const child of block.getChildren?.(state).children ?? []) {
+    for (const child of block.children?.get(state) ?? []) {
         if (isPlainDataObject(state) && isInactiveChild(state, child.segment)) {
             continue;
         }

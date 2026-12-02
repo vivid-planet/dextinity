@@ -202,6 +202,10 @@ Use `!important` when setting a custom link color — the responsive reset uses 
 
 `MjmlImage` and `HtmlImage` are responsive — the image scales down to fit narrow viewports.
 
+Use `MjmlImage` in an `MjmlColumn`, and `HtmlImage` in raw HTML. Do not write a plain `<img>` for a content image: it does not get the rounded corners in classic Outlook (see [No CSS `border-radius` in Outlook](?path=/docs/docs-email-client-pitfalls--docs#no-css-border-radius-in-outlook)), the scaling, or [`config.rewriteImageSrc`](?path=/docs/docs-rendering-and-preview--docs#rewriting-image-sources).
+
+A small icon inside a button or next to text is the exception. `HtmlImage` makes an image as wide as its container on mobile, so use a plain `<img>` with a fixed `width` and `height` there.
+
 ## Divider
 
 Themed horizontal line, styled from `theme.divider` (base styles plus variants). Falls back to a built-in default when no theme is in scope; only `variant` requires a theme.

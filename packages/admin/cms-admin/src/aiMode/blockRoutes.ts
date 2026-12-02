@@ -99,8 +99,11 @@ export function replaceBlockState(resolved: ResolvedBlock, state: unknown): unkn
     }, state);
 }
 
-/** The route of every keyed child below the block, e.g. of the blocks of a page's content, by the child's key. */
-export function collectListItemRoutes({
+/**
+ * The routes of every child below the block, e.g. of the blocks of a page's content, by the child's segment. A segment can occur
+ * more than once, e.g. the keys of the blocks inside a pasted block, which keeps the keys of the copied one.
+ */
+export function collectChildRoutes({
     route,
     block,
     state,
@@ -108,15 +111,13 @@ export function collectListItemRoutes({
     route: string;
     block: BlockInterface;
     state: unknown;
-}): Map<string, { route: string; type?: string }> {
-    const routes = new Map<string, { route: string; type?: string }>();
+}): Map<string, Array<{ route: string; type?: string }>> {
+    const routes = new Map<string, Array<{ route: string; type?: string }>>();
 
     const collect = (parentRoute: string, parentBlock: BlockInterface, parentState: unknown) => {
         for (const child of parentBlock.children?.get(parentState) ?? []) {
             const childRoute = joinRoute([parentRoute, child.segment]);
-            if (!routes.has(child.segment)) {
-                routes.set(child.segment, { route: childRoute, type: child.type });
-            }
+            routes.set(child.segment, [...(routes.get(child.segment) ?? []), { route: childRoute, type: child.type }]);
             collect(childRoute, child.block, child.state);
         }
     };

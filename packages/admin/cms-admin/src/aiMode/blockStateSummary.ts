@@ -1,5 +1,5 @@
 import type { BlockInterface } from "../blocks/types";
-import { collectListItemRoutes } from "./blockRoutes";
+import { collectChildRoutes } from "./blockRoutes";
 
 type DamFileReference = {
     id: string;
@@ -172,7 +172,7 @@ const collectOutlines = (state: unknown, visited: WeakSet<object> = new WeakSet(
 export const summarizeBlockStateForAiMode = (block: BlockInterface, state: unknown, { route }: { route?: string } = {}) => {
     const { blocks, files, links, videos } = collectOutlines(state);
     return {
-        blocks: route ? addRoutes(blocks, collectListItemRoutes({ route, block, state })) : blocks,
+        blocks: route ? addRoutes({ outlines: blocks, routes: collectChildRoutes({ route, block, state }), parentRoute: route }) : blocks,
         ...(files.length > 0 ? { files } : {}),
         ...(links.length > 0 ? { links } : {}),
         ...(videos.length > 0 ? { videos } : {}),
@@ -181,17 +181,28 @@ export const summarizeBlockStateForAiMode = (block: BlockInterface, state: unkno
 };
 
 // The outline is collected without the block definitions, which a route needs; the definitions are what the routes are
-// collected with, and they don't know the files, links, and videos. The key is what both have.
-const addRoutes = (outlines: BlockOutline[], routes: Map<string, { route: string; type?: string }>): BlockOutline[] =>
+// collected with, and they don't know the files, links, and videos. The key is what both have, but it is unique only below the
+// block that holds it, so a block's route is looked up below the route of the block it is outlined in: the nearest one there.
+const addRoutes = ({
+    outlines,
+    routes,
+    parentRoute,
+}: {
+    outlines: BlockOutline[];
+    routes: Map<string, Array<{ route: string; type?: string }>>;
+    parentRoute: string;
+}): BlockOutline[] =>
     outlines.map(({ key, type, blocks, ...references }) => {
-        const listItem = routes.get(key);
-        const itemType = type ?? listItem?.type;
+        const [child] = (routes.get(key) ?? [])
+            .filter((candidate) => candidate.route.startsWith(`${parentRoute}/`))
+            .sort((first, second) => first.route.length - second.route.length);
+        const itemType = type ?? child?.type;
         return {
             key,
-            ...(listItem ? { route: listItem.route } : {}),
+            ...(child ? { route: child.route } : {}),
             ...(itemType ? { type: itemType } : {}),
             ...references,
-            ...(blocks ? { blocks: addRoutes(blocks, routes) } : {}),
+            ...(blocks ? { blocks: addRoutes({ outlines: blocks, routes, parentRoute: child?.route ?? parentRoute }) } : {}),
         };
     });
 

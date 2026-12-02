@@ -8,6 +8,14 @@
     // Focus ring of the scrolling area
     --dextinity-table-root-focus-ring: var(--dextinity-focus-ring-inset);
 
+    // Distance from the top of the window, or of the scroll container around the table, at which the header sticks, below the top
+    // bar of the `AppShell`. Set it to `0px` in a scroll container without a top bar, e.g. the body of a `Drawer`
+    --dextinity-table-root-sticky-offset: var(--dextinity-layout-sticky-offset);
+    // Fill of the sticky header while the rows scroll behind it
+    --dextinity-table-root-sticky-background: var(--dextinity-material-glass-strong);
+    // Blur of the rows behind the sticky header
+    --dextinity-table-root-sticky-blur: var(--dextinity-material-blur);
+
     // How far the rows scroll past the sides of the table, e.g. into the padding of a `Panel`
     --dextinity-table-root-scroll-outset: 0px;
 

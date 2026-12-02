@@ -94,23 +94,23 @@ describe("TableRoot", () => {
         expect(slotRef.current).toBe(screen.getByRole("table"));
     });
 
-    it.each([{ slot: "scroller", className: "dextinityTableRoot__scroller" }] as const)(
-        "passes the slot ref of $slot to its element",
-        ({ slot, className }) => {
-            const ref = createRef<HTMLDivElement>();
-            render(
-                <TableRoot aria-label="Job ads" columnWidths={columnWidths} slotProps={{ [slot]: { ref } }}>
-                    <TableBody>
-                        <TableRow>
-                            <TableCell>Senior UX Designer</TableCell>
-                        </TableRow>
-                    </TableBody>
-                </TableRoot>,
-            );
+    it.each([
+        { slot: "root", className: "dextinityTableRoot" },
+        { slot: "scroller", className: "dextinityTableRoot__scroller" },
+    ] as const)("passes the slot ref of $slot to its element", ({ slot, className }) => {
+        const ref = createRef<HTMLElement>();
+        render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} slotProps={{ [slot]: { ref } }}>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
 
-            expect(ref.current).toHaveClass(className);
-        },
-    );
+        expect(ref.current).toHaveClass(className);
+    });
 
     it("warns in development when the table has no name", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

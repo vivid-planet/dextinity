@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { TableBody } from "../TableBody";
 import { TableCell } from "../TableCell";
@@ -9,7 +10,7 @@ import { TableRow } from "../TableRow";
 const meta = {
     component: TableCell,
     title: "Building blocks/Tables & paging/TableCell",
-    decorators: [themeDecorator],
+    decorators: [noTopBarDecorator, themeDecorator],
     args: { children: "Senior UX Designer" },
     argTypes: {
         align: { control: "radio", options: ["start", "center", "end"] },

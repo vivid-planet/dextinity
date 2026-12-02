@@ -1,5 +1,4 @@
 export enum CorePermission {
-    builds = "builds",
     dam = "dam",
     pageTree = "pageTree",
     cronJobs = "cronJobs",
@@ -13,4 +12,5 @@ export enum CorePermission {
     sitePreview = "sitePreview",
     blockPreview = "blockPreview",
     fullTextSearch = "fullTextSearch",
+    aiMode = "aiMode",
 }

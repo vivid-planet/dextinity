@@ -1,6 +1,8 @@
 import "reflect-metadata";
 
 export { AccessLogModule } from "./access-log/access-log.module.js";
+export type { AiHubProxyConfig } from "./ai-hub/ai-hub-proxy.config.js";
+export { AiHubProxyModule } from "./ai-hub/ai-hub-proxy.module.js";
 export { DisableDextinityGuards } from "./auth/decorators/disable-dextinity-guards.decorator.js";
 export { GetCurrentUser } from "./auth/decorators/get-current-user.decorator.js";
 export { DextinityAuthGuard } from "./auth/guards/dextinity.guard.js";
@@ -118,13 +120,6 @@ export { transformToBlockSaveIndex } from "./blocks/transformToBlockSaveIndex/tr
 export { IsLinkTarget } from "./blocks/validator/is-link-target.validator.js";
 export { VimeoVideoBlock } from "./blocks/vimeo-video.block.js";
 export { YouTubeVideoBlock } from "./blocks/YouTubeVideoBlock/you-tube-video.block.js";
-export { BUILDS_CONFIG, BUILDS_MODULE_OPTIONS } from "./builds/builds.constants.js";
-export { BuildsModule } from "./builds/builds.module.js";
-export { BuildsResolver } from "./builds/builds.resolver.js";
-export { BuildsService } from "./builds/builds.service.js";
-export { AutoBuildStatus } from "./builds/dto/auto-build-status.object.js";
-export { ChangesSinceLastBuild } from "./builds/entities/changes-since-last-build.entity.js";
-export { SKIP_BUILD_METADATA_KEY, SkipBuild } from "./builds/skip-build.decorator.js";
 export { getRequestContextHeadersFromRequest, RequestContext, type RequestContextInterface } from "./common/decorators/request-context.decorator.js";
 export { Searchable } from "./common/decorators/searchable.decorator.js";
 export { getRequestFromExecutionContext } from "./common/decorators/utils.js";
@@ -259,10 +254,12 @@ export {
     PageTreeNodeBaseUpdateInput,
     PageTreeNodeUpdateVisibilityInput,
 } from "./page-tree/dto/page-tree-node.input.js";
+export { PageTreeSlugAvailability } from "./page-tree/dto/page-tree-slug-availability.enum.js";
 export { PaginatedPageTreeNodesFactory } from "./page-tree/dto/paginated-page-tree-nodes.factory.js";
 export { AttachedDocument } from "./page-tree/entities/attached-document.entity.js";
 export { PageTreeNodeBase } from "./page-tree/entities/page-tree-node-base.entity.js";
-export { PageTreeModule } from "./page-tree/page-tree.module.js";
+export { PAGE_TREE_CONFIG } from "./page-tree/page-tree.constants.js";
+export { type PageTreeConfig, PageTreeModule } from "./page-tree/page-tree.module.js";
 export { type PageTreeReadApi, PageTreeService } from "./page-tree/page-tree.service.js";
 export { PageTreeNodeDocumentEntityScopeService } from "./page-tree/page-tree-node-document-entity-scope.service.js";
 export { PageTreeReadApiService } from "./page-tree/page-tree-read-api.service.js";

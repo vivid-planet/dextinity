@@ -1,10 +1,9 @@
-import { useUserPermissionCheck } from "@dextinity/cms-admin";
+import { AiModeToolsetsProvider, useHasAiModeToolsets, useUserPermissionCheck } from "@dextinity/cms-admin";
 import { createConfig } from "@src/config";
 import type { PropsWithChildren } from "react";
 
 import { isAiHubConfigured } from "./aiHubConfig";
 import { AiModeProvider } from "./AiModeContext";
-import { AiModeToolsetsProvider, useHasAiModeToolsets } from "./AiModeToolsets";
 
 const config = createConfig();
 
@@ -14,7 +13,7 @@ export function AdminAiModeProvider({ children }: PropsWithChildren) {
 
     return (
         <AiModeToolsetsProvider>
-            <AiModeProviderForToolsets isEnabled={isAiHubConfigured(config) && isAllowed("aiHub")}>{children}</AiModeProviderForToolsets>
+            <AiModeProviderForToolsets isEnabled={isAiHubConfigured(config) && isAllowed("aiMode")}>{children}</AiModeProviderForToolsets>
         </AiModeToolsetsProvider>
     );
 }

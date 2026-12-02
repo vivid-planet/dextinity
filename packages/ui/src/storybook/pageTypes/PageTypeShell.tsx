@@ -9,21 +9,29 @@ import { TopBar } from "../../components/topBar/TopBar";
 import { ProductLogo, ProductSign } from "../ProductLogo";
 import { StoryAssistant } from "../StoryAssistant";
 import styles from "./PageTypeShell.module.scss";
+import { usePrototypeNavigation } from "./prototypeNavigation";
 
 function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
+    const prototype = usePrototypeNavigation();
+    const groups = prototype?.navGroups ?? sideNavGroups;
     const [currentId, setCurrentId] = useState(initialCurrentId);
-    const [expandedIds, setExpandedIds] = useState(getSideNavAncestorIds(sideNavGroups, initialCurrentId));
+    const [expandedIds, setExpandedIds] = useState(getSideNavAncestorIds(groups, initialCurrentId));
     return (
         <SideNav
             logo={<ProductLogo />}
             logoMark={<ProductSign />}
-            groups={sideNavGroups}
+            groups={groups}
             currentId={currentId}
             expandedIds={expandedIds}
             onExpandedIdsChange={setExpandedIds}
             onNavigate={(item, event) => {
                 event.preventDefault();
-                setCurrentId(item.id);
+                // In a prototype, the page that opens brings its own shell, and a guard may keep the current page open
+                if (prototype) {
+                    prototype.navigate(item.id, "navigation");
+                } else {
+                    setCurrentId(item.id);
+                }
             }}
         />
     );
@@ -40,8 +48,13 @@ export interface PageTypeShellProps {
  * A page type's live example: the page inside the app frame with navigation, top bar, scope, and the AI assistant.
  */
 export function PageTypeShell({ currentId, overlay, children }: PropsWithChildren<PageTypeShellProps>) {
-    const [navCollapsed, setNavCollapsed] = useState(false);
-    const [assistantOpen, setAssistantOpen] = useState(false);
+    const prototype = usePrototypeNavigation();
+    const [ownNavCollapsed, setOwnNavCollapsed] = useState(false);
+    const navCollapsed = prototype?.navCollapsed ?? ownNavCollapsed;
+    const setNavCollapsed = prototype?.onNavCollapsedChange ?? setOwnNavCollapsed;
+    const [ownAssistantOpen, setOwnAssistantOpen] = useState(false);
+    const assistantOpen = prototype?.assistantOpen ?? ownAssistantOpen;
+    const setAssistantOpen = prototype?.onAssistantOpenChange ?? setOwnAssistantOpen;
     return (
         <>
             <AppShell

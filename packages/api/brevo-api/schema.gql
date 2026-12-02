@@ -10,7 +10,6 @@ type CurrentUserPermission {
 }
 
 enum Permission {
-  builds
   dam
   pageTree
   cronJobs
@@ -24,6 +23,7 @@ enum Permission {
   sitePreview
   blockPreview
   fullTextSearch
+  aiMode
   brevoNewsletterConfig
   brevoNewsletter
 }

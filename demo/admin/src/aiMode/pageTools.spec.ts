@@ -1,13 +1,14 @@
+import {
+    type AiModeEditableBlocks,
+    BlockCategory,
+    type BlockContext,
+    type BlockInterface,
+    createBlocksBlock,
+    createBlockSkeleton,
+} from "@dextinity/cms-admin";
 import { describe, expect, it, vi } from "vitest";
 
 import { type AiModePageState, createPageTools } from "./pageTools";
-import type { EditBlocks } from "./planBlockEdits";
-
-const roots = [
-    { name: "content", schemaBlockName: "PageContent" },
-    { name: "stage", schemaBlockName: "Stage" },
-    { name: "seo", schemaBlockName: "Seo" },
-];
 
 const pageState: AiModePageState = {
     pageTreeNodeId: "1",
@@ -18,9 +19,55 @@ const pageState: AiModePageState = {
     hasChanges: true,
 };
 
-function getPageTool(name: string, { editBlocks = vi.fn<EditBlocks>() }: { editBlocks?: EditBlocks } = {}) {
+const createTextBlock = (name: string) =>
+    ({
+        ...createBlockSkeleton(),
+        name,
+        displayName: name,
+        category: BlockCategory.TextAndContent,
+        defaultValues: () => ({ text: "" }),
+        output2State: async (output: Record<string, unknown>) => ({ text: output.text }),
+    }) as unknown as BlockInterface;
+
+const ContentBlock = createBlocksBlock({
+    name: "PageContent",
+    supportedBlocks: { richtext: createTextBlock("RichText"), heading: createTextBlock("Heading") },
+});
+
+const SeoBlock = {
+    ...createBlockSkeleton(),
+    name: "Seo",
+    displayName: "SEO",
+    category: BlockCategory.Other,
+    defaultValues: () => ({ metaDescription: "" }),
+    output2State: async (output: Record<string, unknown>) => ({ metaDescription: output.metaDescription }),
+} as unknown as BlockInterface;
+
+const contentBlock = (key: string, type = "richtext") => ({ key, type, visible: true, selected: false, slideIn: false, props: { text: key } });
+
+function createEditableBlocks(blocks: Array<ReturnType<typeof contentBlock>> = []) {
+    let states: Record<string, unknown> = { content: { blocks }, seo: { metaDescription: "Old" } };
+    const editableBlocks: AiModeEditableBlocks = {
+        roots: [
+            { name: "content", block: ContentBlock, schemaBlockName: "PageContent" },
+            { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
+        ],
+        blockContext: {} as BlockContext,
+        getStates: () => states,
+        updateStates: vi.fn((changedStates) => {
+            states = { ...states, ...changedStates };
+        }),
+    };
+    return {
+        editableBlocks,
+        getKeys: () => (states.content as { blocks: Array<{ key: string }> }).blocks.map(({ key }) => key),
+        getStates: () => states,
+    };
+}
+
+function getPageTool(name: string, { editableBlocks = createEditableBlocks().editableBlocks }: { editableBlocks?: AiModeEditableBlocks } = {}) {
     const clearTextSelection = vi.fn();
-    const tool = createPageTools({ pageState, roots, getDocumentSummary: () => ({ content: { blocks: [] } }), editBlocks }).find(
+    const tool = createPageTools({ pageState, getDocumentSummary: () => ({ content: { blocks: [] } }), editableBlocks }).find(
         (candidate) => candidate.name === name,
     );
     if (!tool) {
@@ -34,7 +81,7 @@ function getPageTool(name: string, { editBlocks = vi.fn<EditBlocks>() }: { editB
 }
 
 it("keeps every description within 4096 characters, the limit for a tool description", () => {
-    for (const tool of createPageTools({ pageState, roots, getDocumentSummary: () => ({}), editBlocks: vi.fn() })) {
+    for (const tool of createPageTools({ pageState, getDocumentSummary: () => ({}), editableBlocks: createEditableBlocks().editableBlocks })) {
         expect(tool.description.length, tool.name).toBeLessThanOrEqual(4096);
     }
 });
@@ -54,60 +101,57 @@ describe("edit_blocks", () => {
         expect(tool.readOnlyHint).toBe(false);
     });
 
-    it("hands the operations to the open page and counts the changes", async () => {
-        const editBlocks = vi.fn<EditBlocks>().mockResolvedValue({
-            results: [
-                { operation: "remove", route: "content/a", type: "richtext", index: 0 },
-                { operation: "move", route: "content/b", type: "heading", from: 1, index: 1 },
-            ],
-        });
-        const { call } = getPageTool("edit_blocks", { editBlocks });
+    it("tells the agent where the schema lookup starts for each root", () => {
+        const { tool } = getPageTool("edit_blocks");
+
+        expect(tool.description).toContain("The routes start with 'content', the 'PageContent' block, 'seo', the 'Seo' block.");
+        expect(tool.description).toContain("'media' is the 'StandaloneMedia' block");
+    });
+
+    it("applies the operations to the page's root blocks in one update and counts the changes", async () => {
+        const { editableBlocks, getKeys, getStates } = createEditableBlocks([contentBlock("a"), contentBlock("b", "heading")]);
+        const { call } = getPageTool("edit_blocks", { editableBlocks });
 
         const result = await call({
             operations: [
                 { operation: "remove", route: "content/a" },
-                { operation: "move", route: "content/b", index: 1 },
+                { operation: "move", route: "content/b", index: 0 },
+                { operation: "update", route: "seo", props: { metaDescription: "New" } },
             ],
         });
 
-        expect(editBlocks).toHaveBeenCalledWith({
-            operations: [
-                { operation: "remove", route: "content/a" },
-                { operation: "move", route: "content/b", index: 1 },
-            ],
-        });
-        expect(result).toMatchObject({ message: expect.stringMatching(/^Applied 1 change to the page\. /) });
+        expect(getKeys()).toEqual(["b"]);
+        expect(getStates().seo).toEqual({ metaDescription: "New" });
+        expect(editableBlocks.updateStates).toHaveBeenCalledTimes(1);
+        expect(result).toMatchObject({ message: expect.stringMatching(/^Applied 2 changes to the page\. /) });
     });
 
     it("forgets the selected text once the change is applied, because the agent replaced it", async () => {
-        const editBlocks = vi.fn<EditBlocks>().mockResolvedValue({
-            results: [{ operation: "update", route: "seo" }],
-        });
-        const { call, clearTextSelection } = getPageTool("edit_blocks", { editBlocks });
+        const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
+        const { call, clearTextSelection } = getPageTool("edit_blocks", { editableBlocks });
 
-        await call({ operations: [{ operation: "update", route: "seo", props: {} }] });
+        await call({ operations: [{ operation: "hide", route: "content/a" }] });
 
         expect(clearTextSelection).toHaveBeenCalledTimes(1);
     });
 
     it("keeps the selected text when nothing changed", async () => {
-        const editBlocks = vi.fn<EditBlocks>().mockResolvedValue({
-            results: [{ operation: "move", route: "content/a", type: "richtext", from: 0, index: 0 }],
-        });
-        const { call, clearTextSelection } = getPageTool("edit_blocks", { editBlocks });
+        const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
+        const { call, clearTextSelection } = getPageTool("edit_blocks", { editableBlocks });
 
         await call({ operations: [{ operation: "move", route: "content/a", index: 0 }] });
 
+        expect(editableBlocks.updateStates).not.toHaveBeenCalled();
         expect(clearTextSelection).not.toHaveBeenCalled();
     });
 
-    it("refuses an operation that lacks what it needs, before the page is asked", async () => {
-        const editBlocks = vi.fn<EditBlocks>();
-        const { call } = getPageTool("edit_blocks", { editBlocks });
+    it("refuses an operation that lacks what it needs, before the page is changed", async () => {
+        const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
+        const { call } = getPageTool("edit_blocks", { editableBlocks });
 
         await expect(async () => call({ operations: [{ operation: "update", props: {} }] })).rejects.toThrow(
-            'Operation 1 ("update") needs a "route"',
+            'Operation 1 ("update") needs a "route", the route of the block to act on, as get_page_state reports it.',
         );
-        expect(editBlocks).not.toHaveBeenCalled();
+        expect(editableBlocks.updateStates).not.toHaveBeenCalled();
     });
 });

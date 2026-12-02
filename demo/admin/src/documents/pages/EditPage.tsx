@@ -13,6 +13,7 @@ import {
 } from "@dextinity/admin";
 import { ArrowLeft, Preview } from "@dextinity/admin-icons";
 import {
+    type AiModeBlockRoot,
     BlockAdminComponentRoot,
     BlockAdminTabLabel,
     BlockPreviewWithTabs,
@@ -23,7 +24,10 @@ import {
     DependentsList,
     openSitePreviewWindow,
     PageName,
+    summarizeBlockStateForAiMode,
+    summarizeSeoBlockStateForAiMode,
     TranslateContentMenuItem,
+    useAiModeToolset,
     useBlockContext,
     useBlockPreview,
     useBlocksConfig,
@@ -31,11 +35,7 @@ import {
     useSiteConfig,
 } from "@dextinity/cms-admin";
 import { IconButton, Stack } from "@mui/material";
-import { useAiModeToolset } from "@src/aiMode/AiModeToolsets";
-import type { BlockRoot } from "@src/aiMode/blockRoutes";
-import { summarizeBlockState, summarizeSeoBlockState } from "@src/aiMode/blockStateSummary";
 import { type AiModePageState, createPageTools } from "@src/aiMode/pageTools";
-import { type EditBlocks, planBlockEdits } from "@src/aiMode/planBlockEdits";
 import { useEffect, useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { matchPath, useLocation } from "react-router";
@@ -46,7 +46,7 @@ import { StageBlock } from "./blocks/StageBlock";
 import type { GQLEditPageQuery, GQLEditPageQueryVariables, GQLUpdatePageMutation, GQLUpdatePageMutationVariables } from "./EditPage.generated";
 
 // The schema block names are the blocks' names in block-meta, where the agent looks up the schemas.
-const aiModeRootBlocks: BlockRoot[] = [
+const aiModeRootBlocks: AiModeBlockRoot[] = [
     { name: "content", block: PageContentBlock, schemaBlockName: "PageContent" },
     { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
     { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
@@ -175,49 +175,11 @@ export const EditPage = ({ id }: Props) => {
 
     const { isBlockSupported } = useBlocksConfig();
 
+    // Read by the block editing tool after planning, when the render's document may be outdated.
     const latestDocumentRef = useRef(document);
     useEffect(() => {
         latestDocumentRef.current = document;
     });
-
-    // Deliberately not memoized: useAiModeToolset registers it again on every render, so the agent always reaches the
-    // callback of the latest one.
-    const editBlocks: EditBlocks = async ({ operations }) => {
-        if (!document) {
-            throw new Error("The page is still loading. Read the page state again and retry.");
-        }
-
-        const plannedStates = { content: document.content, stage: document.stage, seo: document.seo };
-        const { changedStates, results } = await planBlockEdits({
-            roots: aiModeRootBlocks,
-            states: plannedStates,
-            operations,
-            // As the admin's own block picker, which offers fewer blocks in some content scopes.
-            isBlockInsertable: isBlockSupported ? (block) => isBlockSupported(block, scope) : undefined,
-            blockContext,
-        });
-
-        const changedRoots = Object.keys(changedStates) as Array<keyof typeof plannedStates>;
-        if (changedRoots.length > 0) {
-            // Planning awaits conversions that can query the API. Applying the batch to root blocks that changed
-            // meanwhile, by the user or because another page was opened, would undo those changes or edit the
-            // wrong page, so the batch is rejected as a whole instead.
-            if (changedRoots.some((root) => latestDocumentRef.current?.[root] !== plannedStates[root])) {
-                throw new Error(
-                    "The page changed while the edits were prepared, so none of the operations were applied. Read the page state again and retry.",
-                );
-            }
-
-            // One update for the whole batch, so the page is marked as changed once rather than per operation.
-            setPageState((previous) =>
-                previous?.document
-                    ? { ...previous, document: { ...previous.document, ...(changedStates as Partial<typeof previous.document>) } }
-                    : previous,
-            );
-        }
-
-        return { results };
-    };
 
     const aiModePageState: AiModePageState | null =
         pageState && document
@@ -243,13 +205,28 @@ export const EditPage = ({ id }: Props) => {
                   context: aiModePageState,
                   tools: createPageTools({
                       pageState: aiModePageState,
-                      roots: aiModeRootBlocks,
                       getDocumentSummary: () => ({
-                          content: summarizeBlockState(PageContentBlock, document.content, { route: "content" }),
-                          stage: summarizeBlockState(StageBlock, document.stage, { route: "stage" }),
-                          seo: summarizeSeoBlockState(SeoBlock, document.seo, { route: "seo" }),
+                          content: summarizeBlockStateForAiMode(PageContentBlock, document.content, { route: "content" }),
+                          stage: summarizeBlockStateForAiMode(StageBlock, document.stage, { route: "stage" }),
+                          seo: summarizeSeoBlockStateForAiMode(SeoBlock, document.seo, { route: "seo" }),
                       }),
-                      editBlocks,
+                      editableBlocks: {
+                          roots: aiModeRootBlocks,
+                          // As the admin's own block picker, which offers fewer blocks in some content scopes.
+                          isBlockInsertable: isBlockSupported ? (block) => isBlockSupported(block, scope) : undefined,
+                          blockContext,
+                          getStates: () => {
+                              const latestDocument = latestDocumentRef.current;
+                              return latestDocument ? { content: latestDocument.content, stage: latestDocument.stage, seo: latestDocument.seo } : {};
+                          },
+                          // One update for the whole batch, so the page is marked as changed once rather than per operation.
+                          updateStates: (changedStates) =>
+                              setPageState((previous) =>
+                                  previous?.document
+                                      ? { ...previous, document: { ...previous.document, ...(changedStates as Partial<typeof previous.document>) } }
+                                      : previous,
+                              ),
+                      },
                   }),
               }
             : null,

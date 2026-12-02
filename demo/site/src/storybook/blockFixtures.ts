@@ -24,8 +24,8 @@ export function createRichTextHeading(text: string, level: 1 | 2 | 3 | 4 | 5 | 6
     return { type: "textBlock", attrs: { textBlock: `heading-${level}`, textBlockStyle }, content: [{ type: "text", text }] };
 }
 
-export function createBulletList(...items: string[]): TipTapNode {
-    return { type: "bulletList", content: items.map((text) => ({ type: "listItem", content: [createParagraph(text)] })) };
+export function createBulletList(items: string[], textBlockStyle?: string): TipTapNode {
+    return { type: "bulletList", content: items.map((text) => ({ type: "listItem", content: [createParagraph(text, textBlockStyle)] })) };
 }
 
 export function createOrderedList(...items: Array<string | TipTapNode>): TipTapNode {
@@ -97,7 +97,7 @@ export function createDamImage(options?: Parameters<typeof createPixelImage>[0])
 
 export const emptyDamImage: DamImageBlockData = { attachedBlocks: [] };
 
-function createSvgImage(fileUrl = "/assets/dextinity-logo.svg"): SvgImageBlockData {
+export function createSvgImage(fileUrl = "/assets/dextinity-logo.svg"): SvgImageBlockData {
     return {
         damFile: {
             id: "storybook-svg",

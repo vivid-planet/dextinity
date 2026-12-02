@@ -231,11 +231,6 @@ Data streams provide the input data for the importer:
 - `ImporterDataStream`: Base abstract class for all data streams
 - `ImporterLocalFileDataStream`: Implementation for local file system
 
-Future implementations will include:
-
-- API request data streams
-- S3 bucket data streams
-
 ### Pipes
 
 Pipes process the data as it flows through the import pipeline:

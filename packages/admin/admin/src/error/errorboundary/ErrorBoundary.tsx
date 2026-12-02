@@ -53,7 +53,7 @@ type CoreErrorBoundaryProps = ErrorBoundaryProps & {
 
 interface IErrorBoundaryState {
     hasError?: boolean;
-    error?: Error;
+    error?: unknown;
     errorInfo?: ErrorInfo;
     showDetails?: boolean;
 }
@@ -163,7 +163,7 @@ class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundary
         this.state = {};
     }
 
-    public static getDerivedStateFromError(error: Error): Partial<IErrorBoundaryState> {
+    public static getDerivedStateFromError(error: unknown): Partial<IErrorBoundaryState> {
         return { hasError: true, error };
     }
 

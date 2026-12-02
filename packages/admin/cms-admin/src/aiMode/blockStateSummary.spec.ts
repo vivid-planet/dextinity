@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { createSeoBlock } from "../blocks/createSeoBlock";
+import { createCompositeBlock } from "../blocks/factories/createCompositeBlock";
+import { createCompositeBlockSwitchField } from "../blocks/helpers/createCompositeBlockSwitchField";
+import { createCompositeBlockTextField } from "../blocks/helpers/createCompositeBlockTextField";
 import type { BlockInterface } from "../blocks/types";
-import { summarizeBlockStateForAiMode, summarizeSeoBlockStateForAiMode } from "./blockStateSummary";
+import { summarizeBlockStateForAiMode } from "./blockStateSummary";
 import { createTestBlocks, stageItem, teaserItem, textItem } from "./testBlocks";
 
 const contentBlock = { extractTextContents: () => ["Hello"] } as unknown as BlockInterface;
@@ -117,7 +121,7 @@ describe("summarizeBlockStateForAiMode with a route", () => {
         const content = summarizeBlockStateForAiMode(ContentBlock, { blocks: [textItem("a"), teaserItem("t")] }, { route: "content" });
         const stage = summarizeBlockStateForAiMode(StageBlock, { blocks: [stageItem("s1")] }, { route: "stage" });
 
-        expect(content.blocks).toEqual([
+        expect(content.blocks).toMatchObject([
             { key: "a", route: "content/a", type: "text" },
             {
                 key: "t",
@@ -129,20 +133,92 @@ describe("summarizeBlockStateForAiMode with a route", () => {
                 ],
             },
         ]);
-        expect(stage.blocks).toEqual([{ key: "s1", route: "stage/s1", type: "Text" }]);
+        expect(stage.blocks).toMatchObject([{ key: "s1", route: "stage/s1", type: "Text" }]);
     });
 });
 
-describe("summarizeSeoBlockStateForAiMode", () => {
-    it("adds the SEO settings that are set, which the SEO block has no text contents for", () => {
-        const seoBlock = {} as BlockInterface;
+describe("summarizeBlockStateForAiMode with fields", () => {
+    it("reports the fields of a composite block by name, also those of its block fields, and the texts that aren't a field", () => {
+        const { TextBlock } = createTestBlocks();
+        const richTextBlock = {
+            ...TextBlock,
+            name: "RichText",
+            extractTextContents: (state: { draftContent: { text: string } }) => [state.draftContent.text],
+        } as unknown as BlockInterface;
+        const HeadingBlock = createCompositeBlock({
+            name: "Heading",
+            displayName: "Heading",
+            blocks: {
+                eyebrow: { block: createCompositeBlockTextField({ label: "Eyebrow", extractTextContents: (state) => [state] }) },
+                headline: { block: TextBlock },
+                description: { block: richTextBlock },
+                anchor: { block: createCompositeBlockSwitchField({ label: "Anchor" }) },
+            },
+        });
 
         expect(
-            summarizeSeoBlockStateForAiMode(seoBlock, { htmlTitle: "About us", metaDescription: "", noIndex: false, alternativeLinks: [] }),
-        ).toMatchObject({
-            htmlTitle: "About us",
-            noIndex: false,
+            summarizeBlockStateForAiMode(HeadingBlock, {
+                eyebrow: "News",
+                headline: { text: "Welcome", alignment: "left" },
+                description: { draftContent: { text: "A rich text" } },
+                anchor: true,
+            }),
+        ).toEqual({
+            fields: { eyebrow: "News", headline: { text: "Welcome", alignment: "left" }, anchor: true },
+            textContents: ["A rich text"],
+            blocks: [],
         });
-        expect(summarizeSeoBlockStateForAiMode(seoBlock, { metaDescription: "" })).not.toHaveProperty("metaDescription");
+    });
+
+    it("reports the fields of every block in a list next to its outline, and those of the active variant of a one-of block", () => {
+        const { ContentBlock } = createTestBlocks();
+
+        const summary = summarizeBlockStateForAiMode(ContentBlock, { blocks: [textItem("a", { text: "Hello" }), teaserItem("t")] });
+
+        expect(summary).not.toHaveProperty("fields");
+        expect(summary).not.toHaveProperty("textContents");
+        expect(summary.blocks).toEqual([
+            { key: "a", type: "text", fields: { text: "Hello", alignment: "left" } },
+            {
+                key: "t",
+                type: "teaser",
+                fields: {
+                    title: { text: "Title", alignment: "left" },
+                    media: { activeType: "quote", quote: { text: "Quote", alignment: "left" } },
+                    caption: { visible: false },
+                },
+                blocks: [
+                    { key: "item1", fields: { text: "Item 1", alignment: "left" } },
+                    { key: "item2", fields: { text: "Item 2", alignment: "left" } },
+                ],
+            },
+        ]);
+    });
+
+    it("reports the settings of the SEO block that are set, and leaves out its image's metadata", () => {
+        const SeoBlock = createSeoBlock();
+
+        const summary = summarizeBlockStateForAiMode(SeoBlock, {
+            ...SeoBlock.defaultValues(),
+            htmlTitle: "About us",
+            metaDescription: "",
+            canonicalUrl: "https://example.com/about-us",
+            alternativeLinks: [{ code: "de", url: "https://example.com/de/ueber-uns" }],
+            openGraphImage: { visible: true, block: { damFile: { id: "file-1", name: "og.jpg", image: { width: 1200 } }, cropArea: {} } },
+        });
+
+        expect(summary).toEqual({
+            fields: {
+                htmlTitle: "About us",
+                canonicalUrl: "https://example.com/about-us",
+                noIndex: false,
+                priority: "0_5",
+                changeFrequency: "weekly",
+                alternativeLinks: [{ code: "de", url: "https://example.com/de/ueber-uns" }],
+                openGraphImage: { visible: true },
+            },
+            blocks: [],
+            files: [{ id: "file-1", name: "og.jpg" }],
+        });
     });
 });

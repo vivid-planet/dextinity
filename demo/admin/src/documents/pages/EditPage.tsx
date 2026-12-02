@@ -25,7 +25,6 @@ import {
     openSitePreviewWindow,
     PageName,
     summarizeBlockStateForAiMode,
-    summarizeSeoBlockStateForAiMode,
     TranslateContentMenuItem,
     useAiModeToolset,
     useBlockContext,
@@ -208,7 +207,7 @@ export const EditPage = ({ id }: Props) => {
                       getDocumentSummary: () => ({
                           content: summarizeBlockStateForAiMode(PageContentBlock, document.content, { route: "content" }),
                           stage: summarizeBlockStateForAiMode(StageBlock, document.stage, { route: "stage" }),
-                          seo: summarizeSeoBlockStateForAiMode(SeoBlock, document.seo, { route: "seo" }),
+                          seo: summarizeBlockStateForAiMode(SeoBlock, document.seo, { route: "seo" }),
                       }),
                       editableBlocks: {
                           roots: aiModeRootBlocks,

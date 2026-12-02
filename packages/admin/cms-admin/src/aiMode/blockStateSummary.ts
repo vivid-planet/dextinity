@@ -22,7 +22,20 @@ type BlockOutline = {
     files?: DamFileReference[];
     links?: LinkReference[];
     videos?: VideoReference[];
+    fields?: BlockFields;
+    textContents?: string[];
     blocks?: BlockOutline[];
+};
+
+type ScalarValue = string | number | boolean;
+
+/** A block's scalar fields by name, and those of the blocks in its block fields by their route segments, e.g. `{ title: { text: "…" } }`. */
+type BlockFields = { [name: string]: ScalarValue | Array<ScalarValue | Record<string, ScalarValue>> | BlockFields };
+
+type BlockDetails = {
+    fields?: BlockFields;
+    /** The texts of `extractTextContents` that aren't the value of a field, e.g. of rich text. */
+    textContents?: string[];
 };
 
 type CollectResult = {
@@ -55,6 +68,10 @@ const isPlainDataObject = (value: unknown): value is Record<string, unknown> => 
     }
     const prototype = Object.getPrototypeOf(value);
     return prototype === Object.prototype || prototype === null;
+};
+
+const isOptionalBlockState = (value: object): value is { visible: boolean; block: unknown } => {
+    return typeof (value as { visible?: unknown }).visible === "boolean" && "block" in value;
 };
 
 const isDamFile = (value: unknown): value is { id: string; name: string } => {
@@ -96,20 +113,23 @@ const deduplicate = <T>(references: T[]): T[] => {
     return [...new Map(references.map((reference) => [JSON.stringify(reference), reference])).values()];
 };
 
-const collectOutlines = (state: unknown, visited: WeakSet<object> = new WeakSet()): CollectResult => {
+const collectOutlines = (state: unknown, visited: WeakSet<object>, outlinedStates: WeakSet<object>): CollectResult => {
     if (Array.isArray(state)) {
         if (visited.has(state)) {
             return emptyResult;
         }
         visited.add(state);
-        return mergeResults(state.map((item) => collectOutlines(item, visited)));
+        return mergeResults(state.map((item) => collectOutlines(item, visited, outlinedStates)));
     }
     if (!isPlainDataObject(state) || visited.has(state)) {
         return emptyResult;
     }
     visited.add(state);
     if (isChildBlockState(state)) {
-        const inner = collectOutlines(state.props, visited);
+        if (isPlainDataObject(state.props)) {
+            outlinedStates.add(state.props);
+        }
+        const inner = collectOutlines(state.props, visited, outlinedStates);
         const outline: BlockOutline = { key: state.key };
         if (typeof state.type === "string") {
             outline.type = state.type;
@@ -154,35 +174,155 @@ const collectOutlines = (state: unknown, visited: WeakSet<object> = new WeakSet(
             if (linkReference) {
                 results.push({ ...emptyResult, links: [linkReference] });
             } else if (activeBlock) {
-                results.push(collectOutlines(activeBlock.props, visited));
+                results.push(collectOutlines(activeBlock.props, visited, outlinedStates));
             }
         } else {
-            results.push(collectOutlines(value, visited));
+            results.push(collectOutlines(value, visited, outlinedStates));
         }
     }
     return mergeResults(results);
 };
 
-// The full block output of a page is easily tens of kilobytes of JSON (mostly styling, media metadata,
-// and rich text internals), which overflows the agent's context. Reduce it to what the agent can act on:
-// the block structure (so block keys can be matched against the selected block route), the referenced
-// DAM files, link targets (pages, URLs, email addresses, phone numbers), and platform videos (usable with
-// the MCP server's DAM and page tree tools), and the text contents.
-/** @experimental */
-export const summarizeBlockStateForAiMode = (block: BlockInterface, state: unknown, { route }: { route?: string } = {}) => {
-    const { blocks, files, links, videos } = collectOutlines(state);
+const isScalarValue = (value: unknown): value is ScalarValue => typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+
+const isFlatDataObject = (value: unknown): value is Record<string, ScalarValue> =>
+    isPlainDataObject(value) && Object.values(value).every((entry) => entry == null || isScalarValue(entry));
+
+// A list of plain values, e.g. the alternative links of the SEO block. Anything nested deeper is media metadata, rich text, or the
+// state of child blocks, which the outline and the fields of the child blocks cover.
+const isFlatList = (value: unknown): value is Array<ScalarValue | Record<string, ScalarValue>> =>
+    Array.isArray(value) && value.length > 0 && value.every((item) => isScalarValue(item) || isFlatDataObject(item));
+
+// Unset fields are left out, which keeps the summary small; the agent reads a missing field as empty.
+const collectOwnFields = (state: unknown): BlockFields => {
+    if (!isPlainDataObject(state)) {
+        return {};
+    }
+    const fields: BlockFields = {};
+    for (const [name, value] of Object.entries(state)) {
+        if ((isScalarValue(value) && value !== "") || isFlatList(value)) {
+            fields[name] = value;
+        }
+    }
+    return fields;
+};
+
+const collectFieldTexts = (fields: BlockFields): string[] =>
+    Object.values(fields).flatMap((value) => {
+        if (typeof value === "string") {
+            return [value];
+        }
+        if (Array.isArray(value)) {
+            return value.flatMap((item) => (typeof item === "string" ? [item] : Object.values(item).filter((entry) => typeof entry === "string")));
+        }
+        if (typeof value === "object") {
+            return collectFieldTexts(value);
+        }
+        return [];
+    });
+
+const extractTexts = (block: BlockInterface, state: unknown): string[] =>
+    (block.extractTextContents?.(state, { includeInvisibleContent: false }) ?? []).filter((text) => text.length > 0);
+
+// The inactive variants of a one-of block and the block of an optional block that is turned off aren't rendered. The latter is reported
+// with its default values, which would read as content.
+const isInactiveChild = (state: Record<string, unknown>, segment: string): boolean =>
+    (isOneOfBlockState(state) && segment !== state.activeType) || (isOptionalBlockState(state) && !state.visible);
+
+/**
+ * Collects the fields of the block and of the blocks below it, walking the children its definition reports. The fields of a block in a
+ * list, which has an outline, are its own, by its key. Those of any other child, e.g. of a block field or of the active variant of a
+ * one-of block, are nested in its parent's fields by the child's segment, as in its route.
+ */
+const collectDetails = (
+    block: BlockInterface,
+    state: unknown,
+    outlinedStates: WeakSet<object>,
+    detailsByKey: Map<string, BlockDetails>,
+): { fields: BlockFields; texts: string[]; allTexts: string[] } => {
+    const fields = collectOwnFields(state);
+    const childTexts: string[] = [];
+    const nestedTexts: string[] = [];
+
+    for (const child of block.children?.get(state) ?? []) {
+        if (isPlainDataObject(state) && isInactiveChild(state, child.segment)) {
+            continue;
+        }
+        if (isPlainDataObject(child.state) && outlinedStates.has(child.state)) {
+            if (!detailsByKey.has(child.segment)) {
+                detailsByKey.set(child.segment, toBlockDetails(child.block, child.state, outlinedStates, detailsByKey));
+            }
+            childTexts.push(...extractTexts(child.block, child.state));
+        } else {
+            const nested = collectDetails(child.block, child.state, outlinedStates, detailsByKey);
+            if (Object.keys(nested.fields).length > 0) {
+                fields[child.segment] = nested.fields;
+            }
+            childTexts.push(...nested.allTexts);
+            nestedTexts.push(...nested.texts);
+        }
+    }
+
+    // What the block's extractTextContents reports beyond its children's, e.g. its rich text.
+    const ownTexts = subtractTexts(extractTexts(block, state), childTexts);
+    return { fields, texts: [...ownTexts, ...nestedTexts], allTexts: [...childTexts, ...ownTexts] };
+};
+
+const subtractTexts = (texts: string[], textsToRemove: string[]): string[] => {
+    const remaining = [...textsToRemove];
+    return texts.filter((text) => {
+        const index = remaining.indexOf(text);
+        if (index === -1) {
+            return true;
+        }
+        remaining.splice(index, 1);
+        return false;
+    });
+};
+
+const toBlockDetails = (
+    block: BlockInterface,
+    state: unknown,
+    outlinedStates: WeakSet<object>,
+    detailsByKey: Map<string, BlockDetails>,
+): BlockDetails => {
+    const { fields, texts } = collectDetails(block, state, outlinedStates, detailsByKey);
+    const textContents = subtractTexts(texts, collectFieldTexts(fields));
     return {
-        blocks: route ? addRoutes(blocks, collectListItemRoutes({ route, block, state })) : blocks,
-        ...(files.length > 0 ? { files } : {}),
-        ...(links.length > 0 ? { links } : {}),
-        ...(videos.length > 0 ? { videos } : {}),
-        textContents: block.extractTextContents?.(state, { includeInvisibleContent: false }) ?? [],
+        ...(Object.keys(fields).length > 0 ? { fields } : {}),
+        ...(textContents.length > 0 ? { textContents } : {}),
     };
 };
 
-// The outline is collected without the block definitions, which a route needs; the definitions are what the routes are
+// The full block output of a page is easily tens of kilobytes of JSON (mostly styling, media metadata,
+// and rich text internals), which overflows the agent's context. Reduce it to what the agent can act on:
+// the block structure (so block keys can be matched against the selected block route), the fields of every
+// block by name, the texts that aren't a field (e.g. of rich text), the referenced DAM files, link targets
+// (pages, URLs, email addresses, phone numbers), and platform videos (usable with the MCP server's DAM and
+// page tree tools).
+/** @experimental */
+export const summarizeBlockStateForAiMode = (block: BlockInterface, state: unknown, { route }: { route?: string } = {}) => {
+    const outlinedStates = new WeakSet<object>();
+    const { blocks, files, links, videos } = collectOutlines(state, new WeakSet(), outlinedStates);
+    const detailsByKey = new Map<string, BlockDetails>();
+    const rootDetails = toBlockDetails(block, state, outlinedStates, detailsByKey);
+    const routes = route ? collectListItemRoutes({ route, block, state }) : new Map<string, { route: string; type?: string }>();
+    return {
+        ...rootDetails,
+        blocks: completeOutlines(blocks, routes, detailsByKey),
+        ...(files.length > 0 ? { files } : {}),
+        ...(links.length > 0 ? { links } : {}),
+        ...(videos.length > 0 ? { videos } : {}),
+    };
+};
+
+// The outline is collected without the block definitions, which the routes and fields need; the definitions are what those are
 // collected with, and they don't know the files, links, and videos. The key is what both have.
-const addRoutes = (outlines: BlockOutline[], routes: Map<string, { route: string; type?: string }>): BlockOutline[] =>
+const completeOutlines = (
+    outlines: BlockOutline[],
+    routes: Map<string, { route: string; type?: string }>,
+    detailsByKey: Map<string, BlockDetails>,
+): BlockOutline[] =>
     outlines.map(({ key, type, blocks, ...references }) => {
         const listItem = routes.get(key);
         const itemType = type ?? listItem?.type;
@@ -191,38 +331,7 @@ const addRoutes = (outlines: BlockOutline[], routes: Map<string, { route: string
             ...(listItem ? { route: listItem.route } : {}),
             ...(itemType ? { type: itemType } : {}),
             ...references,
-            ...(blocks ? { blocks: addRoutes(blocks, routes) } : {}),
+            ...detailsByKey.get(key),
+            ...(blocks ? { blocks: completeOutlines(blocks, routes, detailsByKey) } : {}),
         };
     });
-
-const seoFieldNames = [
-    "htmlTitle",
-    "metaDescription",
-    "openGraphTitle",
-    "openGraphDescription",
-    "canonicalUrl",
-    "structuredData",
-    "noIndex",
-    "priority",
-    "changeFrequency",
-    "alternativeLinks",
-] as const;
-
-// The SEO block has no extractTextContents, so its fields would be missing from the generic summary
-// even though they are prime material for the agent (e.g. "improve my meta description").
-/** @experimental */
-export const summarizeSeoBlockStateForAiMode = (block: BlockInterface, state: unknown, options: { route?: string } = {}) => {
-    const summary = summarizeBlockStateForAiMode(block, state, options);
-    if (!isPlainDataObject(state)) {
-        return summary;
-    }
-
-    const seoFields: Record<string, unknown> = {};
-    for (const fieldName of seoFieldNames) {
-        const value = state[fieldName];
-        if (value != null && value !== "" && !(Array.isArray(value) && value.length === 0)) {
-            seoFields[fieldName] = value;
-        }
-    }
-    return { ...seoFields, ...summary };
-};

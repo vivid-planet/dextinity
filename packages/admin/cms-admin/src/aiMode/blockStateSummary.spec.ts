@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BlockInterface } from "../blocks/types";
 import { summarizeBlockStateForAiMode, summarizeSeoBlockStateForAiMode } from "./blockStateSummary";
+import { createTestBlocks, stageItem, teaserItem, textItem } from "./testBlocks";
 
 const contentBlock = { extractTextContents: () => ["Hello"] } as unknown as BlockInterface;
 
@@ -107,6 +108,42 @@ describe("summarizeBlockStateForAiMode", () => {
             { key: "b", type: "media", videos: [{ platform: "youtube", identifier: "dQw4w9WgXcQ" }] },
         ]);
     });
+});
+
+describe("summarizeBlockStateForAiMode with a route", () => {
+    it("adds the route of every block in a list, also nested ones, and the type of a list's single block", () => {
+        const { ContentBlock, StageBlock } = createTestBlocks();
+
+        const content = summarizeBlockStateForAiMode(ContentBlock, { blocks: [textItem("a"), teaserItem("t")] }, { route: "content" });
+        const stage = summarizeBlockStateForAiMode(StageBlock, { blocks: [stageItem("s1")] }, { route: "stage" });
+
+        expect(content.blocks).toEqual([
+            { key: "a", route: "content/a", type: "text" },
+            {
+                key: "t",
+                route: "content/t",
+                type: "teaser",
+                blocks: [
+                    { key: "item1", route: "content/t/items/item1", type: "Text" },
+                    { key: "item2", route: "content/t/items/item2", type: "Text" },
+                ],
+            },
+        ]);
+        expect(stage.blocks).toEqual([{ key: "s1", route: "stage/s1", type: "Text" }]);
+    });
+});
+
+it("gives the blocks inside a pasted block the routes below it, although they keep the keys of the copied block's", () => {
+    const { ContentBlock } = createTestBlocks();
+    const original = teaserItem("t1");
+    const pasted = { ...teaserItem("t2"), props: structuredClone(original.props) };
+
+    const { blocks } = summarizeBlockStateForAiMode(ContentBlock, { blocks: [original, pasted] }, { route: "content" });
+
+    expect(blocks.map((outline) => outline.blocks?.map(({ route }) => route))).toEqual([
+        ["content/t1/items/item1", "content/t1/items/item2"],
+        ["content/t2/items/item1", "content/t2/items/item2"],
+    ]);
 });
 
 describe("summarizeSeoBlockStateForAiMode", () => {

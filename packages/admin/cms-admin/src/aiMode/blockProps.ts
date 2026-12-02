@@ -1,37 +1,5 @@
 import type { BlockContext } from "../blocks/context/BlockContext";
-import type { BlocksBlockState } from "../blocks/factories/createBlocksBlock";
 import type { BlockInterface } from "../blocks/types";
-import { collectBlockKeys } from "./blockStateSummary";
-
-export type BlocksBlockChild = BlocksBlockState["blocks"][number];
-
-const describeBlocks = (blocks: readonly BlocksBlockChild[]): string => {
-    return blocks.length > 0 ? blocks.map((block) => `"${block.key}" (${block.type})`).join(", ") : "none, the page has no content blocks yet";
-};
-
-/** `action` is named for the error messages only — resolving a key is the same question either way. */
-export function findBlockByKey({
-    blocks,
-    key,
-    action,
-}: {
-    blocks: readonly BlocksBlockChild[];
-    key: string;
-    action: "updated" | "removed" | "moved" | "shown" | "hidden";
-}): { child: BlocksBlockChild; index: number } {
-    const index = blocks.findIndex((block) => block.key === key);
-    if (index >= 0) {
-        return { child: blocks[index], index };
-    }
-
-    // The block state summary reports the keys of nested blocks as well, so the agent can plausibly
-    // address one. Say why it cannot be acted on rather than claiming the key does not exist.
-    if (blocks.some((block) => collectBlockKeys(block.props).includes(key))) {
-        throw new Error(`The block "${key}" is nested inside another block, and only the page's top-level content blocks can be ${action}.`);
-    }
-
-    throw new Error(`No block with the key "${key}" is in the page's content. Blocks that can be ${action}: ${describeBlocks(blocks)}.`);
-}
 
 export const describeType = (value: unknown): string => {
     if (value === null) {
@@ -48,10 +16,11 @@ export function asBlockProps(props: unknown): Record<string, unknown> {
     return props as Record<string, unknown>;
 }
 
-// Block states can embed React elements and class instances, so a merge must not walk into anything
-// but the plain data the saved shape is made of.
+// Block states can embed React elements and class instances, so nothing that walks them may walk into anything but
+// plain data. A React element has a plain object's prototype, but can reach itself, e.g. the preview of a columns
+// block's layout through the type of a styled component.
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
-    if (value == null || typeof value !== "object" || Array.isArray(value)) {
+    if (value == null || typeof value !== "object" || Array.isArray(value) || "$$typeof" in value) {
         return false;
     }
     const prototype = Object.getPrototypeOf(value);
@@ -157,57 +126,52 @@ function findActiveTypeWithoutAttachment(state: unknown): { activeType: string; 
  */
 export async function toBlockState({
     block,
-    type,
-    schemaRootBlockName,
+    blockName,
+    schemaLookup,
     props,
     givenFields,
     blockContext,
-    schemaLookup = `call get_block_schema for "${schemaRootBlockName}" and follow its inputFields -> blocks -> props mapping for "${type}" to get the block name — a name that exists is not proof that it is the right one — then call get_block_schema for that name`,
 }: {
     block: BlockInterface;
-    type: string;
-    /**
-     * The name the block holding `type` has in block-meta, which is what get_block_schema resolves.
-     * Stated by the caller rather than read off the Admin block, whose own `name` is not reliably
-     * the block-meta one (StandaloneMediaBlock, for instance, is called "Media" in the Admin but
-     * "StandaloneMedia" in block-meta).
-     */
-    schemaRootBlockName: string;
+    /** Names the block for the agent, e.g. `the "heading" block inserted into "content"`. */
+    blockName: string;
+    /** How the agent gets the block's fields, see `describeSchemaLookup`. */
+    schemaLookup: string;
     props: Record<string, unknown>;
     /** The fields the agent supplied, which an update merges into more than it passes on. */
     givenFields: readonly string[];
     blockContext: BlockContext;
-    /** How the agent finds the block's fields, for the errors. By default, through the mapping of the blocks block. */
-    schemaLookup?: string;
 }): Promise<{ state: unknown; warnings: string[] }> {
     let state: unknown;
     try {
         state = await block.output2State(props, blockContext);
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(`The given props are not valid for the "${type}" block: ${reason}. To get its fields, ${schemaLookup}.`);
+        throw new Error(`The given props are not valid for ${blockName}: ${reason}. To get its fields, ${schemaLookup}.`);
     }
 
     const unknownFields = findUnknownFields({ block, state, givenFields });
     if (unknownFields && unknownFields.unknown.length > 0) {
         throw new Error(
-            `The "${type}" block has no ${unknownFields.unknown.length === 1 ? "field" : "fields"} ${listFields(unknownFields.unknown)}, so what was passed for ${unknownFields.unknown.length === 1 ? "it" : "them"} would be dropped and the block would keep the content it has. Its fields are ${listFields(unknownFields.fields)}. ` +
-                `Props built from another block's schema look like this: ${schemaLookup}.`,
+            `${capitalize(blockName)} has no ${unknownFields.unknown.length === 1 ? "field" : "fields"} ${listFields(unknownFields.unknown)}, so what was passed for ${unknownFields.unknown.length === 1 ? "it" : "them"} would be dropped and the block would keep the content it has. Its fields are ${listFields(unknownFields.fields)}. ` +
+                `Props built from another block's schema look like this — a block name that exists is not proof that it is the right one. To get its fields, ${schemaLookup}.`,
         );
     }
 
     const detached = findActiveTypeWithoutAttachment(state);
     if (detached) {
         throw new Error(
-            `The "${type}" block's "activeType" is "${detached.activeType}", but its "attachedBlocks" ${detached.attachedTypes.length > 0 ? `only hold ${listFields(detached.attachedTypes)}` : "are empty"}. ` +
-                `To switch the type, also pass "attachedBlocks" with an entry of the type "${detached.activeType}" and its props: ${schemaLookup}.`,
+            `${capitalize(blockName)} has the "activeType" "${detached.activeType}", but its "attachedBlocks" ${detached.attachedTypes.length > 0 ? `only hold ${listFields(detached.attachedTypes)}` : "are empty"}. ` +
+                `To switch the type, also pass "attachedBlocks" with an entry of the type "${detached.activeType}" and its props. To get its fields, ${schemaLookup}.`,
         );
     }
 
     const warnings: string[] = [];
     if (!(await block.isValid(state))) {
-        warnings.push(`The "${type}" block considers its content invalid, so the page cannot be saved until it is corrected.`);
+        warnings.push(`${capitalize(blockName)} considers its content invalid, so it cannot be saved until it is corrected.`);
     }
 
     return { state, warnings };
 }
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

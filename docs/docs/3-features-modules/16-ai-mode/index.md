@@ -146,6 +146,7 @@ createAiModeEditBlocksTool({
 summarizeBlockStateForAiMode(FooterContentBlock, state.content, { route: "content" });
 ```
 
+- `summarizeBlockStateForAiMode` reports the blocks with their routes, the fields of every block by name (strings, numbers, booleans, and lists of them), the texts that aren't a field, such as rich text, and the files, links, and videos they reference. It leaves out what would overflow the agent's context, such as media metadata and rich text internals, so it works for a project's own blocks and the SEO block alike.
 - The agent addresses a block by its route: the root's name, followed by the segments that lead to the block, e.g. `content/<key>/items/<key>`. A block reports its children with `getChildren`, which the blocks of the block factories implement. The blocks inside a block without it are changed by updating that block as a whole.
 - A batch of operations applies as a whole or not at all. It is rejected when `getStates` returns other states for the roots it changes after the batch was planned, because the user changed them meanwhile, so read the latest states there rather than those of a render.
 - `updateStates` applies the changed roots in one update, so that the content is marked as changed once.

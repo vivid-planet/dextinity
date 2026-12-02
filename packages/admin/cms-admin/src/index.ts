@@ -12,7 +12,7 @@ export {
 } from "./aiMode/AiModeToolsets";
 export { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
 export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
-export { summarizeBlockStateForAiMode, summarizeSeoBlockStateForAiMode } from "./aiMode/blockStateSummary";
+export { summarizeBlockStateForAiMode } from "./aiMode/blockStateSummary";
 export type { AiModeFormField } from "./aiMode/formTools";
 export { createAiModePageTreeNavigationTools } from "./aiMode/pageTreeTools";
 export { useAiModeDataGridToolset } from "./aiMode/useAiModeDataGridToolset";

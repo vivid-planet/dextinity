@@ -5,7 +5,7 @@
 ### Input
 
 ```typescript
-import { ProductType } from "../entities/product.entity"; // or separate enum file
+import { ProductType } from "../entities/product.entity.js"; // or separate enum file
 
 @IsNotEmpty()
 @IsEnum(ProductType)
@@ -28,7 +28,7 @@ Each enum filter gets a **dedicated file** `dto/{enum-name}.enum-filter.ts` with
 import { createEnumFilter } from "@dextinity/cms-api";
 import { InputType } from "@nestjs/graphql";
 
-import { ProductType } from "../entities/product.entity";
+import { ProductType } from "../entities/product.entity.js";
 
 @InputType()
 export class ProductTypeEnumFilter extends createEnumFilter(ProductType) {}
@@ -36,7 +36,7 @@ export class ProductTypeEnumFilter extends createEnumFilter(ProductType) {}
 
 ```typescript
 // In filter class:
-import { ProductTypeEnumFilter } from "./product-type.enum-filter";
+import { ProductTypeEnumFilter } from "./product-type.enum-filter.js";
 
 @Field(() => ProductTypeEnumFilter, { nullable: true })
 @ValidateNested()
@@ -72,7 +72,7 @@ Dedicated file `dto/{enum-name}.enums-filter.ts` (note the plural `enums`) using
 import { createEnumsFilter } from "@dextinity/cms-api";
 import { InputType } from "@nestjs/graphql";
 
-import { ProductType } from "../entities/product.entity";
+import { ProductType } from "../entities/product.entity.js";
 
 @InputType()
 export class ProductTypeEnumsFilter extends createEnumsFilter(ProductType) {}
@@ -80,7 +80,7 @@ export class ProductTypeEnumsFilter extends createEnumsFilter(ProductType) {}
 
 ```typescript
 // In filter class:
-import { ProductTypeEnumsFilter } from "./product-type.enums-filter";
+import { ProductTypeEnumsFilter } from "./product-type.enums-filter.js";
 
 @Field(() => ProductTypeEnumsFilter, { nullable: true })
 @ValidateNested()

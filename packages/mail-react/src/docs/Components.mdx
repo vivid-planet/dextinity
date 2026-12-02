@@ -172,6 +172,8 @@ The base spacing value comes from `theme.text.bottomSpacing`. Variants can overr
 
 `<a>` element for use inside `MjmlText` or `HtmlText`. Inherits parent's font styles — even on Outlook Desktop, which normally overrides link typography with its own defaults.
 
+Write every link inside `MjmlText` or `HtmlText` as an `HtmlInlineLink`, not as a plain `<a>`: classic Outlook shows a plain `<a>` in its own blue and in Times New Roman.
+
 Links have no theme configuration of their own. To change their typography, change the styles or variants of the parent text.
 
 ```tsx

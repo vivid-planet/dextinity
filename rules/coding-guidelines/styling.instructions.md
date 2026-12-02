@@ -20,7 +20,7 @@ alwaysApply: false
 - In the site, define the theme as CSS custom properties in a global stylesheet. Define breakpoints as SCSS variables, because media queries can't use CSS custom properties.
 - Colors: use basic tokens (`primary`, `grey`, …) when the use is generic; define context-specific tokens (`colorUiLabel`, `colorUiLabelHover`) only when a name has real semantic meaning. Don't invent context tokens that are used once.
 - Buttons / form elements: define granular tokens (`--button-primary-bg`, `--button-primary-bg-hover`, `--button-primary-border`, …) so the theme is reusable across apps.
-- Typography: define one class per variant in the SCSS module of a `Typography` component, including media-query overrides and a modifier that removes the bottom margin.
+- Typography: in the site, define one class per variant in the SCSS module of a `Typography` component, including media-query overrides and a modifier that removes the bottom margin. In the Admin, typography variants come from the MUI theme (`createTypographyOptions` of `@dextinity/admin`).
 - Spacing: split into **dynamic** (responsive scale keyed by breakpoint) and **static** (single value) tokens.
 
 ## Where styles live

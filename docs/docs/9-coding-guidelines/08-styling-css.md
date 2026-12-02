@@ -37,7 +37,7 @@ Define buttons or form elements very specifically to reuse the theme structure i
 
 ### Typography
 
-Define a class for each typography variant in the SCSS module of a `Typography` component, including the media queries:
+In the Admin, the typography variants come from the MUI theme (`createTypographyOptions` of `@dextinity/admin`). In the site, define a class for each typography variant in the SCSS module of a `Typography` component, including the media queries:
 
 :::tip Good
 

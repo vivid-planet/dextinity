@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "test-utils";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { ErrorHandlerProvider } from "../errorHandler/ErrorHandlerProvider";
 import { ErrorBoundary } from "./ErrorBoundary";
 
 const Content = ({ shouldThrow }: { shouldThrow: boolean }) => {
@@ -69,18 +70,24 @@ describe("ErrorBoundary", () => {
     });
 
     test("shows the error when the children throw in the same update that changes a reset key", () => {
+        const onError = vi.fn();
         const { rerender } = render(
-            <ErrorBoundary resetKeys={["a"]}>
-                <Content shouldThrow={false} />
-            </ErrorBoundary>,
+            <ErrorHandlerProvider onError={onError}>
+                <ErrorBoundary resetKeys={["a"]}>
+                    <Content shouldThrow={false} />
+                </ErrorBoundary>
+            </ErrorHandlerProvider>,
         );
 
         rerender(
-            <ErrorBoundary resetKeys={["b"]}>
-                <Content shouldThrow />
-            </ErrorBoundary>,
+            <ErrorHandlerProvider onError={onError}>
+                <ErrorBoundary resetKeys={["b"]}>
+                    <Content shouldThrow />
+                </ErrorBoundary>
+            </ErrorHandlerProvider>,
         );
 
         expect(screen.getByText("An error has occurred")).toBeInTheDocument();
+        expect(onError).toHaveBeenCalledTimes(1);
     });
 });

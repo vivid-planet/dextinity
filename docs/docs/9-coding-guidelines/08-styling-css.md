@@ -3,9 +3,12 @@ title: Styling / CSS
 sidebar_position: -5
 ---
 
+Style the site with SCSS modules: put a `Component.module.scss` file next to the component and import its classes into the component. The Admin builds on MUI, so it uses the MUI theme and `styled` from MUI instead.
+
 ## Theme
 
 - A theme should help developers style quickly and consistently. It should contain definitions/variables for: colors, buttons, forms, fonts, breakpoints, easings, typography.
+- Define the theme as CSS custom properties in a global stylesheet, so that every SCSS module can use them. Breakpoints are the exception: media queries can't use CSS custom properties, so define them as SCSS variables.
 
 ### Color Naming
 
@@ -17,19 +20,15 @@ Define buttons or form elements very specifically to reuse the theme structure i
 
 :::tip Good
 
-```ts
-buttons: {
-    primaryBg: "#ea5d1a",
-    primaryBgHover: "#f08d5e",
-    primaryBorder: "none",
-    primaryBorderHover: "none",
-    primaryBorderRadius: "4px",
-    primaryHeightMobile: "46px",
-    primaryFontSizeMobile: "16px",
-    primaryHeightTablet: "46px",
-    primaryFontSizeTablet: "16px",
-    primaryHeightDesktop: "46px",
-    primaryFontSizeDesktop: "16px",
+```scss title="styles/theme.scss"
+@mixin global-theme-default {
+    --button-primary-bg: #ea5d1a;
+    --button-primary-bg-hover: #f08d5e;
+    --button-primary-border: none;
+    --button-primary-border-hover: none;
+    --button-primary-border-radius: 4px;
+    --button-primary-height: 46px;
+    --button-primary-font-size: 16px;
     ...
 }
 ```
@@ -38,54 +37,41 @@ buttons: {
 
 ### Typography
 
-For Typography you can take a step further and use css in theme:
+Define a class for each typography variant in the SCSS module of a `Typography` component, including the media queries:
 
 :::tip Good
 
-```ts
-typography: {
-      headline650: (disableMargin?: boolean) => css`
-          font-size: 30px;
-          line-height: 38px;
-          font-weight: 900;
-          margin-bottom: ${disableMargin ? 0 : "40px"};
+```scss title="Typography.module.scss"
+@use "@src/styles/variables" as *;
 
-          ${({ theme }) => theme.breakpoints.m.mediaQuery} {
-              font-size: 68px;
-              line-height: 94px;
-              margin-bottom: ${disableMargin ? 0 : "56px"};
-          }
-      `,
-      headline600: (disableMargin?: boolean) => css`
-          font-size: 30px;
-          line-height: 38px;
-          font-weight: 900;
-          margin-bottom: ${disableMargin ? 0 : "32px"};
+.root {
+    margin-top: 0;
 
-          ${({ theme }) => theme.breakpoints.m.mediaQuery} {
-              font-size: 50px;
-              line-height: 58px;
-              margin-bottom: ${disableMargin ? 0 : "36px"};
-          }
-      `,
-      ...
-      paragraph250: (disableMargin?: boolean) => css`
-            font-size: 16px;
-            line-height: 30px;
-            margin-bottom: ${disableMargin ? 0 : "24px"};
-            font-weight: 400;
+    &--headline600 {
+        font-size: 30px;
+        line-height: 38px;
+        font-weight: 900;
+        margin-bottom: 32px;
 
-            ${({ theme }) => theme.breakpoints.m.mediaQuery} {
-                font-size: 18px;
-            }
-        `,
-        paragraph200: (disableMargin?: boolean) => css`
-            font-size: 16px;
-            line-height: 30px;
-            font-weight: 400;
-            margin-bottom: ${disableMargin ? 0 : "18px"};
-        `,
-        ...
+        @media (min-width: $breakpoint-md) {
+            font-size: 50px;
+            line-height: 58px;
+            margin-bottom: 36px;
+        }
+    }
+
+    &--paragraph200 {
+        font-size: 16px;
+        line-height: 30px;
+        font-weight: 400;
+        margin-bottom: 18px;
+    }
+
+    &--noBottomSpacing {
+        margin-bottom: 0;
+    }
+    ...
+}
 ```
 
 :::
@@ -96,31 +82,27 @@ One major part for consistent look and easy styling is defined spacing. Dynamic 
 
 :::tip Good
 
-```ts
-const spacingValues: SpacingValues = {
-    none: {
-        xs: 0,
-        s: 0,
-        m: 0,
-        l: 0,
-        xl: 0,
-        xxl: 0,
-    },
-    //dynamic
-    d150: {
-        xs: 4,
-        s: 4,
-        m: 4,
-        l: 8,
-        xl: 8,
-        xxl: 8,
-    },
+```scss title="styles/global.scss"
+@use "./variables" as *;
+
+:root {
+    // static
+    --spacing-s100: 4px;
+    --spacing-s200: 8px;
+    --spacing-s300: 12px;
     ...
-    //static
-    s150: 4,
-    s200: 8,
-    s250: 12,
+
+    // dynamic
+    --spacing-d100: 20px;
+    --spacing-d200: 28px;
     ...
+
+    @media (min-width: $breakpoint-md) {
+        --spacing-d100: 32px;
+        --spacing-d200: 64px;
+        ...
+    }
+}
 ```
 
 :::
@@ -135,11 +117,12 @@ Use CSS Grid and Flexbox to align elements. But only use them when necessary —
 
 :::tip Good
 
-```ts
-export const Wrapper = styled.div`
+```scss
+.wrapper {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     ...
+}
 ```
 
 :::
@@ -150,47 +133,50 @@ When styling a list to columns you should take the styling to the list and not t
 
 :::warning Bad
 
-```tsx
-// List.tsx
-<List>
+```tsx title="List.tsx"
+<div className={styles.list}>
     {blocks.map((block) => (
         <Button key={block.key} data={block.props} />
     ))}
-</List>;
+</div>
+```
 
-export const List = styled.div`
+```scss title="List.module.scss"
+.list {
     display: flex;
     flex-wrap: wrap;
-`;
+}
+```
 
-// Button.tsx
-export const ButtonBlock = styled.div`
+```scss title="Button.module.scss"
+.root {
     width: 25%;
-`;
+}
 ```
 
 :::
 
 :::tip Good
 
-```tsx
-// List.tsx
-<List>
+```tsx title="List.tsx"
+<div className={styles.list}>
     {blocks.map((block) => (
-        <Item key={block.key}>
+        <div key={block.key} className={styles.item}>
             <Button data={block.props} />
-        </Item>
+        </div>
     ))}
-</List>;
+</div>
+```
 
-export const List = styled.div`
+```scss title="List.module.scss"
+.list {
     display: flex;
     flex-wrap: wrap;
-`;
+}
 
-export const Item = styled.div`
+.item {
     width: 25%;
-`;
+}
 ```
 
 :::
@@ -201,43 +187,43 @@ For better code readability, it is recommended to make a empty line between css 
 
 :::warning Bad
 
-```tsx
-const ImageWrapper = styled.div`
+```scss
+.imageWrapper {
     display: inline-block;
     max-height: 200px;
     max-width: 200px;
     cursor: pointer;
-    ${({ theme }) => theme.breakpoints.m.mediaQuery} {
+    @media (min-width: $breakpoint-md) {
         max-width: 160px;
         max-height: 160px;
     }
-    ${({ theme }) => theme.breakpoints.l.mediaQuery} {
+    @media (min-width: $breakpoint-lg) {
         max-width: 200px;
         max-height: 200px;
     }
     &:hover {
         opacity: 0.5;
     }
-`;
+}
 ```
 
 :::
 
 :::tip Good
 
-```tsx
-const ImageWrapper = styled.div`
+```scss
+.imageWrapper {
     display: inline-block;
     max-height: 200px;
     max-width: 200px;
     cursor: pointer;
 
-    ${({ theme }) => theme.breakpoints.m.mediaQuery} {
+    @media (min-width: $breakpoint-md) {
         max-width: 160px;
         max-height: 160px;
     }
 
-    ${({ theme }) => theme.breakpoints.l.mediaQuery} {
+    @media (min-width: $breakpoint-lg) {
         max-width: 200px;
         max-height: 200px;
     }
@@ -245,7 +231,7 @@ const ImageWrapper = styled.div`
     &:hover {
         opacity: 0.5;
     }
-`;
+}
 ```
 
 :::
@@ -256,12 +242,12 @@ When styling a site, block or component, always start with the mobile layout. [T
 
 ### Inline Styles
 
-If possible, don’t use inline styles. Put static styles into the project's styling solution instead, e.g. Emotion, Styled Components or CSS/SCSS modules.
+If possible, don’t use inline styles. Put static styles into the SCSS module of the component instead (in the Admin, use `styled` from MUI).
 
 :::warning Bad
 
 ```tsx
-<IconButton onClick={() => handleDelete(key)} style={{ padding: "0 0 8px 8px" }}>
+<button onClick={() => handleDelete(key)} style={{ padding: "0 0 8px 8px" }}>
 ```
 
 :::
@@ -269,18 +255,18 @@ If possible, don’t use inline styles. Put static styles into the project's sty
 :::tip Good
 
 ```tsx
-import { IconButton as MuiIconButton } from "@mui/material";
+<button onClick={() => handleDelete(key)} className={styles.deleteButton}>
+```
 
-const IconButton = styled(MuiIconButton)(() => ({
-    padding: "0 0 8px 8px",
-}));
-
-<IconButton onClick={() => handleDelete(key)} />;
+```scss
+.deleteButton {
+    padding: 0 0 8px 8px;
+}
 ```
 
 :::
 
-or even better name the button after its function.
+In the Admin, create a styled component and name it after its function:
 
 :::tip Good
 

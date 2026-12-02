@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import clsx from "clsx";
+import type { ReactNode } from "react";
 
 import { css, HtmlText, MjmlColumn, MjmlRaw, MjmlSection, registerStyles, useTheme } from "../../index.js";
 import { createTheme } from "../../theme/createTheme.js";
@@ -16,6 +17,7 @@ const exampleTheme = createTheme({
                 bottomSpacing: "8px",
             },
             body: { fontSize: { default: "14px", mobile: "13px" }, lineHeight: "22px" },
+            badge: { fontSize: "12px", lineHeight: "16px", fontWeight: 700 },
         },
     },
 });
@@ -92,5 +94,60 @@ export const FeatureCardExample: Story = {
             <FeatureCard title="Responsive layouts" description="Columns stack on mobile and stay side by side in Outlook." />
             <FeatureCard title="One theme" description="Text, buttons, and dividers take their look from one theme." highlighted />
         </>
+    ),
+};
+
+type BadgeVariant = "strong" | "subtle";
+
+interface BadgeProps {
+    variant?: BadgeVariant;
+    children: ReactNode;
+}
+
+function Badge({ variant = "strong", children }: BadgeProps) {
+    const theme = useTheme();
+
+    const colors = {
+        strong: { background: theme.text.color, text: theme.colors.background.content },
+        subtle: { background: theme.colors.background.body, text: theme.text.color },
+    }[variant];
+
+    return (
+        <table role="presentation" border={0} cellPadding={0} cellSpacing={0} className={clsx("badge", `badge--${variant}`)}>
+            <tbody>
+                <tr>
+                    <HtmlText
+                        variant="badge"
+                        {...{ bgcolor: colors.background }}
+                        style={{ padding: "2px 6px", borderRadius: "5px", backgroundColor: colors.background, color: colors.text }}
+                    >
+                        {children}
+                    </HtmlText>
+                </tr>
+            </tbody>
+        </table>
+    );
+}
+
+/** A badge in each variant. The colors come from the theme. */
+export const BadgeExample: Story = {
+    tags: ["!dev"],
+    render: () => (
+        <MjmlSection indent>
+            <MjmlColumn>
+                <MjmlRaw>
+                    <tr>
+                        <td style={{ paddingBottom: "8px" }}>
+                            <Badge>New</Badge>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <Badge variant="subtle">Updated</Badge>
+                        </td>
+                    </tr>
+                </MjmlRaw>
+            </MjmlColumn>
+        </MjmlSection>
     ),
 };

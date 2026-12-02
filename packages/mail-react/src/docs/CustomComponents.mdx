@@ -94,6 +94,66 @@ registerStyles(
 
 <Canvas of={CustomComponentStories.FeatureCardExample} sourceState="none" />
 
+## Example: Badge
+
+A short label with a color variant. The colors come from the theme, and the text styles come from a `badge` text variant:
+
+```ts
+const theme = createTheme({
+    text: {
+        variants: {
+            badge: { fontSize: "12px", lineHeight: "16px", fontWeight: 700 },
+        },
+    },
+});
+```
+
+Give the badge a text variant of its own. Without a variant, `HtmlText` uses the default variant, and the responsive styles of that variant change the badge on mobile.
+
+The badge is a table cell, not a `<span>`: classic Outlook ignores the padding of a `<span>`. The cell also has a `bgcolor` attribute next to the `background-color` style, for the clients that ignore the style. React's types do not have `bgcolor` on a `<td>`, so it is passed as a spread. Classic Outlook shows the badge with square corners.
+
+The table needs a `<td>` around it, like every table in a mail.
+
+```tsx
+import clsx from "clsx";
+import type { ReactNode } from "react";
+import { HtmlText, useTheme } from "@dextinity/mail-react";
+
+type BadgeVariant = "strong" | "subtle";
+
+interface BadgeProps {
+    variant?: BadgeVariant;
+    children: ReactNode;
+}
+
+function Badge({ variant = "strong", children }: BadgeProps) {
+    const theme = useTheme();
+
+    const colors = {
+        strong: { background: theme.text.color, text: theme.colors.background.content },
+        subtle: { background: theme.colors.background.body, text: theme.text.color },
+    }[variant];
+
+    return (
+        <table role="presentation" border={0} cellPadding={0} cellSpacing={0} className={clsx("badge", `badge--${variant}`)}>
+            <tbody>
+                <tr>
+                    <HtmlText
+                        variant="badge"
+                        {...{ bgcolor: colors.background }}
+                        style={{ padding: "2px 6px", borderRadius: "5px", backgroundColor: colors.background, color: colors.text }}
+                    >
+                        {children}
+                    </HtmlText>
+                </tr>
+            </tbody>
+        </table>
+    );
+}
+```
+
+<Canvas of={CustomComponentStories.BadgeExample} sourceState="none" />
+
 ## Checklist
 
 - Inside `MjmlRaw` and other ending tags, you're in HTML-land — only HTML elements, no MJML components. See [Ending Tags](?path=/docs/docs-email-basics--docs#ending-tags).

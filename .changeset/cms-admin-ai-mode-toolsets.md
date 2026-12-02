@@ -43,7 +43,7 @@ useAiModeDataGridToolset({
 />;
 ```
 
-A page that edits blocks outside a form, such as the content, the stage, and the SEO settings of a page, offers the same block editing with `createAiModeEditBlocksTool`, and reports the blocks and their routes with `summarizeBlockStateForAiMode`.
+A page that edits blocks outside a form, such as the content, the stage, and the SEO settings of a page, offers the same block editing with `createAiModeEditBlocksTool`, and reports the blocks with their routes and fields with `summarizeBlockStateForAiMode`.
 
 The page tree registers its own toolset, and `createAiModePageTreeNavigationTools` lets the agent open the editor of a page tree node from any page.
 

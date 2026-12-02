@@ -258,7 +258,7 @@ class NewsWarningService implements CreateWarningsServiceInterface<News> {
     ) {}
 
     async createWarnings(news: News): Promise<WarningData[]> {
-        if (!news.title) {
+        if (!news.isArchived && !news.title) {
             return [{ message: "missingTitle", severity: "low" }];
         }
         return [];

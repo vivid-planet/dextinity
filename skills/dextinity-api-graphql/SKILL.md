@@ -1,21 +1,21 @@
 ---
 name: dextinity-api-graphql
 description: |
-    Generates NestJS/GraphQL CRUD API files (resolver with inline CRUD logic, input/filter/sort/args DTOs, paginated response, conditional position/business-logic services) for a MikroORM entity in a Dextinity project. Resolvers inject EntityManager and contain the CRUD logic; services exist only for position helpers and business-logic hooks. Uses @dextinity/cms-api utilities for pagination, filtering, sorting, and permissions.
+    Generates NestJS/GraphQL CRUD API files (resolver with inline CRUD logic, input/filter/sort/args DTOs, paginated response, conditional position/business-logic services) for a MikroORM entity in a Dextinity project. When the entity doesn't exist yet, writes the MikroORM entity from the user's description first. Resolvers inject EntityManager and contain the CRUD logic; services exist only for position helpers and business-logic hooks. Uses @dextinity/cms-api utilities for pagination, filtering, sorting, and permissions.
     TRIGGER when: user asks to create the CRUD API (resolver, DTOs) for a new or existing entity, to add or remove fields on an entity that has a CRUD resolver and DTOs, or when dextinity-crud runs its API phase.
     Do NOT trigger for other API work, e.g. custom queries or mutations, services, jobs, migrations or module wiring that isn't part of an entity's CRUD API.
 ---
 
 # Dextinity GraphQL API Skill
 
-Generate NestJS/GraphQL CRUD API files by analyzing a MikroORM entity (or entity description from the user) and producing resolver, DTO, and (when needed) service files following the patterns in `references/`.
+Generate NestJS/GraphQL CRUD API files by analyzing a MikroORM entity (or entity description from the user) and producing resolver, DTO, and (when needed) service files following the patterns in `references/`. When working from a description, write the entity file first.
 
 ## Input Sources
 
 The skill accepts two starting points:
 
 1. **Existing entity file** — Read the entity's MikroORM/GraphQL decorators (`@Property`, `@ManyToOne`, `@Enum`, `@RootBlock`, etc.) to derive all API files.
-2. **User description** — The user describes what the entity looks like (fields, types, relations). If information is missing, **ask before generating**:
+2. **User description** — The user describes what the entity looks like (fields, types, relations). The skill writes the entity file (Step 3) and derives the API files from it. If information is missing, **ask before generating**:
     - For relations: What type? (`ManyToOne`, `OneToMany`, `ManyToMany`, `OneToOne`)
     - For relations: Is the relation required or nullable?
     - For OneToMany: Is it `orphanRemoval: true` (nested input) or just ID references?
@@ -52,6 +52,7 @@ If the user says "read-only", "no mutations", "query only", or similar, use read
 
 | File                   | Full CRUD                                | Read-only | Condition                                                 |
 | ---------------------- | ---------------------------------------- | --------- | --------------------------------------------------------- |
+| Entity                 | Only if no entity file exists            | Same      | Input is a user description                               |
 | Resolver               | Yes                                      | Yes       | Read-only: only queries + `@ResolveField`, no mutations   |
 | Position service       | Only if `position` field                 | No        | Position helper methods only                              |
 | Business-logic service | Only if validation/side effects          | No        | Hand-written hooks service                                |
@@ -65,12 +66,15 @@ If the user says "read-only", "no mutations", "query only", or similar, use read
 
 ### Step 3 — Generate files
 
+**If the input is a user description and no entity file exists, write the entity first**, following [gen-08-entity.md](references/gen-08-entity.md). Generate the resolver and DTOs from the written entity.
+
 **Always read [gen-00-resolver.md](references/gen-00-resolver.md) first** — the resolver injects `EntityManager` and contains the full CRUD logic. Read [gen-07-service.md](references/gen-07-service.md) only when a service is needed (entity has a `position` field, or create/update needs business-logic validation). Then read the applicable files:
 
 #### Generated File Types
 
 | File Type                 | Reference                                                   | Description                                                |
 | ------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| **Entity** (conditional)  | [gen-08-entity.md](references/gen-08-entity.md)             | Only when working from a user description                  |
 | **Resolver** (CRUD)       | [gen-00-resolver.md](references/gen-00-resolver.md)         | Full CRUD inline: queries, mutations, @ResolveField        |
 | **Service** (conditional) | [gen-07-service.md](references/gen-07-service.md)           | Only when needed: position helpers or business-logic hooks |
 | **Input DTO**             | [gen-01-input.md](references/gen-01-input.md)               | Create + Update input types with validators                |
@@ -132,7 +136,7 @@ First, locate the API package (typically `api/` in a starter project; it may dif
 
 ### Step 7 — Create database migration
 
-After creating or modifying an entity, a database migration must be created to apply the schema changes. From the API package folder (note the `--` before the subcommand when routing through the package manager's run script):
+After writing or modifying an entity, a database migration must be created to apply the schema changes. From the API package folder (note the `--` before the subcommand when routing through the package manager's run script):
 
 1. Run the `mikro-orm` script, e.g. `pnpm run mikro-orm -- migration:create`.
 2. This produces a new migration file in the `src/db/migrations/` folder.

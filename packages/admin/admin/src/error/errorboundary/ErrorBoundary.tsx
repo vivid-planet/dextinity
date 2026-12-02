@@ -31,6 +31,10 @@ export type ErrorBoundaryProps = PropsWithChildren<{
     toggleDetailsOpenedIcon?: ReactNode;
     toggleDetailsClosedIcon?: ReactNode;
     key?: string | number;
+    /**
+     * Clears the error and renders the children again when any of these values changes while an error is shown.
+     */
+    resetKeys?: unknown[];
 }> &
     ThemedComponentBaseProps<{
         alert: typeof MuiAlert;
@@ -148,6 +152,10 @@ export const ErrorBoundary = (inProps: ErrorBoundaryProps) => {
     return <CoreErrorBoundary {...props} onError={onError} />;
 };
 
+function haveResetKeysChanged(prevResetKeys: unknown[] = [], resetKeys: unknown[] = []) {
+    return prevResetKeys.length !== resetKeys.length || prevResetKeys.some((key, index) => !Object.is(key, resetKeys[index]));
+}
+
 class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundaryState> {
     constructor(props: CoreErrorBoundaryProps) {
         super(props);
@@ -157,6 +165,13 @@ class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundary
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
         this.setState((prev) => ({ ...prev, error, errorInfo }));
         this.props.onError?.(error, errorInfo);
+    }
+
+    public componentDidUpdate(prevProps: CoreErrorBoundaryProps, prevState: IErrorBoundaryState) {
+        // Checking prevState instead of this.state ignores a key change in the same update that caused the error
+        if (prevState.errorInfo != null && haveResetKeysChanged(prevProps.resetKeys, this.props.resetKeys)) {
+            this.setState({ error: undefined, errorInfo: undefined, showDetails: undefined });
+        }
     }
 
     public render() {
@@ -170,6 +185,7 @@ class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundary
             userErrorMessage,
             key,
             onError,
+            resetKeys,
             ...restProps
         } = this.props;
         const { error, errorInfo, showDetails } = this.state;

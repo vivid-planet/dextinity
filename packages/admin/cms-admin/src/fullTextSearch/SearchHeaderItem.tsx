@@ -11,6 +11,7 @@ import { useDependenciesConfig } from "../dependencies/dependenciesConfig";
 import type { DependencyInterface } from "../dependencies/types";
 import { useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
 import type { GQLSearchHeaderItemQuery, GQLSearchHeaderItemQueryVariables } from "./SearchHeaderItem.generated";
+import { SearchResultTypeChip } from "./SearchResultTypeChip";
 
 const searchQuery = gql`
     query SearchHeaderItem($search: String!, $scope: JSONObject) {
@@ -101,7 +102,13 @@ export function SearchHeaderItem() {
                                             disabled={!isLinkable}
                                             onClick={() => navigateToResult(result)}
                                         >
-                                            <ListItemText primary={result.name} secondary={result.secondaryInformation} />
+                                            <ListItemText
+                                                primary={result.name}
+                                                secondary={result.secondaryInformation}
+                                                sx={{ minWidth: 0 }}
+                                                slotProps={{ primary: { sx: { overflowWrap: "anywhere" } }, secondary: { noWrap: true } }}
+                                            />
+                                            <SearchResultTypeChip id={result.id} entityName={result.entityName} />
                                         </ListItemButton>
                                     );
                                 })}

@@ -11,7 +11,7 @@ import type { AiModeBlockRoot } from "./blockRoutes";
  * A block with the fields "text" and "alignment". Like a real block, it drops the fields it doesn't declare on the way in.
  * `onConvert` runs while the conversion is awaited, e.g. to change the content meanwhile.
  */
-const createTextBlock = (name: string, onConvert: () => void = () => undefined) =>
+const createTextBlock = (name: string, onConvert: () => void = () => undefined, previewElement?: unknown) =>
     ({
         ...createBlockSkeleton(),
         name,
@@ -20,17 +20,18 @@ const createTextBlock = (name: string, onConvert: () => void = () => undefined) 
         defaultValues: () => ({ text: "", alignment: "left" }),
         output2State: async (output: Record<string, unknown>) => {
             onConvert();
-            return { text: output.text, alignment: output.alignment };
+            return { text: output.text, alignment: output.alignment, ...(previewElement ? { preview: previewElement } : {}) };
         },
         extractTextContents: (state: { text: string }) => [state.text],
     }) as unknown as BlockInterface;
 
 /**
  * The blocks of a page, built with the factories of Dextinity: a content of text and teaser blocks, a teaser with a title,
- * a list of items, and a media one-of block, and a stage that shows a single item. `onConvert` is that of `createTextBlock`.
+ * a list of items, and a media one-of block, and a stage that shows a single item. `onConvert` is that of `createTextBlock`, and
+ * `withPreviewElement` is put into the state of the text blocks, as a React element in a block's state, e.g. of a layout.
  */
-export function createTestBlocks({ onConvert }: { onConvert?: () => void } = {}) {
-    const TextBlock = createTextBlock("Text", onConvert);
+export function createTestBlocks({ onConvert, withPreviewElement }: { onConvert?: () => void; withPreviewElement?: unknown } = {}) {
+    const TextBlock = createTextBlock("Text", onConvert, withPreviewElement);
     const QuoteBlock = createTextBlock("Quote", onConvert);
     const TeaserItemsBlock = createListBlock({ name: "TeaserItems", block: TextBlock, minVisibleBlocks: 1 });
     const MediaBlock = createOneOfBlock({ name: "Media", supportedBlocks: { text: TextBlock, quote: QuoteBlock } });

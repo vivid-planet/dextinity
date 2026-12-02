@@ -16,10 +16,11 @@ export function asBlockProps(props: unknown): Record<string, unknown> {
     return props as Record<string, unknown>;
 }
 
-// Block states can embed React elements and class instances, so a merge must not walk into anything
-// but the plain data the saved shape is made of.
+// Block states can embed React elements and class instances, so nothing that walks them may walk into anything but
+// plain data. A React element has a plain object's prototype, but can reach itself, e.g. the preview of a columns
+// block's layout through the type of a styled component.
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
-    if (value == null || typeof value !== "object" || Array.isArray(value)) {
+    if (value == null || typeof value !== "object" || Array.isArray(value) || "$$typeof" in value) {
         return false;
     }
     const prototype = Object.getPrototypeOf(value);

@@ -195,6 +195,21 @@ describe("planBlockEdits", () => {
         });
     });
 
+    it("inserts a block whose state holds a React element that can reach itself, like the layout preview of a columns block", async () => {
+        const styledType: Record<string, unknown> = {};
+        styledType.__emotion_real = styledType;
+        const { roots } = createTestBlocks({ withPreviewElement: { $$typeof: Symbol.for("react.element"), type: styledType, props: {} } });
+
+        await expect(
+            planBlockEdits({
+                roots,
+                states: { content: { blocks: [] } },
+                operations: [{ operation: "insert", route: "content", type: "text", props: {} }],
+                blockContext,
+            }),
+        ).resolves.toMatchObject({ results: [{ operation: "insert", type: "text" }] });
+    });
+
     describe("a list that shows a single visible block, like the stage", () => {
         it("inserts a block hidden while another one is visible, and says so", async () => {
             const { changedStates, results } = await plan({ operations: [{ operation: "insert", route: "stage", props: { text: "New" } }] });

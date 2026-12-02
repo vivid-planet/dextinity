@@ -50,6 +50,14 @@ Classic Outlook cuts off the top of an image when `line-height: 0` is set on the
 
 Classic Outlook ignores `background-image` entirely. Use a VML-based workaround for Outlook support, or provide a `background-color` fallback for graceful degradation. See [Bulletproof Backgrounds](https://www.backgrounds.cm/).
 
+For a gradient, write the fallback color and the gradient together in the inline style. A client that does not show the gradient shows the color:
+
+```tsx
+<td style={{ backgroundColor: "#5B4FC7", backgroundImage: "linear-gradient(to right, #5B4FC7, #FF6B6B)" }}>…</td>
+```
+
+On an MJML section, MJML writes a `background` shorthand inline, which removes the image. Set the image with `!important` in a style registered with `{ inline: true }`, as described in [Keep a Background Color](?path=/docs/docs-dark-mode--docs#keep-a-background-color). For buttons and dividers, set `backgroundImage` in the theme variant.
+
 ### No CSS `border-radius` in Outlook
 
 Classic Outlook ignores `border-radius` entirely — rounded corners on buttons, containers, or any other element render as sharp rectangles.

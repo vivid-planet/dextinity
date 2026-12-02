@@ -41,10 +41,6 @@ The core of Dextinity already defines a list of permissions (e.g. `pageTree`, `d
 
 The application adds its own permissions in an enum, which it passes as `AppPermission` to the `UserPermissionsModule` (see [Important types](/docs/core-concepts/user-permissions#important-types)). If you need a more fine-grained access control you might want to add permissions like `newsRead` or `newsCreate`. Only create as many permissions as really necessary.
 
-:::info
-Future version will support a dot-like notation (e.g. `news` will subsume `news.read` and `news.write`).
-:::
-
 ## Scope check
 
 The scope check needs to know which scope is used for the current operation. This is described in [Evaluate Content Scopes documentation](/docs/core-concepts/content-scope/evaluate-content-scopes).

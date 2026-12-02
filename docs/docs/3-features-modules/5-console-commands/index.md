@@ -16,7 +16,7 @@ import { Command, CommandRunner } from "nest-commander";
     description: "Demo-Command for cronjob-deployment",
 })
 export class DemoCommand extends CommandRunner {
-    private readonly logger = new Logger(DemoConsole.name);
+    private readonly logger = new Logger(DemoCommand.name);
 
     constructor(
         private readonly orm: MikroORM, // MikroORM is injected so we can use the request context
@@ -65,7 +65,7 @@ npm run console:prod demo-command
 - Dangerous commands (e.g. resetting the database) should check the `NODE_ENV` and only run locally.
 
 ```ts
-async execute(): Promise<void> {
+async run(): Promise<void> {
     if (process.env.NODE_ENV !== "development") {
         this.logger.error("Not allowed in production environments");
         process.exit(1);

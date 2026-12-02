@@ -744,7 +744,7 @@ export const pageTreeDocumentTypes: Record<string, DocumentInterface<any, any>> 
     Page,
     Link,
 };
-const RedirectsPage = createRedirectsPage({ scopeParts: ["domain"] });
+const RedirectsPage = createRedirectsPage();
 
 const getMasterMenuData = ({
     brevoContactConfig,
@@ -875,10 +875,10 @@ const getMasterMenuData = ({
                         path: "/newsletter/config",
                         render: () => <BrevoConfigPage />,
                     },
-                    requiredPermission: "brevo-newsletter-config",
+                    requiredPermission: "brevoNewsletterConfig",
                 },
             ],
-            requiredPermission: "brevo-newsletter",
+            requiredPermission: "brevoNewsletter",
         },
         {
             type: "route",

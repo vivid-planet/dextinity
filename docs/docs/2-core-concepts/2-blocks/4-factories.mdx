@@ -55,7 +55,7 @@ export const PageContentBlock = createBlocksBlock({
 });
 ```
 
-### Site
+### Site {#site-blocksblock}
 
 Use the `BlocksBlock` component:
 
@@ -142,6 +142,7 @@ const ColumnsContentBlock = createBlocksBlock({
 
 export const ColumnsBlock = createColumnsBlock({
     name: "Columns",
+    displayName: <FormattedMessage id="columnsBlock.displayName" defaultMessage="Columns" />,
     layouts: [
         {
             name: "one-column",
@@ -621,7 +622,7 @@ export const LinkListBlock = createListBlock({
 });
 ```
 
-### Site
+### Site {#site-listblock}
 
 Use the `ListBlock` component:
 
@@ -676,15 +677,17 @@ Use the `createOneOfBlock` factory:
 import { createOneOfBlock } from "@dextinity/cms-admin";
 
 export const LinkBlock = createOneOfBlock({
+    name: "Link",
     supportedBlocks: {
         internal: InternalLinkBlock,
         external: ExternalLinkBlock,
         news: NewsLinkBlock,
     },
+    allowEmpty: false,
 });
 ```
 
-### Site
+### Site {#site-oneofblock}
 
 Use the `OneOfBlock` component:
 
@@ -755,7 +758,7 @@ import { createOptionalBlock } from "@dextinity/cms-admin";
 export const OptionalImageBlock = createOptionalBlock(ImageBlock);
 ```
 
-### Site
+### Site {#site-optionalblock}
 
 Use the `OptionalBlock` component:
 
@@ -963,7 +966,11 @@ const options: { value: string; label: string }[] = [
     { value: "d600", label: "Dynamic 600" },
 ];
 
-export const SpaceBlock = createSpaceBlock<string>({ defaultValue: options[0].value, options });
+export const SpaceBlock = createSpaceBlock<string>({
+    name: "DemoSpace",
+    defaultValue: options[0].value,
+    options,
+});
 ```
 
 ### Site

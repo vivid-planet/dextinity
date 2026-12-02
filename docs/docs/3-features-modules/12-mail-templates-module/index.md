@@ -34,7 +34,7 @@ If you plan to use React components in the mail template, update your `tsconfig.
 ```json title="/api/package.json"
 "dependencies": {
     "@dextinity/mail-react": "...",
-    "react": "^18.3.1"
+    "react": "^19.3.1"
 }
 ```
 

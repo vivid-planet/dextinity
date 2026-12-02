@@ -59,7 +59,7 @@
         "embla-carousel-react": "9.0.0-rc04",
         "filesize": "^11.0.35",
         "ioredis": "^6.1.0",
-        "lru-cache": "^11.5.3",
+        "lru-cache": "^11.5.4",
         "mjml": "^4.18.0",
         "next": "^16.4.6",
         "nodemailer": "^10.6.1",

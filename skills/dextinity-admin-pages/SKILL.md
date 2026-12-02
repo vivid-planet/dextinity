@@ -82,9 +82,9 @@ When using the Dextinity `Dialog` component (from `@dextinity/admin`):
 ## Cross-Entity Navigation
 
 - **`StackLink`** only works within the same `StackSwitch` — it navigates between sibling `StackPage`s.
-- **For cross-entity links** (e.g., from a ProductCollection's products tab to the Product edit page), use `RouterLink` from `react-router-dom` with `contentScopeMatch.url` prefix:
+- **For cross-entity links** (e.g., from a ProductCollection's products tab to the Product edit page), use `RouterLink` from `react-router` with `contentScopeMatch.url` prefix:
     ```tsx
-    import { Link as RouterLink } from "react-router-dom";
+    import { Link as RouterLink } from "react-router";
     const { match: contentScopeMatch } = useContentScope();
     // ...
     <IconButton component={RouterLink} to={`${contentScopeMatch.url}/other-entity/${id}/edit`}>

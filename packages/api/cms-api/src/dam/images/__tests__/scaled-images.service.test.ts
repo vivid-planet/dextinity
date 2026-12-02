@@ -49,6 +49,17 @@ describe("ScaledImagesService.createImgproxyPath", () => {
         expect(path).toMatch(/^\/crop:2000:1000:nowe:400:400\/resize:auto:640:0:0\/format:png\//);
     });
 
+    it("fills transparent areas with the given background", () => {
+        const path = createService().createImgproxyPath(
+            file,
+            { cropArea: { focalPoint: FocalPoint.SMART } as ImageCropArea, focalPoint: FocalPoint.SMART, resizeWidth: 640, resizeHeight: 320 },
+            Extension.JPG,
+            { background: "ffffff" },
+        );
+
+        expect(path).toContain("/background:ffffff/");
+    });
+
     it("throws for a file that isn't an image", () => {
         expect(() =>
             createService().createImgproxyPath(

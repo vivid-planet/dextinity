@@ -14,6 +14,6 @@ The chat doesn't talk to the AI Hub API itself, but to the AI Hub proxy in the A
 `@dextinity/cms-admin` contains the chat and what a page needs to offer the agent its context and tools, so every project gets the same chat, and the pages of the package, such as the redirects and the DAM, offer their tools too. Without the chat, a page's AI Mode toolset does nothing, so a project without the AI Mode needs no changes.
 
 - [Setup](./1-setup.md) explains how a project sets up the AI Hub proxy, the MCP server, and the chat.
-- [Toolsets](./2-toolsets.md) explains how a page offers its context and tools, and the toolsets of grids, forms, the admin's navigation, and the page tree.
+- [Toolsets](./2-toolsets.md) explains how a page offers its context and tools, and the toolsets of grids, forms, the admin's navigation, page tree documents, and the page tree.
 - [Editing blocks](./3-editing-blocks.md) explains the tool that changes the blocks of a page or another document.
 - [How it works](./4-how-it-works.md) explains the decisions behind the AI Hub proxy, the MCP server, and the chat, and how to run and test the AI Mode in Demo, for those who work on the AI Mode itself.

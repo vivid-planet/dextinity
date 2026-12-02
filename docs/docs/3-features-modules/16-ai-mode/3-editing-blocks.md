@@ -37,6 +37,8 @@ The block fields of a form are changed the same way, with `edit_<entity>_form_bl
 
 Demo's footer and welcome email editors hold a block state of their own and use it this way, see `demo/admin/src/footer/EditFooterPage.tsx` and `demo/admin/src/welcomeEmail/EditWelcomeEmailPage.tsx`.
 
+The editor of a page tree document gets the tool with `useAiModePageTreeDocumentToolset` (see [Page tree documents](./2-toolsets.md#page-tree-documents)).
+
 ## The shape of a block
 
 The agent passes a block's fields in the shape the block is **saved** in, the `inputFields` that `get_block_schema` of the MCP server describes. `output2State` converts it into the editor's state. It is async and needs a `BlockContext`, because it also resolves references, e.g. it loads the DAM file for a `damFileId`.

@@ -193,6 +193,32 @@ The redirects of `@dextinity/cms-admin` offer their grid and form this way. The 
 
 `MasterMenuRoutes` registers the toolset of the admin's navigation, which is on every page. Its `open_admin_page` opens a page of the master menu, e.g. the assets or the redirects. The pages are those of the menu the user may open, and their labels are in the tool's description, so the agent needs no call to list them, and can't open a page the menu hides from the user. A route with a parameter in its path is left out unless its menu entry links to it with `to`. The toolset's context is the page of the menu that is open, also when the user is below it, e.g. on an edit page.
 
+## Page tree documents
+
+`useAiModePageTreeDocumentToolset` gives the editor of a page tree document, e.g. a page, the tools `get_page_state` and `edit_blocks`. Call it in the editor with what `usePage` returns and the root blocks passed to `createUsePage`, each named by its key in the document:
+
+```tsx
+const { pageState, setPageState, hasChanges } = usePage({ pageId: id });
+
+useAiModePageTreeDocumentToolset({
+    pageTreeNodeId: id,
+    pageState,
+    setPageState,
+    hasChanges,
+    rootBlocks: [
+        { name: "content", block: PageContentBlock, schemaBlockName: "PageContent" },
+        { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
+        { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
+    ],
+    defaultTab: "content",
+});
+```
+
+- `get_page_state` summarizes every root block with `summarizeBlockStateForAiMode`.
+- `edit_blocks` changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope. `schemaNameExamples` names block types whose name in block-meta differs from their type.
+- `defaultTab` is the tab that is open when the URL names none, for an editor whose root blocks are in tabs. The agent gets the open tab and the route of the open block, so it knows what the user is looking at.
+- The query of `usePage` should fetch the node's `path`, which the agent gets with the state.
+
 ## Page tree
 
 `PagesPage` registers the toolset of the page tree, with its category as the context. The admin's navigation toolset offers `open_page_tree_node`, which opens the editor of a page tree node from any page, to users who may open the page tree. It needs the path of a category's page tree below the content scope, where the project mounts `PagesPage`, and adds the node's `/<id>/edit` itself. Set the path in the page tree config:

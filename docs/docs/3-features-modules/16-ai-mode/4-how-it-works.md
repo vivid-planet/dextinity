@@ -70,7 +70,7 @@ AI_HUB_WIDGET_ID=…
 
 The API then serves the AI Hub proxy at `/api/ai-hub` and the MCP server at `/api/mcp`, and the admin shows the switch in the header. Restart the API and the admin after setting them, and log in as a user with the `aiMode` permission, which every user in Demo has. The chat's requests go through the API, so they and the proxy's warnings show up in its logs (`pnpm exec dev-pm logs --lines 100 demo-api`).
 
-Demo's own tools are the page tools of the MCP server (`demo/api/src/mcp/page.tools.ts`) and of the page editor (`demo/admin/src/aiMode/pageTools.ts`).
+Demo's own tools are the page tools of the MCP server (`demo/api/src/mcp/page.tools.ts`). Demo's page editor gets its tools with `useAiModePageTreeDocumentToolset`.
 
 The footer and the welcome email (`demo/admin/src/footer/EditFooterPage.tsx` and `demo/admin/src/welcomeEmail/EditWelcomeEmailPage.tsx`) are editors that hold a block state of their own and save it with their own mutation. Their toolsets show how such an editor offers its blocks to the agent with `createAiModeEditBlocksTool`.
 

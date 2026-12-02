@@ -115,6 +115,16 @@ const ProductsPage = () => {
     );
 };
 
+const Dashboard = () => {
+    return (
+        <Card variant="outlined">
+            <CardContent>
+                <Typography variant="h5">Dashboard</Typography>
+            </CardContent>
+        </Card>
+    );
+};
+
 function ProductsMasterMenu() {
     return (
         <MainNavigation>
@@ -129,7 +139,7 @@ export const NavigateWithinRoute: Story = {
         return (
             <MasterLayout menuComponent={ProductsMasterMenu}>
                 <Switch>
-                    <RouteWithErrorBoundary path="/dashboard" component={ViewWithNoError} />
+                    <RouteWithErrorBoundary path="/dashboard" component={Dashboard} />
                     <RouteWithErrorBoundary path="/products" component={ProductsPage} />
                     <Route exact path="/">
                         <Redirect to="/products" />

@@ -162,14 +162,18 @@ class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundary
         this.state = {};
     }
 
+    public static getDerivedStateFromError(error: Error): Partial<IErrorBoundaryState> {
+        return { error };
+    }
+
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-        this.setState((prev) => ({ ...prev, error, errorInfo }));
+        this.setState({ errorInfo });
         this.props.onError?.(error, errorInfo);
     }
 
     public componentDidUpdate(prevProps: CoreErrorBoundaryProps, prevState: IErrorBoundaryState) {
         // Checking prevState instead of this.state ignores a key change in the same update that caused the error
-        if (prevState.errorInfo != null && haveResetKeysChanged(prevProps.resetKeys, this.props.resetKeys)) {
+        if (prevState.error != null && haveResetKeysChanged(prevProps.resetKeys, this.props.resetKeys)) {
             this.setState({ error: undefined, errorInfo: undefined, showDetails: undefined });
         }
     }
@@ -194,7 +198,7 @@ class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundary
             showDetails,
         };
 
-        if (errorInfo != null) {
+        if (error != null) {
             return (
                 <Alert variant={variant} icon={icon} severity="error" {...restProps} {...slotProps?.alert}>
                     <Message {...slotProps?.message}>
@@ -220,11 +224,9 @@ class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundary
                                 <ExceptionSummaryIconClosed ownerState={ownerState} {...slotProps?.exceptionSummaryIconClosed}>
                                     {toggleDetailsClosedIcon}
                                 </ExceptionSummaryIconClosed>
-                                <ExceptionSummaryTitle {...slotProps?.exceptionSummaryTitle}>
-                                    {error != null && error.toString()}
-                                </ExceptionSummaryTitle>
+                                <ExceptionSummaryTitle {...slotProps?.exceptionSummaryTitle}>{error.toString()}</ExceptionSummaryTitle>
                             </ExceptionSummary>
-                            <ExceptionStackTrace {...slotProps?.exceptionStackTrace}>{errorInfo.componentStack}</ExceptionStackTrace>
+                            <ExceptionStackTrace {...slotProps?.exceptionStackTrace}>{errorInfo?.componentStack}</ExceptionStackTrace>
                         </ExceptionDetails>
                     )}
                 </Alert>

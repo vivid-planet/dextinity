@@ -4,6 +4,7 @@ import { Route, type RouteComponentProps, Router, Switch } from "react-router";
 import { act, cleanup, render, screen } from "test-utils";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { ErrorHandlerProvider } from "../errorHandler/ErrorHandlerProvider";
 import { RouteWithErrorBoundary } from "./RouteWithErrorBoundary";
 
 const ProductsGrid = ({ onMount }: { onMount: () => void }) => {
@@ -11,8 +12,8 @@ const ProductsGrid = ({ onMount }: { onMount: () => void }) => {
     return <div>Products grid</div>;
 };
 
-const ProductDetail = ({ match }: RouteComponentProps<{ id: string }>) => {
-    if (match.params.id === "broken") {
+const ProductDetail = ({ match, location }: RouteComponentProps<{ id: string }>) => {
+    if (match.params.id === "broken" || new URLSearchParams(location.search).has("broken")) {
         throw new Error("Failed to load product");
     }
     return <div>Product {match.params.id}</div>;
@@ -62,11 +63,32 @@ describe("RouteWithErrorBoundary", () => {
     });
 
     test("renders the children again after a search change", () => {
-        const { history } = renderProductsRoute("/products/broken");
+        const { history } = renderProductsRoute("/products/1?broken");
+        expect(screen.getByText("An error has occurred")).toBeInTheDocument();
 
-        act(() => history.push("/products/working?tab=details"));
+        act(() => history.push("/products/1"));
 
-        expect(screen.getByText("Product working")).toBeInTheDocument();
+        expect(screen.getByText("Product 1")).toBeInTheDocument();
+    });
+
+    test("resets on the location passed by Switch instead of the router location", () => {
+        const history = createMemoryHistory({ initialEntries: ["/products/broken"] });
+        const onError = vi.fn();
+
+        render(
+            <ErrorHandlerProvider onError={onError}>
+                <Router history={history}>
+                    <Switch location={{ pathname: "/products/broken", search: "", hash: "", state: undefined }}>
+                        <RouteWithErrorBoundary path="/products/:id" component={ProductDetail} />
+                    </Switch>
+                </Router>
+            </ErrorHandlerProvider>,
+        );
+
+        act(() => history.push("/somewhere-else"));
+
+        expect(screen.getByText("An error has occurred")).toBeInTheDocument();
+        expect(onError).toHaveBeenCalledTimes(1);
     });
 
     test("doesn't remount the children when navigating without an error", () => {

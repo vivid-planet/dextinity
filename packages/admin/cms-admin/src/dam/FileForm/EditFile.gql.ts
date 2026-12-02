@@ -1,5 +1,7 @@
 import { gql } from "@apollo/client";
 
+import { changeDependentsFileFragment } from "./changeDependents/ChangeDependentsFile.fragment";
+
 const damFileDetailFragment = gql`
     fragment DamFileDetail on DamFile {
         id
@@ -38,7 +40,9 @@ const damFileDetailFragment = gql`
             hasExpired
         }
         fileUrl
+        ...ChangeDependentsFile
     }
+    ${changeDependentsFileFragment}
 `;
 
 export const damFileDetailQuery = gql`

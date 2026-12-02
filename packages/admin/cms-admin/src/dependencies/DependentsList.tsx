@@ -18,7 +18,7 @@ import {
 import { Reload, ThreeDotSaving } from "@dextinity/admin-icons";
 import { Chip, IconButton } from "@mui/material";
 import type { GridSlotsComponent, GridToolbarProps } from "@mui/x-data-grid";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useContentScope } from "../contentScope/Provider";
@@ -59,8 +59,9 @@ type QueryVariables = {
 
 interface DependentsListGridToolbarProps extends GridToolbarProps {
     refetch: QueryResult<DependentsListQuery, QueryVariables>["refetch"];
+    action?: ReactNode;
 }
-function DependentsListGridToolbar({ refetch }: DependentsListGridToolbarProps) {
+function DependentsListGridToolbar({ refetch, action }: DependentsListGridToolbarProps) {
     const [isRefetching, setIsRefetching] = useState<boolean>(false);
 
     return (
@@ -82,6 +83,7 @@ function DependentsListGridToolbar({ refetch }: DependentsListGridToolbarProps) 
                     {isRefetching ? <ThreeDotSaving /> : <Reload />}
                 </IconButton>
             </Tooltip>
+            {action}
         </DataGridToolbar>
     );
 }
@@ -91,9 +93,13 @@ const pageSize = 10;
 export interface DependentsListProps {
     query: TypedDocumentNode<DependentsListQuery, QueryVariables>;
     variables: Record<string, unknown>;
+    toolbarAction?: ReactNode;
+    excludedRowIds?: string[];
 }
 
-export const DependentsList = ({ query, variables }: DependentsListProps) => {
+const getDependentRowId = (row: Pick<DependencyItem, "id" | "rootColumnName" | "jsonPath">) => `${row.id}_${row.rootColumnName}_${row.jsonPath}`;
+
+export const DependentsList = ({ query, variables, toolbarAction, excludedRowIds = [] }: DependentsListProps) => {
     const intl = useIntl();
     const { entityDependencyMap } = useDependenciesConfig();
     const contentScope = useContentScope();
@@ -201,12 +207,14 @@ export const DependentsList = ({ query, variables }: DependentsListProps) => {
 
     const rowCount = useBufferedRowCount(data?.item.dependents?.totalCount);
     const rows =
-        data?.item.dependents?.nodes.map((node) => {
-            return {
-                ...node,
-                id: node.rootId,
-            };
-        }) ?? [];
+        data?.item.dependents?.nodes
+            .map((node) => {
+                return {
+                    ...node,
+                    id: node.rootId,
+                };
+            })
+            .filter((row) => !excludedRowIds.includes(getDependentRowId(row))) ?? [];
 
     return (
         <>
@@ -216,14 +224,12 @@ export const DependentsList = ({ query, variables }: DependentsListProps) => {
                 rowCount={rowCount}
                 columns={columns}
                 loading={loading}
-                getRowId={(row) => {
-                    return `${row.id}_${row.rootColumnName}_${row.jsonPath}`;
-                }}
+                getRowId={getDependentRowId}
                 slots={{
                     toolbar: DependentsListGridToolbar as GridSlotsComponent["toolbar"],
                 }}
                 slotProps={{
-                    toolbar: { refetch } as DependentsListGridToolbarProps,
+                    toolbar: { refetch, action: toolbarAction } as DependentsListGridToolbarProps,
                 }}
                 showToolbar
             />

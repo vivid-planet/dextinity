@@ -27,7 +27,6 @@ import ReactSplit from "react-split";
 import { fullCropArea } from "../../common/image/cropArea";
 import { useContentScope } from "../../contentScope/Provider";
 import { useDependenciesConfig } from "../../dependencies/dependenciesConfig";
-import { DependentsList } from "../../dependencies/DependentsList";
 import type { GQLDamFileAiContentType, GQLFocalPoint, GQLImageCropAreaInput, GQLLicenseInput } from "../../graphql.generated";
 import { useUserPermissionCheck } from "../../userPermissions/hooks/currentUser";
 import { useDamConfig, useVideoPerformanceWarning } from "../config/damConfig";
@@ -36,6 +35,7 @@ import { ArchivedTag } from "../DataGrid/tags/ArchivedTag";
 import { LicenseValidityTags } from "../DataGrid/tags/LicenseValidityTags";
 import { MediaAlternativesGrid } from "../mediaAlternatives/MediaAlternativesGrid";
 import { VideoPerformanceWarningAlert } from "../VideoPerformanceWarningAlert";
+import { DamFileDependents } from "./changeDependents/DamFileDependents";
 import Duplicates from "./Duplicates";
 import { damFileDependentsQuery, damFileDetailQuery, updateDamFileMutation } from "./EditFile.gql";
 import type { GQLDamFileDetailFragment, GQLDamFileDetailQuery, GQLDamFileDetailQueryVariables } from "./EditFile.gql.generated";
@@ -302,12 +302,7 @@ const EditFileInner = ({ file, id, contentScopeIndicator }: EditFileInnerProps) 
                                         label={intl.formatMessage({ id: "dextinity.dam.file.dependents", defaultMessage: "Dependents" })}
                                         path="/dependents"
                                     >
-                                        <DependentsList
-                                            query={damFileDependentsQuery}
-                                            variables={{
-                                                id: id,
-                                            }}
-                                        />
+                                        <DamFileDependents file={file} dependentsQuery={damFileDependentsQuery} />
                                     </RouterTab>
                                 )}
                             </RouterTabs>

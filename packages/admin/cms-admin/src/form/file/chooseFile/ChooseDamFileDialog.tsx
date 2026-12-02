@@ -31,7 +31,7 @@ type FileLabelProps = {
     onChooseFile: (fileId: string) => void;
 } & RenderDamLabelOptions;
 
-const FileLabel = ({ file, onChooseFile, matches, showLicenseWarnings, showPath }: FileLabelProps) => (
+export const ChooseDamFileLabel = ({ file, onChooseFile, matches, showLicenseWarnings, showPath }: FileLabelProps) => (
     <TableRowButton disableRipple={true} variant="textDark" onClick={() => onChooseFile(file.id)} fullWidth>
         <DamItemLabel asset={file} matches={matches} showLicenseWarnings={showLicenseWarnings} showPath={showPath} />
     </TableRowButton>
@@ -45,7 +45,7 @@ export const ChooseDamFileDialog = ({ open, onClose, onChooseFile, allowedMimety
             title={<FormattedMessage id="dextinity.form.file.selectFile" defaultMessage="Select file from DAM" />}
             stateKey="choose-file-dam-location"
             allowedMimetypes={allowedMimetypes}
-            renderFileLabel={(file, options) => <FileLabel file={file} onChooseFile={onChooseFile} {...options} />}
+            renderFileLabel={(file, options) => <ChooseDamFileLabel file={file} onChooseFile={onChooseFile} {...options} />}
             hideMultiselect={true}
         />
     );

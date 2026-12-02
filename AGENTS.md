@@ -150,7 +150,7 @@ Every process loads `.env.local` itself: the demo packages and `dev:*` scripts r
 
 Packages extend `tsconfig.core.json`, directly or through `packages/{admin,api,site}/tsconfig.base.json`, and inherit TypeScript strict mode from it. Don't set `strict` or its individual flags in a package's tsconfig; only opt out of a single flag when needed (e.g. `strictPropertyInitialization: false` in the API packages).
 
-A package that builds on another `@dextinity/*` package at runtime lists it in `peerDependencies` (`workspace:^`) and in `devDependencies` (`workspace:*`), never in `dependencies`, so a project installs a single version of it. Exceptions are packages a project doesn't use directly, such as `@dextinity/eslint-plugin` in the lint configs. Changesets v3 bumps a peer dependent only as a patch when the peer's new version is out of range, so this doesn't cause major releases.
+A package that builds on another `@dextinity/*` package at runtime lists it in `peerDependencies` and in `devDependencies` (both `workspace:*`, so it is published with the exact version), never in `dependencies`, so a project installs a single version of it. Exceptions are packages a project doesn't use directly, such as `@dextinity/eslint-plugin` in the lint configs. Changesets v3 bumps a peer dependent only as a patch when the peer's new version is out of range, so this doesn't cause major releases.
 
 ### Admin (`packages/admin/`)
 

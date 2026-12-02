@@ -117,7 +117,7 @@
     },
     "peerDependencies": {
         "@apollo/client": "^4.0.0",
-        "@dextinity/admin-icons": "workspace:^",
+        "@dextinity/admin-icons": "workspace:*",
         "@emotion/react": "^11.5.0",
         "@emotion/styled": "^11.3.0",
         "@mui/material": "^9.0.0",

@@ -33,7 +33,9 @@ const meta = {
     argTypes: {
         columnWidths: { control: false },
         children: { control: false },
+        toolbar: { control: false },
         disableStickyHeader: { control: "boolean" },
+        stickyToolbar: { control: "boolean" },
         className: { control: false },
         style: { control: false },
         slotProps: { control: false },
@@ -214,4 +216,42 @@ export const ScrollContainer: Story = {
             </TableRoot>
         </Panel>
     ),
+};
+
+export const StickyToolbar: Story = {
+    args: { stickyToolbar: true, columnWidths: [{ width: 64 }, ...columnWidths] },
+    render: (args) => (
+        <Panel>
+            <TableRoot {...args} toolbar="24 job ads">
+                <TableHeader>
+                    <TableHeaderCell align="end">#</TableHeaderCell>
+                    <TableHeaderCell>Title</TableHeaderCell>
+                    <TableHeaderCell>Location</TableHeaderCell>
+                    <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    {manyJobAds.map((jobAd) => (
+                        <TableRow key={jobAd.id}>
+                            <TableCell align="end">{jobAd.id}</TableCell>
+                            <TableCell>{jobAd.title}</TableCell>
+                            <TableCell>{jobAd.location}</TableCell>
+                            <TableCell align="end">{jobAd.applicants}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </TableRoot>
+        </Panel>
+    ),
+    play: async ({ canvas }) => {
+        const toolbar = canvas.getByText("24 job ads");
+        const header = canvas.getByRole("columnheader", { name: "Title" });
+        const stickyOffset = parseFloat(getComputedStyle(header).getPropertyValue("--dextinity-table-root-sticky-offset"));
+        try {
+            window.scrollTo({ top: window.scrollY + header.getBoundingClientRect().top + 600, behavior: "instant" });
+            await waitFor(() => expect(toolbar.getBoundingClientRect().top).toBeCloseTo(stickyOffset, 0));
+            await expect(header.getBoundingClientRect().top).toBeCloseTo(toolbar.getBoundingClientRect().bottom, 0);
+        } finally {
+            window.scrollTo({ top: 0, behavior: "instant" });
+        }
+    },
 };

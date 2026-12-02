@@ -7,14 +7,18 @@
     --dextinity-table-root-line-height: var(--dextinity-typography-body-line-height);
     // Focus ring of the scrolling area
     --dextinity-table-root-focus-ring: var(--dextinity-focus-ring-inset);
+    // Space between the toolbar and the table
+    --dextinity-table-root-toolbar-spacing: var(--dextinity-space-3);
 
-    // Distance from the top of the window, or of the scroll container around the table, at which the header sticks, below the top
-    // bar of the `AppShell`. Set it to `0px` in a scroll container without a top bar, e.g. the body of a `Drawer`
+    // Distance from the top of the window, or of the scroll container around the table, at which the toolbar and header stick, below
+    // the top bar of the `AppShell`. Set it to `0px` in a scroll container without a top bar, e.g. the body of a `Drawer`
     --dextinity-table-root-sticky-offset: var(--dextinity-layout-sticky-offset);
-    // Fill of the sticky header while the rows scroll behind it
+    // Fill of the sticky toolbar and header while the rows scroll behind them
     --dextinity-table-root-sticky-background: var(--dextinity-material-glass-strong);
-    // Blur of the rows behind the sticky header
+    // Blur of the rows behind the sticky toolbar and header
     --dextinity-table-root-sticky-blur: var(--dextinity-material-blur);
+    // Stacking level of the sticky toolbar, above the header, which slides under it at the end of the table
+    --dextinity-table-root-sticky-toolbar-layer: 2;
 
     // How far the rows scroll past the sides of the table, e.g. into the padding of a `Panel`
     --dextinity-table-root-scroll-outset: 0px;

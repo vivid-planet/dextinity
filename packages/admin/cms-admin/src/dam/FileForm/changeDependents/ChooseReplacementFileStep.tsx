@@ -1,18 +1,18 @@
 import { Alert } from "@dextinity/admin";
-import { CheckmarkCircleFilled } from "@dextinity/admin-icons";
 import { Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
+import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { ChooseDamFileContent } from "../../../form/file/chooseFile/ChooseDamFileContent";
-import { ChooseDamFileLabel } from "../../../form/file/chooseFile/ChooseDamFileDialog";
+import DamItemLabel from "../../DataGrid/label/DamItemLabel";
 
 interface ChooseReplacementFileStepProps {
     currentFileId: string;
     allowedMimetypes: string[];
     chosenFileId?: string;
     chosenFileName?: string;
-    onChooseFile: (fileId: string) => void;
+    onChooseFile: (fileId?: string) => void;
 }
 
 export const ChooseReplacementFileStep = ({
@@ -22,6 +22,8 @@ export const ChooseReplacementFileStep = ({
     chosenFileName,
     onChooseFile,
 }: ChooseReplacementFileStepProps) => {
+    const [selectionKey, setSelectionKey] = useState(0);
+
     return (
         <FillingStack spacing={2}>
             <Typography>
@@ -48,14 +50,32 @@ export const ChooseReplacementFileStep = ({
             )}
             <DamBrowser>
                 <ChooseDamFileContent
+                    key={selectionKey}
                     stateKey="change-dependents-dam-location"
                     allowedMimetypes={allowedMimetypes}
-                    hideMultiselect
+                    hideMultiselect={false}
+                    disableFolderSelection
+                    keepNonExistentRowsSelected
+                    initialFileIds={chosenFileId ? [chosenFileId] : []}
+                    onFileIdsChange={(fileIds) => {
+                        const newlySelectedFileId = fileIds.find((fileId) => fileId !== chosenFileId);
+                        if (newlySelectedFileId) {
+                            onChooseFile(newlySelectedFileId);
+                            if (fileIds.length > 1) {
+                                // The DAM table only supports multi-selection, so remount it to keep a single checked file
+                                setSelectionKey((key) => key + 1);
+                            }
+                        } else if (fileIds.length === 0) {
+                            onChooseFile(undefined);
+                        }
+                    }}
                     renderFileLabel={(file, options) => (
-                        <FileLabelWithSelection>
-                            <ChooseDamFileLabel file={file} onChooseFile={onChooseFile} {...options} />
-                            {file.id === chosenFileId && <CheckmarkCircleFilled color="primary" />}
-                        </FileLabelWithSelection>
+                        <DamItemLabel
+                            asset={file}
+                            matches={options.matches}
+                            showLicenseWarnings={options.showLicenseWarnings}
+                            showPath={options.showPath}
+                        />
                     )}
                 />
             </DamBrowser>
@@ -78,11 +98,4 @@ const DamBrowser = styled("div")`
     .DextinityAdminToolbar-root {
         position: static;
     }
-`;
-
-const FileLabelWithSelection = styled("div")`
-    display: flex;
-    align-items: center;
-    gap: ${({ theme }) => theme.spacing(2)};
-    width: 100%;
 `;

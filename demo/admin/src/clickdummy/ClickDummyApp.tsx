@@ -14,6 +14,7 @@ import {
     MasterMenuRoutes,
 } from "@dextinity/cms-admin";
 import { css, Global } from "@emotion/react";
+import { styled } from "@mui/material/styles";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { AdminLanguageContext } from "@src/common/adminLanguage/AdminLanguageContext";
@@ -28,10 +29,13 @@ import { PageTreeNodeDependency } from "@src/pageTree/PageTreeNodeDependency";
 import { RedirectDependency } from "@src/redirects/RedirectsDependency";
 import { createTheme } from "@src/theme";
 import { HTML5toTouch } from "rdndmb-html5-to-touch";
+import { useState } from "react";
 import { DndProvider } from "react-dnd-multi-backend";
 import { FormattedMessage, IntlProvider } from "react-intl";
 
 import { mockApolloLink } from "./mockApolloLink";
+import { PrototypeBar, prototypeBarHeight } from "./PrototypeBar";
+import { PrototypeGuide } from "./PrototypeGuide";
 
 const startFileId = "72dd3b38-e9b7-4add-8428-2caac2177fd1";
 
@@ -86,6 +90,9 @@ const theme = createTheme(muiLocale);
 const adminLanguage = { language: "en" as const, languages: ["en" as const], setLanguage: () => undefined };
 
 export function ClickDummyApp() {
+    const [appKey, setAppKey] = useState(0);
+    const [isGuideOpen, setIsGuideOpen] = useState(false);
+
     return (
         <DextinityConfigProvider
             {...dextinityConfig}
@@ -121,22 +128,35 @@ export function ClickDummyApp() {
                                     <SnackbarProvider>
                                         <ErrorDialogHandler />
                                         <CurrentUserProvider>
-                                            <RouterMemoryRouter initialEntries={[`/main/en/assets/${startFileId}/edit/form/dependents`]}>
-                                                <Global
-                                                    styles={css`
-                                                        body {
-                                                            margin: 0;
-                                                        }
-                                                    `}
-                                                />
-                                                <ContentScopeProvider>
-                                                    {() => (
-                                                        <MasterLayout headerComponent={MasterHeader} menuComponent={AppMenu}>
-                                                            <MasterMenuRoutes menu={menu} />
-                                                        </MasterLayout>
-                                                    )}
-                                                </ContentScopeProvider>
-                                            </RouterMemoryRouter>
+                                            <PrototypeBar
+                                                onStartGuide={() => {
+                                                    setAppKey((key) => key + 1);
+                                                    setIsGuideOpen(true);
+                                                }}
+                                                onRestart={() => setAppKey((key) => key + 1)}
+                                            />
+                                            {isGuideOpen && <PrototypeGuide key={appKey} onClose={() => setIsGuideOpen(false)} />}
+                                            <AppViewport key={appKey}>
+                                                <RouterMemoryRouter initialEntries={[`/main/en/assets/${startFileId}/edit/form/dependents`]}>
+                                                    <Global
+                                                        styles={css`
+                                                            body {
+                                                                margin: 0;
+                                                            }
+                                                            .MuiDialog-container {
+                                                                padding-top: ${prototypeBarHeight}px;
+                                                            }
+                                                        `}
+                                                    />
+                                                    <ContentScopeProvider>
+                                                        {() => (
+                                                            <MasterLayout headerComponent={MasterHeader} menuComponent={AppMenu}>
+                                                                <MasterMenuRoutes menu={menu} />
+                                                            </MasterLayout>
+                                                        )}
+                                                    </ContentScopeProvider>
+                                                </RouterMemoryRouter>
+                                            </AppViewport>
                                         </CurrentUserProvider>
                                     </SnackbarProvider>
                                 </DndProvider>
@@ -148,3 +168,11 @@ export function ClickDummyApp() {
         </DextinityConfigProvider>
     );
 }
+
+// The transform makes this the containing block of the admin's fixed header and menu, so they start below the prototype bar
+const AppViewport = styled("div")`
+    margin-top: ${prototypeBarHeight}px;
+    height: calc(100vh - ${prototypeBarHeight}px);
+    overflow: auto;
+    transform: translateZ(0);
+`;

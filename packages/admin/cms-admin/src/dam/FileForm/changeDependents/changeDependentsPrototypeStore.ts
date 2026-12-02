@@ -123,3 +123,45 @@ export const changeDependentsPrototypeStore = {
 export function useDependentsChanges() {
     return useSyncExternalStore(subscribe, () => changes);
 }
+
+export type StepIndicatorVariant = "stepper" | "title" | "footer" | "dots" | "separateDialogs";
+
+const variantListeners = new Set<() => void>();
+let stepIndicatorVariant: StepIndicatorVariant = "stepper";
+
+function setStepIndicatorVariant(variant: StepIndicatorVariant) {
+    stepIndicatorVariant = variant;
+    for (const listener of variantListeners) {
+        listener();
+    }
+}
+
+export function useStepIndicatorVariant() {
+    return useSyncExternalStore(
+        (listener) => {
+            variantListeners.add(listener);
+            return () => {
+                variantListeners.delete(listener);
+            };
+        },
+        () => stepIndicatorVariant,
+    );
+}
+
+/*
+ * The click dummy's prototype bar lives outside of this package and controls the prototype through these events.
+ */
+export const changeDependentsPrototypeEvents = {
+    setStepIndicatorVariant: "changeDependentsPrototype:setStepIndicatorVariant",
+    reset: "changeDependentsPrototype:reset",
+};
+
+if (typeof window !== "undefined") {
+    window.addEventListener(changeDependentsPrototypeEvents.setStepIndicatorVariant, (event) => {
+        setStepIndicatorVariant((event as CustomEvent<StepIndicatorVariant>).detail);
+    });
+    window.addEventListener(changeDependentsPrototypeEvents.reset, () => {
+        changeDependentsPrototypeStore.reset();
+        setStepIndicatorVariant("stepper");
+    });
+}

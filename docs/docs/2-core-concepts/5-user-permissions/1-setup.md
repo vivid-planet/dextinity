@@ -107,12 +107,4 @@ getContentScopesForUser(user: User): ContentScopesForUser {
 
 ## Admin
 
-Add the `UserPermissionsPage` component. Currently, it's not possible to customize the admin panel.
-
-:::info
-Future version will support customization features like
-
-- Show additional information about the user
-- Allow injecting formatted names for permissions and scopes
-
-:::
+Add the `UserPermissionsPage` component. It can't be customized.

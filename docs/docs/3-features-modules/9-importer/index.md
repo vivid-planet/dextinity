@@ -11,8 +11,8 @@ The Importer module provides a standardized way to import data. It uses Node.js 
 The Importer module uses a pipeline-based architecture that processes data through a series of transformation steps(pipes). This architecture provides:
 
 - Memory-efficient processing via Node.js streams
-- Multiple data sources (currently local files, with API requests and S3 buckets planned)
-- Support for different data formats (currently CSV, with JSON planned)
+- Local files as data source
+- CSV as data format
 - Configurable data transformation
 - Validation using class-validator
 

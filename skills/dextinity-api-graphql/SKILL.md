@@ -38,7 +38,7 @@ Extract from the entity file or user description:
 
 - Class name → derive name variants (see [gen-00-resolver.md](references/gen-00-resolver.md) for naming)
 - All properties: type, MikroORM decorators (`@Property`, `@ManyToOne`, `@OneToMany`, `@ManyToMany`, `@OneToOne`, `@Enum`, `@RootBlock`), nullability
-- Whether entity has: `position` field, `slug` field (unique), scope (see [feature-05-scope.md](references/feature-05-scope.md))
+- Whether entity has: `position` field, `slug` field (unique, or unique per scope), scope (see [feature-05-scope.md](references/feature-05-scope.md))
 - Permission string for `@RequiredPermission`
 
 ### Step 2 — Determine API mode and which files to generate
@@ -93,7 +93,7 @@ Read these when the entity has the corresponding feature. Apply changes on top o
 | **Position ordering**      | [feature-01-position.md](references/feature-01-position.md)           | Entity has `position: number` field                                             |
 | **Validation**             | [feature-02-validation.md](references/feature-02-validation.md)       | Create/update operations need business logic validation                         |
 | **Dedicated resolver arg** | [feature-03-dedicated-arg.md](references/feature-03-dedicated-arg.md) | A ManyToOne relation should be a top-level resolver arg instead of in the input |
-| **Slug query**             | [feature-04-slug.md](references/feature-04-slug.md)                   | Entity has a `slug` string field with `unique: true`                            |
+| **Slug query**             | [feature-04-slug.md](references/feature-04-slug.md)                   | Entity has a unique `slug` string field (per scope for a scoped entity)         |
 | **Scoped entity**          | [feature-05-scope.md](references/feature-05-scope.md)                 | Entity is scoped                                                                |
 
 #### Field Type Patterns

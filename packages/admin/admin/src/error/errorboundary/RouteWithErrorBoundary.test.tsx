@@ -71,7 +71,7 @@ describe("RouteWithErrorBoundary", () => {
         expect(screen.getByText("Product 1")).toBeInTheDocument();
     });
 
-    test("resets on the location passed by Switch instead of the router location", () => {
+    test("keeps the error when only the router location changes but not the location passed by Switch", () => {
         const history = createMemoryHistory({ initialEntries: ["/products/broken"] });
         const onError = vi.fn();
 

@@ -28,7 +28,50 @@ No runtime styling logic — purely a developer experience improvement.
 
 `registerStyles` adds CSS to the email's `<head>` as `<style>` blocks. Call it at the **module level** (outside component functions) so styles are registered once when the module is first imported.
 
-Since `<style>` blocks are ignored by some desktop clients, `registerStyles` is intended for responsive overrides inside media queries — not for base styles, which must be inline.
+**In `registerStyles`, write only media queries, or pass `{ inline: true }` as the second argument.** Some clients ignore `<style>` blocks, so a rule outside a media query does not reach them. With `{ inline: true }`, mail-react writes the rules into `style` attributes, so they reach every client. Otherwise, set base styles inline with the `style` prop, and use media queries in `registerStyles` only to override them.
+
+Don't — some clients do not show the background:
+
+```ts
+registerStyles(css`
+    .calloutBox {
+        background-color: #f2f2f2;
+    }
+`);
+```
+
+Do — the same rule with `{ inline: true }`:
+
+```ts
+registerStyles(
+    css`
+        .calloutBox {
+            background-color: #f2f2f2;
+        }
+    `,
+    { inline: true },
+);
+```
+
+Or — the base style is inline, and the media query only overrides it:
+
+```tsx
+<td className="calloutBox" style={{ backgroundColor: "#f2f2f2", padding: "24px" }}>
+    …
+</td>
+```
+
+```ts
+registerStyles(
+    (theme) => css`
+        ${theme.breakpoints.mobile.belowMediaQuery} {
+            .calloutBox {
+                padding: 12px !important;
+            }
+        }
+    `,
+);
+```
 
 Pass a function when you need access to theme tokens (breakpoints, colors, sizes) — which is **most of the time**. Always prefer theme-aware styles over static CSS so that breakpoints and tokens stay in sync with the theme. Theme-aware entries are called at render time with the theme from `MjmlMailRoot`:
 

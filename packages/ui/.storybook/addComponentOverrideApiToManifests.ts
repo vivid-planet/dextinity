@@ -46,7 +46,9 @@ function slotListItem(slot: SlotDefinition) {
     return text ? `- ${nameWithFacts}: ${text}` : `- ${nameWithFacts}`;
 }
 
-function ownerStateListItem({ name, type, description }: OwnerStateField) {
+function ownerStateListItem({ name, type, description, from }: OwnerStateField) {
     const nameWithType = `\`${name}\` (\`${type}\`)`;
-    return description ? `- ${nameWithType}: ${description}` : `- ${nameWithType}`;
+    const fromNote = from && (from.docsId ? `From \`${from.component}\` (docs ID \`${from.docsId}\`).` : `From \`${from.component}\`.`);
+    const text = [description, fromNote].filter(Boolean).join(" ");
+    return text ? `- ${nameWithType}: ${text}` : `- ${nameWithType}`;
 }

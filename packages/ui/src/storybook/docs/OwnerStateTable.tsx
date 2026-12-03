@@ -1,7 +1,7 @@
 import { Markdown } from "@storybook/addon-docs/blocks";
 
 import styles from "./DocsTable.module.scss";
-import type { OwnerStateField } from "./ownerStateField";
+import type { OwnerStateField, OwnerStateSource } from "./ownerStateField";
 
 export interface OwnerStateTableProps {
     fields: OwnerStateField[];
@@ -30,11 +30,30 @@ export function OwnerStateTable({ fields }: OwnerStateTableProps) {
                             <td>
                                 <code>{field.type}</code>
                             </td>
-                            <td>{field.description && <Markdown>{field.description}</Markdown>}</td>
+                            <td>
+                                {field.description && <Markdown>{field.description}</Markdown>}
+                                {field.from && <OwnerStateSourceNote source={field.from} />}
+                            </td>
                         </tr>
                     ))}
                 </tbody>
             </table>
         </div>
+    );
+}
+
+function OwnerStateSourceNote({ source }: { source: OwnerStateSource }) {
+    return (
+        <p>
+            From{" "}
+            {source.docsId ? (
+                <a href={`/?path=/docs/${source.docsId}--docs`} target="_top">
+                    {source.component}
+                </a>
+            ) : (
+                <code>{source.component}</code>
+            )}
+            .
+        </p>
     );
 }

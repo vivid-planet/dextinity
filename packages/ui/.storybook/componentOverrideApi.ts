@@ -1,8 +1,8 @@
 import ts from "typescript";
 
-import type { OwnerStateField } from "../src/storybook/docs/ownerStateField";
+import type { OwnerStateField, OwnerStateSource } from "../src/storybook/docs/ownerStateField";
 import type { SlotDefinition } from "../src/storybook/docs/slotDefinition";
-import { metaComponentOf, parseModule } from "./componentFile";
+import { docsIdOf, importedFileOf, metaComponentOf, parseModule } from "./componentFile";
 
 export type ComponentOverrideApi = {
     slots: SlotDefinition[];
@@ -24,11 +24,11 @@ export function componentOverrideApiOf(storyFilePath: string): ComponentOverride
         return undefined;
     }
     const componentFile = parseModule(component.file);
-    const slots = slotsOf(componentFile, component.name);
+    const ownerState = ownerStateOf(componentFile, component.name);
     return {
-        slots,
-        ownerState: ownerStateOf(componentFile, component.name),
-        sourceFiles: [storyFilePath, component.file],
+        slots: slotsOf(componentFile, component.name),
+        ownerState: ownerState.fields,
+        sourceFiles: [storyFilePath, component.file, ...ownerState.sourceFiles],
     };
 }
 
@@ -49,29 +49,47 @@ function slotsOf(componentFile: ts.SourceFile, componentName: string): SlotDefin
     });
 }
 
-function ownerStateOf(componentFile: ts.SourceFile, componentName: string): OwnerStateField[] {
+/**
+ * The fields of `<Component>OwnerState`, including those of the owner state types that it combines, such as `FieldOwnerState`, and the
+ * files that those come from.
+ */
+function ownerStateOf(componentFile: ts.SourceFile, componentName: string) {
     const propNames = propNamesOf(componentFile, `${componentName}Props`);
-    return ownerStateMembersOf(typeAliasOf(componentFile, `${componentName}OwnerState`)).map((member) => {
-        const name = member.name.getText();
-        return {
-            name,
-            type: typeTextOf(member.type),
-            description: descriptionOf(member) ?? (propNames.has(name) ? `See the \`${name}\` prop.` : undefined),
-        };
-    });
-}
-
-function ownerStateMembersOf(ownerStateType: ts.TypeNode | undefined): ts.PropertySignature[] {
-    if (ownerStateType === undefined) {
-        return [];
-    }
-    if (ts.isTypeLiteralNode(ownerStateType)) {
-        return ownerStateType.members.filter(ts.isPropertySignature);
-    }
-    if (ts.isIntersectionTypeNode(ownerStateType)) {
-        return ownerStateType.types.flatMap(ownerStateMembersOf);
-    }
-    return [];
+    const fields: OwnerStateField[] = [];
+    const sourceFiles: string[] = [];
+    const addFieldsOf = (ownerStateType: ts.TypeNode | undefined, from: OwnerStateSource | undefined) => {
+        if (ownerStateType === undefined) {
+            return;
+        }
+        if (ts.isTypeLiteralNode(ownerStateType)) {
+            for (const member of ownerStateType.members.filter(ts.isPropertySignature)) {
+                const name = member.name.getText();
+                const propDescription = from === undefined && propNames.has(name) ? `See the \`${name}\` prop.` : undefined;
+                fields.push({ name, type: typeTextOf(member.type), description: descriptionOf(member) ?? propDescription, from });
+            }
+        } else if (ts.isIntersectionTypeNode(ownerStateType)) {
+            for (const type of ownerStateType.types) {
+                addFieldsOf(type, from);
+            }
+        } else if (ts.isTypeReferenceNode(ownerStateType)) {
+            const typeName = ownerStateType.typeName.getText();
+            const sourceFile = ownerStateType.getSourceFile();
+            const localType = typeAliasOf(sourceFile, typeName);
+            const importedFile = localType === undefined ? importedFileOf(sourceFile, typeName) : undefined;
+            if (localType !== undefined) {
+                addFieldsOf(localType, from);
+            } else if (importedFile !== undefined) {
+                sourceFiles.push(importedFile);
+                const referencedComponent = typeName.replace(/OwnerState$/, "");
+                addFieldsOf(
+                    typeAliasOf(parseModule(importedFile), typeName),
+                    from ?? { component: referencedComponent, docsId: docsIdOf(importedFile, referencedComponent) },
+                );
+            }
+        }
+    };
+    addFieldsOf(typeAliasOf(componentFile, `${componentName}OwnerState`), undefined);
+    return { fields, sourceFiles };
 }
 
 /**

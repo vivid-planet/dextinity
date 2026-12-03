@@ -111,7 +111,7 @@ export const FeatureCardExample: Story = {
     },
 };
 
-/** A badge in each variant. The colors and the text style come from the theme. */
+/** A badge (tag) in each variant. The colors and the text style come from the theme. */
 export const BadgeExample: Story = {
     tags: ["!dev"],
     render: () => {

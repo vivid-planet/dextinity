@@ -16,8 +16,9 @@ This page shows how to build your own mail component.
 ## Rules
 
 - Before you write a new element, look for a component that already does the same.
+- To change how a built-in component looks, give it a new variant in the theme, for example a `ButtonVariants` entry for `MjmlButton`. Do not build the element again in raw HTML: the built-in components contain the fixes for Outlook and other clients. See [Variants](?path=/docs/docs-theme-and-configuration--docs#variants) in Theme and Configuration.
 - Make an element into a component of its own when you use it more than once, or when it needs many styles.
-- Take values from the theme with `useTheme()` when they are used again, or when they must change between themes. If the theme does not have such a value yet, add it. See [Colors](?path=/docs/docs-theme-and-configuration--docs#colors) in Theme and Configuration.
+- Take values from the theme with `useTheme()` when they are used again, or when they must change between themes. If the theme does not have such a value yet, add it. See [Colors](?path=/docs/docs-theme-and-configuration--docs#colors) and [Custom Theme Keys](?path=/docs/docs-theme-and-configuration--docs#custom-theme-keys) in Theme and Configuration.
 
 ## Conventions
 
@@ -40,7 +41,7 @@ The border and the round corners are on a table with `border-collapse: separate`
 
 ## Example: Badge
 
-A short label with a color variant. The colors come from the theme, and the text styles come from a `badge` text variant.
+A short label with a color variant, also called a tag. The colors come from the theme, and the text styles come from a `badge` text variant.
 
 Give the badge a text variant of its own. Without a variant, `HtmlText` uses the default variant, and the responsive styles of that variant change the badge on mobile.
 

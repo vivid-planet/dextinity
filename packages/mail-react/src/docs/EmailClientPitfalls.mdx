@@ -164,7 +164,9 @@ MJML writes `word-break: break-word` on the `<td>` around each child of a column
 
 ### Style the Links That Mail Clients Create
 
-Clients turn plain-text mail addresses, URLs and phone numbers into links of their own, without the mail's inline styles:
+Clients turn plain-text mail addresses, URLs and phone numbers into links of their own, without the mail's inline styles. The rules below are only for these links. Write every text link of your own inside `MjmlText` or `HtmlText` as an [`HtmlInlineLink`](?path=/docs/docs-components--docs#htmlinlinelink), which sets its styles inline, and do not style these links with a CSS rule in the head.
+
+The rules for the links that clients create:
 
 - Gmail (iOS and web), Outlook iOS, Apple Mail iOS: a CSS rule in the mail head for links inside text components restores the text style: `.mjmlText a, .htmlText a { color: inherit !important; font-family: inherit !important; font-size: inherit !important; line-height: inherit !important; font-weight: inherit !important; text-decoration: underline !important; }`. The rule also changes links you write yourself, because `inherit !important` wins over their inline styles. To keep a custom color, font or `text-decoration` on such a link, set it with `!important` (see [Custom Color](?path=/docs/docs-components--docs#custom-color) of `HtmlInlineLink`).
 - Classic Outlook: colors these links blue, and accepts only one color for them in the whole mail. Set the color in the mail head, inside `<!--[if mso]><style>…</style><![endif]-->`, and choose a color with enough contrast on every background of the mail (`#767677` is an example):

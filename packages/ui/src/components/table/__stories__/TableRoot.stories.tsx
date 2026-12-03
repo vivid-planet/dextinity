@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Panel } from "../../panel/Panel";
@@ -85,6 +85,7 @@ export const FixedColumnWidths: Story = {
 };
 
 export const HorizontalScroll: Story = {
+    tags: ["forced-colors"],
     render: (args) => (
         <div className={horizontalScrollStyles.narrow}>
             <Panel>
@@ -116,6 +117,8 @@ export const HorizontalScroll: Story = {
         </div>
     ),
     play: async ({ canvas, canvasElement, step }) => {
+        const region = await canvas.findByRole("region", { name: "Job ads" });
+
         await step("The Title column is at least as wide as its minWidth", async () => {
             await expect(Math.round(canvas.getByRole("columnheader", { name: "Title" }).getBoundingClientRect().width)).toBeGreaterThanOrEqual(200);
         });
@@ -124,6 +127,14 @@ export const HorizontalScroll: Story = {
             const scroller = canvasElement.querySelector(".dextinityTableRoot__scroller");
             scroller?.scrollTo({ left: scroller.scrollWidth });
             await expect(scroller?.scrollLeft).toBeGreaterThan(0);
+        });
+
+        await step("The scrolling area takes keyboard focus", async () => {
+            await userEvent.tab();
+            await expect(region).toHaveFocus();
+            if (window.matchMedia("(forced-colors: active)").matches && region.parentElement != null) {
+                await expect(getComputedStyle(region.parentElement, "::after").outlineStyle).toBe("solid");
+            }
         });
     },
 };

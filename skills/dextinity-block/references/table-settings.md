@@ -1,6 +1,6 @@
 # Table Row and Column Settings
 
-Load this file when the rows or columns of a table block need options that editors set, such as thick borders, a highlight style, or badges, or when a table should drop or replace its column width or highlighting.
+Load this file when the rows or columns of a table block need options that editors set, such as thick borders, a highlight style, or badges, when editors should hide rows or columns, or when a table should drop or replace its column width or highlighting.
 
 ---
 
@@ -85,6 +85,25 @@ columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting
 ```
 
 Import them from `@dextinity/cms-api` in the API and from `@dextinity/cms-admin` in the Admin. Leave a default setting out to drop it, or to replace it with an own setting (e.g. a `highlight` select instead of `highlightSetting`).
+
+---
+
+## Hiding rows and columns
+
+`visibilitySetting` (field `visible` when spread, `checkbox`, default `true`) lets editors hide a row or column. It is **not** a default setting: spread it into the `rowSettings` and/or `columnSettings` of each table that needs it, in API and Admin.
+
+```ts
+rowSettings: createTableSettings({ ...highlightSetting, ...visibilitySetting }),
+columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...visibilitySetting }),
+```
+
+- **Always use the exported `visibilitySetting`.** The library finds it by object identity, also under another key. An own checkbox hides nothing. The API `createTableBlock` throws an error if the key `visible` has a setting other than `visibilitySetting`.
+- **Admin:** the menus show "Hide row" / "Hide column". The grid shows hidden cells with stripes and less contrast and shows an icon in the row actions and the column header. No `getCellStyle` is necessary.
+- **API guarantee:** the output contains no hidden row, no hidden column and no cell of a hidden column. Only authenticated admin requests, e.g. for the preview (`includeInvisibleContent`), get them, as for hidden blocks in a blocks block. The block index marks their cells invisible, so search texts leave them out. Extracted texts (e.g. SEO) leave them out.
+- **Site:** do **not** filter or read `visible`. Hidden data never arrives, so render the rows and columns as they are. If the site uses the first row or column as the header, it uses the first visible one. Render nothing when no row or no column arrives.
+- **Fixture:** set `visible` on each row and column. Hide one row with a recognizable text, so that you can check that the site does not get it.
+
+Limits: the hidden content stays in the database and is visible in the admin. DAM files in hidden cells stay normal DAM files that anyone with the URL can open. Translation and dependencies keep the hidden cells. A copied row has empty cells for hidden columns, and a copied column has empty cells for hidden rows.
 
 ---
 

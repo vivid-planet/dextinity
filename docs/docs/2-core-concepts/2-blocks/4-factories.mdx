@@ -1401,6 +1401,45 @@ protected migrate(from: From): To {
 
 Also update the site, which reads the field from the generated block data, and the fixtures of the table.
 
+### Hiding rows and columns
+
+With `visibilitySetting`, editors can hide a row or a column, e.g. to prepare content that is not public yet.
+Spread into the settings, it adds the field `visible`, which is `true` by default.
+It is not a default setting: add it to the settings of each table that needs it, in the API and in the admin.
+
+```ts title="table.block.ts"
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting, visibilitySetting } from "@dextinity/cms-api";
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: createTableSettings({ ...highlightSetting, ...visibilitySetting }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...visibilitySetting }),
+});
+```
+
+In the admin, spread the `visibilitySetting` of `@dextinity/cms-admin` in the same way.
+The menu of a row or column then shows "Hide row" or "Hide column".
+The grid shows the cells of a hidden row or column with stripes and less contrast, and an icon in the row actions or in the column header.
+
+The API removes hidden content before it sends the block data.
+The output contains no hidden row, no hidden column and no cell of a hidden column.
+Only authenticated requests of the admin, e.g. for the preview, get this content, with `includeInvisibleContent`, as for the hidden blocks of a [BlocksBlock](#blocksblock).
+The site does not have to filter anything: it renders the rows and columns that it gets.
+If the site uses the first row or column as the header, it uses the first visible row or column.
+The block index marks the cells of a hidden row or column as invisible, so the search texts leave them out.
+The texts that the admin extracts, e.g. for SEO, also leave them out.
+
+The library finds the setting by the object that it exports, also under another key.
+A checkbox that you declare yourself does not hide anything.
+In the API, `createTableBlock` throws an error if the key `visible` has a setting other than `visibilitySetting`.
+
+Limits:
+
+- The hidden content stays in the database and in the admin. All users who can edit the page can see it.
+- Files from the DAM that a hidden cell uses are still files in the DAM, and a person who knows the URL of a file can open it. The dependencies keep the hidden cells and mark them as invisible.
+- The translation of a page also translates the hidden content.
+- When an editor copies a row, the copy has empty cells for the hidden columns. When an editor copies a column, the copy has empty cells for the hidden rows. The paste inserts the cells by position, so it could otherwise put hidden content into a visible cell.
+
 ## TextImageBlock
 
 The TextImageBlock factory can be used to combine a text and an image block.

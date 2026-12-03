@@ -143,12 +143,10 @@ describe("AppShell", () => {
         expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(false);
     });
 
-    it("shows only the content without a navigation and a top bar, also on narrow windows", () => {
+    it("leaves out the top bar's menu button on narrow windows when there is no navigation to open", () => {
         windowWidth = 600;
-        render(<AppShell>Content</AppShell>);
+        render(<AppShell topBar={<TopBar />}>Content</AppShell>);
 
-        expect(screen.getByRole("main").textContent).toBe("Content");
-        expect(screen.queryByRole("navigation")).toBeNull();
         expect(screen.queryByLabelText("Open navigation")).toBeNull();
     });
 

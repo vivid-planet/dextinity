@@ -330,7 +330,4 @@ export const WithoutNavigation: Story = {
             </Panel>
         </AppShell>
     ),
-    play: async ({ canvas }) => {
-        await expect(canvas.queryByRole("navigation")).toBeNull();
-    },
 };

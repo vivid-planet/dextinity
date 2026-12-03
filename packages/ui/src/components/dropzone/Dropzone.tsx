@@ -34,18 +34,23 @@ export interface DropzoneRejection {
 export interface DropzoneLabels {
     /** The call to action. */
     title: string;
-    /** Joins the call to action and the button for choosing files. */
-    or: string;
-    /** The button for choosing files. */
-    browse: string;
+    /**
+     * The text below the call to action. Receives a function that renders the given text as the button for choosing files, e.g.
+     * `(button) => <>or {button("choose files")}</>`.
+     */
+    browse: (button: (text: ReactNode) => ReactNode) => ReactNode;
     /** The text shown while files are dragged over the overlay. */
     drop: string;
 }
 
 const defaultLabels: DropzoneLabels = {
     title: "Drag files here",
-    or: "or",
-    browse: "choose files",
+    browse: (button) => (
+        <>
+            {"or "}
+            {button("choose files")}
+        </>
+    ),
     drop: "Drop files to upload",
 };
 
@@ -283,10 +288,11 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
                     <>
                         <span className={styles.title}>{labels.title}</span>
                         <span className={styles.description}>
-                            {labels.or}{" "}
-                            <button type="button" className={styles.browse} disabled={disabled}>
-                                {labels.browse}
-                            </button>
+                            {labels.browse((text) => (
+                                <button type="button" className={styles.browse} disabled={disabled}>
+                                    {text}
+                                </button>
+                            ))}
                             {description != null && (
                                 <>
                                     <span aria-hidden="true">{" · "}</span>

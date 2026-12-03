@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 
 import { css, HtmlText, MjmlColumn, MjmlRaw, MjmlSection, registerStyles, useTheme } from "../../index.js";
 import { createTheme } from "../../theme/createTheme.js";
@@ -38,7 +38,7 @@ interface FeatureCardProps {
     highlighted?: boolean;
 }
 
-function FeatureCard({ title, description, highlighted = false }: FeatureCardProps) {
+function FeatureCard({ title, description, highlighted }: FeatureCardProps) {
     const theme = useTheme();
 
     return (
@@ -112,10 +112,9 @@ export const FeatureCardExample: Story = {
 
 type BadgeVariant = "strong" | "subtle";
 
-interface BadgeProps {
+type BadgeProps = PropsWithChildren<{
     variant?: BadgeVariant;
-    children: ReactNode;
-}
+}>;
 
 function Badge({ variant = "strong", children }: BadgeProps) {
     const theme = useTheme();

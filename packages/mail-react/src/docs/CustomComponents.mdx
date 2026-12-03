@@ -1,0 +1,60 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import * as CustomComponentStories from "./__stories__/CustomComponents.stories";
+
+<Meta
+    title="Docs/Custom Components"
+    summary="Build your own mail component in raw HTML: when to make one, theme values, the conventions, examples, and a checklist."
+/>
+
+# Custom Components
+
+This page shows how to build your own mail component.
+
+**Always try to compose layouts using MJML components first** (`MjmlSection`, `MjmlColumn`, `MjmlText`, `MjmlImage`, etc.) — they handle cross-client compatibility automatically. Only drop into raw HTML (`MjmlRaw`, `MjmlTable`) when the MJML layout model genuinely can't express the structure you need. Raw HTML is an escape hatch, not the default approach.
+
+## Rules
+
+- Before you write a new element, look for a component that already does the same.
+- Make an element into a component of its own when you use it more than once, or when it needs many styles.
+- Take values from the theme with `useTheme()` when they are used again, or when they must change between themes. If the theme does not have such a value yet, add it. See [Colors](?path=/docs/docs-theme-and-configuration--docs#colors) in Theme and Configuration.
+
+## Conventions
+
+When raw HTML is necessary, follow these conventions:
+
+1. **Inline styles** for base/desktop rendering — set via `style` props on HTML elements
+2. **BEM class names** on elements that need responsive overrides
+3. **`registerStyles`** at module level with media queries targeting those classes
+4. **`!important`** on all responsive overrides
+
+Each example holds all its code in its story, so the component and the `registerStyles` call are inside `render`. In your project, put them at module level.
+
+## Example: Feature Card
+
+A card with a title and a description. The colors come from the theme, and the text styles come from the theme's `heading` and `body` variants. A responsive variant makes its own media query, so `registerStyles` only changes the padding.
+
+The border and the round corners are on a table with `border-collapse: separate`. MJML collapses the borders of its tables, and a collapsed border ignores `border-radius`.
+
+<Canvas of={CustomComponentStories.FeatureCardExample} sourceState="shown" />
+
+## Example: Badge
+
+A short label with a color variant. The colors come from the theme, and the text styles come from a `badge` text variant.
+
+Give the badge a text variant of its own. Without a variant, `HtmlText` uses the default variant, and the responsive styles of that variant change the badge on mobile.
+
+The badge is a table cell, not a `<span>`: classic Outlook ignores the padding of a `<span>`. The cell also has a `bgcolor` attribute next to the `background-color` style, for the clients that ignore the style. React's types do not have `bgcolor` on a `<td>`, so it is passed as a spread. Classic Outlook shows the badge with square corners.
+
+The table needs a `<td>` around it, like every table in a mail.
+
+<Canvas of={CustomComponentStories.BadgeExample} sourceState="shown" />
+
+## Checklist
+
+- Inside `MjmlRaw` and other ending tags, you're in HTML-land — only HTML elements, no MJML components. See [Ending Tags](?path=/docs/docs-email-basics--docs#ending-tags).
+- Inside `MjmlRaw` in an `MjmlColumn`, open with a `<tr>` and put the markup in a `<td>`. `HtmlText` is the exception: it renders the `<td>` itself, so a surrounding `<tr>` is all it needs — unless its `element` prop renders something else, which needs a `<td>` again. See [Start Raw Content Inside a Column With `<tr>`](?path=/docs/docs-email-client-pitfalls--docs#start-raw-content-inside-a-column-with-tr).
+- Always reset margins on block-level elements: `style={{ margin: 0 }}` — see [Avoid Block-Level HTML Elements Inside Ending Tags](?path=/docs/docs-email-client-pitfalls--docs#avoid-block-level-html-elements-inside-ending-tags).
+- **Every element with a manual `line-height`** must also have `mso-line-height-rule: exactly` as an inline style — Outlook ignores standard line-height calculations and produces unexpected vertical spacing without it. This is easy to forget on `<span>` and `<td>` elements inside custom components. `HtmlText` sets it for you. See [Set `mso-line-height-rule: exactly` on Every Manual `line-height`](?path=/docs/docs-email-client-pitfalls--docs#set-mso-line-height-rule-exactly-on-every-manual-line-height).
+- `borderRadius` won't render in Outlook — provide a visually acceptable fallback. See [No CSS `border-radius` in Outlook](?path=/docs/docs-email-client-pitfalls--docs#no-css-border-radius-in-outlook).
+- Keep unused variants and modules out of the mail — see [Gmail Drops Head CSS Past 16 kB](?path=/docs/docs-email-client-pitfalls--docs#gmail-drops-head-css-past-16-kb).

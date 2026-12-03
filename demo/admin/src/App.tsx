@@ -48,6 +48,8 @@ import { NewsLinkBlock } from "./news/blocks/NewsLinkBlock";
 import { NewsListBlock } from "./news/blocks/NewsListBlock";
 import { NewsEntityMeta } from "./news/NewsEntityMeta";
 import { pageTreeCategories } from "./pageTree/pageTreeCategories";
+import { ManufacturerEntityMeta } from "./products/ManufacturerEntityMeta";
+import { ProductEntityMeta } from "./products/ProductEntityMeta";
 import { RedirectEntityMeta } from "./redirects/RedirectEntityMeta";
 
 const GlobalStyle = () => (
@@ -132,6 +134,8 @@ export function App() {
                 News: NewsEntityMeta,
                 Redirect: RedirectEntityMeta,
                 PageTreeNode: PageTreeNodeEntityMeta,
+                Product: ProductEntityMeta,
+                Manufacturer: ManufacturerEntityMeta,
                 DamFile: createDamFileEntityMeta(),
             }}
             siteConfigs={{

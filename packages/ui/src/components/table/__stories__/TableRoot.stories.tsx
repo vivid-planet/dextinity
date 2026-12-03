@@ -7,16 +7,19 @@ import { TableBody } from "../TableBody";
 import { TableCell } from "../TableCell";
 import { TableHeader } from "../TableHeader";
 import { TableHeaderCell } from "../TableHeaderCell";
-import { TableRoot } from "../TableRoot";
+import { type TableColumnWidth, TableRoot } from "../TableRoot";
 import { TableRow } from "../TableRow";
 import horizontalScrollStyles from "./horizontalScroll.module.scss";
+
+const columnWidths: TableColumnWidth[] = [{ minWidth: 200 }, { width: 140 }, { width: 120 }];
 
 const meta = {
     component: TableRoot,
     title: "Building blocks/Tables & paging/TableRoot",
     decorators: [themeDecorator],
-    args: { "aria-label": "Job ads", children: null },
+    args: { "aria-label": "Job ads", columnWidths, children: null },
     argTypes: {
+        columnWidths: { control: false },
         children: { control: false },
         className: { control: false },
         style: { control: false },
@@ -68,6 +71,19 @@ export const Default: Story = {
     },
 };
 
+/**
+ * When every column has a width, the table is only as wide as its columns.
+ */
+export const FixedColumnWidths: Story = {
+    args: { columnWidths: [{ width: 240 }, { width: 140 }, { width: 120 }] },
+    play: async ({ canvas }) => {
+        const widths = ["Title", "Location", "Applicants"].map((name) =>
+            Math.round(canvas.getByRole("columnheader", { name }).getBoundingClientRect().width),
+        );
+        await expect(widths).toStrictEqual([240, 140, 120]);
+    },
+};
+
 export const HorizontalScroll: Story = {
     render: (args) => (
         <div className={horizontalScrollStyles.narrow}>
@@ -76,34 +92,22 @@ export const HorizontalScroll: Story = {
                     <TableHeader>
                         <TableHeaderCell>Title</TableHeaderCell>
                         <TableHeaderCell>Location</TableHeaderCell>
-                        <TableHeaderCell>Department</TableHeaderCell>
-                        <TableHeaderCell>Employment</TableHeaderCell>
-                        <TableHeaderCell>Published</TableHeaderCell>
                         <TableHeaderCell align="end">Applicants</TableHeaderCell>
                     </TableHeader>
                     <TableBody>
                         <TableRow>
                             <TableCell>Senior UX Designer</TableCell>
                             <TableCell>Vienna</TableCell>
-                            <TableCell>Design</TableCell>
-                            <TableCell>Full-time</TableCell>
-                            <TableCell>2026-11-02</TableCell>
                             <TableCell align="end">12</TableCell>
                         </TableRow>
                         <TableRow>
                             <TableCell>Frontend Developer</TableCell>
                             <TableCell>Graz</TableCell>
-                            <TableCell>Engineering</TableCell>
-                            <TableCell>Full-time</TableCell>
-                            <TableCell>2026-10-15</TableCell>
                             <TableCell align="end">31</TableCell>
                         </TableRow>
                         <TableRow>
                             <TableCell>Product Owner CMS</TableCell>
                             <TableCell>Linz</TableCell>
-                            <TableCell>Product</TableCell>
-                            <TableCell>Part-time</TableCell>
-                            <TableCell>2026-11-20</TableCell>
                             <TableCell align="end">4</TableCell>
                         </TableRow>
                     </TableBody>
@@ -111,9 +115,15 @@ export const HorizontalScroll: Story = {
             </Panel>
         </div>
     ),
-    play: async ({ canvasElement }) => {
-        const scroller = canvasElement.querySelector(".dextinityTableRoot__scroller");
-        scroller?.scrollTo({ left: scroller.scrollWidth });
-        await expect(scroller?.scrollLeft).toBeGreaterThan(0);
+    play: async ({ canvas, canvasElement, step }) => {
+        await step("The Title column is at least as wide as its minWidth", async () => {
+            await expect(Math.round(canvas.getByRole("columnheader", { name: "Title" }).getBoundingClientRect().width)).toBeGreaterThanOrEqual(200);
+        });
+
+        await step("The table scrolls sideways", async () => {
+            const scroller = canvasElement.querySelector(".dextinityTableRoot__scroller");
+            scroller?.scrollTo({ left: scroller.scrollWidth });
+            await expect(scroller?.scrollLeft).toBeGreaterThan(0);
+        });
     },
 };

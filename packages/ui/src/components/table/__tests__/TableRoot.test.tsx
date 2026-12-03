@@ -6,15 +6,17 @@ import { TableBody } from "../TableBody";
 import { TableCell } from "../TableCell";
 import { TableHeader } from "../TableHeader";
 import { TableHeaderCell } from "../TableHeaderCell";
-import { TableRoot } from "../TableRoot";
+import { type TableColumnWidth, TableRoot } from "../TableRoot";
 import { TableRow } from "../TableRow";
 
 afterEach(cleanup);
 
+const columnWidths: TableColumnWidth[] = [{}];
+
 describe("TableRoot", () => {
     it("renders the contract classes of the table parts", () => {
         const { container } = render(
-            <TableRoot aria-label="Job ads" slotProps={{ scroller: { id: "scroller" } }}>
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} slotProps={{ scroller: { id: "scroller" } }}>
                 <TableHeader>
                     <TableHeaderCell>Title</TableHeaderCell>
                 </TableHeader>
@@ -39,7 +41,7 @@ describe("TableRoot", () => {
 
     it("emits the alignment of a header cell and a cell", () => {
         render(
-            <TableRoot aria-label="Job ads">
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths}>
                 <TableHeader>
                     <TableHeaderCell align="end">Applicants</TableHeaderCell>
                 </TableHeader>
@@ -57,7 +59,7 @@ describe("TableRoot", () => {
 
     it("passes the table attributes to the table, not to the root", () => {
         const { container } = render(
-            <TableRoot aria-label="Job ads" summary="Open job ads">
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} summary="Open job ads">
                 <TableBody>
                     <TableRow>
                         <TableCell>Senior UX Designer</TableCell>
@@ -74,7 +76,7 @@ describe("TableRoot", () => {
         const ref = createRef<HTMLTableElement>();
         const slotRef = createRef<HTMLTableElement>();
         render(
-            <TableRoot ref={ref} aria-label="Job ads" slotProps={{ table: { ref: slotRef } }}>
+            <TableRoot ref={ref} aria-label="Job ads" columnWidths={columnWidths} slotProps={{ table: { ref: slotRef } }}>
                 <TableBody>
                     <TableRow>
                         <TableCell>Senior UX Designer</TableCell>
@@ -90,7 +92,7 @@ describe("TableRoot", () => {
     it("warns in development when the table has no name", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         render(
-            <TableRoot>
+            <TableRoot columnWidths={columnWidths}>
                 <TableBody>
                     <TableRow>
                         <TableCell>Senior UX Designer</TableCell>
@@ -106,7 +108,7 @@ describe("TableRoot", () => {
     it("doesn't warn when the table slot names the table", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         render(
-            <TableRoot slotProps={{ table: { "aria-label": "Job ads" } }}>
+            <TableRoot columnWidths={columnWidths} slotProps={{ table: { "aria-label": "Job ads" } }}>
                 <TableBody>
                     <TableRow>
                         <TableCell>Senior UX Designer</TableCell>

@@ -1,18 +1,32 @@
 import { plainToInstance, Transform, Type } from "class-transformer";
 import { IsArray, IsString, ValidateNested } from "class-validator";
 
-import { Block, BlockData, BlockDataInterface, BlockInput, BlockInputInterface, blockInputToData, ChildBlockInfo, createBlock } from "../block";
+import {
+    Block,
+    BlockContext,
+    BlockData,
+    BlockDataInterface,
+    BlockInput,
+    BlockInputInterface,
+    blockInputToData,
+    ChildBlockInfo,
+    createBlock,
+    TraversableTransformBlockResponse,
+} from "../block";
 import { ChildBlock } from "../decorators/child-block";
 import { ChildBlockInput } from "../decorators/child-block-input";
 import { BlockField } from "../decorators/field";
 import {
     addTableSettingFields,
     assertNoReservedTableSettingKeys,
+    assertVisibleKeyIsVisibilitySetting,
     columnWidthSetting,
     createTableSettings,
+    getKeyOfTableSetting,
     highlightSetting,
     pickTableFields,
     type TableSettingsDeclaration,
+    visibilitySetting,
 } from "./createTableSettings";
 import { BlockFactoryNameOrOptions } from "./types";
 
@@ -41,6 +55,9 @@ type CreateTableBlockOptions = (
 
 const defaultColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
 
+const isHiddenByVisibilitySetting = (rowOrColumn: object, visibilityKey: string | undefined): boolean =>
+    visibilityKey !== undefined && Reflect.get(rowOrColumn, visibilityKey) === false;
+
 export function createTableBlock(
     { rowSettings = highlightSetting, columnSettings = defaultColumnSettings, ...options }: CreateTableBlockOptions,
     nameOrOptions: BlockFactoryNameOrOptions = "Table",
@@ -48,6 +65,11 @@ export function createTableBlock(
     const CellBlock = options.cellBlock ?? options.richText;
     assertNoReservedTableSettingKeys(rowSettings);
     assertNoReservedTableSettingKeys(columnSettings);
+    assertVisibleKeyIsVisibilitySetting(rowSettings);
+    assertVisibleKeyIsVisibilitySetting(columnSettings);
+    const rowVisibilityKey = getKeyOfTableSetting(rowSettings, visibilitySetting.visible);
+    const columnVisibilityKey = getKeyOfTableSetting(columnSettings, visibilitySetting.visible);
+    const hasVisibilitySetting = rowVisibilityKey !== undefined || columnVisibilityKey !== undefined;
 
     class TableBlockColumnData extends BlockData {
         @BlockField()
@@ -118,6 +140,22 @@ export function createTableBlock(
     addTableSettingFields({ settings: rowSettings, dataClass: TableBlockRowData, inputClass: TableBlockRowInput });
     const rowFieldNames = ["id", "cellValues", ...Object.keys(rowSettings)];
 
+    // A cell of a hidden column stays hidden when a visible column has the same id
+    const createIsCellInVisibleColumn = (columns: TableBlockColumnData[]) => {
+        const visibleColumnIds = new Set<string>();
+        const hiddenColumnIds = new Set<string>();
+
+        for (const column of columns) {
+            if (isHiddenByVisibilitySetting(column, columnVisibilityKey)) {
+                hiddenColumnIds.add(column.id);
+            } else {
+                visibleColumnIds.add(column.id);
+            }
+        }
+
+        return (cellValue: TableBlockRowColumnValueData) => visibleColumnIds.has(cellValue.columnId) && !hiddenColumnIds.has(cellValue.columnId);
+    };
+
     const pickDeclaredFields = (value: unknown, fieldNames: string[]) =>
         Array.isArray(value) ? value.map((item) => pickTableFields(item, fieldNames)) : value;
 
@@ -132,12 +170,27 @@ export function createTableBlock(
         @Type(() => TableBlockRowData)
         rows: TableBlockRowData[] = [];
 
+        async transformToPlain({ includeInvisibleContent }: BlockContext): Promise<TraversableTransformBlockResponse> {
+            if (includeInvisibleContent || !hasVisibilitySetting) {
+                return { columns: this.columns, rows: this.rows };
+            }
+
+            const isCellInVisibleColumn = createIsCellInVisibleColumn(this.columns);
+
+            return {
+                columns: this.columns.filter((column) => !isHiddenByVisibilitySetting(column, columnVisibilityKey)),
+                rows: this.rows
+                    .filter((row) => !isHiddenByVisibilitySetting(row, rowVisibilityKey))
+                    .map((row) => ({ ...row, cellValues: row.cellValues.filter(isCellInVisibleColumn) })),
+            };
+        }
+
         childBlocksInfo(): ChildBlockInfo[] {
-            const existingColumnIds = new Set(this.columns.map((column) => column.id));
+            const isCellInVisibleColumn = createIsCellInVisibleColumn(this.columns);
 
             return this.rows.flatMap((row, rowIndex) =>
                 row.cellValues.map((cellValue, cellValueIndex) => ({
-                    visible: existingColumnIds.has(cellValue.columnId),
+                    visible: isCellInVisibleColumn(cellValue) && !isHiddenByVisibilitySetting(row, rowVisibilityKey),
                     relJsonPath: ["rows", rowIndex, "cellValues", cellValueIndex, "value"],
                     block: cellValue.value,
                     name: CellBlock.name,

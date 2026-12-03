@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { TableBlockRowState, TableBlockState } from "../../createTableBlock";
 import { getTableSettingsValues, type TableSettingsValues } from "../createTableSettings";
+import { isHidden } from "../defaultTableSettings";
 import type { TableBlockConfig } from "../TableBlockContext";
 import { getNewColumn } from "./column";
 import { rteSchema } from "./rteSchema";
@@ -96,10 +97,11 @@ export const getDuplicatedRowInsertData = (
     };
 };
 
+// Copies an empty cell for a hidden column, because the paste inserts the cells by position and could put the content into a visible column
 export const getInsertDataFromRowById = (
     state: TableBlockState,
     rowId: string,
-    { CellBlock, rowSettings }: TableBlockConfig,
+    { CellBlock, rowSettings, columnSettings }: TableBlockConfig,
 ): RowInsertData | null => {
     const row = state.rows.find(({ id }) => id === rowId);
     if (!row) {
@@ -107,7 +109,8 @@ export const getInsertDataFromRowById = (
     }
 
     const cellValuesInOrderOfColumns = state.columns.map((column) => {
-        return CellBlock.state2Output(row.cellValues.find((cellValue) => cellValue.columnId === column.id)?.value ?? CellBlock.defaultValues());
+        const cellValue = isHidden(columnSettings, column) ? undefined : row.cellValues.find((cellValue) => cellValue.columnId === column.id);
+        return CellBlock.state2Output(cellValue?.value ?? CellBlock.defaultValues());
     });
 
     return {

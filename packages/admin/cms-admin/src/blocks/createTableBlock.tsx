@@ -12,7 +12,7 @@ import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "./helpers/deduplicateBlockDependencies";
 import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
 import { getTableSettingsValues, type TableSettingsDeclaration, type TableSettingsValues } from "./table/createTableSettings";
-import { defaultTableColumnSettings, defaultTableRowSettings } from "./table/defaultTableSettings";
+import { defaultTableColumnSettings, defaultTableRowSettings, hasVisibilitySetting, isHidden } from "./table/defaultTableSettings";
 import { type TableBlockConfig, TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellKey, createCellRoute, parseCellHash } from "./table/utils/cellRoute";
@@ -36,7 +36,8 @@ export type TableBlockFactoryOptions<Cell extends BlockInterface = RichTextBlock
     columnSettings?: TableSettingsDeclaration;
     /**
      * Styles a cell in the grid depending on the settings of its row and column, e.g. with a border.
-     * The style is applied on top of the background that `highlightSetting` gives a highlighted row or column.
+     * The style is applied on top of the background that `highlightSetting` gives a highlighted row or column,
+     * and of the stripes that `visibilitySetting` gives a hidden row or column.
      */
     getCellStyle?: TableBlockConfig["getCellStyle"];
 } & (
@@ -116,6 +117,25 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
     // TypeScript can't narrow the options union by `cellBlock` because the block type is generic
     const CellBlock = options.cellBlock ?? (options.richText as Cell);
     type CellState = BlockState<Cell>;
+
+    const tableHasVisibilitySetting = hasVisibilitySetting(rowSettings) || hasVisibilitySetting(columnSettings);
+
+    // Like the API, without hidden rows and columns and without the cells whose column is hidden or removed.
+    // A cell of a hidden column stays hidden when a visible column has the same id.
+    const removeHiddenContent = <CellValue,>(state: TableBlockState<CellValue>): TableBlockState<CellValue> => {
+        const visibleColumns = state.columns.filter((column) => !isHidden(columnSettings, column));
+        const visibleColumnIds = new Set(visibleColumns.map((column) => column.id));
+        const hiddenColumnIds = new Set(state.columns.filter((column) => isHidden(columnSettings, column)).map((column) => column.id));
+        const isInVisibleColumn = (cell: TableBlockCellValueState<CellValue>) =>
+            visibleColumnIds.has(cell.columnId) && !hiddenColumnIds.has(cell.columnId);
+
+        return {
+            columns: visibleColumns,
+            rows: state.rows
+                .filter((row) => !isHidden(rowSettings, row))
+                .map((row) => ({ ...row, cellValues: row.cellValues.filter(isInVisibleColumn) })),
+        };
+    };
 
     // Ignores the fields of settings that aren't declared (anymore)
     const createColumnState = ({ id, ...settingsValues }: TableBlockColumnState): TableBlockColumnState => ({
@@ -212,24 +232,28 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
             ),
         }),
 
-        createPreviewState: (state: TableBlockState<CellState>, previewCtx: BlockPreviewContext & BlockContext) => ({
-            columns: state.columns,
-            rows: state.rows.map((row) => ({
-                ...row,
-                cellValues: row.cellValues.map((cell) => {
-                    const cellRoute = createCellRoute(previewCtx.parentUrl, { columnId: cell.columnId, rowId: row.id });
+        createPreviewState: (state: TableBlockState<CellState>, previewCtx: BlockPreviewContext & BlockContext) => {
+            const previewedState = previewCtx.showVisibleOnly && tableHasVisibilitySetting ? removeHiddenContent(state) : state;
 
-                    return {
-                        ...cell,
-                        value: {
-                            ...CellBlock.createPreviewState(cell.value, { ...previewCtx, parentUrl: cellRoute, parentUrlSubRoute: undefined }),
-                            adminMeta: { route: cellRoute },
-                        },
-                    };
-                }),
-            })),
-            adminMeta: { route: previewCtx.parentUrl },
-        }),
+            return {
+                columns: previewedState.columns,
+                rows: previewedState.rows.map((row) => ({
+                    ...row,
+                    cellValues: row.cellValues.map((cell) => {
+                        const cellRoute = createCellRoute(previewCtx.parentUrl, { columnId: cell.columnId, rowId: row.id });
+
+                        return {
+                            ...cell,
+                            value: {
+                                ...CellBlock.createPreviewState(cell.value, { ...previewCtx, parentUrl: cellRoute, parentUrlSubRoute: undefined }),
+                                adminMeta: { route: cellRoute },
+                            },
+                        };
+                    }),
+                })),
+                adminMeta: { route: previewCtx.parentUrl },
+            };
+        },
 
         previewContent: (state: TableBlockState<CellState>, context: BlockContext) => {
             const previewText = createTablePreviewText(state, (cellState) => getPlainTexts(CellBlock.previewContent(cellState, context)));
@@ -273,7 +297,7 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
         },
 
         extractTextContents: (state, options) => {
-            const cells = options.includeInvisibleContent ? getCells(state) : getCellsWithColumn(state);
+            const cells = getCells(options.includeInvisibleContent ? state : removeHiddenContent(state));
             return cells.flatMap((cell) => CellBlock.extractTextContents?.(cell.value, options) ?? []);
         },
 

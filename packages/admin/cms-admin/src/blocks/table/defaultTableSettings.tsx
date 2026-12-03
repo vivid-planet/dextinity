@@ -36,11 +36,24 @@ export const highlightSetting = createTableSettings({
     },
 });
 
+/**
+ * Lets the editor hide a row or column. The grid shows the cells of a hidden row or column with stripes and less contrast, the site doesn't get them.
+ * Not part of the default settings: add it to the row or column settings of a table.
+ * The row and column menus show "Hide" and "Show" items for it instead of a checkbox with the label.
+ */
+export const visibilitySetting = createTableSettings({
+    visible: {
+        type: "checkbox",
+        label: <FormattedMessage id="dextinity.tableBlock.visible" defaultMessage="Visible" />,
+        defaultValue: true,
+    },
+});
+
 export const defaultTableColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
 
 export const defaultTableRowSettings = highlightSetting;
 
-// Recognizes a default setting by its declaration, so it also works when a project stores it under another key
+// Recognizes a setting of the library by its declaration, so it also works when a project stores it under another key
 const getValueOfSetting = (settings: TableSettingsDeclaration, values: TableSettingsValues | undefined, setting: object): unknown => {
     const key = Object.keys(settings).find((settingKey) => settings[settingKey] === setting);
     return key && values ? values[key] : undefined;
@@ -50,6 +63,13 @@ export const isHighlightSetting = (setting: object) => setting === highlightSett
 
 export const isHighlighted = (settings: TableSettingsDeclaration, values: TableSettingsValues | undefined) =>
     getValueOfSetting(settings, values, highlightSetting.highlighted) === true;
+
+export const isVisibilitySetting = (setting: object) => setting === visibilitySetting.visible;
+
+export const hasVisibilitySetting = (settings: TableSettingsDeclaration) => Object.values(settings).some(isVisibilitySetting);
+
+export const isHidden = (settings: TableSettingsDeclaration, values: TableSettingsValues | undefined) =>
+    getValueOfSetting(settings, values, visibilitySetting.visible) === false;
 
 type ColumnSize = (typeof columnWidthSetting.size.options)[number]["value"];
 

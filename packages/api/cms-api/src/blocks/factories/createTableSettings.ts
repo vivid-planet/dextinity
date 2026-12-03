@@ -38,11 +38,32 @@ export const highlightSetting = createTableSettings({
     highlighted: { type: "checkbox", defaultValue: false },
 });
 
+/**
+ * Lets the editor hide a row or column. The API outputs a hidden row or column, and its cells, only with `includeInvisibleContent`.
+ * Not part of the default settings: add it to the row or column settings of a table.
+ */
+export const visibilitySetting = createTableSettings({
+    visible: { type: "checkbox", defaultValue: true },
+});
+
+// Recognizes a library setting by its declaration, so it also works when a project stores it under another key
+export const getKeyOfTableSetting = (settings: TableSettingsDeclaration, setting: TableSetting): string | undefined =>
+    Object.keys(settings).find((key) => settings[key] === setting);
+
 export function assertNoReservedTableSettingKeys(settings: TableSettingsDeclaration): void {
     const reservedKeys = Object.keys(settings).filter((key) => (reservedTableSettingKeys as readonly string[]).includes(key));
 
     if (reservedKeys.length > 0) {
         throw new Error(`The table settings must not use the reserved keys ${reservedKeys.map((key) => `"${key}"`).join(", ")}`);
+    }
+}
+
+// Hiding works only with the exported setting, so a look-alike `visible` checkbox must not let an editor believe that content is hidden
+export function assertVisibleKeyIsVisibilitySetting(settings: TableSettingsDeclaration): void {
+    if (settings.visible !== undefined && settings.visible !== visibilitySetting.visible) {
+        throw new Error(
+            'The table setting "visible" must be the `visibilitySetting` of @dextinity/cms-api, because only this setting hides rows and columns',
+        );
     }
 }
 

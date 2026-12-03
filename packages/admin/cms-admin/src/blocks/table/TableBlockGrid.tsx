@@ -20,7 +20,7 @@ import { CellValue } from "./CellValue";
 import { ColumnHeader } from "./ColumnHeader";
 import { getTableSettingsValues } from "./createTableSettings";
 import { dataGridStyles, freeDataGridStyles, lastContentColumnClassName } from "./dataGridStyles";
-import { getColumnWidth, isHighlighted } from "./defaultTableSettings";
+import { getColumnWidth, hasVisibilitySetting, isHidden, isHighlighted } from "./defaultTableSettings";
 import { EditCell } from "./EditCell";
 import { RowActionsCell } from "./RowActionsCell";
 import { useTableBlockContext } from "./TableBlockContext";
@@ -106,6 +106,9 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
         return apiRef.current?.subscribeEvent("columnHeaderDragEnd", handleMoveColumn);
     }, [apiRef, updateState]);
 
+    // Leaves space for the indicator of a hidden row next to the menu button
+    const actionsColumnWidth = hasVisibilitySetting(table.rowSettings) ? 64 : 36;
+
     const dataGridColumns: GridColDef[] = [
         ...state.columns.map((column, index) => ({
             field: column.id,
@@ -135,6 +138,7 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
                     <CellValue
                         value={value}
                         highlighted={isHighlighted(table.rowSettings, rowFromState) || isHighlighted(table.columnSettings, column)}
+                        hidden={isHidden(table.rowSettings, rowFromState) || isHidden(table.columnSettings, column)}
                         sx={table.getCellStyle?.({
                             rowSettings: getTableSettingsValues(table.rowSettings, rowFromState),
                             columnSettings: getTableSettingsValues(table.columnSettings, column),
@@ -151,8 +155,8 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
             field: "actions",
             sortable: false,
             headerName: "",
-            minWidth: 36,
-            maxWidth: 36,
+            minWidth: actionsColumnWidth,
+            maxWidth: actionsColumnWidth,
             disableReorder: true,
             renderCell: ({ row }) => (
                 <RowActionsCell row={row} updateState={updateState} state={state} addToRecentlyPastedIds={addToRecentlyPastedRowIds} />

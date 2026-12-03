@@ -8,11 +8,12 @@ vi.mock("../../context/useBlockContext", () => ({
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createRteInput, createRteState, MockRichTextBlock } from "../__mocks__/TableBlockData.mocks";
 import { createTableSettings } from "../createTableSettings";
-import { highlightSetting } from "../defaultTableSettings";
+import { highlightSetting, visibilitySetting } from "../defaultTableSettings";
 import {
     clickButtonOfColumnAtIndex,
     clickButtonOfRowAtIndex,
     getCellsExcludingTheDragHandleAndActionsCells,
+    openColumnOptionsAtIndex,
     openRowOptionsAtIndex,
     renderTableBlock,
 } from "./utils";
@@ -215,5 +216,28 @@ describe("TableBlock: Default settings", () => {
         openRowOptionsAtIndex(rendered, 0);
 
         expect(rendered.queryByRole("menuitem", { name: /highlight row/i })).toBeNull();
+    });
+});
+
+describe("TableBlock: Visibility setting", () => {
+    const createVisibleState = (): TableBlockState => ({
+        columns: [{ id: "column", visible: true }],
+        rows: [{ id: "row", visible: true, cellValues: [{ columnId: "column", value: createRteState("Text") }] }],
+    });
+
+    it.each([
+        { hiddenItem: "row", openOptions: openRowOptionsAtIndex, getVisibility: (state: TableBlockState) => state.rows[0].visible },
+        { hiddenItem: "column", openOptions: openColumnOptionsAtIndex, getVisibility: (state: TableBlockState) => state.columns[0].visible },
+    ])("should hide a $hiddenItem, mark it as hidden and then offer to show it", ({ hiddenItem, openOptions, getVisibility }) => {
+        const rendered = renderTableBlock(createVisibleState(), undefined, { rowSettings: visibilitySetting, columnSettings: visibilitySetting });
+
+        openOptions(rendered, 0);
+        fireEvent.click(rendered.getByRole("menuitem", { name: new RegExp(`hide ${hiddenItem}`, "i") }));
+
+        expect(getVisibility(rendered.getState())).toBe(false);
+        expect(rendered.queryByRole("img", { name: new RegExp(`hidden ${hiddenItem}`, "i") })).not.toBeNull();
+
+        openOptions(rendered, 0);
+        expect(rendered.queryByRole("menuitem", { name: new RegExp(`show ${hiddenItem}`, "i") })).not.toBeNull();
     });
 });

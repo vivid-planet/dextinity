@@ -1,8 +1,13 @@
+import { ApolloClient, InMemoryCache } from "@apollo/client";
 import { describe, expect, it } from "vitest";
 
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createBlockSkeleton } from "../../helpers/createBlockSkeleton";
 import type { BlockDependency, BlockInterface } from "../../types";
+import { createTableSettings } from "../createTableSettings";
+import { visibilitySetting } from "../defaultTableSettings";
+import { getInsertDataFromColumnById } from "../utils/column";
+import { getInsertDataFromRowById } from "../utils/row";
 
 type ImageCellState = { text: string; damFileId?: string };
 
@@ -104,3 +109,87 @@ describe("table block with blocks in its cells", () => {
         expect(translatedState?.rows[0].cellValues.map((cell) => cell.value.text)).toEqual(["translated Price", "translated Image"]);
     });
 });
+
+describe("table block with the visibility setting", () => {
+    const VisibilityTableBlock = createTableBlock({ cellBlock: ImageCellBlock, rowSettings: visibilitySetting, columnSettings: visibilitySetting });
+
+    const stateWithHiddenContent: TableBlockState<ImageCellState> = {
+        columns: [
+            { id: "visibleColumn", visible: true },
+            { id: "hiddenColumn", visible: false },
+        ],
+        rows: [
+            {
+                id: "visibleRow",
+                visible: true,
+                cellValues: [
+                    { columnId: "visibleColumn", value: { text: "Visible" } },
+                    { columnId: "hiddenColumn", value: { text: "Secret of the hidden column" } },
+                ],
+            },
+            { id: "hiddenRow", visible: false, cellValues: [{ columnId: "visibleColumn", value: { text: "Secret of the hidden row" } }] },
+        ],
+    };
+
+    it("leaves hidden rows and columns out of the preview of the visible content", () => {
+        const previewState = VisibilityTableBlock.createPreviewState(stateWithHiddenContent, {
+            parentUrl: "/table",
+            showVisibleOnly: true,
+            apiUrl: "",
+            apolloClient: new ApolloClient({ cache: new InMemoryCache() }),
+            damBasePath: "",
+            pageTreeScope: {},
+        });
+
+        expect(JSON.stringify(previewState)).not.toMatch(/secret|hiddenRow|hiddenColumn/i);
+        expect(previewState.rows.flatMap((row) => row.cellValues.map((cell) => cell.value.text))).toEqual(["Visible"]);
+    });
+
+    it.each([
+        { name: "extracts only the texts of visible rows and columns", includeInvisibleContent: false, expectedTexts: ["Visible"] },
+        {
+            name: "extracts the texts of hidden rows and columns as invisible content",
+            includeInvisibleContent: true,
+            expectedTexts: ["Visible", "Secret of the hidden column", "Secret of the hidden row"],
+        },
+    ])("$name", ({ includeInvisibleContent, expectedTexts }) => {
+        expect(VisibilityTableBlock.extractTextContents?.(stateWithHiddenContent, { includeInvisibleContent })).toEqual(expectedTexts);
+    });
+
+    it("recognizes the visibility setting by its declaration, not by its key", () => {
+        const TableBlockWithOtherKey = createTableBlock({
+            cellBlock: ImageCellBlock,
+            rowSettings: createTableSettings({ isShown: visibilitySetting.visible, visible: { type: "checkbox", label: "Own", defaultValue: true } }),
+        });
+        const state: TableBlockState<ImageCellState> = {
+            columns: [{ id: "column", size: "standard", highlighted: false }],
+            rows: [
+                { id: "hiddenRow", isShown: false, visible: true, cellValues: [{ columnId: "column", value: { text: "Secret of the hidden row" } }] },
+                { id: "visibleRow", isShown: true, visible: false, cellValues: [{ columnId: "column", value: { text: "Visible" } }] },
+            ],
+        };
+
+        expect(TableBlockWithOtherKey.extractTextContents?.(state, { includeInvisibleContent: false })).toEqual(["Visible"]);
+    });
+
+    it("does not extract the texts of a hidden column when a visible column has the same id", () => {
+        const state: TableBlockState<ImageCellState> = {
+            columns: [
+                { id: "sharedId", visible: true },
+                { id: "sharedId", visible: false },
+            ],
+            rows: [{ id: "row", visible: true, cellValues: [{ columnId: "sharedId", value: { text: "Secret of the hidden column" } }] }],
+        };
+
+        expect(VisibilityTableBlock.extractTextContents?.(state, { includeInvisibleContent: false })).toEqual([]);
+    });
+
+    it.each([
+        { name: "row", copy: () => getInsertDataFromRowById(stateWithHiddenContent, "visibleRow", tableConfig) },
+        { name: "column", copy: () => getInsertDataFromColumnById(stateWithHiddenContent, "visibleColumn", tableConfig) },
+    ])("copies a $name without the cells of hidden content, which the paste could put into visible cells", ({ copy }) => {
+        expect(JSON.stringify(copy())).not.toMatch(/secret/i);
+    });
+});
+
+const tableConfig = { CellBlock: ImageCellBlock, rowSettings: visibilitySetting, columnSettings: visibilitySetting };

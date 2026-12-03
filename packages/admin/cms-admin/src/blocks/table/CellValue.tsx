@@ -6,17 +6,18 @@ import { useTableBlockContext } from "./TableBlockContext";
 
 type Props = {
     highlighted: boolean;
+    hidden?: boolean;
     isTemporarilyHighlighted?: boolean;
     value: unknown;
     sx?: SxProps<Theme>;
 };
 
-export const CellValue = ({ highlighted, isTemporarilyHighlighted, value, sx }: Props) => {
+export const CellValue = ({ highlighted, hidden = false, isTemporarilyHighlighted, value, sx }: Props) => {
     const { CellBlock } = useTableBlockContext();
 
     return (
-        <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted} sx={sx}>
-            <RteContentWrapper>
+        <CellValueContainer $highlighted={highlighted} $hidden={hidden} $isTemporarilyHighlighted={isTemporarilyHighlighted} sx={sx}>
+            <RteContentWrapper $hidden={hidden}>
                 <RteContent>
                     {hasReadOnlyComponent(CellBlock) ? (
                         <CellBlock.ReadOnlyComponent state={value} />
@@ -29,10 +30,13 @@ export const CellValue = ({ highlighted, isTemporarilyHighlighted, value, sx }: 
     );
 };
 
-const CellValueContainer = styled("div")<{ $highlighted: boolean; $isTemporarilyHighlighted?: boolean }>(
-    ({ $highlighted, $isTemporarilyHighlighted, theme }) => ({
+const CellValueContainer = styled("div")<{ $highlighted: boolean; $hidden: boolean; $isTemporarilyHighlighted?: boolean }>(
+    ({ $highlighted, $hidden, $isTemporarilyHighlighted, theme }) => ({
         position: "relative",
         backgroundColor: $highlighted ? theme.palette.grey[50] : "transparent",
+        backgroundImage: $hidden
+            ? `repeating-linear-gradient(-45deg, ${theme.palette.grey[100]} 0, ${theme.palette.grey[100]} 2px, transparent 2px, transparent 8px)`
+            : "none",
         marginLeft: theme.spacing(-2),
         marginRight: theme.spacing(-2),
         paddingLeft: theme.spacing(2),
@@ -54,7 +58,8 @@ const CellValueContainer = styled("div")<{ $highlighted: boolean; $isTemporarily
     }),
 );
 
-const RteContentWrapper = styled("div")(({ theme }) => ({
+const RteContentWrapper = styled("div")<{ $hidden: boolean }>(({ $hidden, theme }) => ({
+    opacity: $hidden ? theme.palette.action.disabledOpacity : 1,
     overflow: "hidden",
     height: "100%",
     display: "flex",

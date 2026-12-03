@@ -1,9 +1,9 @@
 import { RowActionsItem, RowActionsMenu } from "@dextinity/admin";
-import { Add, Check, Remove, Settings } from "@dextinity/admin-icons";
+import { Add, Check, Invisible, Remove, Settings, Visible } from "@dextinity/admin-icons";
 import { FormattedMessage } from "react-intl";
 
 import type { TableSettingsDeclaration, TableSettingsValues } from "./createTableSettings";
-import { isHighlightSetting } from "./defaultTableSettings";
+import { isHighlightSetting, isVisibilitySetting } from "./defaultTableSettings";
 
 type Props = {
     settings: TableSettingsDeclaration;
@@ -27,6 +27,26 @@ export const TableSettingsMenuItems = ({ settings, values, onChange, settingsOf 
                         <FormattedMessage id="dextinity.tableBlock.highlightRow" defaultMessage="Highlight row" />
                     ) : (
                         <FormattedMessage id="dextinity.tableBlock.highlightColumn" defaultMessage="Highlight column" />
+                    )}
+                </RowActionsItem>
+            );
+        }
+
+        if (isVisibilitySetting(setting)) {
+            const isVisible = value !== false;
+
+            return (
+                <RowActionsItem key={key} icon={isVisible ? <Invisible /> : <Visible />} onClick={() => onChange(key, !isVisible)}>
+                    {settingsOf === "row" ? (
+                        isVisible ? (
+                            <FormattedMessage id="dextinity.tableBlock.hideRow" defaultMessage="Hide row" />
+                        ) : (
+                            <FormattedMessage id="dextinity.tableBlock.showRow" defaultMessage="Show row" />
+                        )
+                    ) : isVisible ? (
+                        <FormattedMessage id="dextinity.tableBlock.hideColumn" defaultMessage="Hide column" />
+                    ) : (
+                        <FormattedMessage id="dextinity.tableBlock.showColumn" defaultMessage="Show column" />
                     )}
                 </RowActionsItem>
             );

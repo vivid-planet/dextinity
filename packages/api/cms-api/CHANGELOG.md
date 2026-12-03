@@ -1,5 +1,7 @@
 # @comet/cms-api
 
+## 8.34.1
+
 ## 8.34.0
 
 ### Minor Changes

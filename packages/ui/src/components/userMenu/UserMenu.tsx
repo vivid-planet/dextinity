@@ -9,14 +9,14 @@ import { MenuSeparator } from "../menu/MenuSeparator";
 import styles from "./UserMenu.module.scss";
 
 export interface UserMenuLabels {
-    /** Accessible name of the avatar button, followed by the person's name. */
-    trigger: string;
+    /** Accessible name of the avatar button. Receives the person's name. */
+    trigger: (name: string) => string;
     /** The logout item. */
     logout: string;
 }
 
 const defaultLabels: UserMenuLabels = {
-    trigger: "Account",
+    trigger: (name) => `Account: ${name}`,
     logout: "Log out",
 };
 
@@ -73,7 +73,7 @@ export const UserMenu = forwardRef<HTMLButtonElement, UserMenuProps>(function Us
             trigger={
                 <button
                     type="button"
-                    aria-label={`${labels.trigger}: ${name}`}
+                    aria-label={labels.trigger(name)}
                     {...restProps}
                     ref={ref}
                     data-placement={ownerState.placement}

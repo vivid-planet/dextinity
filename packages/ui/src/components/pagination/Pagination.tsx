@@ -22,6 +22,8 @@ export interface PaginationLabels {
     navigation: string;
     /** Shown before the page-size picker. */
     pageSize: string;
+    /** The accessible name of the page-size picker. Receives the current page size. */
+    pageSizeTrigger: (pageSize: number) => string;
     /** The visible range of entries, e.g. "1–10 of 47". */
     range: (from: number, to: number, total: number) => string;
     /** The accessible name of the "previous page" button. */
@@ -35,6 +37,7 @@ export interface PaginationLabels {
 export const defaultPaginationLabels: PaginationLabels = {
     navigation: "Pagination",
     pageSize: "Per page",
+    pageSizeTrigger: (pageSize) => `Per page: ${pageSize}`,
     range: (from, to, total) => `${from}–${to} of ${total}`,
     previous: "Previous page",
     next: "Next page",
@@ -164,7 +167,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
                         onOpenChange={setPageSizeMenuOpen}
                         placement="top-start"
                         trigger={
-                            <button type="button" className={styles.pageSizeTrigger} aria-label={`${labels.pageSize}: ${pageSize}`}>
+                            <button type="button" className={styles.pageSizeTrigger} aria-label={labels.pageSizeTrigger(pageSize)}>
                                 {pageSize}
                                 <Icon name="chevron-down" />
                             </button>

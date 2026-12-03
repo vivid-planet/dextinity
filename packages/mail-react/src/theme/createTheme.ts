@@ -26,7 +26,7 @@ type CreateThemeOverrides = CustomThemeValues & {
     colors?: { background?: Partial<ThemeBackgroundColors> } & Partial<Omit<ThemeColors, "background">>;
 };
 
-type CreateThemeArgs = keyof CustomThemeValues extends never ? [overrides?: CreateThemeOverrides] : [overrides: CreateThemeOverrides];
+type CreateThemeArgs = Partial<CustomThemeValues> extends CustomThemeValues ? [overrides?: CreateThemeOverrides] : [overrides: CreateThemeOverrides];
 
 /**
  * Creates a complete theme by merging optional overrides onto the default

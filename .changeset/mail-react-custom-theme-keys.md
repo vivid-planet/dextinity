@@ -4,7 +4,7 @@
 
 Support custom top-level theme keys in `createTheme`
 
-`createTheme` now accepts the top-level keys that you add to `Theme` via module augmentation, and keeps them in the theme it returns. Before, it rejected them and dropped them at runtime.
+`createTheme` now accepts the top-level keys that you add to `Theme` via module augmentation, and keeps them in the theme it returns.
 
 ```ts
 declare module "@dextinity/mail-react" {

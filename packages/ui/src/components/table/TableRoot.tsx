@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type CSSProperties, forwardRef, type ReactNode, type TableHTMLAttributes, useEffect, useImperativeHandle, useRef } from "react";
 
+import { hasRenderableContent } from "../../utils/hasRenderableContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useMergedRef } from "../../utils/useMergedRef";
 import styles from "./TableRoot.module.scss";
@@ -15,11 +16,15 @@ export type TableRootOwnerState = {
     overflowing: boolean;
     /** The header row stays in view while the page scrolls. */
     stickyHeader: boolean;
+    /** The toolbar stays in view while the page scrolls; `false` without a toolbar. */
+    stickyToolbar: boolean;
 };
 
 export interface TableRootSlotProps {
     /** Props for the root, which holds the scrolling area. */
     root?: SlotPropsValue<TableRootOwnerState, "div">;
+    /** Props for the `toolbar` slot, the area above the table. */
+    toolbar?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `scrollerFrame` slot, which draws the focus ring of the scrolling area. */
     scrollerFrame?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `scroller` slot, the area that scrolls the table horizontally. */
@@ -54,11 +59,20 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
     /** The `TableBody`, usually after a `TableHeader` with the column titles. */
     children: ReactNode;
     /**
+     * Content above the table, e.g. a `FilterBar`. Use it instead of the page layout's toolbar when it should stay in view with the
+     * header (see `stickyToolbar`).
+     */
+    toolbar?: ReactNode;
+    /**
      * Lets the header row scroll with the page. Without it, the header row stays in view below the top bar of the `AppShell` while the
      * page scrolls past the table, except in windows lower than 30rem. In a scroll container, e.g. the body of a `Drawer`, it sticks to
      * the top of the container instead; set `--dextinity-table-root-sticky-offset` to `0px` there when the container has no top bar.
      */
     disableStickyHeader?: boolean;
+    /**
+     * Keeps the `toolbar` in view as well, with the header below it.
+     */
+    stickyToolbar?: boolean;
     /** Added alongside the component's own classes. */
     className?: string;
     /** Styles of the root. */
@@ -79,21 +93,28 @@ function getMinTableWidth(columnWidths: TableColumnWidth[]) {
  * focus.
  */
 export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function TableRoot(
-    { columnWidths, children, disableStickyHeader, className, style, slotProps, ...restProps },
+    { columnWidths, children, toolbar, disableStickyHeader, stickyToolbar, className, style, slotProps, ...restProps },
     ref,
 ) {
     const rootRef = useRef<HTMLDivElement>(null);
+    const toolbarRef = useRef<HTMLDivElement>(null);
     const scrollerRef = useRef<HTMLDivElement>(null);
     const tableRef = useRef<HTMLTableElement>(null);
     useImperativeHandle(ref, () => tableRef.current as HTMLTableElement);
     const overflowing = useOverflowing(scrollerRef, tableRef);
     const stickyHeader = !disableStickyHeader;
-    const ownerState: TableRootOwnerState = { overflowing, stickyHeader };
-    useStickyHeader({ rootRef, tableRef, stickyHeader, overflowing });
+    const hasToolbar = hasRenderableContent(toolbar);
+    const ownerState: TableRootOwnerState = { overflowing, stickyHeader, stickyToolbar: stickyToolbar === true && hasToolbar };
+    useStickyHeader({ rootRef, toolbarRef, tableRef, stickyHeader, stickyToolbar: ownerState.stickyToolbar, overflowing });
 
     const rootProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
         ownProps: { className: clsx(styles.root, className), style },
         slotProps: slotProps?.root,
+        ownerState,
+    });
+    const toolbarProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+        ownProps: { className: styles.toolbar },
+        slotProps: slotProps?.toolbar,
         ownerState,
     });
     const scrollerFrameProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
@@ -115,6 +136,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
     });
 
     const setRootRef = useMergedRef(rootRef, rootProps.ref);
+    const setToolbarRef = useMergedRef(toolbarRef, toolbarProps.ref);
     const setTableRef = useMergedRef(tableRef, tableProps.ref);
 
     const ariaLabel = tableProps["aria-label"];
@@ -136,7 +158,18 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
     const setScrollerRef = useMergedRef(scrollerRef, scrollerProps.ref);
 
     return (
-        <div {...rootProps} ref={setRootRef} data-overflowing={overflowing ? "" : undefined} data-stickyheader={stickyHeader ? "" : undefined}>
+        <div
+            {...rootProps}
+            ref={setRootRef}
+            data-overflowing={overflowing ? "" : undefined}
+            data-stickyheader={stickyHeader ? "" : undefined}
+            data-stickytoolbar={ownerState.stickyToolbar ? "" : undefined}
+        >
+            {hasToolbar && (
+                <div {...toolbarProps} ref={setToolbarRef}>
+                    {toolbar}
+                </div>
+            )}
             <div {...scrollerFrameProps}>
                 <div {...scrollerProps} ref={setScrollerRef}>
                     <table {...tableProps} ref={setTableRef}>

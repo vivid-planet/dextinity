@@ -1,12 +1,14 @@
 @use "../../theme/forcedColors" as forced-colors;
+@use "heldFill";
 
 // Same breakpoint as `shortViewportQuery` in `useStickyHeader.ts`
 $short-viewport: "(max-height: 30rem)";
 
 .root {
     // Set by the table while the page scrolls, and read by its parts; declared here, so a table inside a cell doesn't inherit them
+    --_toolbar-height: 0px;
     --_header-height: 0px;
-    --_sticky-top: var(--dextinity-table-root-sticky-offset);
+    --_sticky-top: calc(var(--dextinity-table-root-sticky-offset) + var(--_toolbar-height));
     --_header-inset: auto;
 
     min-inline-size: 0;
@@ -22,6 +24,30 @@ $short-viewport: "(max-height: 30rem)";
 
         @media #{$short-viewport} {
             --_header-inset: auto;
+        }
+    }
+}
+
+.toolbar {
+    --_held: 0;
+    --_backdrop-filter: none;
+
+    padding-block-end: var(--dextinity-table-root-toolbar-spacing);
+
+    &[data-stuck] {
+        --_held: 1;
+        --_backdrop-filter: blur(var(--dextinity-table-root-sticky-blur));
+    }
+
+    .root[data-stickytoolbar] > & {
+        position: sticky;
+        inset-block-start: var(--dextinity-table-root-sticky-offset);
+        z-index: var(--dextinity-table-root-sticky-toolbar-layer);
+
+        @include heldFill.held-fill(var(--_held), var(--_backdrop-filter));
+
+        @media #{$short-viewport} {
+            position: static;
         }
     }
 }

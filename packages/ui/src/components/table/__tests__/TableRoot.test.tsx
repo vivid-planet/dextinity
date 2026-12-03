@@ -19,6 +19,7 @@ describe("TableRoot", () => {
             <TableRoot
                 aria-label="Job ads"
                 columnWidths={columnWidths}
+                toolbar="24 job ads"
                 slotProps={{ scrollerFrame: { id: "scrollerFrame" }, scroller: { id: "scroller" } }}
             >
                 <TableHeader>
@@ -33,6 +34,7 @@ describe("TableRoot", () => {
         );
 
         expect(container.firstElementChild).toHaveClass("dextinityTableRoot");
+        expect(screen.getByText("24 job ads")).toHaveClass("dextinityTableRoot__toolbar");
         expect(document.getElementById("scrollerFrame")).toHaveClass("dextinityTableRoot__scrollerFrame");
         expect(document.getElementById("scroller")).toHaveClass("dextinityTableRoot__scroller");
         expect(screen.getByRole("table")).toHaveClass("dextinityTableRoot__table");
@@ -96,11 +98,12 @@ describe("TableRoot", () => {
 
     it.each([
         { slot: "root", className: "dextinityTableRoot" },
+        { slot: "toolbar", className: "dextinityTableRoot__toolbar" },
         { slot: "scroller", className: "dextinityTableRoot__scroller" },
     ] as const)("passes the slot ref of $slot to its element", ({ slot, className }) => {
         const ref = createRef<HTMLElement>();
         render(
-            <TableRoot aria-label="Job ads" columnWidths={columnWidths} slotProps={{ [slot]: { ref } }}>
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} toolbar="24 job ads" slotProps={{ [slot]: { ref } }}>
                 <TableBody>
                     <TableRow>
                         <TableCell>Senior UX Designer</TableCell>
@@ -110,6 +113,20 @@ describe("TableRoot", () => {
         );
 
         expect(ref.current).toHaveClass(className);
+    });
+
+    it("renders no toolbar for a sticky toolbar without content", () => {
+        const { container } = render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} toolbar={false} stickyToolbar>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(container.querySelector(".dextinityTableRoot__toolbar")).toBeNull();
     });
 
     it("warns in development when the table has no name", () => {

@@ -68,7 +68,7 @@ import { LinkBlock } from "./LinkBlock";
 export const TipTapRichTextBlock = createTipTapRichTextBlock({ link: LinkBlock });
 ```
 
-In the Admin, the style and placeholder options additionally carry rendering information (`label` and `element`) that is used to preview them in the editor — see [Text block type and styling selects](#text-block-type-and-styling-selects).
+In the Admin, the style options additionally carry rendering information (`label` and `element`) that is used to preview them in the editor, and the placeholder options carry a `label` — see [Text block type and styling selects](#text-block-type-and-styling-selects).
 
 #### API
 
@@ -136,7 +136,7 @@ export function TipTapRichTextBlock({ data }: PropsWithData<TipTapRichTextBlockD
 }
 ```
 
-`renderTipTapRichText` ships default mappings for the standard nodes and marks (`bulletList` → `<ul>`, `orderedList` → `<ol>`, `listItem` → `<li>`, `bold` → `<strong>`, `italic` → `<em>`, `strike` → `<s>`, `superscript` → `<sup>`, `subscript` → `<sub>`, and the special-character nodes). A `textBlock` renders by its name: `heading-1` to `heading-6` as `<h1>` to `<h6>`, anything else as `<p>`. Those are the text blocks configured by default — which tag any other one renders as follows from the block's configuration, which the site doesn't have, so a block that renames a text block or adds one needs its own `textBlock` handler. Your `nodeMapping`/`markMapping` are merged over the defaults; supply handlers for anything the defaults don't cover (`link`, `inlineStyle`, `cmsBlock`/`cmsInlineBlock`, `placeholder`).
+`renderTipTapRichText` ships default mappings for the standard nodes and marks (`bulletList` → `<ul>`, `orderedList` → `<ol>`, `listItem` → `<li>`, `hardBreak` → `<br>`, `bold` → `<strong>`, `italic` → `<em>`, `underline` → `<u>`, `strike` → `<s>`, `superscript` → `<sup>`, `subscript` → `<sub>`, and the special-character nodes). A `textBlock` renders by its name: `heading-1` to `heading-6` as `<h1>` to `<h6>`, anything else as `<p>`. Those are the text blocks configured by default — which tag any other one renders as follows from the block's configuration, which the site doesn't have, so a block that renames a text block or adds one needs its own `textBlock` handler. Your `nodeMapping`/`markMapping` are merged over the defaults; supply handlers for anything the defaults don't cover (`link`, `inlineStyle`, `cmsBlock`/`cmsInlineBlock`, `placeholder`).
 
 :::note
 
@@ -163,6 +163,10 @@ Every editor feature has its own option in the root options object, similar to [
 | `softHyphen`       | `true`  | API + Admin  |
 | `textAlign`        | `false` | API + Admin  |
 | `undoRedoButtons`  | `true`  | Admin only   |
+| `indexSearchText`  | `true`  | API only     |
+
+In the Admin, `contentTranslation` (default `true`) shows the toolbar's "Translate" button. Turn it off to avoid a nested button when the block is rendered inside another translation UI.
+`indexSearchText` adds the block's text to the [full-text search](../../3-features-modules/15-full-text-search/index.md) index.
 
 The text block types the content may consist of are configured separately, through [`textBlocks`](#text-blocks).
 
@@ -180,6 +184,7 @@ export const TipTapRichTextBlock = createTipTapRichTextBlock({
 ```
 
 The limits on the document as a whole aren't tied to a single feature and stay at the root of the options object: `maxTextBlocks` limits the number of top-level text blocks and `listLevelMax` the nesting depth of lists.
+In the Admin, `minHeight` sets the minimum height of the editor's content area in pixels. It defaults to `200`.
 
 ### Migrating existing content
 
@@ -203,7 +208,7 @@ The migration converts:
 - `LINK` entities → TipTap `link` marks,
 - ` ` / `­` → non-breaking-space / soft-hyphen nodes.
 
-It uses the block's enabled features and its `textBlocks` and `maxTextBlocks` options to build the target schema and validates the result. The conversion is **best effort**: if validation fails, it falls back to a stripped-down plain-text document in production (logging a warning) and throws in development so you can catch problems early.
+It uses the block's enabled features and its `textBlocks`, `maxTextBlocks`, and `listLevelMax` options to build the target schema and validates the result. List items nested deeper than `listLevelMax` move up to the deepest allowed level. The conversion is **best effort**: if validation fails, it falls back to a stripped-down plain-text document in production (logging a warning) and throws in development so you can catch problems early.
 
 :::caution Test with production content
 
@@ -363,6 +368,7 @@ export const TipTapRichTextBlock = createTipTapRichTextBlock({
 A style's `element` receives the `tag` of the text block it is applied to, so one style can be shared by text blocks with different tags: `element: (props, Tag) => <Tag {...props} />`.
 
 An inline style's `appliesTo` limits it to the named text blocks, plus `"ordered-list"` and `"unordered-list"` for a list item's content.
+In the Admin, an inline style's optional `icon` is shown next to its label in the toolbar's "More options" menu.
 
 #### Default styles
 
@@ -594,3 +600,30 @@ const nodeMapping: Record<string, TipTapNodeHandler> = {
     cmsInlineBlock: renderCmsBlock, // inline child blocks
 };
 ```
+
+### Placeholders
+
+The `placeholders` option lets editors insert named placeholders that another system replaces later, for instance a salutation that the email service fills in.
+When placeholders are configured, the editor toolbar shows an "Insert placeholder" button.
+The placeholders are configured on the API (`name`) and in the Admin (additionally `label` for the menu):
+
+```ts title="tip-tap-rich-text.block.ts (API)"
+export const TipTapRichTextBlock = createTipTapRichTextBlock({
+    placeholders: [{ name: "SALUTATION" }],
+});
+```
+
+```tsx title="TipTapRichTextBlock.tsx (Admin)"
+export const TipTapRichTextBlock = createTipTapRichTextBlock({
+    placeholders: [
+        {
+            name: "SALUTATION",
+            label: <FormattedMessage id="tipTapRichText.salutation" defaultMessage="Salutation" />,
+        },
+    ],
+});
+```
+
+A placeholder is stored as an inline `placeholder` node whose `name` attribute names it, and the API rejects names that aren't configured.
+`renderTipTapRichText` has no default handler for it, so add a `placeholder` handler to `nodeMapping`.
+The `createTipTapRichTextBlock` of `@dextinity/mail-react` renders a placeholder as `{{name}}` text.

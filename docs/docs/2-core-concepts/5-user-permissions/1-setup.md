@@ -23,8 +23,28 @@ UserPermissionsModule.forRootAsync({
 The module needs all scopes available in the system. If this information can only be gathered in runtime, a callback can be used (please make sure to cache the return value as it will be requested at least once per request): `availableContentScopes?: ContentScope[] | (() => Promise<ContentScope[]> | ContentScope[]);`
 
 :::note
-If you handle a huge amount (thousands) of content scopes you might want **not** to define this scope part in `getContentScopesForUser`. Instead, you can check the scopes manually by overriding `isAllowed`. A a side-effect, these scopes will not be available in the admin panel.
+If a scope dimension has too many values to list (e.g. thousands of products), leave it out of `availableContentScopes`. Use the wildcard `"*"` in `getContentScopesForUser` to grant all its values (see below), and declare the dimension in `availableContentScopeDimensions` to show it in the admin panel.
 :::
+
+**Available Content Scope Dimensions**
+
+`availableContentScopeDimensions` lists the content scope dimensions with an optional label for the admin panel. Without it, the dimensions are taken from the keys of `availableContentScopes`. A callback can be used as well.
+
+```ts
+availableContentScopeDimensions: [
+    { name: "domain", label: "Domain (Website)" },
+    { name: "language", label: "Language" },
+    { name: "product", label: "Product Category" },
+],
+```
+
+**System Users**
+
+`systemUsers` lists the names of system users that skip all permission and scope checks, e.g. the user that `createBasicAuthService` authenticates for the site: `systemUsers: [SYSTEM_USER_NAME]`.
+
+**App Permissions**
+
+Pass the enum with the permissions of the application as `AppPermission` next to `useFactory` and `inject`. This adds them to the `Permission` enum in the GraphQL schema (see [Important types](/docs/core-concepts/user-permissions#important-types)).
 
 **User Service**
 

@@ -209,8 +209,9 @@ The following methods are used to transition between the different block states:
 - The `BlockInterface#output2State` method is used to transition from output to state.
 
     ```ts
+    const blockContext = /* Block context, e.g., apolloClient */;
     const headlineBlockOutput = /* Block output from the Admin */;
-    const headlineBlockState = await HeadlineBlock.output2State(headlineBlockOutput);
+    const headlineBlockState = await HeadlineBlock.output2State(headlineBlockOutput, blockContext);
     ```
 
 - The `BlockInterface#createPreviewState` method is used to create a preview state.

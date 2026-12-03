@@ -229,7 +229,6 @@ const result = await importer.executeRun();
 Data streams provide the input data for the importer:
 
 - `ImporterDataStream`: Base abstract class for all data streams
-- `FileDataStream`: Base class for file-based data streams
 - `ImporterLocalFileDataStream`: Implementation for local file system
 
 Future implementations will include:
@@ -241,14 +240,12 @@ Future implementations will include:
 
 Pipes process the data as it flows through the import pipeline:
 
-- `CsvParsePipe`: Parses CSV data into objects
-- `DataTransformerPipe`: Transforms raw objects into typed instances
-- `DataValidatorPipe`: Validates data using class-validator
-- Custom pipes: Implement your own transformation or persistence logic
+- `ImporterEndPipe`: Consumes the data at the end of the pipeline
+- Custom pipes: Implement `ImporterPipe` for your own transformation or persistence logic
 
 ### Composite Pipes
 
-- `ImporterCsvParseAndTransformPipes`: Combines CSV parsing, transformation, and validation
+- `ImporterCsvParseAndTransformPipes`: Parses CSV data into objects, transforms them into typed instances, and validates them using class-validator
 
 ## Advanced Usage
 

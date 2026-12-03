@@ -5,9 +5,9 @@ import { MjmlDivider } from "../../components/divider/MjmlDivider.js";
 import { MjmlImage } from "../../components/image/MjmlImage.js";
 import { MjmlMailRoot } from "../../components/mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../components/section/MjmlSection.js";
-import { MjmlStyle } from "../../components/style/MjmlStyle.js";
 import { MjmlText } from "../../components/text/MjmlText.js";
 import { MjmlColumn } from "../../index.js";
+import { registerStyles } from "../../styles/registerStyles.js";
 import { createTheme } from "../../theme/createTheme.js";
 import { ThemeProvider } from "../../theme/ThemeProvider.js";
 import type { Theme } from "../../theme/themeTypes.js";
@@ -109,7 +109,7 @@ export const Default = {
         const cardColumnGap = 20;
         const logoSize = 32;
 
-        const cardsSectionStyles = css`
+        registerStyles(css`
             ${theme.breakpoints.mobile.belowMediaQuery} {
                 .cardsSection__column {
                     display: block !important;
@@ -126,10 +126,10 @@ export const Default = {
                     margin-bottom: 28px !important;
                 }
             }
-        `;
+        `);
 
         return (
-            <MjmlMailRoot theme={theme} head={<MjmlStyle>{cardsSectionStyles}</MjmlStyle>}>
+            <MjmlMailRoot theme={theme}>
                 <ThemeProvider theme={headerTheme}>
                     <MjmlSection indent paddingTop={20} paddingBottom={20}>
                         <MjmlColumn>

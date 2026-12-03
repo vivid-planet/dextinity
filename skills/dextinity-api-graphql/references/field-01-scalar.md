@@ -5,14 +5,14 @@
 ### Input
 
 ```typescript
-// Required — with length constraint from @Property({ length: 120 })
+// Required — with a maximum length the user asked for
 @IsNotEmpty()
 @IsString()
 @MaxLength(120)
 @Field()
 title: string;
 
-// Required — text column (no length limit), no @MaxLength needed
+// Required — no maximum length
 @IsNotEmpty()
 @IsString()
 @Field()
@@ -26,7 +26,7 @@ body: string;
 description?: string;
 ```
 
-**`@MaxLength` rule**: If the entity has `@Property({ length: N })`, always add `@MaxLength(N)` to the input. Omit `@MaxLength` for `text` columns (no length constraint).
+**`@MaxLength` rule**: Entities store strings in `text` columns without a length (see [gen-08-entity.md](gen-08-entity.md)). Add `@MaxLength(N)` to the input only when the user asked for a maximum length, or when an existing entity has `@Property({ length: N })`.
 
 ### Filter
 

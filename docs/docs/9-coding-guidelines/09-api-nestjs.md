@@ -208,8 +208,8 @@ Enum keys and values must be identical.
 
 ```ts
 enum Category {
-  MAIN = "main"
-  SECONDARY = "secondary"
+    MAIN = "main",
+    SECONDARY = "secondary",
 }
 ```
 
@@ -219,8 +219,8 @@ enum Category {
 
 ```ts
 enum Category {
-  main = "main"
-  secondary = "secondary"
+    main = "main",
+    secondary = "secondary",
 }
 ```
 

@@ -74,6 +74,32 @@ function createMicrobrewery(name = "Hipster Brew Co.") {
 
 :::
 
+- Prefer optional parameters (`param?: T`) over `param: T | undefined`, so callers don't have to pass `undefined` explicitly.
+
+:::warning Bad
+
+```ts
+function formatPrice(price: number, currency: string | undefined) {
+    // ...
+}
+
+formatPrice(10, undefined);
+```
+
+:::
+
+:::tip Good
+
+```ts
+function formatPrice(price: number, currency?: string) {
+    // ...
+}
+
+formatPrice(10);
+```
+
+:::
+
 ## 3rd Party NPM packages
 
 See [Libraries and Techniques](./libraries-and-techniques)

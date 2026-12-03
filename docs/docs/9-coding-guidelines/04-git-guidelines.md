@@ -104,7 +104,7 @@ Even if squashing is used, commit cleanliness is still important for easier revi
 - Write **clear and descriptive commit messages**:
     - Avoid vague messages like `fix`, `polish`, `wip`, or `another try`. These may be used temporarily, but must be cleaned up before merging.
     - Start commit messages with a **capital letter**.
-- We recommend using **English** for all commit messages.
+- Write all commit messages in **English**.
 
 #### Meaningful Commits for Suggestions
 

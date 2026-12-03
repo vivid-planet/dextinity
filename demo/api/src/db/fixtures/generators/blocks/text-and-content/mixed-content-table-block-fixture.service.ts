@@ -16,12 +16,14 @@ interface TableColumnInput {
     size: ColumnSize;
     highlight: Highlight;
     thickBorders: boolean;
+    visible: boolean;
 }
 
 interface TableRowInput {
     id: string;
     highlight: Highlight;
     thickBorders: boolean;
+    visible: boolean;
     cellValues: Array<{ columnId: string; value: CellInput }>;
 }
 
@@ -39,6 +41,7 @@ const columnIds = {
     name: "name",
     jobTitle: "jobTitle",
     hourlyRate: "hourlyRate",
+    internalNote: "internalNote",
 } as const;
 
 @Injectable()
@@ -47,21 +50,24 @@ export class MixedContentTableBlockFixtureService {
 
     async generateBlockInput(): Promise<MixedContentTableBlockInput> {
         const columns: TableColumnInput[] = [
-            { id: columnIds.photo, size: "small", highlight: "plain", thickBorders: false },
-            { id: columnIds.name, size: "standard", highlight: "plain", thickBorders: true },
-            { id: columnIds.jobTitle, size: "large", highlight: "plain", thickBorders: false },
-            { id: columnIds.hourlyRate, size: "small", highlight: "subtle", thickBorders: false },
+            { id: columnIds.photo, size: "small", highlight: "plain", thickBorders: false, visible: true },
+            { id: columnIds.name, size: "standard", highlight: "plain", thickBorders: true, visible: true },
+            { id: columnIds.jobTitle, size: "large", highlight: "plain", thickBorders: false, visible: true },
+            { id: columnIds.hourlyRate, size: "small", highlight: "subtle", thickBorders: false, visible: true },
+            { id: columnIds.internalNote, size: "standard", highlight: "plain", thickBorders: false, visible: false },
         ];
 
         const headerRow: TableRowInput = {
             id: faker.string.uuid(),
             highlight: "prominent",
             thickBorders: true,
+            visible: true,
             cellValues: [
                 { columnId: columnIds.photo, value: createTextCell("Photo") },
                 { columnId: columnIds.name, value: createTextCell("Name") },
                 { columnId: columnIds.jobTitle, value: createTextCell("Job title") },
                 { columnId: columnIds.hourlyRate, value: createTextCell("Hourly rate") },
+                { columnId: columnIds.internalNote, value: createTextCell("Internal note") },
             ],
         };
 
@@ -70,9 +76,10 @@ export class MixedContentTableBlockFixtureService {
             Array.from({ length: dataRowCount }, () => this.generateDataRow(faker.number.float({ min: 40, max: 200, fractionDigits: 2 }))),
         );
         const dataRowWithoutHourlyRate = await this.generateDataRow();
+        const hiddenRow = await this.generateHiddenRow();
 
         return {
-            table: { columns, rows: [headerRow, ...dataRows, dataRowWithoutHourlyRate] },
+            table: { columns, rows: [headerRow, ...dataRows, hiddenRow, dataRowWithoutHourlyRate] },
             responsiveBehavior: faker.helpers.arrayElement(Object.values(ResponsiveBehavior)),
         };
     }
@@ -82,11 +89,29 @@ export class MixedContentTableBlockFixtureService {
             id: faker.string.uuid(),
             highlight: "plain",
             thickBorders: false,
+            visible: true,
             cellValues: [
                 { columnId: columnIds.photo, value: await this.createImageCell() },
                 { columnId: columnIds.name, value: createTextCell(faker.person.fullName()) },
                 { columnId: columnIds.jobTitle, value: createTextCell(faker.person.jobTitle()) },
                 { columnId: columnIds.hourlyRate, value: createPriceCell(hourlyRate) },
+                { columnId: columnIds.internalNote, value: createTextCell("Hidden column: not public yet") },
+            ],
+        };
+    }
+
+    private async generateHiddenRow(): Promise<TableRowInput> {
+        return {
+            id: faker.string.uuid(),
+            highlight: "plain",
+            thickBorders: false,
+            visible: false,
+            cellValues: [
+                { columnId: columnIds.photo, value: await this.createImageCell() },
+                { columnId: columnIds.name, value: createTextCell("Hidden row: not public yet") },
+                { columnId: columnIds.jobTitle, value: createTextCell(faker.person.jobTitle()) },
+                { columnId: columnIds.hourlyRate, value: createPriceCell(faker.number.float({ min: 40, max: 200, fractionDigits: 2 })) },
+                { columnId: columnIds.internalNote, value: createTextCell("Hidden column: not public yet") },
             ],
         };
     }

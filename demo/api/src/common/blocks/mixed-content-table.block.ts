@@ -1,4 +1,4 @@
-import { columnWidthSetting, createTableBlock, createTableSettings } from "@dextinity/cms-api";
+import { columnWidthSetting, createTableBlock, createTableSettings, visibilitySetting } from "@dextinity/cms-api";
 
 import { createResponsiveTableBlock } from "./table/create-responsive-table-block";
 import { MixedContentTableCellBlock } from "./table/mixed-content-table-cell.block";
@@ -11,8 +11,8 @@ const settings = createTableSettings({
 const MixedContentTableContentBlock = createTableBlock(
     {
         cellBlock: MixedContentTableCellBlock,
-        rowSettings: settings,
-        columnSettings: createTableSettings({ ...columnWidthSetting, ...settings }),
+        rowSettings: createTableSettings({ ...settings, ...visibilitySetting }),
+        columnSettings: createTableSettings({ ...columnWidthSetting, ...settings, ...visibilitySetting }),
     },
     "MixedContentTableContent",
 );

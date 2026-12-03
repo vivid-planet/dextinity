@@ -16,6 +16,10 @@ type ResponsiveTableProps<CellValue> = {
 };
 
 export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, renderCell, hasCellContent }: ResponsiveTableProps<CellValue>) {
+    if (rows.length === 0 || columns.length === 0) {
+        return null;
+    }
+
     if (responsiveBehavior === "none") {
         return (
             <TableLayout>

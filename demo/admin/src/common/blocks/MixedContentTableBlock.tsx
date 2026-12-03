@@ -1,5 +1,5 @@
 import { RteHighlight } from "@dextinity/admin-icons";
-import { columnWidthSetting, createTableBlock, createTableSettings, type TableCellSettingsValues } from "@dextinity/cms-admin";
+import { columnWidthSetting, createTableBlock, createTableSettings, type TableCellSettingsValues, visibilitySetting } from "@dextinity/cms-admin";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { FormattedMessage } from "react-intl";
 
@@ -49,8 +49,8 @@ const getCellStyle = ({ rowSettings, columnSettings }: TableCellSettingsValues):
 const MixedContentTableContentBlock = createTableBlock({
     cellBlock: MixedContentTableCellBlock,
     name: "MixedContentTableContent",
-    rowSettings: settings,
-    columnSettings: createTableSettings({ ...columnWidthSetting, ...settings }),
+    rowSettings: createTableSettings({ ...settings, ...visibilitySetting }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...settings, ...visibilitySetting }),
     getCellStyle,
 });
 

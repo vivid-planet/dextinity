@@ -53,12 +53,15 @@ export interface SelectLabels {
     noResults: string;
     /** Accessible name of a chip's remove button. */
     remove: (optionLabel: string) => string;
+    /** Put between the chosen options in the trigger's accessible name with `multiple`. */
+    listSeparator: string;
 }
 
 const defaultLabels: SelectLabels = {
     search: "Search",
     noResults: "No results",
     remove: (optionLabel) => `Remove ${optionLabel}`,
+    listSeparator: ", ",
 };
 
 export interface SelectProps<Multiple extends boolean = false, Value = string> extends PureControlProps {
@@ -187,7 +190,7 @@ export const Select = forwardRef(function Select<Multiple extends boolean = fals
                 <span id={valueId} className={styles.visuallyHidden}>
                     {selectedOptions.map((option, index) => (
                         <Fragment key={getKey(option.value)}>
-                            {index > 0 && ", "}
+                            {index > 0 && labels.listSeparator}
                             {option.label}
                         </Fragment>
                     ))}

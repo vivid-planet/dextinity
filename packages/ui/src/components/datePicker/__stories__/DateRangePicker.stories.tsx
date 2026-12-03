@@ -70,8 +70,8 @@ export const Default: Story = {
         await expect(args.onChange).not.toHaveBeenCalled();
         await userEvent.click(within(grid).getByRole("button", { name: "Monday, 9 November 2026" }));
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "2026-11-09", end: "2026-11-17" }));
-        await expect(canvas.getByRole("textbox", { name: "Campaign period Start" })).toHaveValue("09/11/2026");
-        await expect(canvas.getByRole("textbox", { name: "Campaign period End" })).toHaveValue("17/11/2026");
+        await expect(canvas.getByRole("textbox", { name: "Start" })).toHaveValue("09/11/2026");
+        await expect(canvas.getByRole("textbox", { name: "End" })).toHaveValue("17/11/2026");
     },
 };
 
@@ -82,8 +82,8 @@ export const Default: Story = {
 export const Typing: Story = {
     args: { locale: "de-AT", value: null, placeholder: "TT.MM.JJJJ" },
     play: async ({ args, canvas }) => {
-        const start = canvas.getByRole("textbox", { name: "Campaign period Start" });
-        const end = canvas.getByRole("textbox", { name: "Campaign period End" });
+        const start = canvas.getByRole("textbox", { name: "Start" });
+        const end = canvas.getByRole("textbox", { name: "End" });
         await userEvent.type(start, "20.11.2026");
         await userEvent.tab();
         await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith({ start: "2026-11-20", end: null }));
@@ -147,7 +147,7 @@ export const DisabledDates: Story = {
         await userEvent.click(within(grid).getByRole("button", { name: "Friday, 13 August 2027" }));
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "2027-08-09", end: "2027-08-13" }));
 
-        const end = canvas.getByRole("textbox", { name: "Campaign period End" });
+        const end = canvas.getByRole("textbox", { name: "End" });
         await userEvent.clear(end);
         await userEvent.type(end, "14/08/2027");
         await userEvent.tab();
@@ -182,7 +182,7 @@ export const DisabledStartAndEndDays: Story = {
         await userEvent.click(within(grid).getByRole("button", { name: "Friday, 20 August 2027" }));
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "2027-08-09", end: "2027-08-20" }));
 
-        const end = canvas.getByRole("textbox", { name: "Campaign period End" });
+        const end = canvas.getByRole("textbox", { name: "End" });
         await userEvent.clear(end);
         await userEvent.type(end, "16/08/2027");
         await userEvent.tab();

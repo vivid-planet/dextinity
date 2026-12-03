@@ -114,7 +114,9 @@ export const WithErrors: Story = {
         ],
     },
     play: async ({ canvas }) => {
-        await expect(canvas.getByRole("tab", { name: "SEO Contains errors" })).toHaveAttribute("data-color", "error");
+        const tab = canvas.getByRole("tab", { name: "SEO" });
+        await expect(tab).toHaveAttribute("data-color", "error");
+        await expect(tab).toHaveAccessibleDescription("Contains errors");
     },
 };
 

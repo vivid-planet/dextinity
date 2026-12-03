@@ -75,7 +75,7 @@ export type TreeViewOwnerState = {
 };
 
 export interface TreeViewLabels {
-    /** The accessible name of the "hidden in menu" symbol. */
+    /** Describes a node with `hiddenInMenu` to screen readers. */
     hiddenInMenu: string;
     /** Describes a node's `count` to screen readers, e.g. "3 items inside". */
     count: (count: number) => string;
@@ -548,7 +548,11 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
             const childNodes = isExpanded || isClosing ? node.children : undefined;
             const isOpening = isExpanded && opening.has(node.id);
             const partId = (part: string) => `${baseId}-${encodeURIComponent(node.id)}-${part}`;
-            const describedBy = [node.status != null ? partId("status") : undefined, node.count != null ? partId("count") : undefined]
+            const describedBy = [
+                node.hiddenInMenu ? partId("hidden") : undefined,
+                node.status != null ? partId("status") : undefined,
+                node.count != null ? partId("count") : undefined,
+            ]
                 .filter((id) => id != null)
                 .join(" ");
 
@@ -652,7 +656,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
                     style={{ "--dextinity-tree-view-node-level": level - 1 } as CSSProperties}
                     data-id={node.id}
                     data-drop={drop === "before" || drop === "after" ? drop : undefined}
-                    aria-labelledby={node.hiddenInMenu ? `${partId("label")} ${partId("hidden")}` : partId("label")}
+                    aria-labelledby={partId("label")}
                     aria-describedby={describedBy !== "" ? describedBy : undefined}
                     aria-level={level}
                     aria-expanded={hasChildren ? isExpanded : undefined}
@@ -739,8 +743,11 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
                             label
                         )}
                         {node.hiddenInMenu && (
-                            <span id={partId("hidden")} className={styles.hiddenInMenu} role="img" aria-label={labels.hiddenInMenu}>
+                            <span className={styles.hiddenInMenu}>
                                 <Icon name="eye-off" />
+                                <span id={partId("hidden")} hidden>
+                                    {labels.hiddenInMenu}
+                                </span>
                             </span>
                         )}
                         {node.count != null && (

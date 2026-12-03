@@ -89,15 +89,6 @@
     --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
 }
 
-.visuallyHidden {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 .count {
     padding-inline: 5px;
     border-radius: var(--dextinity-tabs-count-radius);

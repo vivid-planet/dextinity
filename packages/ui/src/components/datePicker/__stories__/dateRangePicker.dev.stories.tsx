@@ -56,7 +56,7 @@ type Story = StoryObj<typeof meta>;
 export const TypedStartOnAnEndThatCantBeChosen: Story = {
     args: { isDateDisabled: (date, position) => position === "end" && date === "2026-11-20" },
     play: async ({ args, canvas }) => {
-        const start = canvas.getByRole("textbox", { name: "Campaign period Start" });
+        const start = canvas.getByRole("textbox", { name: "Start" });
         await userEvent.clear(start);
         await userEvent.type(start, "20/11/2026");
         await userEvent.tab();
@@ -144,8 +144,8 @@ export const RejectedRangeAllowedOnceTheRulesChange: Story = {
     args: { value: { start: null, end: null }, min: "2026-11-10" },
     render: (args) => <DateRangePickerWithEarlierDates {...args} />,
     play: async ({ args, canvas }) => {
-        await userEvent.type(canvas.getByRole("textbox", { name: "Campaign period Start" }), "01/11/2026");
-        await userEvent.type(canvas.getByRole("textbox", { name: "Campaign period End" }), "05/11/2026");
+        await userEvent.type(canvas.getByRole("textbox", { name: "Start" }), "01/11/2026");
+        await userEvent.type(canvas.getByRole("textbox", { name: "End" }), "05/11/2026");
         await userEvent.tab();
 
         await userEvent.click(canvas.getByRole("button", { name: "Allow earlier dates" }));

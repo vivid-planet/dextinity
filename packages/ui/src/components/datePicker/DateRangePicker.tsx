@@ -1,4 +1,3 @@
-import { clsx } from "clsx";
 import { forwardRef, type KeyboardEvent, useCallback, useId, useRef, useState } from "react";
 
 import { ControlFrame, type PureControlProps, useControlState } from "../field/ControlFrame";
@@ -25,9 +24,9 @@ export interface DateRange {
  * Texts of the date range picker, for translation.
  */
 export interface DateRangePickerLabels extends DatePickerLabels {
-    /** Accessible name of the start input, read after the field's label. */
+    /** Accessible name of the start input. The field's label names the group around both inputs. */
     start: string;
-    /** Accessible name of the end input, read after the field's label. */
+    /** Accessible name of the end input. The field's label names the group around both inputs. */
     end: string;
     /** Shown for a typed end before the start. */
     endBeforeStart: string;
@@ -235,7 +234,7 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
             style={style}
         >
             {(control, { nameId }) => (
-                <>
+                <div role="group" aria-labelledby={nameId} className={styles.group}>
                     <span id={startLabelId} hidden>
                         {labels.start}
                     </span>
@@ -251,7 +250,7 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
                         className={styles.input}
                         value={startDraft.text}
                         placeholder={placeholder}
-                        aria-labelledby={clsx(nameId, startLabelId)}
+                        aria-labelledby={startLabelId}
                         onChange={startDraft.onChange}
                         onBlur={startDraft.commit}
                         onKeyDown={onKeyDown(startDraft)}
@@ -267,7 +266,7 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
                         placeholder={placeholder}
                         disabled={control.disabled}
                         readOnly={control.readOnly}
-                        aria-labelledby={clsx(nameId, endLabelId)}
+                        aria-labelledby={endLabelId}
                         aria-describedby={control["aria-describedby"]}
                         aria-invalid={control["aria-invalid"]}
                         aria-required={control["aria-required"]}
@@ -328,7 +327,7 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
                         showToday={false}
                         labels={labels}
                     />
-                </>
+                </div>
             )}
         </ControlFrame>
     );

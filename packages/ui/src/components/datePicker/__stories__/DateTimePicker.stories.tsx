@@ -68,7 +68,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
     args: { locale: "en-GB" },
     play: async ({ args, canvas }) => {
-        await expect(canvas.getByRole("textbox", { name: "Publish at Time" })).toHaveValue("08:30");
+        await expect(canvas.getByRole("textbox", { name: "Time" })).toHaveValue("08:30");
         await userEvent.click(canvas.getByRole("button", { name: "Choose date" }));
         const grid = await screen.findByRole("grid", { name: "November 2026" });
         await userEvent.click(within(grid).getByRole("button", { name: "Tuesday, 10 November 2026" }));
@@ -83,7 +83,7 @@ export const Default: Story = {
 export const TypingTheTime: Story = {
     args: { locale: "en-US" },
     play: async ({ args, canvas }) => {
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await expect(time).toHaveValue("08:30 AM");
         await userEvent.clear(time);
         await userEvent.type(time, "1445");
@@ -109,7 +109,7 @@ export const TimeList: Story = {
     args: { locale: "en-GB" },
     play: async ({ args, canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Choose time" }));
-        const list = await screen.findByRole("listbox", { name: "Publish at Time" });
+        const list = await screen.findByRole("listbox", { name: "Time" });
         const chosen = within(list).getByRole("option", { name: "08:30" });
         await expect(chosen).toHaveAttribute("aria-selected", "true");
         await waitFor(() => expect(chosen).toHaveFocus());
@@ -117,7 +117,7 @@ export const TimeList: Story = {
         await waitFor(() => expect(within(list).getByRole("option", { name: "09:45" })).toHaveFocus());
         await userEvent.keyboard("{Enter}");
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith(localInstant(2026, 10, 6, 9, 45)));
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await waitFor(() => expect(time).toHaveFocus());
         await expect(time).toHaveValue("09:45");
 
@@ -147,8 +147,8 @@ export const TimeStep: Story = {
 export const Empty: Story = {
     args: { value: null, locale: "de-AT", placeholder: "TT.MM.JJJJ", timePlaceholder: "hh:mm" },
     play: async ({ args, canvas }) => {
-        await userEvent.type(canvas.getByRole("textbox", { name: "Publish at Time" }), "9:15");
-        await userEvent.type(canvas.getByRole("textbox", { name: "Publish at" }), "1.12.2026");
+        await userEvent.type(canvas.getByRole("textbox", { name: "Time" }), "9:15");
+        await userEvent.type(canvas.getByRole("textbox", { name: "Date" }), "1.12.2026");
         await userEvent.tab();
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith(localInstant(2026, 11, 1, 9, 15)));
     },
@@ -180,7 +180,7 @@ export const DisabledDates: Story = {
         await expect(args.onChange).not.toHaveBeenCalled();
         await userEvent.keyboard("{Escape}");
 
-        const date = canvas.getByRole("textbox", { name: "Publish at" });
+        const date = canvas.getByRole("textbox", { name: "Date" });
         await userEvent.clear(date);
         await userEvent.type(date, "14/11/2026");
         await userEvent.tab();
@@ -201,7 +201,7 @@ export const DisabledTimes: Story = {
     },
     play: async ({ args, canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Choose time" }));
-        const list = await screen.findByRole("listbox", { name: "Publish at Time" });
+        const list = await screen.findByRole("listbox", { name: "Time" });
         const early = within(list).getByRole("option", { name: "07:45" });
         await expect(early).toHaveAttribute("aria-disabled", "true");
         await userEvent.click(early);
@@ -209,7 +209,7 @@ export const DisabledTimes: Story = {
         await expect(within(list).getByRole("option", { name: "08:00" })).not.toHaveAttribute("aria-disabled");
         await userEvent.keyboard("{Escape}");
 
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.clear(time);
         await userEvent.type(time, "19:00");
         await userEvent.tab();

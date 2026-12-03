@@ -5,6 +5,7 @@ import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { Icon } from "../icon/Icon";
 import { closestTimeIndex, formatTime, type TimeOfDay, timesOfDay, timeStepMinutes } from "./dateValues";
+import { getFieldBox } from "./getFieldBox";
 import styles from "./TimePopover.module.scss";
 import { usePopupTabOut } from "./usePopupTabOut";
 
@@ -25,8 +26,10 @@ interface TimePopoverProps {
     disabled: boolean;
     /** The element focused when the list closes, usually the time input. */
     finalFocus: RefObject<HTMLElement | null>;
-    /** The ids of the labels that name the list. */
-    labelledBy: string;
+    /** The id of the label that names the popup, usually the field's label. */
+    labelledBy: string | undefined;
+    /** The id of the label that names the list. */
+    listLabelledBy: string;
 }
 
 function isSameTime(first: TimeOfDay | null, second: TimeOfDay) {
@@ -53,9 +56,10 @@ export function TimePopover({
     disabled,
     finalFocus,
     labelledBy,
+    listLabelledBy,
 }: TimePopoverProps) {
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLButtonElement>();
-    const fieldBox = anchor?.parentElement ?? null;
+    const fieldBox = getFieldBox(anchor);
     const listRef = useRef<HTMLDivElement>(null);
     const times = timesOfDay(step);
     const labels = times.map((time) => formatTime(time, locale));
@@ -155,7 +159,7 @@ export function TimePopover({
                         }}
                         finalFocus={tabOut.finalFocus}
                     >
-                        <div ref={listRef} role="listbox" aria-labelledby={labelledBy} className={styles.list} onKeyDown={onKeyDown}>
+                        <div ref={listRef} role="listbox" aria-labelledby={listLabelledBy} className={styles.list} onKeyDown={onKeyDown}>
                             {times.map((time, index) => {
                                 const selected = isSameTime(value, time);
                                 const disabled = isTimeDisabled(time);

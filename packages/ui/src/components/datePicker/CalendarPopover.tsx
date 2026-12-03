@@ -7,6 +7,7 @@ import { FieldContextReset } from "../field/fieldContext";
 import { Icon } from "../icon/Icon";
 import { Calendar, type CalendarProps } from "./Calendar";
 import styles from "./Calendar.module.scss";
+import { getFieldBox } from "./getFieldBox";
 import { usePopupTabOut } from "./usePopupTabOut";
 
 interface CalendarPopoverProps extends CalendarProps {
@@ -36,7 +37,7 @@ export function CalendarPopover({
     ...calendarProps
 }: CalendarPopoverProps) {
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLButtonElement>();
-    const fieldBox = anchor?.parentElement ?? null;
+    const fieldBox = getFieldBox(anchor);
     const popupRef = useRef<HTMLDivElement>(null);
     const tabOut = usePopupTabOut({ trigger: anchor, finalFocus, onClose: () => onOpenChange(false) });
 

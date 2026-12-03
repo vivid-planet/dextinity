@@ -21,6 +21,7 @@ import styles from "./AppShell.module.scss";
 import { AppShellContext, type AppShellContextValue } from "./appShellContext";
 import { useMediaQuery } from "./useMediaQuery";
 
+const bulkActionBarBlockSizeProperty = "--dextinity-app-shell-bulk-action-bar-block-size";
 const narrowQuery = "(width < 768px)";
 const mediumQuery = "(width < 1280px)";
 const navCollapseKeyboardShortcut = "mod+\\";
@@ -173,7 +174,8 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     }
     const navRef = useRef<HTMLDivElement>(null);
     const restoreNavFocusRef = useRef(false);
-    const { anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
+    const { anchor, anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
+    const [bulkActionBarSlot, setBulkActionBarSlot] = useState<HTMLDivElement | null>(null);
     const assistantContentRef = useRef<HTMLDivElement>(null);
     const assistantSwitchRef = useRef<HTMLButtonElement>(null);
     // The assistant renders into one element that moves between the column and the narrow sheet, so its state, e.g. a conversation,
@@ -241,6 +243,20 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
         }
     }, [navOverlayOpen]);
 
+    // The page keeps room at its end for the bulk action bar, and the toasts move above it, however many lines its actions take
+    useEffect(() => {
+        if (bulkActionBarSlot == null || typeof ResizeObserver === "undefined") {
+            return;
+        }
+        const rootStyle = bulkActionBarSlot.ownerDocument.documentElement.style;
+        const observer = new ResizeObserver(() => rootStyle.setProperty(bulkActionBarBlockSizeProperty, `${bulkActionBarSlot.offsetHeight}px`));
+        observer.observe(bulkActionBarSlot);
+        return () => {
+            observer.disconnect();
+            rootStyle.removeProperty(bulkActionBarBlockSizeProperty);
+        };
+    }, [bulkActionBarSlot]);
+
     const assistantShortcutEnabled = !disableKeyboardShortcuts && hasAssistant;
     useKeyboardShortcut(assistantKeyboardShortcut, () => changeAssistantOpen(!assistantOpen), { enabled: assistantShortcutEnabled });
 
@@ -279,8 +295,11 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
         onAssistantOpenChange: hasAssistant ? changeAssistantOpen : undefined,
         assistantKeyboardShortcut: assistantShortcutEnabled ? assistantKeyboardShortcut : undefined,
         assistantSwitchRef,
+        bulkActionBarSlot,
         environment,
     };
+
+    const navColumn = !hasNav || layout === "narrow" ? undefined : isMedium || navCollapsed ? "collapsed" : "expanded";
 
     const mainProps = resolveSlotProps<AppShellOwnerState, "main", "main">({
         ownProps: { className: styles.main },
@@ -369,6 +388,16 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
                         {assistant}
                     </div>,
                     assistantHost,
+                )}
+            {anchor != null &&
+                createPortal(
+                    <div
+                        ref={setBulkActionBarSlot}
+                        data-navcolumn={navColumn}
+                        data-assistantopen={ownerState.assistantOpen && layout !== "narrow" ? "" : undefined}
+                        className={styles.bulkActionBarSlot}
+                    />,
+                    container ?? anchor.ownerDocument.body,
                 )}
             <div className={styles.grain} aria-hidden />
         </div>

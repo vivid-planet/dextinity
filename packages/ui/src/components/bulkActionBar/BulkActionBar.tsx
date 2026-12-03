@@ -3,10 +3,13 @@ import { clsx } from "clsx";
 import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { createPortal } from "react-dom";
 
+import type { ThemeDensity } from "../../theme/types";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
+import { useAppShellContext } from "../appShell/appShellContext";
 import { Icon } from "../icon/Icon";
 import { Menu } from "../menu/Menu";
+import { Theme, type ThemeProps } from "../theme/Theme";
 import { Tooltip } from "../tooltip/Tooltip";
 import styles from "./BulkActionBar.module.scss";
 
@@ -64,6 +67,17 @@ export interface BulkActionBarMenuAction extends BulkActionBarActionBase {
  */
 export type BulkActionBarAction = BulkActionBarButtonAction | BulkActionBarMenuAction;
 
+const densities: ThemeDensity[] = ["comfortable", "standard", "compact"];
+
+function isThemeDensity(value: string | undefined): value is ThemeDensity {
+    return densities.some((density) => density === value);
+}
+
+function readThemeSettings(theme: HTMLElement): ThemeProps {
+    const { dextinityColorScheme, dextinityBrand, dextinityDensity } = theme.dataset;
+    return { colorScheme: dextinityColorScheme, brand: dextinityBrand, density: isThemeDensity(dextinityDensity) ? dextinityDensity : undefined };
+}
+
 export interface BulkActionBarLabels {
     /** The number of selected items, e.g. "3 selected". */
     count: (count: number) => string;
@@ -104,14 +118,20 @@ export interface BulkActionBarProps extends Omit<HTMLAttributes<HTMLDivElement>,
 }
 
 /**
- * Appears while items are selected, with their number and the actions that apply to all of them. It floats centered at the bottom of
- * the window, above the page, so it stays in reach however far the list scrolls; render it anywhere in the page.
+ * Appears while items are selected, with their number and the actions that apply to all of them. It floats at the bottom of the
+ * window, centered over the page, so it stays in reach however far the list scrolls. Render it anywhere inside the `AppShell`, which
+ * keeps its place.
  */
 export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(function BulkActionBar(
     { count, actions, onClear, labels: labelsProp, className, slotProps, onKeyDown, ...restProps },
     ref,
 ) {
+    const shell = useAppShellContext();
+    if (shell == null) {
+        throw new Error("`BulkActionBar` needs an `AppShell` around it, which keeps its place at the bottom of the window.");
+    }
     const labels = { ...defaultBulkActionBarLabels, ...labelsProp };
+    const { anchorRef, container: sectionTheme } = useThemePortalContainer<HTMLSpanElement>();
     const reasonIdPrefix = useId();
     const ownerState: BulkActionBarOwnerState = { open: count > 0 };
     // Keeps showing the last count while the bar fades out after the selection was cleared
@@ -119,8 +139,6 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
     if (count > 0 && count !== shownCount) {
         setShownCount(count);
     }
-
-    const { anchor, anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
 
     const countProps = resolveSlotProps<BulkActionBarOwnerState, "span", "span">({
         ownProps: { className: styles.count, role: "status" },
@@ -214,8 +232,17 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
     return (
         <>
             <span ref={anchorRef} hidden />
-            {/* A panel with `backdrop-filter` around the bar would hold it in place of the window */}
-            {anchor != null && createPortal(bar, container ?? anchor.ownerDocument.body)}
+            {shell.bulkActionBarSlot != null &&
+                createPortal(
+                    sectionTheme != null ? (
+                        <Theme {...readThemeSettings(sectionTheme)} className={styles.sectionTheme}>
+                            {bar}
+                        </Theme>
+                    ) : (
+                        bar
+                    ),
+                    shell.bulkActionBarSlot,
+                )}
         </>
     );
 });

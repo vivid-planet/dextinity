@@ -740,16 +740,6 @@ tr[data-selected] .rowMenu {
     inline-size: 200px;
 }
 
-// Centered at the bottom of the window, whatever the card's height or scroll position
-.bulkActionBar {
-    position: fixed;
-    // The toasts move up by the bar's height from this offset while it's open
-    inset-block-end: var(--dextinity-toast-viewport-offset);
-    inset-inline-start: 50%;
-    z-index: 20;
-    translate: -50% 0;
-}
-
 .dropZone {
     position: absolute;
     inset: var(--dextinity-space-2);

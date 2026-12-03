@@ -11,6 +11,7 @@ import { useSelection } from "../../../components/selection/useSelection";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { ToastViewport } from "../../../components/toast/ToastViewport";
 import { useToasts } from "../../../components/toast/useToasts";
+import { appShellDecorator } from "../../../storybook/appShellDecorator";
 import { storyModKey } from "../../../storybook/keyboardPlatformDecorator";
 import { type JobAd, jobAds as initialJobAds } from "../../../storybook/patterns/jobAds";
 import {
@@ -119,7 +120,7 @@ function MultiSelectPage() {
 
 const meta = {
     title: "Patterns/Multi-select",
-    decorators: [themeDecorator],
+    decorators: [appShellDecorator, themeDecorator],
     parameters: {
         docs: {
             description: {

@@ -5,9 +5,9 @@ import { MjmlDivider } from "../../components/divider/MjmlDivider.js";
 import { MjmlImage } from "../../components/image/MjmlImage.js";
 import { MjmlMailRoot } from "../../components/mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../components/section/MjmlSection.js";
+import { MjmlStyle } from "../../components/style/MjmlStyle.js";
 import { MjmlText } from "../../components/text/MjmlText.js";
 import { MjmlColumn } from "../../index.js";
-import { registerStyles } from "../../styles/registerStyles.js";
 import { createTheme } from "../../theme/createTheme.js";
 import { ThemeProvider } from "../../theme/ThemeProvider.js";
 import type { Theme } from "../../theme/themeTypes.js";
@@ -21,27 +21,6 @@ const config: Meta = {
 export default config;
 
 type Story = StoryObj;
-
-registerStyles(
-    (theme) => css`
-        ${theme.breakpoints.mobile.belowMediaQuery} {
-            .cardsSection__column {
-                display: block !important;
-                width: 100% !important;
-                max-width: 100% !important;
-            }
-
-            .cardsSection__column > table > tbody > tr > td {
-                padding-left: 0 !important;
-                padding-right: 0 !important;
-            }
-
-            .cardsSection__column--first {
-                margin-bottom: 28px !important;
-            }
-        }
-    `,
-);
 
 /** A complete marketing mail: a header, a hero image, a text with a button, two cards in columns, a highlighted box, and a footer. */
 export const Default = {
@@ -130,8 +109,27 @@ export const Default = {
         const cardColumnGap = 20;
         const logoSize = 32;
 
+        const cardsSectionStyles = css`
+            ${theme.breakpoints.mobile.belowMediaQuery} {
+                .cardsSection__column {
+                    display: block !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                }
+
+                .cardsSection__column > table > tbody > tr > td {
+                    padding-left: 0 !important;
+                    padding-right: 0 !important;
+                }
+
+                .cardsSection__column--first {
+                    margin-bottom: 28px !important;
+                }
+            }
+        `;
+
         return (
-            <MjmlMailRoot theme={theme}>
+            <MjmlMailRoot theme={theme} head={<MjmlStyle>{cardsSectionStyles}</MjmlStyle>}>
                 <ThemeProvider theme={headerTheme}>
                     <MjmlSection indent paddingTop={20} paddingBottom={20}>
                         <MjmlColumn>

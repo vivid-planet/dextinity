@@ -1,11 +1,28 @@
 @use "../../theme/forcedColors" as forced-colors;
 
+// Same breakpoint as `shortViewportQuery` in `useStickyHeader.ts`
+$short-viewport: "(max-height: 30rem)";
+
 .root {
+    // Set by the table while the page scrolls, and read by its parts; declared here, so a table inside a cell doesn't inherit them
+    --_header-height: 0px;
+    --_sticky-top: var(--dextinity-table-root-sticky-offset);
+    --_header-inset: auto;
+
     min-inline-size: 0;
     color: var(--dextinity-table-root-foreground);
     font-family: var(--dextinity-font-family-text);
     font-size: var(--dextinity-table-root-font-size);
     line-height: var(--dextinity-table-root-line-height);
+
+    // A horizontal scroll container also scrolls vertically, so the header would stick to it instead of the page
+    &[data-stickyheader]:not([data-overflowing]) {
+        --_header-inset: var(--_sticky-top);
+
+        @media #{$short-viewport} {
+            --_header-inset: auto;
+        }
+    }
 }
 
 .scrollerFrame {
@@ -31,10 +48,14 @@
 
 .scroller {
     padding-inline: var(--dextinity-table-root-scroll-outset);
-    overflow-x: auto;
+    overflow-x: clip;
 
-    &:focus-visible {
-        outline: none;
+    .root[data-overflowing] & {
+        overflow-x: auto;
+
+        &:focus-visible {
+            outline: none;
+        }
     }
 }
 
@@ -44,6 +65,8 @@
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
+    // Read by the table to tell when the header is held in place
+    scroll-margin-block-start: var(--_sticky-top);
 }
 
 .column {

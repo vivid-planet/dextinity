@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
+import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { Link } from "../../link/Link";
 import { Panel } from "../../panel/Panel";
 import { TableBody } from "../TableBody";
 import { TableCell } from "../TableCell";
@@ -10,17 +12,28 @@ import { TableHeaderCell } from "../TableHeaderCell";
 import { type TableColumnWidth, TableRoot } from "../TableRoot";
 import { TableRow } from "../TableRow";
 import horizontalScrollStyles from "./horizontalScroll.module.scss";
+import scrollContainerStyles from "./scrollContainer.module.scss";
 
 const columnWidths: TableColumnWidth[] = [{ minWidth: 200 }, { width: 140 }, { width: 120 }];
+
+const jobAds = [
+    { id: "1", title: "Senior UX Designer", location: "Vienna", applicants: 12 },
+    { id: "2", title: "Frontend Developer", location: "Graz", applicants: 31 },
+    { id: "3", title: "Product Owner CMS", location: "Linz", applicants: 4 },
+    { id: "4", title: "DevOps Engineer", location: "Remote", applicants: 18 },
+] as const;
+
+const manyJobAds = Array.from({ length: 24 }, (_, index) => ({ ...jobAds[index % jobAds.length], id: String(index + 1) }));
 
 const meta = {
     component: TableRoot,
     title: "Building blocks/Tables & paging/TableRoot",
-    decorators: [themeDecorator],
+    decorators: [noTopBarDecorator, themeDecorator],
     args: { "aria-label": "Job ads", columnWidths, children: null },
     argTypes: {
         columnWidths: { control: false },
         children: { control: false },
+        disableStickyHeader: { control: "boolean" },
         className: { control: false },
         style: { control: false },
         slotProps: { control: false },
@@ -137,4 +150,68 @@ export const HorizontalScroll: Story = {
             }
         });
     },
+};
+
+/**
+ * The header stays at the top while the page scrolls past the table.
+ */
+export const StickyHeader: Story = {
+    args: { columnWidths: [{ width: 64 }, ...columnWidths] },
+    render: (args) => (
+        <Panel>
+            <TableRoot {...args}>
+                <TableHeader>
+                    <TableHeaderCell align="end">#</TableHeaderCell>
+                    <TableHeaderCell>Title</TableHeaderCell>
+                    <TableHeaderCell>Location</TableHeaderCell>
+                    <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    {manyJobAds.map((jobAd) => (
+                        <TableRow key={jobAd.id}>
+                            <TableCell align="end">{jobAd.id}</TableCell>
+                            <TableCell>
+                                <Link href={`#job-ad-${jobAd.id}`}>{jobAd.title}</Link>
+                            </TableCell>
+                            <TableCell>{jobAd.location}</TableCell>
+                            <TableCell align="end">{jobAd.applicants}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </TableRoot>
+        </Panel>
+    ),
+    play: async ({ canvas }) => {
+        const header = canvas.getByRole("columnheader", { name: "Title" });
+        const stickyOffset = parseFloat(getComputedStyle(header).getPropertyValue("--dextinity-table-root-sticky-offset"));
+        try {
+            window.scrollTo({ top: window.scrollY + header.getBoundingClientRect().top + 600, behavior: "instant" });
+            await waitFor(() => expect(header.getBoundingClientRect().top).toBeCloseTo(stickyOffset, 0));
+        } finally {
+            window.scrollTo({ top: 0, behavior: "instant" });
+        }
+    },
+};
+
+export const ScrollContainer: Story = {
+    render: (args) => (
+        <Panel title="Job ads" slotProps={{ body: { className: scrollContainerStyles.scrollContainer } }}>
+            <TableRoot {...args}>
+                <TableHeader>
+                    <TableHeaderCell>Title</TableHeaderCell>
+                    <TableHeaderCell>Location</TableHeaderCell>
+                    <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    {manyJobAds.map((jobAd) => (
+                        <TableRow key={jobAd.id}>
+                            <TableCell>{jobAd.title}</TableCell>
+                            <TableCell>{jobAd.location}</TableCell>
+                            <TableCell align="end">{jobAd.applicants}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </TableRoot>
+        </Panel>
+    ),
 };

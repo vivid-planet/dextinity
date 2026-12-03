@@ -1,13 +1,28 @@
 @use "../../theme/forcedColors" as forced-colors;
+@use "heldFill";
 
 .root {
+    --_held: 0;
+    --_backdrop-filter: none;
+
     color: var(--dextinity-table-root-header-foreground);
     font-size: var(--dextinity-table-root-header-font-size);
     font-weight: var(--dextinity-table-root-header-font-weight);
+
+    &[data-stuck] {
+        --_held: 1;
+        --_backdrop-filter: blur(var(--dextinity-table-root-sticky-blur));
+    }
 }
 
 // Drawn by the cells, since a table with separate borders draws no box shadow of its rows
 .row > * {
+    position: sticky;
+    inset-block-start: var(--_header-inset);
+    z-index: 1;
+
+    @include heldFill.held-fill(var(--_held), var(--_backdrop-filter));
+
     box-shadow: inset 0 calc(-1 * var(--dextinity-line-width)) 0 var(--dextinity-table-root-header-separator-color);
 
     @include forced-colors.separator(block-end);

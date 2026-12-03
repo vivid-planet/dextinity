@@ -1,10 +1,12 @@
 import ts from "typescript";
 
+import type { OwnerStateField } from "../src/storybook/docs/ownerStateField";
 import type { SlotDefinition } from "../src/storybook/docs/slotDefinition";
 import { metaComponentOf, parseModule } from "./componentFile";
 
 export type ComponentOverrideApi = {
     slots: SlotDefinition[];
+    ownerState: OwnerStateField[];
     /** The files the override API was read from, to read it again when one of them changes. */
     sourceFiles: string[];
 };
@@ -12,7 +14,8 @@ export type ComponentOverrideApi = {
 const boilerplateSlotDescription = /^(Props|Element) for the `\w+` slot\.$/;
 
 /**
- * Lists the slots of a story file's `meta.component`, read from the `<Component>Slots` and `<Component>SlotProps` types in its file.
+ * Lists the slots and the owner state of a story file's `meta.component`, read from the `<Component>Slots`, `<Component>SlotProps`, and
+ * `<Component>OwnerState` types in its file.
  * Returns `undefined` for a story file without `meta.component`.
  */
 export function componentOverrideApiOf(storyFilePath: string): ComponentOverrideApi | undefined {
@@ -21,8 +24,10 @@ export function componentOverrideApiOf(storyFilePath: string): ComponentOverride
         return undefined;
     }
     const componentFile = parseModule(component.file);
+    const slots = slotsOf(componentFile, component.name);
     return {
-        slots: slotsOf(componentFile, component.name),
+        slots,
+        ownerState: ownerStateOf(componentFile, component.name),
         sourceFiles: [storyFilePath, component.file],
     };
 }
@@ -42,6 +47,95 @@ function slotsOf(componentFile: ts.SourceFile, componentName: string): SlotDefin
             description: slotDescriptionOf(slotPropsMember) ?? slotDescriptionOf(slotsMember),
         };
     });
+}
+
+function ownerStateOf(componentFile: ts.SourceFile, componentName: string): OwnerStateField[] {
+    const propNames = propNamesOf(componentFile, `${componentName}Props`);
+    return ownerStateMembersOf(typeAliasOf(componentFile, `${componentName}OwnerState`)).map((member) => {
+        const name = member.name.getText();
+        return {
+            name,
+            type: typeTextOf(member.type),
+            description: descriptionOf(member) ?? (propNames.has(name) ? `See the \`${name}\` prop.` : undefined),
+        };
+    });
+}
+
+function ownerStateMembersOf(ownerStateType: ts.TypeNode | undefined): ts.PropertySignature[] {
+    if (ownerStateType === undefined) {
+        return [];
+    }
+    if (ts.isTypeLiteralNode(ownerStateType)) {
+        return ownerStateType.members.filter(ts.isPropertySignature);
+    }
+    if (ts.isIntersectionTypeNode(ownerStateType)) {
+        return ownerStateType.types.flatMap(ownerStateMembersOf);
+    }
+    return [];
+}
+
+/**
+ * The prop names of the props type and of the types in the same file that it extends, combines, or picks from.
+ */
+function propNamesOf(sourceFile: ts.SourceFile, propsTypeName: string) {
+    const propNames = new Set<string>();
+    const visitedTypeNames = new Set<string>();
+    const visitTypeName = (typeName: string) => {
+        if (visitedTypeNames.has(typeName)) {
+            return;
+        }
+        visitedTypeNames.add(typeName);
+        for (const statement of sourceFile.statements) {
+            if (ts.isInterfaceDeclaration(statement) && statement.name.text === typeName) {
+                addMembers(statement.members);
+                for (const heritageType of statement.heritageClauses?.flatMap((clause) => [...clause.types]) ?? []) {
+                    visitTypeName(heritageType.expression.getText());
+                    heritageType.typeArguments?.forEach(visitType);
+                }
+            } else if (ts.isTypeAliasDeclaration(statement) && statement.name.text === typeName) {
+                visitType(statement.type);
+            }
+        }
+    };
+    const visitType = (type: ts.TypeNode) => {
+        if (ts.isTypeLiteralNode(type)) {
+            addMembers(type.members);
+        } else if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type)) {
+            type.types.forEach(visitType);
+        } else if (ts.isParenthesizedTypeNode(type)) {
+            visitType(type.type);
+        } else if (ts.isTypeReferenceNode(type)) {
+            visitTypeName(type.typeName.getText());
+            type.typeArguments?.forEach(visitType);
+        }
+    };
+    const addMembers = (members: ts.NodeArray<ts.TypeElement>) => {
+        for (const member of members.filter(ts.isPropertySignature)) {
+            propNames.add(member.name.getText());
+        }
+    };
+    visitTypeName(propsTypeName);
+    return propNames;
+}
+
+/**
+ * The type as written, with the values of a type in the same file that only lists values, such as `ButtonVariant`.
+ */
+function typeTextOf(type: ts.TypeNode | undefined): string {
+    if (type === undefined) {
+        return "unknown";
+    }
+    if (ts.isUnionTypeNode(type)) {
+        return type.types.map(typeTextOf).join(" | ");
+    }
+    const aliasedType =
+        ts.isTypeReferenceNode(type) && type.typeArguments === undefined ? typeAliasOf(type.getSourceFile(), type.typeName.getText()) : undefined;
+    const listsValues = aliasedType !== undefined && (ts.isUnionTypeNode(aliasedType) || ts.isLiteralTypeNode(aliasedType));
+    return (listsValues ? aliasedType : type).getText().replace(/\s+/g, " ");
+}
+
+function typeAliasOf(sourceFile: ts.SourceFile, name: string) {
+    return sourceFile.statements.filter(ts.isTypeAliasDeclaration).find((statement) => statement.name.text === name)?.type;
 }
 
 function propertiesOf(sourceFile: ts.SourceFile, typeName: string) {

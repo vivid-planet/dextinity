@@ -1,5 +1,7 @@
-import { Controls, Description, Heading, Primary, Stories, Subtitle, Title, useOf } from "@storybook/addon-docs/blocks";
+import { Controls, Description, Heading, Markdown, Primary, Stories, Subtitle, Title, useOf } from "@storybook/addon-docs/blocks";
 
+import { isOwnerStateFieldList, ownerStateIntroductionOf } from "./ownerStateField";
+import { OwnerStateTable } from "./OwnerStateTable";
 import type { TokenDefinition } from "./parseTokens";
 import { isSlotDefinitionList } from "./slotDefinition";
 import { SlotTable } from "./SlotTable";
@@ -36,6 +38,25 @@ function ComponentSlots() {
     );
 }
 
+function ComponentOwnerState() {
+    const resolvedOf = useOf("meta", ["meta"]);
+    const parameters = resolvedOf.type === "meta" ? resolvedOf.preparedMeta.parameters : {};
+    const fields: unknown = parameters.componentOwnerState;
+    const slots: unknown = parameters.componentSlots;
+
+    if (!isOwnerStateFieldList(fields) || fields.length === 0) {
+        return null;
+    }
+
+    return (
+        <>
+            <Heading>Owner state</Heading>
+            <Markdown>{ownerStateIntroductionOf(isSlotDefinitionList(slots) ? slots : [])}</Markdown>
+            <OwnerStateTable fields={fields} />
+        </>
+    );
+}
+
 function ComponentTokens() {
     const resolvedOf = useOf("meta", ["meta"]);
     const tokens: unknown = resolvedOf.type === "meta" ? resolvedOf.preparedMeta.parameters.componentTokens : undefined;
@@ -53,8 +74,8 @@ function ComponentTokens() {
 }
 
 /**
- * The autodocs page: description, the default story with its props and the component's slots (from `parameters.componentSlots`, which
- * `componentOverrideApiPlugin` adds), the other stories, and at the very bottom the tokens that the component reads (from
+ * The autodocs page: description, the default story with its props and the component's slots and owner state (from
+ * `parameters.componentSlots` and `parameters.componentOwnerState`, which `componentOverrideApiPlugin` adds), the other stories, and at the very bottom the tokens that the component reads (from
  * `parameters.componentTokens`, which `componentTokensPlugin` adds).
  */
 export function DocsPage() {
@@ -67,6 +88,7 @@ export function DocsPage() {
             <Heading>Props</Heading>
             <Controls />
             <ComponentSlots />
+            <ComponentOwnerState />
             <Stories includePrimary={false} />
             <ComponentTokens />
         </>

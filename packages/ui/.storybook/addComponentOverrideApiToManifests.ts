@@ -2,12 +2,13 @@ import path from "node:path";
 
 import type { ComponentManifest, Manifests } from "storybook/internal/types";
 
+import { type OwnerStateField, ownerStateIntroductionOf } from "../src/storybook/docs/ownerStateField";
 import { type SlotDefinition, slotTextOf } from "../src/storybook/docs/slotDefinition";
 import { componentOverrideApiOf } from "./componentOverrideApi";
 
 /**
- * Adds the slots that each component's docs page lists to its description in the components manifest. The MCP server gives that
- * description to agents.
+ * Adds the slots and the owner state that each component's docs page lists to its description in the components manifest. The MCP
+ * server gives that description to agents.
  */
 export function addComponentOverrideApiToManifests(manifests: Manifests | undefined): Manifests | undefined {
     const componentsManifest = manifests?.components;
@@ -21,14 +22,19 @@ export function addComponentOverrideApiToManifests(manifests: Manifests | undefi
 }
 
 function withOverrideApiInDescription(component: ComponentManifest): ComponentManifest {
-    const slots = componentOverrideApiOf(path.resolve(component.path))?.slots ?? [];
-    if (slots.length === 0) {
+    const overrideApi = componentOverrideApiOf(path.resolve(component.path));
+    const sections = [
+        overrideApi && overrideApi.slots.length > 0 && ["## Slots", "", ...overrideApi.slots.map(slotListItem)].join("\n"),
+        overrideApi &&
+            overrideApi.ownerState.length > 0 &&
+            ["## Owner state", "", ownerStateIntroductionOf(overrideApi.slots), "", ...overrideApi.ownerState.map(ownerStateListItem)].join("\n"),
+    ].filter((section) => typeof section === "string");
+    if (sections.length === 0) {
         return component;
     }
-    const slotsMarkdown = ["## Slots", "", ...slots.map(slotListItem)].join("\n");
     return {
         ...component,
-        description: component.description ? `${component.description}\n\n${slotsMarkdown}` : slotsMarkdown,
+        description: [component.description, ...sections].filter(Boolean).join("\n\n"),
         summary: component.summary ?? component.description ?? "",
     };
 }
@@ -38,4 +44,9 @@ function slotListItem(slot: SlotDefinition) {
     const nameWithFacts = facts.length > 0 ? `\`${slot.name}\` (${facts.join(", ")})` : `\`${slot.name}\``;
     const text = slotTextOf(slot);
     return text ? `- ${nameWithFacts}: ${text}` : `- ${nameWithFacts}`;
+}
+
+function ownerStateListItem({ name, type, description }: OwnerStateField) {
+    const nameWithType = `\`${name}\` (\`${type}\`)`;
+    return description ? `- ${nameWithType}: ${description}` : `- ${nameWithType}`;
 }

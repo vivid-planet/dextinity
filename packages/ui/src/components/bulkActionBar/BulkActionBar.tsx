@@ -3,10 +3,13 @@ import { clsx } from "clsx";
 import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { createPortal } from "react-dom";
 
+import type { ThemeDensity } from "../../theme/types";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { useAppShellContext } from "../appShell/appShellContext";
 import { Icon } from "../icon/Icon";
 import { Menu } from "../menu/Menu";
+import { Theme, type ThemeProps } from "../theme/Theme";
 import { Tooltip } from "../tooltip/Tooltip";
 import styles from "./BulkActionBar.module.scss";
 
@@ -64,6 +67,17 @@ export interface BulkActionBarMenuAction extends BulkActionBarActionBase {
  */
 export type BulkActionBarAction = BulkActionBarButtonAction | BulkActionBarMenuAction;
 
+const densities: ThemeDensity[] = ["comfortable", "standard", "compact"];
+
+function isThemeDensity(value: string | undefined): value is ThemeDensity {
+    return densities.some((density) => density === value);
+}
+
+function readThemeSettings(theme: HTMLElement): ThemeProps {
+    const { dextinityColorScheme, dextinityBrand, dextinityDensity } = theme.dataset;
+    return { colorScheme: dextinityColorScheme, brand: dextinityBrand, density: isThemeDensity(dextinityDensity) ? dextinityDensity : undefined };
+}
+
 export interface BulkActionBarLabels {
     /** The number of selected items, e.g. "3 selected". */
     count: (count: number) => string;
@@ -117,6 +131,7 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
         throw new Error("`BulkActionBar` needs an `AppShell` around it, which keeps its place at the bottom of the window.");
     }
     const labels = { ...defaultBulkActionBarLabels, ...labelsProp };
+    const { anchorRef, container: sectionTheme } = useThemePortalContainer<HTMLSpanElement>();
     const reasonIdPrefix = useId();
     const ownerState: BulkActionBarOwnerState = { open: count > 0 };
     // Keeps showing the last count while the bar fades out after the selection was cleared
@@ -214,5 +229,20 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
         </Toolbar.Root>
     );
 
-    return shell.bulkActionBarSlot != null ? createPortal(bar, shell.bulkActionBarSlot) : null;
+    return (
+        <>
+            <span ref={anchorRef} hidden />
+            {shell.bulkActionBarSlot != null &&
+                createPortal(
+                    sectionTheme != null ? (
+                        <Theme {...readThemeSettings(sectionTheme)} className={styles.sectionTheme}>
+                            {bar}
+                        </Theme>
+                    ) : (
+                        bar
+                    ),
+                    shell.bulkActionBarSlot,
+                )}
+        </>
+    );
 });

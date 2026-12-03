@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "../../appShell/AppShell";
 import { MenuItem } from "../../menu/MenuItem";
+import { Theme } from "../../theme/Theme";
 import { BulkActionBar } from "../BulkActionBar";
 
 function render(ui: ReactElement) {
@@ -41,6 +42,17 @@ describe("BulkActionBar", () => {
 
         const root = screen.getByRole("toolbar", { name: "Bulk actions" });
         expect(screen.getByTestId("panel").contains(root)).toBe(false);
+    });
+
+    it("keeps the theme of the page section it is placed in", () => {
+        render(
+            <Theme density="compact">
+                <BulkActionBar count={1} actions={[]} onClear={noop} />
+            </Theme>,
+        );
+
+        const root = screen.getByRole("toolbar", { name: "Bulk actions" });
+        expect(root.closest<HTMLElement>("[data-dextinity-density]")?.dataset.dextinityDensity).toBe("compact");
     });
 
     it("throws without an app shell", () => {

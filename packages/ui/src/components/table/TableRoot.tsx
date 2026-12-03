@@ -13,7 +13,7 @@ import { useStickyHeader } from "./useStickyHeader";
 export type TableRootOwnerState = {
     /** The table is wider than its container, so it scrolls horizontally. */
     overflowing: boolean;
-    /** The header row stays in view while the page scrolls, unless the table scrolls horizontally. */
+    /** The header row stays in view while the page scrolls. */
     stickyHeader: boolean;
 };
 
@@ -55,9 +55,8 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
     children: ReactNode;
     /**
      * Lets the header row scroll with the page. Without it, the header row stays in view below the top bar of the `AppShell` while the
-     * page scrolls past the table, except while the table scrolls horizontally and in windows lower than 30rem. In a scroll container,
-     * e.g. the body of a `Drawer`, it sticks to the top of the container instead; set `--dextinity-table-root-sticky-offset` to `0px`
-     * there when the container has no top bar.
+     * page scrolls past the table, except in windows lower than 30rem. In a scroll container, e.g. the body of a `Drawer`, it sticks to
+     * the top of the container instead; set `--dextinity-table-root-sticky-offset` to `0px` there when the container has no top bar.
      */
     disableStickyHeader?: boolean;
     /** Added alongside the component's own classes. */

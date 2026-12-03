@@ -27,22 +27,16 @@ interface UseStickyHeaderOptions {
 }
 
 /**
- * While the table fits its container, measures the sticky header into `--_header-height` on the root, which the scroll margins of
- * the rows read, and sets `data-stuck` on the header while it is held in place. The header sticks to the nearest scroll container
- * around the table, or to the window.
+ * Measures the sticky header into `--_header-height` on the root, which the scroll margins of the rows read, and sets `data-stuck` on
+ * the header while it is held in place. The header sticks to the nearest scroll container around the table, or to the window. While
+ * the table scrolls horizontally, its own scrolling area keeps the header from sticking to that container, so this moves the header
+ * with the container's scroll through `--_header-shift` on the header.
  */
 export function useStickyHeader({ rootRef, tableRef, stickyHeader, overflowing }: UseStickyHeaderOptions) {
     useLayoutEffect(() => {
         const root = rootRef.current;
         const table = tableRef.current;
-        if (
-            root == null ||
-            table == null ||
-            !stickyHeader ||
-            overflowing ||
-            typeof ResizeObserver === "undefined" ||
-            typeof window.matchMedia === "undefined"
-        ) {
+        if (root == null || table == null || !stickyHeader || typeof ResizeObserver === "undefined" || typeof window.matchMedia === "undefined") {
             return;
         }
         const shortViewport = window.matchMedia(shortViewportQuery);
@@ -60,6 +54,11 @@ export function useStickyHeader({ rootRef, tableRef, stickyHeader, overflowing }
                 ? 0
                 : Math.min(Math.max(0, containerTop + stickyTop - tableRect.top), Math.max(0, tableRect.height - headerHeight));
             header?.toggleAttribute("data-stuck", heldDistance > 0);
+            if (overflowing && heldDistance > 0) {
+                header?.style.setProperty("--_header-shift", `${heldDistance}px`);
+            } else {
+                header?.style.removeProperty("--_header-shift");
+            }
         };
         const measure = () => {
             scrollContainer = getScrollContainer(root);
@@ -71,9 +70,11 @@ export function useStickyHeader({ rootRef, tableRef, stickyHeader, overflowing }
 
         const resizeObserver = new ResizeObserver(measure);
         resizeObserver.observe(table);
+        resizeObserver.observe(root.ownerDocument.documentElement);
         measure();
         shortViewport.addEventListener("change", updateHeader);
-        // Capture also catches the scrolling of a scroll container around the table
+        // Capture also catches the scrolling of a scroll container around the table. Browsers scroll on the compositor and fire `scroll`
+        // after painting the scrolled frame, so while the columns overflow, the shifted header lags behind fast scrolling
         document.addEventListener("scroll", updateHeader, { capture: true, passive: true });
         window.addEventListener("resize", updateHeader);
         return () => {
@@ -83,6 +84,7 @@ export function useStickyHeader({ rootRef, tableRef, stickyHeader, overflowing }
             window.removeEventListener("resize", updateHeader);
             root.style.removeProperty("--_header-height");
             table.tHead?.removeAttribute("data-stuck");
+            table.tHead?.style.removeProperty("--_header-shift");
         };
     }, [rootRef, tableRef, stickyHeader, overflowing]);
 }

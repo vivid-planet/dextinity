@@ -15,7 +15,8 @@ $short-viewport: "(max-height: 30rem)";
     font-size: var(--dextinity-table-root-font-size);
     line-height: var(--dextinity-table-root-line-height);
 
-    // A horizontal scroll container also scrolls vertically, so the header would stick to it instead of the page
+    // A horizontal scroll container also scrolls vertically, so the header would stick to it instead of the page; the table moves
+    // the header with the page scroll instead
     &[data-stickyheader]:not([data-overflowing]) {
         --_header-inset: var(--_sticky-top);
 
@@ -65,7 +66,7 @@ $short-viewport: "(max-height: 30rem)";
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
-    // Read by the table to tell when the header is held in place
+    // Read by the table to move the header with the page scroll while the table scrolls horizontally
     scroll-margin-block-start: var(--_sticky-top);
 }
 

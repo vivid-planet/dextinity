@@ -20,6 +20,7 @@
     position: sticky;
     inset-block-start: var(--_header-inset);
     z-index: 1;
+    translate: 0 var(--_header-shift, 0px);
 
     @include heldFill.held-fill(var(--_held), var(--_backdrop-filter));
 

@@ -38,9 +38,6 @@ type CreateThemeArgs = keyof CustomThemeValues extends never ? [overrides?: Crea
  *
  * `breakpoints.default` is always auto-derived from `sizes.bodyWidth` unless
  * explicitly overridden.
- *
- * Top-level keys added to `Theme` via module augmentation have no default, so
- * they are required and flow through to the result unchanged.
  */
 export function createTheme(...[overrides = {}]: CreateThemeArgs): Theme {
     const { sizes, breakpoints, text, list, divider, button, colors, ...customValues } = overrides;

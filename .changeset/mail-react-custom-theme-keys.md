@@ -15,5 +15,3 @@ declare module "@dextinity/mail-react" {
 
 const theme = createTheme({ brand: { accent: "#ff0000" } });
 ```
-
-A custom key has no default, so it is required.

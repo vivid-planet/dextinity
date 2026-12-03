@@ -53,7 +53,7 @@ alwaysApply: false
     const Foo = () => <Wrapper>…</Wrapper>;
     ```
 
-- Never use the array `index` as a React `key`. Use a stable id from the item (`todo.id`).
+- Use a stable id from the data (`todo.id`) as the React `key`. If there is none, use the array `index` only when items are never inserted, removed or reordered, e.g. the columns of a table; otherwise give each item an id when you create it.
 
 ## Conditional rendering
 

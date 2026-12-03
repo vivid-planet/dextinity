@@ -231,6 +231,24 @@ const theme = createTheme({
 
 A marker wider than the others widens the marker column and moves the text edge with it.
 
+## Custom Theme Keys
+
+Add a top-level key to `Theme` for values that fit no existing key:
+
+```ts
+const theme = createTheme({
+    card: { borderRadius: "8px", padding: { default: 24, mobile: 16 } },
+});
+
+declare module "@dextinity/mail-react" {
+    interface Theme {
+        card: { borderRadius: string; padding: ResponsiveValue };
+    }
+}
+```
+
+A custom key has no default, so `createTheme()` requires it.
+
 ## Scoped Theming
 
 `ThemeProvider` applies a different theme to a subtree. A common use is a section with a dark background.

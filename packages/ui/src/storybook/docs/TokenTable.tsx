@@ -1,3 +1,4 @@
+import tableStyles from "./DocsTable.module.scss";
 import { parseTokens, type TokenDefinition } from "./parseTokens";
 import { useResolvedTokens } from "./ThemedProbe";
 import styles from "./TokenTable.module.scss";
@@ -18,9 +19,9 @@ export function TokenTable({ tokens }: TokenTableProps) {
     const { values, probe } = useResolvedTokens(definitions.map((token) => token.name));
 
     return (
-        <div className={styles.wrapper}>
+        <div className={tableStyles.wrapper}>
             {probe}
-            <table className={styles.table}>
+            <table className={tableStyles.table}>
                 <thead>
                     <tr>
                         <th>Token</th>

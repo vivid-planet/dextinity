@@ -24,7 +24,14 @@ const preview: Preview = {
     // `ref` reaches the props table only for some components, and without a description
     argTypes: { ref: { table: { disable: true } } },
     beforeEach: [restoreMocksOnFirstRender, openAgainAfterDocsPage],
-    decorators: [colorSchemeBackgroundDecorator, keyboardPlatformDecorator, popupRoomDecorator, closedOnDocsPageDecorator, docsFrameDecorator, argsUpdatesInTestsDecorator],
+    decorators: [
+        colorSchemeBackgroundDecorator,
+        keyboardPlatformDecorator,
+        popupRoomDecorator,
+        closedOnDocsPageDecorator,
+        docsFrameDecorator,
+        argsUpdatesInTestsDecorator,
+    ],
     afterEach: checkDocsPopups,
     parameters: {
         test: { restoreMocks: false },

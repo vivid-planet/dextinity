@@ -6,6 +6,7 @@ import { css, HtmlText, MjmlColumn, MjmlRaw, MjmlSection, registerStyles, useThe
 import { createTheme } from "../../theme/createTheme.js";
 
 const exampleTheme = createTheme({
+    colors: { background: { body: "#e0e0e0" } },
     text: {
         color: "#1a1a1a",
         defaultVariant: "body",
@@ -41,30 +42,42 @@ function FeatureCard({ title, description, highlighted = false }: FeatureCardPro
     const theme = useTheme();
 
     return (
-        <MjmlSection indent>
+        <MjmlSection indent paddingBottom={16}>
             <MjmlColumn>
                 <MjmlRaw>
                     <tr>
-                        <td
-                            className={clsx("featureCard", highlighted && "featureCard--highlighted")}
-                            style={{
-                                padding: "24px",
-                                border: `1px solid ${theme.colors.background.body}`,
-                                borderRadius: "8px",
-                                backgroundColor: highlighted ? theme.colors.background.body : theme.colors.background.content,
-                            }}
-                        >
-                            <table role="presentation" width="100%" border={0} cellPadding={0} cellSpacing={0}>
+                        <td>
+                            <table
+                                role="presentation"
+                                width="100%"
+                                border={0}
+                                cellPadding={0}
+                                cellSpacing={0}
+                                style={{
+                                    borderCollapse: "separate",
+                                    border: `1px solid ${theme.colors.background.body}`,
+                                    borderRadius: "8px",
+                                    backgroundColor: highlighted ? theme.colors.background.body : theme.colors.background.content,
+                                }}
+                            >
                                 <tbody>
                                     <tr>
-                                        <HtmlText variant="heading" bottomSpacing className="featureCard__title">
-                                            {title}
-                                        </HtmlText>
-                                    </tr>
-                                    <tr>
-                                        <HtmlText variant="body" className="featureCard__description">
-                                            {description}
-                                        </HtmlText>
+                                        <td className={clsx("featureCard", highlighted && "featureCard--highlighted")} style={{ padding: "24px" }}>
+                                            <table role="presentation" width="100%" border={0} cellPadding={0} cellSpacing={0}>
+                                                <tbody>
+                                                    <tr>
+                                                        <HtmlText variant="heading" bottomSpacing className="featureCard__title">
+                                                            {title}
+                                                        </HtmlText>
+                                                    </tr>
+                                                    <tr>
+                                                        <HtmlText variant="body" className="featureCard__description">
+                                                            {description}
+                                                        </HtmlText>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>

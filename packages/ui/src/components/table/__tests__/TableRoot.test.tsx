@@ -14,7 +14,7 @@ afterEach(cleanup);
 describe("TableRoot", () => {
     it("renders the contract classes of the table parts", () => {
         const { container } = render(
-            <TableRoot aria-label="Job ads">
+            <TableRoot aria-label="Job ads" slotProps={{ scroller: { id: "scroller" } }}>
                 <TableHeader>
                     <TableHeaderCell>Title</TableHeaderCell>
                 </TableHeader>
@@ -27,6 +27,7 @@ describe("TableRoot", () => {
         );
 
         expect(container.firstElementChild).toHaveClass("dextinityTableRoot");
+        expect(document.getElementById("scroller")).toHaveClass("dextinityTableRoot__scroller");
         expect(screen.getByRole("table")).toHaveClass("dextinityTableRoot__table");
         expect(screen.getAllByRole("rowgroup")[0]).toHaveClass("dextinityTableHeader");
         expect(screen.getAllByRole("row")[0]).toHaveClass("dextinityTableHeader__row");

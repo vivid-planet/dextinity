@@ -11,8 +11,10 @@ import styles from "./TableRoot.module.scss";
 export type TableRootOwnerState = Record<string, never>;
 
 export interface TableRootSlotProps {
-    /** Props for the root, which holds the table. */
+    /** Props for the root, which holds the scrolling area. */
     root?: SlotPropsValue<TableRootOwnerState, "div">;
+    /** Props for the `scroller` slot, the area that scrolls the table horizontally. */
+    scroller?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `table` slot. */
     table?: SlotPropsValue<TableRootOwnerState, "table">;
 }
@@ -33,7 +35,7 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
 }
 
 /**
- * Shows rows of data in columns.
+ * Shows rows of data in columns. When the columns don't fit, the table scrolls horizontally.
  */
 export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function TableRoot(
     { children, className, style, slotProps, ...restProps },
@@ -46,6 +48,11 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
     const rootProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
         ownProps: { className: clsx(styles.root, className), style },
         slotProps: slotProps?.root,
+        ownerState,
+    });
+    const scrollerProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+        ownProps: { className: styles.scroller },
+        slotProps: slotProps?.scroller,
         ownerState,
     });
     const tableProps = resolveSlotProps<TableRootOwnerState, "table", "table">({
@@ -66,9 +73,11 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
 
     return (
         <div {...rootProps}>
-            <table {...tableProps} ref={setTableRef}>
-                {children}
-            </table>
+            <div {...scrollerProps}>
+                <table {...tableProps} ref={setTableRef}>
+                    {children}
+                </table>
+            </div>
         </div>
     );
 });

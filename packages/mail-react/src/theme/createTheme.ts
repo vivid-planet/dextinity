@@ -12,7 +12,11 @@ import type {
     ThemeText,
 } from "./themeTypes.js";
 
-type CreateThemeOverrides = {
+type DefaultThemeKey = "sizes" | "breakpoints" | "text" | "list" | "divider" | "button" | "colors";
+
+type CustomThemeValues = Omit<Theme, DefaultThemeKey>;
+
+type CreateThemeOverrides = CustomThemeValues & {
     sizes?: Partial<ThemeSizes>;
     breakpoints?: Partial<ThemeBreakpoints>;
     text?: Partial<ThemeText>;
@@ -21,6 +25,8 @@ type CreateThemeOverrides = {
     button?: Partial<ThemeButton>;
     colors?: { background?: Partial<ThemeBackgroundColors> } & Partial<Omit<ThemeColors, "background">>;
 };
+
+type CreateThemeArgs = keyof CustomThemeValues extends never ? [overrides?: CreateThemeOverrides] : [overrides: CreateThemeOverrides];
 
 /**
  * Creates a complete theme by merging optional overrides onto the default
@@ -32,25 +38,30 @@ type CreateThemeOverrides = {
  *
  * `breakpoints.default` is always auto-derived from `sizes.bodyWidth` unless
  * explicitly overridden.
+ *
+ * Top-level keys added to `Theme` via module augmentation have no default, so
+ * they are required and flow through to the result unchanged.
  */
-export function createTheme(overrides?: CreateThemeOverrides): Theme {
-    const resolvedSizes: ThemeSizes = { ...defaultTheme.sizes, ...overrides?.sizes };
+export function createTheme(...[overrides = {}]: CreateThemeArgs): Theme {
+    const { sizes, breakpoints, text, list, divider, button, colors, ...customValues } = overrides;
+    const resolvedSizes: ThemeSizes = { ...defaultTheme.sizes, ...sizes };
 
     return {
+        ...customValues,
         sizes: resolvedSizes,
         breakpoints: {
             ...defaultTheme.breakpoints,
             default: createBreakpoint(resolvedSizes.bodyWidth),
-            ...overrides?.breakpoints,
+            ...breakpoints,
         },
-        text: { ...defaultTheme.text, ...overrides?.text },
-        list: { ...defaultTheme.list, ...overrides?.list },
-        divider: { ...defaultTheme.divider, ...overrides?.divider },
-        button: { ...defaultTheme.button, ...overrides?.button },
+        text: { ...defaultTheme.text, ...text },
+        list: { ...defaultTheme.list, ...list },
+        divider: { ...defaultTheme.divider, ...divider },
+        button: { ...defaultTheme.button, ...button },
         colors: {
             ...defaultTheme.colors,
-            ...overrides?.colors,
-            background: { ...defaultTheme.colors.background, ...overrides?.colors?.background },
+            ...colors,
+            background: { ...defaultTheme.colors.background, ...colors?.background },
         },
     };
 }

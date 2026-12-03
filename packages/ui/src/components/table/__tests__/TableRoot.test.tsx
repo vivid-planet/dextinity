@@ -44,6 +44,8 @@ describe("TableRoot", () => {
         expect(screen.getAllByRole("rowgroup")[1]).toHaveClass("dextinityTableBody");
         expect(screen.getAllByRole("row")[1]).toHaveClass("dextinityTableRow");
         expect(screen.getByRole("cell", { name: "Senior UX Designer" })).toHaveClass("dextinityTableCell");
+        expect(screen.getByRole("link", { name: "Skip table" })).toHaveClass("dextinityTableRoot__skipLink");
+        expect(screen.getByRole("group", { name: "End of table" })).toHaveClass("dextinityTableRoot__skipTarget");
     });
 
     it("emits the alignment of a header cell and a cell", () => {
@@ -100,6 +102,7 @@ describe("TableRoot", () => {
         { slot: "root", className: "dextinityTableRoot" },
         { slot: "toolbar", className: "dextinityTableRoot__toolbar" },
         { slot: "scroller", className: "dextinityTableRoot__scroller" },
+        { slot: "skipTarget", className: "dextinityTableRoot__skipTarget" },
     ] as const)("passes the slot ref of $slot to its element", ({ slot, className }) => {
         const ref = createRef<HTMLElement>();
         render(
@@ -159,5 +162,20 @@ describe("TableRoot", () => {
 
         expect(warn).not.toHaveBeenCalled();
         warn.mockRestore();
+    });
+
+    it("renders no skip link with hideSkipLink", () => {
+        render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} hideSkipLink>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(screen.queryByRole("link", { name: "Skip table" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("group", { name: "End of table" })).not.toBeInTheDocument();
     });
 });

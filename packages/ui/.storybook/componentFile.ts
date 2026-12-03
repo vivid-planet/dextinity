@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { sanitize } from "storybook/internal/csf";
 import ts from "typescript";
 
-import { metaComponentNameOf, parseStoryFile } from "./storyFile";
+import { findProperty, metaComponentNameOf, metaObjectOf, parseStoryFile } from "./storyFile";
 
 /**
  * The name of a story file's `meta.component` and the file that it is imported from.
@@ -14,14 +15,21 @@ export function metaComponentOf(storyFilePath: string) {
     if (name === undefined) {
         return undefined;
     }
-    const importDeclaration = storyFile.statements.filter(ts.isImportDeclaration).find((statement) => importedNamesOf(statement).includes(name));
-    const file = importDeclaration && resolveImport(importDeclaration, storyFilePath);
+    const file = importedFileOf(storyFile, name);
     return file === undefined ? undefined : { name, file };
 }
 
 function importedNamesOf(importDeclaration: ts.ImportDeclaration) {
     const namedBindings = importDeclaration.importClause?.namedBindings;
     return namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements.map((element) => element.name.text) : [];
+}
+
+/**
+ * The file that a module imports a name from, when it imports it from a relative path.
+ */
+export function importedFileOf(sourceFile: ts.SourceFile, name: string) {
+    const importDeclaration = sourceFile.statements.filter(ts.isImportDeclaration).find((statement) => importedNamesOf(statement).includes(name));
+    return importDeclaration && resolveImport(importDeclaration, sourceFile.fileName);
 }
 
 export function resolveImport(declaration: ts.ImportDeclaration | ts.ExportDeclaration, fromFile: string) {
@@ -31,6 +39,31 @@ export function resolveImport(declaration: ts.ImportDeclaration | ts.ExportDecla
     }
     const basePath = path.resolve(path.dirname(fromFile), specifier.text);
     return [basePath, `${basePath}.tsx`, `${basePath}.ts`].find((candidate) => path.extname(candidate) !== "" && existsSync(candidate));
+}
+
+/**
+ * The id of the docs entry of the component that a story file in the `__stories__` folder next to the component's file documents.
+ */
+export function docsIdOf(componentFile: string, componentName: string) {
+    const storiesDirectory = path.join(path.dirname(componentFile), "__stories__");
+    if (!existsSync(storiesDirectory)) {
+        return undefined;
+    }
+    const titles = readdirSync(storiesDirectory)
+        .filter((fileName) => fileName.endsWith(".stories.tsx") && !fileName.endsWith(".dev.stories.tsx"))
+        .map((fileName) => parseStoryFile(readFileSync(path.join(storiesDirectory, fileName), "utf-8"), fileName))
+        .filter((storyFile) => metaComponentNameOf(storyFile) === componentName)
+        .map(metaTitleOf);
+    const title = titles.find((candidate) => candidate !== undefined);
+    return title && sanitize(title);
+}
+
+function metaTitleOf(storyFile: ts.SourceFile) {
+    const meta = metaObjectOf(storyFile);
+    const titleProperty = meta && findProperty(meta, "title");
+    return titleProperty && ts.isPropertyAssignment(titleProperty) && ts.isStringLiteral(titleProperty.initializer)
+        ? titleProperty.initializer.text
+        : undefined;
 }
 
 export function parseModule(moduleFile: string) {

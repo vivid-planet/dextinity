@@ -46,5 +46,19 @@ it("lists the slots that only `slotProps` can change, with the element or compon
 it("lists the owner state with the values of the types in the same file that only list values", () => {
     const ownerState = ownerStateOf("statTile/__stories__/StatTile.stories.tsx");
 
-    expect(ownerState).toContainEqual({ name: "trend", type: '"up" | "down" | "flat" | undefined', description: "See the `trend` prop." });
+    expect(ownerState).toContainEqual({
+        name: "trend",
+        type: '"up" | "down" | "flat" | undefined',
+        description: "See the `trend` prop.",
+        from: undefined,
+    });
+});
+
+it("lists the fields of an owner state that it combines from another component, with that component's docs entry", () => {
+    expect(ownerStateOf("select/__stories__/Select.stories.tsx")).toContainEqual({
+        name: "disabled",
+        type: "boolean",
+        description: undefined,
+        from: { component: "Field", docsId: "building-blocks-form-fields-field" },
+    });
 });

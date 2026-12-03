@@ -6,6 +6,14 @@ export type OwnerStateField = {
     type: string;
     /** In Markdown. */
     description: string | undefined;
+    /** The component whose owner state the field comes from, when it is another component's, such as `Field`. */
+    from: OwnerStateSource | undefined;
+};
+
+export type OwnerStateSource = {
+    component: string;
+    /** The id of the component's docs entry, as the MCP server lists it, without `--docs`. */
+    docsId: string | undefined;
 };
 
 export function isOwnerStateFieldList(value: unknown): value is OwnerStateField[] {

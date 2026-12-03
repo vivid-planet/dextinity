@@ -319,15 +319,10 @@ export const WithEnvironmentNavCollapsed: Story = {
     },
 };
 
-/**
- * Screens without a navigation and top bar, e.g. a sign-in page, still sit in the shell and keep its background.
- */
 export const WithoutNavigation: Story = {
     render: (args) => (
         <AppShell {...args}>
-            <Panel title="Sign in">
-                <p className={styles.placeholder}>Sign-in form</p>
-            </Panel>
+            <StoryPage />
         </AppShell>
     ),
 };

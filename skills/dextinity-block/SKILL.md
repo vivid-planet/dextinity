@@ -5,24 +5,6 @@ description: Creates and edits Dextinity blocks (API, Admin, Site) from natural-
 
 # Dextinity Block Skill
 
-## Table of Contents
-
-1. [When to use](#when-to-use)
-2. [Workflow routing](#workflow-routing)
-3. [Step 1 — Parse the prompt](#step-1--parse-the-prompt)
-4. [Step 2 — Discover the project](#step-2--discover-the-project)
-5. [Editing workflow](#editing-workflow) ← follow this for edits
-6. [Step 3 — Create the API block](#step-3--create-the-api-block) ← creation only
-7. [Step 4 — Create the Admin block](#step-4--create-the-admin-block) ← creation only
-8. [Step 5 — Create the Site block](#step-5--create-the-site-block) ← creation only
-9. [Step 6 — Register the block](#step-6--register-the-block)
-10. [Step 7 — Create block fixtures](#step-7--create-block-fixtures)
-11. [Naming conventions](#naming-conventions)
-12. [Code generation](#code-generation)
-13. [Cross-references](#cross-references)
-
----
-
 ## When to use
 
 - Creating a **new** Dextinity block from a natural-language description.

@@ -1,0 +1,14 @@
+@mixin cell {
+    box-sizing: border-box;
+    padding: var(--dextinity-table-root-cell-padding-block) var(--dextinity-table-root-cell-padding-inline);
+    hyphens: auto;
+    text-align: start;
+
+    &[data-align="center"] {
+        text-align: center;
+    }
+
+    &[data-align="end"] {
+        text-align: end;
+    }
+}

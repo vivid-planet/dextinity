@@ -1,0 +1,8 @@
+@use "cell";
+
+.root {
+    @include cell.cell;
+
+    // Tables treat the height of a cell as its minimum, so larger text grows the row instead of being cut off
+    block-size: var(--dextinity-table-root-row-height);
+}

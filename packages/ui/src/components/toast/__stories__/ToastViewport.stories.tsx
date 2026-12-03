@@ -124,15 +124,25 @@ export const Static: Story = {
 };
 
 /**
- * While a `BulkActionBar` is open, e.g. at the bottom of a list, the toasts move up above it, so its actions stay reachable. The
- * `AppShell` measures the bar, and `--dextinity-toast-viewport-offset-above-bulk-action-bar` sets the distance.
+ * While a `BulkActionBar` is open, e.g. at the bottom of a list, the toasts move up above it, so its actions stay reachable, also when
+ * they take two lines, as here. The `AppShell` measures the bar, and `--dextinity-toast-viewport-offset-above-bulk-action-bar` sets
+ * the distance.
  */
 export const AboveBulkActionBar: Story = {
     decorators: [appShellDecorator],
     render: (args) => (
         <>
             <ToastDemo {...args} toast={{ message: "2 jobs archived", action: { label: "Undo", onClick: onUndo } }} />
-            <BulkActionBar count={2} actions={[{ label: "Archive", onClick: fn() }]} onClear={fn()} />
+            <BulkActionBar
+                count={2}
+                actions={[
+                    { label: "Publish", onClick: fn() },
+                    { label: "Archive", onClick: fn() },
+                    { label: "Duplicate", onClick: fn() },
+                ]}
+                onClear={fn()}
+                className={styles.twoLineBulkActionBar}
+            />
         </>
     ),
     play: async ({ canvas }) => {

@@ -1,5 +1,11 @@
 # @comet/api-generator
 
+## 8.34.1
+
+### Patch Changes
+
+- @comet/cms-api@8.34.1
+
 ## 8.34.0
 
 ### Patch Changes

@@ -17,6 +17,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 function noop() {}
@@ -31,7 +32,7 @@ describe("BulkActionBar", () => {
         expect(screen.getByText("3 selected").className).toContain("dextinityBulkActionBar__count");
     });
 
-    it("shows in the app shell's place at the bottom of the window, outside the element it is placed in", () => {
+    it("renders outside the element it is placed in, so a panel around it can't hold it in place", () => {
         render(
             <div data-testid="panel">
                 <BulkActionBar count={1} actions={[]} onClear={noop} />

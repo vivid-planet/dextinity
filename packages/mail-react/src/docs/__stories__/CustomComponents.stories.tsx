@@ -101,7 +101,7 @@ registerStyles(
 
 /** Two feature cards. The colors and the text styles come from the theme. */
 export const FeatureCardExample: Story = {
-    tags: ["!dev"],
+    tags: ["!dev", "!manifest"],
     render: () => (
         <>
             <FeatureCard title="Responsive layouts" description="Columns stack on mobile and stay side by side in Outlook." />
@@ -143,7 +143,7 @@ function Badge({ variant = "strong", children }: BadgeProps) {
 
 /** A badge in each variant. The colors come from the theme. */
 export const BadgeExample: Story = {
-    tags: ["!dev"],
+    tags: ["!dev", "!manifest"],
     render: () => (
         <MjmlSection indent>
             <MjmlColumn>

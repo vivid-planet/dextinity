@@ -78,14 +78,10 @@ export interface AppShellSlotProps {
 }
 
 export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
-    /**
-     * The navigation, usually a `SideNav` without `collapsed` and `onCollapsedChange`, which then follows the shell. Leave it out on
-     * screens without one, e.g. a sign-in page.
-     */
+    /** The navigation, usually a `SideNav` without `collapsed` and `onCollapsedChange`, which then follows the shell. */
     nav?: ReactNode;
     /**
      * The top bar, usually a `TopBar`; it sticks to the top. Without `onMenuClick`, its menu button opens the navigation drawer.
-     * Leave it out on screens without one, e.g. a sign-in page.
      */
     topBar?: ReactNode;
     /**

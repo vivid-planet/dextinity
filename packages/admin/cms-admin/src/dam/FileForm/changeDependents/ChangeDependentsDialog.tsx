@@ -246,6 +246,9 @@ export const ChangeDependentsDialog = ({ open, onClose, onApplied, file, already
                     allowedMimetypes={allowedMimetypes}
                     onClose={() => setStep("selectDependents")}
                     onChooseFile={(fileId) => {
+                        if (fileId === file.id) {
+                            return;
+                        }
                         setChosenFileId(fileId);
                         setStep("confirm");
                     }}

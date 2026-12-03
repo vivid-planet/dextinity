@@ -1,4 +1,3 @@
-import { Alert } from "@dextinity/admin";
 import { Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useState } from "react";
@@ -40,14 +39,6 @@ export const ChooseReplacementFileStep = ({
                     />
                 )}
             </Typography>
-            {chosenFileId === currentFileId && (
-                <Alert severity="error">
-                    <FormattedMessage
-                        id="dextinity.dam.changeDependents.chooseFile.currentFileChosen"
-                        defaultMessage="This is the file the dependents already use. Choose a different file."
-                    />
-                </Alert>
-            )}
             <DamBrowser>
                 <ChooseDamFileContent
                     key={selectionKey}
@@ -55,6 +46,7 @@ export const ChooseReplacementFileStep = ({
                     allowedMimetypes={allowedMimetypes}
                     hideMultiselect={false}
                     disableFolderSelection
+                    disabledFileIds={[currentFileId]}
                     keepNonExistentRowsSelected
                     initialFileIds={chosenFileId ? [chosenFileId] : []}
                     onFileIdsChange={(fileIds) => {

@@ -159,6 +159,7 @@ const FolderDataGrid = ({
     toolbarOptions,
     hideMultiselect,
     disableFolderSelection,
+    disabledFileIds,
     keepNonExistentRowsSelected,
     renderDamLabel,
     ...props
@@ -683,7 +684,11 @@ const FolderDataGrid = ({
                     columns={dataGridColumns}
                     checkboxSelection={!hideMultiselect}
                     keepNonExistentRowsSelected={keepNonExistentRowsSelected}
-                    isRowSelectable={disableFolderSelection ? isSelectableRow : undefined}
+                    isRowSelectable={
+                        disableFolderSelection || disabledFileIds
+                            ? ({ row }) => (!disableFolderSelection || isSelectableRow({ row })) && !disabledFileIds?.includes(row.id)
+                            : undefined
+                    }
                     rowSelectionModel={{ type: "include", ids: new Set(damSelectionActionsApi.selectionMap.keys()) }}
                     onRowSelectionModelChange={handleSelectionModelChange}
                     disableRowSelectionExcludeModel

@@ -96,6 +96,8 @@ export interface DamConfig {
     };
     additionalToolbarItems?: ReactNode;
     disableFolderSelection?: boolean;
+    /** Files that are shown but can't be selected, e.g. the file that is being replaced */
+    disabledFileIds?: string[];
     keepNonExistentRowsSelected?: boolean;
     initialSelection?: DamItemSelectionMap;
     onSelectionChange?: (next: DamItemSelectionMap) => void;

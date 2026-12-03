@@ -19,6 +19,7 @@ export interface ChooseDamFileContentProps {
     renderFileLabel: (file: GQLDamFileTableFragment, options: RenderDamLabelOptions) => ReactNode;
     hideMultiselect: boolean;
     disableFolderSelection?: boolean;
+    disabledFileIds?: string[];
     keepNonExistentRowsSelected?: boolean;
     initialFileIds?: string[];
     onFileIdsChange?: (ids: string[]) => void;
@@ -30,6 +31,7 @@ export const ChooseDamFileContent = ({
     renderFileLabel,
     hideMultiselect,
     disableFolderSelection,
+    disabledFileIds,
     keepNonExistentRowsSelected,
     initialFileIds,
     onFileIdsChange,
@@ -67,6 +69,7 @@ export const ChooseDamFileContent = ({
                         hideArchiveFilter={true}
                         toolbarOptions={{ hideSelectiveActions: true, hideSettingsAction: true }}
                         disableFolderSelection={disableFolderSelection}
+                        disabledFileIds={disabledFileIds}
                         keepNonExistentRowsSelected={keepNonExistentRowsSelected}
                         initialSelection={initialFileIds ? new Map(initialFileIds.map((id) => [id, "file"])) : undefined}
                         onSelectionChange={onFileIdsChange ? (map) => onFileIdsChange(Array.from(map.keys())) : undefined}

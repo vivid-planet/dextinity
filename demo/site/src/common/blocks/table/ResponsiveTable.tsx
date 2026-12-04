@@ -2,25 +2,35 @@ import type { TableBlockData } from "@src/blocks.generated";
 import clsx from "clsx";
 
 import styles from "./ResponsiveTable.module.scss";
-import type { RenderTableCell, TableColumn, TableRow } from "./tableData";
+import type { GetTableRowOrColumnStyle, RenderTableCell, TableColumn, TableRow } from "./tableData";
 import { TableGrid, type TableGridProps } from "./TableGrid";
 import { TableLayout } from "./TableLayout";
 import { TableRecordList } from "./TableRecordList";
 
-type ResponsiveTableProps<CellValue> = {
-    columns: TableColumn[];
-    rows: TableRow<CellValue>[];
+type ResponsiveTableProps<CellValue, Row extends TableRow<CellValue>, Column extends TableColumn> = {
+    columns: Column[];
+    rows: Row[];
     responsiveBehavior: TableBlockData["responsiveBehavior"];
-    renderCell: RenderTableCell<CellValue>;
+    renderCell: RenderTableCell<CellValue, Column>;
+    getRowOrColumnStyle: GetTableRowOrColumnStyle<Row, Column>;
     hasCellContent: (value: CellValue) => boolean;
 };
 
-export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, renderCell, hasCellContent }: ResponsiveTableProps<CellValue>) {
+export function ResponsiveTable<CellValue, Row extends TableRow<CellValue>, Column extends TableColumn>({
+    columns,
+    rows,
+    responsiveBehavior,
+    renderCell,
+    getRowOrColumnStyle,
+    hasCellContent,
+}: ResponsiveTableProps<CellValue, Row, Column>) {
+    const tableProps = { columns, rows, renderCell, getRowOrColumnStyle };
+
     if (responsiveBehavior === "none") {
         return (
             <TableLayout>
                 <div className={styles.tableContainer}>
-                    <TableGrid columns={columns} rows={rows} renderCell={renderCell} />
+                    <TableGrid {...tableProps} />
                 </div>
             </TableLayout>
         );
@@ -29,7 +39,7 @@ export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, 
     if (responsiveBehavior === "scrollSideways") {
         return (
             <TableLayout>
-                <ScrollableTableGrid columns={columns} rows={rows} renderCell={renderCell} />
+                <ScrollableTableGrid {...tableProps} />
             </TableLayout>
         );
     }
@@ -40,7 +50,7 @@ export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, 
     if (!hasRecords) {
         return (
             <TableLayout>
-                <ScrollableTableGrid columns={columns} rows={rows} renderCell={renderCell} headerPosition={headerPosition} />
+                <ScrollableTableGrid {...tableProps} headerPosition={headerPosition} />
             </TableLayout>
         );
     }
@@ -48,22 +58,16 @@ export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, 
     return (
         <TableLayout>
             <div className={styles.grid}>
-                <ScrollableTableGrid columns={columns} rows={rows} renderCell={renderCell} headerPosition={headerPosition} />
+                <ScrollableTableGrid {...tableProps} headerPosition={headerPosition} />
             </div>
             <div className={clsx(styles.tableContainer, styles.recordList)}>
-                <TableRecordList
-                    columns={columns}
-                    rows={rows}
-                    headerPosition={headerPosition}
-                    renderCell={renderCell}
-                    hasCellContent={hasCellContent}
-                />
+                <TableRecordList {...tableProps} headerPosition={headerPosition} hasCellContent={hasCellContent} />
             </div>
         </TableLayout>
     );
 }
 
-function ScrollableTableGrid<CellValue>(props: TableGridProps<CellValue>) {
+function ScrollableTableGrid<CellValue, Row extends TableRow<CellValue>, Column extends TableColumn>(props: TableGridProps<CellValue, Row, Column>) {
     return (
         <div
             tabIndex={0} // Lets the keyboard scroll the table

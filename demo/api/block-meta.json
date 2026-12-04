@@ -2940,7 +2940,17 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
                             "kind": "Boolean",
                             "nullable": false
                         }
@@ -2979,7 +2989,17 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
                             "kind": "Boolean",
                             "nullable": false
                         }
@@ -3012,7 +3032,17 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
                             "kind": "Boolean",
                             "nullable": false
                         }
@@ -3051,7 +3081,17 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
                             "kind": "Boolean",
                             "nullable": false
                         }

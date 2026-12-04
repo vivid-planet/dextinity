@@ -30,4 +30,14 @@
     &--minWidthExtraLarge {
         min-width: 250px;
     }
+
+    &--thickRowBorders {
+        border-top: 2px solid var(--table-thick-border);
+        border-bottom: 2px solid var(--table-thick-border);
+    }
+
+    &--thickColumnBorders {
+        border-left: 2px solid var(--table-thick-border);
+        border-right: 2px solid var(--table-thick-border);
+    }
 }

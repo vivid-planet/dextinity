@@ -51,8 +51,8 @@ export interface TableRootSlotProps {
  * The width of a table column.
  */
 export interface TableColumnWidth {
-    /** Width in pixels. Without it, the column shares the space left by the columns that have one. */
-    width?: number;
+    /** Width in pixels or as a CSS length. Without it, the column shares the space left by the columns that have one. */
+    width?: number | string;
     /**
      * Smallest width in pixels of a column without `width`. The table scrolls horizontally instead of making the column narrower.
      *
@@ -111,11 +111,15 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
     slotProps?: TableRootSlotProps;
 }
 
+function toLength(width: number | string) {
+    return typeof width === "number" ? `${width}px` : width;
+}
+
 // The columns without a `width` share the remaining space equally, so each gets as wide as the widest minimum among them
 function getMinTableWidth(columnWidths: TableColumnWidth[]) {
-    const fixedWidth = columnWidths.reduce((sum, column) => sum + (column.width ?? 0), 0);
+    const fixedWidths = columnWidths.flatMap((column) => (column.width != null ? [toLength(column.width)] : []));
     const autoMinWidths = columnWidths.filter((column) => column.width == null).map((column) => column.minWidth ?? defaultColumnMinWidth);
-    return fixedWidth + autoMinWidths.length * Math.max(0, ...autoMinWidths);
+    return `calc(${[...fixedWidths, `${autoMinWidths.length * Math.max(0, ...autoMinWidths)}px`].join(" + ")})`;
 }
 
 /**
@@ -173,7 +177,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
             className: styles.table,
             style: {
                 [columnWidths.length > 0 && columnWidths.every((column) => column.width != null) ? "--_table-width" : "--_min-table-width"]:
-                    `${getMinTableWidth(columnWidths)}px`,
+                    getMinTableWidth(columnWidths),
             } as CSSProperties,
         },
         slotProps: slotProps?.table,
@@ -250,7 +254,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
                                 <col
                                     key={index}
                                     className={styles.column}
-                                    style={column.width != null ? ({ "--_column-width": `${column.width}px` } as CSSProperties) : undefined}
+                                    style={column.width != null ? ({ "--_column-width": toLength(column.width) } as CSSProperties) : undefined}
                                 />
                             ))}
                         </colgroup>

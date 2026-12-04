@@ -2,6 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { MenuItem } from "../../menu/MenuItem";
+import { TableActionsCell } from "../TableActionsCell";
 import { TableBody } from "../TableBody";
 import { TableCell } from "../TableCell";
 import { TableHeader } from "../TableHeader";
@@ -28,6 +30,9 @@ describe("TableRoot", () => {
                 <TableBody>
                     <TableRow>
                         <TableCell>Senior UX Designer</TableCell>
+                        <TableActionsCell label="Actions for Senior UX Designer" open={false} onOpenChange={vi.fn()}>
+                            <MenuItem label="Edit" />
+                        </TableActionsCell>
                     </TableRow>
                 </TableBody>
             </TableRoot>,
@@ -44,6 +49,8 @@ describe("TableRoot", () => {
         expect(screen.getAllByRole("rowgroup")[1]).toHaveClass("dextinityTableBody");
         expect(screen.getAllByRole("row")[1]).toHaveClass("dextinityTableRow");
         expect(screen.getByRole("cell", { name: "Senior UX Designer" })).toHaveClass("dextinityTableCell");
+        expect(screen.getAllByRole("cell")[1]).toHaveClass("dextinityTableActionsCell");
+        expect(screen.getByRole("button", { name: "Actions for Senior UX Designer" })).toHaveClass("dextinityTableActionsCell__trigger");
         expect(screen.getByRole("link", { name: "Skip table" })).toHaveClass("dextinityTableRoot__skipLink");
         expect(screen.getByRole("group", { name: "End of table" })).toHaveClass("dextinityTableRoot__skipTarget");
     });

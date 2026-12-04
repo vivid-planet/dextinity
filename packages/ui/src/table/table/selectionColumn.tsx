@@ -1,0 +1,73 @@
+import type { Row, Row_RowSelection, RowData, StockFeatures, Table_RowSelection, TableFeatures } from "@tanstack/react-table";
+
+import { Checkbox } from "../../components/checkbox/Checkbox";
+import type { TableColumnMeta } from "./Table";
+
+export interface SelectionColumnLabels {
+    /** Name of the checkbox in the header row, which selects all rows of the current page. */
+    selectAll: string;
+}
+
+const defaultLabels: SelectionColumnLabels = {
+    selectAll: "Select all rows on this page",
+};
+
+export interface SelectionColumnOptions<TFeatures extends TableFeatures, TData extends RowData> {
+    /** Returns the name of a row's checkbox, e.g. `Select ${row.original.title}`. */
+    getLabel: (row: Row<TFeatures, TData>) => string;
+    /** The built-in texts. */
+    labels?: Partial<SelectionColumnLabels>;
+}
+
+/**
+ * The options of a column with a checkbox that selects its row, and a checkbox in the header row that selects all rows of the current
+ * page, or clears them. `Table` shows a selected row as selected. The table needs TanStack's `rowSelectionFeature`, which
+ * `useTable` has, and the page holds the selection in `state.rowSelection` with `onRowSelectionChange`:
+ *
+ * ```tsx
+ * const columns = columnHelper.columns([
+ *     columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` })),
+ *     columnHelper.accessor("title", { header: "Title" }),
+ * ]);
+ *
+ * const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+ * const table = useTable({
+ *     columns,
+ *     data: jobAds,
+ *     getRowId: (jobAd) => jobAd.id,
+ *     state: { rowSelection },
+ *     onRowSelectionChange: setRowSelection,
+ * });
+ * ```
+ */
+export function selectionColumn<TFeatures extends TableFeatures & Pick<StockFeatures, "rowSelectionFeature">, TData extends RowData>({
+    getLabel,
+    labels: labelsProp,
+}: SelectionColumnOptions<TFeatures, TData>) {
+    const labels = { ...defaultLabels, ...labelsProp };
+    const meta: TableColumnMeta = { width: "var(--dextinity-table-root-selection-column-width)" };
+    return {
+        id: "selection",
+        header: ({ table }: { table: Table_RowSelection<TFeatures, TData> & { getRowModel: () => { rows: Row_RowSelection[] } } }) => {
+            const allSelected = table.getIsAllPageRowsSelected();
+            return (
+                <Checkbox
+                    aria-label={labels.selectAll}
+                    checked={allSelected}
+                    disabled={!table.getRowModel().rows.some((row) => row.getCanSelect())}
+                    indeterminate={!allSelected && table.getIsSomePageRowsSelected()}
+                    onChange={(checked) => table.toggleAllPageRowsSelected(checked)}
+                />
+            );
+        },
+        cell: ({ row }: { row: Row<TFeatures, TData> & Row_RowSelection }) => (
+            <Checkbox
+                aria-label={getLabel(row)}
+                checked={row.getIsSelected()}
+                disabled={!row.getCanSelect()}
+                onChange={(checked) => row.toggleSelected(checked)}
+            />
+        ),
+        meta,
+    };
+}

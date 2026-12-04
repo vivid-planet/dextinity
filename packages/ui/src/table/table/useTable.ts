@@ -3,6 +3,7 @@ import {
     metaHelper,
     type ReactTable,
     type RowData,
+    rowSelectionFeature,
     type TableFeature,
     tableFeatures,
     type TableOptions,
@@ -14,8 +15,8 @@ import type { TableColumnMeta } from "./Table";
 const columnSizingFeatureWithoutDefaults: TableFeature = { ...columnSizingFeature, getDefaultColumnDef: () => ({}) };
 
 /**
- * The TanStack features of `useTable`: `size`, `minSize`, and the `meta` of `TableColumnMeta` in the column definitions. To
- * use more features, add them to these and call TanStack's `useTable`:
+ * The TanStack features of `useTable`: `size`, `minSize`, and the `meta` of `TableColumnMeta` in the column definitions, and
+ * the selection of rows, e.g. with `selectionColumn`. To use more features, add them to these and call TanStack's `useTable`:
  *
  * ```tsx
  * const features = tableFeatures({ ...defaultTableFeatures, rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns });
@@ -26,6 +27,7 @@ const columnSizingFeatureWithoutDefaults: TableFeature = { ...columnSizingFeatur
 export const defaultTableFeatures = tableFeatures({
     columnSizingFeature: columnSizingFeatureWithoutDefaults,
     columnMeta: metaHelper<TableColumnMeta>(),
+    rowSelectionFeature,
 });
 
 /**

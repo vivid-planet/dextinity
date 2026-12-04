@@ -47,7 +47,10 @@ export interface TableProps<TFeatures extends TableFeatures, TData extends RowDa
     table: TanStackTable<TFeatures, TData>;
     /** Shown in the table's body while the table has no rows, e.g. an `EmptyState`. The toolbar and the header row stay. */
     emptyState?: ReactNode;
-    /** Returns the props of a row, e.g. `selected` for the row whose item is open. */
+    /**
+     * Returns the props of a row, e.g. `selected` for the row whose item is open. A row is also shown as selected while the table's
+     * `rowSelection` contains it, e.g. after its checkbox of `selectionColumn` was checked.
+     */
     getRowProps?: (row: Row<TFeatures, TData>) => Omit<TableRowProps, "children"> & { [dataAttribute: `data-${string}`]: string | undefined };
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
     slotProps?: TableSlotProps;
@@ -59,6 +62,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isAlign(value: unknown): value is TableColumnMeta["align"] {
     return value === "start" || value === "center" || value === "end";
+}
+
+function isRowSelected(row: object) {
+    return "getIsSelected" in row && typeof row.getIsSelected === "function" && row.getIsSelected() === true;
 }
 
 function columnMetaOf(columnDef: object): TableColumnMeta {
@@ -143,8 +150,9 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
                 ) : (
                     rows.map((row) => {
                         const cells = row.getAllCellsByColumnId();
+                        const rowProps = getRowProps?.(row);
                         return (
-                            <TableRow {...getRowProps?.(row)} key={row.id}>
+                            <TableRow {...rowProps} key={row.id} selected={rowProps?.selected === true || isRowSelected(row)}>
                                 {columns.map(({ header, meta }) => {
                                     const cell = cells[header.column.id];
                                     return meta.rendersOwnCell ? (

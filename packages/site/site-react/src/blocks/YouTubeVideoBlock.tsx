@@ -47,7 +47,8 @@ export const YouTubeVideoBlock = withPreview(
         pauseButtonAriaLabel,
         playPauseButton: PlayPauseButtonComponent,
     }: YouTubeVideoBlockProps) => {
-        const isHiddenFromAssistiveTechnology = isDecorative && !showControls;
+        // without an explicit showControls: false, the player shows its own controls
+        const isHiddenFromAssistiveTechnology = isDecorative && showControls === false;
         const [showPreviewImage, setShowPreviewImage] = useState(true);
         const [isPlaying, setIsPlaying] = useState(autoplay ?? false);
         const [isHandledManually, setIsHandledManually] = useState(false);

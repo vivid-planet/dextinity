@@ -39,6 +39,8 @@ export class BaseVideoBlockInput extends BlockInput {
     @BlockField({ nullable: true })
     loop?: boolean;
 
+    @IsBoolean()
+    @IsOptional()
     @BlockField({ nullable: true })
     isDecorative?: boolean;
 

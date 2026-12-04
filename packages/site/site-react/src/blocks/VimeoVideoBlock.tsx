@@ -52,7 +52,8 @@ export const VimeoVideoBlock = withPreview(
         pauseButtonAriaLabel,
         playPauseButton: PlayPauseButtonComponent,
     }: VimeoVideoBlockProps) => {
-        const isHiddenFromAssistiveTechnology = isDecorative && !showControls;
+        // without an explicit showControls: false, the player shows its own controls
+        const isHiddenFromAssistiveTechnology = isDecorative && showControls === false;
         const [showPreviewImage, setShowPreviewImage] = useState(true);
         const hasPreviewImage = !!(previewImage && previewImage.damFile);
         const inViewRef = useRef<HTMLDivElement>(null);

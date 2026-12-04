@@ -17,11 +17,16 @@
             overflow-wrap: anywhere;
         }
 
-        &--highlighted {
-            background-color: var(--table-highlight-bg);
+        &--subtleHighlight {
+            background-color: var(--table-subtle-highlight-bg);
         }
 
-        &:not(:last-child) {
+        &--prominentHighlight {
+            background-color: var(--table-prominent-highlight-bg);
+        }
+
+        // `:where()` keeps the specificity of a single class, so the thick borders of the table components can replace this border
+        &:where(:not(:last-child)) {
             border-right: 1px solid var(--table-border);
         }
     }

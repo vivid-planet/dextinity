@@ -2,6 +2,7 @@ import { hasTipTapRichTextContent, type PropsWithData, withPreview } from "@dext
 import type { TipTapTableBlockData } from "@src/blocks.generated";
 
 import { ResponsiveTable } from "./table/ResponsiveTable";
+import { getHighlightedRowOrColumnStyle } from "./table/tableData";
 import { TipTapRichTextBlock } from "./TipTapRichTextBlock";
 
 type CellValue = TipTapTableBlockData["table"]["rows"][number]["cellValues"][number]["value"];
@@ -17,6 +18,7 @@ export const TipTapTableBlock = withPreview(
             rows={table.rows}
             responsiveBehavior={responsiveBehavior}
             renderCell={renderCell}
+            getRowOrColumnStyle={getHighlightedRowOrColumnStyle}
             hasCellContent={hasCellContent}
         />
     ),

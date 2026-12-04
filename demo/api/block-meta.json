@@ -2940,7 +2940,17 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
                             "kind": "Boolean",
                             "nullable": false
                         }
@@ -2956,11 +2966,6 @@
                         {
                             "name": "id",
                             "kind": "String",
-                            "nullable": false
-                        },
-                        {
-                            "name": "highlighted",
-                            "kind": "Boolean",
                             "nullable": false
                         },
                         {
@@ -2981,6 +2986,21 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]
@@ -3012,7 +3032,17 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
                             "kind": "Boolean",
                             "nullable": false
                         }
@@ -3028,11 +3058,6 @@
                         {
                             "name": "id",
                             "kind": "String",
-                            "nullable": false
-                        },
-                        {
-                            "name": "highlighted",
-                            "kind": "Boolean",
                             "nullable": false
                         },
                         {
@@ -3053,6 +3078,21 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]
@@ -4639,11 +4679,6 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
                             "name": "cellValues",
                             "kind": "NestedObjectList",
                             "object": {
@@ -4661,6 +4696,11 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlighted",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]
@@ -4711,11 +4751,6 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
                             "name": "cellValues",
                             "kind": "NestedObjectList",
                             "object": {
@@ -4733,6 +4768,11 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlighted",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]
@@ -5290,11 +5330,6 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
                             "name": "cellValues",
                             "kind": "NestedObjectList",
                             "object": {
@@ -5312,6 +5347,11 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlighted",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]
@@ -5362,11 +5402,6 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
                             "name": "cellValues",
                             "kind": "NestedObjectList",
                             "object": {
@@ -5384,6 +5419,11 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlighted",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]

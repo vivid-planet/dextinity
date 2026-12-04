@@ -1,13 +1,22 @@
-import { plainToInstance, Type } from "class-transformer";
-import { IsArray, IsBoolean, IsEnum, IsString, ValidateNested } from "class-validator";
+import { plainToInstance, Transform, Type } from "class-transformer";
+import { IsArray, IsString, ValidateNested } from "class-validator";
 
 import { Block, BlockData, BlockDataInterface, BlockInput, BlockInputInterface, blockInputToData, ChildBlockInfo, createBlock } from "../block";
 import { ChildBlock } from "../decorators/child-block";
 import { ChildBlockInput } from "../decorators/child-block-input";
 import { BlockField } from "../decorators/field";
+import {
+    addTableSettingFields,
+    assertValidTableSettings,
+    columnWidthSetting,
+    createTableSettings,
+    highlightSetting,
+    pickTableFields,
+    type TableSettingsDeclaration,
+} from "./createTableSettings";
 import { BlockFactoryNameOrOptions } from "./types";
 
-type CreateTableBlockOptions =
+type CreateTableBlockOptions = (
     | {
           cellBlock: Block;
           richText?: never;
@@ -16,50 +25,50 @@ type CreateTableBlockOptions =
           /** @deprecated Use `cellBlock` instead. */
           richText: Block;
           cellBlock?: never;
-      };
+      }
+) & {
+    /**
+     * Declared with `createTableSettings` and stored as fields of each row. The admin must declare the same settings.
+     * Defaults to `highlightSetting`.
+     */
+    rowSettings?: TableSettingsDeclaration;
+    /**
+     * Declared with `createTableSettings` and stored as fields of each column. The admin must declare the same settings.
+     * Defaults to `columnWidthSetting` and `highlightSetting`.
+     */
+    columnSettings?: TableSettingsDeclaration;
+};
 
-enum ColumnSize {
-    extraSmall = "extraSmall",
-    small = "small",
-    standard = "standard",
-    large = "large",
-    extraLarge = "extraLarge",
-}
+const defaultColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
 
-class TableBlockColumnData extends BlockData {
-    @BlockField()
-    id: string;
-
-    @BlockField({ type: "enum", enum: ColumnSize })
-    size: ColumnSize;
-
-    @BlockField()
-    highlighted: boolean;
-}
-
-class TableBlockColumnInput extends BlockInput {
-    @BlockField()
-    @IsString()
-    id: string;
-
-    @BlockField({ type: "enum", enum: ColumnSize })
-    @IsEnum(ColumnSize)
-    size: ColumnSize;
-
-    @BlockField()
-    @IsBoolean()
-    highlighted: boolean;
-
-    transformToBlockData(): TableBlockColumnData {
-        return blockInputToData(TableBlockColumnData, this);
-    }
-}
-
-export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions: BlockFactoryNameOrOptions = "Table"): Block {
+export function createTableBlock(
+    { rowSettings = highlightSetting, columnSettings = defaultColumnSettings, ...options }: CreateTableBlockOptions,
+    nameOrOptions: BlockFactoryNameOrOptions = "Table",
+): Block {
     const CellBlock = options.cellBlock ?? options.richText;
     if (!CellBlock) {
         throw new Error("Provided 'cellBlock' is undefined. This is most likely due to a circular import");
     }
+    assertValidTableSettings(rowSettings);
+    assertValidTableSettings(columnSettings);
+
+    class TableBlockColumnData extends BlockData {
+        @BlockField()
+        id: string;
+    }
+
+    class TableBlockColumnInput extends BlockInput {
+        @BlockField()
+        @IsString()
+        id: string;
+
+        transformToBlockData(): TableBlockColumnData {
+            return blockInputToData(TableBlockColumnData, this);
+        }
+    }
+
+    addTableSettingFields({ settings: columnSettings, dataClass: TableBlockColumnData, inputClass: TableBlockColumnInput });
+    const columnFieldNames = ["id", ...Object.keys(columnSettings)];
 
     class TableBlockRowColumnValueData extends BlockData {
         @BlockField()
@@ -86,9 +95,6 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
         @BlockField()
         id: string;
 
-        @BlockField()
-        highlighted: boolean;
-
         @BlockField(TableBlockRowColumnValueData)
         @Type(() => TableBlockRowColumnValueData)
         cellValues: TableBlockRowColumnValueData[] = [];
@@ -98,10 +104,6 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
         @BlockField()
         @IsString()
         id: string;
-
-        @BlockField()
-        @IsBoolean()
-        highlighted: boolean;
 
         @BlockField(TableBlockRowColumnValueInput)
         @ValidateNested({ each: true })
@@ -116,12 +118,21 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
         }
     }
 
+    addTableSettingFields({ settings: rowSettings, dataClass: TableBlockRowData, inputClass: TableBlockRowInput });
+    const rowFieldNames = ["id", "cellValues", ...Object.keys(rowSettings)];
+
+    // Drops the stored values of settings that the project removed
+    const pickDeclaredFields = (rowsOrColumns: unknown, fieldNames: readonly string[]) =>
+        Array.isArray(rowsOrColumns) ? rowsOrColumns.map((rowOrColumn) => pickTableFields(rowOrColumn, fieldNames)) : rowsOrColumns;
+
     class TableBlockData extends BlockData {
         @BlockField(TableBlockColumnData)
+        @Transform(({ value }) => pickDeclaredFields(value, columnFieldNames), { toClassOnly: true })
         @Type(() => TableBlockColumnData)
         columns: TableBlockColumnData[] = [];
 
         @BlockField(TableBlockRowData)
+        @Transform(({ value }) => pickDeclaredFields(value, rowFieldNames), { toClassOnly: true })
         @Type(() => TableBlockRowData)
         rows: TableBlockRowData[] = [];
 

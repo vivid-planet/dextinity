@@ -4,10 +4,12 @@ import type { MixedContentTableBlockData } from "@src/blocks.generated";
 import { ImageCellBlock } from "./table/ImageCellBlock";
 import { PriceCellBlock } from "./table/PriceCellBlock";
 import { ResponsiveTable } from "./table/ResponsiveTable";
-import type { RenderTableCell, TableColumn } from "./table/tableData";
+import type { RenderTableCell, TableColumn, TableRowOrColumnStyle } from "./table/tableData";
 import { TipTapRichTextBlock } from "./TipTapRichTextBlock";
 
 type CellValue = MixedContentTableBlockData["table"]["rows"][number]["cellValues"][number]["value"];
+
+type RowOrColumnSettings = Pick<MixedContentTableBlockData["table"]["rows"][number], "highlight" | "thickBorders">;
 
 const getSupportedCellBlocks = (column: TableColumn): SupportedBlocks => ({
     text: (data) => <TipTapRichTextBlock data={data} disableLastBottomSpacing />,
@@ -16,6 +18,11 @@ const getSupportedCellBlocks = (column: TableColumn): SupportedBlocks => ({
 });
 
 const renderCell: RenderTableCell<CellValue> = (value, column) => <OneOfBlock data={value} supportedBlocks={getSupportedCellBlocks(column)} />;
+
+const getRowOrColumnStyle = ({ highlight, thickBorders }: RowOrColumnSettings): TableRowOrColumnStyle => ({
+    highlight: highlight === "plain" ? undefined : highlight,
+    hasThickBorders: thickBorders,
+});
 
 const hasCellContent = ({ block }: CellValue) => {
     if (!block) {
@@ -41,6 +48,7 @@ export const MixedContentTableBlock = withPreview(
             rows={table.rows}
             responsiveBehavior={responsiveBehavior}
             renderCell={renderCell}
+            getRowOrColumnStyle={getRowOrColumnStyle}
             hasCellContent={hasCellContent}
         />
     ),

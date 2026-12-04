@@ -6,8 +6,17 @@
     border-collapse: collapse;
 }
 
-.row:not(:last-child) > .cell {
+.row:where(:not(:last-child)) > .cell {
     border-bottom: 1px solid var(--table-border);
+}
+
+.row--thickBorders > .cell {
+    border-top: 2px solid var(--table-thick-border);
+    border-bottom: 2px solid var(--table-thick-border);
+}
+
+.record--thickBorders {
+    border: 2px solid var(--table-thick-border);
 }
 
 // An empty row keeps the gap free of the cell backgrounds and borders, which padding on a cell cannot.
@@ -19,5 +28,9 @@
     &--label {
         width: 40%;
         vertical-align: top;
+    }
+
+    &--thickLabelBorder {
+        border-right: 2px solid var(--table-thick-border);
     }
 }

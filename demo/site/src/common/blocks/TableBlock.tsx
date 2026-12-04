@@ -3,6 +3,7 @@ import type { TableBlockData } from "@src/blocks.generated";
 
 import { RichTextBlock } from "./RichTextBlock";
 import { ResponsiveTable } from "./table/ResponsiveTable";
+import { getHighlightedRowOrColumnStyle } from "./table/tableData";
 
 type CellValue = TableBlockData["table"]["rows"][number]["cellValues"][number]["value"];
 
@@ -15,6 +16,7 @@ export const TableBlock = withPreview(
             rows={table.rows}
             responsiveBehavior={responsiveBehavior}
             renderCell={renderCell}
+            getRowOrColumnStyle={getHighlightedRowOrColumnStyle}
             hasCellContent={hasRichTextBlockContent}
         />
     ),

@@ -1,6 +1,16 @@
 import clsx from "clsx";
 
-import { findCellValue, type RenderTableCell, type TableColumn, type TableColumnSize, type TableHeaderPosition, type TableRow } from "./tableData";
+import {
+    findCellValue,
+    getCellHighlight,
+    type GetTableRowOrColumnStyle,
+    type RenderTableCell,
+    type TableColumn,
+    type TableColumnSize,
+    type TableHeaderPosition,
+    type TableHighlight,
+    type TableRow,
+} from "./tableData";
 import styles from "./TableGrid.module.scss";
 
 const minimumWidthClassByColumnSize: Record<TableColumnSize, string> = {
@@ -11,20 +21,33 @@ const minimumWidthClassByColumnSize: Record<TableColumnSize, string> = {
     extraLarge: styles["cell--minWidthExtraLarge"],
 };
 
+const highlightClassByHighlight: Record<TableHighlight, string> = {
+    subtle: styles["cell--subtleHighlight"],
+    prominent: styles["cell--prominentHighlight"],
+};
+
 const headerCellScopeByHeaderPosition: Record<TableHeaderPosition, "col" | "row"> = {
     firstRow: "col",
     firstColumn: "row",
 };
 
-export type TableGridProps<CellValue> = {
-    columns: TableColumn[];
-    rows: TableRow<CellValue>[];
-    renderCell: RenderTableCell<CellValue>;
+export type TableGridProps<CellValue, Row extends TableRow<CellValue>, Column extends TableColumn> = {
+    columns: Column[];
+    rows: Row[];
+    renderCell: RenderTableCell<CellValue, Column>;
+    getRowOrColumnStyle: GetTableRowOrColumnStyle<Row, Column>;
     headerPosition?: TableHeaderPosition;
     hasMinimumColumnWidths?: boolean;
 };
 
-export function TableGrid<CellValue>({ columns, rows, renderCell, headerPosition, hasMinimumColumnWidths }: TableGridProps<CellValue>) {
+export function TableGrid<CellValue, Row extends TableRow<CellValue>, Column extends TableColumn>({
+    columns,
+    rows,
+    renderCell,
+    getRowOrColumnStyle,
+    headerPosition,
+    hasMinimumColumnWidths,
+}: TableGridProps<CellValue, Row, Column>) {
     const headerCellScope = headerPosition === undefined ? undefined : headerCellScopeByHeaderPosition[headerPosition];
 
     return (
@@ -34,7 +57,9 @@ export function TableGrid<CellValue>({ columns, rows, renderCell, headerPosition
                     <tr key={row.id} className={styles.row}>
                         {columns.map((column, columnIndex) => {
                             const cellValue = findCellValue(row, column);
-                            const isCellHighlighted = row.highlighted || column.highlighted;
+                            const rowStyle = getRowOrColumnStyle(row);
+                            const columnStyle = getRowOrColumnStyle(column);
+                            const cellHighlight = getCellHighlight(rowStyle, columnStyle);
                             const isHeaderCell =
                                 (headerPosition === "firstRow" && rowIndex === 0) || (headerPosition === "firstColumn" && columnIndex === 0);
                             const CellTag = isHeaderCell ? "th" : "td";
@@ -45,7 +70,9 @@ export function TableGrid<CellValue>({ columns, rows, renderCell, headerPosition
                                     scope={isHeaderCell ? headerCellScope : undefined}
                                     className={clsx(
                                         styles.cell,
-                                        isCellHighlighted && styles["cell--highlighted"],
+                                        cellHighlight && highlightClassByHighlight[cellHighlight],
+                                        rowStyle.hasThickBorders && styles["cell--thickRowBorders"],
+                                        columnStyle.hasThickBorders && styles["cell--thickColumnBorders"],
                                         hasMinimumColumnWidths && minimumWidthClassByColumnSize[column.size],
                                     )}
                                 >

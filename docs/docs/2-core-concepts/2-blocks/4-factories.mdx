@@ -1033,7 +1033,8 @@ export const TableBlock = createTableBlock({ cellBlock: RichTextBlock });
 
 Manually render the table, use `RichTextBlock` for the cell content.
 
-Both rows and columns have a `highlighted` flag that can be toggled in the admin, typically used to designate a header row or column.
+By default, both rows and columns have a `highlighted` flag that can be toggled in the admin, typically used to designate a header row or column.
+For other settings, see [Row and column settings](#row-and-column-settings).
 Apply a distinct style when either the row or the column is highlighted.
 
 ```tsx title="TableBlock.tsx"
@@ -1285,6 +1286,162 @@ export const TableBlock = createTableBlock(
 ```
 
 If the table has migrations already, append the new one with the next `toVersion` and raise `version` to match.
+
+### Row and column settings
+
+Rows and columns can have settings, which editors change in the menu of the row or column.
+Declare them with `createTableSettings` and pass them to `createTableBlock` as `rowSettings` or `columnSettings`.
+A setting is one of these types:
+
+| Type          | Value                     | Shown in the menu as                         |
+| ------------- | ------------------------- | -------------------------------------------- |
+| `checkbox`    | `true` or `false`         | A menu item with a checkmark                 |
+| `select`      | One of the `options`      | A submenu with one checked option            |
+| `multiSelect` | An array of the `options` | A submenu in which any option can be checked |
+
+The `defaultValue` of a `select` or `multiSelect` must be one of its options, or `createTableBlock` throws.
+The table stores the value as a field of the row or column, next to `id` and `cellValues`, so these keys can't be settings.
+When a row or column is loaded or pasted without a valid value for a setting, it gets the `defaultValue`, and the fields of settings that aren't declared are dropped.
+A `multiSelect` keeps its other options when you remove one option.
+So you can add a setting, or an option of a select, without a block migration.
+
+The column width and the highlighting are settings as well: `columnWidthSetting` (stored as `size`) and `highlightSetting` (stored as `highlighted`).
+A table without own `columnSettings` uses both for its columns, and a table without own `rowSettings` uses `highlightSetting` for its rows.
+When you pass own settings, the table only has the default settings you spread into them, as in the examples below.
+The admin gives these two settings their effect in the grid by their key, so `createTableBlock` throws for another setting under the key `size` or `highlighted`.
+
+#### API
+
+```ts title="table.block.ts"
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting } from "@dextinity/cms-api";
+
+import { RichTextBlock } from "./rich-text.block";
+
+const thickBordersSetting = createTableSettings({
+    thickBorders: { type: "checkbox", defaultValue: false },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSetting }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSetting }),
+});
+```
+
+The options of a `select` or `multiSelect` are an array of strings, e.g. `{ type: "select", options: ["plain", "subtle", "prominent"], defaultValue: "plain" }`.
+`TableSettingsValues<typeof settings>` is the type of the values, e.g. for the rows and columns of a block fixture.
+
+#### Admin
+
+Declare the same keys, options and defaults as in the API, with a `label` for each setting and option.
+An optional `icon` is shown in front of the menu item.
+The `label` and `icon` of a checkbox can also be a function of `{ isChecked, target }`, where `target` is `"row"` or `"column"`.
+The menu then shows the setting as an action, like "Highlight row" and "Remove highlighting" of `highlightSetting`.
+Use the `columnWidthSetting` and `highlightSetting` of `@dextinity/cms-admin`, which also set the width of a column and the grey background of a highlighted row or column in the grid.
+
+`getCellStyle` styles a cell in the grid from the settings of its row and column.
+It gets the values with the types of the declared settings and returns the `sx` of the cell, which is applied on top of the background that `highlightSetting` gives a highlighted row or column.
+Because the types come from the declarations, `getCellStyle` needs `rowSettings` and `columnSettings`, also when one of them only spreads the default settings.
+
+```tsx title="TableBlock.tsx"
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting } from "@dextinity/cms-admin";
+import { FormattedMessage } from "react-intl";
+
+import { RichTextBlock } from "./RichTextBlock";
+
+const thickBordersSetting = createTableSettings({
+    thickBorders: {
+        type: "checkbox",
+        label: <FormattedMessage id="tableBlock.thickBorders" defaultMessage="Thick borders" />,
+        defaultValue: false,
+    },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSetting }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSetting }),
+    getCellStyle: ({ row, column }) => ({
+        borderTop: row.thickBorders ? 2 : undefined,
+        borderLeft: column.thickBorders ? 2 : undefined,
+    }),
+});
+```
+
+To declare `getCellStyle` as a separate function, type its argument as `TableCellSettingsValues<typeof rowSettings, typeof columnSettings>`.
+
+#### Site
+
+The generated block data contains the settings as fields of the rows and columns.
+Read them where the table renders a cell, like `highlighted`:
+
+```tsx
+<td
+    key={column.id}
+    className={clsx(
+        styles.cell,
+        row.thickBorders && styles["cell--thickRowBorders"],
+        column.thickBorders && styles["cell--thickColumnBorders"],
+    )}
+>
+```
+
+### Replacing a default setting
+
+To replace a default setting, e.g. the highlighting with a select of several strengths, leave it out of the settings and declare your own under another key:
+
+```ts
+const highlightStrengthSetting = createTableSettings({
+    highlight: { type: "select", options: ["plain", "subtle", "prominent"], defaultValue: "plain" },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: highlightStrengthSetting,
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightStrengthSetting }),
+});
+```
+
+Do the same in the admin, and show the new setting in the grid with `getCellStyle`.
+A table that leaves out a default setting ignores its stored field when loading, e.g. `highlighted`, and drops it on the next save.
+To keep the editors' choices, add a [block migration](./5-migrations.mdx) that maps the old field to the new setting, as in [Switching an existing table to other cell blocks](#switching-an-existing-table-to-other-cell-blocks):
+
+```ts title="2-replace-highlighted-with-highlight.migration.ts"
+import { BlockMigration, type BlockMigrationInterface } from "@dextinity/cms-api";
+
+type Highlight = "plain" | "subtle" | "prominent";
+
+interface From {
+    columns: Array<{ highlighted: boolean }>;
+    rows: Array<{ highlighted: boolean }>;
+}
+
+interface To {
+    columns: Array<{ highlight: Highlight }>;
+    rows: Array<{ highlight: Highlight }>;
+}
+
+const toHighlight = <RowOrColumn extends { highlighted: boolean }>({
+    highlighted,
+    ...rowOrColumn
+}: RowOrColumn): Omit<RowOrColumn, "highlighted"> & { highlight: Highlight } => ({
+    ...rowOrColumn,
+    highlight: highlighted ? "subtle" : "plain",
+});
+
+export class ReplaceHighlightedWithHighlightMigration
+    extends BlockMigration<(from: From) => To>
+    implements BlockMigrationInterface
+{
+    public readonly toVersion = 2;
+
+    protected migrate(from: From): To {
+        return { ...from, columns: from.columns.map(toHighlight), rows: from.rows.map(toHighlight) };
+    }
+}
+```
+
+Also update the site, which reads the field from the generated block data, and the fixtures of the table.
 
 ## TextImageBlock
 

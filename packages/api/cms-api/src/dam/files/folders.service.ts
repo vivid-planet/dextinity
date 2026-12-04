@@ -301,8 +301,13 @@ export class FoldersService {
             await this.delete(subFolder.id);
         }
 
-        const result = await this.entityManager.nativeDelete(resolveFolderEntity(), id);
-        return result === 1;
+        const folder = await this.entityManager.findOne(resolveFolderEntity(), id);
+        if (!folder) {
+            return false;
+        }
+        // Removed through the unit of work instead of a native delete, so that the action log records the deletion.
+        await this.entityManager.remove(folder).flush();
+        return true;
     }
 
     async getFolderPosition(folderId: string, args: Omit<DamFolderListPositionArgs, "scope">, scope?: DamScopeInterface): Promise<number> {

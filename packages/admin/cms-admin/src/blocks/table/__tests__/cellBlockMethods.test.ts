@@ -1,8 +1,12 @@
+import { ApolloClient, InMemoryCache } from "@apollo/client";
 import { describe, expect, it } from "vitest";
 
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createBlockSkeleton } from "../../helpers/createBlockSkeleton";
 import type { BlockDependency, BlockInterface } from "../../types";
+import { visibilitySetting } from "../defaultTableSettings";
+import { getInsertDataFromColumnById } from "../utils/column";
+import { getInsertDataFromRowById } from "../utils/row";
 
 type ImageCellState = { text: string; damFileId?: string };
 
@@ -11,6 +15,7 @@ const ImageCellBlock: BlockInterface<ImageCellState, ImageCellState, ImageCellSt
     name: "ImageCell",
     defaultValues: () => ({ text: "" }),
     isValid: (state) => state.text !== "invalid",
+    extractTextContents: (state) => [state.text],
     dependencies: (state): BlockDependency[] => (state.damFileId ? [{ targetGraphqlObjectType: "DamFile", id: state.damFileId }] : []),
     replaceDependenciesInOutput: (output, replacements) => ({
         ...output,
@@ -77,5 +82,59 @@ describe("table block with blocks in its cells", () => {
         state.rows[0].cellValues.push({ columnId: "removed-column", value: { text: "invalid" } });
 
         expect(await TableBlock.isValid(state)).toBe(true);
+    });
+});
+
+describe("table block with the visibility setting", () => {
+    const tableConfig = { CellBlock: ImageCellBlock, rowSettings: visibilitySetting, columnSettings: visibilitySetting };
+    const VisibilityTableBlock = createTableBlock({ cellBlock: ImageCellBlock, rowSettings: visibilitySetting, columnSettings: visibilitySetting });
+
+    const stateWithHiddenRowAndColumn: TableBlockState<ImageCellState> = {
+        columns: [
+            { id: "visibleColumn", visible: true },
+            { id: "hiddenColumn", visible: false },
+        ],
+        rows: [
+            {
+                id: "visibleRow",
+                visible: true,
+                cellValues: [
+                    { columnId: "visibleColumn", value: { text: "Visible" } },
+                    { columnId: "hiddenColumn", value: { text: "Secret of the hidden column" } },
+                ],
+            },
+            {
+                id: "hiddenRow",
+                visible: false,
+                cellValues: [
+                    { columnId: "visibleColumn", value: { text: "Secret of the hidden row" } },
+                    { columnId: "hiddenColumn", value: { text: "Secret of the hidden row and column" } },
+                ],
+            },
+        ],
+    };
+
+    it("leaves hidden rows and columns out of the preview of the visible content", () => {
+        const previewState = VisibilityTableBlock.createPreviewState(stateWithHiddenRowAndColumn, {
+            parentUrl: "/table",
+            showVisibleOnly: true,
+            apiUrl: "",
+            apolloClient: new ApolloClient({ cache: new InMemoryCache() }),
+            damBasePath: "",
+            pageTreeScope: {},
+        });
+
+        expect(JSON.stringify(previewState)).not.toMatch(/secret|hiddenRow|hiddenColumn/i);
+    });
+
+    it("extracts only the texts of visible rows and columns", () => {
+        expect(VisibilityTableBlock.extractTextContents?.(stateWithHiddenRowAndColumn, { includeInvisibleContent: false })).toEqual(["Visible"]);
+    });
+
+    it.each([
+        { copiedItem: "row", copy: () => getInsertDataFromRowById(stateWithHiddenRowAndColumn, "visibleRow", tableConfig) },
+        { copiedItem: "column", copy: () => getInsertDataFromColumnById(stateWithHiddenRowAndColumn, "visibleColumn", tableConfig) },
+    ])("copies a $copiedItem with empty cells for hidden content, which the paste could put into visible cells", ({ copy }) => {
+        expect(JSON.stringify(copy())).not.toMatch(/secret/i);
     });
 });

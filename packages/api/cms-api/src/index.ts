@@ -95,6 +95,7 @@ export {
     highlightSetting,
     type TableSettingsDeclaration,
     type TableSettingsValues,
+    visibilitySetting,
 } from "./blocks/factories/createTableSettings";
 export { createTextImageBlock, ImagePosition } from "./blocks/factories/createTextImageBlock";
 export { createTextLinkBlock } from "./blocks/factories/createTextLinkBlock";

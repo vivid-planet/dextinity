@@ -24,6 +24,10 @@ export function ResponsiveTable<CellValue, Row extends TableRow<CellValue>, Colu
     getRowOrColumnStyle,
     hasCellContent,
 }: ResponsiveTableProps<CellValue, Row, Column>) {
+    if (rows.length === 0 || columns.length === 0) {
+        return null;
+    }
+
     const tableProps = { columns, rows, renderCell, getRowOrColumnStyle };
 
     if (responsiveBehavior === "none") {

@@ -1002,7 +1002,8 @@ export function SpaceBlock({ data: { spacing } }: PropsWithData<SpaceBlockData>)
 
 ## TableBlock
 
-The TableBlock factory creates a block for editable tables with rich text cell content. It requires a `RichTextBlock` to be provided.
+The TableBlock factory creates a block for editable tables. Each cell holds an instance of the block passed as `cellBlock`, typically a `RichTextBlock`.
+For cells with other content, see [Other blocks in cells](#other-blocks-in-cells).
 
 ### API
 
@@ -1013,7 +1014,7 @@ import { createTableBlock } from "@dextinity/cms-api";
 
 import { RichTextBlock } from "./rich-text.block";
 
-export const TableBlock = createTableBlock({ richText: RichTextBlock });
+export const TableBlock = createTableBlock({ cellBlock: RichTextBlock });
 ```
 
 ### Admin
@@ -1025,7 +1026,7 @@ import { createTableBlock } from "@dextinity/cms-admin";
 
 import { RichTextBlock } from "./RichTextBlock";
 
-export const TableBlock = createTableBlock({ richText: RichTextBlock });
+export const TableBlock = createTableBlock({ cellBlock: RichTextBlock });
 ```
 
 ### Site
@@ -1075,6 +1076,180 @@ export function TableBlock({ data }: PropsWithData<TableBlockData>) {
     );
 }
 ```
+
+### Other blocks in cells
+
+`cellBlock` accepts any block.
+To let editors choose for each cell whether it holds a text, an image or a price, pass a `OneOfBlock` with `allowEmpty: false`.
+A new cell gets the first supported block.
+
+#### API
+
+```ts title="table.block.ts"
+import { createOneOfBlock, createTableBlock, DamImageBlock } from "@dextinity/cms-api";
+
+import { PriceCellBlock } from "./price-cell.block";
+import { RichTextBlock } from "./rich-text.block";
+
+const TableCellBlock = createOneOfBlock(
+    {
+        supportedBlocks: { text: RichTextBlock, image: DamImageBlock, price: PriceCellBlock },
+        allowEmpty: false,
+    },
+    "TableCell",
+);
+
+export const TableBlock = createTableBlock({ cellBlock: TableCellBlock });
+```
+
+#### Admin
+
+```tsx title="TableBlock.tsx"
+import { createOneOfBlock, createTableBlock, DamImageBlock } from "@dextinity/cms-admin";
+
+import { PriceCellBlock } from "./PriceCellBlock";
+import { RichTextBlock } from "./RichTextBlock";
+
+const TableCellBlock = createOneOfBlock({
+    supportedBlocks: { text: RichTextBlock, image: DamImageBlock, price: PriceCellBlock },
+    name: "TableCell",
+    allowEmpty: false,
+});
+
+export const TableBlock = createTableBlock({ cellBlock: TableCellBlock });
+```
+
+The table grid shows each cell with the `ReadOnlyComponent` of the cell block.
+The `OneOfBlock` shows the `ReadOnlyComponent` of its active block.
+A block without a `ReadOnlyComponent` shows its preview content, as in the block list: images as small thumbnails and texts as text.
+
+To show a block differently in the grid, for instance a price formatted as currency, add a `ReadOnlyComponent` to it by spreading the block.
+The type annotation tells TypeScript that the block has a `ReadOnlyComponent`.
+A custom block also needs `previewContent`, otherwise the table's preview text leaves out its cells.
+
+```tsx title="PriceCellBlock.tsx"
+const PriceCellCompositeBlock = createCompositeBlock(
+    { name: "PriceCell", blocks: { amount: { block: AmountField } } },
+    (block) => {
+        block.previewContent = (state) =>
+            state.amount != null ? [{ type: "text", content: String(state.amount) }] : [];
+        return block;
+    },
+);
+
+export const PriceCellBlock: typeof PriceCellCompositeBlock &
+    ReadOnlyBlockRenderInterface<BlockState<typeof PriceCellCompositeBlock>> = {
+    ...PriceCellCompositeBlock,
+    ReadOnlyComponent: ({ state: { amount } }) => (
+        <Typography>
+            {amount != null ? (
+                <FormattedNumber value={amount} style="currency" currency="EUR" />
+            ) : (
+                "–"
+            )}
+        </Typography>
+    ),
+};
+```
+
+`AmountField` is a field created with `createCompositeBlockField` that edits the amount with a `NumberField`.
+
+#### Site
+
+Render the cell with a [`OneOfBlock`](#oneofblock):
+
+```tsx title="TableCellBlock.tsx"
+import { OneOfBlock, PropsWithData, SupportedBlocks } from "@dextinity/site-nextjs";
+import { TableCellBlockData } from "@src/blocks.generated";
+
+import { DamImageBlock } from "./DamImageBlock";
+import { PriceCellBlock } from "./PriceCellBlock";
+import { RichTextBlock } from "./RichTextBlock";
+
+const supportedBlocks: SupportedBlocks = {
+    text: (data) => <RichTextBlock data={data} />,
+    image: (data) => <DamImageBlock data={data} aspectRatio="4x3" sizes="160px" />,
+    price: (data) => <PriceCellBlock data={data} />,
+};
+
+export function TableCellBlock({ data }: PropsWithData<TableCellBlockData>) {
+    return <OneOfBlock data={data} supportedBlocks={supportedBlocks} />;
+}
+```
+
+In the `TableBlock` from above, render `<TableCellBlock data={cellValue.value} />` instead of the `RichTextBlock`.
+
+Give an image in a cell a fixed width, for instance `width: 160px` with `max-width: 100%`.
+An image without a width of its own doesn't widen its column, so the table makes it as narrow as the column's other content allows.
+
+### Switching an existing table to other cell blocks
+
+When the cell block of an existing table changes from a `RichTextBlock` to a `OneOfBlock`, the stored cells still have the shape of the rich text block.
+Add a [block migration](./5-migrations.mdx) to the table that moves each cell into the `OneOfBlock` as its `text` block.
+Use the key of the rich text block in `supportedBlocks` as `type` and `activeType`.
+
+```ts title="1-wrap-cells-in-one-of.migration.ts"
+import { BlockMigration, type BlockMigrationInterface } from "@dextinity/cms-api";
+
+interface From {
+    rows: Array<{
+        cellValues: Array<{ columnId: string; value: unknown }>;
+    }>;
+}
+
+interface To {
+    rows: Array<{
+        cellValues: Array<{
+            columnId: string;
+            value: { attachedBlocks: Array<{ type: string; props: unknown }>; activeType: string };
+        }>;
+    }>;
+}
+
+export class WrapCellsInOneOfMigration
+    extends BlockMigration<(from: From) => To>
+    implements BlockMigrationInterface
+{
+    public readonly toVersion = 1;
+
+    protected migrate(from: From): To {
+        return {
+            ...from,
+            rows: from.rows.map((row) => ({
+                ...row,
+                cellValues: row.cellValues.map((cellValue) => ({
+                    ...cellValue,
+                    value: {
+                        attachedBlocks: [{ type: "text", props: cellValue.value }],
+                        activeType: "text",
+                    },
+                })),
+            })),
+        };
+    }
+}
+```
+
+In the `table.block.ts` from [Other blocks in cells](#other-blocks-in-cells), pass the migration to `createTableBlock` together with the table's name, which is `"Table"` unless you passed another one before:
+
+```ts title="table.block.ts"
+import { createTableBlock, typeSafeBlockMigrationPipe } from "@dextinity/cms-api";
+
+import { WrapCellsInOneOfMigration } from "./migrations/1-wrap-cells-in-one-of.migration";
+
+export const TableBlock = createTableBlock(
+    { cellBlock: TableCellBlock },
+    {
+        name: "Table",
+        migrate: {
+            version: 1,
+            migrations: typeSafeBlockMigrationPipe([WrapCellsInOneOfMigration]),
+        },
+    },
+);
+```
+
+If the table has migrations already, append the new one with the next `toVersion` and raise `version` to match.
 
 ## TextImageBlock
 

@@ -40,8 +40,7 @@ function withOverrideApiInDescription(component: ComponentManifest): ComponentMa
 }
 
 function slotListItem(slot: SlotDefinition) {
-    const facts = [slot.element && `element ${slot.element}`, slot.replaceable && "replaceable with `slots`"].filter(Boolean);
-    const nameWithFacts = facts.length > 0 ? `\`${slot.name}\` (${facts.join(", ")})` : `\`${slot.name}\``;
+    const nameWithFacts = slot.element ? `\`${slot.name}\` (element ${slot.element})` : `\`${slot.name}\``;
     const text = slotTextOf(slot);
     return text ? `- ${nameWithFacts}: ${text}` : `- ${nameWithFacts}`;
 }

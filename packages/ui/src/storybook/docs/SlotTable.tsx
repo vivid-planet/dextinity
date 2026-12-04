@@ -8,7 +8,7 @@ export interface SlotTableProps {
 }
 
 /**
- * Lists the slots of a component: their element, whether `slots` can replace it, and what they are for.
+ * Lists the slots of a component: their element and what they are for.
  */
 export function SlotTable({ slots }: SlotTableProps) {
     return (
@@ -18,7 +18,6 @@ export function SlotTable({ slots }: SlotTableProps) {
                     <tr>
                         <th>Slot</th>
                         <th>Element</th>
-                        <th>Replaceable</th>
                         <th>Description</th>
                     </tr>
                 </thead>
@@ -29,7 +28,6 @@ export function SlotTable({ slots }: SlotTableProps) {
                                 <code>{slot.name}</code>
                             </td>
                             <td>{slot.element && <Markdown>{slot.element}</Markdown>}</td>
-                            <td>{slot.replaceable ? "Yes" : "No"}</td>
                             <td>
                                 <Markdown>{slotTextOf(slot)}</Markdown>
                             </td>

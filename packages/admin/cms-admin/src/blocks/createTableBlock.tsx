@@ -14,7 +14,7 @@ import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
 import { TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellRoute, parseCellHash } from "./table/utils/cellRoute";
-import { createTablePreviewText, getPlainTexts } from "./table/utils/createTablePreviewText";
+import { createTablePreviewText, getCellValuesRowByRow, getPlainTexts } from "./table/utils/createTablePreviewText";
 import {
     BlockCategory,
     type BlockInputApi,
@@ -181,6 +181,28 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
 
             return previewText.length > 0 ? [{ type: "text", content: previewText }] : [];
         },
+
+        extractTextContents: (state, options) => {
+            const cellValues = options.includeInvisibleContent
+                ? state.rows.flatMap((row) => row.cellValues.map((cellValue) => cellValue.value))
+                : getCellValuesRowByRow(state);
+            return cellValues.flatMap((cellValue) => RichTextBlock.extractTextContents?.(cellValue, options) ?? []);
+        },
+
+        translateContent: async (state, translate) => ({
+            ...state,
+            rows: await Promise.all(
+                state.rows.map(async (row) => ({
+                    ...row,
+                    cellValues: await Promise.all(
+                        row.cellValues.map(async (cell) => ({
+                            ...cell,
+                            value: RichTextBlock.translateContent ? await RichTextBlock.translateContent(cell.value, translate) : cell.value,
+                        })),
+                    ),
+                })),
+            ),
+        }),
 
         AdminComponent: ({ state, updateState }) => {
             const stackApi = useStackApi();

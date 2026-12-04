@@ -248,6 +248,8 @@ export { defaultStatusIndicatorLabels, type StatusIndicatorStatus } from "./comp
 export { type StatusIndicatorLabels } from "./components/statusIndicator/StatusIndicator";
 export { type StatusIndicatorSlotProps, type StatusIndicatorSlots } from "./components/statusIndicator/StatusIndicator";
 export { Switch, type SwitchOwnerState, type SwitchProps, type SwitchSlotProps } from "./components/switch/Switch";
+export { TableActionsCell, type TableActionsCellOwnerState, type TableActionsCellProps } from "./components/table/TableActionsCell";
+export { type TableActionsCellSlotProps } from "./components/table/TableActionsCell";
 export { TableBody, type TableBodyOwnerState, type TableBodyProps } from "./components/table/TableBody";
 export { TableCell, type TableCellOwnerState, type TableCellProps } from "./components/table/TableCell";
 export { TableHeader, type TableHeaderOwnerState, type TableHeaderProps, type TableHeaderSlotProps } from "./components/table/TableHeader";

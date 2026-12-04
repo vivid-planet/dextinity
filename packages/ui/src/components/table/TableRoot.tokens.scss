@@ -81,6 +81,15 @@
     --dextinity-table-root-cell-padding-inline: var(--dextinity-space-3);
     // Space above and below the content of a cell
     --dextinity-table-root-cell-padding-block: var(--dextinity-space-2);
+
+    // Width of the column of a `TableActionsCell`
+    --dextinity-table-root-actions-column-width: calc(
+        var(--dextinity-icon-button-size-small) + 2 * var(--dextinity-table-root-cell-padding-inline)
+    );
+    // Space after the button of a `TableActionsCell`
+    --dextinity-table-root-actions-cell-padding-end: var(--dextinity-space-2);
+    // Opacity of the button of a `TableActionsCell` until its row is hovered or has focus, or its menu is open
+    --dextinity-table-root-actions-idle-opacity: 0;
 }
 
 @mixin high-contrast-tokens {
@@ -89,4 +98,5 @@
     --dextinity-table-root-row-background-selected-hover: transparent;
     --dextinity-table-root-row-outline-color-selected: var(--dextinity-color-accent);
     --dextinity-table-root-row-outline-width-selected: 2px;
+    --dextinity-table-root-actions-idle-opacity: 1;
 }

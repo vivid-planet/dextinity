@@ -68,7 +68,7 @@ function LoadingExample() {
             >
                 Reload
             </Button>
-            <div className={styles.rows} aria-busy={loading}>
+            <div className={styles.rows} aria-busy={loading} aria-label="Job ads" role="region">
                 {showSkeleton ? (
                     <Skeleton variant="row" count={3} />
                 ) : (

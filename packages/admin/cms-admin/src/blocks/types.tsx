@@ -192,3 +192,7 @@ export interface ReadOnlyBlockRenderInterface<State = unknown> {
     /** Renders the block's state without an editing UI. */
     ReadOnlyComponent(props: { state: State }): ReactNode;
 }
+
+export function hasReadOnlyComponent(block: BlockInterface): block is BlockInterface & ReadOnlyBlockRenderInterface {
+    return "ReadOnlyComponent" in block && typeof block.ReadOnlyComponent === "function";
+}

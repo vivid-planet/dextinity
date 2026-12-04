@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createRteState, getPlainTextFromState, MockRichTextBlock } from "../__mocks__/TableBlockData.mocks";
 
-const TableBlock = createTableBlock({ richText: MockRichTextBlock });
+const TableBlock = createTableBlock({ cellBlock: MockRichTextBlock });
 
 const createStateWithCellOfRemovedColumn = (): TableBlockState => ({
     columns: [{ id: "column-1", size: "standard", highlighted: false }],

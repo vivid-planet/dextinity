@@ -9,7 +9,7 @@ import { createTableBlock } from "../createTableBlock";
 import { ExternalLinkBlock } from "../ExternalLinkBlock";
 
 const RichTextBlock = createRichTextBlock({ link: ExternalLinkBlock });
-const TableBlock = createTableBlock({ richText: RichTextBlock });
+const TableBlock = createTableBlock({ cellBlock: RichTextBlock });
 
 const numberedLines = Array.from({ length: 50 }, (_, index) => `Line ${index + 1}`).join("\n");
 

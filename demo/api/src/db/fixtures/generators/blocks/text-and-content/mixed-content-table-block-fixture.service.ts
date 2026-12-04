@@ -1,5 +1,6 @@
-import type { ExtractBlockInputFactoryProps } from "@dextinity/cms-api";
+import type { ExtractBlockInputFactoryProps, TableSettingsValues } from "@dextinity/cms-api";
 import { Injectable } from "@nestjs/common";
+import type { mixedContentTableColumnSettings, mixedContentTableRowSettings } from "@src/common/blocks/mixed-content-table.block";
 import { ResponsiveBehavior } from "@src/common/blocks/table/create-responsive-table-block";
 import { MixedContentTableCellBlock } from "@src/common/blocks/table/mixed-content-table-cell.block";
 import { faker } from "@src/db/fixtures/faker";
@@ -7,15 +8,10 @@ import { DamImageBlockFixtureService } from "@src/db/fixtures/generators/blocks/
 
 type CellInput = ExtractBlockInputFactoryProps<typeof MixedContentTableCellBlock>;
 
-type ColumnInput = {
-    id: string;
-    size: "extraSmall" | "small" | "standard" | "large" | "extraLarge";
-    highlighted: boolean;
-};
+type ColumnInput = TableSettingsValues<typeof mixedContentTableColumnSettings> & { id: string };
 
-type RowInput = {
+type RowInput = TableSettingsValues<typeof mixedContentTableRowSettings> & {
     id: string;
-    highlighted: boolean;
     cellValues: Array<{ columnId: string; value: CellInput }>;
 };
 
@@ -37,15 +33,16 @@ export class MixedContentTableBlockFixtureService {
 
     async generateBlockInput(): Promise<MixedContentTableBlockInput> {
         const columns: ColumnInput[] = [
-            { id: columnIds.photo, size: "small", highlighted: false },
-            { id: columnIds.name, size: "standard", highlighted: false },
-            { id: columnIds.jobTitle, size: "large", highlighted: false },
-            { id: columnIds.hourlyRate, size: "small", highlighted: false },
+            { id: columnIds.photo, size: "small", highlighted: false, thickBorders: false },
+            { id: columnIds.name, size: "standard", highlighted: false, thickBorders: true },
+            { id: columnIds.jobTitle, size: "large", highlighted: false, thickBorders: false },
+            { id: columnIds.hourlyRate, size: "small", highlighted: false, thickBorders: false },
         ];
 
         const headerRow: RowInput = {
             id: faker.string.uuid(),
             highlighted: true,
+            thickBorders: true,
             cellValues: [
                 { columnId: columnIds.photo, value: createTextCell("Photo") },
                 { columnId: columnIds.name, value: createTextCell("Name") },
@@ -70,6 +67,7 @@ export class MixedContentTableBlockFixtureService {
         return {
             id: faker.string.uuid(),
             highlighted: false,
+            thickBorders: false,
             cellValues: [
                 { columnId: columnIds.photo, value: await this.createImageCell() },
                 { columnId: columnIds.name, value: createTextCell(faker.person.fullName()) },

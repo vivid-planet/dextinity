@@ -2943,6 +2943,11 @@
                             "name": "highlighted",
                             "kind": "Boolean",
                             "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
+                            "kind": "Boolean",
+                            "nullable": false
                         }
                     ]
                 },
@@ -2980,6 +2985,11 @@
                         },
                         {
                             "name": "highlighted",
+                            "kind": "Boolean",
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
                             "kind": "Boolean",
                             "nullable": false
                         }
@@ -3015,6 +3025,11 @@
                             "name": "highlighted",
                             "kind": "Boolean",
                             "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
+                            "kind": "Boolean",
+                            "nullable": false
                         }
                     ]
                 },
@@ -3052,6 +3067,11 @@
                         },
                         {
                             "name": "highlighted",
+                            "kind": "Boolean",
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
                             "kind": "Boolean",
                             "nullable": false
                         }

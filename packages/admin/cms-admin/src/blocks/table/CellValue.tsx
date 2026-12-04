@@ -1,4 +1,4 @@
-import { alpha, styled } from "@mui/material/styles";
+import { alpha, styled, type SxProps, type Theme } from "@mui/material/styles";
 
 import { BlockReadOnlyView } from "../common/BlockReadOnlyView";
 import { useTableBlockContext } from "./TableBlockContext";
@@ -7,13 +7,14 @@ type Props = {
     highlighted: boolean;
     isTemporarilyHighlighted?: boolean;
     value: unknown;
+    sx?: SxProps<Theme>;
 };
 
-export const CellValue = ({ highlighted, isTemporarilyHighlighted, value }: Props) => {
+export const CellValue = ({ highlighted, isTemporarilyHighlighted, value, sx }: Props) => {
     const { CellBlock } = useTableBlockContext();
 
     return (
-        <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted}>
+        <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted} sx={sx}>
             <CellContentWrapper>
                 <CellContent>
                     <BlockReadOnlyView block={CellBlock} state={value} />

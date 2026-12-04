@@ -27,6 +27,10 @@ const TableSettingMenuItem = ({ setting, ...props }: TableSettingMenuItemProps<T
         return <CheckboxSettingMenuItem setting={setting} {...props} />;
     }
 
+    if (setting.type === "multiSelect") {
+        return <MultiSelectSettingMenu setting={setting} {...props} />;
+    }
+
     return <SelectSettingMenu setting={setting} {...props} />;
 };
 
@@ -62,17 +66,53 @@ type SelectTableSetting = Extract<TableSetting, { type: "select" }>;
 
 const SelectSettingMenu = ({ setting, value, onChange }: TableSettingMenuItemProps<SelectTableSetting>) => (
     <RowActionsMenu text={setting.label} icon={setting.icon ?? <Settings />}>
-        {setting.options.map((option) => (
-            <RowActionsItem
-                key={option.value}
-                onClick={() => onChange(option.value)}
-                componentsProps={{ menuItem: { selected: value === option.value } }}
-            >
-                {option.label}
-            </RowActionsItem>
-        ))}
+        {setting.options.map((option) => {
+            const isSelected = value === option.value;
+
+            return (
+                <RowActionsItem
+                    key={option.value}
+                    onClick={() => onChange(option.value)}
+                    componentsProps={{ menuItem: { selected: isSelected, role: "menuitemradio", "aria-checked": isSelected } }}
+                >
+                    {option.label}
+                </RowActionsItem>
+            );
+        })}
     </RowActionsMenu>
 );
+
+type MultiSelectTableSetting = Extract<TableSetting, { type: "multiSelect" }>;
+
+const MultiSelectSettingMenu = ({ setting, value, onChange }: TableSettingMenuItemProps<MultiSelectTableSetting>) => {
+    const selectedValues: unknown[] = Array.isArray(value) ? value : [];
+
+    const toggleOption = (optionValue: string) =>
+        onChange(
+            selectedValues.includes(optionValue)
+                ? selectedValues.filter((selectedValue) => selectedValue !== optionValue)
+                : [...selectedValues, optionValue],
+        );
+
+    return (
+        <RowActionsMenu text={setting.label} icon={setting.icon ?? <Settings />}>
+            {setting.options.map((option) => {
+                const isChecked = selectedValues.includes(option.value);
+
+                return (
+                    <RowActionsItem
+                        key={option.value}
+                        icon={<CheckMark isChecked={isChecked} />}
+                        onClick={() => toggleOption(option.value)}
+                        componentsProps={{ menuItem: { role: "menuitemcheckbox", "aria-checked": isChecked } }}
+                    >
+                        {option.label}
+                    </RowActionsItem>
+                );
+            })}
+        </RowActionsMenu>
+    );
+};
 
 // Takes up the space of the icon when unchecked, so the label lines up with the labels of the other items
 const CheckMark = ({ isChecked }: { isChecked: boolean }) => <Check sx={{ visibility: isChecked ? "visible" : "hidden" }} />;

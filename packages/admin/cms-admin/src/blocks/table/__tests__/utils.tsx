@@ -7,7 +7,7 @@ import { expect } from "vitest";
 import { DextinityConfigProvider } from "../../../config/DextinityConfigContext";
 import type { TableBlockState } from "../../createTableBlock";
 import { mockTableConfig } from "../__mocks__/TableBlockData.mocks";
-import { TableBlockContextProvider } from "../TableBlockContext";
+import { type TableBlockConfig, TableBlockContextProvider } from "../TableBlockContext";
 import { TableBlockGrid } from "../TableBlockGrid";
 
 type DataGridConfig = ComponentProps<typeof DextinityConfigProvider>["dataGrid"];
@@ -15,6 +15,7 @@ type DataGridConfig = ComponentProps<typeof DextinityConfigProvider>["dataGrid"]
 export const renderTableBlock = (
     initialState: TableBlockState,
     dataGrid: DataGridConfig = { component: DataGridPro },
+    tableConfig: Partial<TableBlockConfig> = {},
 ): RenderResult & { getState: () => TableBlockState } => {
     let latestState = initialState;
 
@@ -23,7 +24,7 @@ export const renderTableBlock = (
         latestState = state;
         return (
             <DextinityConfigProvider apiUrl="" graphQLApiUrl="" adminUrl="" dataGrid={dataGrid}>
-                <TableBlockContextProvider {...mockTableConfig}>
+                <TableBlockContextProvider {...mockTableConfig} {...tableConfig}>
                     <TableBlockGrid state={state} updateState={setState} />
                 </TableBlockContextProvider>
             </DextinityConfigProvider>

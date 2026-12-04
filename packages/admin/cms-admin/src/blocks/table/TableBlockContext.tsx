@@ -1,18 +1,29 @@
+import type { SxProps, Theme } from "@mui/material/styles";
 import { createContext, type PropsWithChildren, useContext, useMemo } from "react";
 
 import type { BlockInterface } from "../types";
-import type { TableSettingsDeclaration } from "./createTableSettings";
+import type { TableSettingsDeclaration, TableSettingsValuesRecord } from "./createTableSettings";
 
 export type TableBlockConfig = {
     CellBlock: BlockInterface;
     rowSettings: TableSettingsDeclaration;
     columnSettings: TableSettingsDeclaration;
+    getCellStyle?: (cell: { row: TableSettingsValuesRecord; column: TableSettingsValuesRecord }) => SxProps<Theme> | undefined;
 };
 
 const TableBlockContext = createContext<TableBlockConfig | undefined>(undefined);
 
-export const TableBlockContextProvider = ({ CellBlock, rowSettings, columnSettings, children }: PropsWithChildren<TableBlockConfig>) => {
-    const tableConfig = useMemo(() => ({ CellBlock, rowSettings, columnSettings }), [CellBlock, rowSettings, columnSettings]);
+export const TableBlockContextProvider = ({
+    CellBlock,
+    rowSettings,
+    columnSettings,
+    getCellStyle,
+    children,
+}: PropsWithChildren<TableBlockConfig>) => {
+    const tableConfig = useMemo(
+        () => ({ CellBlock, rowSettings, columnSettings, getCellStyle }),
+        [CellBlock, rowSettings, columnSettings, getCellStyle],
+    );
 
     return <TableBlockContext.Provider value={tableConfig}>{children}</TableBlockContext.Provider>;
 };

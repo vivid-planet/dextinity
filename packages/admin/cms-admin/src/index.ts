@@ -22,7 +22,7 @@ export { createLinkBlock } from "./blocks/createLinkBlock";
 export type { RichTextBlockFactoryOptions } from "./blocks/createRichTextBlock";
 export { createRichTextBlock, isRichTextEmpty, isRichTextEqual } from "./blocks/createRichTextBlock";
 export { createSeoBlock } from "./blocks/createSeoBlock";
-export { createTableBlock, type TableBlockFactoryOptions } from "./blocks/createTableBlock";
+export { createTableBlock, type TableBlockFactoryOptions, type TableCellSettingsValues } from "./blocks/createTableBlock";
 export type { TextImageBlockFactoryOptions } from "./blocks/createTextImageBlock";
 export { createTextImageBlock } from "./blocks/createTextImageBlock";
 export { createTextLinkBlock } from "./blocks/createTextLinkBlock";
@@ -82,6 +82,8 @@ export { PhoneLinkBlock } from "./blocks/PhoneLinkBlock";
 export { PixelImageBlock } from "./blocks/PixelImageBlock";
 export { SpaceBlock } from "./blocks/SpaceBlock";
 export { SvgImageBlock } from "./blocks/SvgImageBlock";
+export { createTableSettings, type TableSettingsDeclaration, type TableSettingsValues } from "./blocks/table/createTableSettings";
+export { columnWidthSetting, highlightSetting } from "./blocks/table/defaultTableSettings";
 export type {
     TipTapInlineStyle,
     TipTapListOptions,

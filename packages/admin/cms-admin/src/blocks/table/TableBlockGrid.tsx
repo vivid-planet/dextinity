@@ -131,6 +131,7 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
                     <CellValue
                         value={value}
                         highlighted={isHighlighted(rowFromState) || isHighlighted(column)}
+                        sx={rowFromState && tableConfig.getCellStyle?.({ row: rowFromState, column })}
                         isTemporarilyHighlighted={rowWasRecentlyPasted || columnWasRecentlyPasted || cellWasRecentlyClicked}
                     />
                 );

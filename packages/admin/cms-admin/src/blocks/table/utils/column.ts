@@ -11,9 +11,8 @@ export const getNewColumn = (columnSettings: TableSettingsDeclaration): TableBlo
     return { id: uuid(), ...getTableSettingsValues(columnSettings) };
 };
 
-export const columnInsertSchema = z.object({
-    size: z.enum(["extraSmall", "small", "standard", "large", "extraLarge"]),
-    highlighted: z.boolean(),
+// Keeps the settings, which get their default value when they are invalid in the table the column is pasted into
+export const columnInsertSchema = z.looseObject({
     cellValues: z.array(cellValueSchema),
 });
 

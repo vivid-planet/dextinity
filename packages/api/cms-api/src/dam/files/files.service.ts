@@ -404,11 +404,13 @@ export class FilesService {
             throw new DextinityEntityNotFoundException();
         }
 
-        const result = await this.entityManager.nativeDelete(resolveFileEntity(), id);
-        const deleted = result === 1;
+        // Removed through the unit of work instead of a native delete, so that the action log records the deletion. The
+        // database would delete the media alternatives as well, but without them showing up in the action log.
+        const mediaAlternatives = await this.entityManager.find(DamMediaAlternative, { $or: [{ for: file }, { alternative: file }] });
+        this.entityManager.remove(mediaAlternatives);
+        await this.entityManager.remove(file).flush();
 
         if (
-            deleted &&
             (
                 await withFilesSelect(this.entityManager.createQueryBuilder(resolveFileEntity(), "file"), {
                     contentHash: file.contentHash,
@@ -418,7 +420,7 @@ export class FilesService {
             await this.blobStorageBackendService.removeFile(this.config.filesDirectory, createHashedPath(file.contentHash));
         }
 
-        return deleted;
+        return true;
     }
 
     async save(entity: FileInterface): Promise<FileInterface> {

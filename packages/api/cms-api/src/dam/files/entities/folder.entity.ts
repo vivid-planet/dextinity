@@ -49,7 +49,8 @@ export function createFolderEntity({ Scope }: { Scope?: Type<DamScopeInterface> 
             inversedBy: (folder: FolderInterface) => folder.children,
             joinColumn: "parentId",
             nullable: true,
-            cascade: [Cascade.ALL],
+            // Not Cascade.ALL: removing a folder must not remove its parent.
+            cascade: [Cascade.PERSIST],
         })
         parent: FolderInterface | null;
 

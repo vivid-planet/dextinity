@@ -1,0 +1,5 @@
+.root {
+    // Without a width of its own, an image doesn't stretch its column, so the table squeezes it
+    width: 160px;
+    max-width: 100%;
+}

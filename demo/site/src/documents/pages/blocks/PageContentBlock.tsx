@@ -7,6 +7,7 @@ import { ContactFormBlock } from "@src/common/blocks/ContactFormBlock";
 import { DamImageBlock } from "@src/common/blocks/DamImageBlock";
 import { LayoutBlock } from "@src/common/blocks/LayoutBlock";
 import { PageContentMediaGalleryBlock } from "@src/common/blocks/MediaGalleryBlock";
+import { MixedContentTableBlock } from "@src/common/blocks/MixedContentTableBlock";
 import { PageTreeIndexBlock } from "@src/common/blocks/PageTreeIndexBlock";
 import { SpaceBlock } from "@src/common/blocks/SpaceBlock";
 import { PageContentStandaloneCallToActionListBlock } from "@src/common/blocks/StandaloneCallToActionListBlock";
@@ -51,6 +52,7 @@ const supportedBlocks: SupportedBlocks = {
     fullWidthImage: (props) => <FullWidthImageBlock data={props} />,
     table: (props) => <TableBlock data={props} />,
     tipTapTable: (props) => <TipTapTableBlock data={props} />,
+    mixedContentTable: (props) => <MixedContentTableBlock data={props} />,
     tipTapRichText: (props) => <PageContentTipTapRichTextBlock data={props} />,
     pageTreeIndex: (props) => <PageTreeIndexBlock data={props} />,
     contactForm: (props) => <ContactFormBlock data={props} />,

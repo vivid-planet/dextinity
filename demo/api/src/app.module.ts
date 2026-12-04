@@ -135,7 +135,8 @@ export class AppModule {
                         ],
                         userService,
                         accessControlService,
-                        systemUsers: [SYSTEM_USER_NAME],
+                        // No strategy authenticates "subscription-api", it only names the subscription endpoint in the action log.
+                        systemUsers: [SYSTEM_USER_NAME, "subscription-api"],
                     }),
                     inject: [UserService, AccessControlService],
                     imports: [authModule],

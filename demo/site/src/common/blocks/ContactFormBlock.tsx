@@ -8,6 +8,7 @@ import { getRecaptchaToken } from "@src/util/recaptcha/getRecaptchaToken";
 import { useSiteConfig } from "@src/util/SiteConfigProvider";
 import { useParams } from "next/navigation";
 import Script from "next/script";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -44,11 +45,13 @@ export const ContactFormBlock = withPreview(
         const language = params?.language;
 
         const { recaptchaSiteKey } = useSiteConfig();
+        const [isSubmitSuccessful, setIsSubmitSuccessful] = useState(false);
 
         const {
             control,
             handleSubmit,
             setError,
+            reset,
             formState: { errors, isSubmitting },
         } = useForm<ContactFormValues>({
             defaultValues: {
@@ -67,6 +70,7 @@ export const ContactFormBlock = withPreview(
         const isUploading = !areAllFileUploadsFinished(attachments ?? []);
 
         const onSubmit = async (formValues: ContactFormValues) => {
+            setIsSubmitSuccessful(false);
             let recaptchaToken: string;
 
             if (!recaptchaSiteKey) {
@@ -109,6 +113,9 @@ export const ContactFormBlock = withPreview(
                 if (!response.ok) {
                     throw new Error("Form submission failed");
                 }
+
+                reset();
+                setIsSubmitSuccessful(true);
             } catch (error) {
                 console.error("Form submission error:", error);
                 setError("root.serverError", {
@@ -125,10 +132,17 @@ export const ContactFormBlock = withPreview(
             <PageLayout grid>
                 <Script src={`https://www.google.com/recaptcha/enterprise.js?render=${recaptchaSiteKey}`} />
                 <AnimateBoxInOnScroll direction="bottom" offset={300} className={styles.formWrapper}>
-                    <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
+                    <form onSubmit={handleSubmit(onSubmit)} noValidate className={styles.form}>
+                        <Typography variant="paragraph200">
+                            <FormattedMessage
+                                id="contactForm.requiredFieldsHint"
+                                defaultMessage="All fields are required unless marked as optional."
+                            />
+                        </Typography>
                         <TextField
                             name="name"
                             control={control}
+                            autoComplete="name"
                             rules={{
                                 required: intl.formatMessage({ id: "contactForm.name.required", defaultMessage: "Please enter your name" }),
                             }}
@@ -138,12 +152,15 @@ export const ContactFormBlock = withPreview(
                         <TextField
                             name="company"
                             control={control}
+                            autoComplete="organization"
                             placeholder={intl.formatMessage({ id: "contactForm.company.placeholder", defaultMessage: "Company name" })}
                             label={intl.formatMessage({ id: "contactForm.company.label", defaultMessage: "Company" })}
                         />
                         <TextField
                             name="email"
                             control={control}
+                            type="email"
+                            autoComplete="email"
                             rules={{
                                 required: intl.formatMessage({
                                     id: "contactForm.email.required",
@@ -160,6 +177,8 @@ export const ContactFormBlock = withPreview(
                         <TextField
                             name="phoneNumber"
                             control={control}
+                            type="tel"
+                            autoComplete="tel"
                             rules={{
                                 pattern: {
                                     value: /^[0-9+]*$/,
@@ -234,7 +253,15 @@ export const ContactFormBlock = withPreview(
                         <Button type="submit" variant="contained" disabled={isSubmitting || isUploading}>
                             <FormattedMessage id="contactForm.submitButton.label" defaultMessage="Submit" />
                         </Button>
-                        {errors.root?.serverError && <div>{errors.root.serverError.message}</div>}
+                        <div role="alert">{errors.root?.serverError?.message}</div>
+                        <div role="status">
+                            {isSubmitSuccessful && (
+                                <FormattedMessage
+                                    id="contactForm.submission.success"
+                                    defaultMessage="Thank you for your message. We will get back to you as soon as possible."
+                                />
+                            )}
+                        </div>
                         <Typography variant="paragraph200" bottomSpacing>
                             <FormattedMessage
                                 id="contactForm.recaptchaDisclaimer"

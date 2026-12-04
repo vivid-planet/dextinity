@@ -1,7 +1,7 @@
 {
     "name": "@dextinity/ui",
     "version": "10.10.0",
-    "description": "UI-only React component library",
+    "description": "React component library (Base UI, CSS Modules)",
     "license": "BSD-2-Clause",
     "type": "module",
     "repository": {
@@ -15,7 +15,11 @@
             "import": "./lib/index.js"
         },
         "./css": "./lib/style.css",
-        "./css/icons": "./icons.css"
+        "./css/icons": "./icons.css",
+        "./table": {
+            "types": "./lib/table/index.d.ts",
+            "import": "./lib/table/index.js"
+        }
     },
     "sideEffects": [
         "**/*.css"

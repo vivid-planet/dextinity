@@ -1,0 +1,94 @@
+import { createColumnHelper } from "@tanstack/react-table";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { MenuItem } from "../../../components/menu/MenuItem";
+import { TableActionsCell } from "../../../components/table/TableActionsCell";
+import { actionsColumn } from "../actionsColumn";
+import { Table, type TableProps } from "../Table";
+import { type DefaultTableFeatures, useTable } from "../useTable";
+
+afterEach(cleanup);
+
+interface JobAd {
+    id: string;
+    title: string;
+    applicants: number;
+}
+
+const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+const columns = columnHelper.columns([
+    columnHelper.accessor("title", { header: "Title" }),
+    columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+    columnHelper.display({
+        ...actionsColumn(),
+        cell: ({ row }) => (
+            <TableActionsCell label={`Actions for ${row.original.title}`} open={false} onOpenChange={vi.fn()}>
+                <MenuItem label="Edit" />
+            </TableActionsCell>
+        ),
+    }),
+]);
+
+function JobAdsTable({ jobAds, ...props }: { jobAds: JobAd[] } & Omit<TableProps<DefaultTableFeatures, JobAd>, "table">) {
+    const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id });
+    return <Table table={table} aria-label="Job ads" {...props} />;
+}
+
+describe("Table", () => {
+    it("renders the contract classes", () => {
+        render(<JobAdsTable jobAds={[]} emptyState="No job ads" />);
+
+        expect(screen.getByRole("table").closest(".dextinityTableRoot")).toHaveClass("dextinityTable");
+        expect(screen.getByRole("cell", { name: "No job ads" })).toHaveClass("dextinityTable__emptyState");
+        expect(screen.getByText("Actions")).toHaveClass("dextinityTable__hiddenTitle");
+    });
+
+    it("takes the column widths from size and meta.width, and leaves a column without size the remaining space", () => {
+        const { container } = render(<JobAdsTable jobAds={[]} />);
+
+        const [title, applicants, actions] = container.querySelectorAll("col");
+        expect(title.style.getPropertyValue("--_column-width")).toBe("");
+        expect(applicants.style.getPropertyValue("--_column-width")).toBe("120px");
+        expect(actions.style.getPropertyValue("--_column-width")).toBe("var(--dextinity-table-root-actions-column-width)");
+    });
+
+    it("aligns the title and the cells of a column by its meta", () => {
+        render(<JobAdsTable jobAds={[{ id: "1", title: "Senior UX Designer", applicants: 12 }]} />);
+
+        expect(screen.getByRole("columnheader", { name: "Applicants" })).toHaveAttribute("data-align", "end");
+        expect(screen.getByRole("cell", { name: "12" })).toHaveAttribute("data-align", "end");
+    });
+
+    it("renders the cell of a column with rendersOwnCell as the row's cell", () => {
+        render(<JobAdsTable jobAds={[{ id: "1", title: "Senior UX Designer", applicants: 12 }]} />);
+
+        const row = screen.getByRole("row", { name: /Senior UX Designer/ });
+        expect(within(row).getAllByRole("cell")).toHaveLength(3);
+        expect(within(row).getAllByRole("cell")[2]).toHaveClass("dextinityTableActionsCell");
+    });
+
+    it("shows the empty state in one cell across all columns", () => {
+        render(<JobAdsTable jobAds={[]} emptyState="No job ads" />);
+
+        expect(screen.getByRole("cell", { name: "No job ads" })).toHaveAttribute("colspan", "3");
+    });
+
+    it("passes the props of getRowProps to the row", () => {
+        render(
+            <JobAdsTable
+                jobAds={[
+                    { id: "1", title: "Senior UX Designer", applicants: 12 },
+                    { id: "2", title: "Frontend Developer", applicants: 4 },
+                ]}
+                getRowProps={(row) => (row.id === "2" ? { selected: true, "aria-current": true, "data-id": row.id } : {})}
+            />,
+        );
+
+        const row = screen.getByRole("row", { name: /Frontend Developer/ });
+        expect(row).toHaveAttribute("data-selected", "");
+        expect(row).toHaveAttribute("aria-current", "true");
+        expect(row).toHaveAttribute("data-id", "2");
+        expect(screen.getByRole("row", { name: /Senior UX Designer/ })).not.toHaveAttribute("aria-current");
+    });
+});

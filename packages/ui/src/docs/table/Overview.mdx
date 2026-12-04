@@ -1,0 +1,63 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Table/Overview" />
+
+# Table
+
+[`Table`](?path=/docs/table-table--docs) shows the rows of a [TanStack Table](https://tanstack.com/table/latest) with the table components of `@dextinity/ui`.
+
+## Installation
+
+`Table` and its helpers are in the `@dextinity/ui/table` entry point. They need TanStack Table, an optional peer dependency of `@dextinity/ui`. Install it only if you use this entry point:
+
+```sh
+npm install @tanstack/react-table
+```
+
+```tsx
+import { Table, useTable } from "@dextinity/ui/table";
+```
+
+Their styles are part of `@dextinity/ui/css`.
+
+## TanStack names
+
+`Table` uses the names of TanStack Table, so TanStack's docs apply to it, except for the column widths below. Its columns are TanStack column definitions, and `useTable` takes the options of TanStack's `useTable`:
+
+```tsx
+const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+const columns = columnHelper.columns([
+    columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+    columnHelper.accessor("location", { header: "Location", size: 140 }),
+]);
+const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id });
+
+return <Table table={table} aria-label="Job ads" />;
+```
+
+## Column widths
+
+- `size` is the width of a column in pixels.
+- A column without `size` shares the remaining width with the other columns without `size`. `minSize` is its smallest width. For this, `useTable` drops the default `size` of 150 pixels that TanStack gives every column.
+- `meta.width` is a width in any CSS unit, e.g. `"12rem"` or a CSS variable. It takes the place of `size`.
+
+## Column settings in `meta`
+
+TanStack's column definitions have a `meta` field for settings of your own. `Table` reads these settings from it, with the type `TableColumnMeta`:
+
+- `align`: the alignment of the column's title and cells, e.g. `"end"` for numbers.
+- `width`: the width of the column in any CSS unit, see above.
+- `rendersOwnCell`: `cell` returns the whole table cell, e.g. a `TableActionsCell`. Without it, `cell` returns only what goes into the cell.
+
+## More TanStack features
+
+`useTable` adds only the TanStack features that `Table` reads. To use more, add them to `defaultTableFeatures` and pass the table from TanStack's `useTable`:
+
+```tsx
+import { tableFeatures, useTable } from "@tanstack/react-table";
+
+const features = tableFeatures({ ...defaultTableFeatures, columnOrderingFeature });
+const table = useTable({ features, columns, data: jobAds });
+```
+
+Don't add TanStack's own `columnSizingFeature`. It gives every column a `size` of 150 pixels again, so no column shares the remaining width.

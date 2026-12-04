@@ -1,0 +1,34 @@
+import styles from "./Table.module.scss";
+
+export interface ActionsColumnLabels {
+    title: string;
+}
+
+const defaultLabels: ActionsColumnLabels = {
+    title: "Actions",
+};
+
+export interface ActionsColumnOptions {
+    /** The built-in texts. */
+    labels?: Partial<ActionsColumnLabels>;
+}
+
+/**
+ * The options of a column whose `cell` returns the `TableActionsCell` of a row. The column is as wide as the cell's button, and its
+ * title is read only by screen readers. Add the `cell`:
+ *
+ * ```tsx
+ * columnHelper.display({
+ *     ...actionsColumn(),
+ *     cell: ({ row }) => <JobAdActionsCell jobAd={row.original} />,
+ * });
+ * ```
+ */
+export function actionsColumn({ labels: labelsProp }: ActionsColumnOptions = {}) {
+    const labels = { ...defaultLabels, ...labelsProp };
+    return {
+        id: "actions",
+        header: () => <span className={styles.hiddenTitle}>{labels.title}</span>,
+        meta: { rendersOwnCell: true, width: "var(--dextinity-table-root-actions-column-width)" },
+    };
+}

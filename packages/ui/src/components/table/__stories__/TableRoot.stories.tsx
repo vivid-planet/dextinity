@@ -9,12 +9,14 @@ import { Button } from "../../button/Button";
 import { Checkbox } from "../../checkbox/Checkbox";
 import { Link } from "../../link/Link";
 import { Panel } from "../../panel/Panel";
+import { Select } from "../../select/Select";
 import { TableBody } from "../TableBody";
 import { TableCell } from "../TableCell";
 import { TableHeader } from "../TableHeader";
 import { TableHeaderCell } from "../TableHeaderCell";
 import { type TableColumnWidth, TableRoot } from "../TableRoot";
 import { TableRow } from "../TableRow";
+import { TableRowLink } from "../TableRowLink";
 import horizontalScrollStyles from "./horizontalScroll.module.scss";
 import scrollContainerStyles from "./scrollContainer.module.scss";
 
@@ -28,6 +30,11 @@ const jobAds = [
 ] as const;
 
 const manyJobAds = Array.from({ length: 24 }, (_, index) => ({ ...jobAds[index % jobAds.length], id: String(index + 1) }));
+
+const statusOptions = [
+    { value: "draft", label: "Draft" },
+    { value: "published", label: "Published" },
+];
 
 const meta = {
     component: TableRoot,
@@ -199,6 +206,67 @@ export const StickyHeader: Story = {
         } finally {
             window.scrollTo({ top: 0, behavior: "instant" });
         }
+    },
+};
+
+/**
+ * A `TableRowLink` in the title cell opens the job ad on a click anywhere in its row. The checkboxes and status selects stay clickable. Use a
+ * `TableRowButton` instead when the item opens without a page, e.g. in a `Drawer`.
+ */
+export const RowLinks: Story = {
+    args: { columnWidths: [{ width: 48 }, { minWidth: 200 }, { width: 160 }, { width: 140 }, { width: 120 }] },
+    render: function Render(args) {
+        const [selectedIds, setSelectedIds] = useState<string[]>(["2"]);
+        const [statuses, setStatuses] = useState<Record<string, string | null>>({});
+        return (
+            <Panel>
+                <TableRoot {...args}>
+                    <TableHeader>
+                        <TableHeaderCell>
+                            <Checkbox
+                                aria-label="Select all"
+                                checked={selectedIds.length === jobAds.length}
+                                indeterminate={selectedIds.length > 0 && selectedIds.length < jobAds.length}
+                                onChange={(checked) => setSelectedIds(checked ? jobAds.map((jobAd) => jobAd.id) : [])}
+                            />
+                        </TableHeaderCell>
+                        <TableHeaderCell>Title</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                        <TableHeaderCell>Location</TableHeaderCell>
+                        <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                    </TableHeader>
+                    <TableBody>
+                        {jobAds.map((jobAd) => (
+                            <TableRow key={jobAd.id} selected={selectedIds.includes(jobAd.id)}>
+                                <TableCell>
+                                    <Checkbox
+                                        aria-label={`Select ${jobAd.title}`}
+                                        checked={selectedIds.includes(jobAd.id)}
+                                        onChange={(checked) =>
+                                            setSelectedIds(checked ? [...selectedIds, jobAd.id] : selectedIds.filter((id) => id !== jobAd.id))
+                                        }
+                                    />
+                                </TableCell>
+                                <TableCell>
+                                    <TableRowLink href={`#job-ad-${jobAd.id}`}>{jobAd.title}</TableRowLink>
+                                </TableCell>
+                                <TableCell>
+                                    <Select
+                                        aria-label={`Status of ${jobAd.title}`}
+                                        name={`status-${jobAd.id}`}
+                                        options={statusOptions}
+                                        value={statuses[jobAd.id] ?? "draft"}
+                                        onChange={(status) => setStatuses({ ...statuses, [jobAd.id]: status })}
+                                    />
+                                </TableCell>
+                                <TableCell>{jobAd.location}</TableCell>
+                                <TableCell align="end">{jobAd.applicants}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </TableRoot>
+            </Panel>
+        );
     },
 };
 

@@ -67,3 +67,41 @@
         }
     }
 }
+
+$-row-cover: ":is(:global(.dextinityTableRowLink), :global(.dextinityTableRowButton))";
+$-row-with-cover: ".root:has(#{$-row-cover})";
+
+// The `::after` of a `TableRowLink` or `TableRowButton` covers the row, so the row is its containing block instead of the cell, and
+// it draws the row's outline instead of the cells. Isolating the row keeps the controls lifted above the cover below the sticky
+// header.
+#{$-row-with-cover} {
+    position: relative;
+    isolation: isolate;
+
+    > * {
+        position: static;
+    }
+
+    &:hover,
+    &[data-selected] {
+        > *::after {
+            content: none;
+        }
+
+        #{$-row-cover}::after {
+            border: var(--_row-outline-width) solid var(--_row-outline);
+        }
+    }
+}
+
+$-control: ":is(a[href], button, input, select, textarea, label, [tabindex])";
+
+// Lifts the row's other controls, with the cell content around them, above the cover, so they stay clickable. Without specificity,
+// so a control's own position wins
+:where(
+    #{$-row-with-cover} #{$-control}:not(#{$-row-cover}),
+    #{$-row-with-cover} > * > :has(#{$-control}):not(:has(#{$-row-cover}))
+) {
+    position: relative;
+    z-index: 1;
+}

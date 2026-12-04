@@ -255,6 +255,8 @@ export { TableHeaderCell, type TableHeaderCellOwnerState, type TableHeaderCellPr
 export { TableRoot, type TableRootOwnerState, type TableRootProps, type TableRootSlotProps } from "./components/table/TableRoot";
 export { type TableColumnWidth, type TableRootLabels } from "./components/table/TableRoot";
 export { TableRow, type TableRowOwnerState, type TableRowProps } from "./components/table/TableRow";
+export { TableRowButton, type TableRowButtonOwnerState, type TableRowButtonProps } from "./components/table/TableRowButton";
+export { TableRowLink, type TableRowLinkOwnerState, type TableRowLinkProps } from "./components/table/TableRowLink";
 export { Tabs, type TabsItem, type TabsOwnerState, type TabsProps, type TabsSlotProps } from "./components/tabs/Tabs";
 export { type TabsLabels, type TabsSlots } from "./components/tabs/Tabs";
 export { Textarea, type TextareaOwnerState, type TextareaProps } from "./components/textarea/Textarea";

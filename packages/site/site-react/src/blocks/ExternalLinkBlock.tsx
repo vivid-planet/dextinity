@@ -6,17 +6,24 @@ import type { ExternalLinkBlockData } from "../blocks.generated";
 import { usePreview } from "../preview/usePreview";
 import { sendSitePreviewIFrameMessage } from "../sitePreview/iframebridge/sendSitePreviewIFrameMessage";
 import { SitePreviewIFrameMessageType } from "../sitePreview/iframebridge/SitePreviewIFrameMessage";
+import { defaultNewWindowHint, NewWindowHint } from "./helpers/NewWindowHint";
 import type { PropsWithData } from "./PropsWithData";
 
 interface ExternalLinkBlockProps extends PropsWithData<ExternalLinkBlockData>, Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
     children: ReactElement;
     legacyBehavior?: boolean;
+    /**
+     * Visually hidden text that tells screen reader users the link opens in a new window.
+     * Pass a translated text for non-English sites.
+     */
+    newWindowHint?: string;
 }
 
 export function ExternalLinkBlock({
     data: { targetUrl, openInNewWindow, noFollow },
     children,
     legacyBehavior,
+    newWindowHint = defaultNewWindowHint,
     ...anchorProps
 }: ExternalLinkBlockProps) {
     const preview = usePreview();
@@ -58,19 +65,29 @@ export function ExternalLinkBlock({
         const href = targetUrl;
         const target = openInNewWindow ? "_blank" : anchorProps.target;
         const rel = [anchorProps.rel, noFollow ? "nofollow" : undefined].filter(Boolean).join(" ") || undefined;
+        const hint = target === "_blank" ? <NewWindowHint>{newWindowHint}</NewWindowHint> : null;
 
         if (legacyBehavior) {
-            return cloneElement(children as ReactElement<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>>, {
-                ...anchorProps,
-                href,
-                target,
-                rel,
-            });
+            const child = children as ReactElement<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>>;
+            return cloneElement(
+                child,
+                {
+                    ...anchorProps,
+                    href,
+                    target,
+                    rel,
+                },
+                <>
+                    {child.props.children}
+                    {hint}
+                </>,
+            );
         }
 
         return (
             <a {...anchorProps} href={href} target={target} rel={rel}>
                 {children}
+                {hint}
             </a>
         );
     }

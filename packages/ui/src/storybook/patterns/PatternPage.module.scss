@@ -219,28 +219,9 @@
     flex-direction: column;
     gap: 10px;
     align-items: flex-start;
-}
 
-.list {
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
-    max-inline-size: 640px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.row {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    padding: 11px 12px;
-    border-radius: 12px;
-    box-shadow: inset 0 calc(var(--dextinity-line-width) * -1) 0 var(--dextinity-color-line);
-
-    &[data-selected] {
-        background: var(--dextinity-color-accent-soft);
+    > :global(.dextinityTableRoot) {
+        align-self: stretch;
     }
 
     mark {
@@ -250,20 +231,9 @@
     }
 }
 
-.rowTitle {
-    flex: 1;
-    min-inline-size: 0;
-}
-
 // Applied by the high-contrast color scheme, where tinted backgrounds are off
-:global([data-dextinity-color-scheme="high-contrast"]) .row {
-    &[data-selected] {
-        box-shadow: inset 0 0 0 calc(var(--dextinity-line-width) * 2) var(--dextinity-color-accent);
-    }
-
-    mark {
-        text-decoration: underline;
-        text-decoration-thickness: 2px;
-        text-underline-offset: 3px;
-    }
+:global([data-dextinity-color-scheme="high-contrast"]) .example mark {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
 }

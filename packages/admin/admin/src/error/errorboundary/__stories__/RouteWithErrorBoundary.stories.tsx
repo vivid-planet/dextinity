@@ -1,6 +1,7 @@
 import { Card, CardContent, Typography } from "@mui/material";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Redirect, Route, Switch } from "react-router";
+import { Redirect, Route, type RouteComponentProps, Switch } from "react-router";
+import { Link } from "react-router-dom";
 
 import { Alert } from "../../../alert/Alert";
 import { MainNavigationItemRouterLink } from "../../../mui/mainNavigation/ItemRouterLink";
@@ -66,4 +67,85 @@ export const _RouteWithErrorBoundary: Story = {
     },
 
     name: "RouteWithErrorBoundary",
+};
+
+const ProductsGrid = () => {
+    return (
+        <Card variant="outlined">
+            <CardContent>
+                <Typography variant="h5" gutterBottom>
+                    Products
+                </Typography>
+                <Alert severity="info">
+                    <Typography>Open the broken product to make the page throw.</Typography>
+                    <Typography>Then click on &quot;Products&quot; in the menu to navigate back to the grid within the same route.</Typography>
+                </Alert>
+                <ul>
+                    <li>
+                        <Link to="/products/working">Working product</Link>
+                    </li>
+                    <li>
+                        <Link to="/products/broken">Broken product</Link>
+                    </li>
+                </ul>
+            </CardContent>
+        </Card>
+    );
+};
+
+const ProductDetail = ({ match }: RouteComponentProps<{ id: string }>) => {
+    if (match.params.id === "broken") {
+        throw new Error("Failed to load product");
+    }
+    return (
+        <Card variant="outlined">
+            <CardContent>
+                <Typography variant="h5">Product {match.params.id}</Typography>
+            </CardContent>
+        </Card>
+    );
+};
+
+const ProductsPage = () => {
+    return (
+        <Switch>
+            <Route exact path="/products" component={ProductsGrid} />
+            <Route path="/products/:id" component={ProductDetail} />
+        </Switch>
+    );
+};
+
+const Dashboard = () => {
+    return (
+        <Card variant="outlined">
+            <CardContent>
+                <Typography variant="h5">Dashboard</Typography>
+            </CardContent>
+        </Card>
+    );
+};
+
+function ProductsMasterMenu() {
+    return (
+        <MainNavigation>
+            <MainNavigationItemRouterLink primary="Dashboard" to="/dashboard" />
+            <MainNavigationItemRouterLink primary="Products" to="/products" />
+        </MainNavigation>
+    );
+}
+
+export const NavigateWithinRoute: Story = {
+    render: () => {
+        return (
+            <MasterLayout menuComponent={ProductsMasterMenu}>
+                <Switch>
+                    <RouteWithErrorBoundary path="/dashboard" component={Dashboard} />
+                    <RouteWithErrorBoundary path="/products" component={ProductsPage} />
+                    <Route exact path="/">
+                        <Redirect to="/products" />
+                    </Route>
+                </Switch>
+            </MasterLayout>
+        );
+    },
 };

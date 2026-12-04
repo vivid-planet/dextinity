@@ -1,4 +1,4 @@
-import { Add, DensityStandard, Remove } from "@dextinity/admin-icons";
+import { Add, DensityStandard, Invisible, Remove, Visible } from "@dextinity/admin-icons";
 import { FormattedMessage } from "react-intl";
 
 import {
@@ -52,16 +52,38 @@ export const highlightSetting = createTableSettings({
     },
 });
 
+/**
+ * Lets the editor hide a row or column. Not part of the default settings.
+ * The grid shows the cells of a hidden row or column with stripes and less contrast. The site doesn't get them.
+ */
+export const visibilitySetting = createTableSettings({
+    visible: {
+        type: "checkbox",
+        label: ({ isChecked, target }) => {
+            if (target === "row") {
+                return isChecked ? (
+                    <FormattedMessage id="dextinity.tableBlock.hideRow" defaultMessage="Hide row" />
+                ) : (
+                    <FormattedMessage id="dextinity.tableBlock.showRow" defaultMessage="Show row" />
+                );
+            }
+
+            return isChecked ? (
+                <FormattedMessage id="dextinity.tableBlock.hideColumn" defaultMessage="Hide column" />
+            ) : (
+                <FormattedMessage id="dextinity.tableBlock.showColumn" defaultMessage="Show column" />
+            );
+        },
+        icon: ({ isChecked }) => (isChecked ? <Invisible /> : <Visible />),
+        defaultValue: true,
+    },
+});
+
 export const defaultTableRowSettings = highlightSetting;
 
 export const defaultTableColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
 
 const reservedTableSettingKeys: readonly string[] = ["id", "cellValues"];
-
-const builtInTableSettings: Record<string, { name: string; setting: TableSetting }> = {
-    size: { name: "columnWidthSetting", setting: columnWidthSetting.size },
-    highlighted: { name: "highlightSetting", setting: highlightSetting.highlighted },
-};
 
 const getOptionValues = (setting: TableSetting): string[] => (setting.type === "checkbox" ? [] : setting.options.map((option) => option.value));
 
@@ -69,6 +91,13 @@ const hasSameValues = (setting: TableSetting, otherSetting: TableSetting) =>
     setting.type === otherSetting.type &&
     JSON.stringify(setting.defaultValue) === JSON.stringify(otherSetting.defaultValue) &&
     JSON.stringify(getOptionValues(setting)) === JSON.stringify(getOptionValues(otherSetting));
+
+const builtInTableSettings: Record<string, { name: string; isAllowed: (setting: TableSetting) => boolean }> = {
+    size: { name: "columnWidthSetting", isAllowed: (setting) => hasSameValues(setting, columnWidthSetting.size) },
+    highlighted: { name: "highlightSetting", isAllowed: (setting) => hasSameValues(setting, highlightSetting.highlighted) },
+    // Any setting under this key hides content from the public site, so a look-alike with another label, e.g. "Published", is not allowed
+    visible: { name: "visibilitySetting", isAllowed: (setting) => setting === visibilitySetting.visible },
+};
 
 /**
  * A row or column stores its settings next to its `id` and `cellValues`.
@@ -85,7 +114,7 @@ export function assertValidTableSettings(settings: TableSettingsDeclaration): vo
         }
 
         const builtInSetting = builtInTableSettings[key];
-        if (builtInSetting && !hasSameValues(setting, builtInSetting.setting)) {
+        if (builtInSetting && !builtInSetting.isAllowed(setting)) {
             throw new Error(
                 `The table setting "${key}" is reserved for \`${builtInSetting.name}\`. Spread \`${builtInSetting.name}\` or use another key`,
             );
@@ -94,6 +123,8 @@ export function assertValidTableSettings(settings: TableSettingsDeclaration): vo
 }
 
 export const isHighlighted = (values: TableSettingsValuesRecord | undefined) => values?.highlighted === true;
+
+export const isHidden = (values: TableSettingsValuesRecord | undefined) => values?.visible === false;
 
 type ColumnSize = (typeof columnWidthSetting.size.options)[number]["value"];
 

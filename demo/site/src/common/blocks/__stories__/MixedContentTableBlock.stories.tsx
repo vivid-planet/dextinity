@@ -16,15 +16,16 @@ const createPriceCell = (amount?: number) => createCell({ type: "price", props: 
 
 const table: MixedContentTableBlockData["table"] = {
     columns: [
-        { id: "photo", size: "small", highlight: "plain", thickBorders: false },
-        { id: "name", size: "standard", highlight: "plain", thickBorders: true },
-        { id: "hourlyRate", size: "small", highlight: "subtle", thickBorders: false },
+        { id: "photo", size: "small", highlight: "plain", thickBorders: false, visible: true },
+        { id: "name", size: "standard", highlight: "plain", thickBorders: true, visible: true },
+        { id: "hourlyRate", size: "small", highlight: "subtle", thickBorders: false, visible: true },
     ],
     rows: [
         {
             id: "header",
             highlight: "prominent",
             thickBorders: true,
+            visible: true,
             cellValues: [
                 { columnId: "photo", value: createTextCell("Photo") },
                 { columnId: "name", value: createTextCell("Name") },
@@ -35,6 +36,7 @@ const table: MixedContentTableBlockData["table"] = {
             id: "withHourlyRate",
             highlight: "plain",
             thickBorders: false,
+            visible: true,
             cellValues: [
                 { columnId: "photo", value: createImageCell("jane") },
                 { columnId: "name", value: createTextCell("Jane Doe") },
@@ -45,6 +47,7 @@ const table: MixedContentTableBlockData["table"] = {
             id: "withoutHourlyRate",
             highlight: "plain",
             thickBorders: false,
+            visible: true,
             cellValues: [
                 { columnId: "photo", value: createImageCell("john") },
                 { columnId: "name", value: createTextCell("John Doe") },

@@ -19,7 +19,7 @@ import type { TableBlockState } from "../createTableBlock";
 import { CellValue } from "./CellValue";
 import { ColumnHeader } from "./ColumnHeader";
 import { dataGridStyles, freeDataGridStyles, lastContentColumnClassName } from "./dataGridStyles";
-import { getColumnWidth, isHighlighted } from "./defaultTableSettings";
+import { getColumnWidth, isHidden, isHighlighted } from "./defaultTableSettings";
 import { EditCell } from "./EditCell";
 import { RowActionsCell } from "./RowActionsCell";
 import { useTableBlockContext } from "./TableBlockContext";
@@ -102,6 +102,9 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
         return apiRef.current?.subscribeEvent("columnOrderChange", handleMoveColumn);
     }, [apiRef, updateState]);
 
+    // Leaves space for the indicator of a hidden row next to the menu button
+    const actionsColumnWidth = tableConfig.rowSettings.visible === undefined ? 36 : 64;
+
     const dataGridColumns: GridColDef[] = [
         ...state.columns.map((column, index) => ({
             field: column.id,
@@ -131,6 +134,7 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
                     <CellValue
                         value={value}
                         highlighted={isHighlighted(rowFromState) || isHighlighted(column)}
+                        isInHiddenRowOrColumn={isHidden(rowFromState) || isHidden(column)}
                         sx={rowFromState && tableConfig.getCellStyle?.({ row: rowFromState, column })}
                         isTemporarilyHighlighted={rowWasRecentlyPasted || columnWasRecentlyPasted || cellWasRecentlyClicked}
                     />
@@ -144,8 +148,8 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
             field: "actions",
             sortable: false,
             headerName: "",
-            minWidth: 36,
-            maxWidth: 36,
+            minWidth: actionsColumnWidth,
+            maxWidth: actionsColumnWidth,
             disableReorder: true,
             renderCell: ({ row }) => (
                 <RowActionsCell row={row} updateState={updateState} state={state} addToRecentlyPastedIds={addToRecentlyPastedRowIds} />

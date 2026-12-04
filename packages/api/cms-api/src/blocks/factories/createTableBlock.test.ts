@@ -1,7 +1,10 @@
+import { createMock } from "@golevelup/ts-vitest";
+import { ContextIdFactory, type ModuleRef } from "@nestjs/core";
 import { validate } from "class-validator";
 import { describe, expect, it } from "vitest";
 
 import { transformToBlockSave } from "../block";
+import { transformToPlain } from "../blocks-transformer";
 import { ExternalLinkBlock } from "../externalLink/external-link.block";
 import { BlockMigration } from "../migrations/BlockMigration";
 import type { BlockMigrationInterface } from "../migrations/types";
@@ -10,7 +13,7 @@ import { ImageBlock } from "../transformToBlockSaveIndex/test/blocks/ImageBlock"
 import { transformToBlockSaveIndex } from "../transformToBlockSaveIndex/transformToBlockSaveIndex";
 import { createRichTextBlock } from "./createRichTextBlock";
 import { createTableBlock } from "./createTableBlock";
-import { columnWidthSetting, createTableSettings, type TableSettingsDeclaration } from "./createTableSettings";
+import { columnWidthSetting, createTableSettings, type TableSettingsDeclaration, visibilitySetting } from "./createTableSettings";
 
 class FailingMigration extends BlockMigration<(from: object) => object> implements BlockMigrationInterface {
     public readonly toVersion = 1;
@@ -202,6 +205,7 @@ describe("createTableBlock", () => {
             ["id", { type: "checkbox", defaultValue: false }],
             ["cellValues", { type: "checkbox", defaultValue: false }],
             ["highlighted", { type: "select", options: ["plain", "subtle"], defaultValue: "plain" }],
+            ["visible", { type: "checkbox", defaultValue: true }],
         ])("throws for a setting under the reserved key %s", (key, setting) => {
             expect(() => createTableBlock({ cellBlock: ImageBlock, rowSettings: { [key]: setting } }, "ReservedKeyTableTest")).toThrow(key);
         });
@@ -213,6 +217,66 @@ describe("createTableBlock", () => {
             expect(() => createTableBlock({ cellBlock: ImageBlock, rowSettings: { background: setting } }, "InvalidDefaultTableTest")).toThrow(
                 "default value",
             );
+        });
+    });
+
+    describe("with the visibility setting", () => {
+        const VisibilityTableBlock = createTableBlock(
+            { cellBlock: ImageBlock, rowSettings: visibilitySetting, columnSettings: visibilitySetting },
+            "VisibilityTableTest",
+        );
+
+        const tableWithHiddenRowAndColumn = {
+            columns: [
+                { id: "visibleColumn", visible: true },
+                { id: "hiddenColumn", visible: false },
+            ],
+            rows: [
+                {
+                    id: "visibleRow",
+                    visible: true,
+                    cellValues: [
+                        { columnId: "visibleColumn", value: { damFileId: "visibleFile" } },
+                        { columnId: "hiddenColumn", value: { damFileId: "secretOfHiddenColumn" } },
+                    ],
+                },
+                { id: "hiddenRow", visible: false, cellValues: [{ columnId: "visibleColumn", value: { damFileId: "secretOfHiddenRow" } }] },
+            ],
+        };
+
+        const transformTableToPlain = (includeInvisibleContent: boolean) =>
+            transformToPlain(
+                VisibilityTableBlock.blockDataFactory(tableWithHiddenRowAndColumn),
+                { includeInvisibleContent },
+                createMock<ModuleRef>(),
+                ContextIdFactory.create(),
+            );
+
+        it("outputs no trace of hidden rows and columns without includeInvisibleContent", async () => {
+            const output = await transformTableToPlain(false);
+
+            expect(JSON.stringify(output)).not.toMatch(/secret|hiddenRow|hiddenColumn/);
+            expect(output).toEqual({
+                columns: [{ id: "visibleColumn", visible: true }],
+                rows: [{ id: "visibleRow", visible: true, cellValues: [{ columnId: "visibleColumn", value: { damFileId: "visibleFile" } }] }],
+            });
+        });
+
+        it("outputs hidden rows and columns with includeInvisibleContent, e.g. for the preview in the admin", async () => {
+            const output = JSON.stringify(await transformTableToPlain(true));
+
+            expect(output).toContain("secretOfHiddenColumn");
+            expect(output).toContain("secretOfHiddenRow");
+        });
+
+        it("indexes the cells of hidden rows and columns as invisible", () => {
+            const index = transformToBlockSaveIndex(VisibilityTableBlock, VisibilityTableBlock.blockDataFactory(tableWithHiddenRowAndColumn));
+
+            expect(index.filter((entry) => entry.blockname === "ImageBlock").map(({ jsonPath, visible }) => ({ jsonPath, visible }))).toEqual([
+                { jsonPath: "root.rows.0.cellValues.0.value", visible: true },
+                { jsonPath: "root.rows.0.cellValues.1.value", visible: false },
+                { jsonPath: "root.rows.1.cellValues.0.value", visible: false },
+            ]);
         });
     });
 });

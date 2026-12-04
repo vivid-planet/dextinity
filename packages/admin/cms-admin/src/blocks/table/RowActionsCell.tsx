@@ -7,7 +7,9 @@ import { v4 as uuid } from "uuid";
 
 import { useBlockContext } from "../context/useBlockContext";
 import type { TableBlockState } from "../createTableBlock";
+import { isHidden } from "./defaultTableSettings";
 import { FailedToPasteSnackbar } from "./FailedToPasteSnackbar";
+import { HiddenIndicator } from "./HiddenIndicator";
 import { useTableBlockContext } from "./TableBlockContext";
 import { TableSettingsMenuItems } from "./TableSettingsMenuItems";
 import { getClipboardValueForSchema } from "./utils/getClipboardValueForSchema";
@@ -137,6 +139,7 @@ export const RowActionsCell = ({ row, updateState, state, addToRecentlyPastedIds
 
     return (
         <RowActionsMenu>
+            {isHidden(stateRow) && <HiddenIndicator target="row" />}
             <RowActionsMenu
                 componentsProps={{
                     rowActionsIconItem: {

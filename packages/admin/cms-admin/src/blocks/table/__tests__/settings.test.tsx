@@ -9,7 +9,15 @@ vi.mock("../../context/useBlockContext", () => ({
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createRteInput, createRteState, MockRichTextBlock } from "../__mocks__/TableBlockData.mocks";
 import { createTableSettings, type TableSettingsDeclaration } from "../createTableSettings";
-import { clickButtonOfColumnAtIndex, clickButtonOfRowAtIndex, openRowOptionsAtIndex, renderTableBlock, waitForClipboardToHaveValue } from "./utils";
+import { visibilitySetting } from "../defaultTableSettings";
+import {
+    clickButtonOfColumnAtIndex,
+    clickButtonOfRowAtIndex,
+    openColumnOptionsAtIndex,
+    openRowOptionsAtIndex,
+    renderTableBlock,
+    waitForClipboardToHaveValue,
+} from "./utils";
 
 afterEach(cleanup);
 
@@ -100,6 +108,7 @@ describe("createTableBlock with settings", () => {
     it.each<[string, TableSettingsDeclaration[string]]>([
         ["id", { type: "checkbox", label: "Id", defaultValue: false }],
         ["highlighted", { type: "select", label: "Highlight", options: [{ value: "subtle", label: "Subtle" }], defaultValue: "subtle" }],
+        ["visible", { type: "checkbox", label: "Published", defaultValue: true }],
     ])("should throw for a setting under the reserved key %s", (key, setting) => {
         expect(() => createTableBlock({ cellBlock: MockRichTextBlock, rowSettings: { [key]: setting } })).toThrow(key);
     });
@@ -135,5 +144,28 @@ describe("TableBlock: Default settings", () => {
 
         expect(rendered.getState().rows[0].highlighted).toBe(true);
         expect(rendered.queryByRole("menuitem", { name: /remove highlighting/i })).not.toBeNull();
+    });
+});
+
+describe("TableBlock: Visibility setting", () => {
+    const createVisibleState = (): TableBlockState => ({
+        columns: [{ id: "column", visible: true }],
+        rows: [{ id: "row", visible: true, cellValues: [{ columnId: "column", value: createRteState("Text") }] }],
+    });
+
+    it.each([
+        { target: "row", openOptions: openRowOptionsAtIndex, getVisible: (state: TableBlockState) => state.rows[0].visible },
+        { target: "column", openOptions: openColumnOptionsAtIndex, getVisible: (state: TableBlockState) => state.columns[0].visible },
+    ])("should hide a $target, mark it as hidden and then offer to show it", ({ target, openOptions, getVisible }) => {
+        const rendered = renderTableBlock(createVisibleState(), undefined, { rowSettings: visibilitySetting, columnSettings: visibilitySetting });
+
+        openOptions(rendered, 0);
+        fireEvent.click(rendered.getByRole("menuitem", { name: new RegExp(`hide ${target}`, "i") }));
+
+        expect(getVisible(rendered.getState())).toBe(false);
+        expect(rendered.queryByRole("img", { name: new RegExp(`hidden ${target}`, "i") })).not.toBeNull();
+
+        openOptions(rendered, 0);
+        expect(rendered.queryByRole("menuitem", { name: new RegExp(`show ${target}`, "i") })).not.toBeNull();
     });
 });

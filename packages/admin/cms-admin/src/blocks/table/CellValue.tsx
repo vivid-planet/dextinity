@@ -5,17 +5,23 @@ import { useTableBlockContext } from "./TableBlockContext";
 
 type Props = {
     highlighted: boolean;
+    isInHiddenRowOrColumn?: boolean;
     isTemporarilyHighlighted?: boolean;
     value: unknown;
     sx?: SxProps<Theme>;
 };
 
-export const CellValue = ({ highlighted, isTemporarilyHighlighted, value, sx }: Props) => {
+export const CellValue = ({ highlighted, isInHiddenRowOrColumn, isTemporarilyHighlighted, value, sx }: Props) => {
     const { CellBlock } = useTableBlockContext();
 
     return (
-        <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted} sx={sx}>
-            <CellContentWrapper>
+        <CellValueContainer
+            $highlighted={highlighted}
+            $isInHiddenRowOrColumn={isInHiddenRowOrColumn}
+            $isTemporarilyHighlighted={isTemporarilyHighlighted}
+            sx={sx}
+        >
+            <CellContentWrapper $isInHiddenRowOrColumn={isInHiddenRowOrColumn}>
                 <CellContent>
                     <BlockReadOnlyView block={CellBlock} state={value} />
                 </CellContent>
@@ -24,10 +30,13 @@ export const CellValue = ({ highlighted, isTemporarilyHighlighted, value, sx }: 
     );
 };
 
-const CellValueContainer = styled("div")<{ $highlighted: boolean; $isTemporarilyHighlighted?: boolean }>(
-    ({ $highlighted, $isTemporarilyHighlighted, theme }) => ({
+const CellValueContainer = styled("div")<{ $highlighted: boolean; $isInHiddenRowOrColumn?: boolean; $isTemporarilyHighlighted?: boolean }>(
+    ({ $highlighted, $isInHiddenRowOrColumn, $isTemporarilyHighlighted, theme }) => ({
         position: "relative",
         backgroundColor: $highlighted ? theme.palette.grey[50] : "transparent",
+        backgroundImage: $isInHiddenRowOrColumn
+            ? `repeating-linear-gradient(-45deg, ${theme.palette.grey[100]} 0, ${theme.palette.grey[100]} 2px, transparent 2px, transparent 8px)`
+            : "none",
         marginLeft: theme.spacing(-2),
         marginRight: theme.spacing(-2),
         paddingLeft: theme.spacing(2),
@@ -49,7 +58,8 @@ const CellValueContainer = styled("div")<{ $highlighted: boolean; $isTemporarily
     }),
 );
 
-const CellContentWrapper = styled("div")(({ theme }) => ({
+const CellContentWrapper = styled("div")<{ $isInHiddenRowOrColumn?: boolean }>(({ $isInHiddenRowOrColumn, theme }) => ({
+    opacity: $isInHiddenRowOrColumn ? theme.palette.action.disabledOpacity : 1,
     overflow: "hidden",
     height: "100%",
     display: "flex",

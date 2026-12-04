@@ -57,10 +57,13 @@ export const highlightSetting = createTableSettings({
     highlighted: { type: "checkbox", defaultValue: false },
 });
 
-const builtInTableSettings: Record<string, { name: string; setting: TableSetting }> = {
-    size: { name: "columnWidthSetting", setting: columnWidthSetting.size },
-    highlighted: { name: "highlightSetting", setting: highlightSetting.highlighted },
-};
+/**
+ * Lets the editor hide a row or column. Not part of the default settings.
+ * The API outputs a hidden row or column, and the cells in it, only with `includeInvisibleContent`, e.g. for the preview in the admin.
+ */
+export const visibilitySetting = createTableSettings({
+    visible: { type: "checkbox", defaultValue: true },
+});
 
 const getOptions = (setting: TableSetting): readonly string[] => (setting.type === "checkbox" ? [] : setting.options);
 
@@ -68,6 +71,13 @@ const isSameTableSetting = (setting: TableSetting, otherSetting: TableSetting) =
     setting.type === otherSetting.type &&
     JSON.stringify(setting.defaultValue) === JSON.stringify(otherSetting.defaultValue) &&
     JSON.stringify(getOptions(setting)) === JSON.stringify(getOptions(otherSetting));
+
+const builtInTableSettings: Record<string, { name: string; isAllowed: (setting: TableSetting) => boolean }> = {
+    size: { name: "columnWidthSetting", isAllowed: (setting) => isSameTableSetting(setting, columnWidthSetting.size) },
+    highlighted: { name: "highlightSetting", isAllowed: (setting) => isSameTableSetting(setting, highlightSetting.highlighted) },
+    // Any setting under this key hides content from the public site, so only the exported setting is allowed, not a look-alike
+    visible: { name: "visibilitySetting", isAllowed: (setting) => setting === visibilitySetting.visible },
+};
 
 const isValidTableSettingValue = (setting: TableSetting, value: unknown): boolean => {
     if (setting.type === "checkbox") {
@@ -92,7 +102,7 @@ export function assertValidTableSettings(settings: TableSettingsDeclaration): vo
         }
 
         const builtInSetting = builtInTableSettings[key];
-        if (builtInSetting && !isSameTableSetting(setting, builtInSetting.setting)) {
+        if (builtInSetting && !builtInSetting.isAllowed(setting)) {
             throw new Error(
                 `The table setting "${key}" is reserved for \`${builtInSetting.name}\`. Spread \`${builtInSetting.name}\` or use another key`,
             );

@@ -36,4 +36,14 @@ describe("DamFileDownloadLinkBlock", () => {
 
         expect(html).toMatch(/^<a href="[^"]+" target="_blank" rel="noopener">Link<span class="[^"]*"> \(öffnet in neuem Fenster\)<\/span><\/a>$/);
     });
+
+    it("keeps dangerouslySetInnerHTML of the child with legacyBehavior", () => {
+        const html = renderToStaticMarkup(
+            <DamFileDownloadLinkBlock data={{ file, openFileType: "Download" }} legacyBehavior>
+                <a dangerouslySetInnerHTML={{ __html: "<b>File</b>" }} />
+            </DamFileDownloadLinkBlock>,
+        );
+
+        expect(html).toBe('<a href="https://example.com/file.pdf"><b>File</b></a>');
+    });
 });

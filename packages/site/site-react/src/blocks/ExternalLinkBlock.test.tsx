@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { ExternalLinkBlock } from "./ExternalLinkBlock";
 
+const ariaLabel = "Example";
 const data = { targetUrl: "https://example.com", openInNewWindow: false, noFollow: false };
 
 describe("ExternalLinkBlock", () => {
@@ -48,5 +49,37 @@ describe("ExternalLinkBlock", () => {
         expect(html).toMatch(
             /^<a class="link" href="https:\/\/example.com" target="_blank">Link<span class="[^"]*"> \(opens in new window\)<\/span><\/a>$/,
         );
+    });
+
+    it("adds the hint to an explicit aria-label", () => {
+        const html = renderToStaticMarkup(
+            <ExternalLinkBlock data={{ ...data, openInNewWindow: true }} aria-label={ariaLabel}>
+                <span className="text" />
+            </ExternalLinkBlock>,
+        );
+
+        expect(html).toBe('<a aria-label="Example (opens in new window)" href="https://example.com" target="_blank"><span class="text"></span></a>');
+    });
+
+    it("adds the hint to an explicit aria-labelledby", () => {
+        const html = renderToStaticMarkup(
+            <ExternalLinkBlock data={{ ...data, openInNewWindow: true }} aria-labelledby="label">
+                <span className="text" />
+            </ExternalLinkBlock>,
+        );
+
+        const hintId = html.match(/<span id="([^"]+)"/)?.[1];
+        expect(hintId).toBeDefined();
+        expect(html).toContain(`aria-labelledby="label ${hintId}"`);
+    });
+
+    it("keeps dangerouslySetInnerHTML of the child with legacyBehavior", () => {
+        const html = renderToStaticMarkup(
+            <ExternalLinkBlock data={{ ...data, openInNewWindow: true }} legacyBehavior>
+                <a aria-label={ariaLabel} dangerouslySetInnerHTML={{ __html: "<b>Example</b>" }} />
+            </ExternalLinkBlock>,
+        );
+
+        expect(html).toBe('<a aria-label="Example (opens in new window)" href="https://example.com" target="_blank"><b>Example</b></a>');
     });
 });

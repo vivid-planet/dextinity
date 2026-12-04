@@ -5,16 +5,6 @@ description: Creates and edits Dextinity blocks (API, Admin, Site) from natural-
 
 # Dextinity Block Skill
 
-## When to use
-
-- Creating a **new** Dextinity block from a natural-language description.
-- Scaffolding block files across API, Admin, and Site layers.
-- Adding, removing, or changing fields or child blocks in an existing block.
-- Changing enum values, field types, or property names in an existing block.
-- Creating block fixture services for seeding development databases.
-
----
-
 ## Workflow routing
 
 ```

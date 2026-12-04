@@ -36,7 +36,15 @@ import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { landscapeImage } from "../../../sampleImages";
 import { ScenarioContent, useScenario } from "../../../scenario";
 import styles from "./assetLibrary.module.scss";
-import { type LibraryLocation, type LibrarySortKey, type LibraryView, type SmartFilter, useAssetLibrary } from "./AssetLibraryContext";
+import {
+    getLibrarySort,
+    isLibrarySortKey,
+    type LibraryLocation,
+    type LibrarySortKey,
+    type LibraryView,
+    type SmartFilter,
+    useAssetLibrary,
+} from "./AssetLibraryContext";
 import { type AssetKind, getFolder, getFolderTrail, type LibraryAsset, type LibraryFolder, today } from "./assetLibraryData";
 import { AssetTable } from "./AssetTable";
 import { countActiveFilters, kindFilters, LibraryFilterDrawer, pageSizes, sortLabels } from "./LibraryFilterDrawer";
@@ -130,6 +138,7 @@ export function AssetLibrary() {
     const cardHeight = useFillViewportHeight(cardRef, fillsWindow);
     const [filterOpen, setFilterOpen] = useState(false);
     const activeFilterCount = countActiveFilters(location);
+    const columnSort = getLibrarySort(location.sorting);
 
     const content = getLibraryContent(location, folders, assets);
     const { mode } = content;
@@ -173,10 +182,10 @@ export function AssetLibrary() {
     }
 
     function sortBy(key: LibrarySortKey) {
-        setLocation((current) => ({
-            ...current,
-            sort: { key, direction: current.sort.key === key && current.sort.direction === "ascending" ? "descending" : "ascending" },
-        }));
+        setLocation((current) => {
+            const currentSort = getLibrarySort(current.sorting);
+            return { ...current, sorting: [{ id: key, desc: currentSort.id === key && !currentSort.desc }] };
+        });
     }
 
     function createFolder() {
@@ -611,19 +620,20 @@ export function AssetLibrary() {
                                                             color="secondary"
                                                             startIcon={<Icon name="sort" />}
                                                             endIcon={<Icon name="chevron-down" />}
-                                                            aria-label={`Sort by ${sortLabels[location.sort.key]}, ${location.sort.direction}`}
+                                                            aria-label={`Sort by ${sortLabels[columnSort.id]}, ${columnSort.desc ? "descending" : "ascending"}`}
                                                         >
-                                                            {sortLabels[location.sort.key]}
+                                                            {sortLabels[columnSort.id]}
                                                         </Button>
                                                     }
                                                 >
                                                     <MenuGroup label="Sort by">
                                                         <MenuRadioGroup
-                                                            value={location.sort.key}
-                                                            onChange={(key) =>
+                                                            value={columnSort.id}
+                                                            onChange={(id) =>
+                                                                isLibrarySortKey(id) &&
                                                                 setLocation((current) => ({
                                                                     ...current,
-                                                                    sort: { ...current.sort, key: key as LibrarySortKey },
+                                                                    sorting: [{ id, desc: getLibrarySort(current.sorting).desc }],
                                                                 }))
                                                             }
                                                         >
@@ -635,14 +645,13 @@ export function AssetLibrary() {
                                                     <MenuSeparator />
                                                     <MenuGroup label="Order">
                                                         <MenuRadioGroup
-                                                            value={location.sort.direction}
+                                                            value={columnSort.desc ? "descending" : "ascending"}
                                                             onChange={(direction) =>
                                                                 setLocation((current) => ({
                                                                     ...current,
-                                                                    sort: {
-                                                                        ...current.sort,
-                                                                        direction: direction as LibraryLocation["sort"]["direction"],
-                                                                    },
+                                                                    sorting: [
+                                                                        { id: getLibrarySort(current.sorting).id, desc: direction === "descending" },
+                                                                    ],
                                                                 }))
                                                             }
                                                         >
@@ -769,7 +778,7 @@ export function AssetLibrary() {
                                     <AssetTable
                                         items={pageItems}
                                         folders={folders}
-                                        sort={location.sort}
+                                        sorting={location.sorting}
                                         onSortChange={sortBy}
                                         allSelected={selection.allSelected}
                                         someSelected={selection.someSelected}

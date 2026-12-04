@@ -1,9 +1,10 @@
+import type { SortingState } from "@tanstack/react-table";
 import { useContext } from "react";
 
 import { Checkbox } from "../../../../components/checkbox/Checkbox";
 import { Icon } from "../../../../components/icon/Icon";
 import styles from "./assetLibrary.module.scss";
-import type { LibraryLocation, LibrarySortKey } from "./AssetLibraryContext";
+import { getLibrarySort, type LibrarySortKey } from "./AssetLibraryContext";
 import { formatBytes, formatModified, kindLabels, type LibraryFolder } from "./assetLibraryData";
 import { AssetBadges, AssetPreview, ItemMenu, ItemName, LibraryItemContext } from "./LibraryItems";
 import { getRelativePath, type LibraryItem } from "./libraryView";
@@ -11,7 +12,7 @@ import { getRelativePath, type LibraryItem } from "./libraryView";
 interface AssetTableProps {
     items: LibraryItem[];
     folders: LibraryFolder[];
-    sort: LibraryLocation["sort"];
+    sorting: SortingState;
     onSortChange: (key: LibrarySortKey) => void;
     allSelected: boolean;
     someSelected: boolean;
@@ -30,19 +31,20 @@ const sortableColumns: { key: LibrarySortKey; label: string }[] = [
 
 function SortHeader({
     column,
-    sort,
+    sorting,
     onSortChange,
 }: {
     column: (typeof sortableColumns)[number];
-    sort: AssetTableProps["sort"];
+    sorting: SortingState;
     onSortChange: AssetTableProps["onSortChange"];
 }) {
-    const active = sort.key === column.key;
+    const columnSort = getLibrarySort(sorting);
+    const active = columnSort.id === column.key;
     return (
-        <th scope="col" aria-sort={active ? sort.direction : undefined}>
+        <th scope="col" aria-sort={active ? (columnSort.desc ? "descending" : "ascending") : undefined}>
             <button type="button" className={styles.sortButton} onClick={() => onSortChange(column.key)}>
                 {column.label}
-                {active && <Icon name={sort.direction === "ascending" ? "arrow-up" : "arrow-down"} size="small" />}
+                {active && <Icon name={columnSort.desc ? "arrow-down" : "arrow-up"} size="small" />}
             </button>
         </th>
     );
@@ -55,7 +57,7 @@ function SortHeader({
 export function AssetTable({
     items,
     folders,
-    sort,
+    sorting,
     onSortChange,
     allSelected,
     someSelected,
@@ -75,10 +77,10 @@ export function AssetTable({
                     <th scope="col" className={styles.checkboxCell}>
                         <Checkbox aria-label="Select all on this page" checked={allSelected} indeterminate={someSelected} onChange={onSelectAll} />
                     </th>
-                    <SortHeader column={nameColumn} sort={sort} onSortChange={onSortChange} />
+                    <SortHeader column={nameColumn} sorting={sorting} onSortChange={onSortChange} />
                     {folderColumnFrom && <th scope="col">Folder</th>}
                     {otherColumns.map((column) => (
-                        <SortHeader key={column.key} column={column} sort={sort} onSortChange={onSortChange} />
+                        <SortHeader key={column.key} column={column} sorting={sorting} onSortChange={onSortChange} />
                     ))}
                     <th scope="col">Used</th>
                     <th scope="col">

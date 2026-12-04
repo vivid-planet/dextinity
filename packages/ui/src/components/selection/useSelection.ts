@@ -5,7 +5,7 @@ import { matchesKeyboardShortcut } from "../keyboardShortcut/useKeyboardShortcut
 export interface SelectionOptions {
     /** The ids of the visible items, in their order; ranges and "select all" use them. */
     ids: string[];
-    /** The selected ids, also of items hidden by a filter. */
+    /** The selected ids, also of items that aren't shown, e.g. on another page. */
     selectedIds: string[];
     /** Called with the new selection. */
     onSelectionChange: (selectedIds: string[]) => void;
@@ -42,7 +42,7 @@ function isEditable(target: EventTarget) {
 
 /**
  * Multiple selection for a list, table or tree: toggle single items, Shift for ranges, ⌘A for all visible items, Escape to clear.
- * The selection stays controlled and survives filtering.
+ * The selection stays controlled.
  */
 export function useSelection({ ids, selectedIds, onSelectionChange }: SelectionOptions): Selection {
     const anchorRef = useRef<string | null>(null);

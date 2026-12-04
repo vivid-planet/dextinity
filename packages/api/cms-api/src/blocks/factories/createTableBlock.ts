@@ -7,9 +7,12 @@ import { ChildBlockInput } from "../decorators/child-block-input";
 import { BlockField } from "../decorators/field";
 import { BlockFactoryNameOrOptions } from "./types";
 
-type CreateTableBlockOptions = {
-    richText: Block;
-};
+type CreateTableBlockOptions =
+    | { cellBlock: Block }
+    | {
+          /** @deprecated Use `cellBlock` instead. */
+          richText: Block;
+      };
 
 enum ColumnSize {
     extraSmall = "extraSmall",
@@ -48,12 +51,17 @@ class TableBlockColumnInput extends BlockInput {
     }
 }
 
-export function createTableBlock({ richText: RichTextBlock }: CreateTableBlockOptions, nameOrOptions: BlockFactoryNameOrOptions = "Table"): Block {
+export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions: BlockFactoryNameOrOptions = "Table"): Block {
+    const CellBlock = "cellBlock" in options ? options.cellBlock : options.richText;
+    if (!CellBlock) {
+        throw new Error("Provided 'cellBlock' is undefined. This is most likely due to a circular import");
+    }
+
     class TableBlockRowColumnValueData extends BlockData {
         @BlockField()
         columnId: string;
 
-        @ChildBlock(RichTextBlock)
+        @ChildBlock(CellBlock)
         value: BlockDataInterface;
     }
 
@@ -62,7 +70,7 @@ export function createTableBlock({ richText: RichTextBlock }: CreateTableBlockOp
         @IsString()
         columnId: string;
 
-        @ChildBlockInput(RichTextBlock)
+        @ChildBlockInput(CellBlock)
         value: BlockInputInterface;
 
         transformToBlockData(): TableBlockRowColumnValueData {
@@ -121,7 +129,7 @@ export function createTableBlock({ richText: RichTextBlock }: CreateTableBlockOp
                     visible: existingColumnIds.has(cellValue.columnId),
                     relJsonPath: ["rows", rowIndex, "cellValues", cellValueIndex, "value"],
                     block: cellValue.value,
-                    name: RichTextBlock.name,
+                    name: CellBlock.name,
                 })),
             );
         }

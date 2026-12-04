@@ -1,5 +1,6 @@
 import { alpha, styled } from "@mui/material/styles";
 
+import { BlockReadOnlyView } from "../common/BlockReadOnlyView";
 import { useTableBlockContext } from "./TableBlockContext";
 
 type Props = {
@@ -9,15 +10,15 @@ type Props = {
 };
 
 export const CellValue = ({ highlighted, isTemporarilyHighlighted, value }: Props) => {
-    const { RichTextBlock } = useTableBlockContext();
+    const { CellBlock } = useTableBlockContext();
 
     return (
         <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted}>
-            <RteContentWrapper>
-                <RteContent>
-                    <RichTextBlock.ReadOnlyComponent state={value} />
-                </RteContent>
-            </RteContentWrapper>
+            <CellContentWrapper>
+                <CellContent>
+                    <BlockReadOnlyView block={CellBlock} state={value} />
+                </CellContent>
+            </CellContentWrapper>
         </CellValueContainer>
     );
 };
@@ -47,7 +48,7 @@ const CellValueContainer = styled("div")<{ $highlighted: boolean; $isTemporarily
     }),
 );
 
-const RteContentWrapper = styled("div")(({ theme }) => ({
+const CellContentWrapper = styled("div")(({ theme }) => ({
     overflow: "hidden",
     height: "100%",
     display: "flex",
@@ -66,7 +67,7 @@ const RteContentWrapper = styled("div")(({ theme }) => ({
     },
 }));
 
-const RteContent = styled("div")({
+const CellContent = styled("div")({
     marginTop: "auto",
     marginBottom: "auto",
     pointerEvents: "none",

@@ -16,23 +16,16 @@ import { TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellRoute, parseCellHash } from "./table/utils/cellRoute";
 import { createTablePreviewText, getCellValuesRowByRow, getPlainTexts } from "./table/utils/createTablePreviewText";
-import {
-    BlockCategory,
-    type BlockInputApi,
-    type BlockInterface,
-    type BlockOutputApi,
-    type BlockPreviewContext,
-    type BlockState,
-    type ReadOnlyBlockRenderInterface,
-} from "./types";
+import { BlockCategory, type BlockInputApi, type BlockInterface, type BlockOutputApi, type BlockPreviewContext, type BlockState } from "./types";
 import { parallelAsyncEvery } from "./utils/parallelAsyncEvery";
 
-type RichTextBlockInterface = BlockInterface & ReadOnlyBlockRenderInterface;
-
-export type TableBlockFactoryOptions<RichText extends RichTextBlockInterface = RichTextBlock> = {
-    richText: RichText;
-    name?: string;
-};
+export type TableBlockFactoryOptions<Cell extends BlockInterface = RichTextBlock> = { name?: string } & (
+    | { cellBlock: Cell }
+    | {
+          /** @deprecated Use `cellBlock` instead. */
+          richText: Cell;
+      }
+);
 
 interface TableBlockCellValueState<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,10 +68,10 @@ interface TableBlockCells<Value> {
     rows: TableBlockRow<Value>[];
 }
 
-type TableBlock<RichText extends RichTextBlockInterface> = BlockInterface<
-    TableBlockCells<BlockInputApi<RichText>>,
-    TableBlockState<BlockState<RichText>>,
-    TableBlockCells<BlockOutputApi<RichText>>
+type TableBlock<Cell extends BlockInterface> = BlockInterface<
+    TableBlockCells<BlockInputApi<Cell>>,
+    TableBlockState<BlockState<Cell>>,
+    TableBlockCells<BlockOutputApi<Cell>>
 >;
 
 const getCells = <CellState,>(state: TableBlockState<CellState>) => state.rows.flatMap((row) => row.cellValues);
@@ -90,11 +83,13 @@ const getCellsWithColumn = <CellState,>(state: TableBlockState<CellState>) => {
 
 const cellDependencyJsonPathPattern = /^rows\.(\d+)\.cellValues\.(\d+)\.value(?:\.|$)/;
 
-export const createTableBlock = <RichText extends RichTextBlockInterface = RichTextBlock>(
-    { richText: RichTextBlock, name = "Table" }: TableBlockFactoryOptions<RichText>,
-    override?: (block: TableBlock<RichText>) => TableBlock<RichText>,
-): TableBlock<RichText> => {
-    type CellState = BlockState<RichText>;
+export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
+    options: TableBlockFactoryOptions<Cell>,
+    override?: (block: TableBlock<Cell>) => TableBlock<Cell>,
+): TableBlock<Cell> => {
+    const { name = "Table" } = options;
+    const CellBlock = "cellBlock" in options ? options.cellBlock : options.richText;
+    type CellState = BlockState<Cell>;
 
     const getInitialTableState = (): TableBlockState<CellState> => {
         const columnIdOne = uuid();
@@ -110,23 +105,23 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
                     id: uuid(),
                     highlighted: false,
                     cellValues: [
-                        { columnId: columnIdOne, value: RichTextBlock.defaultValues() },
-                        { columnId: columnIdTwo, value: RichTextBlock.defaultValues() },
+                        { columnId: columnIdOne, value: CellBlock.defaultValues() },
+                        { columnId: columnIdTwo, value: CellBlock.defaultValues() },
                     ],
                 },
                 {
                     id: uuid(),
                     highlighted: false,
                     cellValues: [
-                        { columnId: columnIdOne, value: RichTextBlock.defaultValues() },
-                        { columnId: columnIdTwo, value: RichTextBlock.defaultValues() },
+                        { columnId: columnIdOne, value: CellBlock.defaultValues() },
+                        { columnId: columnIdTwo, value: CellBlock.defaultValues() },
                     ],
                 },
             ],
         };
     };
 
-    const TableBlock: TableBlock<RichText> = {
+    const TableBlock: TableBlock<Cell> = {
         ...createBlockSkeleton(),
 
         name,
@@ -135,29 +130,29 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
 
         defaultValues: getInitialTableState,
 
-        input2State: (input: TableBlockCells<BlockInputApi<RichText>>): TableBlockState<CellState> => ({
+        input2State: (input: TableBlockCells<BlockInputApi<Cell>>): TableBlockState<CellState> => ({
             columns: input.columns,
             rows: input.rows.map((row) => ({
                 ...row,
                 cellValues: row.cellValues.map((cell) => ({
                     ...cell,
-                    value: RichTextBlock.input2State(cell.value),
+                    value: CellBlock.input2State(cell.value),
                 })),
             })),
         }),
 
-        state2Output: (state: TableBlockState<CellState>): TableBlockCells<BlockOutputApi<RichText>> => ({
+        state2Output: (state: TableBlockState<CellState>): TableBlockCells<BlockOutputApi<Cell>> => ({
             columns: state.columns,
             rows: state.rows.map((row) => ({
                 ...row,
                 cellValues: row.cellValues.map((cell) => ({
                     ...cell,
-                    value: RichTextBlock.state2Output(cell.value),
+                    value: CellBlock.state2Output(cell.value),
                 })),
             })),
         }),
 
-        output2State: async (output: TableBlockCells<BlockOutputApi<RichText>>, context: BlockContext): Promise<TableBlockState<CellState>> => ({
+        output2State: async (output: TableBlockCells<BlockOutputApi<Cell>>, context: BlockContext): Promise<TableBlockState<CellState>> => ({
             columns: output.columns,
             rows: await Promise.all(
                 output.rows.map(async (row) => ({
@@ -165,7 +160,7 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
                     cellValues: await Promise.all(
                         row.cellValues.map(async (cell) => ({
                             ...cell,
-                            value: await RichTextBlock.output2State(cell.value, context),
+                            value: await CellBlock.output2State(cell.value, context),
                         })),
                     ),
                 })),
@@ -180,7 +175,7 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
                     cellValues: await Promise.all(
                         row.cellValues.map(async (cell) => ({
                             ...cell,
-                            value: RichTextBlock.translateContent ? await RichTextBlock.translateContent(cell.value, translate) : cell.value,
+                            value: CellBlock.translateContent ? await CellBlock.translateContent(cell.value, translate) : cell.value,
                         })),
                     ),
                 })),
@@ -191,21 +186,25 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
             columns: state.columns,
             rows: state.rows.map((row) => ({
                 ...row,
-                cellValues: row.cellValues.map((cell) => ({
-                    ...cell,
-                    value: {
-                        ...RichTextBlock.createPreviewState(cell.value, previewCtx),
-                        adminMeta: { route: createCellRoute(previewCtx.parentUrl, { columnId: cell.columnId, rowId: row.id }) },
-                    },
-                })),
+                cellValues: row.cellValues.map((cell) => {
+                    const cellRoute = createCellRoute(previewCtx.parentUrl, { columnId: cell.columnId, rowId: row.id });
+
+                    return {
+                        ...cell,
+                        value: {
+                            ...CellBlock.createPreviewState(cell.value, { ...previewCtx, parentUrl: cellRoute, parentUrlSubRoute: undefined }),
+                            adminMeta: { route: cellRoute },
+                        },
+                    };
+                }),
             })),
             adminMeta: { route: previewCtx.parentUrl },
         }),
 
-        isValid: (state) => parallelAsyncEvery(getCellsWithColumn(state), (cell) => RichTextBlock.isValid(cell.value)),
+        isValid: (state) => parallelAsyncEvery(getCellsWithColumn(state), (cell) => CellBlock.isValid(cell.value)),
 
         dependencies: (state) => {
-            const cellDependencies = getCells(state).flatMap((cell) => RichTextBlock.dependencies?.(cell.value) ?? []);
+            const cellDependencies = getCells(state).flatMap((cell) => CellBlock.dependencies?.(cell.value) ?? []);
 
             return deduplicateBlockDependencies(cellDependencies);
         },
@@ -216,7 +215,7 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
                 ...row,
                 cellValues: row.cellValues.map((cell) => ({
                     ...cell,
-                    value: RichTextBlock.replaceDependenciesInOutput(cell.value, replacements),
+                    value: CellBlock.replaceDependenciesInOutput(cell.value, replacements),
                 })),
             })),
         }),
@@ -236,7 +235,7 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
         },
 
         previewContent: (state: TableBlockState<CellState>, context: BlockContext) => {
-            const previewText = createTablePreviewText(state, (cellState) => getPlainTexts(RichTextBlock.previewContent(cellState, context)));
+            const previewText = createTablePreviewText(state, (cellState) => getPlainTexts(CellBlock.previewContent(cellState, context)));
 
             return previewText.length > 0 ? [{ type: "text", content: previewText }] : [];
         },
@@ -245,7 +244,7 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
             const cellValues = options.includeInvisibleContent
                 ? state.rows.flatMap((row) => row.cellValues.map((cellValue) => cellValue.value))
                 : getCellValuesRowByRow(state);
-            return cellValues.flatMap((cellValue) => RichTextBlock.extractTextContents?.(cellValue, options) ?? []);
+            return cellValues.flatMap((cellValue) => CellBlock.extractTextContents?.(cellValue, options) ?? []);
         },
 
         AdminComponent: ({ state, updateState }) => {
@@ -264,7 +263,7 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
             };
 
             return (
-                <TableBlockContextProvider RichTextBlock={RichTextBlock}>
+                <TableBlockContextProvider CellBlock={CellBlock}>
                     <SelectPreviewComponent>
                         <BlocksFinalForm<TableBlockState<CellState>> onSubmit={updateState} initialValues={state}>
                             <Dialog

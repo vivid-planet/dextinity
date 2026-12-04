@@ -1,18 +1,23 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type PropsWithChildren, useContext, useMemo } from "react";
 
 import type { BlockInterface } from "../types";
+import type { TableSettingsDeclaration } from "./createTableSettings";
 
-type TableBlockContextValue = {
+export type TableBlockConfig = {
     CellBlock: BlockInterface;
+    rowSettings: TableSettingsDeclaration;
+    columnSettings: TableSettingsDeclaration;
 };
 
-const TableBlockContext = createContext<TableBlockContextValue | undefined>(undefined);
+const TableBlockContext = createContext<TableBlockConfig | undefined>(undefined);
 
-export const TableBlockContextProvider = ({ CellBlock, children }: TableBlockContextValue & { children: ReactNode }) => (
-    <TableBlockContext.Provider value={{ CellBlock }}>{children}</TableBlockContext.Provider>
-);
+export const TableBlockContextProvider = ({ CellBlock, rowSettings, columnSettings, children }: PropsWithChildren<TableBlockConfig>) => {
+    const tableConfig = useMemo(() => ({ CellBlock, rowSettings, columnSettings }), [CellBlock, rowSettings, columnSettings]);
 
-export const useTableBlockContext = (): TableBlockContextValue => {
+    return <TableBlockContext.Provider value={tableConfig}>{children}</TableBlockContext.Provider>;
+};
+
+export const useTableBlockContext = (): TableBlockConfig => {
     const context = useContext(TableBlockContext);
     if (!context) {
         throw new Error("useTableBlockContext must be used within a TableBlockContextProvider");

@@ -16,7 +16,7 @@ describe("CellValue", () => {
         };
 
         const rendered = render(
-            <TableBlockContextProvider CellBlock={editorAgnosticBlock}>
+            <TableBlockContextProvider CellBlock={editorAgnosticBlock} rowSettings={{}} columnSettings={{}}>
                 <CellValue value={{ label: "cell content" }} highlighted={false} />
             </TableBlockContextProvider>,
         );

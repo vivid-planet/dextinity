@@ -5,6 +5,8 @@ import { createRichTextBlock, type RichTextBlockState } from "../../createRichTe
 import type { TableBlockState } from "../../createTableBlock";
 import { createBlockSkeleton } from "../../helpers/createBlockSkeleton";
 import type { BlockInterface, LinkBlockInterface } from "../../types";
+import { defaultTableColumnSettings, defaultTableRowSettings } from "../defaultTableSettings";
+import type { TableBlockConfig } from "../TableBlockContext";
 import type { ColumnInsertData } from "../utils/column";
 
 const MockLinkBlock: BlockInterface & LinkBlockInterface = {
@@ -14,6 +16,12 @@ const MockLinkBlock: BlockInterface & LinkBlockInterface = {
 };
 
 export const MockRichTextBlock = createRichTextBlock({ link: MockLinkBlock, rte: { supports: [] } });
+
+export const mockTableConfig: TableBlockConfig = {
+    CellBlock: MockRichTextBlock,
+    rowSettings: defaultTableRowSettings,
+    columnSettings: defaultTableColumnSettings,
+};
 
 export const createRteState = (text: string): RichTextBlockState => {
     return MockRichTextBlock.input2State(createRteInput(text));

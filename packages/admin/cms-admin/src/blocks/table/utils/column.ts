@@ -1,32 +1,31 @@
 import { v4 as uuid } from "uuid";
 import { z } from "zod";
 
-import type { TableBlockData } from "../../../blocks.generated";
-import type { TableBlockState } from "../../createTableBlock";
-import type { BlockInterface } from "../../types";
+import type { TableBlockColumnState, TableBlockState } from "../../createTableBlock";
+import { getTableSettingsValues, type TableSettingsDeclaration, type TableSettingsValuesRecord } from "../createTableSettings";
+import type { TableBlockConfig } from "../TableBlockContext";
 import { cellValueSchema } from "./cellValueSchema";
 import { insertRowDataAtIndex, type RowInsertData } from "./row";
 
-export const getNewColumn = (): TableBlockData["columns"][number] => {
-    return { id: uuid(), highlighted: false, size: "standard" };
+export const getNewColumn = (columnSettings: TableSettingsDeclaration): TableBlockColumnState => {
+    return { id: uuid(), ...getTableSettingsValues(columnSettings) };
 };
 
-const columnSizeSchema = z.enum(["extraSmall", "small", "standard", "large", "extraLarge"]);
-type ColumnSize = z.infer<typeof columnSizeSchema>;
-
 export const columnInsertSchema = z.object({
-    size: columnSizeSchema,
+    size: z.enum(["extraSmall", "small", "standard", "large", "extraLarge"]),
     highlighted: z.boolean(),
     cellValues: z.array(cellValueSchema),
 });
 
-export type ColumnInsertData = {
-    size: ColumnSize;
-    highlighted: boolean;
+export type ColumnInsertData = TableSettingsValuesRecord & {
     cellValues: unknown[];
 };
 
-export const getDuplicatedColumnInsertData = (state: TableBlockState, columnIndex: number, CellBlock: BlockInterface): ColumnInsertData | null => {
+export const getDuplicatedColumnInsertData = (
+    state: TableBlockState,
+    columnIndex: number,
+    { CellBlock, columnSettings }: TableBlockConfig,
+): ColumnInsertData | null => {
     const sourceColumn = state.columns[columnIndex];
 
     if (!sourceColumn) {
@@ -37,21 +36,23 @@ export const getDuplicatedColumnInsertData = (state: TableBlockState, columnInde
     const newCellValues = sourceCellsValues.map((sourceCellValue) => sourceCellValue?.value ?? CellBlock.defaultValues());
 
     return {
-        size: sourceColumn.size,
-        highlighted: sourceColumn.highlighted,
+        ...getTableSettingsValues(columnSettings, sourceColumn),
         cellValues: newCellValues,
     };
 };
 
-export const getInsertDataFromColumnById = (state: TableBlockState, columnId: string, CellBlock: BlockInterface): ColumnInsertData | null => {
+export const getInsertDataFromColumnById = (
+    state: TableBlockState,
+    columnId: string,
+    { CellBlock, columnSettings }: TableBlockConfig,
+): ColumnInsertData | null => {
     const column = state.columns.find(({ id }) => id === columnId);
     if (!column) {
         return null;
     }
 
     return {
-        size: column.size,
-        highlighted: column.highlighted,
+        ...getTableSettingsValues(columnSettings, column),
         cellValues: state.rows.map((row) => {
             const cellValueOfColumn = row.cellValues.find((cellValue) => cellValue.columnId === columnId);
             return CellBlock.state2Output(cellValueOfColumn?.value ?? CellBlock.defaultValues());
@@ -61,27 +62,26 @@ export const getInsertDataFromColumnById = (state: TableBlockState, columnId: st
 
 export const insertColumnDataAtIndex = (
     state: TableBlockState,
-    columnInsertData: { size: ColumnSize; highlighted: boolean; cellValues: unknown[] },
+    columnInsertData: ColumnInsertData,
     index: number,
-    CellBlock: BlockInterface,
+    tableConfig: TableBlockConfig,
     newColumnId: string = uuid(),
 ): TableBlockState => {
+    const { CellBlock, columnSettings } = tableConfig;
     const numberOfRowsToBeAdded = columnInsertData.cellValues.length - state.rows.length;
 
     for (let i = 0; i < numberOfRowsToBeAdded; i++) {
         const newRowInsertData: RowInsertData = {
-            highlighted: false,
             cellValues: state.columns.map(() => CellBlock.defaultValues()),
         };
-        state = insertRowDataAtIndex(state, newRowInsertData, state.rows.length, CellBlock);
+        state = insertRowDataAtIndex(state, newRowInsertData, state.rows.length, tableConfig);
     }
 
     const columnsBeforeIndex = state.columns.slice(0, index);
     const columnsAfterIndex = state.columns.slice(index);
-    const newColumn = {
+    const newColumn: TableBlockColumnState = {
         id: newColumnId,
-        size: columnInsertData.size,
-        highlighted: columnInsertData.highlighted,
+        ...getTableSettingsValues(columnSettings, columnInsertData),
     };
 
     return {
@@ -108,22 +108,10 @@ export const removeColumnFromState = (state: TableBlockState, columnId: string):
     };
 };
 
-export const toggleColumnHighlight = (state: TableBlockState, columnId: string): TableBlockState => {
+export const setColumnSetting = (state: TableBlockState, columnId: string, key: string, value: unknown): TableBlockState => {
     return {
         ...state,
-        columns: state.columns.map((column) => {
-            if (column.id === columnId) {
-                return { ...column, highlighted: !column.highlighted };
-            }
-            return column;
-        }),
-    };
-};
-
-export const setColumnSize = (state: TableBlockState, columnId: string, size: ColumnSize): TableBlockState => {
-    return {
-        ...state,
-        columns: state.columns.map((column) => (column.id === columnId ? { ...column, size } : column)),
+        columns: state.columns.map((column) => (column.id === columnId ? { ...column, [key]: value } : column)),
     };
 };
 

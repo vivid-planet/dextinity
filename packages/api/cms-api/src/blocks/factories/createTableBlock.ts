@@ -1,10 +1,11 @@
 import { plainToInstance, Type } from "class-transformer";
-import { IsArray, IsBoolean, IsEnum, IsString, ValidateNested } from "class-validator";
+import { IsArray, IsString, ValidateNested } from "class-validator";
 
 import { Block, BlockData, BlockDataInterface, BlockInput, BlockInputInterface, blockInputToData, ChildBlockInfo, createBlock } from "../block";
 import { ChildBlock } from "../decorators/child-block";
 import { ChildBlockInput } from "../decorators/child-block-input";
 import { BlockField } from "../decorators/field";
+import { addTableSettingFields, columnWidthSetting, createTableSettings, highlightSetting } from "./createTableSettings";
 import { BlockFactoryNameOrOptions } from "./types";
 
 type CreateTableBlockOptions =
@@ -14,48 +15,31 @@ type CreateTableBlockOptions =
           richText: Block;
       };
 
-enum ColumnSize {
-    extraSmall = "extraSmall",
-    small = "small",
-    standard = "standard",
-    large = "large",
-    extraLarge = "extraLarge",
-}
-
-class TableBlockColumnData extends BlockData {
-    @BlockField()
-    id: string;
-
-    @BlockField({ type: "enum", enum: ColumnSize })
-    size: ColumnSize;
-
-    @BlockField()
-    highlighted: boolean;
-}
-
-class TableBlockColumnInput extends BlockInput {
-    @BlockField()
-    @IsString()
-    id: string;
-
-    @BlockField({ type: "enum", enum: ColumnSize })
-    @IsEnum(ColumnSize)
-    size: ColumnSize;
-
-    @BlockField()
-    @IsBoolean()
-    highlighted: boolean;
-
-    transformToBlockData(): TableBlockColumnData {
-        return blockInputToData(TableBlockColumnData, this);
-    }
-}
+const columnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
+const rowSettings = highlightSetting;
 
 export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions: BlockFactoryNameOrOptions = "Table"): Block {
     const CellBlock = "cellBlock" in options ? options.cellBlock : options.richText;
     if (!CellBlock) {
         throw new Error("Provided 'cellBlock' is undefined. This is most likely due to a circular import");
     }
+
+    class TableBlockColumnData extends BlockData {
+        @BlockField()
+        id: string;
+    }
+
+    class TableBlockColumnInput extends BlockInput {
+        @BlockField()
+        @IsString()
+        id: string;
+
+        transformToBlockData(): TableBlockColumnData {
+            return blockInputToData(TableBlockColumnData, this);
+        }
+    }
+
+    addTableSettingFields({ settings: columnSettings, dataClass: TableBlockColumnData, inputClass: TableBlockColumnInput });
 
     class TableBlockRowColumnValueData extends BlockData {
         @BlockField()
@@ -82,9 +66,6 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
         @BlockField()
         id: string;
 
-        @BlockField()
-        highlighted: boolean;
-
         @BlockField(TableBlockRowColumnValueData)
         @Type(() => TableBlockRowColumnValueData)
         cellValues: TableBlockRowColumnValueData[] = [];
@@ -94,10 +75,6 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
         @BlockField()
         @IsString()
         id: string;
-
-        @BlockField()
-        @IsBoolean()
-        highlighted: boolean;
 
         @BlockField(TableBlockRowColumnValueInput)
         @ValidateNested({ each: true })
@@ -111,6 +88,8 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
             });
         }
     }
+
+    addTableSettingFields({ settings: rowSettings, dataClass: TableBlockRowData, inputClass: TableBlockRowInput });
 
     class TableBlockData extends BlockData {
         @BlockField(TableBlockColumnData)

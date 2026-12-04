@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import type { TableBlockRowState, TableBlockState } from "../../createTableBlock";
 import type { BlockInterface } from "../../types";
+import { getTableSettingsValues, type TableSettingsValuesRecord } from "../createTableSettings";
+import type { TableBlockConfig } from "../TableBlockContext";
 import { cellValueSchema } from "./cellValueSchema";
 import { getNewColumn } from "./column";
 
@@ -11,8 +13,7 @@ export const rowInsertSchema = z.object({
     cellValues: z.array(cellValueSchema),
 });
 
-export type RowInsertData = {
-    highlighted: boolean;
+export type RowInsertData = TableSettingsValuesRecord & {
     cellValues: unknown[];
 };
 
@@ -20,7 +21,7 @@ export const insertRowDataAtIndex = (
     state: TableBlockState,
     insertData: RowInsertData,
     index: number,
-    CellBlock: BlockInterface,
+    { CellBlock, rowSettings, columnSettings }: TableBlockConfig,
     newRowId: string = uuid(),
 ): TableBlockState => {
     const updatedColumns = [...state.columns];
@@ -30,7 +31,7 @@ export const insertRowDataAtIndex = (
 
     const numberOfValuesWithoutColumns = cellValuesToInsert.length - updatedColumns.length;
     Array.from({ length: numberOfValuesWithoutColumns }).forEach(() => {
-        const newColumn = getNewColumn();
+        const newColumn = getNewColumn(columnSettings);
         updatedColumns.push(newColumn);
         newColumnIds.push(newColumn.id);
     });
@@ -42,7 +43,7 @@ export const insertRowDataAtIndex = (
 
     const newRow: TableBlockRowState = {
         id: newRowId,
-        highlighted: insertData.highlighted,
+        ...getTableSettingsValues(rowSettings, insertData),
         cellValues: cellValuesToInsert.map((value, index) => {
             return { columnId: updatedColumns[index].id, value };
         }),
@@ -86,8 +87,10 @@ export const getDuplicatedRowInsertData = (state: TableBlockState, rowId: string
         return row.cellValues.find((cellValue) => cellValue.columnId === column.id)?.value ?? CellBlock.defaultValues();
     });
 
+    const { id, cellValues, ...settings } = row;
+
     return {
-        highlighted: row.highlighted,
+        ...settings,
         cellValues: cellValuesInOrderOfColumns,
     };
 };
@@ -102,9 +105,18 @@ export const getInsertDataFromRowById = (state: TableBlockState, rowId: string, 
         return CellBlock.state2Output(row.cellValues.find((cellValue) => cellValue.columnId === column.id)?.value ?? CellBlock.defaultValues());
     });
 
+    const { id, cellValues, ...settings } = row;
+
     return {
-        highlighted: row.highlighted,
+        ...settings,
         cellValues: cellValuesInOrderOfColumns,
+    };
+};
+
+export const setRowSetting = (state: TableBlockState, rowId: string, key: string, value: unknown): TableBlockState => {
+    return {
+        ...state,
+        rows: state.rows.map((row) => (row.id === rowId ? { ...row, [key]: value } : row)),
     };
 };
 

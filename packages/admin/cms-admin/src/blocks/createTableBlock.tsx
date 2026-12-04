@@ -5,14 +5,15 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router";
 import { v4 as uuid } from "uuid";
 
-import type { TableBlockData } from "../blocks.generated";
 import type { BlockContext } from "./context/BlockContext";
 import type { RichTextBlock } from "./createRichTextBlock";
 import { BlocksFinalForm } from "./form/BlocksFinalForm";
 import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "./helpers/deduplicateBlockDependencies";
 import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
-import { TableBlockContextProvider } from "./table/TableBlockContext";
+import { getTableSettingsValues, type TableSettingsValuesRecord } from "./table/createTableSettings";
+import { defaultTableColumnSettings, highlightSetting } from "./table/defaultTableSettings";
+import { type TableBlockConfig, TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellRoute, parseCellHash } from "./table/utils/cellRoute";
 import { createTablePreviewText, getCellValuesRowByRow, getPlainTexts } from "./table/utils/createTablePreviewText";
@@ -38,17 +39,20 @@ interface TableBlockCellValueState<
 export interface TableBlockRowState<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     CellState = any,
-> {
+> extends TableSettingsValuesRecord {
     id: string;
-    highlighted: boolean;
     cellValues: TableBlockCellValueState<CellState>[];
+}
+
+export interface TableBlockColumnState extends TableSettingsValuesRecord {
+    id: string;
 }
 
 export interface TableBlockState<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     CellState = any,
 > {
-    columns: TableBlockData["columns"];
+    columns: TableBlockColumnState[];
     rows: TableBlockRowState<CellState>[];
 }
 
@@ -57,14 +61,13 @@ interface TableBlockCellValue<Value> {
     value: Value;
 }
 
-interface TableBlockRow<Value> {
+interface TableBlockRow<Value> extends TableSettingsValuesRecord {
     id: string;
-    highlighted: boolean;
     cellValues: TableBlockCellValue<Value>[];
 }
 
 interface TableBlockCells<Value> {
-    columns: TableBlockData["columns"];
+    columns: TableBlockColumnState[];
     rows: TableBlockRow<Value>[];
 }
 
@@ -89,6 +92,9 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
 ): TableBlock<Cell> => {
     const { name = "Table" } = options;
     const CellBlock = "cellBlock" in options ? options.cellBlock : options.richText;
+    const rowSettings = highlightSetting;
+    const columnSettings = defaultTableColumnSettings;
+    const tableConfig: TableBlockConfig = { CellBlock, rowSettings, columnSettings };
     type CellState = BlockState<Cell>;
 
     const getInitialTableState = (): TableBlockState<CellState> => {
@@ -97,13 +103,13 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
 
         return {
             columns: [
-                { id: columnIdOne, size: "standard", highlighted: false },
-                { id: columnIdTwo, size: "standard", highlighted: false },
+                { id: columnIdOne, ...getTableSettingsValues(columnSettings) },
+                { id: columnIdTwo, ...getTableSettingsValues(columnSettings) },
             ],
             rows: [
                 {
                     id: uuid(),
-                    highlighted: false,
+                    ...getTableSettingsValues(rowSettings),
                     cellValues: [
                         { columnId: columnIdOne, value: CellBlock.defaultValues() },
                         { columnId: columnIdTwo, value: CellBlock.defaultValues() },
@@ -111,7 +117,7 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
                 },
                 {
                     id: uuid(),
-                    highlighted: false,
+                    ...getTableSettingsValues(rowSettings),
                     cellValues: [
                         { columnId: columnIdOne, value: CellBlock.defaultValues() },
                         { columnId: columnIdTwo, value: CellBlock.defaultValues() },
@@ -263,7 +269,7 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
             };
 
             return (
-                <TableBlockContextProvider CellBlock={CellBlock}>
+                <TableBlockContextProvider value={tableConfig}>
                     <SelectPreviewComponent>
                         <BlocksFinalForm<TableBlockState<CellState>> onSubmit={updateState} initialValues={state}>
                             <Dialog

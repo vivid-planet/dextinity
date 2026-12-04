@@ -28,6 +28,7 @@ const meta = {
     argTypes: {
         table: { control: false },
         emptyState: { control: false },
+        loading: { control: "boolean" },
         getRowProps: { control: false },
         toolbar: { control: false },
         disableStickyHeader: { control: "boolean" },
@@ -113,6 +114,44 @@ export const Empty: Story = {
             </Panel>
         );
     },
+};
+
+/**
+ * Shows placeholder rows while the first rows load.
+ */
+export const Loading: Story = {
+    args: { loading: true },
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            location: string;
+            applicants: number;
+        }
+        const [jobAds] = useState<JobAd[]>([]);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("location", { header: "Location", size: 140 }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+            ]);
+        }, []);
+        const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id });
+
+        return (
+            <Panel>
+                <Table {...args} table={table} />
+            </Panel>
+        );
+    },
+};
+
+/**
+ * While the table loads its rows again, e.g. of another page, the app keeps passing the current rows in `data`, and Table dims them.
+ */
+export const Reloading: Story = {
+    args: { loading: true },
 };
 
 /**

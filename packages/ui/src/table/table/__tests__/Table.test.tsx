@@ -49,6 +49,18 @@ describe("Table", () => {
         expect(screen.getByText("Actions")).toHaveClass("dextinityTable__hiddenTitle");
     });
 
+    it("renders the contract of the loading state only while it loads", () => {
+        const { container, rerender } = render(<JobAdsTable jobAds={[]} loading />);
+
+        const root = screen.getByRole("table").closest(".dextinityTable");
+        expect(root).toHaveAttribute("data-loading", "");
+        expect(container.querySelector("tbody > tr")).toHaveClass("dextinityTable__placeholderRow");
+
+        rerender(<JobAdsTable jobAds={[]} />);
+
+        expect(root).not.toHaveAttribute("data-loading");
+    });
+
     it("takes the column widths from size and meta.width, and leaves a column without size the remaining space", () => {
         const { container } = render(<JobAdsTable jobAds={[]} />);
 
@@ -128,5 +140,29 @@ describe("Table", () => {
         expect(screen.getByRole("row", { name: /Senior UX Designer/ })).toHaveAttribute("data-selected", "");
         expect(screen.getByRole("row", { name: /Frontend Developer/ })).toHaveAttribute("data-selected", "");
         expect(screen.getByRole("row", { name: /Product Owner CMS/ })).not.toHaveAttribute("data-selected");
+    });
+
+    it("marks the table busy while it loads", () => {
+        render(<JobAdsTable jobAds={[]} loading />);
+
+        expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+    });
+
+    it("hides the placeholder rows from screen readers", () => {
+        render(<JobAdsTable jobAds={[]} loading />);
+
+        expect(screen.getAllByRole("row")).toHaveLength(1);
+    });
+
+    it("shows no empty state while the first rows load", () => {
+        render(<JobAdsTable jobAds={[]} emptyState="No job ads" loading />);
+
+        expect(screen.queryByText("No job ads")).not.toBeInTheDocument();
+    });
+
+    it("keeps the rows while it loads them again", () => {
+        render(<JobAdsTable jobAds={[{ id: "1", title: "Senior UX Designer", applicants: 12 }]} loading />);
+
+        expect(screen.getByRole("row", { name: /Senior UX Designer/ })).toBeVisible();
     });
 });

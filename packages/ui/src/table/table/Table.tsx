@@ -1,12 +1,19 @@
 import { FlexRender, type Row, type RowData, type Table as TanStackTable, type TableFeatures } from "@tanstack/react-table";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 
+import { Skeleton } from "../../components/skeleton/Skeleton";
 import { TableBody } from "../../components/table/TableBody";
 import { TableCell } from "../../components/table/TableCell";
 import { TableHeader } from "../../components/table/TableHeader";
 import { TableHeaderCell } from "../../components/table/TableHeaderCell";
-import { type TableColumnWidth, TableRoot, type TableRootProps, type TableRootSlotProps } from "../../components/table/TableRoot";
+import {
+    type TableColumnWidth,
+    TableRoot,
+    type TableRootOwnerState,
+    type TableRootProps,
+    type TableRootSlotProps,
+} from "../../components/table/TableRoot";
 import { TableRow, type TableRowProps } from "../../components/table/TableRow";
 import { hasRenderableContent } from "../../utils/hasRenderableContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -32,11 +39,15 @@ export interface TableColumnMeta {
 /**
  * The resolved configuration that influences the component's appearance or behavior.
  */
-export type TableOwnerState = Record<string, never>;
+export type TableOwnerState = {
+    loading: boolean;
+};
 
 export interface TableSlotProps extends TableRootSlotProps {
     /** Props for the `emptyState` slot, the cell across all columns that holds `emptyState`. */
     emptyState?: SlotPropsValue<TableOwnerState, "td">;
+    /** Props for each `placeholderRow` slot, the rows shown while the table loads its first rows. */
+    placeholderRow?: SlotPropsValue<TableOwnerState, "tr">;
 }
 
 export interface TableProps<TFeatures extends TableFeatures, TData extends RowData> extends Omit<
@@ -45,8 +56,17 @@ export interface TableProps<TFeatures extends TableFeatures, TData extends RowDa
 > {
     /** The TanStack table whose rows to show, from `useTable` of this package or of TanStack. */
     table: TanStackTable<TFeatures, TData>;
-    /** Shown in the table's body while the table has no rows, e.g. an `EmptyState`. The toolbar and the header row stay. */
+    /**
+     * Shown in the table's body while the table has no rows and `loading` isn't set, e.g. an `EmptyState`. The toolbar and the header
+     * row stay.
+     */
     emptyState?: ReactNode;
+    /**
+     * Shows placeholder rows until the table has rows, with a bar in each column that has an accessor. To keep the rows during a reload,
+     * e.g. of another page, keep passing the current rows in `data`, e.g. Apollo's `previousData`. Table then dims them. The toolbar and
+     * the header row stay.
+     */
+    loading?: boolean;
     /**
      * Returns the props of a row, e.g. `selected` for the row whose item is open. A row is also shown as selected while the table's
      * `rowSelection` contains it, e.g. after its checkbox of `selectionColumn` was checked.
@@ -55,6 +75,8 @@ export interface TableProps<TFeatures extends TableFeatures, TData extends RowDa
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
     slotProps?: TableSlotProps;
 }
+
+const placeholderRowWidths = ["72%", "56%", "64%", "48%", "60%"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
@@ -110,30 +132,85 @@ function columnWidthOf(columnDef: object, meta: TableColumnMeta): TableColumnWid
 export function Table<TFeatures extends TableFeatures, TData extends RowData>({
     table,
     emptyState,
+    loading,
     getRowProps,
     className,
     slotProps,
     ...restProps
 }: TableProps<TFeatures, TData>) {
-    const ownerState: TableOwnerState = {};
+    const ownerState: TableOwnerState = { loading: loading === true };
     const columns = (table.getHeaderGroups().at(-1)?.headers ?? []).map((header) => {
         const meta = columnMetaOf(header.column.columnDef);
         return { header, meta, width: columnWidthOf(header.column.columnDef, meta) };
     });
     const rows = table.getRowModel().rows;
-    const { emptyState: emptyStateSlotProps, ...tableRootSlotProps } = slotProps ?? {};
+    const { emptyState: emptyStateSlotProps, placeholderRow: placeholderRowSlotProps, ...tableRootSlotProps } = slotProps ?? {};
+    const rootOwnProps: ComponentPropsWithRef<"div"> & { "data-loading"?: string } = { "data-loading": ownerState.loading ? "" : undefined };
     const emptyStateProps = resolveSlotProps<TableOwnerState, "td", "td">({
         ownProps: { colSpan: columns.length, className: styles.emptyState },
         slotProps: emptyStateSlotProps,
         ownerState,
     });
+    const placeholderRowProps = resolveSlotProps<TableOwnerState, "tr", "tr">({
+        ownProps: { "aria-hidden": true, className: styles.placeholderRow },
+        slotProps: placeholderRowSlotProps,
+        ownerState,
+    });
+
+    function renderBody() {
+        if (rows.length === 0 && ownerState.loading) {
+            return placeholderRowWidths.map((width) => (
+                <tr key={width} {...placeholderRowProps}>
+                    {columns.map(({ header, meta }) => (
+                        <TableCell key={header.id} align={meta.align}>
+                            {header.column.accessorFn != null && <Skeleton width={width} />}
+                        </TableCell>
+                    ))}
+                </tr>
+            ));
+        }
+        if (rows.length === 0 && hasRenderableContent(emptyState)) {
+            return (
+                <tr>
+                    <td {...emptyStateProps}>{emptyState}</td>
+                </tr>
+            );
+        }
+        return rows.map((row) => {
+            const cells = row.getAllCellsByColumnId();
+            const rowProps = getRowProps?.(row);
+            return (
+                <TableRow {...rowProps} key={row.id} selected={rowProps?.selected === true || isRowSelected(row)}>
+                    {columns.map(({ header, meta }) => {
+                        const cell = cells[header.column.id];
+                        return meta.rendersOwnCell ? (
+                            <FlexRender key={cell.id} cell={cell} />
+                        ) : (
+                            <TableCell key={cell.id} align={meta.align}>
+                                <FlexRender cell={cell} />
+                            </TableCell>
+                        );
+                    })}
+                </TableRow>
+            );
+        });
+    }
 
     return (
         <TableRoot
             {...restProps}
             columnWidths={columns.map((column) => column.width)}
+            aria-busy={ownerState.loading ? true : restProps["aria-busy"]}
             className={clsx(styles.root, className)}
-            slotProps={tableRootSlotProps}
+            slotProps={{
+                ...tableRootSlotProps,
+                root: (tableRootOwnerState: TableRootOwnerState) =>
+                    resolveSlotProps<TableRootOwnerState, "div", "div">({
+                        ownProps: rootOwnProps,
+                        slotProps: tableRootSlotProps.root,
+                        ownerState: tableRootOwnerState,
+                    }),
+            }}
         >
             <TableHeader>
                 {columns.map(({ header, meta }) => (
@@ -142,32 +219,7 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
                     </TableHeaderCell>
                 ))}
             </TableHeader>
-            <TableBody>
-                {rows.length === 0 && hasRenderableContent(emptyState) ? (
-                    <tr>
-                        <td {...emptyStateProps}>{emptyState}</td>
-                    </tr>
-                ) : (
-                    rows.map((row) => {
-                        const cells = row.getAllCellsByColumnId();
-                        const rowProps = getRowProps?.(row);
-                        return (
-                            <TableRow {...rowProps} key={row.id} selected={rowProps?.selected === true || isRowSelected(row)}>
-                                {columns.map(({ header, meta }) => {
-                                    const cell = cells[header.column.id];
-                                    return meta.rendersOwnCell ? (
-                                        <FlexRender key={cell.id} cell={cell} />
-                                    ) : (
-                                        <TableCell key={cell.id} align={meta.align}>
-                                            <FlexRender cell={cell} />
-                                        </TableCell>
-                                    );
-                                })}
-                            </TableRow>
-                        );
-                    })
-                )}
-            </TableBody>
+            <TableBody>{renderBody()}</TableBody>
         </TableRoot>
     );
 }

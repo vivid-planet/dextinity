@@ -42,7 +42,7 @@ interface VimeoVideoBlockProps extends PropsWithData<VimeoVideoBlockData> {
 
 export const VimeoVideoBlock = withPreview(
     ({
-        data: { vimeoIdentifier, autoplay, loop, showControls, previewImage },
+        data: { vimeoIdentifier, autoplay, loop, showControls, isDecorative, previewImage },
         aspectRatio = "16x9",
         previewImageSizes,
         renderPreviewImage,
@@ -52,6 +52,7 @@ export const VimeoVideoBlock = withPreview(
         pauseButtonAriaLabel,
         playPauseButton: PlayPauseButtonComponent,
     }: VimeoVideoBlockProps) => {
+        const isHiddenFromAssistiveTechnology = isDecorative && !showControls;
         const [showPreviewImage, setShowPreviewImage] = useState(true);
         const hasPreviewImage = !!(previewImage && previewImage.damFile);
         const inViewRef = useRef<HTMLDivElement>(null);
@@ -154,6 +155,8 @@ export const VimeoVideoBlock = withPreview(
                     >
                         <iframe
                             ref={iframeRef}
+                            aria-hidden={isHiddenFromAssistiveTechnology || undefined}
+                            tabIndex={isHiddenFromAssistiveTechnology ? -1 : undefined}
                             className={styles.vimeoContainer}
                             src={vimeoUrl.toString()}
                             allow="autoplay"

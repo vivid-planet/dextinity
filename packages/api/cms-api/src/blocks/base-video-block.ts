@@ -16,6 +16,9 @@ export class BaseVideoBlockData extends BlockData {
     @BlockField({ nullable: true })
     loop?: boolean;
 
+    @BlockField({ nullable: true })
+    isDecorative?: boolean;
+
     @ChildBlock(PixelImageBlock)
     previewImage: BlockDataInterface;
 }
@@ -35,6 +38,9 @@ export class BaseVideoBlockInput extends BlockInput {
     @IsOptional()
     @BlockField({ nullable: true })
     loop?: boolean;
+
+    @BlockField({ nullable: true })
+    isDecorative?: boolean;
 
     @ChildBlockInput(PixelImageBlock)
     previewImage: ExtractBlockInput<typeof PixelImageBlock>;

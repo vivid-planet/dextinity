@@ -37,7 +37,7 @@ interface YouTubeVideoBlockProps extends PropsWithData<YouTubeVideoBlockData> {
 
 export const YouTubeVideoBlock = withPreview(
     ({
-        data: { youtubeIdentifier, autoplay, loop, showControls, previewImage },
+        data: { youtubeIdentifier, autoplay, loop, showControls, isDecorative, previewImage },
         aspectRatio = "16x9",
         previewImageSizes,
         renderPreviewImage,
@@ -47,6 +47,7 @@ export const YouTubeVideoBlock = withPreview(
         pauseButtonAriaLabel,
         playPauseButton: PlayPauseButtonComponent,
     }: YouTubeVideoBlockProps) => {
+        const isHiddenFromAssistiveTechnology = isDecorative && !showControls;
         const [showPreviewImage, setShowPreviewImage] = useState(true);
         const [isPlaying, setIsPlaying] = useState(autoplay ?? false);
         const [isHandledManually, setIsHandledManually] = useState(false);
@@ -175,6 +176,8 @@ export const YouTubeVideoBlock = withPreview(
                             ))}
                         <iframe
                             ref={iframeRef}
+                            aria-hidden={isHiddenFromAssistiveTechnology || undefined}
+                            tabIndex={isHiddenFromAssistiveTechnology ? -1 : undefined}
                             className={styles.youtubeContainer}
                             allow="autoplay"
                             loading="lazy"

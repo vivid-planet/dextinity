@@ -42,11 +42,19 @@ const damFileId = "0a3a4f9c-1b19-4f7e-bd0a-8e0b6b1a2c3d";
 describe("createDamVideoBlock", () => {
     it("should support controls and preview image by default", () => {
         expect(DamVideoBlock.name).toBe("DamVideo");
-        expect(DamVideoBlock.blockMeta.fields.map((field) => field.name)).toEqual(["autoplay", "showControls", "loop", "previewImage", "damFile"]);
+        expect(DamVideoBlock.blockMeta.fields.map((field) => field.name)).toEqual([
+            "autoplay",
+            "showControls",
+            "loop",
+            "isDecorative",
+            "previewImage",
+            "damFile",
+        ]);
         expect(DamVideoBlock.blockInputMeta.fields.map((field) => field.name)).toEqual([
             "autoplay",
             "showControls",
             "loop",
+            "isDecorative",
             "previewImage",
             "damFileId",
         ]);
@@ -55,8 +63,8 @@ describe("createDamVideoBlock", () => {
     it("should leave out the preview image when it isn't supported", () => {
         const block = createDamVideoBlock({ previewImage: false }, "VideoWithoutPreviewImage");
 
-        expect(block.blockMeta.fields.map((field) => field.name)).toEqual(["autoplay", "showControls", "loop", "damFile"]);
-        expect(block.blockInputMeta.fields.map((field) => field.name)).toEqual(["autoplay", "showControls", "loop", "damFileId"]);
+        expect(block.blockMeta.fields.map((field) => field.name)).toEqual(["autoplay", "showControls", "loop", "isDecorative", "damFile"]);
+        expect(block.blockInputMeta.fields.map((field) => field.name)).toEqual(["autoplay", "showControls", "loop", "isDecorative", "damFileId"]);
     });
 
     it("should leave out the controls when they aren't supported", () => {
@@ -75,23 +83,23 @@ describe("createDamVideoBlock", () => {
 
     it("should store only the supported options", () => {
         const block = createDamVideoBlock({ controls: false, previewImage: false }, "StoringFileOnlyVideo");
-        const input = block.blockInputFactory({ damFileId, autoplay: true, showControls: true, loop: true, previewImage: {} });
+        const input = block.blockInputFactory({ damFileId, autoplay: true, showControls: true, loop: true, isDecorative: true, previewImage: {} });
 
         expect(transformToBlockSave(input.transformToBlockData())).toEqual({ damFileId, $$vendorVersion: 1 });
     });
 
     it("should reject input for a disabled option", async () => {
         const block = createDamVideoBlock({ controls: false, previewImage: false }, "ValidatingFileOnlyVideo");
-        const input = block.blockInputFactory({ damFileId, autoplay: true, showControls: true, loop: true, previewImage: {} });
+        const input = block.blockInputFactory({ damFileId, autoplay: true, showControls: true, loop: true, isDecorative: true, previewImage: {} });
 
         const errors = await validate(input, { whitelist: true, forbidNonWhitelisted: true });
 
-        expect(errors.map((error) => error.property)).toEqual(["autoplay", "showControls", "loop", "previewImage"]);
+        expect(errors.map((error) => error.property)).toEqual(["autoplay", "showControls", "loop", "isDecorative", "previewImage"]);
     });
 
     it("should accept input for the enabled options", async () => {
         const block = createDamVideoBlock({}, "ValidatingFullVideo");
-        const input = block.blockInputFactory({ damFileId, autoplay: true, showControls: true, loop: true, previewImage: {} });
+        const input = block.blockInputFactory({ damFileId, autoplay: true, showControls: true, loop: true, isDecorative: true, previewImage: {} });
 
         expect(await validate(input, { whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
     });

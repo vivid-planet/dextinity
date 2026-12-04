@@ -45,12 +45,20 @@
 
     // Minimum height of a row; rows grow with their content
     --dextinity-table-root-row-height: var(--dextinity-density-table-row-height);
-    // Corner radius of the fill of a hovered row
+    // Corner radius of the fill of a hovered or selected row
     --dextinity-table-root-row-radius: var(--dextinity-radius-row);
     // Fill of a hovered row
     --dextinity-table-root-row-background-hover: var(--dextinity-color-fill-subtle);
     // Outline of a hovered row, drawn only in high contrast
     --dextinity-table-root-row-outline-color-hover: transparent;
+    // Fill of a selected row
+    --dextinity-table-root-row-background-selected: var(--dextinity-color-accent-soft);
+    // Fill of a hovered selected row
+    --dextinity-table-root-row-background-selected-hover: color-mix(in oklch, var(--dextinity-color-text) 6%, var(--dextinity-color-accent-soft));
+    // Outline of a selected row, drawn only in high contrast
+    --dextinity-table-root-row-outline-color-selected: transparent;
+    // Width of the outline of a selected row
+    --dextinity-table-root-row-outline-width-selected: 1px;
     // Space at the start and end of a cell
     --dextinity-table-root-cell-padding-inline: var(--dextinity-space-3);
     // Space above and below the content of a cell
@@ -60,4 +68,7 @@
 @mixin high-contrast-tokens {
     --dextinity-table-root-row-background-hover: transparent;
     --dextinity-table-root-row-outline-color-hover: var(--dextinity-color-text);
+    --dextinity-table-root-row-background-selected-hover: transparent;
+    --dextinity-table-root-row-outline-color-selected: var(--dextinity-color-accent);
+    --dextinity-table-root-row-outline-width-selected: 2px;
 }

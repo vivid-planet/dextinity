@@ -21,6 +21,7 @@ const meta = {
     },
     argTypes: {
         children: { control: false },
+        selected: { control: "boolean" },
         className: { control: false },
     },
     render: (args) => (
@@ -40,3 +41,10 @@ type Story = StoryObj<typeof meta>;
  * A hovered row gets a rounded fill; rows have no lines between them.
  */
 export const Default: Story = {};
+
+/**
+ * A selected row gets a soft accent fill, e.g. while its checkbox is checked.
+ */
+export const Selected: Story = {
+    args: { selected: true },
+};

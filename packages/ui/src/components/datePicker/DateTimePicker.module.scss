@@ -1,6 +1,11 @@
 @use "../../theme/forcedColors" as forced-colors;
 @use "dateField";
 
+// Lets the inputs and buttons take part in the field's row
+.group {
+    display: contents;
+}
+
 .dateInput {
     @include dateField.input;
 

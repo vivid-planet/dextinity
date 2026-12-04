@@ -21,15 +21,47 @@ export interface QuickLookItem {
     alt?: string;
 }
 
-const defaultLabels = {
+export interface QuickLookLabels {
+    /** The name of the close button. */
+    close: string;
+    /** The name of the button for the previous item. */
+    previous: string;
+    /** The name of the button for the next item. */
+    next: string;
+    /** The key shown for stepping to the previous item. */
+    previousKey: string;
+    /** The key shown for stepping to the next item. */
+    nextKey: string;
+    /** The key shown for closing quick look. */
+    closeKey: string;
+    /** The hint for stepping through the items. Receives the shown keys, e.g. `(keys) => <>{keys} Browse</>`. */
+    browseHint: (keys: ReactNode) => ReactNode;
+    /** The hint for closing quick look. Receives the shown key, e.g. `(key) => <>{key} Close</>`. */
+    closeHint: (key: ReactNode) => ReactNode;
+    /** The position of the shown item. Receives its index, starting at 0, and the number of items, e.g. "3 / 12". */
+    position: (index: number, count: number) => string;
+}
+
+const defaultLabels: QuickLookLabels = {
     close: "Close",
     previous: "Previous",
     next: "Next",
-    browse: "Browse",
     previousKey: "←",
     nextKey: "→",
     closeKey: "Space",
-    position: (index: number, count: number) => `${index + 1} / ${count}`,
+    browseHint: (keys) => (
+        <>
+            {keys}
+            {" Browse"}
+        </>
+    ),
+    closeHint: (key) => (
+        <>
+            {key}
+            {" Close"}
+        </>
+    ),
+    position: (index, count) => `${index + 1} / ${count}`,
 };
 
 /**
@@ -68,8 +100,8 @@ export interface QuickLookProps extends Omit<HTMLAttributes<HTMLDivElement>, "cl
     actions?: ReactNode;
     /** Renders the preview of an item, e.g. a video or a PDF. Without it, the item's image is shown. */
     renderPreview?: (item: QuickLookItem) => ReactNode;
-    /** Built-in texts: button names, key names, and the position, e.g. "3 / 12". */
-    labels?: Partial<typeof defaultLabels>;
+    /** Built-in texts: button names, key names, key hints, and the position, e.g. "3 / 12". */
+    labels?: Partial<QuickLookLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
@@ -212,13 +244,15 @@ export const QuickLook = forwardRef<HTMLDivElement, QuickLookProps>(function Qui
                                         <div {...footerProps}>
                                             <span className={styles.position}>{labels.position(index, items.length)}</span>
                                             <span className={styles.hint}>
-                                                <KeyboardShortcut>{labels.previousKey}</KeyboardShortcut>
-                                                <KeyboardShortcut>{labels.nextKey}</KeyboardShortcut>
-                                                {labels.browse}
+                                                {labels.browseHint(
+                                                    <>
+                                                        <KeyboardShortcut>{labels.previousKey}</KeyboardShortcut>
+                                                        <KeyboardShortcut>{labels.nextKey}</KeyboardShortcut>
+                                                    </>,
+                                                )}
                                             </span>
                                             <span className={styles.hint}>
-                                                <KeyboardShortcut>{labels.closeKey}</KeyboardShortcut>
-                                                {labels.close}
+                                                {labels.closeHint(<KeyboardShortcut>{labels.closeKey}</KeyboardShortcut>)}
                                             </span>
                                         </div>
                                     </>

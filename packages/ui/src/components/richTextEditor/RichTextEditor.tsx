@@ -91,8 +91,8 @@ export interface RichTextEditorLabels {
     toolbar: string;
     undo: string;
     redo: string;
-    /** Names the text style menu, followed by the current style, e.g. "Text style: Heading 2". */
-    blockType: string;
+    /** Names the text style menu. Receives the name of the current style, e.g. "Heading 2". */
+    blockType: (style: string) => string;
     paragraph: string;
     headingLevel: (level: RichTextEditorHeadingLevel) => string;
     bold: string;
@@ -124,7 +124,7 @@ const defaultLabels: RichTextEditorLabels = {
     toolbar: "Formatting",
     undo: "Undo",
     redo: "Redo",
-    blockType: "Text style",
+    blockType: (style) => `Text style: ${style}`,
     paragraph: "Paragraph",
     headingLevel: (level) => `Heading ${level}`,
     bold: "Bold",
@@ -485,7 +485,7 @@ const RichTextEditorToolbar = memo(function RichTextEditorToolbar({
             content: (
                 <ToolbarMenu
                     label={blockTypeLabel(state.blockType)}
-                    aria-label={`${labels.blockType}: ${blockTypeLabel(state.blockType)}`}
+                    aria-label={labels.blockType(blockTypeLabel(state.blockType))}
                     open={blockTypeMenuOpen}
                     onOpenChange={setBlockTypeMenuOpen}
                 >

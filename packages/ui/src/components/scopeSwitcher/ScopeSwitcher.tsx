@@ -31,8 +31,8 @@ export interface ScopeSwitcherDimension {
 }
 
 export interface ScopeSwitcherLabels {
-    /** Accessible name of the trigger, followed by the current scope. */
-    trigger: string;
+    /** Accessible name of the trigger. Receives the current scope, e.g. "Austria · German". */
+    trigger: (scope: string) => string;
     /** Accessible name of the search field. */
     search: string;
     /** Placeholder of the search field. */
@@ -44,7 +44,7 @@ export interface ScopeSwitcherLabels {
 }
 
 const defaultLabels: ScopeSwitcherLabels = {
-    trigger: "Change scope",
+    trigger: (scope) => `Change scope: ${scope}`,
     search: "Search scopes",
     searchPlaceholder: "Search, e.g. ch fr",
     recent: "Recent",
@@ -179,7 +179,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
             trigger={
                 <button
                     type="button"
-                    aria-label={`${labels.trigger}: ${longText}`}
+                    aria-label={labels.trigger(longText)}
                     {...restProps}
                     ref={ref}
                     data-searchable={ownerState.searchable ? "" : undefined}

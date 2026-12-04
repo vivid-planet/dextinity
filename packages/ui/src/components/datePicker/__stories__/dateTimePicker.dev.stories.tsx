@@ -65,9 +65,9 @@ type Story = StoryObj<typeof meta>;
  */
 export const ResetAfterTypingTheTimeFirst: Story = {
     play: async ({ args, canvas }) => {
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.type(time, "9:15");
-        await userEvent.type(canvas.getByRole("textbox", { name: "Publish at" }), "1.12.2026");
+        await userEvent.type(canvas.getByRole("textbox", { name: "Date" }), "1.12.2026");
         await userEvent.tab();
         await waitFor(() => expect(args.onChange).toHaveBeenCalledTimes(1));
         await userEvent.click(canvas.getByRole("button", { name: "Reset" }));
@@ -80,7 +80,7 @@ export const ResetAfterTypingTheTimeFirst: Story = {
  */
 export const ResetAfterLoadingARecord: Story = {
     play: async ({ canvas }) => {
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.type(time, "10:00");
         await userEvent.tab();
         await userEvent.click(canvas.getByRole("button", { name: "Load record" }));
@@ -96,8 +96,8 @@ export const ResetAfterLoadingARecord: Story = {
 export const FormReset: Story = {
     render: (args) => <DateTimePickerInForm {...args} />,
     play: async ({ canvas }) => {
-        const date = canvas.getByRole("textbox", { name: "Publish at" });
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const date = canvas.getByRole("textbox", { name: "Date" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.type(date, "next week");
         await userEvent.type(time, "10:00");
         await userEvent.tab();
@@ -121,7 +121,7 @@ export const FormResetCanceledByTheApp: Story = {
         </form>
     ),
     play: async ({ canvas }) => {
-        const date = canvas.getByRole("textbox", { name: "Publish at" });
+        const date = canvas.getByRole("textbox", { name: "Date" });
         await userEvent.type(date, "next week");
         await userEvent.tab();
 
@@ -140,8 +140,8 @@ const opensAtTenOnSaturdays = (time: string, date: string) => new Date(date).get
 export const KeptTimeDisabledOnTheNewDay: Story = {
     args: { value: new Date(2026, 10, 6, 8, 30).toISOString(), isTimeDisabled: opensAtTenOnSaturdays },
     play: async ({ args, canvas }) => {
-        const date = canvas.getByRole("textbox", { name: "Publish at" });
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const date = canvas.getByRole("textbox", { name: "Date" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.click(canvas.getByRole("button", { name: "Choose date" }));
         const grid = await screen.findByRole("grid", { name: "November 2026" });
         await userEvent.click(within(grid).getByRole("button", { name: "Samstag, 7. November 2026" }));
@@ -163,9 +163,9 @@ export const KeptTimeDisabledOnTheNewDay: Story = {
 export const PendingTimeDisabledOnTheChosenDay: Story = {
     args: { isTimeDisabled: opensAtTenOnSaturdays },
     play: async ({ args, canvas }) => {
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.type(time, "9:15");
-        await userEvent.type(canvas.getByRole("textbox", { name: "Publish at" }), "7.11.2026");
+        await userEvent.type(canvas.getByRole("textbox", { name: "Date" }), "7.11.2026");
         await userEvent.tab();
         await expect(time).toHaveAccessibleDescription("09:15 can't be chosen.");
         await expect(args.onChange).not.toHaveBeenCalled();
@@ -178,8 +178,8 @@ export const PendingTimeDisabledOnTheChosenDay: Story = {
 export const MidnightDisabledOnTheChosenDay: Story = {
     args: { isTimeDisabled: opensAtTenOnSaturdays },
     play: async ({ args, canvas }) => {
-        const date = canvas.getByRole("textbox", { name: "Publish at" });
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const date = canvas.getByRole("textbox", { name: "Date" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.type(date, "7.11.2026");
         await userEvent.tab();
         await expect(date).toHaveValue("07.11.2026");
@@ -198,7 +198,7 @@ export const MidnightDisabledOnTheChosenDay: Story = {
 export const RejectedTimeAllowedOnTheNewDay: Story = {
     args: { value: new Date(2026, 10, 7, 10, 30).toISOString(), isTimeDisabled: opensAtTenOnSaturdays },
     play: async ({ args, canvas }) => {
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.clear(time);
         await userEvent.type(time, "9:00");
         await userEvent.tab();
@@ -220,7 +220,7 @@ export const KeptTimeAllowedOnceTheTimesLoad: Story = {
     args: { value: new Date(2026, 10, 6, 10, 30).toISOString(), isTimeDisabled: opensAtTenOnSaturdays },
     render: (args) => <DateTimePickerWithLoadedTimes {...args} />,
     play: async ({ args, canvas }) => {
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.click(canvas.getByRole("button", { name: "Choose date" }));
         const grid = await screen.findByRole("grid", { name: "November 2026" });
         await userEvent.click(within(grid).getByRole("button", { name: "Samstag, 7. November 2026" }));
@@ -240,7 +240,7 @@ export const RejectedTimeUsedOnceTheTimesLoad: Story = {
     args: { value: new Date(2026, 10, 6, 8, 30).toISOString() },
     render: (args) => <DateTimePickerWithLoadedTimes {...args} />,
     play: async ({ args, canvas }) => {
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        const time = canvas.getByRole("textbox", { name: "Time" });
         await userEvent.click(canvas.getByRole("button", { name: "Choose date" }));
         const grid = await screen.findByRole("grid", { name: "November 2026" });
         await userEvent.click(within(grid).getByRole("button", { name: "Samstag, 7. November 2026" }));

@@ -9,6 +9,7 @@ import {
     type MouseEvent,
     type ReactNode,
     type RefAttributes,
+    useId,
 } from "react";
 
 import { isModifiedClick } from "../../utils/modifiedClick";
@@ -19,7 +20,7 @@ import styles from "./Tabs.module.scss";
 type TabsItemColor = "default" | "error";
 
 export interface TabsLabels {
-    /** Added to the accessible name of a tab with `color="error"`. */
+    /** Describes a tab with `color="error"` to screen readers. */
     error: string;
 }
 
@@ -114,6 +115,8 @@ export const Tabs = forwardRef(function Tabs<Value extends string = string>(
     ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
+    const baseId = useId();
+    const errorId = (item: TabsItem<Value>) => `${baseId}-${encodeURIComponent(item.value)}-error`;
     const TabSlot: ElementType = slots?.tab ?? "a";
     const ownerState: TabsOwnerState = { hasPanels: items.some((item) => item.panel != null) };
 
@@ -165,6 +168,7 @@ export const Tabs = forwardRef(function Tabs<Value extends string = string>(
                         value={item.value}
                         disabled={item.disabled}
                         data-color={item.color ?? "default"}
+                        aria-describedby={clsx(tabProps["aria-describedby"], item.color === "error" && errorId(item)) || undefined}
                         {...(item.href != null && {
                             nativeButton: false,
                             render: <TabSlot href={item.href} />,
@@ -185,7 +189,9 @@ export const Tabs = forwardRef(function Tabs<Value extends string = string>(
                                 {" "}
                                 <span {...errorMarkerProps}>
                                     <Icon name="alert" />
-                                    <span className={styles.visuallyHidden}>{labels.error}</span>
+                                    <span id={errorId(item)} hidden>
+                                        {labels.error}
+                                    </span>
                                 </span>
                             </>
                         )}

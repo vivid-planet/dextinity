@@ -49,11 +49,14 @@ export interface KeyboardShortcutListLabels {
     keys: string;
     /** Header of the description column. */
     description: string;
+    /** Put between the shortcuts of one row. */
+    listSeparator: string;
 }
 
 const defaultLabels: KeyboardShortcutListLabels = {
     keys: "Key",
     description: "Action",
+    listSeparator: ", ",
 };
 
 export interface KeyboardShortcutListSlotProps {
@@ -106,7 +109,7 @@ export const KeyboardShortcutList = forwardRef<HTMLTableElement, KeyboardShortcu
                                 <span {...keysProps}>
                                     {itemKeyboardShortcuts.map((keyboardShortcut, index) => (
                                         <Fragment key={shortcutKeys[index]}>
-                                            {index > 0 && <span className={styles.separator}>{", "}</span>}
+                                            {index > 0 && <span className={styles.separator}>{labels.listSeparator}</span>}
                                             <KeyboardShortcut shortcut={keyboardShortcut} />
                                         </Fragment>
                                     ))}

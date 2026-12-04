@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Field } from "../../field/Field";
@@ -109,15 +109,16 @@ describe("DatePicker", () => {
 });
 
 describe("DateTimePicker", () => {
-    it("names the time input after the field's label", () => {
+    it("names the inputs by their part, in a group named by the field's label", () => {
         render(
             <Field label="Publish at">
                 <DateTimePicker name="publishAt" value={new Date(2026, 10, 6, 8, 30).toISOString()} onChange={vi.fn()} locale="de-AT" />
             </Field>,
         );
 
-        expect(screen.getByRole("textbox", { name: "Publish at" })).toHaveProperty("value", "06.11.2026");
-        expect(screen.getByRole("textbox", { name: "Publish at Time" })).toHaveProperty("value", "08:30");
+        const group = screen.getByRole("group", { name: "Publish at" });
+        expect(within(group).getByRole("textbox", { name: "Date" })).toHaveProperty("value", "06.11.2026");
+        expect(within(group).getByRole("textbox", { name: "Time" })).toHaveProperty("value", "08:30");
     });
 
     it("marks the time input as required in a required field", () => {
@@ -127,7 +128,7 @@ describe("DateTimePicker", () => {
             </Field>,
         );
 
-        expect(screen.getByRole("textbox", { name: "Publish at Time" })).toBeRequired();
+        expect(screen.getByRole("textbox", { name: "Time" })).toBeRequired();
     });
 
     it("blocks the form submission at the time input while the typed time has an error", async () => {
@@ -137,32 +138,34 @@ describe("DateTimePicker", () => {
             </Field>,
         );
 
-        const time = screen.getByRole("textbox", { name: "Publish at Time" });
+        const time = screen.getByRole("textbox", { name: "Time" });
         fireEvent.change(time, { target: { value: "25:99" } });
         await act(async () => fireEvent.blur(time));
 
         expect(time).toHaveProperty("validity.valid", false);
-        expect(screen.getByRole("textbox", { name: "Publish at" })).toHaveProperty("validity.valid", true);
+        expect(screen.getByRole("textbox", { name: "Date" })).toHaveProperty("validity.valid", true);
     });
 
-    it("names the time input after its aria-label on its own", () => {
+    it("names the group of inputs after its aria-label on its own", () => {
         render(<DateTimePicker name="publishAt" aria-label="Publish at" value={null} onChange={vi.fn()} />);
 
-        expect(screen.getByRole("textbox", { name: "Publish at" })).toBeInTheDocument();
-        expect(screen.getByRole("textbox", { name: "Publish at Time" })).toBeInTheDocument();
+        const group = screen.getByRole("group", { name: "Publish at" });
+        expect(within(group).getByRole("textbox", { name: "Date" })).toBeInTheDocument();
+        expect(within(group).getByRole("textbox", { name: "Time" })).toBeInTheDocument();
     });
 });
 
 describe("DateRangePicker", () => {
-    it("names both inputs after the field's label and follows its state", () => {
+    it("names the inputs by their part, in a group named by the field's label, and follows its state", () => {
         render(
             <Field label="Period" disabled state="error" validationMessage="Choose a period.">
                 <DateRangePicker name="period" value={{ start: "2026-11-06", end: null }} onChange={vi.fn()} locale="de-AT" />
             </Field>,
         );
 
-        const start = screen.getByRole("textbox", { name: "Period Start" });
-        const end = screen.getByRole("textbox", { name: "Period End" });
+        const group = screen.getByRole("group", { name: "Period" });
+        const start = within(group).getByRole("textbox", { name: "Start" });
+        const end = within(group).getByRole("textbox", { name: "End" });
         expect(start).toHaveProperty("value", "06.11.2026");
         expect(end).toHaveProperty("value", "");
         for (const input of [start, end]) {
@@ -179,18 +182,19 @@ describe("DateRangePicker", () => {
             </Field>,
         );
 
-        const end = screen.getByRole("textbox", { name: "Period End" });
+        const end = screen.getByRole("textbox", { name: "End" });
         fireEvent.change(end, { target: { value: "next week" } });
         await act(async () => fireEvent.blur(end));
 
         expect(end).toHaveProperty("validity.valid", false);
-        expect(screen.getByRole("textbox", { name: "Period Start" })).toHaveProperty("validity.valid", true);
+        expect(screen.getByRole("textbox", { name: "Start" })).toHaveProperty("validity.valid", true);
     });
 
-    it("names both inputs after its aria-label on its own", () => {
+    it("names the group of inputs after its aria-label on its own", () => {
         render(<DateRangePicker name="period" aria-label="Period" value={null} onChange={vi.fn()} />);
 
-        expect(screen.getByRole("textbox", { name: "Period Start" })).toBeInTheDocument();
-        expect(screen.getByRole("textbox", { name: "Period End" })).toBeInTheDocument();
+        const group = screen.getByRole("group", { name: "Period" });
+        expect(within(group).getByRole("textbox", { name: "Start" })).toBeInTheDocument();
+        expect(within(group).getByRole("textbox", { name: "End" })).toBeInTheDocument();
     });
 });

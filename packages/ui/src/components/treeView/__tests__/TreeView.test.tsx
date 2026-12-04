@@ -90,7 +90,7 @@ describe("TreeView", () => {
         const about = screen.getByRole("treeitem", { name: "About" });
         expect(about.getAttribute("aria-level")).toBe("2");
         expect(about.hasAttribute("aria-expanded")).toBe(false);
-        expect(screen.getByRole("treeitem", { name: "Imprint Hidden in menu" })).toBeTruthy();
+        expect(screen.getByRole("treeitem", { name: "Imprint" })).toHaveAccessibleDescription("Hidden in menu");
     });
 
     it("marks the selected and checked rows, with one tab stop on the selected node", () => {

@@ -1,4 +1,3 @@
-import { clsx } from "clsx";
 import { forwardRef, type KeyboardEvent, useCallback, useId, useRef, useState } from "react";
 
 import { ControlFrame, type PureControlProps, useControlState } from "../field/ControlFrame";
@@ -27,13 +26,15 @@ import { type TextReading, useRejectedTextReread, useTextDraft } from "./useText
  * Texts of the date and time picker, for translation.
  */
 export interface DateTimePickerLabels extends DatePickerLabels {
-    /** Accessible name of the time input, read after the field's label. */
+    /** Accessible name of the date input. The field's label names the group around both inputs. */
+    date: string;
+    /** Accessible name of the time input and the list of times. The field's label names the group around both inputs. */
     time: string;
     /** Accessible name of the button that opens the list of times. */
     openTimeList: string;
 }
 
-const defaultLabels: DateTimePickerLabels = { ...defaultDatePickerLabels, time: "Time", openTimeList: "Choose time" };
+const defaultLabels: DateTimePickerLabels = { ...defaultDatePickerLabels, date: "Date", time: "Time", openTimeList: "Choose time" };
 
 const midnight: TimeOfDay = { hours: 0, minutes: 0 };
 
@@ -115,7 +116,9 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
-    const timeLabelId = `${useId()}time`;
+    const generatedId = useId();
+    const dateLabelId = `${generatedId}date`;
+    const timeLabelId = `${generatedId}time`;
     const [open, setOpen] = useState(false);
     const [timeListOpen, setTimeListOpen] = useState(false);
     // A time typed before there is a day, used once a day is chosen
@@ -253,7 +256,10 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
             style={style}
         >
             {(control, { nameId }) => (
-                <>
+                <div role="group" aria-labelledby={nameId} className={styles.group}>
+                    <span id={dateLabelId} hidden>
+                        {labels.date}
+                    </span>
                     <input
                         {...control}
                         ref={setInputRef}
@@ -263,6 +269,7 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
                         className={styles.dateInput}
                         value={dateDraft.text}
                         placeholder={placeholder}
+                        aria-labelledby={dateLabelId}
                         onChange={dateDraft.onChange}
                         onBlur={dateDraft.commit}
                         onKeyDown={onKeyDown(dateDraft, setOpen)}
@@ -309,7 +316,7 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
                         placeholder={timePlaceholder}
                         disabled={control.disabled}
                         readOnly={control.readOnly}
-                        aria-labelledby={clsx(nameId, timeLabelId)}
+                        aria-labelledby={timeLabelId}
                         aria-describedby={control["aria-describedby"]}
                         aria-invalid={control["aria-invalid"]}
                         aria-required={control["aria-required"]}
@@ -333,7 +340,8 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
                         triggerClassName={styles.trigger}
                         disabled={!editable}
                         finalFocus={timeInputRef}
-                        labelledBy={clsx(nameId, timeLabelId)}
+                        labelledBy={nameId}
+                        listLabelledBy={timeLabelId}
                     />
                     <input type="hidden" name={name} value={current == null ? "" : (value ?? "")} />
                     {clearable && editable && current != null && (
@@ -351,7 +359,7 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
                             <Icon name="close" />
                         </button>
                     )}
-                </>
+                </div>
             )}
         </ControlFrame>
     );

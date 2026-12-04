@@ -42,7 +42,7 @@ describe("Tabs", () => {
         expect(screen.getByRole("tab", { name: "SEO 1" }).getAttribute("aria-selected")).toBe("true");
     });
 
-    it("marks a tab with errors and names the errors", () => {
+    it("marks a tab with errors and describes the errors", () => {
         render(
             <Tabs
                 aria-label="Page"
@@ -56,7 +56,8 @@ describe("Tabs", () => {
             />,
         );
 
-        const tab = screen.getByRole("tab", { name: "SEO Has errors" });
+        const tab = screen.getByRole("tab", { name: "SEO" });
+        expect(tab).toHaveAccessibleDescription("Has errors");
         expect(tab.dataset.color).toBe("error");
         expect(tab.querySelector(".dextinityTabs__errorMarker")).toBeTruthy();
     });

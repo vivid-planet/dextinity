@@ -110,7 +110,7 @@ Controls take no other HTML attributes than their name, description, `id`, `clas
 
 ### Text
 
-Component source contains no literal text (`react/jsx-no-literals`): every visible or accessible string comes from props, so the consuming application translates it. Where a component needs built-in strings (e.g. "Close"), it takes a `labels` prop with English defaults.
+Component source contains no literal text (`react/jsx-no-literals`): every visible or accessible string comes from props, so the consuming application translates it. Where a component needs built-in strings (e.g. "Close"), it takes a `labels` prop with English defaults. A label is never joined with other text, such as a name, a value, or another label, because word order and punctuation differ between languages. A label that holds a value is a function of it, e.g. `trigger: (name: string) => string`, and a sentence around an element is a function that receives the element.
 
 ### Root and primary element props
 

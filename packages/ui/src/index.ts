@@ -206,7 +206,7 @@ export { Picker, type PickerLabels, type PickerOwnerState, type PickerProps } fr
 export { Popover, type PopoverOwnerState, type PopoverPlacement, type PopoverProps } from "./components/popover/Popover";
 export { type PopoverSlotProps } from "./components/popover/Popover";
 export { ProgressBar, type ProgressBarOwnerState, type ProgressBarProps, type ProgressBarSlotProps } from "./components/progressBar/ProgressBar";
-export { QuickLook, type QuickLookItem, type QuickLookOwnerState, type QuickLookProps } from "./components/quickLook/QuickLook";
+export { QuickLook, type QuickLookItem, type QuickLookLabels, type QuickLookOwnerState, type QuickLookProps } from "./components/quickLook/QuickLook";
 export { type QuickLookSlotProps } from "./components/quickLook/QuickLook";
 export { RadioGroup, type RadioGroupOption, type RadioGroupOwnerState } from "./components/radioGroup/RadioGroup";
 export { type RadioGroupProps, type RadioGroupSlotProps } from "./components/radioGroup/RadioGroup";

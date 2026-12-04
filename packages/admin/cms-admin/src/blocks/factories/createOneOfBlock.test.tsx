@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { render } from "test-utils";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BlockContext } from "../context/BlockContext";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
-import { BlockCategory } from "../types";
+import { BlockCategory, type BlockInterface, type ReadOnlyBlockRenderInterface } from "../types";
 import { createOneOfBlock } from "./createOneOfBlock";
+
+vi.mock("../context/useBlockContext", () => ({
+    useBlockContext: () => ({}),
+}));
 
 describe("createOneOfBlock", () => {
     const TestBlock = {
@@ -54,5 +59,51 @@ describe("createOneOfBlock", () => {
         const state = { title: "Link title", attachedBlocks: [{ type: "internal", props: {} }], activeType: "internal" };
 
         await expect(block.output2State(block.state2Output(state), {} as BlockContext)).resolves.toEqual(state);
+    });
+
+    it("renders the read-only view of the active block", () => {
+        const PriceBlock: BlockInterface<unknown, { amount: string }> & ReadOnlyBlockRenderInterface<{ amount: string }> = {
+            ...createBlockSkeleton(),
+            name: "Price",
+            defaultValues: () => ({ amount: "" }),
+            ReadOnlyComponent: ({ state }) => <span>{`EUR ${state.amount}`}</span>,
+        };
+        const block = createOneOfBlock({
+            name: "testOneOfBlock",
+            supportedBlocks: { text: TestBlock, price: PriceBlock },
+        });
+
+        const rendered = render(
+            <block.ReadOnlyComponent
+                state={{
+                    attachedBlocks: [
+                        { type: "text", props: {} },
+                        { type: "price", props: { amount: "12.50" } },
+                    ],
+                    activeType: "price",
+                }}
+            />,
+        );
+
+        expect(rendered.getByText("EUR 12.50")).toBeTruthy();
+    });
+
+    it("renders the preview content of an active block without a read-only view", () => {
+        const FileNameBlock: BlockInterface<unknown, { fileName: string }> = {
+            ...createBlockSkeleton(),
+            name: "FileName",
+            defaultValues: () => ({ fileName: "" }),
+            previewContent: (state) => [{ type: "text", content: state.fileName }],
+        };
+        const block = createOneOfBlock({
+            name: "testOneOfBlock",
+            supportedBlocks: { file: FileNameBlock },
+        });
+
+        const rendered = render(
+            <block.ReadOnlyComponent state={{ attachedBlocks: [{ type: "file", props: { fileName: "product.jpg" } }], activeType: "file" }} />,
+        );
+
+        expect(rendered.getByText("product.jpg")).toBeTruthy();
     });
 });

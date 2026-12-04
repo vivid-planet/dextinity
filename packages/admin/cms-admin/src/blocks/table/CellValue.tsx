@@ -1,31 +1,42 @@
-import { alpha, styled } from "@mui/material/styles";
+import { alpha, styled, type SxProps, type Theme } from "@mui/material/styles";
 
+import { PreviewContentReadOnlyView } from "../common/PreviewContentReadOnlyView";
+import { hasReadOnlyComponent } from "../types";
 import { useTableBlockContext } from "./TableBlockContext";
 
 type Props = {
     highlighted: boolean;
+    hidden?: boolean;
     isTemporarilyHighlighted?: boolean;
     value: unknown;
+    sx?: SxProps<Theme>;
 };
 
-export const CellValue = ({ highlighted, isTemporarilyHighlighted, value }: Props) => {
-    const { RichTextBlock } = useTableBlockContext();
+export const CellValue = ({ highlighted, hidden = false, isTemporarilyHighlighted, value, sx }: Props) => {
+    const { CellBlock } = useTableBlockContext();
 
     return (
-        <CellValueContainer $highlighted={highlighted} $isTemporarilyHighlighted={isTemporarilyHighlighted}>
-            <RteContentWrapper>
+        <CellValueContainer $highlighted={highlighted} $hidden={hidden} $isTemporarilyHighlighted={isTemporarilyHighlighted} sx={sx}>
+            <RteContentWrapper $hidden={hidden}>
                 <RteContent>
-                    <RichTextBlock.ReadOnlyComponent state={value} />
+                    {hasReadOnlyComponent(CellBlock) ? (
+                        <CellBlock.ReadOnlyComponent state={value} />
+                    ) : (
+                        <PreviewContentReadOnlyView block={CellBlock} state={value} />
+                    )}
                 </RteContent>
             </RteContentWrapper>
         </CellValueContainer>
     );
 };
 
-const CellValueContainer = styled("div")<{ $highlighted: boolean; $isTemporarilyHighlighted?: boolean }>(
-    ({ $highlighted, $isTemporarilyHighlighted, theme }) => ({
+const CellValueContainer = styled("div")<{ $highlighted: boolean; $hidden: boolean; $isTemporarilyHighlighted?: boolean }>(
+    ({ $highlighted, $hidden, $isTemporarilyHighlighted, theme }) => ({
         position: "relative",
         backgroundColor: $highlighted ? theme.palette.grey[50] : "transparent",
+        backgroundImage: $hidden
+            ? `repeating-linear-gradient(-45deg, ${theme.palette.grey[100]} 0, ${theme.palette.grey[100]} 2px, transparent 2px, transparent 8px)`
+            : "none",
         marginLeft: theme.spacing(-2),
         marginRight: theme.spacing(-2),
         paddingLeft: theme.spacing(2),
@@ -47,7 +58,8 @@ const CellValueContainer = styled("div")<{ $highlighted: boolean; $isTemporarily
     }),
 );
 
-const RteContentWrapper = styled("div")(({ theme }) => ({
+const RteContentWrapper = styled("div")<{ $hidden: boolean }>(({ $hidden, theme }) => ({
+    opacity: $hidden ? theme.palette.action.disabledOpacity : 1,
     overflow: "hidden",
     height: "100%",
     display: "flex",

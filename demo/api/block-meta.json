@@ -704,7 +704,8 @@
                                 "space": "Space",
                                 "teaser": "Teaser",
                                 "table": "Table",
-                                "tipTapTable": "TipTapTable"
+                                "tipTapTable": "TipTapTable",
+                                "mixedContentTable": "MixedContentTable"
                             },
                             "nullable": false
                         }
@@ -750,7 +751,8 @@
                                 "space": "Space",
                                 "teaser": "Teaser",
                                 "table": "Table",
-                                "tipTapTable": "TipTapTable"
+                                "tipTapTable": "TipTapTable",
+                                "mixedContentTable": "MixedContentTable"
                             },
                             "nullable": false
                         }
@@ -2782,6 +2784,344 @@
         ]
     },
     {
+        "name": "MixedContentTable",
+        "fields": [
+            {
+                "name": "table",
+                "kind": "Block",
+                "block": "MixedContentTableContent",
+                "nullable": false
+            },
+            {
+                "name": "responsiveBehavior",
+                "kind": "Enum",
+                "enum": [
+                    "scrollSideways",
+                    "none",
+                    "listByRow",
+                    "listByColumn"
+                ],
+                "nullable": false
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "table",
+                "kind": "Block",
+                "block": "MixedContentTableContent",
+                "nullable": false
+            },
+            {
+                "name": "responsiveBehavior",
+                "kind": "Enum",
+                "enum": [
+                    "scrollSideways",
+                    "none",
+                    "listByRow",
+                    "listByColumn"
+                ],
+                "nullable": false
+            }
+        ]
+    },
+    {
+        "name": "MixedContentTableCell",
+        "description": "One of several blocks. `attachedBlocks` lists entries of a `type` and the `props` of the block that type names in the `blocks` of the `props` field. `activeType` names the entry in use, so an entry with that `type` must be in the list. Entries of other types may stay in the list and aren't shown. The block can't be empty, so `activeType` must be set.",
+        "fields": [
+            {
+                "name": "attachedBlocks",
+                "kind": "NestedObjectList",
+                "object": {
+                    "fields": [
+                        {
+                            "name": "type",
+                            "kind": "String",
+                            "nullable": false
+                        },
+                        {
+                            "name": "props",
+                            "kind": "OneOfBlocks",
+                            "blocks": {
+                                "text": "TipTapRichText",
+                                "image": "DamImage",
+                                "price": "PriceCell"
+                            },
+                            "nullable": false
+                        }
+                    ]
+                },
+                "nullable": false
+            },
+            {
+                "name": "activeType",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "block",
+                "kind": "NestedObject",
+                "object": {
+                    "fields": [
+                        {
+                            "name": "type",
+                            "kind": "String",
+                            "nullable": false
+                        },
+                        {
+                            "name": "props",
+                            "kind": "OneOfBlocks",
+                            "blocks": {
+                                "text": "TipTapRichText",
+                                "image": "DamImage",
+                                "price": "PriceCell"
+                            },
+                            "nullable": false
+                        }
+                    ]
+                },
+                "nullable": true
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "attachedBlocks",
+                "kind": "NestedObjectList",
+                "object": {
+                    "fields": [
+                        {
+                            "name": "type",
+                            "kind": "String",
+                            "nullable": false
+                        },
+                        {
+                            "name": "props",
+                            "kind": "OneOfBlocks",
+                            "blocks": {
+                                "text": "TipTapRichText",
+                                "image": "DamImage",
+                                "price": "PriceCell"
+                            },
+                            "nullable": false
+                        }
+                    ]
+                },
+                "nullable": false
+            },
+            {
+                "name": "activeType",
+                "kind": "String",
+                "nullable": false
+            }
+        ]
+    },
+    {
+        "name": "MixedContentTableContent",
+        "fields": [
+            {
+                "name": "columns",
+                "kind": "NestedObjectList",
+                "object": {
+                    "fields": [
+                        {
+                            "name": "id",
+                            "kind": "String",
+                            "nullable": false
+                        },
+                        {
+                            "name": "size",
+                            "kind": "Enum",
+                            "enum": [
+                                "extraSmall",
+                                "small",
+                                "standard",
+                                "large",
+                                "extraLarge"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
+                            "kind": "Boolean",
+                            "nullable": false
+                        },
+                        {
+                            "name": "visible",
+                            "kind": "Boolean",
+                            "nullable": false
+                        }
+                    ]
+                },
+                "nullable": false
+            },
+            {
+                "name": "rows",
+                "kind": "NestedObjectList",
+                "object": {
+                    "fields": [
+                        {
+                            "name": "id",
+                            "kind": "String",
+                            "nullable": false
+                        },
+                        {
+                            "name": "cellValues",
+                            "kind": "NestedObjectList",
+                            "object": {
+                                "fields": [
+                                    {
+                                        "name": "columnId",
+                                        "kind": "String",
+                                        "nullable": false
+                                    },
+                                    {
+                                        "name": "value",
+                                        "kind": "Block",
+                                        "block": "MixedContentTableCell",
+                                        "nullable": false
+                                    }
+                                ]
+                            },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
+                            "kind": "Boolean",
+                            "nullable": false
+                        },
+                        {
+                            "name": "visible",
+                            "kind": "Boolean",
+                            "nullable": false
+                        }
+                    ]
+                },
+                "nullable": false
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "columns",
+                "kind": "NestedObjectList",
+                "object": {
+                    "fields": [
+                        {
+                            "name": "id",
+                            "kind": "String",
+                            "nullable": false
+                        },
+                        {
+                            "name": "size",
+                            "kind": "Enum",
+                            "enum": [
+                                "extraSmall",
+                                "small",
+                                "standard",
+                                "large",
+                                "extraLarge"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
+                            "kind": "Boolean",
+                            "nullable": false
+                        },
+                        {
+                            "name": "visible",
+                            "kind": "Boolean",
+                            "nullable": false
+                        }
+                    ]
+                },
+                "nullable": false
+            },
+            {
+                "name": "rows",
+                "kind": "NestedObjectList",
+                "object": {
+                    "fields": [
+                        {
+                            "name": "id",
+                            "kind": "String",
+                            "nullable": false
+                        },
+                        {
+                            "name": "cellValues",
+                            "kind": "NestedObjectList",
+                            "object": {
+                                "fields": [
+                                    {
+                                        "name": "columnId",
+                                        "kind": "String",
+                                        "nullable": false
+                                    },
+                                    {
+                                        "name": "value",
+                                        "kind": "Block",
+                                        "block": "MixedContentTableCell",
+                                        "nullable": false
+                                    }
+                                ]
+                            },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlight",
+                            "kind": "Enum",
+                            "enum": [
+                                "plain",
+                                "subtle",
+                                "prominent"
+                            ],
+                            "nullable": false
+                        },
+                        {
+                            "name": "thickBorders",
+                            "kind": "Boolean",
+                            "nullable": false
+                        },
+                        {
+                            "name": "visible",
+                            "kind": "Boolean",
+                            "nullable": false
+                        }
+                    ]
+                },
+                "nullable": false
+            }
+        ]
+    },
+    {
         "name": "NewsContent",
         "description": "A list of blocks of several types. Each entry in `blocks` has a unique `key` (e.g. a UUID), `visible` (`false` hides the entry on the site), a `type` and the `props` of the block that type names in the `blocks` of the `props` field. The order of `blocks` is the display order. An empty block is `{\"blocks\":[]}`.",
         "fields": [
@@ -3081,6 +3421,7 @@
                                 "fullWidthImage": "FullWidthImage",
                                 "table": "Table",
                                 "tipTapTable": "TipTapTable",
+                                "mixedContentTable": "MixedContentTable",
                                 "tipTapRichText": "TipTapRichText",
                                 "pageTreeIndex": "PageTreeIndex",
                                 "contactForm": "ContactForm"
@@ -3149,6 +3490,7 @@
                                 "fullWidthImage": "FullWidthImage",
                                 "table": "Table",
                                 "tipTapTable": "TipTapTable",
+                                "mixedContentTable": "MixedContentTable",
                                 "tipTapRichText": "TipTapRichText",
                                 "pageTreeIndex": "PageTreeIndex",
                                 "contactForm": "ContactForm"
@@ -3425,6 +3767,23 @@
                         }
                     ]
                 },
+                "nullable": true
+            }
+        ]
+    },
+    {
+        "name": "PriceCell",
+        "fields": [
+            {
+                "name": "amount",
+                "kind": "Number",
+                "nullable": true
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "amount",
+                "kind": "Number",
                 "nullable": true
             }
         ]
@@ -4340,11 +4699,6 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
                             "name": "cellValues",
                             "kind": "NestedObjectList",
                             "object": {
@@ -4362,6 +4716,11 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlighted",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]
@@ -4412,11 +4771,6 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
                             "name": "cellValues",
                             "kind": "NestedObjectList",
                             "object": {
@@ -4434,6 +4788,11 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlighted",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]
@@ -4991,11 +5350,6 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
                             "name": "cellValues",
                             "kind": "NestedObjectList",
                             "object": {
@@ -5013,6 +5367,11 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlighted",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]
@@ -5063,11 +5422,6 @@
                             "nullable": false
                         },
                         {
-                            "name": "highlighted",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
                             "name": "cellValues",
                             "kind": "NestedObjectList",
                             "object": {
@@ -5085,6 +5439,11 @@
                                     }
                                 ]
                             },
+                            "nullable": false
+                        },
+                        {
+                            "name": "highlighted",
+                            "kind": "Boolean",
                             "nullable": false
                         }
                     ]

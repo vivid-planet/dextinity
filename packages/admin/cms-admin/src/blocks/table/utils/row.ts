@@ -2,21 +2,18 @@ import { v4 as uuid } from "uuid";
 import { z } from "zod";
 
 import type { TableBlockRowState, TableBlockState } from "../../createTableBlock";
-import type { BlockInterface } from "../../types";
+import { getTableSettingsValues, type TableSettingsValues } from "../createTableSettings";
+import { isHidden } from "../defaultTableSettings";
+import type { TableBlockConfig } from "../TableBlockContext";
 import { getNewColumn } from "./column";
 import { rteSchema } from "./rteSchema";
 
-const getNewRow = (cellValues: TableBlockRowState["cellValues"], newRowId: string = uuid()): TableBlockRowState => {
-    return { id: newRowId, highlighted: false, cellValues };
-};
-
-export const rowInsertSchema = z.object({
-    highlighted: z.boolean(),
+// Keeps the settings, which are validated when the row is inserted
+export const rowInsertSchema = z.looseObject({
     cellValues: z.array(rteSchema),
 });
 
-export type RowInsertData = {
-    highlighted: boolean;
+export type RowInsertData = TableSettingsValues & {
     cellValues: unknown[];
 };
 
@@ -24,7 +21,7 @@ export const insertRowDataAtIndex = (
     state: TableBlockState,
     insertData: RowInsertData,
     index: number,
-    RichTextBlock: BlockInterface,
+    { CellBlock, rowSettings, columnSettings }: TableBlockConfig,
     newRowId: string = uuid(),
 ): TableBlockState => {
     const updatedColumns = [...state.columns];
@@ -34,22 +31,23 @@ export const insertRowDataAtIndex = (
 
     const numberOfValuesWithoutColumns = cellValuesToInsert.length - updatedColumns.length;
     Array.from({ length: numberOfValuesWithoutColumns }).forEach(() => {
-        const newColumn = getNewColumn();
+        const newColumn = getNewColumn(columnSettings);
         updatedColumns.push(newColumn);
         newColumnIds.push(newColumn.id);
     });
 
     const numberOfColumnsWithoutNewValue = updatedColumns.length - cellValuesToInsert.length;
     Array.from({ length: numberOfColumnsWithoutNewValue }).forEach(() => {
-        cellValuesToInsert.push(RichTextBlock.defaultValues());
+        cellValuesToInsert.push(CellBlock.defaultValues());
     });
 
-    const newRow = getNewRow(
-        cellValuesToInsert.map((value, index) => {
+    const newRow: TableBlockRowState = {
+        id: newRowId,
+        ...getTableSettingsValues(rowSettings, insertData),
+        cellValues: cellValuesToInsert.map((value, index) => {
             return { columnId: updatedColumns[index].id, value };
         }),
-        newRowId,
-    );
+    };
 
     let rowsBeforeTargetIndex = state.rows.slice(0, index);
     let rowsAfterTargetIndex = state.rows.slice(index);
@@ -57,11 +55,11 @@ export const insertRowDataAtIndex = (
     newColumnIds.forEach((newColumnId) => {
         rowsBeforeTargetIndex = rowsBeforeTargetIndex.map((row) => ({
             ...row,
-            cellValues: [...row.cellValues, { columnId: newColumnId, value: RichTextBlock.defaultValues() }],
+            cellValues: [...row.cellValues, { columnId: newColumnId, value: CellBlock.defaultValues() }],
         }));
         rowsAfterTargetIndex = rowsAfterTargetIndex.map((row) => ({
             ...row,
-            cellValues: [...row.cellValues, { columnId: newColumnId, value: RichTextBlock.defaultValues() }],
+            cellValues: [...row.cellValues, { columnId: newColumnId, value: CellBlock.defaultValues() }],
         }));
     });
 
@@ -79,37 +77,52 @@ export const deleteRowById = (state: TableBlockState, rowIdToDelete: string): Ta
     };
 };
 
-export const getDuplicatedRowInsertData = (state: TableBlockState, rowId: string, RichTextBlock: BlockInterface): RowInsertData | null => {
+export const getDuplicatedRowInsertData = (
+    state: TableBlockState,
+    rowId: string,
+    { CellBlock, rowSettings }: TableBlockConfig,
+): RowInsertData | null => {
     const row = state.rows.find(({ id }) => id === rowId);
     if (!row) {
         return null;
     }
 
     const cellValuesInOrderOfColumns = state.columns.map((column) => {
-        return row.cellValues.find((cellValue) => cellValue.columnId === column.id)?.value ?? RichTextBlock.defaultValues();
+        return row.cellValues.find((cellValue) => cellValue.columnId === column.id)?.value ?? CellBlock.defaultValues();
     });
 
     return {
-        highlighted: row.highlighted,
+        ...getTableSettingsValues(rowSettings, row),
         cellValues: cellValuesInOrderOfColumns,
     };
 };
 
-export const getInsertDataFromRowById = (state: TableBlockState, rowId: string, RichTextBlock: BlockInterface): RowInsertData | null => {
+// Copies an empty cell for a hidden column, because the paste inserts the cells by position and could put the content into a visible column
+export const getInsertDataFromRowById = (
+    state: TableBlockState,
+    rowId: string,
+    { CellBlock, rowSettings, columnSettings }: TableBlockConfig,
+): RowInsertData | null => {
     const row = state.rows.find(({ id }) => id === rowId);
     if (!row) {
         return null;
     }
 
     const cellValuesInOrderOfColumns = state.columns.map((column) => {
-        return RichTextBlock.state2Output(
-            row.cellValues.find((cellValue) => cellValue.columnId === column.id)?.value ?? RichTextBlock.defaultValues(),
-        );
+        const cellValue = isHidden(columnSettings, column) ? undefined : row.cellValues.find((cellValue) => cellValue.columnId === column.id);
+        return CellBlock.state2Output(cellValue?.value ?? CellBlock.defaultValues());
     });
 
     return {
-        highlighted: row.highlighted,
+        ...getTableSettingsValues(rowSettings, row),
         cellValues: cellValuesInOrderOfColumns,
+    };
+};
+
+export const setRowSetting = (state: TableBlockState, rowId: string, key: string, value: unknown): TableBlockState => {
+    return {
+        ...state,
+        rows: state.rows.map((row) => (row.id === rowId ? { ...row, [key]: value } : row)),
     };
 };
 

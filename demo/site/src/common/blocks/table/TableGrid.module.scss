@@ -30,4 +30,16 @@
     &--minWidthExtraLarge {
         min-width: 250px;
     }
+
+    &--thickRowBorders {
+        border-top: 2px solid var(--table-thick-border);
+        border-bottom: 2px solid var(--table-thick-border);
+    }
+
+    // Also matches `.cell:not(:last-child)` of the cell styles, which sets the right border of the other cells
+    &--thickColumnBorders,
+    &--thickColumnBorders:not(:last-child) {
+        border-left: 2px solid var(--table-thick-border);
+        border-right: 2px solid var(--table-thick-border);
+    }
 }

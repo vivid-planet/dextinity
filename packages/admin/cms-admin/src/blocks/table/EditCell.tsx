@@ -3,11 +3,12 @@ import { styled } from "@mui/material/styles";
 import { type GridRenderEditCellParams, useGridApiContext } from "@mui/x-data-grid";
 import { useCallback, useEffect, useState } from "react";
 
+import { BlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { resolveNewState } from "../utils";
 import { useTableBlockContext } from "./TableBlockContext";
 
 export const EditCell = ({ id, field, value }: GridRenderEditCellParams) => {
-    const { RichTextBlock } = useTableBlockContext();
+    const { CellBlock } = useTableBlockContext();
     const [valueState, setValueState] = useState(value);
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>();
     const [editorWrapper, setEditorWrapper] = useState<HTMLElement | null>(null);
@@ -28,6 +29,18 @@ export const EditCell = ({ id, field, value }: GridRenderEditCellParams) => {
         return () => cancelAnimationFrame(animationFrame);
     }, [editorWrapper]);
 
+    const cellBlockForm = (
+        <CellBlock.AdminComponent
+            state={valueState}
+            updateState={(setStateAction) => {
+                const newContent = resolveNewState({ prevState: valueState, setStateAction });
+
+                setValueState(newContent);
+                apiRef.current.setEditCellValue({ id, field, value: newContent, debounceMs: 200 });
+            }}
+        />
+    );
+
     return (
         <Root>
             <EditCellHandle ref={handleRef} />
@@ -41,15 +54,11 @@ export const EditCell = ({ id, field, value }: GridRenderEditCellParams) => {
                         event.stopPropagation();
                     }}
                 >
-                    <RichTextBlock.AdminComponent
-                        state={valueState}
-                        updateState={(setStateAction) => {
-                            const newContent = resolveNewState({ prevState: valueState, setStateAction });
-
-                            setValueState(newContent);
-                            apiRef.current.setEditCellValue({ id, field, value: newContent, debounceMs: 200 });
-                        }}
-                    />
+                    {CellBlock.definesOwnPadding ? (
+                        <BlockAdminComponentPaper disablePadding>{cellBlockForm}</BlockAdminComponentPaper>
+                    ) : (
+                        cellBlockForm
+                    )}
                 </EditorWrapper>
             </EditPopper>
         </Root>

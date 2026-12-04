@@ -21,6 +21,10 @@
             background-color: var(--table-highlight-bg);
         }
 
+        &--prominentHighlighted {
+            background-color: var(--table-prominent-highlight-bg);
+        }
+
         &:not(:last-child) {
             border-right: 1px solid var(--table-border);
         }

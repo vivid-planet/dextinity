@@ -10,6 +10,16 @@
     border-bottom: 1px solid var(--table-border);
 }
 
+.row--thickBorders > .cell,
+.row--thickBorders:not(:last-child) > .cell {
+    border-top: 2px solid var(--table-thick-border);
+    border-bottom: 2px solid var(--table-thick-border);
+}
+
+.record--thickBorders {
+    border: 2px solid var(--table-thick-border);
+}
+
 // An empty row keeps the gap free of the cell backgrounds and borders, which padding on a cell cannot.
 .recordSpacer {
     height: var(--spacing-s300);
@@ -19,5 +29,9 @@
     &--label {
         width: 40%;
         vertical-align: top;
+    }
+
+    &--thickLabelBorder {
+        border-right: 2px solid var(--table-thick-border);
     }
 }

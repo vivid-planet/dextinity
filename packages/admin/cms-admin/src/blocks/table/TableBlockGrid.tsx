@@ -14,12 +14,13 @@ import {
 import type { DataGridProProps, GridApiPro } from "@mui/x-data-grid-pro";
 import { type ComponentType, type Dispatch, type SetStateAction, useCallback, useEffect, useRef } from "react";
 
-import type { TableBlockData } from "../../blocks.generated";
 import { type DextinityConfig, useDextinityConfig } from "../../config/DextinityConfigContext";
 import type { TableBlockState } from "../createTableBlock";
 import { CellValue } from "./CellValue";
 import { ColumnHeader } from "./ColumnHeader";
+import { getTableSettingsValues } from "./createTableSettings";
 import { dataGridStyles, freeDataGridStyles, lastContentColumnClassName } from "./dataGridStyles";
+import { getColumnWidth, hasVisibilitySetting, isHidden, isHighlighted } from "./defaultTableSettings";
 import { EditCell } from "./EditCell";
 import { RowActionsCell } from "./RowActionsCell";
 import { useTableBlockContext } from "./TableBlockContext";
@@ -29,9 +30,6 @@ import { moveColumnToIndex } from "./utils/column";
 import { ensureMinimumTableState } from "./utils/ensureMinimumTableState";
 import { moveRowToIndex } from "./utils/row";
 import { useTemporarilyHighlightedIds } from "./utils/useTemporarilyHighlightedIds";
-
-type ColumnSize = TableBlockData["columns"][number]["size"];
-type TableBlockColumn = TableBlockData["columns"][number];
 
 type ConfiguredDataGrid = NonNullable<DextinityConfig["dataGrid"]>["component"];
 
@@ -44,22 +42,6 @@ const isProOrPremiumDataGrid = (dataGrid: ConfiguredDataGrid): dataGrid is Compo
 const getLastContentColumnClassName = (columnIndex: number, numberOfColumns: number) =>
     columnIndex === numberOfColumns - 1 ? lastContentColumnClassName : undefined;
 
-const widthForColumnSize: Record<ColumnSize, number> = {
-    extraSmall: 100,
-    small: 200,
-    standard: 300,
-    large: 400,
-    extraLarge: 500,
-};
-
-const flexForColumnSize: Record<ColumnSize, number> = {
-    extraSmall: 1,
-    small: 2,
-    standard: 3,
-    large: 4,
-    extraLarge: 5,
-};
-
 type Props = {
     state: TableBlockState;
     updateState: Dispatch<SetStateAction<TableBlockState>>;
@@ -67,7 +49,7 @@ type Props = {
 };
 
 export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
-    const { RichTextBlock } = useTableBlockContext();
+    const table = useTableBlockContext();
     const { dataGrid: { component: ConfiguredDataGrid } = {} } = useDextinityConfig();
     const hasDragAndDrop = isProOrPremiumDataGrid(ConfiguredDataGrid);
     const apiRef = useRef<GridApiPro | null>(null);
@@ -80,9 +62,9 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
 
     useEffect(() => {
         if (state.columns.length === 0 || state.rows.length === 0) {
-            updateState((prevState) => ensureMinimumTableState(prevState, RichTextBlock));
+            updateState((prevState) => ensureMinimumTableState(prevState, table));
         }
-    }, [state.columns.length, state.rows.length, updateState, RichTextBlock]);
+    }, [state.columns.length, state.rows.length, updateState, table]);
 
     const setRowData: Dispatch<SetStateAction<TableBlockState["rows"]>> = (newRows) => {
         updateState((state) => {
@@ -121,21 +103,22 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
         return apiRef.current?.subscribeEvent("columnOrderChange", handleMoveColumn);
     }, [apiRef, updateState]);
 
+    // Leaves space for the indicator of a hidden row next to the menu button
+    const actionsColumnWidth = hasVisibilitySetting(table.rowSettings) ? 64 : 36;
+
     const dataGridColumns: GridColDef[] = [
-        ...state.columns.map(({ id: columnId, highlighted, size }: TableBlockColumn, index: number) => ({
-            field: columnId,
+        ...state.columns.map((column, index) => ({
+            field: column.id,
             editable: true,
             sortable: false,
-            flex: flexForColumnSize[size],
-            minWidth: widthForColumnSize[size],
+            ...getColumnWidth(table.columnSettings, column),
             headerClassName: getLastContentColumnClassName(index, state.columns.length),
             cellClassName: getLastContentColumnClassName(index, state.columns.length),
             renderHeader: (params: GridColumnHeaderParams) => (
                 <ColumnHeader
                     {...params}
                     state={state}
-                    columnSize={size}
-                    highlighted={highlighted}
+                    settingsValues={column}
                     updateState={updateState}
                     columnIndex={index}
                     isDraggable={hasDragAndDrop}
@@ -151,7 +134,12 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
                 return (
                     <CellValue
                         value={value}
-                        highlighted={rowFromState?.highlighted || highlighted}
+                        highlighted={isHighlighted(table.rowSettings, rowFromState) || isHighlighted(table.columnSettings, column)}
+                        hidden={isHidden(table.rowSettings, rowFromState) || isHidden(table.columnSettings, column)}
+                        sx={table.getCellStyle?.({
+                            rowSettings: getTableSettingsValues(table.rowSettings, rowFromState),
+                            columnSettings: getTableSettingsValues(table.columnSettings, column),
+                        })}
                         isTemporarilyHighlighted={rowWasRecentlyPasted || columnWasRecentlyPasted || cellWasRecentlyClicked}
                     />
                 );
@@ -164,8 +152,8 @@ export const TableBlockGrid = ({ state, updateState, clickedCell }: Props) => {
             field: "actions",
             sortable: false,
             headerName: "",
-            minWidth: 36,
-            maxWidth: 36,
+            minWidth: actionsColumnWidth,
+            maxWidth: actionsColumnWidth,
             disableReorder: true,
             renderCell: ({ row }) => (
                 <RowActionsCell row={row} updateState={updateState} state={state} addToRecentlyPastedIds={addToRecentlyPastedRowIds} />

@@ -1,59 +1,99 @@
-import { plainToInstance, Type } from "class-transformer";
-import { IsArray, IsBoolean, IsEnum, IsString, ValidateNested } from "class-validator";
+import { plainToInstance, Transform, Type } from "class-transformer";
+import { IsArray, IsString, ValidateNested } from "class-validator";
 
-import { Block, BlockData, BlockDataInterface, BlockInput, BlockInputInterface, blockInputToData, ChildBlockInfo, createBlock } from "../block";
+import {
+    Block,
+    BlockContext,
+    BlockData,
+    BlockDataInterface,
+    BlockInput,
+    BlockInputInterface,
+    blockInputToData,
+    ChildBlockInfo,
+    createBlock,
+    TraversableTransformBlockResponse,
+} from "../block";
 import { ChildBlock } from "../decorators/child-block";
 import { ChildBlockInput } from "../decorators/child-block-input";
 import { BlockField } from "../decorators/field";
+import {
+    addTableSettingFields,
+    assertNoReservedTableSettingKeys,
+    assertVisibleKeyIsVisibilitySetting,
+    columnWidthSetting,
+    createTableSettings,
+    getKeyOfTableSetting,
+    highlightSetting,
+    pickTableFields,
+    type TableSettingsDeclaration,
+    visibilitySetting,
+} from "./createTableSettings";
 import { BlockFactoryNameOrOptions } from "./types";
 
-type CreateTableBlockOptions = {
-    richText: Block;
+type CreateTableBlockOptions = (
+    | {
+          cellBlock: Block;
+          richText?: never;
+      }
+    | {
+          /** @deprecated Use `cellBlock` instead. */
+          richText: Block;
+          cellBlock?: never;
+      }
+) & {
+    /**
+     * Declared with `createTableSettings`. Stored as fields of each row.
+     * Defaults to `highlightSetting`.
+     */
+    rowSettings?: TableSettingsDeclaration;
+    /**
+     * Declared with `createTableSettings`. Stored as fields of each column.
+     * Defaults to `columnWidthSetting` and `highlightSetting`.
+     */
+    columnSettings?: TableSettingsDeclaration;
 };
 
-enum ColumnSize {
-    extraSmall = "extraSmall",
-    small = "small",
-    standard = "standard",
-    large = "large",
-    extraLarge = "extraLarge",
-}
+const defaultColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
 
-class TableBlockColumnData extends BlockData {
-    @BlockField()
-    id: string;
+const isHiddenByVisibilitySetting = (rowOrColumn: object, visibilityKey: string | undefined): boolean =>
+    visibilityKey !== undefined && Reflect.get(rowOrColumn, visibilityKey) === false;
 
-    @BlockField({ type: "enum", enum: ColumnSize })
-    size: ColumnSize;
+export function createTableBlock(
+    { rowSettings = highlightSetting, columnSettings = defaultColumnSettings, ...options }: CreateTableBlockOptions,
+    nameOrOptions: BlockFactoryNameOrOptions = "Table",
+): Block {
+    const CellBlock = options.cellBlock ?? options.richText;
+    assertNoReservedTableSettingKeys(rowSettings);
+    assertNoReservedTableSettingKeys(columnSettings);
+    assertVisibleKeyIsVisibilitySetting(rowSettings);
+    assertVisibleKeyIsVisibilitySetting(columnSettings);
+    const rowVisibilityKey = getKeyOfTableSetting(rowSettings, visibilitySetting.visible);
+    const columnVisibilityKey = getKeyOfTableSetting(columnSettings, visibilitySetting.visible);
+    const hasVisibilitySetting = rowVisibilityKey !== undefined || columnVisibilityKey !== undefined;
 
-    @BlockField()
-    highlighted: boolean;
-}
-
-class TableBlockColumnInput extends BlockInput {
-    @BlockField()
-    @IsString()
-    id: string;
-
-    @BlockField({ type: "enum", enum: ColumnSize })
-    @IsEnum(ColumnSize)
-    size: ColumnSize;
-
-    @BlockField()
-    @IsBoolean()
-    highlighted: boolean;
-
-    transformToBlockData(): TableBlockColumnData {
-        return blockInputToData(TableBlockColumnData, this);
+    class TableBlockColumnData extends BlockData {
+        @BlockField()
+        id: string;
     }
-}
 
-export function createTableBlock({ richText: RichTextBlock }: CreateTableBlockOptions, nameOrOptions: BlockFactoryNameOrOptions = "Table"): Block {
+    class TableBlockColumnInput extends BlockInput {
+        @BlockField()
+        @IsString()
+        id: string;
+
+        transformToBlockData(): TableBlockColumnData {
+            return blockInputToData(TableBlockColumnData, this);
+        }
+    }
+
+    addTableSettingFields({ settings: columnSettings, dataClass: TableBlockColumnData, inputClass: TableBlockColumnInput });
+    const columnFieldNames = ["id", ...Object.keys(columnSettings)];
+
     class TableBlockRowColumnValueData extends BlockData {
         @BlockField()
         columnId: string;
 
-        @ChildBlock(RichTextBlock)
+        @ChildBlock(CellBlock)
         value: BlockDataInterface;
     }
 
@@ -62,7 +102,7 @@ export function createTableBlock({ richText: RichTextBlock }: CreateTableBlockOp
         @IsString()
         columnId: string;
 
-        @ChildBlockInput(RichTextBlock)
+        @ChildBlockInput(CellBlock)
         value: BlockInputInterface;
 
         transformToBlockData(): TableBlockRowColumnValueData {
@@ -74,9 +114,6 @@ export function createTableBlock({ richText: RichTextBlock }: CreateTableBlockOp
         @BlockField()
         id: string;
 
-        @BlockField()
-        highlighted: boolean;
-
         @BlockField(TableBlockRowColumnValueData)
         @Type(() => TableBlockRowColumnValueData)
         cellValues: TableBlockRowColumnValueData[] = [];
@@ -86,10 +123,6 @@ export function createTableBlock({ richText: RichTextBlock }: CreateTableBlockOp
         @BlockField()
         @IsString()
         id: string;
-
-        @BlockField()
-        @IsBoolean()
-        highlighted: boolean;
 
         @BlockField(TableBlockRowColumnValueInput)
         @ValidateNested({ each: true })
@@ -104,24 +137,63 @@ export function createTableBlock({ richText: RichTextBlock }: CreateTableBlockOp
         }
     }
 
+    addTableSettingFields({ settings: rowSettings, dataClass: TableBlockRowData, inputClass: TableBlockRowInput });
+    const rowFieldNames = ["id", "cellValues", ...Object.keys(rowSettings)];
+
+    // A cell of a hidden column stays hidden when a visible column has the same id
+    const createIsCellInVisibleColumn = (columns: TableBlockColumnData[]) => {
+        const visibleColumnIds = new Set<string>();
+        const hiddenColumnIds = new Set<string>();
+
+        for (const column of columns) {
+            if (isHiddenByVisibilitySetting(column, columnVisibilityKey)) {
+                hiddenColumnIds.add(column.id);
+            } else {
+                visibleColumnIds.add(column.id);
+            }
+        }
+
+        return (cellValue: TableBlockRowColumnValueData) => visibleColumnIds.has(cellValue.columnId) && !hiddenColumnIds.has(cellValue.columnId);
+    };
+
+    const pickDeclaredFields = (value: unknown, fieldNames: string[]) =>
+        Array.isArray(value) ? value.map((item) => pickTableFields(item, fieldNames)) : value;
+
     class TableBlockData extends BlockData {
         @BlockField(TableBlockColumnData)
+        @Transform(({ value }) => pickDeclaredFields(value, columnFieldNames), { toClassOnly: true })
         @Type(() => TableBlockColumnData)
         columns: TableBlockColumnData[] = [];
 
         @BlockField(TableBlockRowData)
+        @Transform(({ value }) => pickDeclaredFields(value, rowFieldNames), { toClassOnly: true })
         @Type(() => TableBlockRowData)
         rows: TableBlockRowData[] = [];
 
+        async transformToPlain({ includeInvisibleContent }: BlockContext): Promise<TraversableTransformBlockResponse> {
+            if (includeInvisibleContent || !hasVisibilitySetting) {
+                return { columns: this.columns, rows: this.rows };
+            }
+
+            const isCellInVisibleColumn = createIsCellInVisibleColumn(this.columns);
+
+            return {
+                columns: this.columns.filter((column) => !isHiddenByVisibilitySetting(column, columnVisibilityKey)),
+                rows: this.rows
+                    .filter((row) => !isHiddenByVisibilitySetting(row, rowVisibilityKey))
+                    .map((row) => ({ ...row, cellValues: row.cellValues.filter(isCellInVisibleColumn) })),
+            };
+        }
+
         childBlocksInfo(): ChildBlockInfo[] {
-            const existingColumnIds = new Set(this.columns.map((column) => column.id));
+            const isCellInVisibleColumn = createIsCellInVisibleColumn(this.columns);
 
             return this.rows.flatMap((row, rowIndex) =>
                 row.cellValues.map((cellValue, cellValueIndex) => ({
-                    visible: existingColumnIds.has(cellValue.columnId),
+                    visible: isCellInVisibleColumn(cellValue) && !isHiddenByVisibilitySetting(row, rowVisibilityKey),
                     relJsonPath: ["rows", rowIndex, "cellValues", cellValueIndex, "value"],
                     block: cellValue.value,
-                    name: RichTextBlock.name,
+                    name: CellBlock.name,
                 })),
             );
         }

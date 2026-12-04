@@ -1002,7 +1002,8 @@ export function SpaceBlock({ data: { spacing } }: PropsWithData<SpaceBlockData>)
 
 ## TableBlock
 
-The TableBlock factory creates a block for editable tables with rich text cell content. It requires a `RichTextBlock` to be provided.
+The TableBlock factory creates a block for editable tables. Each cell holds an instance of the block passed as `cellBlock`, typically a `RichTextBlock`.
+For cells with other content, see [Other blocks in cells](#other-blocks-in-cells).
 
 ### API
 
@@ -1013,7 +1014,7 @@ import { createTableBlock } from "@dextinity/cms-api";
 
 import { RichTextBlock } from "./rich-text.block";
 
-export const TableBlock = createTableBlock({ richText: RichTextBlock });
+export const TableBlock = createTableBlock({ cellBlock: RichTextBlock });
 ```
 
 ### Admin
@@ -1025,7 +1026,7 @@ import { createTableBlock } from "@dextinity/cms-admin";
 
 import { RichTextBlock } from "./RichTextBlock";
 
-export const TableBlock = createTableBlock({ richText: RichTextBlock });
+export const TableBlock = createTableBlock({ cellBlock: RichTextBlock });
 ```
 
 ### Site
@@ -1075,6 +1076,379 @@ export function TableBlock({ data }: PropsWithData<TableBlockData>) {
     );
 }
 ```
+
+### Other blocks in cells
+
+`cellBlock` accepts any block.
+To let editors choose for each cell whether it holds a text, an image or a price, pass a `OneOfBlock` with `allowEmpty: false`.
+A new cell gets the first supported block.
+
+#### API
+
+```ts title="table.block.ts"
+import { createOneOfBlock, createTableBlock, DamImageBlock } from "@dextinity/cms-api";
+
+import { PriceCellBlock } from "./price-cell.block";
+import { RichTextBlock } from "./rich-text.block";
+
+const TableCellBlock = createOneOfBlock(
+    {
+        supportedBlocks: { text: RichTextBlock, image: DamImageBlock, price: PriceCellBlock },
+        allowEmpty: false,
+    },
+    "TableCell",
+);
+
+export const TableBlock = createTableBlock({ cellBlock: TableCellBlock });
+```
+
+#### Admin
+
+```tsx title="TableBlock.tsx"
+import { createOneOfBlock, createTableBlock, DamImageBlock } from "@dextinity/cms-admin";
+
+import { PriceCellBlock } from "./PriceCellBlock";
+import { RichTextBlock } from "./RichTextBlock";
+
+const TableCellBlock = createOneOfBlock({
+    supportedBlocks: { text: RichTextBlock, image: DamImageBlock, price: PriceCellBlock },
+    name: "TableCell",
+    allowEmpty: false,
+});
+
+export const TableBlock = createTableBlock({ cellBlock: TableCellBlock });
+```
+
+The table grid shows each cell with the `ReadOnlyComponent` of the cell block.
+The `OneOfBlock` shows the `ReadOnlyComponent` of its active block.
+A block without a `ReadOnlyComponent` shows its preview content, as in the block list: images as small thumbnails and texts as text.
+
+To show a block differently in the grid, for instance a price formatted as currency, add a `ReadOnlyComponent` to it by spreading the block:
+
+```tsx title="PriceCellBlock.tsx"
+import { NumberField } from "@dextinity/admin";
+import {
+    BlocksFinalForm,
+    type BlockState,
+    createCompositeBlock,
+    createCompositeBlockField,
+    type ReadOnlyBlockRenderInterface,
+} from "@dextinity/cms-admin";
+import { Typography } from "@mui/material";
+import { FormattedMessage, FormattedNumber } from "react-intl";
+
+const PriceCellCompositeBlock = createCompositeBlock(
+    {
+        name: "PriceCell",
+        displayName: <FormattedMessage id="priceCellBlock.displayName" defaultMessage="Price" />,
+        blocks: {
+            amount: {
+                block: createCompositeBlockField<number | undefined>({
+                    defaultValue: undefined,
+                    AdminComponent: ({ state, updateState }) => (
+                        <BlocksFinalForm<{ amount: number | undefined }>
+                            onSubmit={({ amount }) => updateState(amount)}
+                            initialValues={{ amount: state }}
+                        >
+                            <NumberField
+                                name="amount"
+                                label={
+                                    <FormattedMessage
+                                        id="priceCellBlock.amount"
+                                        defaultMessage="Amount"
+                                    />
+                                }
+                                decimals={2}
+                                fullWidth
+                            />
+                        </BlocksFinalForm>
+                    ),
+                }),
+            },
+        },
+    },
+    (block) => {
+        block.previewContent = (state) =>
+            state.amount != null ? [{ type: "text", content: String(state.amount) }] : [];
+        return block;
+    },
+);
+
+export const PriceCellBlock: typeof PriceCellCompositeBlock &
+    ReadOnlyBlockRenderInterface<BlockState<typeof PriceCellCompositeBlock>> = {
+    ...PriceCellCompositeBlock,
+    ReadOnlyComponent: ({ state: { amount } }) => (
+        <Typography>
+            {amount != null ? (
+                <FormattedNumber value={amount} style="currency" currency="EUR" />
+            ) : (
+                "–"
+            )}
+        </Typography>
+    ),
+};
+```
+
+#### Site
+
+Render the cell with a [`OneOfBlock`](#oneofblock):
+
+```tsx title="TableCellBlock.tsx"
+import { OneOfBlock, PropsWithData, SupportedBlocks } from "@dextinity/site-nextjs";
+import { TableCellBlockData } from "@src/blocks.generated";
+
+import { DamImageBlock } from "./DamImageBlock";
+import { PriceCellBlock } from "./PriceCellBlock";
+import { RichTextBlock } from "./RichTextBlock";
+
+const supportedBlocks: SupportedBlocks = {
+    text: (data) => <RichTextBlock data={data} />,
+    image: (data) => <DamImageBlock data={data} aspectRatio="4x3" sizes="160px" />,
+    price: (data) => <PriceCellBlock data={data} />,
+};
+
+export function TableCellBlock({ data }: PropsWithData<TableCellBlockData>) {
+    return <OneOfBlock data={data} supportedBlocks={supportedBlocks} />;
+}
+```
+
+In the `TableBlock` from above, render `<TableCellBlock data={cellValue.value} />` instead of the `RichTextBlock`.
+
+Give an image in a cell a fixed width, for instance `width: 160px` with `max-width: 100%`.
+An image without a width of its own doesn't widen its column, so the table makes it as narrow as the column's other content allows.
+
+### Switching an existing table to other cell blocks
+
+When the cell block of an existing table changes from a `RichTextBlock` to a `OneOfBlock`, the stored cells still have the shape of the rich text block.
+Add a [block migration](./5-migrations.mdx) to the table that moves each cell into the `OneOfBlock` as its `text` block.
+Use the key of the rich text block in `supportedBlocks` as `type` and `activeType`.
+
+```ts title="1-wrap-cells-in-one-of.migration.ts"
+import { BlockMigration, type BlockMigrationInterface } from "@dextinity/cms-api";
+
+interface From {
+    rows: Array<{
+        cellValues: Array<{ columnId: string; value: unknown }>;
+    }>;
+}
+
+interface To {
+    rows: Array<{
+        cellValues: Array<{
+            columnId: string;
+            value: { attachedBlocks: Array<{ type: string; props: unknown }>; activeType: string };
+        }>;
+    }>;
+}
+
+export class WrapCellsInOneOfMigration
+    extends BlockMigration<(from: From) => To>
+    implements BlockMigrationInterface
+{
+    public readonly toVersion = 1;
+
+    protected migrate(from: From): To {
+        return {
+            ...from,
+            rows: from.rows.map((row) => ({
+                ...row,
+                cellValues: row.cellValues.map((cellValue) => ({
+                    ...cellValue,
+                    value: {
+                        attachedBlocks: [{ type: "text", props: cellValue.value }],
+                        activeType: "text",
+                    },
+                })),
+            })),
+        };
+    }
+}
+```
+
+In the `table.block.ts` from [Other blocks in cells](#other-blocks-in-cells), pass the migration to `createTableBlock` together with the table's name, which is `"Table"` unless you passed another one before:
+
+```ts title="table.block.ts"
+import { createTableBlock, typeSafeBlockMigrationPipe } from "@dextinity/cms-api";
+
+import { WrapCellsInOneOfMigration } from "./migrations/1-wrap-cells-in-one-of.migration";
+
+export const TableBlock = createTableBlock(
+    { cellBlock: TableCellBlock },
+    {
+        name: "Table",
+        migrate: {
+            version: 1,
+            migrations: typeSafeBlockMigrationPipe([WrapCellsInOneOfMigration]),
+        },
+    },
+);
+```
+
+If the table has migrations already, append the new one with the next `toVersion` and raise `version` to match.
+
+### Row and column settings
+
+Rows and columns can have settings of their own, which editors change in the menu of the row or column.
+Declare them with `createTableSettings` and pass them to `createTableBlock` as `rowSettings` or `columnSettings`.
+A setting is one of these types:
+
+| Type          | Value                     | Shown in the menu as                         |
+| ------------- | ------------------------- | -------------------------------------------- |
+| `checkbox`    | `true` or `false`         | A menu item with a checkmark                 |
+| `select`      | One of the `options`      | A submenu with one checked option            |
+| `multiSelect` | An array of the `options` | A submenu in which any option can be checked |
+
+The table stores the value as a field of the row or column, next to `id` and `cellValues`, so these keys can't be settings.
+When a row or column is loaded without a valid value for a setting, it gets the `defaultValue`, and the fields of settings that aren't declared are dropped.
+So you can add a setting, or an option of a select, without a block migration.
+
+The column width and the highlighting are settings as well: `columnWidthSetting` (stored as `size`) and `highlightSetting` (stored as `highlighted`).
+A table without own `columnSettings` uses both for its columns, and a table without own `rowSettings` uses `highlightSetting` for its rows.
+When you pass own settings, the table only has the default settings you spread into them, as in the examples below.
+
+#### API
+
+```ts title="table.block.ts"
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting } from "@dextinity/cms-api";
+
+import { RichTextBlock } from "./rich-text.block";
+
+const thickBordersSettings = createTableSettings({
+    thickBorders: { type: "checkbox", defaultValue: false },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSettings }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSettings }),
+});
+```
+
+The options of a `select` or `multiSelect` are an array of strings, e.g. `{ type: "select", options: ["plain", "subtle", "prominent"], defaultValue: "plain" }`.
+
+#### Admin
+
+Declare the same keys, options and defaults as in the API, with a `label` for each setting and option.
+An optional `icon` is shown in front of the menu item.
+Use the `columnWidthSetting` and `highlightSetting` of `@dextinity/cms-admin`, which also set the width of a column and the grey background of a highlighted row or column in the grid.
+
+`getCellStyle` styles a cell in the grid from the settings of its row and column.
+It returns the `sx` of the cell, which is applied on top of the background that `highlightSetting` gives a highlighted row or column.
+
+```tsx title="TableBlock.tsx"
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting } from "@dextinity/cms-admin";
+import { FormattedMessage } from "react-intl";
+
+import { RichTextBlock } from "./RichTextBlock";
+
+const thickBordersSettings = createTableSettings({
+    thickBorders: {
+        type: "checkbox",
+        label: <FormattedMessage id="tableBlock.thickBorders" defaultMessage="Thick borders" />,
+        defaultValue: false,
+    },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSettings }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSettings }),
+    getCellStyle: ({ rowSettings, columnSettings }) => ({
+        borderTop: rowSettings.thickBorders === true ? 2 : undefined,
+        borderLeft: columnSettings.thickBorders === true ? 2 : undefined,
+    }),
+});
+```
+
+The values in the admin are typed as `unknown`, so compare them explicitly, as in `rowSettings.thickBorders === true`.
+
+#### Site
+
+The generated block data contains the settings as fields of the rows and columns.
+Read them where the table renders a cell, like `highlighted`:
+
+```tsx
+<td
+    key={column.id}
+    className={clsx(
+        styles.cell,
+        row.thickBorders && styles["cell--thickRowBorders"],
+        column.thickBorders && styles["cell--thickColumnBorders"],
+    )}
+>
+```
+
+### Replacing a default setting
+
+To replace a default setting, e.g. the highlighting with a select of several strengths, leave it out of the settings and declare your own:
+
+```ts
+const settings = createTableSettings({
+    highlight: { type: "select", options: ["plain", "subtle", "prominent"], defaultValue: "plain" },
+});
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: settings,
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...settings }),
+});
+```
+
+Do the same in the admin, and show the new setting in the grid with `getCellStyle`.
+A table that leaves out a default setting ignores its stored field when loading, e.g. `highlighted`, and drops it on the next save.
+To keep the editors' choices, add a [block migration](./5-migrations.mdx) that maps the old field to the new setting, as in [Switching an existing table to other cell blocks](#switching-an-existing-table-to-other-cell-blocks):
+
+```ts
+protected migrate(from: From): To {
+    const toHighlight = ({ highlighted, ...rowOrColumn }: { highlighted?: boolean }) => ({
+        ...rowOrColumn,
+        highlight: highlighted ? "subtle" : "plain",
+    });
+
+    return { ...from, columns: from.columns.map(toHighlight), rows: from.rows.map(toHighlight) };
+}
+```
+
+Also update the site, which reads the field from the generated block data, and the fixtures of the table.
+
+### Hiding rows and columns
+
+With `visibilitySetting`, editors can hide a row or a column, e.g. to prepare content that is not public yet.
+Spread into the settings, it adds the field `visible`, which is `true` by default.
+It is not a default setting: add it to the settings of each table that needs it, in the API and in the admin.
+
+```ts title="table.block.ts"
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting, visibilitySetting } from "@dextinity/cms-api";
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: createTableSettings({ ...highlightSetting, ...visibilitySetting }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...visibilitySetting }),
+});
+```
+
+In the admin, spread the `visibilitySetting` of `@dextinity/cms-admin` in the same way.
+The menu of a row or column then shows "Hide row" or "Hide column".
+The grid shows the cells of a hidden row or column with stripes and less contrast, and an icon in the row actions or in the column header.
+
+The API removes hidden content before it sends the block data.
+The output contains no hidden row, no hidden column and no cell of a hidden column.
+Only authenticated requests of the admin, e.g. for the preview, get this content, with `includeInvisibleContent`, as for the hidden blocks of a [BlocksBlock](#blocksblock).
+The site does not have to filter anything: it renders the rows and columns that it gets.
+If the site uses the first row or column as the header, it uses the first visible row or column.
+The block index marks the cells of a hidden row or column as invisible, so the search texts leave them out.
+The texts that the admin extracts, e.g. for SEO, also leave them out.
+
+The library finds the setting by the object that it exports, also under another key.
+A checkbox that you declare yourself does not hide anything.
+In the API, `createTableBlock` throws an error if the key `visible` has a setting other than `visibilitySetting`.
+
+Limits:
+
+- The hidden content stays in the database and in the admin. All users who can edit the page can see it.
+- Files from the DAM that a hidden cell uses are still files in the DAM, and a person who knows the URL of a file can open it. The dependencies keep the hidden cells and mark them as invisible.
+- The translation of a page also translates the hidden content.
+- When an editor copies a row, the copy has empty cells for the hidden columns. When an editor copies a column, the copy has empty cells for the hidden rows. The paste inserts the cells by position, so it could otherwise put hidden content into a visible cell.
 
 ## TextImageBlock
 

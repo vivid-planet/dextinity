@@ -117,9 +117,11 @@
     --media-gallery-dot-navigation-active-hover: var(--brand-primary-dark);
 
     --table-border: var(--brand-grey-300);
+    --table-thick-border: var(--brand-grey-900);
     --table-default-bg: #fff;
     --table-default-text: var(--brand-grey-900);
     --table-highlight-bg: var(--brand-grey-200);
+    --table-prominent-highlight-bg: var(--brand-grey-300);
     --table-highlight-text: var(--brand-grey-900);
 
     --text-primary: var(--brand-grey-900);
@@ -209,9 +211,11 @@
     --media-gallery-dot-navi-active-hover: var(--brand-primary-light);
 
     --table-border: var(--brand-grey-700);
+    --table-thick-border: #fff;
     --table-default-bg: var(--brand-grey-900);
     --table-default-text: #fff;
     --table-highlight-bg: var(--brand-grey-800);
+    --table-prominent-highlight-bg: var(--brand-grey-700);
     --table-highlight-text: #fff;
 
     --text-primary: #fff;

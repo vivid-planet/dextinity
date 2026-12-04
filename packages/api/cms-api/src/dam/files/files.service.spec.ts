@@ -296,3 +296,60 @@ describe("FilesService — invalid licenses", () => {
         await expect(service.findImageToDeliver(imageWithInvalidLicense, {})).resolves.toBeNull();
     });
 });
+
+describe("FilesService.delete", () => {
+    const file = { id: FILE_ID_A, contentHash: "content-hash" } as FileInterface;
+    const mediaAlternative = { id: FILE_ID_B };
+
+    function createService({ filesWithSameContent }: { filesWithSameContent: FileInterface[] }) {
+        const removedEntities: unknown[] = [];
+        const queryBuilder = { andWhere: vi.fn().mockReturnThis(), getResult: vi.fn().mockResolvedValue(filesWithSameContent) };
+        const entityManager = {
+            find: vi.fn().mockResolvedValue([mediaAlternative]),
+            remove: vi.fn(function (this: unknown, entity: unknown) {
+                removedEntities.push(...(Array.isArray(entity) ? entity : [entity]));
+                return this;
+            }),
+            flush: vi.fn().mockResolvedValue(undefined),
+            createQueryBuilder: vi.fn().mockReturnValue(queryBuilder),
+        };
+        const blobStorageBackendService = { removeFile: vi.fn().mockResolvedValue(undefined) };
+
+        const service = new FilesService(
+            blobStorageBackendService as never,
+            null as never, // foldersService
+            { filesDirectory: "files" } as DamConfig,
+            null as never, // orm
+            entityManager as unknown as EntityManager,
+        );
+        vi.spyOn(service, "findOneById").mockResolvedValue(file);
+
+        return { service, entityManager, removedEntities, blobStorageBackendService };
+    }
+
+    // A native delete would bypass the unit of work, so the action log wouldn't record the deletion.
+    it("removes the file and its media alternatives through the unit of work", async () => {
+        const { service, entityManager, removedEntities } = createService({ filesWithSameContent: [] });
+
+        await expect(service.delete(FILE_ID_A)).resolves.toBe(true);
+
+        expect(removedEntities).toEqual([mediaAlternative, file]);
+        expect(entityManager.flush).toHaveBeenCalled();
+    });
+
+    it("removes the stored content when no other file uses it", async () => {
+        const { service, blobStorageBackendService } = createService({ filesWithSameContent: [] });
+
+        await service.delete(FILE_ID_A);
+
+        expect(blobStorageBackendService.removeFile).toHaveBeenCalled();
+    });
+
+    it("keeps the stored content when another file uses it", async () => {
+        const { service, blobStorageBackendService } = createService({ filesWithSameContent: [{ id: FILE_ID_B } as FileInterface] });
+
+        await service.delete(FILE_ID_A);
+
+        expect(blobStorageBackendService.removeFile).not.toHaveBeenCalled();
+    });
+});

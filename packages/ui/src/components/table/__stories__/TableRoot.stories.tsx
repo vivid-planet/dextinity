@@ -374,3 +374,85 @@ export const Selection: Story = {
         }
     },
 };
+
+/**
+ * A click on the title of a sortable column sorts the rows by it. The table decides the order, here ascending, descending, then
+ * unsorted.
+ */
+export const Sorting: Story = {
+    tags: ["forced-colors"],
+    render: function Render(args) {
+        const [sorting, setSorting] = useState<{ column: "title" | "applicants"; order: "ascending" | "descending" } | null>({
+            column: "applicants",
+            order: "descending",
+        });
+        const sortBy = (column: "title" | "applicants") =>
+            setSorting((current) => {
+                if (current?.column !== column) {
+                    return { column, order: "ascending" };
+                }
+                return current.order === "ascending" ? { column, order: "descending" } : null;
+            });
+        const sortOf = (column: "title" | "applicants") => (sorting?.column === column ? sorting.order : "none");
+        const sortedJobAds = [...jobAds].sort((first, second) => {
+            if (sorting == null) {
+                return 0;
+            }
+            const difference = sorting.column === "title" ? first.title.localeCompare(second.title) : first.applicants - second.applicants;
+            return sorting.order === "ascending" ? difference : -difference;
+        });
+
+        return (
+            <Panel>
+                <TableRoot {...args}>
+                    <TableHeader>
+                        <TableHeaderCell sort={sortOf("title")} onSort={() => sortBy("title")}>
+                            Title
+                        </TableHeaderCell>
+                        <TableHeaderCell>Location</TableHeaderCell>
+                        <TableHeaderCell align="end" sort={sortOf("applicants")} onSort={() => sortBy("applicants")}>
+                            Applicants
+                        </TableHeaderCell>
+                    </TableHeader>
+                    <TableBody>
+                        {sortedJobAds.map((jobAd) => (
+                            <TableRow key={jobAd.id}>
+                                <TableCell>{jobAd.title}</TableCell>
+                                <TableCell>{jobAd.location}</TableCell>
+                                <TableCell align="end">{jobAd.applicants}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </TableRoot>
+            </Panel>
+        );
+    },
+    play: async ({ canvas, step }) => {
+        const title = canvas.getByRole("columnheader", { name: "Title" });
+        const applicants = canvas.getByRole("columnheader", { name: "Applicants" });
+
+        await step("Only the sorted column tells screen readers its order", async () => {
+            await expect(title).not.toHaveAttribute("aria-sort");
+            await expect(applicants).toHaveAttribute("aria-sort", "descending");
+            await expect(canvas.getByRole("columnheader", { name: "Location" })).not.toHaveAttribute("aria-sort");
+        });
+
+        await step("The title of a column without onSort is no button", async () => {
+            await expect(canvas.queryByRole("button", { name: "Location" })).not.toBeInTheDocument();
+        });
+
+        await step("Enter on a focused title sorts by its column", async () => {
+            await userEvent.tab();
+            await userEvent.tab();
+            await expect(canvas.getByRole("button", { name: "Title" })).toHaveFocus();
+            await userEvent.keyboard("{Enter}");
+            await expect(title).toHaveAttribute("aria-sort", "ascending");
+        });
+
+        await step("With forced colors, the focused title has an outline", async () => {
+            if (window.matchMedia("(forced-colors: active)").matches) {
+                await expect(getComputedStyle(canvas.getByRole("button", { name: "Title" })).outlineStyle).toBe("solid");
+            }
+        });
+    },
+};

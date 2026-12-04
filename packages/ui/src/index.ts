@@ -251,7 +251,12 @@ export { Switch, type SwitchOwnerState, type SwitchProps, type SwitchSlotProps }
 export { TableBody, type TableBodyOwnerState, type TableBodyProps } from "./components/table/TableBody";
 export { TableCell, type TableCellOwnerState, type TableCellProps } from "./components/table/TableCell";
 export { TableHeader, type TableHeaderOwnerState, type TableHeaderProps, type TableHeaderSlotProps } from "./components/table/TableHeader";
-export { TableHeaderCell, type TableHeaderCellOwnerState, type TableHeaderCellProps } from "./components/table/TableHeaderCell";
+export {
+    TableHeaderCell,
+    type TableHeaderCellOwnerState,
+    type TableHeaderCellProps,
+    type TableHeaderCellSlotProps,
+} from "./components/table/TableHeaderCell";
 export { TableRoot, type TableRootOwnerState, type TableRootProps, type TableRootSlotProps } from "./components/table/TableRoot";
 export { type TableColumnWidth, type TableRootLabels } from "./components/table/TableRoot";
 export { TableRow, type TableRowOwnerState, type TableRowProps } from "./components/table/TableRow";

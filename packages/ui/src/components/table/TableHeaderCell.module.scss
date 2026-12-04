@@ -1,3 +1,4 @@
+@use "../../theme/forcedColors" as forced-colors;
 @use "cell";
 
 .root {
@@ -6,4 +7,71 @@
     block-size: var(--dextinity-table-root-header-height);
     font: inherit;
     vertical-align: middle;
+
+    &[data-sortable]:not([data-sort="none"]) {
+        color: var(--dextinity-table-root-header-foreground-sorted);
+    }
+}
+
+.sortButton {
+    --dextinity-icon-size: var(--dextinity-table-root-sort-icon-size);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dextinity-table-root-sort-icon-gap);
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--dextinity-table-root-sort-button-radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    vertical-align: top;
+    cursor: pointer;
+    transition: color var(--dextinity-motion-duration-short);
+
+    &:hover {
+        color: var(--dextinity-table-root-header-foreground-hover);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+
+        @include forced-colors.focus-ring;
+    }
+
+    .root[data-align="end"] > & {
+        flex-direction: row-reverse;
+    }
+
+    .root[data-align="center"] > & {
+        padding-inline-start: calc(var(--dextinity-table-root-sort-icon-size) + var(--dextinity-table-root-sort-icon-gap));
+    }
+}
+
+.sortIcon {
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .root[data-sort="none"] & {
+        color: var(--dextinity-table-root-sort-icon-hint-foreground);
+
+        @media (forced-colors: active) {
+            color: GrayText;
+        }
+    }
+
+    .root:not([data-sort="none"]) &,
+    .sortButton:hover > &,
+    .sortButton:focus-visible > & {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
 }

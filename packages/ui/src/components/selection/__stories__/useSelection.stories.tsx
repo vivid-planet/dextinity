@@ -3,47 +3,72 @@ import { useState } from "react";
 import { expect, userEvent } from "storybook/test";
 
 import { storyModKey } from "../../../storybook/keyboardPlatformDecorator";
+import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { jobAds } from "../../../storybook/patterns/jobAds";
-import { patternListClassNames } from "../../../storybook/patterns/PatternPage";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Checkbox } from "../../checkbox/Checkbox";
 import { StatusIndicator } from "../../statusIndicator/StatusIndicator";
+import { TableBody } from "../../table/TableBody";
+import { TableCell } from "../../table/TableCell";
+import { TableHeader } from "../../table/TableHeader";
+import { TableHeaderCell } from "../../table/TableHeaderCell";
+import { type TableColumnWidth, TableRoot } from "../../table/TableRoot";
+import { TableRow } from "../../table/TableRow";
 import { useSelection } from "../useSelection";
 
 const ids = jobAds.map((jobAd) => jobAd.id);
 
-function SelectableList() {
+const columnWidths: TableColumnWidth[] = [{ width: 48 }, { minWidth: 120 }, { width: 136 }];
+
+function SelectableTable() {
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const selection = useSelection({ ids, selectedIds, onSelectionChange: setSelectedIds });
 
     return (
-        <>
-            <Checkbox
-                checked={selection.allSelected}
-                indeterminate={selection.someSelected}
-                onChange={(checked) => (checked ? selection.selectAll() : selection.clear())}
-            >
-                {`${selectedIds.length} selected`}
-            </Checkbox>
-            <ul className={patternListClassNames.list} aria-label="Job ads" onKeyDown={selection.onKeyDown}>
+        <TableRoot
+            aria-label="Job ads"
+            columnWidths={columnWidths}
+            hideSkipLink
+            toolbar={`${selectedIds.length} selected`}
+            slotProps={{ root: { onKeyDown: selection.onKeyDown } }}
+        >
+            <TableHeader>
+                <TableHeaderCell>
+                    <Checkbox
+                        checked={selection.allSelected}
+                        indeterminate={selection.someSelected}
+                        onChange={(checked) => (checked ? selection.selectAll() : selection.clear())}
+                        aria-label="Select all job ads"
+                    />
+                </TableHeaderCell>
+                <TableHeaderCell>Title</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
+            </TableHeader>
+            <TableBody>
                 {jobAds.map((jobAd) => (
-                    <li key={jobAd.id} className={patternListClassNames.row} data-selected={selection.isSelected(jobAd.id) ? "" : undefined}>
-                        <Checkbox checked={selection.isSelected(jobAd.id)} onChange={() => selection.toggle(jobAd.id)}>
-                            {jobAd.title}
-                        </Checkbox>
-                        <span className={patternListClassNames.rowTitle} />
-                        <StatusIndicator status={jobAd.status} />
-                    </li>
+                    <TableRow key={jobAd.id} selected={selection.isSelected(jobAd.id)}>
+                        <TableCell>
+                            <Checkbox
+                                checked={selection.isSelected(jobAd.id)}
+                                onChange={() => selection.toggle(jobAd.id)}
+                                aria-label={`Select ${jobAd.title}`}
+                            />
+                        </TableCell>
+                        <TableCell>{jobAd.title}</TableCell>
+                        <TableCell>
+                            <StatusIndicator status={jobAd.status} />
+                        </TableCell>
+                    </TableRow>
                 ))}
-            </ul>
-        </>
+            </TableBody>
+        </TableRoot>
     );
 }
 
 const meta = {
     title: "Patterns/Multi-select/useSelection",
-    decorators: [themeDecorator],
-    render: () => <SelectableList />,
+    decorators: [noTopBarDecorator, themeDecorator],
+    render: () => <SelectableTable />,
 } satisfies Meta;
 
 export default meta;
@@ -61,16 +86,20 @@ type Story = StoryObj<typeof meta>;
  */
 export const Default: Story = {
     play: async ({ canvas }) => {
-        await userEvent.click(canvas.getByRole("checkbox", { name: "Frontend Developer" }));
+        const selectAll = canvas.getByRole("checkbox", { name: "Select all job ads" });
+        await userEvent.click(canvas.getByRole("checkbox", { name: "Select Frontend Developer" }));
         await userEvent.keyboard("{Shift>}");
-        await userEvent.click(canvas.getByRole("checkbox", { name: "QA Engineer" }));
+        await userEvent.click(canvas.getByRole("checkbox", { name: "Select QA Engineer" }));
         await userEvent.keyboard("{/Shift}");
-        await expect(canvas.getByRole("checkbox", { name: "4 selected" })).toBeInTheDocument();
+        await expect(canvas.getByText("4 selected")).toBeInTheDocument();
+        await expect(selectAll).toBePartiallyChecked();
 
         await userEvent.keyboard(`{${storyModKey()}>}a{/${storyModKey()}}`);
-        await expect(canvas.getByRole("checkbox", { name: "7 selected" })).toBeChecked();
+        await expect(canvas.getByText("7 selected")).toBeInTheDocument();
+        await expect(selectAll).toBeChecked();
 
         await userEvent.keyboard("{Escape}");
-        await expect(canvas.getByRole("checkbox", { name: "0 selected" })).not.toBeChecked();
+        await expect(canvas.getByText("0 selected")).toBeInTheDocument();
+        await expect(selectAll).not.toBeChecked();
     },
 };

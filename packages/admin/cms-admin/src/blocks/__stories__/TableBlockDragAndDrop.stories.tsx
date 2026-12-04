@@ -10,7 +10,7 @@ import { createTableBlock, type TableBlockState } from "../createTableBlock";
 import { ExternalLinkBlock } from "../ExternalLinkBlock";
 
 const RichTextBlock = createRichTextBlock({ link: ExternalLinkBlock });
-const TableBlock = createTableBlock({ richText: RichTextBlock });
+const TableBlock = createTableBlock({ cellBlock: RichTextBlock });
 
 const columnIds = ["A", "B", "C"];
 const rowIds = ["1", "2", "3"];

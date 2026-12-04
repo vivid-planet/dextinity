@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { createTableBlock, type TableBlockState } from "../../createTableBlock";
 import { createBlockSkeleton } from "../../helpers/createBlockSkeleton";
-import type { BlockDependency, BlockInterface, ReadOnlyBlockRenderInterface } from "../../types";
+import type { BlockDependency, BlockInterface } from "../../types";
 
 type ImageCellState = { text: string; damFileId?: string };
 
-const ImageCellBlock: BlockInterface<ImageCellState, ImageCellState, ImageCellState> & ReadOnlyBlockRenderInterface<ImageCellState> = {
+const ImageCellBlock: BlockInterface<ImageCellState, ImageCellState, ImageCellState> = {
     ...createBlockSkeleton(),
     name: "ImageCell",
     defaultValues: () => ({ text: "" }),
@@ -16,10 +16,9 @@ const ImageCellBlock: BlockInterface<ImageCellState, ImageCellState, ImageCellSt
         ...output,
         damFileId: replacements.find((replacement) => replacement.originalId === output.damFileId)?.replaceWithId ?? output.damFileId,
     }),
-    ReadOnlyComponent: ({ state }) => state.text,
 };
 
-const TableBlock = createTableBlock({ richText: ImageCellBlock });
+const TableBlock = createTableBlock({ cellBlock: ImageCellBlock });
 
 const createTableState = (cells: ImageCellState[][]): TableBlockState<ImageCellState> => ({
     columns: cells[0].map((_, columnIndex) => ({ id: `column-${columnIndex + 1}`, size: "standard", highlighted: false })),

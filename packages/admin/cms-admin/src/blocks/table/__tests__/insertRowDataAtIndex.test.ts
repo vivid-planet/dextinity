@@ -56,6 +56,15 @@ describe("insertRowDataAtIndex", () => {
         expect(insertedRowCellValues).toEqual(["Four Values - Value 1", "Four Values - Value 2", "Four Values - Value 3", "Four Values - Value 4"]);
     });
 
+    it("should keep the highlighting of the inserted row data", () => {
+        const highlightedInsertData: RowInsertData = { ...insertDataWithFourValues, highlighted: true };
+        const targetIndex = 2;
+
+        const newState = insertRowDataAtIndex(mockStates.default, highlightedInsertData, targetIndex, MockRichTextBlock);
+
+        expect(newState.rows[targetIndex].highlighted).toBe(true);
+    });
+
     it("should create empty cell-values for columns that don't have a corresponding value in the row's insert-data", () => {
         const newRowId = uuid();
         const targetIndex = 0;

@@ -25,6 +25,7 @@ import { ToolbarSeparator } from "../../components/toolbar/ToolbarSeparator";
 import { Tooltip } from "../../components/tooltip/Tooltip";
 import { TreeView } from "../../components/treeView/TreeView";
 import { StoryTable } from "../../storybook/StoryTable";
+import { systemColor } from "../../storybook/systemColor";
 import { themeDecorator } from "../../storybook/themeDecorator";
 import styles from "./ForcedColors.stories.module.scss";
 
@@ -175,15 +176,6 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
-
-function systemColor(color: string) {
-    const probe = document.createElement("div");
-    probe.style.backgroundColor = color;
-    document.body.append(probe);
-    const resolved = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return resolved;
-}
 
 function query(selector: string) {
     const element = document.querySelector<HTMLElement>(selector);

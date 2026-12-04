@@ -1,11 +1,10 @@
+@use "../../theme/forcedColors" as forced-colors;
+
 // The cells draw the row's fill and outline, since a row draws no rounded corners
 .root {
     --_row-fill: transparent;
     --_row-outline: var(--dextinity-table-root-row-outline-color-hover);
-
-    @media (forced-colors: active) {
-        --_row-outline: CanvasText;
-    }
+    --_row-outline-width: 1px;
 
     > * {
         position: relative;
@@ -25,22 +24,46 @@
 
     &:hover {
         --_row-fill: var(--dextinity-table-root-row-background-hover);
+    }
 
+    &[data-selected] {
+        --_row-fill: var(--dextinity-table-root-row-background-selected);
+        --_row-outline: var(--dextinity-table-root-row-outline-color-selected);
+        --_row-outline-width: var(--dextinity-table-root-row-outline-width-selected);
+
+        &:hover {
+            --_row-fill: var(--dextinity-table-root-row-background-selected-hover);
+        }
+
+        > * {
+            @include forced-colors.selected;
+        }
+    }
+
+    @media (forced-colors: active) {
+        &,
+        &[data-selected] {
+            --_row-outline: CanvasText;
+        }
+    }
+
+    &:hover,
+    &[data-selected] {
         > *::after {
             content: "";
             position: absolute;
             inset: 0;
-            border-block: 1px solid var(--_row-outline);
+            border-block: var(--_row-outline-width) solid var(--_row-outline);
             border-radius: inherit;
             pointer-events: none;
         }
 
         > :first-child::after {
-            border-inline-start: 1px solid var(--_row-outline);
+            border-inline-start: var(--_row-outline-width) solid var(--_row-outline);
         }
 
         > :last-child::after {
-            border-inline-end: 1px solid var(--_row-outline);
+            border-inline-end: var(--_row-outline-width) solid var(--_row-outline);
         }
     }
 }

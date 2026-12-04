@@ -66,6 +66,25 @@ describe("TableRoot", () => {
         expect(screen.getByRole("cell")).toHaveAttribute("data-align", "end");
     });
 
+    it("emits data-selected on a selected row only", () => {
+        render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths}>
+                <TableBody>
+                    <TableRow selected>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                    <TableRow selected={false}>
+                        <TableCell>Frontend Developer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        const [selectedRow, otherRow] = screen.getAllByRole("row");
+        expect(selectedRow).toHaveAttribute("data-selected", "");
+        expect(otherRow).not.toHaveAttribute("data-selected");
+    });
+
     it("passes the table attributes to the table, not to the root", () => {
         const { container } = render(
             <TableRoot aria-label="Job ads" columnWidths={columnWidths} summary="Open job ads">

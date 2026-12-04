@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
 
 import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
+import { systemColor } from "../../../storybook/systemColor";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
+import { Checkbox } from "../../checkbox/Checkbox";
 import { Link } from "../../link/Link";
 import { Panel } from "../../panel/Panel";
 import { TableBody } from "../TableBody";
@@ -310,5 +313,64 @@ export const SkipLink: Story = {
             await userEvent.tab();
             await expect(canvas.getByRole("button", { name: "Load more" })).toHaveFocus();
         });
+    },
+};
+
+/**
+ * Set `selected` on the rows whose checkbox is checked.
+ */
+export const Selection: Story = {
+    tags: ["forced-colors"],
+    args: { columnWidths: [{ width: 48 }, ...columnWidths] },
+    render: function Render(args) {
+        const [selectedIds, setSelectedIds] = useState<string[]>(["2", "3"]);
+        const allSelected = selectedIds.length === jobAds.length;
+        return (
+            <Panel>
+                <TableRoot {...args}>
+                    <TableHeader>
+                        <TableHeaderCell>
+                            <Checkbox
+                                aria-label="Select all job ads"
+                                checked={allSelected}
+                                indeterminate={selectedIds.length > 0 && !allSelected}
+                                onChange={(checked) => setSelectedIds(checked ? jobAds.map((jobAd) => jobAd.id) : [])}
+                            />
+                        </TableHeaderCell>
+                        <TableHeaderCell>Title</TableHeaderCell>
+                        <TableHeaderCell>Location</TableHeaderCell>
+                        <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                    </TableHeader>
+                    <TableBody>
+                        {jobAds.map((jobAd) => {
+                            const selected = selectedIds.includes(jobAd.id);
+                            return (
+                                <TableRow key={jobAd.id} selected={selected}>
+                                    <TableCell>
+                                        <Checkbox
+                                            aria-label={`Select ${jobAd.title}`}
+                                            checked={selected}
+                                            onChange={(checked) =>
+                                                setSelectedIds(checked ? [...selectedIds, jobAd.id] : selectedIds.filter((id) => id !== jobAd.id))
+                                            }
+                                        />
+                                    </TableCell>
+                                    <TableCell>{jobAd.title}</TableCell>
+                                    <TableCell>{jobAd.location}</TableCell>
+                                    <TableCell align="end">{jobAd.applicants}</TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </TableRoot>
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        if (window.matchMedia("(forced-colors: active)").matches) {
+            const highlight = systemColor("Highlight");
+            await expect(getComputedStyle(canvas.getByRole("cell", { name: "Frontend Developer" })).backgroundColor).toBe(highlight);
+            await expect(getComputedStyle(canvas.getByRole("cell", { name: "Senior UX Designer" })).backgroundColor).not.toBe(highlight);
+        }
     },
 };

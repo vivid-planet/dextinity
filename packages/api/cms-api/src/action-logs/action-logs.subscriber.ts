@@ -21,6 +21,7 @@ import { ACTION_LOGS_METADATA_KEY, type ActionLogMetadata } from "./action-logs.
 import { ActionLogsService } from "./action-logs.service.js";
 import { ActionLog } from "./entities/action-log.entity.js";
 import { getActionLogType } from "./get-action-log-type.js";
+import { getActionLogUserId } from "./get-action-log-user-id.js";
 
 // The snapshot holds the primary key of a referenced entity instead of the entity itself, so that a change of the
 // reference is visible without copying the referenced entity. Collections are left out.
@@ -87,7 +88,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
             this.logger.error(`Entity '${entityMetadata.className}' doesn't have a single primary key`);
             return null;
         }
-        const user = this.userPermissionsStorageService.get("user");
+        const user = this.userPermissionsStorageService.has("user") ? this.userPermissionsStorageService.get("user") : undefined;
         const entityId = changeSet.entity[entityMetadata.primaryKeys[0]];
         const scope = await this.service.getScopeFromEntity(changeSet.entity);
 
@@ -103,7 +104,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
         return this.entityManager.create(
             ActionLog,
             {
-                userId: typeof user === "string" ? user : user.id,
+                userId: getActionLogUserId(user),
                 entityName,
                 entityId,
                 type: getActionLogType(changeSet.type),

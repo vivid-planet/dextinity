@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -6,7 +6,8 @@ import { compile } from "sass";
 import ts from "typescript";
 
 import { parseTokens, type TokenDefinition } from "../src/storybook/docs/parseTokens";
-import { findProperty, metaComponentNameOf, metaObjectOf, parseStoryFile } from "./storyFile";
+import { metaComponentOf, parseModule, resolveImport } from "./componentFile";
+import { findProperty, metaObjectOf, parseStoryFile } from "./storyFile";
 
 const sourceDirectory = path.resolve(import.meta.dirname, "../src");
 const indexFile = path.join(sourceDirectory, "index.ts");
@@ -31,7 +32,7 @@ export function componentTokensOf(storyFilePath: string): ComponentTokens | unde
     if (listedTokens !== undefined) {
         return { tokens: parseTokens(listedTokens), sourceFiles: [storyFilePath] };
     }
-    const componentFile = metaComponentFileOf(storyFilePath);
+    const componentFile = metaComponentOf(storyFilePath)?.file;
     if (componentFile === undefined) {
         return undefined;
     }
@@ -77,32 +78,6 @@ function stringValueOf(expression: ts.Expression, storyFile: ts.SourceFile): str
     return declaration?.initializer && stringValueOf(declaration.initializer, storyFile);
 }
 
-function metaComponentFileOf(storyFilePath: string) {
-    const storyFile = parseStoryFile(readFileSync(storyFilePath, "utf-8"), storyFilePath);
-    const componentName = metaComponentNameOf(storyFile);
-    if (componentName === undefined) {
-        return undefined;
-    }
-    const importDeclaration = storyFile.statements
-        .filter(ts.isImportDeclaration)
-        .find((statement) => importedNamesOf(statement).includes(componentName));
-    return importDeclaration && resolveImport(importDeclaration, storyFilePath);
-}
-
-function importedNamesOf(importDeclaration: ts.ImportDeclaration) {
-    const namedBindings = importDeclaration.importClause?.namedBindings;
-    return namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements.map((element) => element.name.text) : [];
-}
-
-function resolveImport(declaration: ts.ImportDeclaration | ts.ExportDeclaration, fromFile: string) {
-    const specifier = declaration.moduleSpecifier;
-    if (!specifier || !ts.isStringLiteral(specifier) || !specifier.text.startsWith(".")) {
-        return undefined;
-    }
-    const basePath = path.resolve(path.dirname(fromFile), specifier.text);
-    return [basePath, `${basePath}.tsx`, `${basePath}.ts`].find((candidate) => path.extname(candidate) !== "" && existsSync(candidate));
-}
-
 /**
  * The modules that `src/index.ts` exports a value from. Their components have their own docs page, so a component that imports one
  * doesn't list its tokens.
@@ -132,7 +107,7 @@ function stylesheetsOf(componentFile: string, exportedModules: Set<string>) {
             continue;
         }
         moduleFiles.add(moduleFile);
-        const sourceFile = ts.createSourceFile(moduleFile, readFileSync(moduleFile, "utf-8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+        const sourceFile = parseModule(moduleFile);
         for (const statement of sourceFile.statements.filter(ts.isImportDeclaration)) {
             const importedFile = resolveImport(statement, moduleFile);
             if (importedFile === undefined || statement.importClause?.isTypeOnly) {

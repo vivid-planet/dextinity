@@ -45,6 +45,7 @@ import { BillboardTeaserBlockFixtureService } from "./generators/blocks/teaser/b
 import { TeaserBlockFixtureService } from "./generators/blocks/teaser/teaser-block-fixture.service";
 import { HeadingBlockFixtureService } from "./generators/blocks/text-and-content/heading-block-fixture.service";
 import { KeyFactsBlockFixtureService } from "./generators/blocks/text-and-content/key-facts-block-fixture.service";
+import { MixedContentTableBlockFixtureService } from "./generators/blocks/text-and-content/mixed-content-table-block-fixture.service";
 import { RichTextBlockFixtureService } from "./generators/blocks/text-and-content/rich-text-block-fixture.service";
 import { StandaloneHeadingBlockFixtureService } from "./generators/blocks/text-and-content/standalone-heading-block-fixture.service";
 import { TableBlockFixtureService } from "./generators/blocks/text-and-content/table-block-fixture.service";
@@ -129,6 +130,7 @@ import { WelcomeEmailFixtureService } from "./generators/welcome-email-fixture.s
         TableBlockFixtureService,
         TipTapRichTextBlockFixtureService,
         TipTapTableBlockFixtureService,
+        MixedContentTableBlockFixtureService,
         WelcomeEmailFixtureService,
     ],
 })

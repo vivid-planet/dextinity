@@ -42,7 +42,6 @@ function slotsOf(componentFile: ts.SourceFile, componentName: string): SlotDefin
         return {
             name,
             element: (slotsMember && defaultValueOf(slotsMember)) ?? elementOf(slotPropsMember?.type),
-            replaceable: slotsMember !== undefined,
             slotProps: slotPropsKindOf(slotPropsMember),
             description: slotDescriptionOf(slotPropsMember) ?? slotDescriptionOf(slotsMember),
         };

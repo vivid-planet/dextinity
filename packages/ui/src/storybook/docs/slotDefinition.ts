@@ -2,8 +2,6 @@ export type SlotDefinition = {
     name: string;
     /** In Markdown, e.g. `` `span` ``. */
     element: string | undefined;
-    /** Whether `slots` can render the slot as another element. */
-    replaceable: boolean;
     /** What the slot's `slotProps` can be. */
     slotProps: "objectOrFunction" | "object" | "none";
     /** In Markdown. */
@@ -21,8 +19,6 @@ export function isSlotDefinitionList(value: unknown): value is SlotDefinition[] 
                 slot !== null &&
                 "name" in slot &&
                 typeof slot.name === "string" &&
-                "replaceable" in slot &&
-                typeof slot.replaceable === "boolean" &&
                 "slotProps" in slot &&
                 slotPropsKinds.has(slot.slotProps),
         )

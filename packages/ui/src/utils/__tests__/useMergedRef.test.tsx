@@ -6,18 +6,18 @@ import { useMergedRef } from "../useMergedRef";
 
 afterEach(cleanup);
 
-function Slot({ slotRef }: { slotRef: Ref<HTMLDivElement> }) {
+function Target({ consumerRef }: { consumerRef: Ref<HTMLDivElement> }) {
     const ownRef = useRef<HTMLDivElement>(null);
-    return <div ref={useMergedRef(ownRef, slotRef)} />;
+    return <div ref={useMergedRef(ownRef, consumerRef)} />;
 }
 
 describe("useMergedRef", () => {
-    it("calls the cleanup that the slot ref returns once on unmount", () => {
-        const slotCleanup = vi.fn();
-        const { unmount } = render(<Slot slotRef={() => slotCleanup} />);
+    it("calls the cleanup that the consumer ref returns once on unmount", () => {
+        const consumerCleanup = vi.fn();
+        const { unmount } = render(<Target consumerRef={() => consumerCleanup} />);
 
         unmount();
 
-        expect(slotCleanup).toHaveBeenCalledOnce();
+        expect(consumerCleanup).toHaveBeenCalledOnce();
     });
 });

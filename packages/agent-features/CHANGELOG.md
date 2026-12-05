@@ -1,5 +1,25 @@
 # @comet/agent-features
 
+## 10.17.0
+
+### Patch Changes
+
+- a39e293: Use camelCase enum values in the `dextinity-api-graphql` and `dextinity-admin-enum` skills
+
+    The skills generated enums with PascalCase or UPPER_CASE values, which contradicts the TypeScript coding guideline.
+
+- 2228faa: Suggest adding the `dextinity-mail-react` MCP server to the project's `.mcp.json` in the `dextinity-mail-react` skill
+- 7059b1b: Remove the rule about relative imports from the TypeScript rule
+
+    The ESLint rule `@dextinity/no-other-module-relative-import` checks import paths.
+    The removed rule asked for `@src/…` imports that the ESLint rule doesn't require, so agents and review bots reported relative imports such as `../entities/product.entity` within a module.
+
+- f13b562: Remove outdated and redundant content from the coding guideline rules
+
+    Agents no longer name normal branches `feature/…`, because the `naming` rule now says the prefix is reserved for protected feature branches.
+    The `postgresql` rule is merged into the `api-nestjs` rule. `install-agent-features` doesn't remove rules that no longer exist, so delete `coding-guidelines/postgresql.instructions.md` from `.agents/rules/`, `.claude/rules/`, `.cursor/rules/` and `.github/instructions/` after updating.
+    The `git` rule no longer covers deployment, and the `security`, `libraries`, `react` and `styling` rules no longer contain general principles that agents follow anyway or rules ESLint already enforces.
+
 ## 10.16.0
 
 ### Minor Changes

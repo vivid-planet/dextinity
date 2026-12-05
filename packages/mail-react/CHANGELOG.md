@@ -1,5 +1,31 @@
 # @comet/mail-react
 
+## 10.17.0
+
+### Minor Changes
+
+- 7edb71f: Support custom top-level theme keys in `createTheme`
+
+    `createTheme` now accepts the top-level keys that you add to `Theme` via module augmentation, and keeps them in the theme it returns.
+
+    ```ts
+    const theme = createTheme({
+        card: { borderRadius: "8px", padding: { default: 24, mobile: 16 } },
+    });
+
+    declare module "@dextinity/mail-react" {
+        interface Theme {
+            card: { borderRadius: string; padding: ResponsiveValue };
+        }
+    }
+    ```
+
+### Patch Changes
+
+- 15b3b55: Show one box per mail block in the block preview
+
+    A block with its `className` on several elements, for instance a rich text in a column, got a separate box for each element.
+
 ## 10.16.0
 
 ### Minor Changes

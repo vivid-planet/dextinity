@@ -1,5 +1,21 @@
 # @comet/admin-generator
 
+## 10.17.0
+
+### Patch Changes
+
+- Updated dependencies [e2f33de]
+- Updated dependencies [e587809]
+- Updated dependencies [23edd18]
+- Updated dependencies [bfdb690]
+- Updated dependencies [9ec8531]
+- Updated dependencies [69ce735]
+- Updated dependencies [a7a6fbd]
+- Updated dependencies [0c6f6fa]
+    - @dextinity/cms-admin@10.17.0
+    - @dextinity/admin@10.17.0
+    - @dextinity/admin-icons@10.17.0
+
 ## 10.16.0
 
 ### Patch Changes

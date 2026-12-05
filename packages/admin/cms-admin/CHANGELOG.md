@@ -1,5 +1,57 @@
 # @comet/cms-admin
 
+## 10.17.0
+
+### Minor Changes
+
+- 23edd18: Show the license validity of the selected file in `FileField`
+
+    When the license feature is enabled, `FileField` shows the DAM's license tags below the name of the selected file if its license expires within 30 days, has expired, or isn't valid yet. Editors see the problem in every block where they use the file, for instance `DamImageBlock`, not only in the DAM.
+
+- 69ce735: Support TipTap rich text blocks in `createTextImageBlock`
+
+    The `text` option now accepts any text block, for instance one created with `createTipTapRichTextBlock`. The data, state and input types of the returned block are derived from the passed text block.
+
+    ```tsx
+    export const TextImageBlock = createTextImageBlock({ text: TipTapRichTextBlock, image: DamImageBlock });
+    ```
+
+    Also export the `TipTapRichTextBlockInterface` type.
+
+- 0c6f6fa: Keep manually assigned content scopes that are also granted by a rule
+
+    A content scope that was both manually assigned and granted by a rule could not be removed in the assigned-scopes grid and was silently dropped when another scope was added or removed. The admin derived the manual scopes by subtracting the rule-based scopes from the union, which loses a scope that is present in both.
+
+    The API now exposes both lists directly via the new query `userPermissionsAssignedContentScopes(userId)`, which returns `byRule` and `manual`. The assigned-scopes grid uses them instead of deriving the manual scopes. Such a scope is now shown as "Manual", stays removable, and is preserved when editing other scopes.
+
+    `userPermissionsContentScopes` is deprecated. Use `userPermissionsAssignedContentScopes` instead.
+
+### Patch Changes
+
+- e2f33de: Fix the license column of the DAM file grid
+
+    - Show the "License not valid yet" tag for files whose license starts in the future instead of "Valid until: <date>"
+    - Render the license validity tags as `span` elements to prevent the "In HTML, <div> cannot be a descendant of <p>" error
+
+- e587809: Fix the message ID of the underline tooltip in the TipTap rich text toolbar
+
+    The ID started with `dextintiy.` instead of `dextinity.`, unlike the other message IDs of the toolbar.
+
+- bfdb690: Prevent a crash in `createRichTextBlock` when pasting HTML that contains no content
+
+    Pasting HTML without text, for instance an empty table cell or a clipboard fragment holding only a `<meta>` tag, threw `Cannot read properties of undefined (reading 'getLength')`. The paste is now ignored.
+
+- 9ec8531: Keep the column order of a `TableBlock` when a column is dropped outside the table
+- a7a6fbd: Keep non-breaking spaces in `createTipTapRichTextBlock` when copying and pasting, and show typed ones in the editor
+
+    Previously, a non-breaking space inserted with the toolbar button turned into a regular space when it was pasted in Chrome, and was dropped when it was copied as plain text.
+    A non-breaking space typed directly (e.g., with <kbd>Alt</kbd>+<kbd>0160</kbd>) or pasted from another application was saved correctly, but wasn't marked in the editor.
+    It is now converted into the same non-breaking space the toolbar button inserts.
+
+- @dextinity/admin@10.17.0
+    - @dextinity/admin-icons@10.17.0
+    - @dextinity/admin-rte@10.17.0
+
 ## 10.16.0
 
 ### Minor Changes

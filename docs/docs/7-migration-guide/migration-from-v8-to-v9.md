@@ -1256,6 +1256,7 @@ When the CDN revalidates a page that has since been hidden or deleted, the origi
 `server.ts` sends all error responses with `no-store`. Some CDNs, BunnyCDN for example and possibly Cloudflare, only replace a cached response with one that is itself cacheable, so they keep serving their cached copy of the page.
 Send 404 responses with `public, max-age=300` instead, so the CDN replaces the cached page with the 404.
 This also keeps requests for non-existing URLs, for instance, from bots, away from the origin.
+Keep `no-store` for 404 responses of the preview domain: it answers with a 404 until the preview session is set, and a cached 404 would block the preview for 5 minutes.
 
 Use the original `setHeader` in the `writeHead` override.
 For static files with a `maxAge`, `res.setHeader` is patched to ignore `Cache-Control`, so the error header would otherwise be dropped.
@@ -1279,10 +1280,13 @@ For static files with a `maxAge`, `res.setHeader` is patched to ignore `Cache-Co
 
             // ...
 
++           // The preview domain responds with 404 until the preview session is set, so its 404s must not be cached
++           const isPreviewDomain = (req.headers["x-forwarded-host"] ?? req.headers.host) === process.env.PREVIEW_DOMAIN;
++
             res.writeHead = function (statusCode: number, ...args: unknown[]) {
                 // since writeHead is a callback function, it's called after handle() -> we get the actual response statusCode
 -               if (statusCode >= 400 || rscParamMissing) {
-+               if (rscParamMissing || (statusCode >= 400 && statusCode !== 404)) {
++               if (rscParamMissing || (statusCode >= 400 && (statusCode !== 404 || isPreviewDomain))) {
                     // prevent caching of error responses
 -                   res.setHeader("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
 +                   originalSetHeader.call(res, "Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");

@@ -1,6 +1,5 @@
 import { clsx } from "clsx";
 import {
-    type CSSProperties,
     type DragEvent,
     forwardRef,
     type HTMLAttributes,
@@ -555,7 +554,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
             const rowProps = resolveSlotProps<TreeViewOwnerState, "div", "div">({
                 ownProps: {
                     className: styles.row,
-                    style: { "--dextinity-tree-view-node-level": level - 1 } as CSSProperties,
+                    style: { "--dextinity-tree-view-node-level": level - 1 },
                     draggable: draggable || undefined,
                     onClick: () => {
                         focusNode(node.id);
@@ -649,7 +648,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
                     }}
                     role="treeitem"
                     className={styles.item}
-                    style={{ "--dextinity-tree-view-node-level": level - 1 } as CSSProperties}
+                    style={{ "--dextinity-tree-view-node-level": level - 1 }}
                     data-id={node.id}
                     data-drop={drop === "before" || drop === "after" ? drop : undefined}
                     aria-labelledby={node.hiddenInMenu ? `${partId("label")} ${partId("hidden")}` : partId("label")}

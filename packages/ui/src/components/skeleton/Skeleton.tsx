@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type HTMLAttributes } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 
 import { keysByContent } from "../../utils/keysByContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -78,7 +78,7 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
                         <span className={clsx(styles.shape, styles.rowLeading)} />
                         <span
                             className={clsx(styles.shape, styles.rowText)}
-                            style={{ "--dextinity-skeleton-row-text-width": rowTextWidths[index % rowTextWidths.length] } as CSSProperties}
+                            style={{ "--dextinity-skeleton-row-text-width": rowTextWidths[index % rowTextWidths.length] }}
                         />
                         <span className={clsx(styles.shape, styles.rowTrailing)} />
                     </span>

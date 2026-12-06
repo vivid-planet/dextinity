@@ -1,6 +1,5 @@
 import {
     type ChangeEvent,
-    type CSSProperties,
     type DragEvent,
     type KeyboardEvent,
     type MouseEvent,
@@ -757,7 +756,7 @@ export function AssetLibrary() {
                                 className={styles.content}
                                 data-tile-size={isPhone ? (location.tileSize > 168 ? "large" : "small") : undefined}
                                 data-selecting={selectedIds.length > 0 ? "" : undefined}
-                                style={{ "--tile-size": `${location.tileSize}px` } as CSSProperties}
+                                style={{ "--tile-size": `${location.tileSize}px` }}
                                 onKeyDown={selection.onKeyDown}
                             >
                                 {scenario === "loading" || scenario === "error" ? (

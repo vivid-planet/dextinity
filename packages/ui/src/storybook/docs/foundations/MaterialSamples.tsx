@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 import { DocsDemo } from "./DocsDemo";
 import styles from "./Foundations.module.scss";
 
@@ -19,7 +17,7 @@ export function MaterialSamples() {
                 {shadows.map(({ token, usage }) => (
                     <div key={token} className={styles.spec}>
                         <div className={styles.specSample}>
-                            <i className={styles.shadowSample} style={{ "--shadow": `var(${token})` } as CSSProperties} />
+                            <i className={styles.shadowSample} style={{ "--shadow": `var(${token})` }} />
                         </div>
                         <b>{token.replace("--dextinity-", "")}</b>
                         <span>{usage}</span>

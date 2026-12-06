@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
         optimizePackageImports: ["@dextinity/site-nextjs"],
     },
     poweredByHeader: false,
+    // Limit stale-while-revalidate for ISR pages: with a revalidate time of 7.5 minutes, Cache-Control becomes "s-maxage=450, stale-while-revalidate=450".
+    // The Next.js default of 1 year lets the CDN serve outdated pages (e.g. pages that were unpublished in the meantime) for up to a year.
+    expireTime: 900, // 15 minutes
     // https://nextjs.org/docs/advanced-features/security-headers (Content-Security-Policy and CORS are set in middleware/cspHeaders.ts)
     headers: async () => [
         {

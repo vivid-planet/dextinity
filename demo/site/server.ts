@@ -74,16 +74,17 @@ app.prepare().then(async () => {
                 maxAge = "900"; // 15 minutes cache
             }
 
+            const originalSetHeader = res.setHeader;
+
             if (maxAge) {
                 res.setHeader("Cache-Control", `public, max-age=${maxAge}`);
 
-                const origSetHeader = res.setHeader;
                 res.setHeader = function (name: string, value: string | number | readonly string[]) {
                     if (name === "cache-control" || name === "Cache-Control") {
                         // ignore
                         return this;
                     }
-                    return origSetHeader.call(this, name, value);
+                    return originalSetHeader.call(this, name, value);
                 };
             }
 
@@ -93,9 +94,12 @@ app.prepare().then(async () => {
             const originalWriteHead = res.writeHead;
             res.writeHead = function (statusCode: number, ...args: unknown[]) {
                 // since writeHead is a callback function, it's called after handle() -> we get the actual response statusCode
-                if (statusCode >= 400 || rscParamMissing) {
+                if (rscParamMissing || (statusCode >= 400 && statusCode !== 404)) {
                     // prevent caching of error responses
-                    res.setHeader("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
+                    originalSetHeader.call(res, "Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
+                } else if (statusCode === 404) {
+                    // cache 404s, so the CDN replaces its cached copy of a page that was unpublished in the meantime
+                    originalSetHeader.call(res, "Cache-Control", "public, max-age=300");
                 }
 
                 // For redirects: append _rsc query param to redirect location if set in the original request

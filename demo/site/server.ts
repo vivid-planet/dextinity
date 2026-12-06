@@ -91,10 +91,13 @@ app.prepare().then(async () => {
             // For Rsc requests: don't cache the response if the _rsc query param is missing
             const rscParamMissing = !!req.headers["rsc"] && !new URLSearchParams(parsedUrl.search || "").has("_rsc");
 
+            // The preview domain responds with 404 until the preview session is set, so its 404s must not be cached
+            const isPreviewDomain = (req.headers["x-forwarded-host"] ?? req.headers.host) === process.env.PREVIEW_DOMAIN;
+
             const originalWriteHead = res.writeHead;
             res.writeHead = function (statusCode: number, ...args: unknown[]) {
                 // since writeHead is a callback function, it's called after handle() -> we get the actual response statusCode
-                if (rscParamMissing || (statusCode >= 400 && statusCode !== 404)) {
+                if (rscParamMissing || (statusCode >= 400 && (statusCode !== 404 || isPreviewDomain))) {
                     // prevent caching of error responses
                     originalSetHeader.call(res, "Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
                 } else if (statusCode === 404) {

@@ -1250,6 +1250,47 @@ This results in the following header:
 s-maxage=450, stale-while-revalidate=450
 ```
 
+#### Cache 404 responses for 5 minutes in `server.ts`
+
+When the CDN revalidates a page that has since been hidden or deleted, the origin answers with a 404.
+`server.ts` sends all error responses with `no-store`, so the CDN doesn't store the 404 and may keep serving its cached copy of the page.
+Send 404 responses with `public, max-age=300` instead, so the CDN replaces the cached page with the 404.
+This also keeps requests for non-existing URLs, for instance, from bots, away from the origin.
+
+Use the original `setHeader` in the `writeHead` override.
+For static files with a `maxAge`, `res.setHeader` is patched to ignore `Cache-Control`, so the error header would otherwise be dropped.
+
+```diff title="site/server.ts"
++           const originalSetHeader = res.setHeader;
++
+            if (maxAge) {
+                res.setHeader("Cache-Control", `public, max-age=${maxAge}`);
+
+-               const origSetHeader = res.setHeader;
+                res.setHeader = function (name: string, value: string | number | readonly string[]) {
+                    if (name === "cache-control" || name === "Cache-Control") {
+                        // ignore
+                        return this;
+                    }
+-                   return origSetHeader.call(this, name, value);
++                   return originalSetHeader.call(this, name, value);
+                };
+            }
+
+            // ...
+
+            res.writeHead = function (statusCode: number, ...args: unknown[]) {
+                // since writeHead is a callback function, it's called after handle() -> we get the actual response statusCode
+-               if (statusCode >= 400 || rscParamMissing) {
++               if (rscParamMissing || (statusCode >= 400 && statusCode !== 404)) {
+                    // prevent caching of error responses
+-                   res.setHeader("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
++                   originalSetHeader.call(res, "Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
++               } else if (statusCode === 404) {
++                   originalSetHeader.call(res, "Cache-Control", "public, max-age=300");
+                }
+```
+
 #### Store the wrapped cache value in the in-memory fallback in `cache-handler.ts`
 
 :::danger Very important — the site can crash in production if this is missing

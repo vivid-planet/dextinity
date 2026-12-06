@@ -1253,7 +1253,7 @@ s-maxage=450, stale-while-revalidate=450
 #### Cache 404 responses for 5 minutes in `server.ts`
 
 When the CDN revalidates a page that has since been hidden or deleted, the origin answers with a 404.
-`server.ts` sends all error responses with `no-store`, so the CDN doesn't store the 404 and may keep serving its cached copy of the page.
+`server.ts` sends all error responses with `no-store`. Some CDNs, BunnyCDN for example and possibly Cloudflare, only replace a cached response with one that is itself cacheable, so they keep serving their cached copy of the page.
 Send 404 responses with `public, max-age=300` instead, so the CDN replaces the cached page with the 404.
 This also keeps requests for non-existing URLs, for instance, from bots, away from the origin.
 
@@ -1287,6 +1287,7 @@ For static files with a `maxAge`, `res.setHeader` is patched to ignore `Cache-Co
 -                   res.setHeader("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
 +                   originalSetHeader.call(res, "Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
 +               } else if (statusCode === 404) {
++                   // cache 404s, so the CDN replaces its cached copy of a page that was unpublished in the meantime
 +                   originalSetHeader.call(res, "Cache-Control", "public, max-age=300");
                 }
 ```

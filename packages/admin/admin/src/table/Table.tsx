@@ -5,7 +5,7 @@ import TableFooter from "@mui/material/TableFooter";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
-import { Component, createRef, Fragment, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { Component, createRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import type { ISelectionApi } from "../SelectionApi";
 import type { IExportApi } from "./excelexport/IExportApi";
@@ -139,10 +139,7 @@ export interface ITableColumn<TRow extends IRow> {
  */
 export interface ITableRowProps<TRow extends IRow> extends ITableColumnsProps<TRow> {
     index: number;
-    /**
-     * @deprecated Not passed anymore. `Table` sets the key of each row itself.
-     */
-    key?: any;
+    key: any;
     rowProps: TableBodyRowProps;
 }
 
@@ -220,26 +217,23 @@ export class Table<TRow extends IRow> extends Component<ITableProps<TRow>> {
                 <TableBody>
                     {data.map((row, index) => {
                         const isSelected = this.isSelected(row.id);
-                        const renderTableRow = this.props.renderTableRow || ((props) => <DefaultTableRow {...props} />);
-                        return (
-                            <Fragment key={row.id}>
-                                {renderTableRow({
-                                    index,
-                                    row,
-                                    columns: this.props.columns,
-                                    rowProps: {
-                                        hover: this.props.selectable,
-                                        onClick: this.handleClick.bind(this, row.id),
-                                        role: "checkbox",
-                                        tabIndex: -1,
-                                        selected: isSelected,
-                                        onKeyDown: this.handleKeyDown,
-                                        index,
-                                        hideTableHead: !!this.props.hideTableHead,
-                                    },
-                                })}
-                            </Fragment>
-                        );
+                        const renderTableRow = this.props.renderTableRow || (({ key, ...props }) => <DefaultTableRow key={key} {...props} />);
+                        return renderTableRow({
+                            index,
+                            row,
+                            columns: this.props.columns,
+                            key: row.id,
+                            rowProps: {
+                                hover: this.props.selectable,
+                                onClick: this.handleClick.bind(this, row.id),
+                                role: "checkbox",
+                                tabIndex: -1,
+                                selected: isSelected,
+                                onKeyDown: this.handleKeyDown,
+                                index,
+                                hideTableHead: !!this.props.hideTableHead,
+                            },
+                        });
                     })}
                 </TableBody>
                 {this.props.pagingInfo && shouldRenderBottomPagination && (

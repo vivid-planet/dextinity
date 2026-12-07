@@ -2,6 +2,10 @@
 "@dextinity/admin": patch
 ---
 
-Stop passing `key` to `renderTableRow` of `Table`
+Stop the warning about a spread `key` in the default rows of `Table` and `TableDndOrder`
 
-`Table` now sets the key of each row itself. Spreading the props into a row component, as the default row does, made React warn that `key` must not be spread into JSX.
+A custom `renderTableRow` that spreads its props into a row component gets the same warning. To avoid it, pass `key` directly:
+
+```tsx
+renderTableRow={({ key, ...props }) => <MyTableRow key={key} {...props} />}
+```

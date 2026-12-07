@@ -10,12 +10,12 @@ import {
     type ReactNode,
     useEffect,
     useId,
-    useImperativeHandle,
     useRef,
     useState,
 } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useMergedRef } from "../../utils/useMergedRef";
 import { Checkbox } from "../checkbox/Checkbox";
 import { Icon } from "../icon/Icon";
 import { useKeyboardShortcutPlatform } from "../keyboardShortcut/keyboardShortcutPlatform";
@@ -296,7 +296,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
     const ownerState: TreeViewOwnerState = { checkable, draggable, filtered: filter != null, guideLines };
     const baseId = useId();
     const rootRef = useRef<HTMLUListElement>(null);
-    useImperativeHandle(ref, () => rootRef.current as HTMLUListElement);
+    const setRootRef = useMergedRef(rootRef, ref);
     const itemRefs = useRef(new Map<string, HTMLLIElement>());
     const [focusedId, setFocusedId] = useState<string>();
     const [draggedId, setDraggedId] = useState<string>();
@@ -792,7 +792,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
     return (
         <ul
             {...restProps}
-            ref={rootRef}
+            ref={setRootRef}
             role="tree"
             aria-label={ariaLabel}
             data-checkable={ownerState.checkable ? "" : undefined}

@@ -17,8 +17,8 @@ export default defineConfig([
         // These files interpolate JS expressions into `gql` templates, which `@graphql-eslint/eslint-plugin` cannot parse.
         files: [
             "src/actionLog/actionLog/actionLogDialog/ActionLogDialog.gql.ts",
-            "src/dependencies/createDependencyMethods.ts",
-            "src/dependencies/createDocumentDependencyMethods.ts",
+            "src/entities/createDocumentEntityMetaMethods.ts",
+            "src/entities/createEntityMetaMethods.ts",
             "src/form/queryUpdatedAt.tsx",
         ],
         processor: {

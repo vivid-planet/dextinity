@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 import { useResolvedTokens } from "../ThemedProbe";
 import { DocsDemo } from "./DocsDemo";
 import styles from "./Foundations.module.scss";
@@ -31,7 +29,7 @@ export function SpacingScale() {
                 {spaces.map(({ token, usage }) => (
                     <div key={token} className={styles.spacingRow}>
                         <span className={styles.mono}>{parseFloat(values[token] ?? "") || ""}</span>
-                        <i style={{ "--space": `var(${token})` } as CSSProperties} />
+                        <i style={{ "--space": `var(${token})` }} />
                         <span>{usage}</span>
                         <code className={styles.spacingToken}>{token}</code>
                     </div>

@@ -6,8 +6,8 @@ import type { WarningData } from "../../warnings/dto/warning-data.js";
 import type { DamConfig } from "../dam.config.js";
 import { DAM_CONFIG } from "../dam.constants.js";
 import type { FileInterface } from "./entities/file.entity.js";
-import { LicenseType } from "./entities/license.embeddable.js";
 import { resolveFileEntity } from "./entities/resolve-dam-entity.js";
+import { getLicenseExpirationDate, hasLicenseExpired } from "./license-validity.js";
 
 @Injectable()
 export class FileWarningService implements CreateWarningsServiceInterface<FileInterface> {
@@ -73,16 +73,18 @@ export class FileWarningService implements CreateWarningsServiceInterface<FileIn
             return warnings;
         } // license feature not enabled, no warnings
 
-        if (entity.license?.durationTo && entity.license.type !== LicenseType.ROYALTY_FREE) {
-            const soonToExpireDate = new Date();
+        const expirationDate = entity.license ? getLicenseExpirationDate(entity.license) : undefined;
+        if (entity.license && expirationDate) {
+            const now = new Date();
+            const soonToExpireDate = new Date(now);
             soonToExpireDate.setDate(soonToExpireDate.getDate() + 30);
 
-            if (entity.license.durationTo < new Date()) {
+            if (hasLicenseExpired(entity.license, now)) {
                 warnings.push({
                     severity: "high",
                     message: "fileLicenseExpired",
                 });
-            } else if (entity.license.durationTo < soonToExpireDate) {
+            } else if (expirationDate < soonToExpireDate) {
                 warnings.push({
                     severity: "medium",
                     message: "fileLicenseSoonToExpire",

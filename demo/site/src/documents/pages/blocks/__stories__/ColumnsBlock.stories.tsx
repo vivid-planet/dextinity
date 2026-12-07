@@ -5,9 +5,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 function createColumn(headline: string, seed: string): ColumnsContentBlockData {
     return {
-        blocks: createBlocksItems([
-            { type: "heading", props: { heading: createHeading({ headline }), textAlignment: "left" } },
-            { type: "richtext", props: { richText: createRichText(loremIpsum, loremIpsum), textAlignment: "left" } },
+        blocks: createBlocksItems<ColumnsContentBlockData["blocks"][number]["props"]>([
+            { type: "heading", props: createHeading({ headline }) },
+            { type: "richtext", props: createRichText(loremIpsum, loremIpsum) },
             { type: "media", props: { media: createImageMedia({ seed }), aspectRatio: "16x9" } },
         ]),
     };

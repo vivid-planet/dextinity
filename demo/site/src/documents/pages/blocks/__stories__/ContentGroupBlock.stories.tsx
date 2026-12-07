@@ -9,9 +9,9 @@ function createContentGroup(backgroundColor: ContentGroupBlockData["backgroundCo
     return {
         backgroundColor,
         content: {
-            blocks: createBlocksItems([
-                { type: "heading", props: { heading: createHeading({ headline: "Content group" }), textAlignment: "left" } },
-                { type: "richtext", props: { richText: createRichText(loremIpsum, loremIpsum), textAlignment: "left" } },
+            blocks: createBlocksItems<ContentGroupBlockData["content"]["blocks"][number]["props"]>([
+                { type: "heading", props: createHeading({ headline: "Content group" }) },
+                { type: "richtext", props: createRichText(loremIpsum, loremIpsum) },
                 {
                     type: "keyFacts",
                     props: {

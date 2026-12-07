@@ -62,6 +62,7 @@ export const masterMenuData: MasterMenuData = [
         icon: <Snips />,
         items: [
             {
+                type: "route",
                 primary: "Main Menu",
                 route: {
                     path: "/project-snips/main-menu",

@@ -35,6 +35,8 @@
         }
 
         .body {
+            --dextinity-table-root-scroll-outset: 0px;
+
             padding: 0;
         }
     }
@@ -79,5 +81,8 @@
 }
 
 .body {
+    // Lets the rows of a wide table scroll up to the panel's edge
+    --dextinity-table-root-scroll-outset: calc(var(--dextinity-panel-padding) + var(--dextinity-space-3));
+
     padding: var(--dextinity-panel-body-padding);
 }

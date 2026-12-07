@@ -1,5 +1,5 @@
 import { FullWidthImageBlock } from "@src/documents/pages/blocks/FullWidthImageBlock";
-import { createDamImage, createRichText, loremIpsum } from "@src/storybook/blockFixtures";
+import { createDamImage, createRichText, createRichTextHeading, loremIpsum } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta: Meta<typeof FullWidthImageBlock> = {
@@ -9,7 +9,7 @@ const meta: Meta<typeof FullWidthImageBlock> = {
     args: {
         data: {
             image: createDamImage({ seed: "full-width" }),
-            content: { visible: true, block: createRichText({ text: "Text on the image", type: "header-three" }, loremIpsum) },
+            content: { visible: true, block: createRichText(createRichTextHeading("Text on the image", 3), loremIpsum) },
         },
     },
 };

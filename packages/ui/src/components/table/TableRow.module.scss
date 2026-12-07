@@ -1,0 +1,107 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+// The cells draw the row's fill and outline, since a row draws no rounded corners
+.root {
+    --_row-fill: transparent;
+    --_row-outline: var(--dextinity-table-root-row-outline-color-hover);
+    --_row-outline-width: 1px;
+
+    > * {
+        position: relative;
+        background: var(--_row-fill);
+        transition: background var(--dextinity-motion-duration-short);
+    }
+
+    > :first-child {
+        border-start-start-radius: var(--dextinity-table-root-row-radius);
+        border-end-start-radius: var(--dextinity-table-root-row-radius);
+    }
+
+    > :last-child {
+        border-start-end-radius: var(--dextinity-table-root-row-radius);
+        border-end-end-radius: var(--dextinity-table-root-row-radius);
+    }
+
+    &:hover {
+        --_row-fill: var(--dextinity-table-root-row-background-hover);
+    }
+
+    &[data-selected] {
+        --_row-fill: var(--dextinity-table-root-row-background-selected);
+        --_row-outline: var(--dextinity-table-root-row-outline-color-selected);
+        --_row-outline-width: var(--dextinity-table-root-row-outline-width-selected);
+
+        &:hover {
+            --_row-fill: var(--dextinity-table-root-row-background-selected-hover);
+        }
+
+        > * {
+            @include forced-colors.selected;
+        }
+    }
+
+    @media (forced-colors: active) {
+        &,
+        &[data-selected] {
+            --_row-outline: CanvasText;
+        }
+    }
+
+    &:hover,
+    &[data-selected] {
+        > *::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-block: var(--_row-outline-width) solid var(--_row-outline);
+            border-radius: inherit;
+            pointer-events: none;
+        }
+
+        > :first-child::after {
+            border-inline-start: var(--_row-outline-width) solid var(--_row-outline);
+        }
+
+        > :last-child::after {
+            border-inline-end: var(--_row-outline-width) solid var(--_row-outline);
+        }
+    }
+}
+
+$-row-cover: ":is(:global(.dextinityTableRowLink), :global(.dextinityTableRowButton))";
+$-row-with-cover: ".root:has(#{$-row-cover})";
+
+// The `::after` of a `TableRowLink` or `TableRowButton` covers the row, so the row is its containing block instead of the cell, and
+// it draws the row's outline instead of the cells. Isolating the row keeps the controls lifted above the cover below the sticky
+// header.
+#{$-row-with-cover} {
+    position: relative;
+    isolation: isolate;
+
+    > * {
+        position: static;
+    }
+
+    &:hover,
+    &[data-selected] {
+        > *::after {
+            content: none;
+        }
+
+        #{$-row-cover}::after {
+            border: var(--_row-outline-width) solid var(--_row-outline);
+        }
+    }
+}
+
+$-control: ":is(a[href], button, input, select, textarea, label, [tabindex])";
+
+// Lifts the row's other controls, with the cell content around them, above the cover, so they stay clickable. Without specificity,
+// so a control's own position wins
+:where(
+    #{$-row-with-cover} #{$-control}:not(#{$-row-cover}),
+    #{$-row-with-cover} > * > :has(#{$-control}):not(:has(#{$-row-cover}))
+) {
+    position: relative;
+    z-index: 1;
+}

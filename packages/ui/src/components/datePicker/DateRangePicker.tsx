@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
-import { forwardRef, type KeyboardEvent, useCallback, useId, useRef, useState } from "react";
+import { forwardRef, type KeyboardEvent, useId, useRef, useState } from "react";
 
+import { useMergedRef } from "../../utils/useMergedRef";
 import { ControlFrame, type PureControlProps, useControlState } from "../field/ControlFrame";
 import type { FieldOwnerState } from "../field/Field";
 import { Icon } from "../icon/Icon";
@@ -129,17 +130,7 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
     const [pendingStart, setPendingStart] = useState<IsoDate | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const endInputRef = useRef<HTMLInputElement>(null);
-    const setInputRef = useCallback(
-        (element: HTMLInputElement | null) => {
-            inputRef.current = element;
-            if (typeof ref === "function") {
-                ref(element);
-            } else if (ref) {
-                ref.current = element;
-            }
-        },
-        [ref],
-    );
+    const setInputRef = useMergedRef(inputRef, ref);
 
     const start = value != null && isIsoDate(value.start) ? value.start : null;
     const end = value != null && isIsoDate(value.end) ? value.end : null;

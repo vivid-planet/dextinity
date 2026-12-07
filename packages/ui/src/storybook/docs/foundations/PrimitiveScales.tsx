@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 import { DocsDemo } from "./DocsDemo";
 import styles from "./Foundations.module.scss";
 
@@ -26,7 +24,7 @@ export function PrimitiveScales() {
                             <i
                                 key={step}
                                 title={`--dextinity-color-${scale}-${step}`}
-                                style={{ "--scale-color": `var(--dextinity-color-${scale}-${step})` } as CSSProperties}
+                                style={{ "--scale-color": `var(--dextinity-color-${scale}-${step})` }}
                             />
                         ))}
                     </div>

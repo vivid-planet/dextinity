@@ -88,7 +88,7 @@ To register `FeatureListBlock` in `PageContentBlock`:
 **1. API layer** -- add import and key to `supportedBlocks`:
 
 ```ts
-import { FeatureListBlock } from "@src/documents/pages/blocks/feature-list.block";
+import { FeatureListBlock } from "@src/documents/pages/blocks/feature-list.block.js";
 
 export const PageContentBlock = createBlocksBlock(
     {

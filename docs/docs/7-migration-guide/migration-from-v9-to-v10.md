@@ -116,6 +116,8 @@ npm view @dextinity/cms-api versions --json
 
 :::
 
+Since `10.11.0`, all `@dextinity/*` packages require Node.js `22.12.0` or later. On older versions, the API fails at startup with `ERR_REQUIRE_ESM`. If your project uses an older Node.js version, update it everywhere it is set, for instance in `.nvmrc`, the Dockerfiles and the CI configuration.
+
 Then, install the updated dependencies:
 
 ```sh
@@ -205,7 +207,9 @@ npx @dextinity/cli install-agent-features
 Remove the stale skill directories so agents don't load both versions:
 
 ```sh
-rm -rf .claude/skills/comet-admin-ui .claude/skills/comet-block .claude/skills/comet-core-admin-component-authoring .claude/skills/comet-mail-react .claude/skills/comet-major-migration .claude/skills/comet-minor-update
+for dir in .agents/skills .claude/skills; do
+    rm -rf $dir/comet-admin-ui $dir/comet-block $dir/comet-core-admin-component-authoring $dir/comet-mail-react $dir/comet-major-migration $dir/comet-minor-update
+done
 ```
 
 The `dev-pm` skill, the rules under `rules/coding-guidelines/` and the `agent-features.json` format are unchanged.
@@ -329,7 +333,7 @@ The `@comet/` → `@dextinity/` replacement from the previous step already cover
 git grep -n -E "@comet/(no-other-module-relative-import|no-private-sibling-import)"
 ```
 
-The exported configs (`core.js`, `react.js`, `nextjs.js`, `nestjs.js` and their `future/` variants) keep their paths, and no rules were added or removed in this major.
+The exported configs (`core.js`, `react.js`, `nextjs.js`, `nestjs.js` and the `future/` variants of `react.js`, `nextjs.js` and `nestjs.js`) keep their paths, and no rules were added or removed in this major.
 
 ### Rename Babel preset references
 
@@ -462,7 +466,7 @@ npm run db:migrate
 
 :::caution
 
-Do **not** rewrite existing project migrations that reference the old table names. Foreign keys and their constraint names follow the rename automatically in PostgreSQL, so old migrations stay replayable on a fresh database.
+Do **not** rewrite existing project migrations that reference the old table names. In PostgreSQL, foreign keys keep working when the table they reference is renamed, and constraints keep their names. Old migrations therefore stay replayable on a fresh database.
 
 :::
 
@@ -669,6 +673,22 @@ git grep -l -e "--comet-admin-" | xargs perl -pi -e 's{--comet-admin-}{--dextini
 
 Check global stylesheets and `Global`/`GlobalStyles` blocks as well — these variables are typically set outside of components.
 
+### Rename other class and container names
+
+These names don't start with `CometAdmin` or `--comet-admin-`, so the replacements above don't cover them:
+
+| v9                                 | v10                                    | Used for                                          |
+| ---------------------------------- | -------------------------------------- | ------------------------------------------------- |
+| `comet-admin-field-container-root` | `dextinity-admin-field-container-root` | The CSS container name of `FieldContainer`        |
+| `CometDataGridRow--highlighted`    | `DextinityDataGridRow--highlighted`    | The class name of highlighted rows in the DAM     |
+| `CometDataGridRow--inboxFolder`    | `DextinityDataGridRow--inboxFolder`    | The class name of the inbox folder row in the DAM |
+
+Update them only if your project uses them in its own styles, for instance in an `@container` query:
+
+```sh
+git grep -n -E "comet-admin-field-container-root|CometDataGridRow--"
+```
+
 ### Replace the removed logo and icon components
 
 | Removed                                             | Replacement                                     |
@@ -710,7 +730,7 @@ The `IconName` type renamed its `CometColor` member to `DextinityIcon`:
 + const icon: IconName = "DextinityIcon";
 ```
 
-If your project passed its own logo to `Header`, `AboutModal` or `SitePreview`, nothing changes — only the defaults were replaced with the Dextinity logo. Find the affected call sites:
+If your project passed its own logo to `Header`, `AboutModal`, `SitePreview` or `FullPageAlert`, nothing changes — only the defaults were replaced with the Dextinity logo. Find the affected call sites:
 
 ```sh
 git grep -n -E "\bComet(Logo|Color|Outline|DigitalExperienceLogo)\b|\bComet\b" -- admin
@@ -799,11 +819,13 @@ Update the clone in the intl update script:
 + git clone https://github.com/vivid-planet/dextinity-lang.git lang/dextinity-lang
 ```
 
-Update the compile script and the compiled output path:
+Update the compile script and the compiled output path, and the script that runs the compile scripts together:
 
 ```diff title="admin/package.json"
 {
     "scripts": {
+-       "intl:compile": "run-p intl:compile:comet intl:compile:app",
++       "intl:compile": "run-p intl:compile:dextinity intl:compile:app",
 -       "intl:compile:comet": "formatjs compile-folder --format simple --ast lang/comet-lang lang-compiled/comet-lang",
 +       "intl:compile:dextinity": "formatjs compile-folder --format simple --ast lang/dextinity-lang lang-compiled/dextinity-lang",
     }
@@ -825,8 +847,8 @@ If your project **overrides individual library messages by ID**, rename those ID
 
 ```diff
   const messages = {
--     "comet.dam.uploadFile": "Upload asset",
-+     "dextinity.dam.uploadFile": "Upload asset",
+-     "comet.generic.save": "Save changes",
++     "dextinity.generic.save": "Save changes",
   };
 ```
 
@@ -904,15 +926,17 @@ Previously consented cookies are reset in local development. Production consent 
 
 ### Site preview and iframe messages
 
-Two protocol details between site and admin were renamed:
+These protocol details between site and admin were renamed:
 
 - The `cometType` property of iframe messages is now `dextinityType`.
 - The site preview cookie `__comet_site_preview` is now `__dextinity_site_preview`.
+- The data attribute that marks block preview containers, `data-comet-block-preview-container`, is now `data-dextinity-block-preview-container`.
+- The event `comet-preview-element-scrolled-into-view` is now `dextinity-preview-element-scrolled-into-view`.
 
-Both are handled inside the library. Update the site only if it reads them itself (e.g. a custom preview integration or a hard-coded cookie name):
+All of them are handled inside the library. Update the site only if it uses them itself (e.g. a custom preview integration or a hard-coded cookie name):
 
 ```sh
-git grep -n -E "cometType|__comet_site_preview"
+git grep -n -E "cometType|__comet_site_preview|data-comet-block-preview-container|comet-preview-element-scrolled-into-view"
 ```
 
 :::caution Matching versions required
@@ -988,7 +1012,7 @@ Expected remaining hits:
 Everything else is a missed step. Pay special attention to these patterns, which the per-section replacements are easy to miss:
 
 ```sh
-git grep -n -E "@comet/|CometAdmin|createCometTheme|CometConfig|useCometConfig|Comet[A-Za-z]*Exception|CometAuthGuard|DisableCometGuards|--comet-admin-|cometType|cometGen|comet-lang|__comet_site_preview|comet-impersonate-user-id|cometLocalStorageCookieApi|comet-api-generator|comet-admin-generator|\"comet\\."
+git grep -n -E "@comet/|CometAdmin|createCometTheme|CometConfig|useCometConfig|Comet[A-Za-z]*Exception|CometAuthGuard|DisableCometGuards|--comet-admin-|cometType|cometGen|comet-lang|__comet_site_preview|comet-impersonate-user-id|cometLocalStorageCookieApi|comet-api-generator|comet-admin-generator|comet-admin-field-container-root|CometDataGridRow|data-comet-|comet-preview-element|intl:compile:comet|\"comet\\."
 ```
 
 ### Verify the whole project

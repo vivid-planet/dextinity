@@ -4,7 +4,7 @@ import { type AnchorHTMLAttributes, type ReactElement, useId } from "react";
 
 import type { DamFileDownloadLinkBlockData } from "../blocks.generated";
 import { withPreview } from "../iframebridge/withPreview";
-import { cloneLinkWithNewWindowHint, defaultNewWindowHint, getNewWindowHint } from "./helpers/NewWindowHint";
+import { cloneLinkWithNewWindowHint, defaultNewWindowHint, getNewWindowHint } from "./helpers/newWindowHint";
 import type { PropsWithData } from "./PropsWithData";
 
 interface Props extends PropsWithData<DamFileDownloadLinkBlockData>, Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {

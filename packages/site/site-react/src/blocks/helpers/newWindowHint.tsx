@@ -1,6 +1,6 @@
 import { type AnchorHTMLAttributes, cloneElement, type ReactElement, type ReactNode } from "react";
 
-import styles from "./NewWindowHint.module.scss";
+import styles from "./newWindowHint.module.scss";
 
 export const defaultNewWindowHint = "(opens in new window)";
 

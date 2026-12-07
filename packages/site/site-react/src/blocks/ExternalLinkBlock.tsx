@@ -6,7 +6,7 @@ import type { ExternalLinkBlockData } from "../blocks.generated";
 import { usePreview } from "../preview/usePreview";
 import { sendSitePreviewIFrameMessage } from "../sitePreview/iframebridge/sendSitePreviewIFrameMessage";
 import { SitePreviewIFrameMessageType } from "../sitePreview/iframebridge/SitePreviewIFrameMessage";
-import { cloneLinkWithNewWindowHint, defaultNewWindowHint, getNewWindowHint } from "./helpers/NewWindowHint";
+import { cloneLinkWithNewWindowHint, defaultNewWindowHint, getNewWindowHint } from "./helpers/newWindowHint";
 import type { PropsWithData } from "./PropsWithData";
 
 interface ExternalLinkBlockProps extends PropsWithData<ExternalLinkBlockData>, Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {

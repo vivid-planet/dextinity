@@ -5,7 +5,7 @@ import { AssetDetail } from "./assetLibrary/AssetDetail";
 import { AssetLibrary } from "./assetLibrary/AssetLibrary";
 import { AssetLibraryProvider } from "./assetLibrary/AssetLibraryContext";
 import { CmsDashboard } from "./CmsDashboard";
-import { cmsNavGroups, findArticle, getCmsPageLabel, type SitePage } from "./cmsData";
+import { cmsNavGroups, findArticle, findPage, getCmsPageLabel, type SitePage, siteTree } from "./cmsData";
 import { CmsNews } from "./CmsNews";
 import { CmsNewsEditor } from "./CmsNewsEditor";
 import { CmsPageEditor } from "./CmsPageEditor";
@@ -19,11 +19,16 @@ function findTreePage(pages: SitePage[], pageId: string) {
     return section === "page-tree" && id != null ? findInTree(pages, id) : undefined;
 }
 
+// A link to a page the tree doesn't have, e.g. the newsroom in the scenario with few entries, opens the page of the sample data
 function renderPage(pages: SitePage[], pageId: string) {
     const [section, id] = pageId.split("/");
-    const page = findTreePage(pages, pageId);
-    if (page) {
-        return <CmsPageEditor page={page} trail={findTrail(pages, page.id) ?? []} />;
+    const treePage = findTreePage(pages, pageId);
+    if (treePage) {
+        return <CmsPageEditor page={treePage} trail={findTrail(pages, treePage.id) ?? []} />;
+    }
+    const samplePage = section === "page-tree" && id != null ? findPage(id) : undefined;
+    if (samplePage) {
+        return <CmsPageEditor page={samplePage} trail={findTrail(siteTree, samplePage.id) ?? []} />;
     }
     if (section === "assets" && id != null) {
         return <AssetDetail assetId={id} />;
@@ -55,7 +60,7 @@ function CmsApp() {
             prototype={cmsPrototype}
             navGroups={cmsNavGroups}
             renderPage={(pageId) => renderPage(pages, pageId)}
-            getPageLabel={(pageId) => (pageId.startsWith("page-tree/") ? findTreePage(pages, pageId)?.label : getCmsPageLabel(pageId))}
+            getPageLabel={(pageId) => findTreePage(pages, pageId)?.label ?? getCmsPageLabel(pageId)}
         />
     );
 }

@@ -113,7 +113,7 @@ export function flattenPages(pages: SitePage[]): SitePage[] {
 
 const allSitePages = flattenPages(siteTree);
 
-function findPage(id: string) {
+export function findPage(id: string) {
     return allSitePages.find((page) => page.id === getOriginalId(id));
 }
 

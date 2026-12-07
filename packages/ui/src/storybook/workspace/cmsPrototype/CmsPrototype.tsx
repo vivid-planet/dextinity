@@ -19,14 +19,20 @@ function findTreePage(pages: SitePage[], pageId: string) {
     return section === "page-tree" && id != null ? findInTree(pages, id) : undefined;
 }
 
-// A link to a page the tree doesn't have, e.g. the newsroom in the scenario with few entries, opens the page of the sample data
-function renderPage(pages: SitePage[], pageId: string) {
+// A link to a page the scenario leaves out, e.g. the newsroom with few entries, opens the page of the sample data; a page deleted in the
+// tree doesn't open
+function findOmittedSamplePage(initialPages: SitePage[], pageId: string) {
+    const [section, id] = pageId.split("/");
+    return section === "page-tree" && id != null && findInTree(initialPages, id) == null ? findPage(id) : undefined;
+}
+
+function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string) {
     const [section, id] = pageId.split("/");
     const treePage = findTreePage(pages, pageId);
     if (treePage) {
         return <CmsPageEditor page={treePage} trail={findTrail(pages, treePage.id) ?? []} />;
     }
-    const samplePage = section === "page-tree" && id != null ? findPage(id) : undefined;
+    const samplePage = findOmittedSamplePage(initialPages, pageId);
     if (samplePage) {
         return <CmsPageEditor page={samplePage} trail={findTrail(siteTree, samplePage.id) ?? []} />;
     }
@@ -54,13 +60,17 @@ function renderPage(pages: SitePage[], pageId: string) {
 
 // The page tree changes while the prototype runs, so its pages, e.g. one just added, open from the tree's current state
 function CmsApp() {
-    const { pages } = useCmsSite();
+    const { pages, initialPages } = useCmsSite();
     return (
         <PrototypeApp
             prototype={cmsPrototype}
             navGroups={cmsNavGroups}
-            renderPage={(pageId) => renderPage(pages, pageId)}
-            getPageLabel={(pageId) => findTreePage(pages, pageId)?.label ?? getCmsPageLabel(pageId)}
+            renderPage={(pageId) => renderPage(pages, initialPages, pageId)}
+            getPageLabel={(pageId) =>
+                pageId.startsWith("page-tree/")
+                    ? (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label
+                    : getCmsPageLabel(pageId)
+            }
         />
     );
 }

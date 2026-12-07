@@ -174,7 +174,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
             style: {
                 [columnWidths.length > 0 && columnWidths.every((column) => column.width != null) ? "--_table-width" : "--_min-table-width"]:
                     `${getMinTableWidth(columnWidths)}px`,
-            } as CSSProperties,
+            },
         },
         slotProps: slotProps?.table,
         ownerState,
@@ -250,7 +250,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
                                 <col
                                     key={index}
                                     className={styles.column}
-                                    style={column.width != null ? ({ "--_column-width": `${column.width}px` } as CSSProperties) : undefined}
+                                    style={column.width != null ? { "--_column-width": `${column.width}px` } : undefined}
                                 />
                             ))}
                         </colgroup>

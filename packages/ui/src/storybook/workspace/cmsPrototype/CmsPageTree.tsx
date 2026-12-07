@@ -455,6 +455,10 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         setNewPageDialog((dialog) => ({ key: dialog.key + 1, open: true, parentId }));
     }
 
+    function openMoveDialog(ids: string[]) {
+        setMoveDialog((dialog) => ({ key: dialog.key + 1, open: true, ids }));
+    }
+
     /** A page dragged out of the multi-selection takes the other selected pages along. */
     const movingIdsFor = (id: string) => (checkedIds.includes(id) ? checkedIds : [id]);
 
@@ -469,7 +473,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     }
 
     /** Moves the pages, builds their paths anew, and creates a redirect from every old path, all undone together. */
-    function moveTo(ids: string[], targetId: string, position: TreeViewMove["position"]) {
+    function moveTo(ids: string[], targetId: string, position: TreeViewMove["position"], afterRun?: () => void) {
         const movedPages = allPages.filter((page) => ids.includes(page.id));
         const { pages: nextPages, parent, pathChanges, takenPaths } = movePages(pages, ids, targetId, position);
         // An address must lead to one page, as when creating a page
@@ -505,6 +509,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 if (parent != null) {
                     setExpandedIds((expanded) => (expanded.includes(parent.id) ? expanded : [...expanded, parent.id]));
                 }
+                afterRun?.();
             },
             undo: () => {
                 setPages(previousPages);
@@ -525,7 +530,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         },
         onCopy: (page) => copyToClipboard([page.id]),
         onPaste: paste,
-        onMove: (page) => setMoveDialog((dialog) => ({ key: dialog.key + 1, open: true, ids: [page.id] })),
+        onMove: (page) => openMoveDialog([page.id]),
         onStatusChange: changeStatus,
         onDelete: (page) => deletePages([page.id]),
         copiedCount: copiedIds.filter((id) => findInTree(pages, id) != null).length,
@@ -545,6 +550,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             () => setCheckedIds([]),
         );
     }
+
+    const includesRoot = pages.length > 0 && checkedIds.includes(pages[0].id);
 
     // Related actions share a menu, so the bar stays one short row
     const bulkActions: BulkActionBarAction[] = [
@@ -621,6 +628,13 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     </MenuSubmenu>
                 </>
             ),
+        },
+        {
+            label: "Move…",
+            icon: <Icon name="page-move" />,
+            disabled: includesRoot,
+            disabledReason: includesRoot ? `“${pages[0].label}” stays at the top` : undefined,
+            onClick: () => openMoveDialog(checkedIds),
         },
         { label: "Delete", icon: <Icon name="trash" />, color: "error", onClick: () => deletePages(checkedIds) },
     ];
@@ -831,7 +845,9 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 onOpenChange={(open) => setMoveDialog((dialog) => ({ ...dialog, open }))}
                 pages={pages}
                 movingIds={moveDialog.ids}
-                onMove={(targetId) => moveTo(moveDialog.ids, targetId, "inside")}
+                onMove={(targetId) =>
+                    moveTo(moveDialog.ids, targetId, "inside", () => setCheckedIds((current) => current.filter((id) => !moveDialog.ids.includes(id))))
+                }
             />
             <ToastViewport toasts={toasts} onDismiss={dismiss} />
         </PageTypeShell>

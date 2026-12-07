@@ -105,6 +105,7 @@ interface PageActions {
     onMove: (page: SitePage) => void;
     onSettings: (page: SitePage) => void;
     onStatusChange: (page: SitePage, status: ContentStatus) => void;
+    onMenuVisibilityChange: (page: SitePage, hiddenInMenu: boolean) => void;
     onDelete: (page: SitePage) => void;
     copiedCount: number;
     /** The home page stays at the top of the site: it can't be moved, archived or deleted. */
@@ -215,6 +216,9 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                     <Button variant="outlined" color="secondary" startIcon={<Icon name="eye" />} onClick={() => actions.onPreview(page)}>
                         Preview
                     </Button>
+                    <Button variant="outlined" color="secondary" startIcon={<Icon name="gear" />} onClick={() => actions.onSettings(page)}>
+                        Settings
+                    </Button>
                 </div>
                 <Switch
                     checked={status === "published"}
@@ -229,6 +233,13 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                     }
                 >
                     Published
+                </Switch>
+                <Switch
+                    checked={page.hiddenInMenu !== true}
+                    onChange={(shown) => actions.onMenuVisibilityChange(page, !shown)}
+                    description={page.hiddenInMenu === true ? "Reachable only by its address." : "Listed in the main navigation."}
+                >
+                    Show in menu
                 </Switch>
                 {status === "archived" && (
                     <Button
@@ -567,6 +578,11 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         onMove: (page) => openMoveDialog([page.id]),
         onSettings: (page) => setSettingsDialog((dialog) => ({ key: dialog.key + 1, open: true, id: page.id })),
         onStatusChange: changeStatus,
+        onMenuVisibilityChange: (page, hiddenInMenu) =>
+            change(
+                updatePages(pages, [page.id], (current) => ({ ...current, hiddenInMenu })),
+                `“${page.label}” ${hiddenInMenu ? "hidden in" : "shown in"} the menu`,
+            ),
         onDelete: (page) => deletePages([page.id]),
         copiedCount: copiedIds.filter((id) => findInTree(pages, id) != null).length,
         homePageId: pages[0]?.id,

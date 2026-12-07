@@ -34,7 +34,7 @@
         "lint:fix:prettier": "pnpm run lint:prettier --write",
         "lint:prettier": "pnpm exec prettier --check '*.{ts,js,json,md,yml,yaml}'",
         "lint:tsc": "tsc",
-        "lint:type-tests": "tsc -p type-tests/optional-custom-key && tsc -p type-tests/required-custom-key",
+        "lint:type-tests": "tsc -p type-tests/optional-custom-key && tsc -p type-tests/required-custom-key && tsc -p type-tests/outlook-css-properties",
         "storybook": "storybook dev -p 6066 --no-open",
         "test": "pnpm run test:unit && pnpm run test:storybook",
         "test:storybook": "vitest --run --project storybook --outputFile.junit=./junit-storybook.xml",

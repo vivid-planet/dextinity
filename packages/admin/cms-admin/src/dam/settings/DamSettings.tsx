@@ -1,6 +1,7 @@
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
     Alert,
+    CrudMoreActionsMenu,
     Field,
     FieldSet,
     FillSpace,
@@ -13,10 +14,11 @@ import {
     ToolbarBackButton,
     ToolbarTitleItem,
 } from "@dextinity/admin";
-import type { ReactNode } from "react";
+import { Time } from "@dextinity/admin-icons";
+import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { ActionLogButton } from "../../actionLog/actionLog/actionLogButton/ActionLogButton";
+import { ActionLogDialog } from "../../actionLog/actionLog/actionLogDialog/ActionLogDialog";
 import { FileField, type GQLDamFileFieldFileFragment } from "../../form/file/FileField";
 import { useDamConfig } from "../config/damConfig";
 import { useDamAcceptedMimeTypes } from "../config/useDamAcceptedMimeTypes";
@@ -42,6 +44,7 @@ export const DamSettings = ({ contentScopeIndicator }: DamSettingsProps) => {
     const { blockFilesWithInvalidLicense } = useDamConfig();
     const apolloClient = useApolloClient();
     const { filteredAcceptedMimeTypes } = useDamAcceptedMimeTypes();
+    const [isActionLogOpen, setIsActionLogOpen] = useState(false);
     const { data, error, loading } = useQuery<GQLDamSettingsQuery, GQLDamSettingsQueryVariables>(damSettingsQuery, {
         variables: { scope },
         notifyOnNetworkStatusChange: false,
@@ -78,7 +81,26 @@ export const DamSettings = ({ contentScopeIndicator }: DamSettingsProps) => {
                         </ToolbarTitleItem>
                         <FillSpace />
                         <ToolbarActions>
-                            {data.damSettings && <ActionLogButton entityId={data.damSettings.id} entity="DamSettings" scope={scope} />}
+                            {data.damSettings && (
+                                <>
+                                    <CrudMoreActionsMenu
+                                        overallActions={[
+                                            {
+                                                label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                                                icon: <Time />,
+                                                onClick: () => setIsActionLogOpen(true),
+                                            },
+                                        ]}
+                                    />
+                                    <ActionLogDialog
+                                        entity="DamSettings"
+                                        entityId={data.damSettings.id}
+                                        scope={scope}
+                                        open={isActionLogOpen}
+                                        onClose={() => setIsActionLogOpen(false)}
+                                    />
+                                </>
+                            )}
                             <FinalFormSaveButton />
                         </ToolbarActions>
                     </Toolbar>

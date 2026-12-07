@@ -119,9 +119,9 @@ export default function useBlockTypes({
     );
 
     const activeDropdownBlockType: string = useMemo(() => {
-        const activeFeature = dropdownFeatures.find((c) => c.selected) ?? dropdownFeatures.find((c) => c.name === standardBlockType);
+        const activeFeature = dropdownFeatures.find((c) => c.selected);
         return activeFeature ? activeFeature.name : "";
-    }, [dropdownFeatures, standardBlockType]);
+    }, [dropdownFeatures]);
 
     return {
         dropdownFeatures,

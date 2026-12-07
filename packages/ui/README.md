@@ -14,7 +14,7 @@ When this README needs something that the Storybook already explains, it links t
 
 ## Experimental
 
-Changesets are not created for changes within this package.
+Changesets and migration guide entries are not created for changes within this package.
 
 ## Non-goals
 

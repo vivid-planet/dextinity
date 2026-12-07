@@ -223,7 +223,7 @@ Fix description here
 
 ## Migration guide
 
-Every breaking change needs an entry in the migration guide of the upcoming major. See CONTRIBUTING.md#migration-guide for where and how to write it.
+Every breaking change needs an entry in the migration guide of the upcoming major, except in `@dextinity/ui`, as it is still experimental. See CONTRIBUTING.md#migration-guide for where and how to write it.
 
 ## Branches
 

@@ -43,9 +43,7 @@ export const Default = {
                 <Field
                     component={FinalFormSelect}
                     getOptionLabel={(option: Option) => option.label}
-                    getOptionSelected={(option: Option, value: Option) => {
-                        return option.value === value.value;
-                    }}
+                    getOptionValue={(option: Option) => option.value}
                     options={options}
                     name="select"
                     label="Select"
@@ -65,9 +63,7 @@ export const Default = {
                     component={FinalFormSelect}
                     multiple
                     getOptionLabel={(option: Option) => option.label}
-                    getOptionSelected={(option: Option, value: Option) => {
-                        return option.value === value.value;
-                    }}
+                    getOptionValue={(option: Option) => option.value}
                     options={options}
                     name="selectMultiple"
                     label="Select multiple values"
@@ -77,9 +73,7 @@ export const Default = {
                 <Field
                     component={FinalFormSelect}
                     getOptionLabel={(option: Option) => option.label}
-                    getOptionSelected={(option: Option, value: Option) => {
-                        return option.value === value.value;
-                    }}
+                    getOptionValue={(option: Option) => option.value}
                     options={options}
                     name="selectDisabled"
                     label="Select disabled"

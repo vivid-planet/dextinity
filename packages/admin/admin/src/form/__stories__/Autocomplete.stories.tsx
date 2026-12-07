@@ -63,7 +63,7 @@ export const AutocompleteAsyncSelect = {
                                 <Field
                                     component={FinalFormAutocomplete}
                                     getOptionLabel={(option: Option) => option.label}
-                                    getOptionSelected={(option: Option, value: Option) => {
+                                    isOptionEqualToValue={(option: Option, value: Option) => {
                                         return option.value === value.value;
                                     }}
                                     options={options}
@@ -75,7 +75,7 @@ export const AutocompleteAsyncSelect = {
                                     component={FinalFormAutocomplete}
                                     {...acAsyncProps}
                                     getOptionLabel={(option: Option) => option.label}
-                                    getOptionSelected={(option: Option, value: Option) => {
+                                    isOptionEqualToValue={(option: Option, value: Option) => {
                                         return option.value === value.value;
                                     }}
                                     name="autocompleteAsync"
@@ -85,9 +85,7 @@ export const AutocompleteAsyncSelect = {
                                 <Field
                                     component={FinalFormSelect}
                                     getOptionLabel={(option: Option) => option.label}
-                                    getOptionSelected={(option: Option, value: Option) => {
-                                        return option.value === value.value;
-                                    }}
+                                    getOptionValue={(option: Option) => option.value}
                                     options={options}
                                     name="select"
                                     label="Select"
@@ -96,9 +94,7 @@ export const AutocompleteAsyncSelect = {
                                 <Field
                                     component={FinalFormSelect}
                                     getOptionLabel={(option: Option) => option.label}
-                                    getOptionSelected={(option: Option, value: Option) => {
-                                        return option.value === value.value;
-                                    }}
+                                    getOptionValue={(option: Option) => option.value}
                                     {...selectAsyncProps}
                                     name="selectAsync"
                                     label="SelectAsync"
@@ -107,9 +103,7 @@ export const AutocompleteAsyncSelect = {
                                 <Field
                                     component={FinalFormSelect}
                                     getOptionLabel={(option: Option) => option.label}
-                                    getOptionSelected={(option: Option, value: Option) => {
-                                        return option.value === value.value;
-                                    }}
+                                    getOptionValue={(option: Option) => option.value}
                                     {...selectAsyncMultipleProps}
                                     name="selectAsyncMultiple"
                                     label="SelectAsyncMultiple"

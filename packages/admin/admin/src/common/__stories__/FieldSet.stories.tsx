@@ -1,7 +1,10 @@
 import { Info } from "@dextinity/admin-icons";
 import { Chip, Stack, Typography } from "@mui/material";
 import { Box } from "@mui/system";
+import type { StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
 
+import { Button } from "../buttons/Button";
 import { FieldSet } from "../FieldSet";
 import { Tooltip } from "../Tooltip";
 
@@ -56,4 +59,23 @@ export const _FieldSet = {
     ),
 
     name: "FieldSet",
+};
+
+const onEndAdornmentClick = fn();
+
+export const WithButtonAsEndAdornment: StoryObj = {
+    render: () => (
+        <FieldSet title="FieldSet with a button" endAdornment={<Button onClick={onEndAdornmentClick}>Click me</Button>}>
+            {textContent}
+        </FieldSet>
+    ),
+    play: async ({ canvas, userEvent }) => {
+        const summary = canvas.getByRole("button", { name: /fieldset with a button/i });
+        await expect(summary).toHaveAttribute("aria-expanded", "true");
+
+        await userEvent.click(canvas.getByRole("button", { name: "Click me" }));
+
+        await expect(onEndAdornmentClick).toHaveBeenCalledOnce();
+        await expect(summary).toHaveAttribute("aria-expanded", "true");
+    },
 };

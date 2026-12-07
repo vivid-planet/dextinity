@@ -95,6 +95,6 @@ Provides the `dextinity` CLI, e.g., for generating block types from the API's bl
 
 Contains the agent skills and rules for Dextinity projects. See [Installing agent features](../4-guides/5-installing-agent-features.md).
 
-### @dextinity/eslint-config and @dextinity/eslint-plugin
+### @dextinity/eslint-config, @dextinity/eslint-plugin and @dextinity/oxlint-config
 
-Provide the ESLint configurations for the API, Admin, and Site of Dextinity projects. `@dextinity/eslint-plugin` contains the custom ESLint rules that `@dextinity/eslint-config` uses.
+Provide the ESLint and oxlint configurations for the API, Admin, and Site of Dextinity projects. `@dextinity/eslint-plugin` contains the custom ESLint rules that `@dextinity/eslint-config` uses.

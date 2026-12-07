@@ -724,15 +724,6 @@ import { EmailCampaignContentBlock } from "@src/emailCampaigns/blocks/EmailCampa
 import React from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-export const pageTreeCategories: AllCategories = [
-    {
-        category: "MainNavigation",
-        label: (
-            <FormattedMessage id="menu.pageTree.mainNavigation" defaultMessage="Main navigation" />
-        ),
-    },
-];
-
 export const pageTreeDocumentTypes: Record<string, DocumentInterface> = {
     Page,
     Link,

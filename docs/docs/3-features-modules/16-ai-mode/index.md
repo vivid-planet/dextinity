@@ -18,7 +18,8 @@ useAiModeToolset({
     tools: [
         {
             name: "get_footer_state",
-            description: "Get the content of the footer as the user edits it, including unsaved changes.",
+            description:
+                "Get the content of the footer as the user edits it, including unsaved changes.",
             inputSchema: { type: "object", properties: {} },
             readOnlyHint: true,
             handler: () => summarizeBlockStateForAiMode(FooterContentBlock, state),
@@ -65,7 +66,12 @@ Don't use it for a grid that loads its rows without the grid's filter, sorting, 
 `AiModeFormToolset`, rendered inside a `FinalForm`, gives the form tools to read its fields and fill them in. It takes the fields the agent may read and change, with their labels:
 
 ```tsx
-<FinalForm<FormValues> apiRef={formApiRef} onSubmit={handleSubmit} mode={mode} initialValues={initialValues}>
+<FinalForm<FormValues>
+    apiRef={formApiRef}
+    onSubmit={handleSubmit}
+    mode={mode}
+    initialValues={initialValues}
+>
     {() => (
         <>
             <AiModeFormToolset
@@ -73,14 +79,24 @@ Don't use it for a grid that loads its rows without the grid's filter, sorting, 
                 entityLabel="news article"
                 id={id}
                 fields={[
-                    { name: "title", label: intl.formatMessage({ id: "news.title", defaultMessage: "Title" }), type: "text" },
-                    { name: "date", label: intl.formatMessage({ id: "news.date", defaultMessage: "Date" }), type: "date" },
+                    {
+                        name: "title",
+                        label: intl.formatMessage({ id: "news.title", defaultMessage: "Title" }),
+                        type: "text",
+                    },
+                    {
+                        name: "date",
+                        label: intl.formatMessage({ id: "news.date", defaultMessage: "Date" }),
+                        type: "date",
+                    },
                     {
                         name: "content",
-                        label: intl.formatMessage({ id: "news.content", defaultMessage: "Content" }),
-                        type: "blocks",
+                        label: intl.formatMessage({
+                            id: "news.content",
+                            defaultMessage: "Content",
+                        }),
+                        type: "block",
                         block: NewsContentBlock,
-                        supportedBlocks: newsContentBlocks,
                         schemaBlockName: "NewsContent",
                     },
                 ]}
@@ -91,19 +107,18 @@ Don't use it for a grid that loads its rows without the grid's filter, sorting, 
 </FinalForm>
 ```
 
-| Type          | Value                                                                                                                      |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `text`        | A string                                                                                                                   |
-| `date`        | A date in the format `YYYY-MM-DD`                                                                                          |
-| `boolean`     | `true` or `false`                                                                                                          |
-| `select`      | One of the `options`                                                                                                       |
-| `multiSelect` | A list of the `options`                                                                                                    |
-| `reference`   | An option of `loadOptions`, e.g. of an `AsyncSelectField`, or a list of them with `multiple`                               |
-| `block`       | A single block, e.g. an image or a link. The agent can change it only when the field has the block's name in block-meta    |
-| `blocks`      | A blocks block, whose blocks the agent inserts, updates, removes, moves, hides, and shows like the content of a page       |
+| Type          | Value                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `text`        | A string                                                                                                         |
+| `date`        | A date in the format `YYYY-MM-DD`                                                                                |
+| `boolean`     | `true` or `false`                                                                                                |
+| `select`      | One of the `options`                                                                                             |
+| `multiSelect` | A list of the `options`                                                                                          |
+| `reference`   | An option of `loadOptions`, e.g. of an `AsyncSelectField`, or a list of them with `multiple`                     |
+| `block`       | A block, e.g. an image, a link, or a blocks block, which the agent changes like the blocks of a page (see below) |
 
 - The agent sets a `reference` by the ID of an option, which it lists first. `loadOptions` gets the form values, for options that depend on another field.
-- A `block` or `blocks` field needs the block's name in block-meta (`schemaBlockName`), where the agent looks up the block's fields. It often differs from the name of the block in the admin, e.g. `NewsContent` for `NewsContentBlock`.
+- A `block` field needs the block's name in block-meta (`schemaBlockName`), where the agent looks up the block's fields; without it, the agent can only read the field. The name often differs from the name of the block in the admin, e.g. `NewsContent` for `NewsContentBlock`. The form's block fields are changed with `edit_<entity>_form_blocks`, whose routes start with the field's name.
 - A field's `description` tells the agent what its type and label don't, e.g. that a price is a number although the form holds it as text.
 - A field the form doesn't list is invisible to the agent. Leave out what the agent can't fill in usefully, such as file uploads.
 
@@ -111,26 +126,31 @@ The redirects of `@dextinity/cms-admin` offer their grid and form this way.
 
 ## Blocks
 
-`createAiModeEditBlocksTool` creates a tool that inserts, updates, removes, moves, hides, and shows the top-level blocks of a blocks block outside a form, e.g. the content of a page. Add it to the tools of the toolset, next to a tool that reports the keys of the blocks, e.g. with `summarizeBlockStateForAiMode`:
+`createAiModeEditBlocksTool` creates a tool that changes any block below its root blocks outside a form, e.g. the content, the stage, and the SEO settings of a page. It inserts, removes, moves, hides, and shows the blocks of a list, and updates the fields of any block, however deeply it is nested. Add it to the tools of the toolset, next to a tool that reports the routes of the blocks, e.g. with `summarizeBlockStateForAiMode`:
 
 ```tsx
 createAiModeEditBlocksTool({
     name: "edit_footer_blocks",
-    description: "Change the content of the footer of the current content scope: insert, update, remove, move, hide, and show its blocks.",
-    contentName: "the footer's content",
+    description:
+        "Change the footer of the current content scope: insert, update, remove, move, hide, and show its blocks.",
+    contentName: "the footer",
     stateToolName: "get_footer_state",
-    supportedBlocks: footerContentBlocks,
-    schemaBlockName: "FooterContent",
+    roots: [{ name: "content", block: FooterContentBlock, schemaBlockName: "FooterContent" }],
+    isBlockInsertable: isBlockSupported ? (block) => isBlockSupported(block, scope) : undefined,
     blockContext,
-    getBlocks: () => latestStateRef.current.blocks,
-    updateBlocks: (update) => setState((previous) => ({ ...previous, blocks: update(previous.blocks) })),
+    getStates: () => ({ content: latestStateRef.current.content }),
+    updateStates: (changedStates) => setState((previous) => ({ ...previous, ...changedStates })),
 });
+
+// In the state tool, the routes of the blocks start with the root's name
+summarizeBlockStateForAiMode(FooterContentBlock, state.content, { route: "content" });
 ```
 
-- A batch of operations applies as a whole or not at all. It is rejected when `getBlocks` returns other blocks after the batch was planned, because the user changed them meanwhile, so read the latest blocks there rather than those of a render.
-- `updateBlocks` applies the batch in one update, so that the content is marked as changed once.
-- `insertableBlocks` narrows the blocks an insertion may add, e.g. to those `isBlockSupported` allows in the content scope, and `additionalItemFields` are the blocks block's, whose defaults an inserted block starts with.
-- `schemaNameExamples` names block types whose name in block-meta differs from their type, e.g. `'image' is the 'DamImage' block`, and `restrictions` what the tool can't change.
+- The agent addresses a block by its route: the root's name, followed by the segments that lead to the block, e.g. `content/<key>/items/<key>`. A block reports its children with `children`, which the blocks of the block factories implement. The blocks inside a block without it are changed by updating that block as a whole.
+- A batch of operations applies as a whole or not at all. It is rejected when `getStates` returns other states for the roots it changes after the batch was planned, because the user changed them meanwhile, so read the latest states there rather than those of a render.
+- `updateStates` applies the changed roots in one update, so that the content is marked as changed once.
+- `isBlockInsertable` narrows the blocks an insertion may add, e.g. to those `isBlockSupported` allows in the content scope.
+- `schemaNameExamples` names block types whose name in block-meta differs from their type, e.g. `'image' is the 'DamImage' block`.
 
 ## Page tree
 
@@ -139,7 +159,8 @@ createAiModeEditBlocksTool({
 ```tsx
 createAiModePageTreeNavigationTools({
     categories: pageTreeCategories.map(({ category }) => category),
-    getEditPath: ({ id, category }) => `${match.url}/pages/pagetree/${categoryToUrlParam(category)}/${id}/edit`,
+    getEditPath: ({ id, category }) =>
+        `${match.url}/pages/pagetree/${categoryToUrlParam(category)}/${id}/edit`,
     navigate: (path) => void navigate(path),
 });
 ```

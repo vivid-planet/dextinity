@@ -1,4 +1,5 @@
 import type { BlockInterface } from "../blocks/types";
+import { collectChildRoutes } from "./blockRoutes";
 
 type DamFileReference = {
     id: string;
@@ -14,6 +15,8 @@ type VideoReference = {
 
 type BlockOutline = {
     key: string;
+    /** Where the edit tools find the block, see `resolveBlockRoute`. */
+    route?: string;
     type?: string;
     hidden?: true;
     files?: DamFileReference[];
@@ -166,10 +169,10 @@ const collectOutlines = (state: unknown, visited: WeakSet<object> = new WeakSet(
 // DAM files, link targets (pages, URLs, email addresses, phone numbers), and platform videos (usable with
 // the MCP server's DAM and page tree tools), and the text contents.
 /** @experimental */
-export const summarizeBlockStateForAiMode = (block: BlockInterface, state: unknown) => {
+export const summarizeBlockStateForAiMode = (block: BlockInterface, state: unknown, { route }: { route?: string } = {}) => {
     const { blocks, files, links, videos } = collectOutlines(state);
     return {
-        blocks,
+        blocks: route ? addRoutes({ outlines: blocks, routes: collectChildRoutes({ route, block, state }), parentRoute: route }) : blocks,
         ...(files.length > 0 ? { files } : {}),
         ...(links.length > 0 ? { links } : {}),
         ...(videos.length > 0 ? { videos } : {}),
@@ -177,12 +180,31 @@ export const summarizeBlockStateForAiMode = (block: BlockInterface, state: unkno
     };
 };
 
-// The same keys the summary above reports, so a key the agent read there can be resolved back to a
-// block.
-export const collectBlockKeys = (state: unknown): string[] => {
-    const keysOf = (outlines: BlockOutline[]): string[] => outlines.flatMap((outline) => [outline.key, ...keysOf(outline.blocks ?? [])]);
-    return keysOf(collectOutlines(state).blocks);
-};
+// The outline is collected without the block definitions, which a route needs; the definitions are what the routes are
+// collected with, and they don't know the files, links, and videos. The key is what both have, but it is unique only below the
+// block that holds it, so a block's route is looked up below the route of the block it is outlined in: the nearest one there.
+const addRoutes = ({
+    outlines,
+    routes,
+    parentRoute,
+}: {
+    outlines: BlockOutline[];
+    routes: Map<string, Array<{ route: string; type?: string }>>;
+    parentRoute: string;
+}): BlockOutline[] =>
+    outlines.map(({ key, type, blocks, ...references }) => {
+        const [child] = (routes.get(key) ?? [])
+            .filter((candidate) => candidate.route.startsWith(`${parentRoute}/`))
+            .sort((first, second) => first.route.length - second.route.length);
+        const itemType = type ?? child?.type;
+        return {
+            key,
+            ...(child ? { route: child.route } : {}),
+            ...(itemType ? { type: itemType } : {}),
+            ...references,
+            ...(blocks ? { blocks: addRoutes({ outlines: blocks, routes, parentRoute: child?.route ?? parentRoute }) } : {}),
+        };
+    });
 
 const seoFieldNames = [
     "htmlTitle",
@@ -200,8 +222,8 @@ const seoFieldNames = [
 // The SEO block has no extractTextContents, so its fields would be missing from the generic summary
 // even though they are prime material for the agent (e.g. "improve my meta description").
 /** @experimental */
-export const summarizeSeoBlockStateForAiMode = (block: BlockInterface, state: unknown) => {
-    const summary = summarizeBlockStateForAiMode(block, state);
+export const summarizeSeoBlockStateForAiMode = (block: BlockInterface, state: unknown, options: { route?: string } = {}) => {
+    const summary = summarizeBlockStateForAiMode(block, state, options);
     if (!isPlainDataObject(state)) {
         return summary;
     }

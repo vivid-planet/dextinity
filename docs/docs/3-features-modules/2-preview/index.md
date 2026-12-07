@@ -82,7 +82,7 @@ In section "[Part three - Adding the block to the site](/docs/core-concepts/bloc
 
 ```tsx title="HeadlineBlock.tsx"
 export const HeadlineBlock = withPreview(
-    {
+    ({ data }: PropsWithData<HeadlineBlockData>) => {
         /* Block-specific code */
     },
     { label: "Headline" },

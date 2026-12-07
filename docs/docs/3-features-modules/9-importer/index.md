@@ -187,15 +187,15 @@ class ProductPrePersist extends Transform {
     ) {
         try {
             // Implement your custom transformation logic here
+            const transformedData = inputDataAndMetadata;
 
             // Pass the data to the next pipe
             this.push(transformedData);
+            callback();
         } catch (error: unknown) {
-            await this.logger.error(`Error: ${error}`);
+            this.logger.error(`Error: ${error}`);
             callback(error instanceof Error ? error : new Error(`Unknown error: ${error}`));
         }
-
-        callback();
     }
 }
 ```

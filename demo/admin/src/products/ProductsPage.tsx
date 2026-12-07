@@ -20,6 +20,7 @@ import {
 } from "@dextinity/admin";
 import { Time } from "@dextinity/admin-icons";
 import { ActionLogButton, ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
+import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ProductForm } from "./ProductForm";
@@ -107,7 +108,10 @@ const ProductsPage = () => {
                                                             <ToolbarAutomaticTitleItem />
                                                             <FillSpace />
                                                             <ToolbarActions>
-                                                                <ActionLogButton entityId={selectedProductVariantId} entity="ProductVariant" />
+                                                                <ActionLogMoreActionsMenu
+                                                                    entityId={selectedProductVariantId}
+                                                                    entity="ProductVariant"
+                                                                />
                                                                 <SaveBoundarySaveButton />
                                                             </ToolbarActions>
                                                         </StackToolbar>

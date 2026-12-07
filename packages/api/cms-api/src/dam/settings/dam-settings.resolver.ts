@@ -24,6 +24,10 @@ export function createDamSettingsResolver({
     const Scope = PassedScope ?? EmptyDamScope;
     const hasNonEmptyScope = PassedScope != null;
 
+    // The entity isn't created per configuration, so its action log follows the configuration here. Without a scope,
+    // a scope check would hide its entries.
+    RequiredPermission("dam", { skipScopeCheck: !hasNonEmptyScope })(DamSettings);
+
     function nonEmptyScopeOrNothing(scope: DamScopeInterface): DamScopeInterface | undefined {
         // GraphQL sends the scope object with a null prototype, which MikroORM can't handle. See FoldersResolver for more information.
         return hasNonEmptyScope ? { ...scope } : undefined;

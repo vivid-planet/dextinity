@@ -1085,10 +1085,12 @@ If your project has to keep its own consumer, handle the new kind wherever you s
 The deprecated `SpaceBlock` is removed from `@dextinity/cms-api` and `@dextinity/cms-admin`. Check whether your API or Admin imports it:
 
 ```sh
-grep -rnE "import \{[^}]*\bSpaceBlock\b[^}]*\} from \"@dextinity/cms-(api|admin)\"" src
+grep -rn "SpaceBlock" src
 ```
 
-If it does, create the block with `createSpaceBlock` in the API and the Admin instead, with a set of spacing options that fits your design system, and keep the name `Space`:
+Skip this step if no match is an import of `SpaceBlock` from `@dextinity/cms-api` or `@dextinity/cms-admin`.
+
+Otherwise, create the block with `createSpaceBlock` in the API and the Admin instead, with a set of spacing options that fits your design system, and keep the name `Space`:
 
 ```diff title="api/src/common/blocks/space.block.ts"
 - import { SpaceBlock } from "@dextinity/cms-api";
@@ -2455,9 +2457,12 @@ Remove `LatestBuildsDashboardWidget` from the dashboard, and remove every other 
 grep -rn "FormMutation" src
 ```
 
-Call `useMutation` from `@apollo/client` for each mutation instead, and combine their loading and error states:
+Call `useMutation` from `@apollo/client/react` for each mutation instead, and combine their loading and error states:
 
 ```diff
+- import { FormMutation } from "@dextinity/admin";
++ import { useMutation } from "@apollo/client/react";
+
 - <FormMutation createMutation={createMutation} updateMutation={updateMutation}>
 -     {({ create, update }, { loading, error }) => <MyForm onCreate={create} onUpdate={update} loading={loading} error={error} />}
 - </FormMutation>
@@ -2490,11 +2495,11 @@ The `disableClearable` prop and the `DisableClearable` type parameter are remove
 grep -rnE "disableClearable|(FinalForm(Async)?Autocomplete|(Async)?AutocompleteField)<" src
 ```
 
-Remove the `disableClearable` prop, and the fourth type argument where you pass the type arguments explicitly:
+Remove the `disableClearable` prop. Where you pass the type arguments explicitly, remove the third one, `DisableClearable`. The order changes from `<T, Multiple, DisableClearable, FreeSolo>` to `<T, Multiple, FreeSolo>`:
 
 ```diff
-- <AutocompleteField<Option, false, false, false> name="category" disableClearable ... />
-+ <AutocompleteField<Option, false, false> name="category" ... />
+- <AutocompleteField<Option, true, false, true> name="tags" disableClearable ... />
++ <AutocompleteField<Option, true, true> name="tags" ... />
 ```
 
 ### Call `requiredValidator` of the RTE with the value only

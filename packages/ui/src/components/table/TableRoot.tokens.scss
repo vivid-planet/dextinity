@@ -42,6 +42,18 @@
     --dextinity-table-root-header-font-weight: var(--dextinity-font-weight-medium);
     // Line below the header
     --dextinity-table-root-header-separator-color: var(--dextinity-color-line-strong);
+    // Text color of the title of a sortable column while it is hovered
+    --dextinity-table-root-header-foreground-hover: var(--dextinity-color-text);
+    // Text color of the title of the sorted column
+    --dextinity-table-root-header-foreground-sorted: var(--dextinity-color-text);
+    // Corner radius of the focus ring around the title of a sortable column
+    --dextinity-table-root-sort-button-radius: var(--dextinity-radius-small);
+    // Size of the arrow next to the title of a sortable column
+    --dextinity-table-root-sort-icon-size: var(--dextinity-icon-size-small);
+    // Space between the title of a sortable column and its arrow
+    --dextinity-table-root-sort-icon-gap: var(--dextinity-space-1);
+    // Color of the arrow of an unsorted column, shown on hover and focus, and always on a touch screen
+    --dextinity-table-root-sort-icon-hint-foreground: var(--dextinity-color-text-disabled);
 
     // Minimum height of a row; rows grow with their content
     --dextinity-table-root-row-height: var(--dextinity-density-table-row-height);

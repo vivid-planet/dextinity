@@ -23,7 +23,9 @@ describe("TableRoot", () => {
                 slotProps={{ scrollerFrame: { id: "scrollerFrame" }, scroller: { id: "scroller" } }}
             >
                 <TableHeader>
-                    <TableHeaderCell>Title</TableHeaderCell>
+                    <TableHeaderCell onSort={() => {}} slotProps={{ sortIcon: { name: "arrow-up", id: "sortIcon" } }}>
+                        Title
+                    </TableHeaderCell>
                 </TableHeader>
                 <TableBody>
                     <TableRow>
@@ -41,6 +43,8 @@ describe("TableRoot", () => {
         expect(screen.getAllByRole("rowgroup")[0]).toHaveClass("dextinityTableHeader");
         expect(screen.getAllByRole("row")[0]).toHaveClass("dextinityTableHeader__row");
         expect(screen.getByRole("columnheader", { name: "Title" })).toHaveClass("dextinityTableHeaderCell");
+        expect(screen.getByRole("button", { name: "Title" })).toHaveClass("dextinityTableHeaderCell__sortButton");
+        expect(document.getElementById("sortIcon")).toHaveClass("dextinityTableHeaderCell__sortIcon");
         expect(screen.getAllByRole("rowgroup")[1]).toHaveClass("dextinityTableBody");
         expect(screen.getAllByRole("row")[1]).toHaveClass("dextinityTableRow");
         expect(screen.getByRole("cell", { name: "Senior UX Designer" })).toHaveClass("dextinityTableCell");
@@ -48,22 +52,32 @@ describe("TableRoot", () => {
         expect(screen.getByRole("group", { name: "End of table" })).toHaveClass("dextinityTableRoot__skipTarget");
     });
 
-    it("emits the alignment of a header cell and a cell", () => {
+    it("emits the alignment and sorting of a header cell and the alignment of a cell", () => {
         render(
-            <TableRoot aria-label="Job ads" columnWidths={columnWidths}>
+            <TableRoot aria-label="Job ads" columnWidths={[{}, {}]}>
                 <TableHeader>
-                    <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                    <TableHeaderCell sort="ascending">Title</TableHeaderCell>
+                    <TableHeaderCell align="end" sort="descending" onSort={() => {}}>
+                        Applicants
+                    </TableHeaderCell>
                 </TableHeader>
                 <TableBody>
                     <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
                         <TableCell align="end">12</TableCell>
                     </TableRow>
                 </TableBody>
             </TableRoot>,
         );
 
-        expect(screen.getByRole("columnheader")).toHaveAttribute("data-align", "end");
-        expect(screen.getByRole("cell")).toHaveAttribute("data-align", "end");
+        const title = screen.getByRole("columnheader", { name: "Title" });
+        expect(title).not.toHaveAttribute("data-sortable");
+        expect(title).toHaveAttribute("data-sort", "none");
+        const applicants = screen.getByRole("columnheader", { name: "Applicants" });
+        expect(applicants).toHaveAttribute("data-align", "end");
+        expect(applicants).toHaveAttribute("data-sortable", "");
+        expect(applicants).toHaveAttribute("data-sort", "descending");
+        expect(screen.getByRole("cell", { name: "12" })).toHaveAttribute("data-align", "end");
     });
 
     it("emits data-selected on a selected row only", () => {

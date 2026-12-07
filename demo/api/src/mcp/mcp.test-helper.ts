@@ -1,8 +1,10 @@
 import {
+    AiModeMcpModule,
     BlocksTransformerService,
     type ContentScope,
     CorePermission,
     type CurrentUser,
+    DependenciesModule,
     ExceptionFilter,
     FilesService,
     getRequestFromExecutionContext,
@@ -13,14 +15,14 @@ import {
 } from "@dextinity/cms-api";
 import { EntityManager, MikroORM, NotFoundError } from "@mikro-orm/postgresql";
 import type { Client } from "@modelcontextprotocol/client";
-import { type CanActivate, type ExecutionContext, type INestApplication, Injectable, Module, type Provider } from "@nestjs/common";
+import { type CanActivate, type ExecutionContext, type INestApplication, Injectable, Module, type Provider, type Type } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { connectMcpClient } from "@nestjs/mcp/testing";
 import { Test } from "@nestjs/testing";
 import { PagesModule } from "@src/documents/pages/pages.module.js";
 import { PagesService } from "@src/documents/pages/pages.service.js";
 
-import { AiModeMcpModule } from "./mcp.module.js";
+import { createAiModeMcpModuleOptions } from "./ai-mode-mcp.options.js";
 
 // The app of the specs covers what a direct call to a tool method doesn't go through: the user the authentication puts
 // on the request, the permission checks of `UserPermissionsGuard` that the tools declare, and the answers to a refused
@@ -28,7 +30,7 @@ import { AiModeMcpModule } from "./mcp.module.js";
 
 export const allowedScope = { domain: "main", language: "en" };
 
-export const adminUrl = "https://admin.example.com";
+const adminUrl = "https://admin.example.com";
 
 const users: Record<string, CurrentUser | string> = {
     editor: { id: "editor", name: "Editor" } as CurrentUser,
@@ -75,6 +77,14 @@ const contentScopeServiceProvider = findUserPermissionsProvider(
     (provider) => typeof provider === "function" && provider.name === "ContentScopeService",
 );
 
+// Nor does it export the service the block tools discover the blocks with, which `DependenciesModule` provides.
+const discoverServiceToken = (Reflect.getMetadata("providers", DependenciesModule) as Provider[]).find(
+    (provider): provider is Type => typeof provider === "function" && provider.name === "DiscoverService",
+);
+if (!discoverServiceToken) {
+    throw new Error("DependenciesModule no longer provides what the test takes from it");
+}
+
 const permissionProviders: Provider[] = [
     PageTreeNodeDocumentEntityScopeService,
     contentScopeServiceProvider,
@@ -85,6 +95,7 @@ const permissionProviders: Provider[] = [
 // Nest resolves the services of all tools of the module, also of those a spec doesn't call.
 const serviceStubs: Provider[] = [
     BlocksTransformerService,
+    discoverServiceToken,
     PageTreeService,
     EntityManager,
     FilesService,
@@ -133,7 +144,10 @@ export async function createMcpTestApp(providers: Provider[] = []) {
     const appProviders = [...permissionProviders, ...serviceStubs.filter((stub) => !providedTokens.has(getToken(stub))), ...providers];
 
     const moduleRef = await Test.createTestingModule({
-        imports: [{ module: AppServicesModule, global: true, providers: appProviders, exports: appProviders }, AiModeMcpModule.forRoot({ adminUrl })],
+        imports: [
+            { module: AppServicesModule, global: true, providers: appProviders, exports: appProviders },
+            AiModeMcpModule.forRoot(createAiModeMcpModuleOptions({ adminUrl })),
+        ],
         providers: [{ provide: APP_GUARD, useClass: HeaderAuthGuard }, userPermissionsGuardProvider],
     })
         .overrideModule(PagesModule)

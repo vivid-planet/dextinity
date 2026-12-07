@@ -1,23 +1,12 @@
-import { readFile } from "node:fs/promises";
-
-import { RequiredPermission } from "@dextinity/cms-api";
 import { Injectable, NotFoundException, UseGuards } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 
-import { SignedInUserGuard } from "./signed-in-user.guard.js";
-
-// Written by the API itself at the root of the app, which is the same two levels up from src/mcp and dist/mcp.
-const blockMetaUrl = new URL("../../block-meta.json", import.meta.url);
-
-// The entries are returned unchanged, so only the field the tools look at is typed.
-type BlockMeta = {
-    name: string;
-};
-
-async function loadBlockMeta(): Promise<BlockMeta[]> {
-    return JSON.parse(await readFile(blockMetaUrl, "utf-8")) as BlockMeta[];
-}
+import { type BlockMeta, getBlocksMeta } from "../blocks/blocks-meta.js";
+import { CorePermission } from "../common/enum/core-permission.enum.js";
+import { DiscoverService } from "../dependencies/discover.service.js";
+import { RequiredPermission } from "../user-permissions/decorators/required-permission.decorator.js";
+import { McpSignedInUserGuard } from "./mcp-signed-in-user.guard.js";
 
 const getBlockSchemaParameters = z.object({
     name: z.string().describe('The block name, e.g. "Accordion" (case-insensitive)'),
@@ -25,9 +14,13 @@ const getBlockSchemaParameters = z.object({
 
 @Injectable()
 // The schemas aren't scoped, but they are no one's business outside the admin's page tree either.
-@RequiredPermission("pageTree", { skipScopeCheck: true })
-@UseGuards(SignedInUserGuard)
+@RequiredPermission(CorePermission.pageTree, { skipScopeCheck: true })
+@UseGuards(McpSignedInUserGuard)
 export class BlockTools {
+    private blocksMeta?: BlockMeta[];
+
+    constructor(private readonly discoverService: DiscoverService) {}
+
     @Tool({
         name: "list_available_blocks",
         description: `List the names of all available CMS content blocks.
@@ -35,8 +28,8 @@ export class BlockTools {
 Pass one of the returned names to the get_block_schema tool to get that block's fields and nesting.`,
         annotations: { readOnlyHint: true },
     })
-    async listAvailableBlocks() {
-        return (await loadBlockMeta()).map((block) => block.name);
+    listAvailableBlocks() {
+        return this.getBlocksMeta().map((block) => block.name);
     }
 
     @Tool({
@@ -53,11 +46,17 @@ A block's "description" says what the block is for and, where the fields alone d
         inputSchema: getBlockSchemaParameters,
         annotations: { readOnlyHint: true },
     })
-    async getBlockSchema({ name }: z.infer<typeof getBlockSchemaParameters>) {
-        const block = (await loadBlockMeta()).find((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
+    getBlockSchema({ name }: z.infer<typeof getBlockSchemaParameters>) {
+        const block = this.getBlocksMeta().find((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
         if (!block) {
             throw new NotFoundException(`Unknown block "${name}". Use the list_available_blocks tool to get the available block names.`);
         }
         return block;
+    }
+
+    // The same metadata the API writes to block-meta.json, which a deployed API may not have written.
+    private getBlocksMeta(): BlockMeta[] {
+        this.blocksMeta ??= getBlocksMeta(this.discoverService.discoverRootBlocks().map(({ block }) => block));
+        return this.blocksMeta;
     }
 }

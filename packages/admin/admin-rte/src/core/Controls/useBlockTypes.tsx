@@ -70,9 +70,12 @@ export default function useBlockTypes({
             if (!currentBlock) {
                 return false;
             }
-            return currentBlock.getType() === blockType;
+            const currentBlockType = currentBlock.getType();
+            // The editor only replaces empty unstyled blocks with the standard block type on change, so the initial value and existing content may still contain them
+            const effectiveBlockType = currentBlockType === "unstyled" ? standardBlockType : currentBlockType;
+            return effectiveBlockType === blockType;
         },
-        [editorState],
+        [editorState, standardBlockType],
     );
 
     const handleBlockTypeButtonClick = useCallback(
@@ -116,9 +119,9 @@ export default function useBlockTypes({
     );
 
     const activeDropdownBlockType: string = useMemo(() => {
-        const activeFeature = dropdownFeatures.find((c) => c.selected);
-        return activeFeature ? activeFeature.name : "unstyled";
-    }, [dropdownFeatures]);
+        const activeFeature = dropdownFeatures.find((c) => c.selected) ?? dropdownFeatures.find((c) => c.name === standardBlockType);
+        return activeFeature ? activeFeature.name : "";
+    }, [dropdownFeatures, standardBlockType]);
 
     return {
         dropdownFeatures,

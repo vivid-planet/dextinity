@@ -1,16 +1,5 @@
-import {
-    Button,
-    FillSpace,
-    Stack,
-    StackLink,
-    StackPage,
-    StackSwitch,
-    StackToolbar,
-    ToolbarActions,
-    ToolbarAutomaticTitleItem,
-    ToolbarBackButton,
-} from "@dextinity/admin";
-import { Document, LinkExternal, Time } from "@dextinity/admin-icons";
+import { Stack, StackPage, StackSwitch, StackToolbar, ToolbarAutomaticTitleItem, ToolbarBackButton } from "@dextinity/admin";
+import { Document, LinkExternal } from "@dextinity/admin-icons";
 import type { ComponentType, JSX } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -74,14 +63,7 @@ function createRedirectsPage({ linkBlock = createRedirectsLinkBlock() }: CreateR
             <Stack topLevelTitle={intl.formatMessage({ id: "dextinity.pages.redirects", defaultMessage: "Redirects" })}>
                 <StackSwitch initialPage="grid">
                     <StackPage name="grid">
-                        <StackToolbar scopeIndicator={scopeIndicator}>
-                            <FillSpace />
-                            <ToolbarActions>
-                                <Button variant="textDark" startIcon={<Time />} component={StackLink} pageName="action-log" payload="action-log">
-                                    <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />
-                                </Button>
-                            </ToolbarActions>
-                        </StackToolbar>
+                        <StackToolbar scopeIndicator={scopeIndicator} />
                         <RedirectsGrid linkBlock={linkBlock} scope={scope} />
                     </StackPage>
                     <StackPage

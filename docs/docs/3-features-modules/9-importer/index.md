@@ -67,12 +67,12 @@ export class ProductImporterInput {
 
 The `@CsvColumn` decorator supports various options for flexible data mapping:
 
-| Option             | Description                                    | Example                                                                                           |
-| ------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `type`             | Specifies the column data type                 | `CsvColumnType.Boolean`, `CsvColumnType.DateTime`, `CsvColumnType.Integer`, `CsvColumnType.Float` |
-| `valueMapping`     | Maps string values to actual data types        | `{ "Yes": true, "No": false, "": false }`                                                         |
-| `dateFormatString` | Format string for parsing dates using date-fns | `"dd-MM-yyyy"`, `"dd-MM-yyyy-HH:mm:ss"`                                                           |
-| `transform`        | Custom function to transform values            | `(value) => value.split(",").map(v => v.trim())`                                                  |
+| Option             | Description                                                | Example                                                                                           |
+| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `type`             | Specifies the column data type                             | `CsvColumnType.Boolean`, `CsvColumnType.DateTime`, `CsvColumnType.Integer`, `CsvColumnType.Float` |
+| `valueMapping`     | Maps string values to booleans for `CsvColumnType.Boolean` | `{ "Yes": true, "No": false, "": false }`                                                         |
+| `dateFormatString` | Format string for parsing dates using date-fns             | `"dd-MM-yyyy"`, `"dd-MM-yyyy-HH:mm:ss"`                                                           |
+| `transform`        | Custom function to transform values                        | `(value) => value.split(",").map(v => v.trim())`                                                  |
 
 ### 2. Creating a Custom Importer
 

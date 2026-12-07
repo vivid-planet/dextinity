@@ -8,7 +8,7 @@ import { getRecaptchaToken } from "@src/util/recaptcha/getRecaptchaToken";
 import { useSiteConfig } from "@src/util/SiteConfigProvider";
 import { useParams } from "next/navigation";
 import Script from "next/script";
-import { useState } from "react";
+import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -45,14 +45,13 @@ export const ContactFormBlock = withPreview(
         const language = params?.language;
 
         const { recaptchaSiteKey } = useSiteConfig();
-        const [isSubmitSuccessful, setIsSubmitSuccessful] = useState(false);
 
         const {
             control,
             handleSubmit,
             setError,
             reset,
-            formState: { errors, isSubmitting },
+            formState: { errors, isSubmitting, isSubmitSuccessful, submitCount },
         } = useForm<ContactFormValues>({
             defaultValues: {
                 name: "",
@@ -66,11 +65,16 @@ export const ContactFormBlock = withPreview(
             },
         });
 
+        useEffect(() => {
+            if (isSubmitSuccessful) {
+                reset(undefined, { keepIsSubmitSuccessful: true, keepSubmitCount: true });
+            }
+        }, [isSubmitSuccessful, submitCount, reset]);
+
         const attachments = useWatch({ control, name: "attachments" });
         const isUploading = !areAllFileUploadsFinished(attachments ?? []);
 
         const onSubmit = async (formValues: ContactFormValues) => {
-            setIsSubmitSuccessful(false);
             let recaptchaToken: string;
 
             if (!recaptchaSiteKey) {
@@ -113,9 +117,6 @@ export const ContactFormBlock = withPreview(
                 if (!response.ok) {
                     throw new Error("Form submission failed");
                 }
-
-                reset();
-                setIsSubmitSuccessful(true);
             } catch (error) {
                 console.error("Form submission error:", error);
                 setError("root.serverError", {

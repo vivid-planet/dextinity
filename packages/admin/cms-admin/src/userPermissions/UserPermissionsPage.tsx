@@ -1,5 +1,5 @@
 import {
-    Button,
+    CrudMoreActionsMenu,
     FillSpace,
     MainContent,
     RouterTab,
@@ -12,6 +12,7 @@ import {
     ToolbarActions,
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
+    useStackSwitchApi,
 } from "@dextinity/admin";
 import { Edit, Time } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
@@ -37,6 +38,22 @@ function renderUserPermissionUser(snapshot: Record<string, unknown>) {
     return typeof snapshot.userId === "string" ? <UserPermissionActionLogUser userId={snapshot.userId} /> : undefined;
 }
 
+function UserPermissionsMoreActionsMenu() {
+    const stackSwitchApi = useStackSwitchApi();
+
+    return (
+        <CrudMoreActionsMenu
+            overallActions={[
+                {
+                    label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                    icon: <Time />,
+                    onClick: () => stackSwitchApi.activatePage("action-log", "action-log"),
+                },
+            ]}
+        />
+    );
+}
+
 export const UserPermissionsPage = () => {
     const isAllowed = useUserPermissionCheck();
     const location = useRoutePathBelowContentScope();
@@ -50,9 +67,7 @@ export const UserPermissionsPage = () => {
                         <FillSpace />
                         {isAllowed("userPermissions") && (
                             <ToolbarActions>
-                                <Button variant="textDark" startIcon={<Time />} component={StackLink} pageName="action-log" payload="action-log">
-                                    <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />
-                                </Button>
+                                <UserPermissionsMoreActionsMenu />
                             </ToolbarActions>
                         )}
                     </StackToolbar>

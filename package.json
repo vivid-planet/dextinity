@@ -72,7 +72,7 @@
         "lint-staged": "^17.6.3",
         "npm-run-all2": "^9.1.0",
         "open-cli": "^9.0.0",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "rimraf": "^6.1.4",
         "typescript": "^5.9.3"
     },

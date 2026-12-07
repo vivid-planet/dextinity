@@ -116,7 +116,7 @@
         "graphql": "^16.15.0",
         "nest-commander": "^3.21.0",
         "npm-run-all2": "^9.1.0",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2",
         "ts-node": "^10.9.2",

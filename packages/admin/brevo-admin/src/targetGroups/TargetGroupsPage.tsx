@@ -1,8 +1,6 @@
 import {
-    Button,
     FillSpace,
     Stack,
-    StackLink,
     StackPage,
     StackSwitch,
     StackToolbar,
@@ -11,12 +9,12 @@ import {
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
 } from "@dextinity/admin";
-import { Time } from "@dextinity/admin-icons";
 import { ActionLogsGrid, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
 import type { DocumentNode } from "graphql";
 import type { JSX, ReactNode } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
+import { ActionLogPageMoreActionsMenu } from "../common/ActionLogPageMoreActionsMenu";
 import { useBrevoConfig } from "../common/BrevoConfigProvider";
 import { ConfigVerification } from "../configVerification/ConfigVerification";
 import { type EditTargetGroupFinalFormValues, TargetGroupForm, type TargetGroupFormInput } from "./TargetGroupForm";
@@ -60,9 +58,7 @@ export function createTargetGroupsPage<
                             <Toolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
                                 <FillSpace />
                                 <ToolbarActions>
-                                    <Button variant="textDark" startIcon={<Time />} component={StackLink} pageName="action-log" payload="action-log">
-                                        <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />
-                                    </Button>
+                                    <ActionLogPageMoreActionsMenu />
                                 </ToolbarActions>
                             </Toolbar>
                             <TargetGroupsGrid scope={scope} exportTargetGroupOptions={exportTargetGroupOptions} />

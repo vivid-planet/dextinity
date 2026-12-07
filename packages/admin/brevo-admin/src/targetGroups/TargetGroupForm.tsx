@@ -1,6 +1,7 @@
 import { type DocumentNode, gql } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
+    CrudMoreActionsMenu,
     Field,
     FieldSet,
     FinalForm,
@@ -17,9 +18,9 @@ import {
     useFormApiRef,
     useStackApi,
 } from "@dextinity/admin";
-import { ArrowLeft } from "@dextinity/admin-icons";
+import { ArrowLeft, Time } from "@dextinity/admin-icons";
 import {
-    ActionLogButton,
+    ActionLogDialog,
     type ContentScope,
     ContentScopeIndicator,
     queryUpdatedAt,
@@ -31,7 +32,7 @@ import type { FormApi } from "final-form";
 import { FormattedMessage } from "react-intl";
 
 export { namedOperations as targetGroupFormNamedOperations } from "./TargetGroupForm.gql.generated";
-import { type ReactElement, type ReactNode, useMemo } from "react";
+import { type ReactElement, type ReactNode, useMemo, useState } from "react";
 
 import { AddContactsGridSelect } from "./addContacts/AddContactsGridSelect";
 import { AllAssignedContactsGrid } from "./allAssignedContacts/AllAssignedContactsGrid";
@@ -70,6 +71,7 @@ export function TargetGroupForm<AdditionalTargetGroupFields extends object>({
     const client = useApolloClient();
     const mode = "edit";
     const formApiRef = useFormApiRef<EditTargetGroupFinalFormValues>();
+    const [isActionLogOpen, setIsActionLogOpen] = useState(false);
 
     let targetGroupFormFragment: DocumentNode | undefined;
     if (additionalFormFields && nodeFragment) {
@@ -150,7 +152,23 @@ export function TargetGroupForm<AdditionalTargetGroupFields extends object>({
                         </ToolbarTitleItem>
                         <ToolbarFillSpace />
                         <ToolbarActions>
-                            <ActionLogButton entityId={id} entity="BrevoTargetGroup" name={data?.brevoTargetGroup?.title} scope={scope} />
+                            <CrudMoreActionsMenu
+                                overallActions={[
+                                    {
+                                        label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                                        icon: <Time />,
+                                        onClick: () => setIsActionLogOpen(true),
+                                    },
+                                ]}
+                            />
+                            <ActionLogDialog
+                                entity="BrevoTargetGroup"
+                                entityId={id}
+                                name={data?.brevoTargetGroup?.title}
+                                scope={scope}
+                                open={isActionLogOpen}
+                                onClose={() => setIsActionLogOpen(false)}
+                            />
                             <FinalFormSaveButton hasConflict={saveConflict.hasConflict} />
                         </ToolbarActions>
                     </Toolbar>

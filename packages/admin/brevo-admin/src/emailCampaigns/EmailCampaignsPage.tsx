@@ -1,8 +1,6 @@
 import {
-    Button,
     FillSpace,
     Stack,
-    StackLink,
     StackPage,
     StackSwitch,
     StackToolbar,
@@ -10,11 +8,11 @@ import {
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
 } from "@dextinity/admin";
-import { Time } from "@dextinity/admin-icons";
 import { ActionLogsGrid, type BlockInterface, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
 import type { JSX } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
+import { ActionLogPageMoreActionsMenu } from "../common/ActionLogPageMoreActionsMenu";
 import { useBrevoConfig } from "../common/BrevoConfigProvider";
 import { ConfigVerification } from "../configVerification/ConfigVerification";
 import { EmailCampaignsGrid } from "./EmailCampaignsGrid";
@@ -53,9 +51,7 @@ export function createEmailCampaignsPage({ EmailCampaignContentBlock }: CreateEm
                             <StackToolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
                                 <FillSpace />
                                 <ToolbarActions>
-                                    <Button variant="textDark" startIcon={<Time />} component={StackLink} pageName="action-log" payload="action-log">
-                                        <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />
-                                    </Button>
+                                    <ActionLogPageMoreActionsMenu />
                                 </ToolbarActions>
                             </StackToolbar>
                             <EmailCampaignsGrid scope={scope} EmailCampaignContentBlock={EmailCampaignContentBlock} />

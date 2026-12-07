@@ -140,6 +140,27 @@ npm install
 
 :::
 
+### Load `@dextinity/cli` as an ES module
+
+`@dextinity/cli` is ESM-only now and only exports its types through the package root. The `dextinity` command works as before. Find code that loads the package:
+
+```sh
+git grep -nE "require\(.@dextinity/cli|@dextinity/cli/lib"
+```
+
+Import it from the package root instead. Type-only imports, for instance in the site configs, keep working if the `moduleResolution` of the importing package is `node16`, `nodenext` or `bundler`:
+
+```diff
+- import type { BaseSiteConfig } from "@dextinity/cli/lib/site-configs.types";
++ import type { BaseSiteConfig } from "@dextinity/cli";
+```
+
+`inject-site-configs` loads the site configs with jiti instead of `ts-node` now. It no longer fails on type errors in the site configs, so make sure your project type-checks the site configs file, for instance by including it in the `tsconfig.json` of a package that runs `tsc` in its lint script. If your project only depends on `ts-node` to run `inject-site-configs`, remove it:
+
+```sh
+npm uninstall ts-node
+```
+
 ## Linting
 
 ### Remove the `@calm/react-intl/missing-formatted-message` ESLint rule
@@ -189,6 +210,21 @@ npm uninstall @calm/eslint-plugin-react-intl
 
 :::
 
+### Import `@dextinity/eslint-plugin` as an ES module
+
+`@dextinity/eslint-plugin` is ESM-only now. Skip this step if your project uses the plugin only through `@dextinity/eslint-config` or `@dextinity/oxlint-config`. Find direct usages:
+
+```sh
+git grep -n "@dextinity/eslint-plugin" -- "*eslint.config*" ".eslintrc*"
+```
+
+Load the plugin with `import` from an ESM config file, for instance `eslint.config.mjs`, and import it from the package root:
+
+```diff title="eslint.config.mjs"
+- const dextinityPlugin = require("@dextinity/eslint-plugin/lib/index.js");
++ import dextinityPlugin from "@dextinity/eslint-plugin";
+```
+
 ### Verify lint passes
 
 ```sh
@@ -222,6 +258,12 @@ Remove the `@CrudGenerator` and `@CrudSingleGenerator` decorators from your enti
   @Entity()
 - @CrudGenerator({ requiredPermission: ["products"], hooksService: ProductService })
   export class Product extends BaseEntity {
+```
+
+If your code reads the decorator metadata itself, remove that code as well. `CRUD_GENERATOR_METADATA_KEY`, `CRUD_SINGLE_GENERATOR_METADATA_KEY`, `CrudGeneratorOptions` and `CrudSingleGeneratorOptions` are removed:
+
+```sh
+grep -rnE "CRUD_(SINGLE_)?GENERATOR_METADATA_KEY|Crud(Single)?GeneratorOptions" src
 ```
 
 Then remove the `api-generator` scripts and their calls from the other scripts:
@@ -404,6 +446,39 @@ Prefer importing the class. Reach for `resolveEntityClass()` only where you can'
 A resolver or service created by a factory that already receives the entity class can pass it to `@InjectRepository()` directly.
 
 Drop the matching `MikroOrmModule.forFeature([...])` entries for entities that are no longer injected as repositories.
+
+### Replace `PAGE_TREE_REPOSITORY` with the `EntityManager`
+
+The page tree uses the `EntityManager` instead of repositories now. The `PAGE_TREE_REPOSITORY` injection token is removed, and so are the `pageTreeRepository` and `attachedDocumentsRepository` fields of `PageTreeService`, `PageTreeReadApiService` and `AttachedDocumentLoaderService`. Find the usages:
+
+```sh
+grep -rnE "PAGE_TREE_REPOSITORY|pageTreeRepository|attachedDocumentsRepository" src
+```
+
+Inject the `EntityManager` and pass your page tree node entity, or `AttachedDocument` from `@dextinity/cms-api`, to its methods:
+
+```diff
+- import { PAGE_TREE_REPOSITORY, type PageTreeNodeInterface } from "@dextinity/cms-api";
+- import { EntityRepository } from "@mikro-orm/postgresql";
++ import { EntityManager } from "@mikro-orm/postgresql";
++ import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity";
+
+  @Injectable()
+  export class MyService {
+-     constructor(@Inject(PAGE_TREE_REPOSITORY) private readonly pageTreeRepository: EntityRepository<PageTreeNodeInterface>) {}
++     constructor(private readonly entityManager: EntityManager) {}
+
+      async findNode(id: string) {
+-         return this.pageTreeRepository.findOne({ id });
++         return this.entityManager.findOne(PageTreeNode, { id });
+      }
+  }
+```
+
+```diff
+- const documents = await this.pageTreeService.attachedDocumentsRepository.find({ pageTreeNodeId: node.id });
++ const documents = await this.entityManager.find(AttachedDocument, { pageTreeNodeId: node.id });
+```
 
 ### Replace the removed EntityManager and MikroORM methods
 
@@ -1003,6 +1078,79 @@ If your project has to keep its own consumer, handle the new kind wherever you s
   }
 ```
 
+### Replace the `SpaceBlock` with `createSpaceBlock`
+
+The deprecated `SpaceBlock` is removed from `@dextinity/cms-api` and `@dextinity/cms-admin`. Find the usages in the API and the Admin:
+
+```sh
+grep -rn "SpaceBlock" src
+```
+
+Skip this step if every match is a block of your own, for instance one created with `createSpaceBlock`, and none imports `SpaceBlock` from a `@dextinity/*` package.
+
+Replace the free-form height with a set of spacing options that fits your design system. Create the block in the API with `createSpaceBlock`, keeping the name `Space` so existing content is found:
+
+```diff title="api/src/common/blocks/space.block.ts"
+- import { SpaceBlock } from "@dextinity/cms-api";
++ import { createSpaceBlock, typeSafeBlockMigrationPipe } from "@dextinity/cms-api";
++
++ import { HeightToSpacingMigration } from "./migrations/1-height-to-spacing.migration";
++
++ export enum Spacing {
++     d100 = "d100",
++     d200 = "d200",
++ }
++
++ export const SpaceBlock = createSpaceBlock(
++     { spacing: Spacing },
++     { name: "Space", migrate: { version: 1, migrations: typeSafeBlockMigrationPipe([HeightToSpacingMigration]) } },
++ );
+```
+
+Existing content stores a `height` in pixels, which the new block doesn't have. Add a block migration that maps each height to the closest spacing option. Decide with the project which height each option stands for:
+
+```ts title="api/src/common/blocks/migrations/1-height-to-spacing.migration.ts"
+import { BlockMigration, type BlockMigrationInterface } from "@dextinity/cms-api";
+
+import { Spacing } from "../space.block";
+
+const heights: Record<Spacing, number> = { [Spacing.d100]: 50, [Spacing.d200]: 100 };
+
+export class HeightToSpacingMigration
+    extends BlockMigration<(from: { height: number }) => { spacing: Spacing }>
+    implements BlockMigrationInterface
+{
+    public readonly toVersion = 1;
+
+    protected migrate({ height }: { height: number }) {
+        const [spacing] = Object.entries(heights).sort(
+            ([, a], [, b]) => Math.abs(a - height) - Math.abs(b - height),
+        )[0];
+
+        return { spacing: spacing as Spacing };
+    }
+}
+```
+
+Import the new block wherever the API imported `SpaceBlock` from `@dextinity/cms-api`, then regenerate `block-meta.json`. The Admin block is replaced in [Replace the `SpaceBlock` in the Admin](#replace-the-spaceblock-in-the-admin).
+
+### Handle `null` in the Brevo campaign statistics
+
+Skip this step if your project doesn't use `@dextinity/brevo-api`.
+
+Every field of `BrevoApiCampaignStatistics`, which the `brevoEmailCampaignStatistics` query returns, is nullable now. Brevo doesn't report every statistic for every campaign. Find code that reads the statistics, in the API and the Admin:
+
+```sh
+grep -rnE "BrevoApiCampaignStatistics|brevoEmailCampaignStatistics" src
+```
+
+Handle `null` for each statistic you read:
+
+```diff
+- const failedDeliveries = statistics.sent - statistics.delivered;
++ const failedDeliveries = statistics.sent !== null && statistics.delivered !== null ? statistics.sent - statistics.delivered : null;
+```
+
 ### Read `validationErrors` as a list of paths and messages
 
 The `ExceptionFilter` returns `validationErrors` of a `DextinityValidationException` as the list of `formatValidationErrors()` instead of the tree of class-validator errors. Only clients that read `validationErrors` are affected, for instance a custom client that shows the errors of a failed mutation.
@@ -1124,7 +1272,7 @@ cd admin
 npm install react-intl@^12.1.2
 ```
 
-`@dextinity/site-nextjs` requires `react-intl` v12 as well, so update it in your site packages, too. Otherwise, `npm install` fails with `ERESOLVE could not resolve`. If your API uses `react-intl`, update it to the same version so the whole project shares one `react-intl` version. If you use `@formatjs/cli` to extract messages, update it to the latest 6.x version as well.
+`@dextinity/site-nextjs` and `@dextinity/site-react` require `react-intl` v12 as well, so update it in your site packages, too. Otherwise, `npm install` fails with `ERESOLVE could not resolve`. If your API uses `react-intl`, update it to the same version so the whole project shares one `react-intl` version. If you use `@formatjs/cli` to extract messages, update it to the latest 6.x version as well.
 
 `react-intl` v12 requires React 18 or later, so the admin packages no longer support React 16 and 17. If your admin still uses one of them, update `react` and `react-dom` to v18 or v19 first.
 
@@ -2315,6 +2463,193 @@ Remove the publisher route from the master menu:
 Remove `LatestBuildsDashboardWidget` from the dashboard, and remove every other check for the `builds` permission, for instance `isAllowed("builds")`.
 
 <!-- "Verify lint passes" must always be the last step for this service. -->
+
+### Replace the `SpaceBlock` in the Admin
+
+Skip this step if you didn't replace the `SpaceBlock` in the API in [Replace the `SpaceBlock` with `createSpaceBlock`](#replace-the-spaceblock-with-createspaceblock).
+
+Create the block with `createSpaceBlock` from `@dextinity/cms-admin`, with one option for each value of the `Spacing` enum of the API:
+
+```diff title="admin/src/common/blocks/SpaceBlock.tsx"
+- import { SpaceBlock } from "@dextinity/cms-admin";
++ import { createSpaceBlock } from "@dextinity/cms-admin";
++ import { type SpaceBlockData } from "@src/blocks.generated";
++ import { FormattedMessage } from "react-intl";
++
++ const options = [
++     { value: "d100", label: <FormattedMessage id="spaceBlock.d100" defaultMessage="Dynamic 100" /> },
++     { value: "d200", label: <FormattedMessage id="spaceBlock.d200" defaultMessage="Dynamic 200" /> },
++ ];
++
++ export const SpaceBlock = createSpaceBlock<SpaceBlockData["spacing"]>({ defaultValue: options[0].value, options });
+```
+
+Import it wherever the Admin imported `SpaceBlock` from `@dextinity/cms-admin`. Then regenerate the block types in the Admin and the Site, and update the Site component of the block to render `spacing` instead of `height`.
+
+### Replace `FormMutation` with `useMutation`
+
+`FormMutation` is removed from `@dextinity/admin`. Find the usages:
+
+```sh
+grep -rn "FormMutation" src
+```
+
+Call `useMutation` from `@apollo/client` for each mutation instead, and combine their loading and error states:
+
+```diff
+- <FormMutation createMutation={createMutation} updateMutation={updateMutation}>
+-     {({ create, update }, { loading, error }) => <MyForm onCreate={create} onUpdate={update} loading={loading} error={error} />}
+- </FormMutation>
++ const [create, { loading: createLoading, error: createError }] = useMutation(createMutation);
++ const [update, { loading: updateLoading, error: updateError }] = useMutation(updateMutation);
++
++ <MyForm onCreate={create} onUpdate={update} loading={updateLoading || createLoading} error={updateError ?? createError} />
+```
+
+### Type the values of checkbox and switch fields as `boolean`
+
+The value of `CheckboxField`, `SwitchField`, `FinalFormCheckbox` and `FinalFormSwitch` is typed as `boolean` instead of `string` now. Find the fields:
+
+```sh
+grep -rnE "<(CheckboxField|SwitchField)|FinalForm(Checkbox|Switch)\b" src
+```
+
+Where one of them gets `validate`, `parse` or `format`, retype the value parameter from `string` to `boolean`:
+
+```diff
+- <CheckboxField name="inStock" validate={(value: string) => ...} />
++ <CheckboxField name="inStock" validate={(value: boolean) => ...} />
+```
+
+### Remove `disableClearable` from the autocomplete fields
+
+The `disableClearable` prop and the `DisableClearable` type parameter are removed from `FinalFormAutocomplete`, `FinalFormAsyncAutocomplete`, `AutocompleteField` and `AsyncAutocompleteField`. The fields show their own clear button depending on `required`, `disabled` and `readOnly`. Find the usages:
+
+```sh
+grep -rnE "disableClearable|(FinalForm(Async)?Autocomplete|(Async)?AutocompleteField)<" src
+```
+
+Remove the `disableClearable` prop, and the fourth type argument where you pass the type arguments explicitly:
+
+```diff
+- <AutocompleteField<Option, false, false, false> name="category" disableClearable ... />
++ <AutocompleteField<Option, false, false> name="category" ... />
+```
+
+### Call `requiredValidator` of the RTE with the value only
+
+`requiredValidator` from `@dextinity/admin-rte` only takes the value now. Passing it to `validate` keeps working. Find direct calls:
+
+```sh
+grep -rn "requiredValidator(" src
+```
+
+Pass only the value:
+
+```diff
+- const error = requiredValidator(value, allValues);
++ const error = requiredValidator(value);
+```
+
+### Type the events of `onOpen` and `onClose` as `SyntheticEvent`
+
+`onOpen` and `onClose` of `AsyncOptionsProps`, which `useAsyncOptionsProps` and `useAsyncAutocompleteOptionsProps` return, receive a `SyntheticEvent` instead of a `ChangeEvent` now. Find your own implementations:
+
+```sh
+grep -rnE "AsyncOptionsProps|use(AsyncOptionsProps|AsyncAutocompleteOptionsProps)" src
+```
+
+Where your code implements or wraps these handlers, type the event as `SyntheticEvent`:
+
+```diff
+- const onOpen = (event: ChangeEvent) => { ... };
++ const onOpen = (event: SyntheticEvent) => { ... };
+```
+
+### Read the values directly in `valuesToInput` of `createEditPageNode`
+
+`valuesToInput` of `createEditPageNode` is called with the form values directly instead of `{ values }`. The values contain the fields of the page tree node and of `additionalFormFields`. Find the usages:
+
+```sh
+grep -rn "valuesToInput" src
+```
+
+Remove the destructuring and type the parameter with your additional values:
+
+```diff
+  createEditPageNode({
+      additionalFormFields: <UserGroupField />,
+-     valuesToInput: ({ values }) => ({ userGroup: values.userGroup }),
++     valuesToInput: (values: { userGroup: string }) => ({ userGroup: values.userGroup }),
+  });
+```
+
+### Convert `InfoTag` and `SitePreviewAction` of documents to function components
+
+`InfoTag` and `SitePreviewAction` of a `DocumentInterface` must be function components now. `DocumentInterface` takes the type of the page tree node's additional fields as third type argument, which types the props of both. Find the documents that set them:
+
+```sh
+grep -rnE "InfoTag|SitePreviewAction" src
+```
+
+Convert class components to function components. Pass the type of your additional fields where the props use them:
+
+```diff
+- export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput> = {
++ export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput, { userGroup: GQLUserGroup }> = {
+      // …
+      InfoTag: ({ page }) => <Chip label={page.userGroup} />,
+  };
+```
+
+Remove `DocumentInterface<any, any>` annotations that were only needed to combine document types with different input and output types in a `Record<string, DocumentInterface>`:
+
+```sh
+grep -rn "DocumentInterface<any, any>" src
+```
+
+```diff
+- const documentTypes: Record<string, DocumentInterface<any, any>> = { Page, Link };
++ const documentTypes: Record<string, DocumentInterface> = { Page, Link };
+```
+
+### Remove the `state` annotations of `visibleOrderedBlocksForState`
+
+`visibleOrderedBlocksForState` of `createCompositeBlock` receives the typed state of the composite block now. Find the usages:
+
+```sh
+grep -rn "visibleOrderedBlocksForState" src
+```
+
+Remove the type annotation of the `state` parameter. It is often wrong, for instance the block's data type instead of its state:
+
+```diff
+- visibleOrderedBlocksForState: (state: LayoutBlockData) => ...,
++ visibleOrderedBlocksForState: (state) => ...,
+```
+
+### Update `@dextinity/admin-babel-preset` to Babel 8
+
+Skip this step if your project doesn't use `@dextinity/admin-babel-preset`:
+
+```sh
+git grep -n "@dextinity/admin-babel-preset" -- "*package.json" "*babel*"
+```
+
+The preset requires `@babel/core` v8 and is ESM-only now. Update `@babel/core` and your other Babel packages to v8 in each `package.json` that uses the preset (see the [Babel 8 migration guide](https://babeljs.io/docs/v8-migration)):
+
+```sh
+npm install --save-dev @babel/core@^8
+```
+
+Referencing the preset by name in a Babel config, for instance `"presets": ["@dextinity/admin-babel-preset"]` in `.babelrc.json`, keeps working. Where a config loads the preset with `require()`, use `import` instead:
+
+```diff
+- const dextinityAdminBabelPreset = require("@dextinity/admin-babel-preset");
++ import dextinityAdminBabelPreset from "@dextinity/admin-babel-preset";
+```
+
+The preset only uses the development JSX transform when `NODE_ENV` is `development` now. Before, it used it whenever `NODE_ENV` wasn't set. Set `NODE_ENV=development` in the scripts that should keep using it.
 
 ### Verify lint passes
 

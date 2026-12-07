@@ -35,7 +35,13 @@ To Implement the `IFrameBridge` in any client, you can use `IFrameBridgeProvider
 
 The `IFrameBridgeProvider` will already handle and prepare the communication between the Dextinity Admin and the Block Preview. The `useIFrameBridge` hook can be used to send messages from the Dextinity Admin and provide a higher level api for sending events to the admin.
 
+Wrap the preview in `BlockPreviewProvider` as well. It marks the preview as a block preview for `usePreview` and authenticates the data fetching of the blocks with the content scope of the admin.
+
 ```tsx
+"use client";
+
+import { BlockPreviewProvider, IFrameBridgeProvider, useIFrameBridge } from "@dextinity/site-nextjs";
+
 const PreviewPage = () => {
     const iFrameBridge = useIFrameBridge();
     return (
@@ -46,7 +52,13 @@ const PreviewPage = () => {
 };
 
 const BlockPreview = () => {
-    return <IFrameBridgeProvider>Block Preview</IFrameBridgeProvider>;
+    return (
+        <IFrameBridgeProvider>
+            <BlockPreviewProvider>
+                <PreviewPage />
+            </BlockPreviewProvider>
+        </IFrameBridgeProvider>
+    );
 };
 ```
 

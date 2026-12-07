@@ -112,6 +112,7 @@ export class AppModule {
 +                       PredefinedPage
                     ],
                     Scope: PageTreeNodeScope,
+                    sitePreviewSecret: config.sitePreviewSecret,
                 }),
             ],
         };
@@ -141,7 +142,7 @@ The following files should be copied:
 
 Add the newly created document type to the page tree document types:
 
-```diff title"=src/common/MasterMenu.tsx"
+```diff title="src/common/MasterMenu.tsx"
 import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
 + import { PredefinedPage } from "@src/documents/predefinedPages/PredefinedPage";

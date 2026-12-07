@@ -139,6 +139,7 @@ export function ErrorHandler({ children }: PropsWithChildren) {
 ### Migration guide
 
 Every breaking change needs an entry in the migration guide in the same pull request, so projects can upgrade to the next major.
+Changes to something that hasn't been released yet aren't breaking and need no entry, e.g. changing an API that was added on the same `feature/` branch the pull request targets, or that was added on `main` or `next` after the latest release.
 The migration guides are executed by AI coding agents (see the [migration guide overview](docs/docs/7-migration-guide/index.md)), so write each entry as instructions an agent can follow.
 
 - The guide for the upcoming major is `docs/docs/7-migration-guide/migration-from-v<current>-to-v<next>.md`, where `<current>` is the major version of the packages on `main` (e.g. `migration-from-v10-to-v11.md`). It only exists on `next`.

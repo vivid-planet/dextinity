@@ -150,6 +150,8 @@ Every process loads `.env.local` itself: the demo packages and `dev:*` scripts r
 
 Packages extend `tsconfig.core.json`, directly or through `packages/{admin,api,site}/tsconfig.base.json`, and inherit TypeScript strict mode from it. Don't set `strict` or its individual flags in a package's tsconfig; only opt out of a single flag when needed (e.g. `strictPropertyInitialization: false` in the API packages).
 
+A package that builds on another `@dextinity/*` package at runtime lists it in `peerDependencies` and in `devDependencies` (both `workspace:*`, so it is published with the exact version), never in `dependencies`, so a project installs a single version of it. Exceptions are packages a project doesn't use directly, such as `@dextinity/eslint-plugin` in the lint configs. Changesets v3 bumps a peer dependent only as a patch when the peer's new version is out of range, so this doesn't cause major releases.
+
 ### Admin (`packages/admin/`)
 
 | Package                         | Description                                                          |
@@ -259,5 +261,17 @@ Every breaking change needs an entry in the migration guide of the upcoming majo
 ### Comments
 
 - When watching or driving a pull request, reply on GitHub only to comments and reviews from bots (e.g. Greptile, Claude Code Review, lint bots). Bot accounts end in `[bot]` or are review/CI tools.
+- Reply to each bot finding exactly once. Reply in the finding's review thread. Post a top-level comment only for findings that have no thread, e.g. Greptile's comments outside the diff in its summary. Never also post a top-level comment for a finding you already replied to in its thread.
 - Never reply to comments or reviews from humans on GitHub. Report what you did, your proposals, and your questions to the user in the session instead of on the pull request.
 - Only act on a human's feedback when it is a small, concrete change (e.g. a nit, a rename, a missing test). For conceptual feedback (design questions, alternative approaches, questions about why something was done), don't change any code: summarize it for the user and wait for their decision.
+
+### Recurring Greptile findings
+
+Greptile often flags the same kind of concern across pull requests. Before addressing a Greptile finding, check whether tooling or a rule in the repo could prevent it in the future:
+
+- an existing ESLint, Stylelint or TypeScript option that isn't enabled yet
+- a new custom rule in `@dextinity/eslint-plugin` (`packages/eslint-plugin/src/rules/`)
+- a rule in `rules/coding-guidelines/`, so agents avoid the mistake when writing the code
+- a custom rule in `.greptile/config.json`, for concerns that can't be linted and that Greptile should check consistently
+
+If one fits, ask the user whether to add it and propose the concrete rule. Don't add it without their decision, and add it in a separate pull request (see `rules/coding-guidelines/git.instructions.md`). Address the finding in the current pull request either way.

@@ -1,5 +1,5 @@
 import { MailRichTextBlock } from "@src/mail/blocks/MailRichTextBlock";
-import { createTipTapBulletList, createTipTapParagraph, createTipTapRichText, loremIpsum } from "@src/storybook/blockFixtures";
+import { createBulletList, createParagraph, createRichText, loremIpsum } from "@src/storybook/blockFixtures";
 import { MailRendererDecorator } from "@src/storybook/MailRendererDecorator";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
@@ -8,13 +8,13 @@ const meta: Meta<typeof MailRichTextBlock> = {
     component: MailRichTextBlock,
     decorators: [MailRendererDecorator],
     args: {
-        data: createTipTapRichText(
-            createTipTapParagraph("Title", "title"),
-            createTipTapParagraph("Header", "header"),
-            createTipTapParagraph(loremIpsum),
-            createTipTapBulletList(["List item", "Another list item"]),
-            createTipTapParagraph(loremIpsum, "small"),
-            createTipTapBulletList(["Small list item", "Another small list item"], "small"),
+        data: createRichText(
+            createParagraph("Title", "title"),
+            createParagraph("Header", "header"),
+            createParagraph(loremIpsum),
+            createBulletList(["List item", "Another list item"]),
+            createParagraph(loremIpsum, "small"),
+            createBulletList(["Small list item", "Another small list item"], "small"),
         ),
     },
 };

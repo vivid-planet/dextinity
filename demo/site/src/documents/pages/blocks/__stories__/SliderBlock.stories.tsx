@@ -1,10 +1,10 @@
 import { SliderBlock } from "@src/documents/pages/blocks/SliderBlock";
-import { createImageMedia, createListItems, createRichText, loremIpsum } from "@src/storybook/blockFixtures";
+import { createImageMedia, createListItems, createRichText, createRichTextHeading, loremIpsum } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 function createSliderItem(title: string, seed: string) {
-    return { media: createImageMedia({ seed }), text: createRichText({ text: title, type: "header-three" }, loremIpsum) };
+    return { media: createImageMedia({ seed }), text: createRichText(createRichTextHeading(title, 3), loremIpsum) };
 }
 
 const meta: Meta<typeof SliderBlock> = {

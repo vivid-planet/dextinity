@@ -1,5 +1,5 @@
 import { parseISO } from "date-fns";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SortDirection } from "../common/sorting/sort-direction.enum.js";
 import { getError, NoErrorThrownError } from "../common/test/get-error.js";
@@ -7,12 +7,64 @@ import { PageTreeNodeSortField } from "./dto/page-tree-node.sort.js";
 import { createReadApi, paginatePreloadedNodes, sortPreloadedNodes } from "./page-tree-read-api.js";
 import type { PageTreeNodeInterface } from "./types.js";
 
+vi.mock("./entities/resolve-page-tree-node-entity.js", () => ({ resolvePageTreeNodeEntity: () => class PageTreeNode {} }));
+
 describe("PageTreeReadApi", () => {
     describe("getNodeByPath", () => {
         it("should return null for path /home", async () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const api = createReadApi({ entityManager: {} as any });
             await expect(api.getNodeByPath("/home")).resolves.toBeNull();
+        });
+    });
+
+    describe("getNode", () => {
+        it("should load concurrently requested nodes with a single query", async () => {
+            const nodeA = { id: "a" } as PageTreeNodeInterface;
+            const nodeB = { id: "b" } as PageTreeNodeInterface;
+            const find = vi.fn().mockResolvedValue([nodeA, nodeB]);
+            const findOne = vi.fn();
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const api = createReadApi({ entityManager: { find, findOne } as any });
+
+            const nodes = await Promise.all([api.getNode("a"), api.getNode("b"), api.getNode("missing"), api.getNode("a")]);
+
+            expect(nodes).toEqual([nodeA, nodeB, null, nodeA]);
+            expect(find).toHaveBeenCalledTimes(1);
+            expect(find.mock.calls[0][1].id.$in).toEqual(["a", "b", "missing"]);
+            expect(findOne).not.toHaveBeenCalled();
+        });
+
+        it("should find a node requested with an uppercase id", async () => {
+            const node = { id: "b5f7b55c-824c-4a16-96e1-53f4cba74612" } as PageTreeNodeInterface;
+            const find = vi.fn().mockResolvedValue([node]);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const api = createReadApi({ entityManager: { find } as any });
+
+            await expect(api.getNode("B5F7B55C-824C-4A16-96E1-53F4CBA74612")).resolves.toBe(node);
+        });
+
+        it("should query a missing node again on a later call", async () => {
+            const find = vi.fn().mockResolvedValue([]);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const api = createReadApi({ entityManager: { find } as any });
+
+            await api.getNode("missing");
+            await api.getNode("missing");
+
+            expect(find).toHaveBeenCalledTimes(2);
+        });
+
+        it("should not query a found node again on a later call", async () => {
+            const node = { id: "a" } as PageTreeNodeInterface;
+            const find = vi.fn().mockResolvedValue([node]);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const api = createReadApi({ entityManager: { find } as any });
+
+            await api.getNode("a");
+
+            await expect(api.getNode("a")).resolves.toBe(node);
+            expect(find).toHaveBeenCalledTimes(1);
         });
     });
 

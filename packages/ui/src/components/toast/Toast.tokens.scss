@@ -43,12 +43,12 @@
 
     // Distance of the toast stack from the bottom of the viewport
     --dextinity-toast-viewport-offset: 24px;
-    // Distance from the bottom while a bulk action bar is open, so the toasts don't cover it. The bar sets its height while open, which
-    // grows when its actions wrap on a narrow window; until then, the height of one row
+    // Distance from the bottom while a bulk action bar is open, so the toasts don't cover it. The `AppShell` sets the bar's height,
+    // which grows when its actions take more than one line
     --dextinity-toast-viewport-offset-above-bulk-action-bar: calc(
         var(--dextinity-bulk-action-bar-offset) + env(safe-area-inset-bottom, 0px) +
             var(
-                --dextinity-bulk-action-bar-height,
+                --dextinity-app-shell-bulk-action-bar-block-size,
                 calc(var(--dextinity-bulk-action-bar-action-height) + 2 * var(--dextinity-bulk-action-bar-padding))
             ) +
             var(--dextinity-space-2)

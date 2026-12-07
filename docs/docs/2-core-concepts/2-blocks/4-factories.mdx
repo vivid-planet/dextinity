@@ -55,7 +55,7 @@ export const PageContentBlock = createBlocksBlock({
 });
 ```
 
-### Site
+### Site {#site-blocksblock}
 
 Use the `BlocksBlock` component:
 
@@ -142,6 +142,7 @@ const ColumnsContentBlock = createBlocksBlock({
 
 export const ColumnsBlock = createColumnsBlock({
     name: "Columns",
+    displayName: <FormattedMessage id="columnsBlock.displayName" defaultMessage="Columns" />,
     layouts: [
         {
             name: "one-column",
@@ -612,7 +613,7 @@ export const LinkListBlock = createListBlock({
 });
 ```
 
-### Site
+### Site {#site-listblock}
 
 Use the `ListBlock` component:
 
@@ -667,15 +668,17 @@ Use the `createOneOfBlock` factory:
 import { createOneOfBlock } from "@dextinity/cms-admin";
 
 export const LinkBlock = createOneOfBlock({
+    name: "Link",
     supportedBlocks: {
         internal: InternalLinkBlock,
         external: ExternalLinkBlock,
         news: NewsLinkBlock,
     },
+    allowEmpty: false,
 });
 ```
 
-### Site
+### Site {#site-oneofblock}
 
 Use the `OneOfBlock` component:
 
@@ -746,7 +749,7 @@ import { createOptionalBlock } from "@dextinity/cms-admin";
 export const OptionalImageBlock = createOptionalBlock(ImageBlock);
 ```
 
-### Site
+### Site {#site-optionalblock}
 
 Use the `OptionalBlock` component:
 
@@ -898,6 +901,9 @@ import { SeoBlock } from "@dextinity/site-nextjs";
 <SeoBlock data={document.seo} title="Custom title" />;
 ```
 
+The `SeoBlock` component is deprecated because it doesn't work with the App Router.
+In the App Router, map the SEO block data to the `Metadata` object returned from `generateMetadata` instead (see `demo/site/src/documents/pages/Page.tsx`).
+
 ## SpaceBlock
 
 The SpaceBlock factory can be used to create a block where a spacing can be selected from a list of available options.
@@ -954,7 +960,11 @@ const options: { value: string; label: string }[] = [
     { value: "d600", label: "Dynamic 600" },
 ];
 
-export const SpaceBlock = createSpaceBlock<string>({ defaultValue: options[0].value, options });
+export const SpaceBlock = createSpaceBlock<string>({
+    name: "DemoSpace",
+    defaultValue: options[0].value,
+    options,
+});
 ```
 
 ### Site
@@ -1160,11 +1170,11 @@ export const TextLinkBlock = createTextLinkBlock({ link: LinkBlock });
 
 ```tsx title="TextLinkBlock.tsx"
 import { PropsWithData } from "@dextinity/site-nextjs";
-import { DemoTextLinkBlockData } from "@src/blocks.generated";
+import { TextLinkBlockData } from "@src/blocks.generated";
 
 import { LinkBlock } from "./LinkBlock";
 
-export function TextLinkBlock({ data: { link, text } }: PropsWithData<DemoTextLinkBlockData>) {
+export function TextLinkBlock({ data: { link, text } }: PropsWithData<TextLinkBlockData>) {
     return <LinkBlock data={link}>{text}</LinkBlock>;
 }
 ```

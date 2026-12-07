@@ -216,11 +216,13 @@ class NewsPageType {
 #### Example of the Service:
 
 ```typescript
+import { CreateWarningsServiceInterface, WarningData } from "@dextinity/cms-api";
+
 class NewsWarningService implements CreateWarningsServiceInterface<NewsPageType> {
     constructor(private readonly entityManager: EntityManager) {}
 
-    async createWarnings(entity: MyEntity): Promise<EntityWarning[]> {
-        const warnings: EntityWarning[] = [];
+    async createWarnings(entity: NewsPageType): Promise<WarningData[]> {
+        const warnings: WarningData[] = [];
 
         if (entity.newsId) {
             const news = await this.entityManager.findOne(News, entity.newsId);
@@ -240,11 +242,18 @@ When defining a warning with one of the above methods, performance issues may ar
 
 Instead of checking all records (which happens with the regular `createWarnings` function), you can define specific criteria for which entities should be checked. For example, if you only need to check warnings for active `News` items (excluding archived ones), you can reduce the number of records to check.
 
-Here's how to implement this:
+Here's how to implement this. You still need `createWarnings`, because it runs whenever an entity is created or updated:
 
 ```typescript
-class NewsWarningService implements CreateWarningsServiceInterface {
+class NewsWarningService implements CreateWarningsServiceInterface<News> {
     constructor(private readonly entityManager: EntityManager) {}
+
+    async createWarnings(news: News): Promise<WarningData[]> {
+        if (!news.isArchived && !news.title) {
+            return [{ message: "missingTitle", severity: "low" }];
+        }
+        return [];
+    }
 
     async *bulkCreateWarnings() {
         let offset = 0;
@@ -269,8 +278,8 @@ class NewsWarningService implements CreateWarningsServiceInterface {
                                 severity: "low",
                             },
                         ],
-                        targetId: news.id,
-                        scope: news.scope,
+                        targetId: entity.id,
+                        scope: entity.scope,
                     };
                 }
             }
@@ -287,11 +296,13 @@ In the API, you defined custom warning messages for your blocks or entities. To 
 ```tsx
 <DextinityConfigProvider
     {...otherConfigs}
-    warnings: {
+    warnings={{
         messages: {
-            missingTitle: <FormattedMessage id="warnings.missingTitle" defaultMessage="Title is missing" />
-        }
-    }
+            missingTitle: (
+                <FormattedMessage id="warnings.missingTitle" defaultMessage="Title is missing" />
+            ),
+        },
+    }}
 />
 ```
 

@@ -143,6 +143,13 @@ describe("AppShell", () => {
         expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(false);
     });
 
+    it("leaves out the top bar's menu button on narrow windows when there is no navigation to open", () => {
+        windowWidth = 600;
+        render(<AppShell topBar={<TopBar />}>Content</AppShell>);
+
+        expect(screen.queryByLabelText("Open navigation")).toBeNull();
+    });
+
     it("gives the assistant a column of its own that is inert while hidden", () => {
         windowWidth = 1440;
         const { container } = renderShell({ withAssistant: true });

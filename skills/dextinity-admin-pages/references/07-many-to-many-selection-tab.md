@@ -32,7 +32,7 @@ import { DialogActions, IconButton } from "@mui/material";
 import { DataGridPro, type GridRowSelectionModel, type GridSlotsComponent } from "@mui/x-data-grid-pro";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "react-router";
 
 // --- Selected Items Toolbar ---
 
@@ -249,7 +249,7 @@ export function MyEntityItemsGrid({ entityId }: { entityId: string }) {
 - **Pass toolbar props via `slotProps.toolbar`** — never define the toolbar component inline in `slots`, it would remount on every render.
 - **`skip: !open`** on the dialog query — don't fetch until the dialog opens.
 - **Reset selection on open** — `useEffect` resets `selectionModel` to `initialSelection` when `open` changes.
-- **Cross-entity navigation** — use `RouterLink` from `react-router-dom` with `contentScopeMatch.url` prefix, NOT `StackLink` (which only works within the same stack).
+- **Cross-entity navigation** — use `RouterLink` from `react-router` with `contentScopeMatch.url` prefix, NOT `StackLink` (which only works within the same stack).
 - **Remove, not delete** — unlinking an item from a ManyToMany relation uses `RemoveIcon` and filters the ID out of the array. The item itself is not deleted.
 - **Select icon** — the toolbar button uses `SelectIcon` from `@dextinity/admin-icons`.
 - **Separate GQL file** — put the queries/mutations in a co-located `.gql.ts` file (e.g., `MyEntityItemsGrid.gql.ts`).

@@ -18,7 +18,7 @@ export function createBasicStage({
 }: { headline?: string; seed?: string; alignment?: BasicStageBlockData["alignment"]; overlay?: number } = {}): BasicStageBlockData {
     return {
         media: createImageMedia({ seed }),
-        heading: createHeading({ headline, eyebrow: "Eyebrow", htmlTag: "h1" }),
+        heading: createHeading({ headline, eyebrow: "Eyebrow", level: 1 }),
         text: createRichText(loremIpsum),
         overlay,
         alignment,

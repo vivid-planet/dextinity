@@ -12,7 +12,6 @@ import {
     useCurrentRouteMatch,
 } from "@dextinity/admin";
 import {
-    ActionLogButton,
     BlockAdminComponentRoot,
     BlockPreviewWithTabs,
     type BlockState,
@@ -26,6 +25,7 @@ import {
     useSiteConfig,
 } from "@dextinity/cms-admin";
 import type { FooterContentBlockInput } from "@src/blocks.generated";
+import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
 import { deepEqual } from "fast-equals";
 import { type JSX, useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
@@ -147,7 +147,7 @@ export function EditFooterPage(): JSX.Element | null {
                 </ToolbarTitleItem>
                 <FillSpace />
                 <ToolbarActions>
-                    {data?.footer && <ActionLogButton entityId={data.footer.id} entity="Footer" />}
+                    {data?.footer && <ActionLogMoreActionsMenu entityId={data.footer.id} entity="Footer" />}
                     <SaveButton disabled={!hasChanges} loading={saving} hasErrors={hasSaveErrors != null} onClick={handleSavePage} />
                 </ToolbarActions>
             </StackToolbar>

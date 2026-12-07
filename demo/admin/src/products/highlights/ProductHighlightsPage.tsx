@@ -1,11 +1,9 @@
 import {
-    Button,
     FillSpace,
     MainContent,
     SaveBoundary,
     SaveBoundarySaveButton,
     Stack,
-    StackLink,
     StackMainContent,
     StackPage,
     StackSwitch,
@@ -14,9 +12,9 @@ import {
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
 } from "@dextinity/admin";
-import { Time } from "@dextinity/admin-icons";
-import { ActionLogButton, ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
-import { FormattedMessage, useIntl } from "react-intl";
+import { ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
+import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
+import { useIntl } from "react-intl";
 
 import { getProductHighlightDisplayName } from "./getProductHighlightDisplayName";
 import { ProductHighlightForm } from "./ProductHighlightForm";
@@ -28,7 +26,7 @@ const FormToolbar = ({ id }: { id?: string }) => (
         <ToolbarAutomaticTitleItem />
         <FillSpace />
         <ToolbarActions>
-            {id && <ActionLogButton entityId={id} entity="ProductHighlight" />}
+            {id && <ActionLogMoreActionsMenu entityId={id} entity="ProductHighlight" />}
             <SaveBoundarySaveButton />
         </ToolbarActions>
     </StackToolbar>
@@ -42,12 +40,6 @@ export function ProductHighlightsPage() {
                 <StackPage name="grid">
                     <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
                         <ToolbarAutomaticTitleItem />
-                        <FillSpace />
-                        <ToolbarActions>
-                            <Button variant="textDark" startIcon={<Time />} component={StackLink} pageName="action-log" payload="action-log">
-                                <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />
-                            </Button>
-                        </ToolbarActions>
                     </StackToolbar>
                     <StackMainContent fullHeight>
                         <ProductHighlightsGrid />

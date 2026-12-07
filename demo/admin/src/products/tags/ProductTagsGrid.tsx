@@ -18,6 +18,7 @@ import {
 import { Add as AddIcon, Edit as EditIcon } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
 import { DataGridPro, type GridSlotsComponent } from "@mui/x-data-grid-pro";
+import { ActionLogPageMoreActionsMenu } from "@src/common/actionLog/ActionLogPageMoreActionsMenu";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -57,6 +58,7 @@ function ProductTagsGridToolbar() {
             <GridToolbarQuickFilter />
             <GridFilterButton />
             <FillSpace />
+            <ActionLogPageMoreActionsMenu />
             <Button responsive startIcon={<AddIcon />} component={StackLink} nativeButton={false} pageName="add" payload="add">
                 <FormattedMessage id="productTag.productTagsGrid.newEntry" defaultMessage="New Product Tag" />
             </Button>

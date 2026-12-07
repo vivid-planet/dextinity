@@ -95,14 +95,13 @@ export class ActionLogsSubscriber implements EventSubscriber {
         }
         const scope = await this.service.getScopeFromEntity(changeSet.entity);
 
-        let snapshot: AnyEntity | undefined = undefined;
-        if (changeSet.type !== ChangeSetType.DELETE) {
-            const ignoreFields = entityMetadata.relations.map((entityProperty) => entityProperty.name);
-            snapshot = {
-                ...wrap(changeSet.entity, true).toObject(ignoreFields),
-                ...getReferencedPrimaryKeys(changeSet.entity, entityMetadata.relations),
-            };
-        }
+        // A deletion stores the last state as well, so that a deleted entity can still be named, even without an earlier
+        // logged version.
+        const ignoreFields = entityMetadata.relations.map((entityProperty) => entityProperty.name);
+        const snapshot: AnyEntity = {
+            ...wrap(changeSet.entity, true).toObject(ignoreFields),
+            ...getReferencedPrimaryKeys(changeSet.entity, entityMetadata.relations),
+        };
 
         return this.entityManager.create(
             ActionLog,

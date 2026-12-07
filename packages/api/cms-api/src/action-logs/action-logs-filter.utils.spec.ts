@@ -65,19 +65,21 @@ describe("actionLogFilterToWhere", () => {
         expect(actionLogFilterToWhere({ scope: { isAnyOf: null, equal: null, notEqual: null, isGlobal: null } })).toEqual({});
     });
 
-    it("derives each type from the snapshot and the version, like the resolver does", () => {
-        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.created } })).toEqual({ snapshot: { $ne: null }, version: 1 });
-        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.updated } })).toEqual({ snapshot: { $ne: null }, version: { $ne: 1 } });
-        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.deleted } })).toEqual({ snapshot: null });
+    // The type can't be derived from the snapshot and the version: a deletion has a snapshot, and the first logged change
+    // of an entity that existed before it was logged is an update.
+    it("matches each type by the stored type", () => {
+        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.created } })).toEqual({ type: ActionLogType.created });
+        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.updated } })).toEqual({ type: ActionLogType.updated });
+        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.deleted } })).toEqual({ type: ActionLogType.deleted });
     });
 
     it("negates the type condition for notEqual", () => {
-        expect(actionLogFilterToWhere({ type: { notEqual: ActionLogType.deleted } })).toEqual({ $not: { snapshot: null } });
+        expect(actionLogFilterToWhere({ type: { notEqual: ActionLogType.deleted } })).toEqual({ $not: { type: ActionLogType.deleted } });
     });
 
     it("matches any of the requested types for isAnyOf", () => {
         expect(actionLogFilterToWhere({ type: { isAnyOf: [ActionLogType.created, ActionLogType.deleted] } })).toEqual({
-            $or: [{ snapshot: { $ne: null }, version: 1 }, { snapshot: null }],
+            $or: [{ type: ActionLogType.created }, { type: ActionLogType.deleted }],
         });
     });
 
@@ -89,7 +91,7 @@ describe("actionLogFilterToWhere", () => {
         expect(
             actionLogFilterToWhere({ type: { equal: ActionLogType.deleted }, version: Object.assign(new NumberFilter(), { greaterThan: 2 }) }),
         ).toEqual({
-            $and: [{ snapshot: null }, { version: { $gt: 2 } }],
+            $and: [{ type: ActionLogType.deleted }, { version: { $gt: 2 } }],
         });
     });
 

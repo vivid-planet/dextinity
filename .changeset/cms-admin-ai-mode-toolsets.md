@@ -11,7 +11,7 @@ A page registers an AI Mode toolset with `useAiModeToolset`, or with the `AiMode
 An entity's grid and form get their tools without writing any:
 
 - `useAiModeDataGridToolset` lets the agent read the rows of a grid with server-side filtering, sorting, and pagination, change its search, filters, sorting, and page, and open a row.
-- `AiModeFormToolset`, rendered inside a `FinalForm`, lets the agent read the form's fields and fill them in as unsaved changes, which the user saves, including a single block and the blocks of a blocks block.
+- `AiModeFormToolset`, rendered inside a `FinalForm`, lets the agent read the form's fields and fill them in as unsaved changes, which the user saves, including any block of a block field, however deeply it is nested.
 
 The grid and the form of the redirects offer their tools this way.
 
@@ -43,6 +43,8 @@ useAiModeDataGridToolset({
 />;
 ```
 
-A page that edits a blocks block outside a form, such as the content of a page, offers the same block editing with `createAiModeEditBlocksTool`, and reports the blocks with `summarizeBlockStateForAiMode`.
+A page that edits blocks outside a form, such as the content, the stage, and the SEO settings of a page, offers the same block editing with `createAiModeEditBlocksTool`, and reports the blocks and their routes with `summarizeBlockStateForAiMode`.
 
 The page tree registers its own toolset, and `createAiModePageTreeNavigationTools` lets the agent open the editor of a page tree node from any page.
+
+On the DAM page, the agent reads what the grid shows, searches and pages it, opens folders, and opens the form of a file, whose title, alternative text, and license it fills in as unsaved changes. The dialog that chooses a file offers none of this, so that the agent doesn't navigate in it.

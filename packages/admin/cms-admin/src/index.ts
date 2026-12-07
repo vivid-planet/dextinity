@@ -3,7 +3,8 @@ export { AiModeFormToolset } from "./aiMode/AiModeFormToolset";
 export { AiModeHeaderItem, type AiModeHeaderItemProps } from "./aiMode/AiModeHeaderItem";
 export { AiModeProvider, type AiModeProviderProps, useAiMode } from "./aiMode/AiModeProvider";
 export { type AiModeTool, type AiModeToolHelpers, AiModeToolset, type AiModeToolsetOptions, useAiModeToolset } from "./aiMode/AiModeToolsets";
-export { type AiModeEditableBlocksBlock, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
+export { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
+export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
 export { summarizeBlockStateForAiMode, summarizeSeoBlockStateForAiMode } from "./aiMode/blockStateSummary";
 export type { AiModeFormField } from "./aiMode/formTools";
 export { createAiModePageTreeNavigationTools } from "./aiMode/pageTreeTools";
@@ -108,9 +109,12 @@ export type {
     AnonymousBlockInterface,
     BlockAdminComponent,
     BlockAdminComponentPart,
+    BlockChild,
+    BlockChildren,
     BlockDependency,
     BlockInputApi,
     BlockInterface,
+    BlockList,
     BlockMethods,
     BlockOutputApi,
     BlockPreviewContext,

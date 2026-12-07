@@ -13,6 +13,7 @@ import { BlockAdminComponentSection } from "../common/BlockAdminComponentSection
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
 import { BlocksFinalForm } from "../form/BlocksFinalForm";
+import { replaceBlockListItemProps } from "../helpers/blockListItems";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -22,6 +23,7 @@ import {
     type BlockDependency,
     type BlockInputApi,
     type BlockInterface,
+    type BlockState,
     type CustomBlockCategory,
     type PreviewContent,
 } from "../types";
@@ -505,6 +507,14 @@ export function createColumnsBlock<T extends BlockInterface>(
                 }),
             );
             return { ...state, columns: translatedColumns };
+        },
+        // The columns are no list: the layout decides their number.
+        children: {
+            get: (state) => state.columns.map((column) => ({ segment: column.key, block: contentBlock, state: column.props })),
+            replace: (state, segment, childState) => ({
+                ...state,
+                columns: replaceBlockListItemProps(state.columns, segment, childState as BlockState<T>),
+            }),
         },
     };
 

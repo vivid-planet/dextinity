@@ -11,9 +11,9 @@ export type AiModeProviderProps = {
     webComponentScriptSrc?: string;
     /** The AI Hub widget the chat runs on. Without it, the AI Mode is off. */
     widgetId?: string;
-    /** The API route that forwards the chat's requests to the AI Hub API with the widget's secret key, which must not reach the browser. */
+    /** The route of `AiHubProxyModule` of `@dextinity/cms-api`, which forwards the chat's requests to the AI Hub API with the widget's secret key, which must not reach the browser. */
     aiHubProxyUrl: string;
-    /** The MCP server the chat registers, which the agent reads the API with. It should require the `aiMode` permission, as the AI Hub proxy does. */
+    /** The route of `AiModeMcpModule` of `@dextinity/cms-api`, the MCP server the chat registers, which the agent reads the API with. */
     mcpServerUrl: string;
 };
 

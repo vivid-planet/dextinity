@@ -53,7 +53,7 @@ type BlockMetaField =
           object: BlockMetaNestedObject;
       };
 
-interface BlockMeta {
+export interface BlockMeta {
     name: string;
     description?: string;
     fields: BlockMetaField[];

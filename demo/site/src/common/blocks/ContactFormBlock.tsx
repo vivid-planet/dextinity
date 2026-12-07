@@ -252,17 +252,21 @@ export const ContactFormBlock = withPreview(
                                         "I agree that my information from the contact form will be collected and processed to answer my inquiry. Note: You can revoke your consent at any time by email to hello@your-domain.com. For more information, please see our privacy policy.",
                                 })}
                             />
-                            <Button type="submit" variant="contained" disabled={isSubmitting || isUploading}>
-                                <FormattedMessage id="contactForm.submitButton.label" defaultMessage="Submit" />
-                            </Button>
-                            <div role="alert">{errors.root?.serverError?.message}</div>
-                            <div role="status">
-                                {isSubmitSuccessful && (
-                                    <FormattedMessage
-                                        id="contactForm.submission.success"
-                                        defaultMessage="Thank you for your message. We will get back to you as soon as possible."
-                                    />
-                                )}
+                            <div className={styles.submit}>
+                                <Button type="submit" variant="contained" disabled={isSubmitting || isUploading}>
+                                    <FormattedMessage id="contactForm.submitButton.label" defaultMessage="Submit" />
+                                </Button>
+                                <div role="alert" className={styles.message}>
+                                    {errors.root?.serverError?.message}
+                                </div>
+                                <div role="status" className={styles.message}>
+                                    {isSubmitSuccessful && (
+                                        <FormattedMessage
+                                            id="contactForm.submission.success"
+                                            defaultMessage="Thank you for your message. We will get back to you as soon as possible."
+                                        />
+                                    )}
+                                </div>
                             </div>
                             <Typography variant="paragraph200" bottomSpacing>
                                 <FormattedMessage

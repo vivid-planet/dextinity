@@ -9,7 +9,7 @@ import { type TreeNode, TreeView } from "../../../components/treeView/TreeView";
 import { Typography } from "../../../components/typography/Typography";
 import { flattenPages, type SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
-import { findTrail, removePages } from "./pageTreeState";
+import { findTrail, localParentPath, removePages } from "./pageTreeState";
 
 function withoutStatus(pages: SitePage[]): TreeNode[] {
     return pages.map((page) => ({ ...page, status: undefined, children: page.children && withoutStatus(page.children) }));
@@ -47,9 +47,7 @@ export function MovePageDialog({
     const matchesSearch = query !== "" ? (node: TreeNode) => node.label.toLowerCase().includes(query) : undefined;
     const hasMatch = matchesSearch == null || flattenPages(targetPages).some(matchesSearch);
     const target = flattenPages(targetPages).find((page) => page.id === targetId);
-    // Below a link page, the path continues from the nearest page above it with a local path, as moving builds it
-    const pathParent = target == null ? undefined : [...(findTrail(pages, target.id) ?? []), target].findLast((page) => page.type !== "link");
-    const targetPath = pathParent?.path == null || pathParent.path === "/" ? "" : pathParent.path;
+    const targetPath = target == null ? "" : localParentPath([...(findTrail(pages, target.id) ?? []), target]);
     const single = moving.length === 1 ? moving[0] : undefined;
     const title = single != null ? `Move “${single.label}”` : `Move ${moving.length} pages`;
 

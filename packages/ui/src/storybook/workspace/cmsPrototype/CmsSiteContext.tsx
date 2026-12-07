@@ -10,6 +10,8 @@ export interface Redirect {
     type: "automatic" | "manual";
     comment: string;
     created: string;
+    /** The page an automatic redirect was created for. */
+    pageId?: string;
 }
 
 const initialRedirects: Redirect[] = [

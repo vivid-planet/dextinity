@@ -113,21 +113,24 @@ const ToolbarButton = ({
     onToggle: () => void;
 }) => (
     <Tooltip title={tooltip}>
-        <Box
-            component="button"
-            type="button"
-            aria-label={ariaLabel}
-            disabled={disabled}
-            onMouseDown={(e: MouseEvent) => {
-                e.preventDefault();
-                onToggle();
-            }}
-            sx={{
-                ...toolbarButtonSx,
-                ...((typeof isActive === "string" ? editor.isActive(isActive) : isActive) ? toolbarButtonSelectedSx : {}),
-            }}
-        >
-            <Icon sx={{ fontSize: 15 }} color="inherit" />
+        {/* Disabled buttons fire no mouse events, so the tooltip needs a wrapper to show for them */}
+        <Box component="span" sx={{ display: "flex" }}>
+            <Box
+                component="button"
+                type="button"
+                aria-label={ariaLabel}
+                disabled={disabled}
+                onMouseDown={(e: MouseEvent) => {
+                    e.preventDefault();
+                    onToggle();
+                }}
+                sx={{
+                    ...toolbarButtonSx,
+                    ...((typeof isActive === "string" ? editor.isActive(isActive) : isActive) ? toolbarButtonSelectedSx : {}),
+                }}
+            >
+                <Icon sx={{ fontSize: 15 }} color="inherit" />
+            </Box>
         </Box>
     </Tooltip>
 );

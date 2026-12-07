@@ -154,3 +154,18 @@ describe("MailImageCollector.isImageFetched", () => {
         expect(collector.isImageFetched({ urlTemplate: `${baseUrl}${urlTemplate("a")}` })).toBe(false);
     });
 });
+
+describe("MailImageCollector.resolveDataUris", () => {
+    it("hands out data URIs for the fetched images, an empty src for the others, and other URLs unchanged", async () => {
+        const fetchImage = vi.fn(async (source: MailImageSource) => (source.path.includes("/b/") ? null : createImage()));
+        const collector = createCollector({ fetchImage });
+        collector.rewriteImageSrc({ src: damImageUrl("a") });
+        collector.rewriteImageSrc({ src: damImageUrl("b") });
+
+        const rewriteImageSrc = await collector.resolveDataUris();
+
+        expect(rewriteImageSrc({ src: damImageUrl("a") })).toBe(`data:image/png;base64,${Buffer.alloc(3, 1).toString("base64")}`);
+        expect(rewriteImageSrc({ src: damImageUrl("b") })).toBe("");
+        expect(rewriteImageSrc({ src: "https://cdn.example.com/logo.png" })).toBe("https://cdn.example.com/logo.png");
+    });
+});

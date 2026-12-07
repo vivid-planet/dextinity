@@ -10,15 +10,18 @@ import { FileInterface } from "../dam/files/entities/file.entity";
 import { FilesService } from "../dam/files/files.service";
 import { ImagesService } from "../dam/images/images.service";
 import { ScaledImagesService } from "../dam/images/scaled-images.service";
+import { DamScopeAccessControlService } from "../dam/scope-access-control.service";
 import { FocalPoint } from "../file-utils/focal-point.enum";
 import { getBasicImageExtension } from "../file-utils/images.util";
 import { Extension } from "../imgproxy/imgproxy.enum";
 import { ImgproxyService } from "../imgproxy/imgproxy.service";
+import { CurrentUser } from "../user-permissions/dto/current-user";
 import { MailImage, MailImageFetchError } from "./mail-image";
 import { MailImageLimits } from "./mail-images.config";
 
 interface DamImageUrlParams {
-    hash: string;
+    /** Missing for a preview URL, which the API only serves to a user with access to the file's scope. */
+    hash?: string;
     contentHash?: string;
     fileId: string;
     focalPoint: FocalPoint;
@@ -52,6 +55,7 @@ export class DamMailImageFetcherService {
         private readonly scaledImagesService: ScaledImagesService,
         private readonly scaledImagesCacheService: ScaledImagesCacheService,
         private readonly imgproxyService: ImgproxyService,
+        private readonly scopeAccessControl: DamScopeAccessControlService,
     ) {}
 
     get imagesPath(): string {
@@ -59,18 +63,25 @@ export class DamMailImageFetcherService {
     }
 
     /**
+     * With `user`, for content that a client sent, e.g. a preview: the file must be in a scope the user has access to, like in the
+     * preview route, which also serves URLs without a hash and files with an invalid license.
+     *
      * `null` when the URL names no image the route would serve, or the image is over `limits.maxBytesPerImage`: the next mail would get
      * the same answer. A failure that may be gone for the next mail throws `MailImageFetchError`.
      */
-    async fetchImage(path: string, limits: MailImageLimits): Promise<MailImage | null> {
+    async fetchImage(path: string, limits: MailImageLimits, { user }: { user?: CurrentUser } = {}): Promise<MailImage | null> {
         const params = this.parsePath(path);
-        if (!params || !this.isValidHash(params) || !this.damConfig.allowedImageSizes.includes(params.resizeWidth)) {
+        const isValidUrl = params && (params.hash !== undefined ? this.isValidHash(params) : user !== undefined);
+        if (!params || !isValidUrl || !this.damConfig.allowedImageSizes.includes(params.resizeWidth)) {
             this.logger.warn(`${path} is not a valid DAM image URL.`);
             return null;
         }
 
         const file = await this.filesService.findOneById(params.fileId);
-        if (!file?.image || (params.contentHash && file.contentHash !== params.contentHash) || this.filesService.hasInvalidLicense(file)) {
+        if (!file?.image || (params.contentHash && file.contentHash !== params.contentHash)) {
+            return null;
+        }
+        if (user ? file.scope !== undefined && !this.scopeAccessControl.isAllowed(user, file.scope) : this.filesService.hasInvalidLicense(file)) {
             return null;
         }
 
@@ -172,7 +183,7 @@ export class DamMailImageFetcherService {
         }
         const match = path
             .slice(this.imagesPath.length)
-            .match(/^([0-9a-f]{40})(?:\/([0-9a-f]{32}))?\/([0-9a-f-]{36})\/crop:([^/]+)\/resize:(\d+):(\d+)\/([^/?#]+)$/);
+            .match(/^(?:preview|([0-9a-f]{40}))(?:\/([0-9a-f]{32}))?\/([0-9a-f-]{36})\/crop:([^/]+)\/resize:(\d+):(\d+)\/([^/?#]+)$/);
         if (!match) {
             return undefined;
         }

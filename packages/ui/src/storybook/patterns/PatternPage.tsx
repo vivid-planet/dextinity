@@ -200,5 +200,3 @@ export function PatternUses({ pages }: { pages: PatternUsedPage[] }) {
 export function PatternExample({ children }: PropsWithChildren) {
     return <div className={styles.example}>{children}</div>;
 }
-
-export const patternListClassNames = { list: styles.list, row: styles.row, rowTitle: styles.rowTitle };

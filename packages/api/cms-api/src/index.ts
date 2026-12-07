@@ -35,6 +35,7 @@ export {
     type BlockMetaTipTapStyledNode,
     type BlockTransformerServiceInterface,
     type BlockWarning,
+    type BlockWarningsServiceInterface,
     type ChildBlockInfo,
     createBlock,
     type ExtractBlockData,
@@ -118,13 +119,6 @@ export { transformToBlockSaveIndex } from "./blocks/transformToBlockSaveIndex/tr
 export { IsLinkTarget } from "./blocks/validator/is-link-target.validator.js";
 export { VimeoVideoBlock } from "./blocks/vimeo-video.block.js";
 export { YouTubeVideoBlock } from "./blocks/YouTubeVideoBlock/you-tube-video.block.js";
-export { BUILDS_CONFIG, BUILDS_MODULE_OPTIONS } from "./builds/builds.constants.js";
-export { BuildsModule } from "./builds/builds.module.js";
-export { BuildsResolver } from "./builds/builds.resolver.js";
-export { BuildsService } from "./builds/builds.service.js";
-export { AutoBuildStatus } from "./builds/dto/auto-build-status.object.js";
-export { ChangesSinceLastBuild } from "./builds/entities/changes-since-last-build.entity.js";
-export { SKIP_BUILD_METADATA_KEY, SkipBuild } from "./builds/skip-build.decorator.js";
 export { getRequestContextHeadersFromRequest, RequestContext, type RequestContextInterface } from "./common/decorators/request-context.decorator.js";
 export { Searchable } from "./common/decorators/searchable.decorator.js";
 export { getRequestFromExecutionContext } from "./common/decorators/utils.js";
@@ -309,5 +303,6 @@ export {
     type UserPermissionsUserServiceInterface,
     type Users,
 } from "./user-permissions/user-permissions.types.js";
-export { CreateWarnings } from "./warnings/decorators/create-warnings.decorator.js";
+export { CreateWarnings, type CreateWarningsServiceInterface } from "./warnings/decorators/create-warnings.decorator.js";
+export type { WarningData } from "./warnings/dto/warning-data.js";
 export { WarningsModule } from "./warnings/warning.module.js";

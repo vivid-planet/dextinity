@@ -179,12 +179,12 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
     const frameStyle: CSSProperties = {
         inlineSize: available != null && deviceWidth != null ? Math.min(deviceWidth * scale, available.width) : undefined,
     };
-    const contentStyle = {
+    const contentStyle: CSSProperties = {
         inlineSize: deviceWidth ?? "100%",
         blockSize: available != null ? available.height / scale : undefined,
         transform: scale < 1 ? `scale(${scale})` : undefined,
         "--dextinity-device-preview-scale": scale,
-    } as CSSProperties;
+    };
 
     const toolbarProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
         ownProps: { className: styles.toolbar },

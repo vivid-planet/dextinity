@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
-import { type ForwardedRef, forwardRef, type ReactNode, type RefAttributes, useCallback, useId, useRef } from "react";
+import { type ForwardedRef, forwardRef, type ReactNode, type RefAttributes, useId, useRef } from "react";
 
+import { useMergedRef } from "../../utils/useMergedRef";
 import { ControlFrame, type PureControlProps, useControlState } from "../field/ControlFrame";
 import type { FieldOwnerState } from "../field/Field";
 import { Icon } from "../icon/Icon";
@@ -78,17 +79,7 @@ export const Picker = forwardRef(function Picker<Value>(
     const empty = isEmpty(value);
     const showsClear = onClear != null && !empty && !disabled && !readOnly;
     const triggerRef = useRef<HTMLButtonElement | null>(null);
-    const setTriggerRef = useCallback(
-        (element: HTMLButtonElement | null) => {
-            triggerRef.current = element;
-            if (typeof ref === "function") {
-                ref(element);
-            } else if (ref) {
-                ref.current = element;
-            }
-        },
-        [ref],
-    );
+    const setTriggerRef = useMergedRef(triggerRef, ref);
 
     return (
         <ControlFrame controlName="Picker" {...ariaProps} id={id} disabled={disabledProp} readOnly={readOnlyProp} className={className} style={style}>

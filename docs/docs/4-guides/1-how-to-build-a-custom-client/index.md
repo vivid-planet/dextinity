@@ -210,7 +210,7 @@ The received `content` is a Dextinity `PageContentBlockData` Scalar and contains
                                                 "dominantColor": "#324f63"
                                             }
                                         },
-                                        "urlTemplate": "http://localhost:4000/dam/images/067e080ba5e484cde929c866d5d26814bead1b58/59d72281-9ae9-4351-b37b-6efc01a54842/crop:SMART/resize:$resizeWidth:$resizeHeight/aerial-photo-of-mountains-1632044"
+                                        "urlTemplate": "/dam/images/067e080ba5e484cde929c866d5d26814bead1b58/59d72281-9ae9-4351-b37b-6efc01a54842/crop:SMART/resize:$resizeWidth:$resizeHeight/aerial-photo-of-mountains-1632044"
                                     }
                                 },
                                 "activeType": "pixelImage"
@@ -305,7 +305,7 @@ The received `content` is a Dextinity `PageContentBlockData` Scalar and contains
                                                                         "dominantColor": "#3f3e26"
                                                                     }
                                                                 },
-                                                                "urlTemplate": "http://localhost:4000/dam/images/8469b5607c52ad0a2f7760191812372072649a8e/faac8d30-74ed-4818-9cdb-883ef3c3399f/crop:SMART/resize:$resizeWidth:$resizeHeight/scenic-photo-of-lake-during-dawn-4124074"
+                                                                "urlTemplate": "/dam/images/8469b5607c52ad0a2f7760191812372072649a8e/faac8d30-74ed-4818-9cdb-883ef3c3399f/crop:SMART/resize:$resizeWidth:$resizeHeight/scenic-photo-of-lake-during-dawn-4124074"
                                                             }
                                                         },
                                                         "activeType": "pixelImage"
@@ -355,7 +355,7 @@ The received `content` is a Dextinity `PageContentBlockData` Scalar and contains
                                                                         "dominantColor": "#6883a1"
                                                                     }
                                                                 },
-                                                                "urlTemplate": "http://localhost:4000/dam/images/4cf3ef037210cc779fe257a70dd8079277e97cac/c87dafdf-d21c-4b1b-a956-9caf20434d2d/crop:SMART/resize:$resizeWidth:$resizeHeight/adventure-alpine-altitude-austria-355241"
+                                                                "urlTemplate": "/dam/images/4cf3ef037210cc779fe257a70dd8079277e97cac/c87dafdf-d21c-4b1b-a956-9caf20434d2d/crop:SMART/resize:$resizeWidth:$resizeHeight/adventure-alpine-altitude-austria-355241"
                                                             }
                                                         },
                                                         "activeType": "pixelImage"
@@ -548,16 +548,50 @@ You must implement the `PixelImageBlock` yourself, but the `@dextinity/site-reac
 - `calculateInheritAspectRatio`: Takes the width, height and cropping settings of an image and calculates the aspect ratio
 - `getMaxDimensionsFromArea`: Calculates the maximum width and height of the rendered image based on the width, height and aspect ratio
 
-The urlTemplate returned by the API is either an absolute URL (default) or a relative URL.
-This depends on the `x-relative-dam-urls` sent by the site.
-**We recommend using relative URLs and rewriting the URLs to the API url in your site** for SEO optimization.
+The urlTemplate returned by the API is a relative URL.
+**Rewrite these URLs to the API in your site**, so that the images are served from the site's domain, which is better for SEO.
 
 You can use the [implementation of PixelImageBlock for Next.js in the Dextinity Demo](https://github.com/vivid-planet/dextinity/blob/ede41201abfb664191fe286a58c46b0f053ebfd5/packages/site/site-nextjs/src/blocks/PixelImageBlock.tsx) as a reference.
 
 ### Handling rich text
 
-In Dextinity we use the rich text editor [Draft.js](https://draftjs.org/) to handle rich text content.
-We persist the rich text content in the raw Draft.js object format, which is a JSON object containing blocks and entity map.
+Dextinity has two rich text blocks: the [TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx) (`createTipTapRichTextBlock`) and the older Draft.js-based `RichTextBlock` (`createRichTextBlock`).
+They store their content in different formats, so the site renders them differently.
+
+#### TipTap Rich Text Block
+
+The TipTap Rich Text Block stores its content in the `tipTapContent` field as [TipTap](https://tiptap.dev/) JSON, a nested tree of nodes (e.g., `textBlock`, `bulletList`) with marks (e.g., `bold`, `link`).
+
+To render this content in the site, use `renderTipTapRichText` from the `@dextinity/site-react` package.
+It renders the standard nodes and marks by default.
+Pass a `nodeMapping` and a `markMapping` to render other nodes and marks, such as `link`, `inlineStyle` or `cmsBlock`, with your own components:
+
+```tsx
+import {
+    renderTipTapRichText,
+    type PropsWithData,
+    type TipTapMarkHandler,
+} from "@dextinity/site-react";
+import { LinkBlockData, RichTextBlockData } from "@src/blocks.generated";
+
+const markMapping: Record<string, TipTapMarkHandler> = {
+    link: ({ mark, children }) => (
+        <LinkBlock data={mark.attrs?.data as LinkBlockData}>{children}</LinkBlock>
+    ),
+};
+
+export const RichTextBlock = ({ data }: PropsWithData<RichTextBlockData>) => {
+    return renderTipTapRichText({ content: data.tipTapContent, markMapping });
+};
+```
+
+`hasTipTapRichTextContent` returns whether the content contains any text or other content, e.g., to render a placeholder for an empty block.
+See the [site setup of the TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#site) for the default mappings and a complete example.
+
+#### Draft.js-based `RichTextBlock`
+
+The `RichTextBlock` uses the rich text editor [Draft.js](https://draftjs.org/).
+It persists the rich text content in the raw Draft.js object format, which is a JSON object containing blocks and entity map.
 
 <details>
 

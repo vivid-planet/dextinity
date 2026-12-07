@@ -7,7 +7,7 @@ The `dextinity-admin-form` skill generates Final Form components for the Dextini
 
 ## What It Generates
 
-- Form component using `FinalForm` with `editMode` support
+- Form component using `FinalForm` with `mode="add"` and `mode="edit"`
 - Apollo `useQuery` for loading existing data (edit mode)
 - Apollo `useMutation` for create and update operations
 - Field layout using `FieldSet` grouping

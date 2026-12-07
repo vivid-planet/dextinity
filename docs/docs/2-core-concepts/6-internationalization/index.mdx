@@ -34,13 +34,7 @@ All masked strings are extracted using `intl:extract` and pushed to a translatio
 
 ## Including translations
 
-All strings in all languages should be pulled from the translation repository to the application codebase. Currently, this can be accomplished using `intl:update`.
-
-:::note
-
-In the future, we want to host all translation strings somewhere outside of the application (e.g., a S3 bucket) and dynamically include them during runtime.
-
-:::
+All strings in all languages should be pulled from the translation repository to the application codebase. Use `intl:update` for this.
 
 ## Compiling translations
 
@@ -51,8 +45,8 @@ Before using the translation strings, they are compiled using `intl:compile` to 
 ```ts title="lang.ts"
 import type { ResolvedIntlConfig } from "react-intl";
 
-import dextinity_demo_messages_de from "../lang-compiled/dextinity-demo-lang/de.json";
-import dextinity_demo_messages_en from "../lang-compiled/dextinity-demo-lang/en.json";
+import dextinity_demo_messages_de from "../lang-compiled/dextinity-demo-lang-admin/de.json";
+import dextinity_demo_messages_en from "../lang-compiled/dextinity-demo-lang-admin/en.json";
 import dextinity_messages_de from "../lang-compiled/dextinity-lang/de.json";
 import dextinity_messages_en from "../lang-compiled/dextinity-lang/en.json";
 

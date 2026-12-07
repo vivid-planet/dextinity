@@ -1,8 +1,9 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 
 import { keysByContent } from "../../utils/keysByContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useMergedRef } from "../../utils/useMergedRef";
 import { Panel } from "../panel/Panel";
 import { Skeleton } from "../skeleton/Skeleton";
 import styles from "./EditLayout.module.scss";
@@ -125,7 +126,7 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
     const showsPreview = variant !== "form" && (preview != null || loading);
     const showsAside = variant === "form" && aside != null;
     const rootRef = useRef<HTMLDivElement>(null);
-    useImperativeHandle(ref, () => rootRef.current as HTMLDivElement);
+    const setRootRef = useMergedRef(rootRef, ref);
     const headerStuck = useStickyHeader(rootRef, stickyHeader);
     const ownerState: EditLayoutOwnerState = { variant, pane, preview: showsPreview, aside: showsAside, loading, stickyHeader, headerStuck };
 
@@ -163,7 +164,7 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
     return (
         <div
             {...restProps}
-            ref={rootRef}
+            ref={setRootRef}
             data-variant={ownerState.variant}
             data-pane={ownerState.pane}
             data-preview={ownerState.preview ? "" : undefined}

@@ -1,7 +1,7 @@
 import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type HTMLAttributes, type KeyboardEvent, useId, useState } from "react";
+import { forwardRef, type HTMLAttributes, type KeyboardEvent, useId, useState } from "react";
 
 import { Field } from "../field/Field";
 import { Icon } from "../icon/Icon";
@@ -175,7 +175,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
             }}
             placement={placement}
             className={styles.popup}
-            style={{ "--dextinity-scope-switcher-columns": dimensions.length } as CSSProperties}
+            style={{ "--dextinity-scope-switcher-columns": dimensions.length }}
             trigger={
                 <button
                     type="button"

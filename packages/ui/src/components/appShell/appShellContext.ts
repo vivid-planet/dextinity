@@ -26,6 +26,8 @@ export interface AppShellContextValue {
     assistantKeyboardShortcut?: string;
     /** The switch that shows the assistant, so the shell can return focus to it when the assistant closes. */
     assistantSwitchRef?: RefObject<HTMLButtonElement | null>;
+    /** The element at the bottom of the window that the `BulkActionBar` renders into; unset until the shell has rendered it. */
+    bulkActionBarSlot?: HTMLElement | null;
     /** The instance the app runs on, for the shell parts to show its label; unset on the live system. */
     environment?: AppShellEnvironment;
 }

@@ -57,7 +57,7 @@ Provides a customizable rich-text-editor component to allow advanced formatting 
 :::warning Deprecated
 
 This package is deprecated. Its components have been replaced by date and time pickers in `@dextinity/admin`.
-See [Replacement of `@comet/admin-date-time`](../7-migration-guide/migration-from-v8-to-v9.md#replacement-of-cometadmin-date-time) for the replacement for each component.
+See the [migration guide](../7-migration-guide/migration-from-v8-to-v9.md#replacement-of-cometadmin-date-time) for the replacement for each component.
 
 :::
 

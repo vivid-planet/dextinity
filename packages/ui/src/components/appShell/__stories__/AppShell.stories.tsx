@@ -84,7 +84,7 @@ const meta = {
                     navCollapsed={navCollapsed}
                     onNavCollapsedChange={(collapsed) => {
                         setNavCollapsed(collapsed);
-                        args.onNavCollapsedChange(collapsed);
+                        args.onNavCollapsedChange?.(collapsed);
                     }}
                     assistant={
                         args.assistant != null ? (
@@ -317,4 +317,12 @@ export const WithEnvironmentNavCollapsed: Story = {
         await userEvent.hover(label as HTMLElement);
         await expect(await screen.findByRole("tooltip")).toHaveTextContent("Pre-live");
     },
+};
+
+export const WithoutNavigation: Story = {
+    render: (args) => (
+        <AppShell {...args}>
+            <StoryPage />
+        </AppShell>
+    ),
 };

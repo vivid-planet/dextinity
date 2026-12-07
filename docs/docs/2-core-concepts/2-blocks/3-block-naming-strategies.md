@@ -39,18 +39,18 @@ SITE:<br />
 
 ### API
 
-Every block in API should be in his specific folder. This prevents endless nesting. In this folder, there is just the API block and an optional migration folder with a counted number in name at first (example: `1-add-configurable-image-settings.migration.ts`).
-
-The folder naming is Camel Case.
+Put the API blocks directly into the blocks folder, without a folder per block.
+A block that has migrations gets a folder with its name in kebab-case next to its file. This folder contains a `migrations` folder with the migrations, numbered in their names (example: `1-add-configurable-image-settings.migration.ts`).
 
 #### Example (Blocks Folder)
 
-headingSection (`heading-section.block.ts`)<br />
-imageSlider (`image-slider.block.ts`)<br />
-imageSliderItem (`image-slider-item.block.ts`)<br />
-media (`media.block.ts`)<br />
-fullWidthImage (`full-width-image.block.ts`)<br />
-fullWidthImageContent (`full-width-image-content.block.ts`)
+`heading-section.block.ts`<br />
+`image-slider.block.ts`<br />
+`image-slider-item.block.ts`<br />
+`media.block.ts`<br />
+`full-width-image.block.ts`<br />
+`full-width-image/migrations/1-add-configurable-image-settings.migration.ts`<br />
+`full-width-image-content.block.ts`
 
 ### ADMIN
 

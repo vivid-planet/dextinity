@@ -22,7 +22,7 @@ The API block is project-wide regardless of how many Admin-side scoped variants 
 ```ts
 // api/src/common/blocks/rich-text.block.ts
 import { createRichTextBlock } from "@dextinity/cms-api";
-import { LinkBlock } from "@src/common/blocks/link.block";
+import { LinkBlock } from "@src/common/blocks/link.block.js";
 
 export const RichTextBlock = createRichTextBlock({ link: LinkBlock });
 ```
@@ -32,7 +32,7 @@ Options: `link` (required — the inline link block) and `indexSearchText` (opti
 Use as a child block in composite blocks:
 
 ```ts
-import { RichTextBlock } from "@src/common/blocks/rich-text.block";
+import { RichTextBlock } from "@src/common/blocks/rich-text.block.js";
 
 class MyBlockData extends BlockData {
     @ChildBlock(RichTextBlock)

@@ -216,11 +216,13 @@ class NewsPageType {
 #### Example of the Service:
 
 ```typescript
+import { CreateWarningsServiceInterface, WarningData } from "@dextinity/cms-api";
+
 class NewsWarningService implements CreateWarningsServiceInterface<NewsPageType> {
     constructor(private readonly entityManager: EntityManager) {}
 
-    async createWarnings(entity: MyEntity): Promise<EntityWarning[]> {
-        const warnings: EntityWarning[] = [];
+    async createWarnings(entity: NewsPageType): Promise<WarningData[]> {
+        const warnings: WarningData[] = [];
 
         if (entity.newsId) {
             const news = await this.entityManager.findOne(News, entity.newsId);

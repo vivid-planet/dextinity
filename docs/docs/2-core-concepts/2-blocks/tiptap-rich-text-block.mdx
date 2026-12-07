@@ -410,7 +410,7 @@ On the site, the chosen style is available as the `textBlockStyle` attribute (bl
 
 ```tsx title="TipTapRichTextBlock.tsx (Site)"
 const nodeMapping: Record<string, TipTapNodeHandler> = {
-    paragraph: ({ node, children }) => (
+    textBlock: ({ node, children }) => (
         <Typography variant={(node.attrs?.textBlockStyle as string | null) ?? undefined}>
             {children}
         </Typography>
@@ -509,6 +509,23 @@ export const TipTapHeadlineBlock = createTipTapRichTextBlock(
 );
 ```
 
+The Admin factory has no name option. Override `name` on the block it returns, so it matches the API:
+
+```tsx title="TipTapHeadlineBlock.tsx (Admin)"
+export const TipTapHeadlineBlock = {
+    ...createTipTapRichTextBlock({
+        textBlocks: [
+            { name: "heading-2", tag: "h2", label: "Heading 2" },
+            { name: "heading-3", tag: "h3", label: "Heading 3" },
+            { name: "heading-4", tag: "h4", label: "Heading 4" },
+        ],
+        defaultTextBlock: "heading-3",
+        maxTextBlocks: 1,
+    }),
+    name: "TipTapHeadline",
+};
+```
+
 The editor starts with an H3, the text block type select only offers the configured headings, and `Mod-Alt-2/3/4` switch between them (levels no text block uses have no shortcut).
 
 Lists are disabled without a `p` text block, because a list item's content starts with a paragraph. Enabling one explicitly (`orderedList: true`) throws, as does an empty `textBlocks` array — that would leave no text block type at all.
@@ -516,8 +533,6 @@ Lists are disabled without a `p` text block, because a list item's content start
 :::caution Existing content
 
 The API rejects content the configuration doesn't allow: a text block that isn't configured, whether it was removed, renamed, or never existed. Narrowing `textBlocks` for a block that already holds content therefore requires a [migration](./5-migrations.mdx).
-
-Content written before the text blocks became one node — paragraphs and headings with a `level` — does not fit the current schema either. How it is converted is still being decided; until then this block only reads content the current editor wrote.
 
 :::
 

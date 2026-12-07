@@ -94,12 +94,12 @@ export class ContentGenerationService implements ContentGenerationServiceInterfa
 }
 ```
 
-### 2) Admin: Enable the features in your `DamConfigProvider`:
+### 2) Admin: Enable the features in the `dam` config of your `DextinityConfigProvider`:
 
 ```diff
 // App.tsx
- <DamConfigProvider
-    value={{
+ <DextinityConfigProvider
+    dam={{
         // ...
 +       contentGeneration: {
 +           generateAltText: true,
@@ -158,7 +158,11 @@ export const EditPage = ({ id }: Props) => {
                 getRelevantContent: () => {
                     if (!pageState || !pageState.document) return [];
 
-                    return PageContentBlock.extractTextContents?.(pageState.document.content) ?? [];
+                    return (
+                        PageContentBlock.extractTextContents?.(pageState.document.content, {
+                            includeInvisibleContent: false,
+                        }) ?? []
+                    );
                 },
             }}
         >

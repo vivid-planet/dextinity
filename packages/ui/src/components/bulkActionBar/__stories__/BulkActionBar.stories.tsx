@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
+import { appShellDecorator } from "../../../storybook/appShellDecorator";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
@@ -36,7 +37,7 @@ function BulkActionBarWithArgs({ storyId, ...props }: BulkActionBarProps & { sto
 const meta = {
     component: BulkActionBar,
     title: "Building blocks/Tables & paging/BulkActionBar",
-    decorators: [themeDecorator],
+    decorators: [appShellDecorator, themeDecorator],
     args: {
         count: 3,
         actions: [

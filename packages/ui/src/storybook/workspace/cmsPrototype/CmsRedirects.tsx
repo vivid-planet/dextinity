@@ -8,28 +8,20 @@ import { FilterChip } from "../../../components/filterChip/FilterChip";
 import { Icon } from "../../../components/icon/Icon";
 import { ListLayout } from "../../../components/listLayout/ListLayout";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
+import { Panel } from "../../../components/panel/Panel";
+import { TableBody } from "../../../components/table/TableBody";
+import { TableCell } from "../../../components/table/TableCell";
+import { TableHeader } from "../../../components/table/TableHeader";
+import { TableHeaderCell } from "../../../components/table/TableHeaderCell";
+import { type TableColumnWidth, TableRoot } from "../../../components/table/TableRoot";
+import { TableRow } from "../../../components/table/TableRow";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
-import { StoryTable, type StoryTableColumn } from "../../StoryTable";
 import styles from "./cmsPrototype.module.scss";
 import { type Redirect, useCmsSite } from "./CmsSiteContext";
 
 const typeLabels: Record<Redirect["type"], string> = { automatic: "Automatic", manual: "Manual" };
 
-const columns: StoryTableColumn<Redirect>[] = [
-    { key: "source", header: "Source", render: (redirect) => <span className={styles.mono}>{redirect.source}</span> },
-    { key: "target", header: "Target", render: (redirect) => <span className={styles.mono}>{redirect.target}</span> },
-    {
-        key: "type",
-        header: "Type",
-        render: (redirect) => (
-            <Chip size="small" color={redirect.type === "automatic" ? "info" : "secondary"}>
-                {typeLabels[redirect.type]}
-            </Chip>
-        ),
-    },
-    { key: "comment", header: "Comment", render: (redirect) => redirect.comment },
-    { key: "created", header: "Created", render: (redirect) => redirect.created },
-];
+const columnWidths: TableColumnWidth[] = [{ minWidth: 160 }, { minWidth: 160 }, { width: 136 }, { minWidth: 160 }, { width: 136 }];
 
 /** The redirects of the scope, with the ones the page tree creates when pages move. */
 export function CmsRedirects() {
@@ -71,13 +63,33 @@ export function CmsRedirects() {
                     </FilterBar>
                 }
             >
-                <StoryTable
-                    aria-label="Redirects"
-                    columns={columns}
-                    rows={rows}
-                    getRowId={(redirect) => redirect.id}
-                    getRowLabel={(redirect) => redirect.source}
-                    emptyState={
+                <Panel>
+                    {rows.length > 0 ? (
+                        <TableRoot aria-label="Redirects" columnWidths={columnWidths} hideSkipLink>
+                            <TableHeader>
+                                <TableHeaderCell>Source</TableHeaderCell>
+                                <TableHeaderCell>Target</TableHeaderCell>
+                                <TableHeaderCell>Type</TableHeaderCell>
+                                <TableHeaderCell>Comment</TableHeaderCell>
+                                <TableHeaderCell>Created</TableHeaderCell>
+                            </TableHeader>
+                            <TableBody>
+                                {rows.map((redirect) => (
+                                    <TableRow key={redirect.id}>
+                                        <TableCell className={styles.mono}>{redirect.source}</TableCell>
+                                        <TableCell className={styles.mono}>{redirect.target}</TableCell>
+                                        <TableCell>
+                                            <Chip size="small" color={redirect.type === "automatic" ? "info" : "secondary"}>
+                                                {typeLabels[redirect.type]}
+                                            </Chip>
+                                        </TableCell>
+                                        <TableCell>{redirect.comment}</TableCell>
+                                        <TableCell>{redirect.created}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </TableRoot>
+                    ) : (
                         <EmptyState
                             icon={<Icon name="search" />}
                             title="No matching redirects"
@@ -95,8 +107,8 @@ export function CmsRedirects() {
                                 </Button>
                             }
                         />
-                    }
-                />
+                    )}
+                </Panel>
             </ListLayout>
         </PageTypeShell>
     );

@@ -1,0 +1,200 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { createRef } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { TableBody } from "../TableBody";
+import { TableCell } from "../TableCell";
+import { TableHeader } from "../TableHeader";
+import { TableHeaderCell } from "../TableHeaderCell";
+import { type TableColumnWidth, TableRoot } from "../TableRoot";
+import { TableRow } from "../TableRow";
+
+afterEach(cleanup);
+
+const columnWidths: TableColumnWidth[] = [{}];
+
+describe("TableRoot", () => {
+    it("renders the contract classes of the table parts", () => {
+        const { container } = render(
+            <TableRoot
+                aria-label="Job ads"
+                columnWidths={columnWidths}
+                toolbar="24 job ads"
+                slotProps={{ scrollerFrame: { id: "scrollerFrame" }, scroller: { id: "scroller" } }}
+            >
+                <TableHeader>
+                    <TableHeaderCell>Title</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(container.firstElementChild).toHaveClass("dextinityTableRoot");
+        expect(screen.getByText("24 job ads")).toHaveClass("dextinityTableRoot__toolbar");
+        expect(document.getElementById("scrollerFrame")).toHaveClass("dextinityTableRoot__scrollerFrame");
+        expect(document.getElementById("scroller")).toHaveClass("dextinityTableRoot__scroller");
+        expect(screen.getByRole("table")).toHaveClass("dextinityTableRoot__table");
+        expect(screen.getAllByRole("rowgroup")[0]).toHaveClass("dextinityTableHeader");
+        expect(screen.getAllByRole("row")[0]).toHaveClass("dextinityTableHeader__row");
+        expect(screen.getByRole("columnheader", { name: "Title" })).toHaveClass("dextinityTableHeaderCell");
+        expect(screen.getAllByRole("rowgroup")[1]).toHaveClass("dextinityTableBody");
+        expect(screen.getAllByRole("row")[1]).toHaveClass("dextinityTableRow");
+        expect(screen.getByRole("cell", { name: "Senior UX Designer" })).toHaveClass("dextinityTableCell");
+        expect(screen.getByRole("link", { name: "Skip table" })).toHaveClass("dextinityTableRoot__skipLink");
+        expect(screen.getByRole("group", { name: "End of table" })).toHaveClass("dextinityTableRoot__skipTarget");
+    });
+
+    it("emits the alignment of a header cell and a cell", () => {
+        render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths}>
+                <TableHeader>
+                    <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    <TableRow>
+                        <TableCell align="end">12</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(screen.getByRole("columnheader")).toHaveAttribute("data-align", "end");
+        expect(screen.getByRole("cell")).toHaveAttribute("data-align", "end");
+    });
+
+    it("emits data-selected on a selected row only", () => {
+        render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths}>
+                <TableBody>
+                    <TableRow selected>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                    <TableRow selected={false}>
+                        <TableCell>Frontend Developer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        const [selectedRow, otherRow] = screen.getAllByRole("row");
+        expect(selectedRow).toHaveAttribute("data-selected", "");
+        expect(otherRow).not.toHaveAttribute("data-selected");
+    });
+
+    it("passes the table attributes to the table, not to the root", () => {
+        const { container } = render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} summary="Open job ads">
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(screen.getByRole("table", { name: "Job ads" })).toHaveAttribute("summary", "Open job ads");
+        expect(container.firstElementChild).not.toHaveAttribute("summary");
+    });
+
+    it("sets both the forwarded ref and the slot ref of the table", () => {
+        const ref = createRef<HTMLTableElement>();
+        const slotRef = createRef<HTMLTableElement>();
+        render(
+            <TableRoot ref={ref} aria-label="Job ads" columnWidths={columnWidths} slotProps={{ table: { ref: slotRef } }}>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(ref.current).toBe(screen.getByRole("table"));
+        expect(slotRef.current).toBe(screen.getByRole("table"));
+    });
+
+    it.each([
+        { slot: "root", className: "dextinityTableRoot" },
+        { slot: "toolbar", className: "dextinityTableRoot__toolbar" },
+        { slot: "scroller", className: "dextinityTableRoot__scroller" },
+        { slot: "skipTarget", className: "dextinityTableRoot__skipTarget" },
+    ] as const)("passes the slot ref of $slot to its element", ({ slot, className }) => {
+        const ref = createRef<HTMLElement>();
+        render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} toolbar="24 job ads" slotProps={{ [slot]: { ref } }}>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(ref.current).toHaveClass(className);
+    });
+
+    it("renders no toolbar for a sticky toolbar without content", () => {
+        const { container } = render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} toolbar={false} stickyToolbar>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(container.querySelector(".dextinityTableRoot__toolbar")).toBeNull();
+    });
+
+    it("warns in development when the table has no name", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(
+            <TableRoot columnWidths={columnWidths}>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("aria-label"));
+        warn.mockRestore();
+    });
+
+    it("doesn't warn when the table slot names the table", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(
+            <TableRoot columnWidths={columnWidths} slotProps={{ table: { "aria-label": "Job ads" } }}>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
+    it("renders no skip link with hideSkipLink", () => {
+        render(
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} hideSkipLink>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Senior UX Designer</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        expect(screen.queryByRole("link", { name: "Skip table" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("group", { name: "End of table" })).not.toBeInTheDocument();
+    });
+});

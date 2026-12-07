@@ -185,6 +185,29 @@ describe("summarizeBlockStateForAiMode with fields", () => {
         });
     });
 
+    it("keeps a rich text that has the same text as a field of another block", () => {
+        const { TextBlock } = createTestBlocks();
+        const richTextBlock = {
+            ...TextBlock,
+            name: "RichText",
+            extractTextContents: (state: { draftContent: { text: string } }) => [state.draftContent.text],
+        } as unknown as BlockInterface;
+        const TeaserItemBlock = createCompositeBlock({
+            name: "TeaserItem",
+            displayName: "Teaser item",
+            blocks: {
+                title: { block: createCompositeBlockTextField({ label: "Title" }) },
+                description: { block: richTextBlock },
+            },
+        });
+
+        expect(summarizeBlockStateForAiMode(TeaserItemBlock, { title: "Welcome", description: { draftContent: { text: "Welcome" } } })).toEqual({
+            fields: { title: "Welcome" },
+            textContents: ["Welcome"],
+            blocks: [],
+        });
+    });
+
     it("reports the fields of every block in a list next to its outline, and those of the active variant of a one-of block", () => {
         const { ContentBlock } = createTestBlocks();
 

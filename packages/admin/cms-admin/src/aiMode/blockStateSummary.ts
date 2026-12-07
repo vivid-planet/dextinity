@@ -244,6 +244,7 @@ const collectDetails = (
     detailsByState: WeakMap<object, BlockDetails>,
 ): { fields: BlockFields; texts: string[]; allTexts: string[] } => {
     const fields = collectOwnFields(state);
+    const ownFieldTexts = collectFieldTexts(fields);
     const childTexts: string[] = [];
     const nestedTexts: string[] = [];
 
@@ -264,9 +265,11 @@ const collectDetails = (
         }
     }
 
-    // What the block's extractTextContents reports beyond its children's, e.g. its rich text.
+    // What the block's extractTextContents reports beyond its children's. A text that is the value of one of the block's own fields
+    // is in its fields already. A field of another block may have the same value, e.g. a title the same as a rich text.
     const ownTexts = subtractTexts(extractTexts(block, state), childTexts);
-    return { fields, texts: [...ownTexts, ...nestedTexts], allTexts: [...childTexts, ...ownTexts] };
+    const ownTextsOutsideFields = subtractTexts(ownTexts, ownFieldTexts);
+    return { fields, texts: [...ownTextsOutsideFields, ...nestedTexts], allTexts: [...childTexts, ...ownTexts] };
 };
 
 const subtractTexts = (texts: string[], textsToRemove: string[]): string[] => {
@@ -287,8 +290,7 @@ const toBlockDetails = (
     outlinedBlockStates: WeakSet<object>,
     detailsByState: WeakMap<object, BlockDetails>,
 ): BlockDetails => {
-    const { fields, texts } = collectDetails(block, state, outlinedBlockStates, detailsByState);
-    const textContents = subtractTexts(texts, collectFieldTexts(fields));
+    const { fields, texts: textContents } = collectDetails(block, state, outlinedBlockStates, detailsByState);
     return {
         ...(Object.keys(fields).length > 0 ? { fields } : {}),
         ...(textContents.length > 0 ? { textContents } : {}),

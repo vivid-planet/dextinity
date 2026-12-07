@@ -9,4 +9,11 @@ export default defineConfig([
             "@dextinity/no-other-module-relative-import": "off",
         },
     },
+    {
+        // Helpers of the specs, which the build leaves out like the specs.
+        files: ["src/**/__tests__/**"],
+        rules: {
+            "import/no-extraneous-dependencies": ["error", { devDependencies: true }],
+        },
+    },
 ]);

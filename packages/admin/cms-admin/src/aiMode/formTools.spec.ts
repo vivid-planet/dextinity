@@ -5,8 +5,8 @@ import type { BlockContext } from "../blocks/context/BlockContext";
 import type { BlockInterface } from "../blocks/types";
 import { DamImageBlock } from "../dam/blocks/DamImageBlock";
 import type { AiModeTool } from "./AiModeToolsets";
-import type { BlocksBlockChild } from "./blockProps";
 import { type AiModeFormField, createFormTools } from "./formTools";
+import { createTestBlocks, teaserItem, textItem } from "./testBlocks";
 
 const fields: AiModeFormField[] = [
     { name: "title", label: "Title", type: "text" },
@@ -20,7 +20,7 @@ const fields: AiModeFormField[] = [
             { value: "awards", label: "Awards" },
         ],
     },
-    { name: "image", label: "Image", type: "block", block: DamImageBlock },
+    { name: "image", label: "Image", type: "block", block: DamImageBlock, schemaBlockName: "DamImage" },
 ];
 
 function createTools({
@@ -49,7 +49,7 @@ function findTool(tools: AiModeTool[], name: string) {
 }
 
 it("names the tools after the entity", () => {
-    expect(createTools().tools.map(({ name }) => name)).toEqual(["get_news_form_state", "set_news_form_values"]);
+    expect(createTools().tools.map(({ name }) => name)).toEqual(["get_news_form_state", "set_news_form_values", "edit_news_form_blocks"]);
 });
 
 describe("get_<entity>_form_state", () => {
@@ -108,29 +108,14 @@ describe("set_<entity>_form_values", () => {
 });
 
 describe("edit_<entity>_form_blocks", () => {
-    // Converts like a block that declares the field "text". `onConvert` runs while the conversion is awaited.
-    const createTextBlock = (onConvert: () => void = () => undefined) =>
-        ({
-            defaultValues: () => ({ text: "" }),
-            output2State: async (output: Record<string, unknown>) => {
-                onConvert();
-                return { text: output.text };
-            },
-            state2Output: (state: unknown) => state,
-            isValid: async () => true,
-        }) as unknown as BlockInterface;
-
-    const contentBlock = { extractTextContents: () => [] } as unknown as BlockInterface;
-
-    const child = (key: string): BlocksBlockChild => ({ key, type: "text", visible: true, selected: false, slideIn: false, props: { text: key } });
-
     function createBlocksTools({
-        textBlock = createTextBlock(),
+        onConvert,
         isBlockInsertable,
-    }: { textBlock?: BlockInterface; isBlockInsertable?: (block: BlockInterface) => boolean } = {}) {
+    }: { onConvert?: () => void; isBlockInsertable?: (block: BlockInterface) => boolean } = {}) {
+        const { ContentBlock } = createTestBlocks({ onConvert });
         const form = createForm<Record<string, unknown>>({
             onSubmit: vi.fn(),
-            initialValues: { title: "Hello", content: { blocks: [child("a"), child("b")] } },
+            initialValues: { title: "Hello", content: { blocks: [textItem("a"), teaserItem("t")] } },
         });
         form.registerField("title", () => undefined, { value: true });
         form.registerField("content", () => undefined, { value: true, dirty: true });
@@ -139,14 +124,7 @@ describe("edit_<entity>_form_blocks", () => {
             entityLabel: "news article",
             fields: [
                 { name: "title", label: "Title", type: "text" },
-                {
-                    name: "content",
-                    label: "Content",
-                    type: "blocks",
-                    block: contentBlock,
-                    supportedBlocks: { text: textBlock },
-                    schemaBlockName: "NewsContent",
-                },
+                { name: "content", label: "Content", type: "block", block: ContentBlock, schemaBlockName: "NewsContent" },
             ],
             form,
             blockContext: {} as BlockContext,
@@ -154,51 +132,72 @@ describe("edit_<entity>_form_blocks", () => {
         });
         const clearTextSelection = vi.fn();
         const call = (args: Record<string, unknown>) => findTool(tools, "edit_news_form_blocks").handler(args, { clearTextSelection });
-        const getKeys = () => (form.getState().values.content as { blocks: BlocksBlockChild[] }).blocks.map(({ key }) => key);
-        return { form, tools, call, getKeys, clearTextSelection };
+        const getContent = () => form.getState().values.content as { blocks: Array<ReturnType<typeof teaserItem>> };
+        const getKeys = () => getContent().blocks.map(({ key }) => key);
+        return { form, tools, call, getContent, getKeys, clearTextSelection };
     }
 
-    it("is offered only by a form with a blocks field, and names the block to start the schema lookup at", () => {
-        expect(createTools().tools.map(({ name }) => name)).not.toContain("edit_news_form_blocks");
+    it("is offered only by a form with a block field, and names the block to start the schema lookup at", () => {
+        const formWithoutBlocks = createForm<Record<string, unknown>>({ onSubmit: vi.fn() });
+        const toolsWithoutBlocks = createFormTools({
+            entityName: "news",
+            entityLabel: "news article",
+            fields: [{ name: "title", label: "Title", type: "text" }],
+            form: formWithoutBlocks,
+            blockContext: {} as BlockContext,
+        });
+        expect(toolsWithoutBlocks.map(({ name }) => name)).not.toContain("edit_news_form_blocks");
 
         const { description } = findTool(createBlocksTools().tools, "edit_news_form_blocks");
-        expect(description).toContain("The field 'content' is the 'NewsContent' block.");
+        expect(description).toContain("The routes start with 'content', the 'NewsContent' block.");
     });
 
-    it("changes the blocks of the field as unsaved changes, and forgets the selected text", async () => {
-        const { form, call, getKeys, clearTextSelection } = createBlocksTools();
+    it("reports the routes of the blocks in the form's state", () => {
+        const { tools } = createBlocksTools();
+
+        const state = findTool(tools, "get_news_form_state").handler({}, { clearTextSelection: vi.fn() }) as {
+            values: { content: { blocks: Array<{ key: string; route: string; blocks?: Array<{ route: string }> }> } };
+        };
+
+        expect(state.values.content.blocks.map(({ route }) => route)).toEqual(["content/a", "content/t"]);
+        expect(state.values.content.blocks[1].blocks?.map(({ route }) => route)).toEqual(["content/t/items/item1", "content/t/items/item2"]);
+    });
+
+    it("changes blocks at any depth of the field as unsaved changes, and forgets the selected text", async () => {
+        const { form, call, getContent, getKeys, clearTextSelection } = createBlocksTools();
 
         const result = await call({
-            field: "content",
             operations: [
-                { operation: "remove", key: "a" },
-                { operation: "insert", type: "text", props: { text: "New" } },
+                { operation: "remove", route: "content/a" },
+                { operation: "insert", route: "content", type: "text", props: { text: "New" } },
+                { operation: "update", route: "content/t/items/item1", props: { text: "Changed" } },
             ],
         });
 
-        expect(result).toMatchObject({ message: expect.stringMatching(/^Applied 2 changes to the field 'content' of the news article/) });
+        expect(result).toMatchObject({ message: expect.stringMatching(/^Applied 3 changes to the news article form/) });
         expect(getKeys()).toHaveLength(2);
-        expect(getKeys()[0]).toBe("b");
+        expect(getKeys()[0]).toBe("t");
+        expect(getContent().blocks[0].props.items.blocks[0].props.text).toBe("Changed");
         expect(form.getState().dirty).toBe(true);
         expect(clearTextSelection).toHaveBeenCalledTimes(1);
     });
 
-    it("refers the agent to the form's state for the keys of the blocks, not to the page editor's", async () => {
+    it("refers the agent to the form's state for the routes of the blocks, not to the page editor's", async () => {
         const { tools, call } = createBlocksTools();
 
         const { inputSchema } = findTool(tools, "edit_news_form_blocks");
         expect(JSON.stringify(inputSchema)).toContain("get_news_form_state");
         expect(JSON.stringify(inputSchema)).not.toContain("get_page_state");
-        await expect(async () => call({ field: "content", operations: [{ operation: "remove" }] })).rejects.toThrow(
-            'Operation 1 ("remove") needs a "key", the key of the block to act on, as get_news_form_state reports it.',
+        await expect(async () => call({ operations: [{ operation: "remove" }] })).rejects.toThrow(
+            'Operation 1 ("remove") needs a "route", the route of the block to act on, as get_news_form_state reports it.',
         );
     });
 
-    it("refuses a field that isn't a blocks field", async () => {
+    it("refuses a route that doesn't start at a block field", async () => {
         const { call } = createBlocksTools();
 
-        await expect(async () => call({ field: "title", operations: [{ operation: "remove", key: "a" }] })).rejects.toThrow(
-            '"title" is no block field this tool can change. It can change: content.',
+        await expect(async () => call({ operations: [{ operation: "update", route: "title", props: {} }] })).rejects.toThrow(
+            'The route "title" does not start at a block that can be edited. A route starts with one of: content.',
         );
     });
 
@@ -206,20 +205,100 @@ describe("edit_<entity>_form_blocks", () => {
         const { call, getKeys } = createBlocksTools({ isBlockInsertable: () => false });
 
         await expect(async () =>
-            call({ field: "content", operations: [{ operation: "insert", type: "text", props: { text: "New" } }] }),
+            call({ operations: [{ operation: "insert", route: "content", type: "text", props: { text: "New" } }] }),
         ).rejects.toThrow();
-        expect(getKeys()).toEqual(["a", "b"]);
+        expect(getKeys()).toEqual(["a", "t"]);
     });
 
     it("rejects the batch when the field changed while it was prepared, rather than undoing that change", async () => {
         const formHolder: { form?: ReturnType<typeof createBlocksTools>["form"] } = {};
-        const tools = createBlocksTools({ textBlock: createTextBlock(() => formHolder.form?.change("content", { blocks: [child("c")] })) });
+        const tools = createBlocksTools({ onConvert: () => formHolder.form?.change("content", { blocks: [textItem("c")] }) });
         formHolder.form = tools.form;
 
         await expect(async () =>
-            tools.call({ field: "content", operations: [{ operation: "insert", type: "text", props: { text: "New" } }] }),
-        ).rejects.toThrow("The field 'content' of the news article changed while the edits were prepared");
+            tools.call({ operations: [{ operation: "insert", route: "content", type: "text", props: { text: "New" } }] }),
+        ).rejects.toThrow("The news article form changed while the edits were prepared");
         expect(tools.getKeys()).toEqual(["c"]);
+    });
+});
+
+describe("a single block field", () => {
+    // Converts like a link block that declares the fields "url" and "openInNewWindow".
+    const linkBlock = {
+        defaultValues: () => ({ url: "", openInNewWindow: false }),
+        output2State: async (output: Record<string, unknown>) => ({ url: output.url, openInNewWindow: output.openInNewWindow }),
+        state2Output: (state: unknown) => state,
+        isValid: async () => true,
+        extractTextContents: () => [],
+    } as unknown as BlockInterface;
+
+    // Converts like a link block that is a one-of block of an internal and an external link.
+    const oneOfLinkBlock = {
+        defaultValues: () => ({ attachedBlocks: [], activeType: undefined }),
+        output2State: async ({ attachedBlocks, activeType }: Record<string, unknown>) => ({ attachedBlocks, activeType }),
+        state2Output: (state: unknown) => state,
+        isValid: async () => true,
+        extractTextContents: () => [],
+    } as unknown as BlockInterface;
+
+    function createLinkTools({
+        block = linkBlock,
+        target = { url: "https://example.com", openInNewWindow: true },
+        schemaBlockName,
+    }: { block?: BlockInterface; target?: unknown; schemaBlockName?: string } = {}) {
+        const form = createForm<Record<string, unknown>>({ onSubmit: vi.fn(), initialValues: { target } });
+        form.registerField("target", () => undefined, { value: true });
+        const tools = createFormTools({
+            entityName: "redirect",
+            entityLabel: "redirect",
+            fields: [{ name: "target", label: "Target", type: "block", block, schemaBlockName }],
+            form,
+            blockContext: {} as BlockContext,
+        });
+        const update = (props: Record<string, unknown>) =>
+            findTool(tools, "edit_redirect_form_blocks").handler(
+                { operations: [{ operation: "update", route: "target", props }] },
+                { clearTextSelection: vi.fn() },
+            );
+        return { form, tools, update };
+    }
+
+    it("updates the block by its route, merged into its current content", async () => {
+        const { form, update } = createLinkTools({ schemaBlockName: "RedirectsLink" });
+
+        await update({ url: "https://example.org" });
+
+        expect(form.getState().values.target).toEqual({ url: "https://example.org", openInNewWindow: true });
+    });
+
+    it("refuses a field the block doesn't have, and names the block to look up", async () => {
+        const { form, update } = createLinkTools({ schemaBlockName: "RedirectsLink" });
+
+        await expect(async () => update({ href: "https://example.org" })).rejects.toThrow('call get_block_schema for "RedirectsLink"');
+        expect(form.getState().values.target).toEqual({ url: "https://example.com", openInNewWindow: true });
+    });
+
+    it("can only be read without its name in block-meta", () => {
+        const { tools } = createLinkTools();
+
+        expect(tools.map(({ name }) => name)).not.toContain("edit_redirect_form_blocks");
+        expect(findTool(tools, "set_redirect_form_values").description).toContain("The fields target can't be changed.");
+    });
+
+    it("refuses a one-of type without an attachment of that type, which the admin couldn't render, but switches it with one", async () => {
+        const target = { attachedBlocks: [{ type: "internal", props: { targetPage: null } }], activeType: "internal" };
+        const { form, update } = createLinkTools({ block: oneOfLinkBlock, target, schemaBlockName: "RedirectsLink" });
+
+        await expect(async () => update({ activeType: "external" })).rejects.toThrow(
+            'also pass "attachedBlocks" with an entry of the type "external"',
+        );
+        expect(form.getState().values.target).toMatchObject({ activeType: "internal" });
+
+        await update({ activeType: "external", attachedBlocks: [{ type: "external", props: { targetUrl: "https://example.org" } }] });
+        expect(form.getState().values.target).toEqual({
+            activeType: "external",
+            attachedBlocks: [{ type: "external", props: { targetUrl: "https://example.org" } }],
+        });
     });
 });
 
@@ -366,111 +445,5 @@ describe("fields beyond text", () => {
 
         await expect(async () => call("set_product_form_values", { values: { "address.street": "Changed", ...values } })).rejects.toThrow(message);
         expect(form.getState().values).toMatchObject({ address: { street: "Main St" } });
-    });
-});
-
-describe("a single block field", () => {
-    // Converts like a link block that declares the fields "url" and "openInNewWindow".
-    const linkBlock = {
-        defaultValues: () => ({ url: "", openInNewWindow: false }),
-        output2State: async (output: Record<string, unknown>) => ({ url: output.url, openInNewWindow: output.openInNewWindow }),
-        state2Output: (state: unknown) => state,
-        isValid: async () => true,
-        extractTextContents: () => [],
-    } as unknown as BlockInterface;
-
-    function createLinkTools({ schemaBlockName }: { schemaBlockName?: string } = {}) {
-        const form = createForm<Record<string, unknown>>({
-            onSubmit: vi.fn(),
-            initialValues: { target: { url: "https://example.com", openInNewWindow: true } },
-        });
-        form.registerField("target", () => undefined, { value: true });
-        const tools = createFormTools({
-            entityName: "redirect",
-            entityLabel: "redirect",
-            fields: [{ name: "target", label: "Target", type: "block", block: linkBlock, schemaBlockName }],
-            form,
-            blockContext: {} as BlockContext,
-        });
-        const call = (args: Record<string, unknown>) => findTool(tools, "set_redirect_form_values").handler(args, { clearTextSelection: vi.fn() });
-        return { form, tools, call };
-    }
-
-    it("sets the block in its saved shape, merged into its current content", async () => {
-        const { form, call } = createLinkTools({ schemaBlockName: "RedirectsLink" });
-
-        await call({ values: { target: { url: "https://example.org" } } });
-
-        expect(form.getState().values.target).toEqual({ url: "https://example.org", openInNewWindow: true });
-    });
-
-    it("refuses a field the block doesn't have, and names the block to look up", async () => {
-        const { form, call } = createLinkTools({ schemaBlockName: "RedirectsLink" });
-
-        await expect(async () => call({ values: { target: { href: "https://example.org" } } })).rejects.toThrow(
-            'call get_block_schema for "RedirectsLink"',
-        );
-        expect(form.getState().values.target).toEqual({ url: "https://example.com", openInNewWindow: true });
-    });
-
-    it("can only be read without its name in block-meta", async () => {
-        const { tools, call } = createLinkTools();
-
-        expect(findTool(tools, "set_redirect_form_values").description).toContain("The fields target can't be changed.");
-        await expect(async () => call({ values: { target: { url: "https://example.org" } } })).rejects.toThrow(
-            '"target" is no field this tool can set',
-        );
-    });
-});
-
-describe("a single one-of block field", () => {
-    // Converts like a link block that is a one-of block of an internal and an external link.
-    const oneOfLinkBlock = {
-        defaultValues: () => ({ attachedBlocks: [], activeType: undefined }),
-        output2State: async ({ attachedBlocks, activeType }: Record<string, unknown>) => ({ attachedBlocks, activeType }),
-        state2Output: (state: unknown) => state,
-        isValid: async () => true,
-        extractTextContents: () => [],
-    } as unknown as BlockInterface;
-
-    function createOneOfLinkTools() {
-        const form = createForm<Record<string, unknown>>({
-            onSubmit: vi.fn(),
-            initialValues: { target: { attachedBlocks: [{ type: "internal", props: { targetPage: null } }], activeType: "internal" } },
-        });
-        form.registerField("target", () => undefined, { value: true });
-        const tools = createFormTools({
-            entityName: "redirect",
-            entityLabel: "redirect",
-            fields: [{ name: "target", label: "Target", type: "block", block: oneOfLinkBlock, schemaBlockName: "RedirectsLink" }],
-            form,
-            blockContext: {} as BlockContext,
-        });
-        return {
-            form,
-            call: (args: Record<string, unknown>) => findTool(tools, "set_redirect_form_values").handler(args, { clearTextSelection: vi.fn() }),
-        };
-    }
-
-    it("refuses a type without an attachment of that type, which the admin couldn't render", async () => {
-        const { form, call } = createOneOfLinkTools();
-
-        await expect(async () => call({ values: { target: { activeType: "external" } } })).rejects.toThrow(
-            'also pass "attachedBlocks" with an entry of the type "external"',
-        );
-        expect(form.getState().values.target).toMatchObject({ activeType: "internal" });
-    });
-
-    it("switches the type together with an attachment of that type", async () => {
-        const { form, call } = createOneOfLinkTools();
-
-        await call({
-            values: { target: { activeType: "external", attachedBlocks: [{ type: "external", props: { targetUrl: "https://example.org" } }] } },
-        });
-
-        expect(form.getState().values.target).toEqual({
-            activeType: "external",
-            attachedBlocks: [{ type: "external", props: { targetUrl: "https://example.org" } }],
-        });
     });
 });

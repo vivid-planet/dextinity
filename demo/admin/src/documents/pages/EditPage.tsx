@@ -13,6 +13,7 @@ import {
 } from "@dextinity/admin";
 import { ArrowLeft, Preview } from "@dextinity/admin-icons";
 import {
+    type AiModeBlockRoot,
     BlockAdminComponentRoot,
     BlockAdminTabLabel,
     BlockPreviewWithTabs,
@@ -39,10 +40,17 @@ import { useEffect, useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { matchPath, useLocation } from "react-router";
 
-import { pageContentAdditionalItemFields, PageContentBlock, pageContentBlocks } from "./blocks/PageContentBlock";
+import { PageContentBlock } from "./blocks/PageContentBlock";
 import { SeoBlock } from "./blocks/SeoBlock";
 import { StageBlock } from "./blocks/StageBlock";
 import type { GQLEditPageQuery, GQLEditPageQueryVariables, GQLUpdatePageMutation, GQLUpdatePageMutationVariables } from "./EditPage.generated";
+
+// The schema block names are the blocks' names in block-meta, where the agent looks up the schemas.
+const aiModeRootBlocks: AiModeBlockRoot[] = [
+    { name: "content", block: PageContentBlock, schemaBlockName: "PageContent" },
+    { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
+    { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
+];
 
 interface Props {
     id: string;
@@ -166,14 +174,11 @@ export const EditPage = ({ id }: Props) => {
     const document = pageState?.document;
 
     const { isBlockSupported } = useBlocksConfig();
-    const insertablePageContentBlocks = isBlockSupported
-        ? Object.fromEntries(Object.entries(pageContentBlocks).filter(([, block]) => isBlockSupported(block, scope)))
-        : pageContentBlocks;
 
     // Read by the block editing tool after planning, when the render's document may be outdated.
-    const latestContentBlocksRef = useRef(document?.content.blocks);
+    const latestDocumentRef = useRef(document);
     useEffect(() => {
-        latestContentBlocksRef.current = document?.content.blocks;
+        latestDocumentRef.current = document;
     });
 
     const aiModePageState: AiModePageState | null =
@@ -201,36 +206,26 @@ export const EditPage = ({ id }: Props) => {
                   tools: createPageTools({
                       pageState: aiModePageState,
                       getDocumentSummary: () => ({
-                          content: summarizeBlockStateForAiMode(PageContentBlock, document.content),
-                          stage: summarizeBlockStateForAiMode(StageBlock, document.stage),
-                          seo: summarizeSeoBlockStateForAiMode(SeoBlock, document.seo),
+                          content: summarizeBlockStateForAiMode(PageContentBlock, document.content, { route: "content" }),
+                          stage: summarizeBlockStateForAiMode(StageBlock, document.stage, { route: "stage" }),
+                          seo: summarizeSeoBlockStateForAiMode(SeoBlock, document.seo, { route: "seo" }),
                       }),
-                      contentBlocks: {
-                          supportedBlocks: pageContentBlocks,
-                          insertableBlocks: insertablePageContentBlocks,
-                          additionalItemFields: pageContentAdditionalItemFields,
+                      editableBlocks: {
+                          roots: aiModeRootBlocks,
+                          // As the admin's own block picker, which offers fewer blocks in some content scopes.
+                          isBlockInsertable: isBlockSupported ? (block) => isBlockSupported(block, scope) : undefined,
                           blockContext,
-                          getBlocks: () => latestContentBlocksRef.current ?? [],
-                          updateBlocks: (update) => {
-                              setPageState((previous) => {
-                                  if (!previous?.document) {
-                                      return previous;
-                                  }
-
-                                  return {
-                                      ...previous,
-                                      document: {
-                                          ...previous.document,
-                                          content: {
-                                              ...previous.document.content,
-                                              // The update keeps the item fields of every block and gives an inserted one the default values
-                                              // of `pageContentAdditionalItemFields`, which the generic block child type doesn't know about.
-                                              blocks: update(previous.document.content.blocks) as typeof previous.document.content.blocks,
-                                          },
-                                      },
-                                  };
-                              });
+                          getStates: () => {
+                              const latestDocument = latestDocumentRef.current;
+                              return latestDocument ? { content: latestDocument.content, stage: latestDocument.stage, seo: latestDocument.seo } : {};
                           },
+                          // One update for the whole batch, so the page is marked as changed once rather than per operation.
+                          updateStates: (changedStates) =>
+                              setPageState((previous) =>
+                                  previous?.document
+                                      ? { ...previous, document: { ...previous.document, ...(changedStates as Partial<typeof previous.document>) } }
+                                      : previous,
+                              ),
                       },
                   }),
               }

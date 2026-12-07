@@ -4,11 +4,14 @@ import {
     AffectedEntity,
     type BlockDataInterface,
     BlocksTransformerService,
+    McpNotFoundFilter,
+    McpSignedInUserGuard,
     type PageTreeNodeInterface,
     PageTreeNodeVisibility,
     PageTreeService,
     RequiredPermission,
     transformToBlockSave,
+    validateMcpInput,
 } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UseFilters, UseGuards } from "@nestjs/common";
@@ -21,10 +24,6 @@ import { PagesService } from "@src/documents/pages/pages.service.js";
 import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity.js";
 import { isEqual } from "date-fns";
 import { z } from "zod";
-
-import { NotFoundFilter } from "./not-found.filter.js";
-import { SignedInUserGuard } from "./signed-in-user.guard.js";
-import { validateInput } from "./validate-input.js";
 
 const getPageParameters = z.object({
     id: z.uuid().describe('The page document ID, which a page tree node of document type "Page" names as "documentId"'),
@@ -74,7 +73,7 @@ const adminRequestHeaders = {
 
 @Injectable()
 @RequiredPermission("pageTree")
-@UseGuards(SignedInUserGuard)
+@UseGuards(McpSignedInUserGuard)
 export class PageTools {
     constructor(
         private readonly entityManager: EntityManager,
@@ -92,7 +91,7 @@ To change a page, read it with get_page_input instead, which returns the blocks 
         annotations: { readOnlyHint: true },
     })
     @AffectedEntity(Page)
-    @UseFilters(new NotFoundFilter("page"))
+    @UseFilters(new McpNotFoundFilter("page"))
     async getPage({ id }: z.infer<typeof getPageParameters>) {
         const page = await this.entityManager.findOne(Page, id);
         // The agent works on the admin's page tree, which shows unpublished and archived nodes too.
@@ -122,7 +121,7 @@ Unlike get_page, which shows the blocks as the site reads them, with link target
         annotations: { readOnlyHint: true },
     })
     @AffectedEntity(PageTreeNode, { idArg: "pageTreeNodeId" })
-    @UseFilters(new NotFoundFilter("page tree node", "pageTreeNodeId"))
+    @UseFilters(new McpNotFoundFilter("page tree node", "pageTreeNodeId"))
     async getPageInput({ pageTreeNodeId }: z.infer<typeof getPageInputParameters>) {
         const node = await this.getNode(pageTreeNodeId);
         const page = await this.findAttachedPage(node);
@@ -155,7 +154,7 @@ An invalid input is refused with the path and reason of each invalid value.`,
         annotations: { readOnlyHint: false },
     })
     @AffectedEntity(PageTreeNode, { idArg: "pageTreeNodeId" })
-    @UseFilters(new NotFoundFilter("page tree node", "pageTreeNodeId"))
+    @UseFilters(new McpNotFoundFilter("page tree node", "pageTreeNodeId"))
     async savePage({ pageTreeNodeId, lastUpdatedAt, ...input }: z.infer<typeof savePageParameters>) {
         const node = await this.getNode(pageTreeNodeId);
         if (node.visibility === PageTreeNodeVisibility.Archived) {
@@ -179,7 +178,7 @@ An invalid input is refused with the path and reason of each invalid value.`,
             }
         }
 
-        const pageInput = await validateInput(input, PageInput);
+        const pageInput = await validateMcpInput(input, PageInput);
         const savedPage = await this.pagesService.savePage({
             pageId: page?.id ?? randomUUID(),
             input: pageInput,

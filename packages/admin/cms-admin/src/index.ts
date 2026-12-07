@@ -10,7 +10,8 @@ export {
     useAiModeToolsetsStore,
     useHasAiModeToolsets,
 } from "./aiMode/AiModeToolsets";
-export { type AiModeEditableBlocksBlock, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
+export { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
+export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
 export { summarizeBlockStateForAiMode, summarizeSeoBlockStateForAiMode } from "./aiMode/blockStateSummary";
 export type { AiModeFormField } from "./aiMode/formTools";
 export { useAiModeDataGridToolset } from "./aiMode/useAiModeDataGridToolset";
@@ -114,9 +115,12 @@ export type {
     AnonymousBlockInterface,
     BlockAdminComponent,
     BlockAdminComponentPart,
+    BlockChild,
+    BlockChildren,
     BlockDependency,
     BlockInputApi,
     BlockInterface,
+    BlockList,
     BlockMethods,
     BlockOutputApi,
     BlockPreviewContext,

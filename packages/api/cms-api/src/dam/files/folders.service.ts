@@ -305,7 +305,6 @@ export class FoldersService {
         if (!folder) {
             return false;
         }
-        // Removed through the unit of work instead of a native delete, so that the action log records the deletion.
         await this.entityManager.remove(folder).flush();
         return true;
     }

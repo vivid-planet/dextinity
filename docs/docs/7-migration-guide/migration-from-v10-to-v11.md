@@ -155,7 +155,9 @@ Import it from the package root instead. Type-only imports, for instance in the 
 + import type { BaseSiteConfig } from "@dextinity/cli";
 ```
 
-`inject-site-configs` loads the site configs with jiti instead of `ts-node` now. It no longer fails on type errors in the site configs, so make sure your project type-checks the site configs file, for instance by including it in the `tsconfig.json` of a package that runs `tsc` in its lint script. If your project only depends on `ts-node` to run `inject-site-configs`, remove it:
+`inject-site-configs` loads the site configs with jiti instead of `ts-node` now. It no longer fails on type errors in the site configs, so make sure your project type-checks the site configs file, for instance by including it in the `tsconfig.json` of a package that runs `tsc` in its lint script.
+
+Remove `ts-node` from the root `package.json`. Only `inject-site-configs` needed it:
 
 ```sh
 npm uninstall ts-node
@@ -1080,59 +1082,40 @@ If your project has to keep its own consumer, handle the new kind wherever you s
 
 ### Replace the `SpaceBlock` with `createSpaceBlock`
 
-The deprecated `SpaceBlock` is removed from `@dextinity/cms-api` and `@dextinity/cms-admin`. Find the usages in the API and the Admin:
+The deprecated `SpaceBlock` is removed from `@dextinity/cms-api` and `@dextinity/cms-admin`. Check whether your API or Admin imports it:
 
 ```sh
-grep -rn "SpaceBlock" src
+grep -rnE "import \{[^}]*\bSpaceBlock\b[^}]*\} from \"@dextinity/cms-(api|admin)\"" src
 ```
 
-Skip this step if every match is a block of your own, for instance one created with `createSpaceBlock`, and none imports `SpaceBlock` from a `@dextinity/*` package.
-
-Replace the free-form height with a set of spacing options that fits your design system. Create the block in the API with `createSpaceBlock`, keeping the name `Space` so existing content is found:
+If it does, create the block with `createSpaceBlock` in the API and the Admin instead, with a set of spacing options that fits your design system, and keep the name `Space`:
 
 ```diff title="api/src/common/blocks/space.block.ts"
 - import { SpaceBlock } from "@dextinity/cms-api";
-+ import { createSpaceBlock, typeSafeBlockMigrationPipe } from "@dextinity/cms-api";
-+
-+ import { HeightToSpacingMigration } from "./migrations/1-height-to-spacing.migration";
++ import { createSpaceBlock } from "@dextinity/cms-api";
 +
 + export enum Spacing {
 +     d100 = "d100",
 +     d200 = "d200",
 + }
 +
-+ export const SpaceBlock = createSpaceBlock(
-+     { spacing: Spacing },
-+     { name: "Space", migrate: { version: 1, migrations: typeSafeBlockMigrationPipe([HeightToSpacingMigration]) } },
-+ );
++ export const SpaceBlock = createSpaceBlock({ spacing: Spacing }, "Space");
 ```
 
-Existing content stores a `height` in pixels, which the new block doesn't have. Add a block migration that maps each height to the closest spacing option. Decide with the project which height each option stands for:
-
-```ts title="api/src/common/blocks/migrations/1-height-to-spacing.migration.ts"
-import { BlockMigration, type BlockMigrationInterface } from "@dextinity/cms-api";
-
-import { Spacing } from "../space.block";
-
-const heights: Record<Spacing, number> = { [Spacing.d100]: 50, [Spacing.d200]: 100 };
-
-export class HeightToSpacingMigration
-    extends BlockMigration<(from: { height: number }) => { spacing: Spacing }>
-    implements BlockMigrationInterface
-{
-    public readonly toVersion = 1;
-
-    protected migrate({ height }: { height: number }) {
-        const [spacing] = Object.entries(heights).sort(
-            ([, a], [, b]) => Math.abs(a - height) - Math.abs(b - height),
-        )[0];
-
-        return { spacing: spacing as Spacing };
-    }
-}
+```diff title="admin/src/common/blocks/SpaceBlock.tsx"
+- import { SpaceBlock } from "@dextinity/cms-admin";
++ import { createSpaceBlock } from "@dextinity/cms-admin";
++
++ export const SpaceBlock = createSpaceBlock<SpaceBlockData["spacing"]>({
++     defaultValue: "d100",
++     options: [
++         { value: "d100", label: <FormattedMessage id="spaceBlock.d100" defaultMessage="Dynamic 100" /> },
++         { value: "d200", label: <FormattedMessage id="spaceBlock.d200" defaultMessage="Dynamic 200" /> },
++     ],
++ });
 ```
 
-Import the new block wherever the API imported `SpaceBlock` from `@dextinity/cms-api`, then regenerate `block-meta.json`. The Admin block is replaced in [Replace the `SpaceBlock` in the Admin](#replace-the-spaceblock-in-the-admin).
+Existing content stores a `height` in pixels instead of a `spacing`. Add a [block migration](/docs/core-concepts/blocks/migrations) to the API block that maps each height to a spacing option, and ask the project which option each height should become. Then regenerate `block-meta.json` and the block types in the Admin and the Site, and render `spacing` instead of `height` in the Site.
 
 ### Handle `null` in the Brevo campaign statistics
 
@@ -2463,28 +2446,6 @@ Remove the publisher route from the master menu:
 Remove `LatestBuildsDashboardWidget` from the dashboard, and remove every other check for the `builds` permission, for instance `isAllowed("builds")`.
 
 <!-- "Verify lint passes" must always be the last step for this service. -->
-
-### Replace the `SpaceBlock` in the Admin
-
-Skip this step if you didn't replace the `SpaceBlock` in the API in [Replace the `SpaceBlock` with `createSpaceBlock`](#replace-the-spaceblock-with-createspaceblock).
-
-Create the block with `createSpaceBlock` from `@dextinity/cms-admin`, with one option for each value of the `Spacing` enum of the API:
-
-```diff title="admin/src/common/blocks/SpaceBlock.tsx"
-- import { SpaceBlock } from "@dextinity/cms-admin";
-+ import { createSpaceBlock } from "@dextinity/cms-admin";
-+ import { type SpaceBlockData } from "@src/blocks.generated";
-+ import { FormattedMessage } from "react-intl";
-+
-+ const options = [
-+     { value: "d100", label: <FormattedMessage id="spaceBlock.d100" defaultMessage="Dynamic 100" /> },
-+     { value: "d200", label: <FormattedMessage id="spaceBlock.d200" defaultMessage="Dynamic 200" /> },
-+ ];
-+
-+ export const SpaceBlock = createSpaceBlock<SpaceBlockData["spacing"]>({ defaultValue: options[0].value, options });
-```
-
-Import it wherever the Admin imported `SpaceBlock` from `@dextinity/cms-admin`. Then regenerate the block types in the Admin and the Site, and update the Site component of the block to render `spacing` instead of `height`.
 
 ### Replace `FormMutation` with `useMutation`
 

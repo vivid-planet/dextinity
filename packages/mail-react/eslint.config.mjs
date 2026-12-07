@@ -17,6 +17,12 @@ export default defineConfig([
     },
     {
         files: ["src/storybook/**"],
+        languageOptions: {
+            parserOptions: {
+                // These files opt into the classic runtime via `@jsx` pragmas, which typescript-eslint ignores when tsconfig uses `react-jsx`
+                jsxPragma: "React",
+            },
+        },
         rules: {
             "no-restricted-imports": "off",
         },

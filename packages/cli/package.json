@@ -43,16 +43,16 @@
         "commander": "^15.1.0",
         "jiti": "^2.7.0",
         "js-yaml": "^5.5.0",
-        "prettier": "^3.10.1"
+        "prettier": "^3.10.2"
     },
     "devDependencies": {
         "@dextinity/eslint-config": "workspace:*",
-        "@types/node": "^24.19.2",
+        "@types/node": "^24.19.4",
         "eslint": "^9.39.5",
         "npm-run-all2": "^9.1.0",
         "rimraf": "^6.1.4",
         "typescript": "^6.0.3",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "engines": {
         "node": ">=24.15.0"

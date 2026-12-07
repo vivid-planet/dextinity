@@ -327,7 +327,6 @@ describe("FilesService.delete", () => {
         return { service, entityManager, removedEntities, blobStorageBackendService };
     }
 
-    // A native delete would bypass the unit of work, so the action log wouldn't record the deletion.
     it("removes the file and its media alternatives through the unit of work", async () => {
         const { service, entityManager, removedEntities } = createService({ filesWithSameContent: [] });
 

@@ -130,27 +130,33 @@ export function PrototypeApp({ prototype, navGroups, renderPage }: PrototypeAppP
                 goTo(hotspot.target, "link");
             }
         };
-        // Storybook's preview sets `<base target="_parent">`, which would open a page's link in the window around the frame, e.g.
-        // the workspace, instead of in the prototype; the page's own handlers come first and may have taken the click already
-        const handleLink = (event: MouseEvent) => {
-            const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
-            if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                return;
-            }
-            event.preventDefault();
-            goTo(link.getAttribute("href")?.slice(1) ?? "", "link");
-        };
         window.addEventListener("hashchange", handleHashChange);
         document.addEventListener("click", handleClick, true);
         document.addEventListener("click", handleHotspot, true);
-        document.addEventListener("click", handleLink);
         return () => {
             window.removeEventListener("hashchange", handleHashChange);
             document.removeEventListener("click", handleClick, true);
             document.removeEventListener("click", handleHotspot, true);
-            document.removeEventListener("click", handleLink);
         };
     }, [prototype]);
+
+    // Storybook's preview sets `<base target="_parent">`, which would open a page's link in the window around the frame, e.g. the
+    // workspace, instead of in the prototype. A click listener can't catch every link, as components may stop the click's propagation
+    useEffect(() => {
+        const base = document.querySelector("base");
+        if (!base) {
+            return;
+        }
+        const storybookTarget = base.getAttribute("target");
+        base.target = "_self";
+        return () => {
+            if (storybookTarget == null) {
+                base.removeAttribute("target");
+            } else {
+                base.target = storybookTarget;
+            }
+        };
+    }, []);
 
     const customPage = customPageList.useItems().find((candidate) => candidate.prototypeId === prototype.storyId && candidate.id === pageId);
 

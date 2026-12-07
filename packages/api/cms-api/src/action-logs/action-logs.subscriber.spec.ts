@@ -1,0 +1,79 @@
+import { Entity, ManyToOne, PrimaryKey, Property, ReflectMetadataProvider } from "@mikro-orm/decorators/legacy";
+import {
+    type AnyEntity,
+    BaseEntity,
+    ChangeSet,
+    ChangeSetType,
+    defineConfig,
+    type EntityManager,
+    type EntityMetadata,
+    MikroORM,
+    type Ref,
+} from "@mikro-orm/postgresql";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import type { UserStorageService } from "../user-permissions/user-storage.service.js";
+import { ActionLogs } from "./action-logs.decorator.js";
+import type { ActionLogsService } from "./action-logs.service.js";
+import { ActionLogsSubscriber } from "./action-logs.subscriber.js";
+import { ActionLogType } from "./dto/action-log-type.enum.js";
+import { ActionLog } from "./entities/action-log.entity.js";
+
+const PARENT_ID = "11111111-1111-1111-1111-111111111111";
+const ITEM_ID = "22222222-2222-2222-2222-222222222222";
+
+@Entity()
+class Parent extends BaseEntity {
+    @PrimaryKey({ type: "uuid" })
+    id: string;
+}
+
+@Entity()
+@ActionLogs()
+class Item extends BaseEntity {
+    @PrimaryKey({ type: "uuid" })
+    id: string;
+
+    @Property({ columnType: "text" })
+    name: string;
+
+    @ManyToOne(() => Parent, { ref: true })
+    parent: Ref<Parent>;
+}
+
+describe("ActionLogsSubscriber", () => {
+    let orm: MikroORM;
+    let entityManager: EntityManager;
+    let subscriber: ActionLogsSubscriber;
+
+    beforeAll(async () => {
+        orm = await MikroORM.init(
+            defineConfig({
+                metadataProvider: ReflectMetadataProvider,
+                dbName: "test-db",
+                entities: [ActionLog, Parent, Item],
+            }),
+        );
+        entityManager = orm.em.fork();
+        subscriber = new ActionLogsSubscriber(
+            entityManager as never,
+            { getScopeFromEntity: async () => null } as unknown as ActionLogsService,
+            { has: () => true, get: () => "system-user" } as unknown as UserStorageService,
+        );
+    });
+
+    afterAll(async () => {
+        await orm.close();
+    });
+
+    // Without a snapshot, a deleted entity without an earlier logged version could only be shown by its ID.
+    it("stores the last state when an entity without an earlier logged version is deleted", async () => {
+        const item = entityManager.create(Item, { id: ITEM_ID, name: "Last name", parent: entityManager.getReference(Parent, PARENT_ID) });
+        const changeSet = new ChangeSet<AnyEntity>(item, ChangeSetType.DELETE, {}, entityManager.getMetadata(Item) as EntityMetadata<AnyEntity>);
+
+        const actionLog = await subscriber.createLog(changeSet);
+
+        expect(actionLog?.type).toBe(ActionLogType.deleted);
+        expect(actionLog?.snapshot).toMatchObject({ id: ITEM_ID, name: "Last name", parent: PARENT_ID });
+    });
+});

@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Avatar } from "../../../../components/avatar/Avatar";
 import { Breadcrumbs } from "../../../../components/breadcrumbs/Breadcrumbs";
@@ -125,7 +125,7 @@ function CropPreviews({ asset, draft }: { asset: LibraryAsset; draft: Draft }) {
         <Panel title="How it gets cropped" className={styles.cropCard}>
             <div className={styles.cropPreviews}>
                 {previewRatios.map((ratio) => (
-                    <figure key={ratio} className={styles.cropPreview} style={{ "--ratio": ratio.replace(":", " / ") } as CSSProperties}>
+                    <figure key={ratio} className={styles.cropPreview} style={{ "--ratio": ratio.replace(":", " / ") }}>
                         <img src={asset.src} alt="" style={{ objectPosition: `${draft.focalPoint.x * 100}% ${draft.focalPoint.y * 100}%` }} />
                         <figcaption>{ratio}</figcaption>
                     </figure>
@@ -149,12 +149,7 @@ function Media({
     }
     if (asset.kind === "video") {
         return (
-            <video
-                className={styles.video}
-                controls
-                poster={asset.src}
-                style={{ "--image-ratio": `${(asset.width ?? 16) / (asset.height ?? 9)}` } as CSSProperties}
-            >
+            <video className={styles.video} controls poster={asset.src} style={{ "--image-ratio": `${(asset.width ?? 16) / (asset.height ?? 9)}` }}>
                 <track kind="captions" />
             </video>
         );
@@ -198,7 +193,7 @@ function Media({
                                 "--crop-width": `${frame.width * 100}%`,
                                 "--crop-height": `${frame.height * 100}%`,
                             }),
-                        } as CSSProperties,
+                        },
                     },
                 }}
             />

@@ -12,14 +12,18 @@ Those features should be usable as described in [Customization and Styling](/doc
 
 ## Basics
 
-Generally, a Dextinity Admin component should export the following in the `index.ts` file:
+Generally, a Dextinity Admin component should export the following in the package's `src/index.ts` file:
 
 - The component itself, with a unique name
 - The props type, named as the component, followed by `Props`
 - The class key type, named as the component, followed by `ClassKey`
 
 ```tsx
-export { MyComponent, MyComponentProps, MyComponentClassKey } from "./src/MyComponent";
+export {
+    MyComponent,
+    type MyComponentClassKey,
+    type MyComponentProps,
+} from "./myComponent/MyComponent";
 ```
 
 ## Class keys

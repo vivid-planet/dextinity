@@ -4,6 +4,7 @@ import { forwardRef, type HTMLAttributes, type KeyboardEvent, type ReactNode, us
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
+import { useMergedRef } from "../../utils/useMergedRef";
 import { FieldContextReset } from "../field/fieldContext";
 import { Icon } from "../icon/Icon";
 import { IconButton } from "../iconButton/IconButton";
@@ -92,6 +93,7 @@ export const QuickLook = forwardRef<HTMLDivElement, QuickLookProps>(function Qui
     const ownerState: QuickLookOwnerState = { first: index <= 0, last: index >= items.length - 1 };
     const item = items.at(index);
     const popupRef = useRef<HTMLDivElement | null>(null);
+    const setPopupRef = useMergedRef(popupRef, ref);
     const { anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
 
     const step = (offset: number) => {
@@ -154,14 +156,7 @@ export const QuickLook = forwardRef<HTMLDivElement, QuickLookProps>(function Qui
                         <BaseDialog.Viewport className={styles.viewport}>
                             <BaseDialog.Popup
                                 {...restProps}
-                                ref={(element: HTMLDivElement | null) => {
-                                    popupRef.current = element;
-                                    if (typeof ref === "function") {
-                                        ref(element);
-                                    } else if (ref != null) {
-                                        ref.current = element;
-                                    }
-                                }}
+                                ref={setPopupRef}
                                 initialFocus={popupRef}
                                 onKeyDown={handleKeyDown}
                                 data-first={ownerState.first ? "" : undefined}

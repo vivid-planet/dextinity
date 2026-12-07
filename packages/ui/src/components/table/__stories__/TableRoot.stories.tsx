@@ -8,6 +8,7 @@ import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
 import { Checkbox } from "../../checkbox/Checkbox";
 import { Link } from "../../link/Link";
+import { Pagination } from "../../pagination/Pagination";
 import { Panel } from "../../panel/Panel";
 import { Select } from "../../select/Select";
 import { TableBody } from "../TableBody";
@@ -45,6 +46,7 @@ const meta = {
         columnWidths: { control: false },
         children: { control: false },
         toolbar: { control: false },
+        footer: { control: false },
         disableStickyHeader: { control: "boolean" },
         stickyToolbar: { control: "boolean" },
         labels: { control: false },
@@ -331,15 +333,48 @@ export const StickyToolbar: Story = {
     },
 };
 
+export const Footer: Story = {
+    render: function Render(args) {
+        const [page, setPage] = useState(1);
+        return (
+            <Panel>
+                <TableRoot {...args} footer={<Pagination page={page} pageSize={3} total={24} onPageChange={setPage} />}>
+                    <TableHeader>
+                        <TableHeaderCell>Title</TableHeaderCell>
+                        <TableHeaderCell>Location</TableHeaderCell>
+                        <TableHeaderCell align="end">Applicants</TableHeaderCell>
+                    </TableHeader>
+                    <TableBody>
+                        {manyJobAds.slice((page - 1) * 3, page * 3).map((jobAd) => (
+                            <TableRow key={jobAd.id}>
+                                <TableCell>{jobAd.title}</TableCell>
+                                <TableCell>{jobAd.location}</TableCell>
+                                <TableCell align="end">{jobAd.applicants}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </TableRoot>
+            </Panel>
+        );
+    },
+};
+
 /**
- * Press Tab to show the skip link, then Enter to move focus to the button after the table.
+ * Press Tab to show the skip link, then Enter to move focus past the rows. The next tab stop is the button in the footer.
  */
 export const SkipLink: Story = {
     tags: ["forced-colors"],
     args: { labels: { skipTable: "Skip job ads", tableEnd: "End of job ads" } },
     render: (args) => (
         <Panel>
-            <TableRoot {...args}>
+            <TableRoot
+                {...args}
+                footer={
+                    <Button variant="outlined" color="secondary" size="small">
+                        Load more
+                    </Button>
+                }
+            >
                 <TableHeader>
                     <TableHeaderCell>Title</TableHeaderCell>
                     <TableHeaderCell>Location</TableHeaderCell>
@@ -357,9 +392,6 @@ export const SkipLink: Story = {
                     ))}
                 </TableBody>
             </TableRoot>
-            <Button variant="outlined" color="secondary" size="small">
-                Load more
-            </Button>
         </Panel>
     ),
     play: async ({ canvas, step }) => {

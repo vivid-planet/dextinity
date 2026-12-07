@@ -52,7 +52,7 @@ export interface TableSlotProps extends TableRootSlotProps {
 
 export interface TableProps<TFeatures extends TableFeatures, TData extends RowData> extends Omit<
     TableRootProps,
-    "columnWidths" | "children" | "slotProps"
+    "columnWidths" | "children" | "footer" | "slotProps"
 > {
     /** The TanStack table whose rows to show, from `useTable` of this package or of TanStack. */
     table: TanStackTable<TFeatures, TData>;

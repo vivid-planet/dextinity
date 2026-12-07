@@ -1,5 +1,5 @@
 import { DextinityLogo, Error, Info, Warning } from "@dextinity/admin-icons";
-import { type ComponentsOverrides, type Divider, type Theme, type Typography, useThemeProps } from "@mui/material";
+import { type ComponentsOverrides, type Divider, type Theme, type Typography, useTheme, useThemeProps } from "@mui/material";
 import type { FunctionComponent, ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -97,6 +97,7 @@ export const FullPageAlert: FunctionComponent<FullPageAlertProps> = (inProps) =>
         className,
         slotProps = {},
     } = useThemeProps({ props: inProps, name: "DextinityAdminFullPageAlert" });
+    const theme = useTheme();
 
     const iconMapping = { ...defaultIconMapping, ...passedIconMapping };
     const titleMapping = { ...defaultTitleMapping, ...passedTitleMapping };
@@ -132,7 +133,11 @@ export const FullPageAlert: FunctionComponent<FullPageAlertProps> = (inProps) =>
                         <DetailDescription
                             variant="body2"
                             {...slotProps.detailDescription}
-                            variantMapping={{ body2: "div", ...slotProps.detailDescription?.variantMapping }}
+                            variantMapping={{
+                                ...theme.components?.MuiTypography?.defaultProps?.variantMapping,
+                                body2: "div",
+                                ...slotProps.detailDescription?.variantMapping,
+                            }}
                         >
                             {detailDescription}
                         </DetailDescription>

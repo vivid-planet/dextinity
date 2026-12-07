@@ -1,7 +1,7 @@
 import { Close } from "@dextinity/admin-icons";
 // eslint-disable-next-line no-restricted-imports
 import { Alert as MuiAlert, alertClasses, AlertTitle, IconButton, Typography } from "@mui/material";
-import { css, useThemeProps } from "@mui/material/styles";
+import { css, useTheme, useThemeProps } from "@mui/material/styles";
 import { forwardRef, type ReactNode } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
@@ -67,6 +67,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>((inProps, ref) => {
         slotProps,
         ...restProps
     } = useThemeProps({ props: inProps, name: "DextinityAdminAlert" });
+    const theme = useTheme();
     const singleRow = !title && (action || onClose);
 
     const ownerState: OwnerState = {
@@ -77,7 +78,15 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>((inProps, ref) => {
     return (
         <Root ref={ref} ownerState={ownerState} severity={severity} {...slotProps?.root} {...restProps}>
             {Boolean(title) && <Title {...slotProps?.title}>{title}</Title>}
-            <Text variant="body2" {...slotProps?.text} variantMapping={{ body2: "div", ...slotProps?.text?.variantMapping }}>
+            <Text
+                variant="body2"
+                {...slotProps?.text}
+                variantMapping={{
+                    ...theme.components?.MuiTypography?.defaultProps?.variantMapping,
+                    body2: "div",
+                    ...slotProps?.text?.variantMapping,
+                }}
+            >
                 {children}
             </Text>
             {action && (

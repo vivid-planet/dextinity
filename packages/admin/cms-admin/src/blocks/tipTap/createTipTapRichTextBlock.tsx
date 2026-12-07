@@ -1,6 +1,6 @@
 import { greyPalette, useContentTranslationService, useErrorDialog } from "@dextinity/admin";
 import { Box, type SvgIconProps } from "@mui/material";
-import { styled } from "@mui/material/styles";
+import { css, styled } from "@mui/material/styles";
 import { Extension, type Extensions } from "@tiptap/core";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -572,15 +572,18 @@ export function buildTipTapExtensions({
     ];
 }
 
-const ReadOnlyContent = styled("div")({
-    ".tiptap > :first-child, .tiptap > :first-child > :first-child": {
-        marginTop: 0,
-    },
+// The admin isn't rendered on the server, so the selectors Emotion warns about for server-side rendering are safe.
+const ReadOnlyContent = styled("div")(css`
+    .tiptap > :first-child /* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */,
+    .tiptap > :first-child > :first-child /* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */ {
+        margin-top: 0;
+    }
 
-    ".tiptap > :last-child, .tiptap > :last-child > :last-child": {
-        marginBottom: 0,
-    },
-});
+    .tiptap > :last-child,
+    .tiptap > :last-child > :last-child {
+        margin-bottom: 0;
+    }
+`);
 
 export interface TipTapEditorProps {
     state: TipTapRichTextBlockState;

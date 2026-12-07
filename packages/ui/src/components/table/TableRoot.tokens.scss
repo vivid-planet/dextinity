@@ -71,6 +71,12 @@
     --dextinity-table-root-row-outline-color-selected: transparent;
     // Width of the outline of a selected row
     --dextinity-table-root-row-outline-width-selected: 1px;
+    // Focus ring around a row while its `TableRowLink` or `TableRowButton` has keyboard focus
+    --dextinity-table-root-row-focus-ring: var(--dextinity-focus-ring-inset);
+    // Text color of a `TableRowLink` or `TableRowButton`
+    --dextinity-table-root-row-link-foreground: var(--dextinity-link-secondary-foreground);
+    // Text color of a `TableRowLink` or `TableRowButton` while its row is hovered
+    --dextinity-table-root-row-link-foreground-hover: var(--dextinity-link-secondary-foreground-hover);
     // Space at the start and end of a cell
     --dextinity-table-root-cell-padding-inline: var(--dextinity-space-3);
     // Space above and below the content of a cell

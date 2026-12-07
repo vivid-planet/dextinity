@@ -8,6 +8,8 @@ import { TableHeader } from "../TableHeader";
 import { TableHeaderCell } from "../TableHeaderCell";
 import { type TableColumnWidth, TableRoot } from "../TableRoot";
 import { TableRow } from "../TableRow";
+import { TableRowButton } from "../TableRowButton";
+import { TableRowLink } from "../TableRowLink";
 
 afterEach(cleanup);
 
@@ -31,6 +33,16 @@ describe("TableRoot", () => {
                     <TableRow>
                         <TableCell>Senior UX Designer</TableCell>
                     </TableRow>
+                    <TableRow>
+                        <TableCell>
+                            <TableRowLink href="/job-ads/2">Frontend Developer</TableRowLink>
+                        </TableCell>
+                    </TableRow>
+                    <TableRow>
+                        <TableCell>
+                            <TableRowButton onClick={() => {}}>Product Owner CMS</TableRowButton>
+                        </TableCell>
+                    </TableRow>
                 </TableBody>
             </TableRoot>,
         );
@@ -48,6 +60,8 @@ describe("TableRoot", () => {
         expect(screen.getAllByRole("rowgroup")[1]).toHaveClass("dextinityTableBody");
         expect(screen.getAllByRole("row")[1]).toHaveClass("dextinityTableRow");
         expect(screen.getByRole("cell", { name: "Senior UX Designer" })).toHaveClass("dextinityTableCell");
+        expect(screen.getByRole("link", { name: "Frontend Developer" })).toHaveClass("dextinityTableRowLink");
+        expect(screen.getByRole("button", { name: "Product Owner CMS" })).toHaveClass("dextinityTableRowButton");
         expect(screen.getByRole("link", { name: "Skip table" })).toHaveClass("dextinityTableRoot__skipLink");
         expect(screen.getByRole("group", { name: "End of table" })).toHaveClass("dextinityTableRoot__skipTarget");
     });

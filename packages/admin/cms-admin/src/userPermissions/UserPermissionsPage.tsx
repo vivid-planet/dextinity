@@ -64,11 +64,13 @@ export const UserPermissionsPage = () => {
             <StackSwitch>
                 <StackPage name="table">
                     <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
-                        <FillSpace />
                         {isAllowed("userPermissions") && (
-                            <ToolbarActions>
-                                <UserPermissionsMoreActionsMenu />
-                            </ToolbarActions>
+                            <>
+                                <FillSpace />
+                                <ToolbarActions>
+                                    <UserPermissionsMoreActionsMenu />
+                                </ToolbarActions>
+                            </>
                         )}
                     </StackToolbar>
                     <MainContent fullHeight>

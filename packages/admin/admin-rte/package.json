@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/admin-rte",
-    "version": "10.15.0",
+    "version": "10.16.0",
     "description": "Dextinity Admin Rich Text Editor component",
     "repository": {
         "directory": "packages/admin/admin-rte",
@@ -43,8 +43,6 @@
         "test:watch": "vitest --watch"
     },
     "dependencies": {
-        "@dextinity/admin": "workspace:*",
-        "@dextinity/admin-icons": "workspace:*",
         "detect-browser": "^5.3.0",
         "draft-js-export-html": "^1.4.1",
         "draft-js-import-html": "^1.4.1",
@@ -54,27 +52,31 @@
     "devDependencies": {
         "@babel/cli": "^8.0.6",
         "@babel/core": "^8.0.10",
+        "@dextinity/admin": "workspace:*",
         "@dextinity/admin-babel-preset": "workspace:*",
+        "@dextinity/admin-icons": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
         "@mui/material": "^9.5.0",
         "@types/draft-js": "^0.11.20",
-        "@types/react": "^19.3.0",
+        "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "draft-js": "^0.11.7",
         "eslint": "^9.39.5",
         "final-form": "^4.20.10",
         "jsdom": "^31.0.0",
-        "npm-run-all2": "^9.0.4",
-        "prettier": "^3.10.1",
+        "npm-run-all2": "^9.1.0",
+        "prettier": "^3.10.2",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-final-form": "^6.5.9",
         "react-intl": "^12.1.4",
         "rimraf": "^6.1.4",
         "typescript": "^6.0.3",
-        "vitest": "^5.1.0"
+        "vitest": "^5.1.2"
     },
     "peerDependencies": {
+        "@dextinity/admin": "workspace:*",
+        "@dextinity/admin-icons": "workspace:*",
         "@mui/material": "^9.0.0",
         "draft-js": "^0.11.4",
         "final-form": "^4.16.1",

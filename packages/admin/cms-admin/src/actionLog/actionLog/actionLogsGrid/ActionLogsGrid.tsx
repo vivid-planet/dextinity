@@ -16,12 +16,13 @@ import {
 } from "@dextinity/admin";
 import { Time, View } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { type ContentScope, useContentScope } from "../../../contentScope/Provider";
 import { DataGrid } from "../../../dataGrid/DataGrid";
 import { ActionLogTypeChip } from "../../components/actionLogTypeChip/ActionLogTypeChip";
+import { useActionLogTypeValueOptions } from "../../components/actionLogTypeChip/useActionLogTypeValueOptions";
 import { UserCell } from "../../components/userCell/UserCell";
 import { ActionLogDialog } from "../actionLogDialog/ActionLogDialog";
 import { ActionLogShowVersionDialog } from "../actionLogShowVersionDialog/ActionLogShowVersionDialog";
@@ -45,6 +46,13 @@ export type ActionLogsGridProps = {
      * Defaults to the first non-empty of the fields `name`, `title`, `label`, `slug` and `description`.
      */
     getDisplayName?: (snapshot: Record<string, unknown>) => string | undefined;
+    /**
+     * Renders the second line of an entry's entity, for instance to name a related entity that the snapshot only holds
+     * the ID of. Receives the entry's snapshot, or the previous version's snapshot when the entity was deleted.
+     *
+     * Defaults to the entity's ID when a display name is shown.
+     */
+    renderEntitySecondaryText?: (snapshot: Record<string, unknown>, entityId: string) => ReactNode;
 };
 
 const displayNameFields = ["name", "title", "label", "slug", "description"] as const;
@@ -57,6 +65,10 @@ function getDefaultDisplayName(snapshot: Record<string, unknown>): string | unde
         }
     }
     return undefined;
+}
+
+function getRowSnapshot(row: GQLActionLogsGridFragment): Record<string, unknown> | undefined {
+    return (row.snapshot ?? row.previousVersion?.snapshot ?? undefined) as Record<string, unknown> | undefined;
 }
 
 function getRowDisplayName(
@@ -78,8 +90,14 @@ function ActionLogsGridToolbar() {
     );
 }
 
-export function ActionLogsGrid({ entity, scope: entityScope, getDisplayName = getDefaultDisplayName }: ActionLogsGridProps) {
+export function ActionLogsGrid({
+    entity,
+    scope: entityScope,
+    getDisplayName = getDefaultDisplayName,
+    renderEntitySecondaryText,
+}: ActionLogsGridProps) {
     const intl = useIntl();
+    const actionLogTypeValueOptions = useActionLogTypeValueOptions();
     const { scope: contentScope } = useContentScope();
     const scope = entityScope ?? contentScope;
     const [selectedRow, setSelectedRow] = useState<GQLActionLogsGridFragment | null>(null);
@@ -101,8 +119,9 @@ export function ActionLogsGrid({ entity, scope: entityScope, getDisplayName = ge
             {
                 field: "type",
                 headerName: intl.formatMessage({ id: "dextinity.actionLog.entity.columns.type", defaultMessage: "Action" }),
+                type: "singleSelect",
+                valueOptions: actionLogTypeValueOptions,
                 sortable: false,
-                filterable: false,
                 width: 150,
                 renderCell: ({ row }) => <ActionLogTypeChip actionLogType={row.type} />,
             },
@@ -115,7 +134,14 @@ export function ActionLogsGrid({ entity, scope: entityScope, getDisplayName = ge
                 filterable: false,
                 renderCell: ({ row }) => {
                     const displayName = getRowDisplayName(row, getDisplayName);
-                    return <GridCellContent primaryText={displayName ?? row.entityId} secondaryText={displayName ? row.entityId : undefined} />;
+                    const snapshot = getRowSnapshot(row);
+                    const secondaryText =
+                        renderEntitySecondaryText && snapshot
+                            ? renderEntitySecondaryText(snapshot, row.entityId)
+                            : displayName
+                              ? row.entityId
+                              : undefined;
+                    return <GridCellContent primaryText={displayName ?? row.entityId} secondaryText={secondaryText} />;
                 },
             },
             {
@@ -168,7 +194,7 @@ export function ActionLogsGrid({ entity, scope: entityScope, getDisplayName = ge
                 ),
             },
         ],
-        [intl, getDisplayName],
+        [intl, getDisplayName, renderEntitySecondaryText, actionLogTypeValueOptions],
     );
 
     const { filter: gqlFilter } = muiGridFilterToGql(columns, dataGridProps.filterModel);

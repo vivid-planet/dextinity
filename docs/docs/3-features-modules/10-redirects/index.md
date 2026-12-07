@@ -57,8 +57,8 @@ A permanent redirect that was created by mistake can't be undone for visitors wh
 
 ## Custom redirect targets
 
-Custom redirect targets (e.g., a news site) are supported via the `customTargets`-option.
-The option expects a block:
+Custom redirect targets (e.g., a news site) are supported via the `customTargets` option in the API, which expects a block for each target.
+In the admin, pass the same targets to `createRedirectsLinkBlock` and the resulting block to `createRedirectsPage`:
 
 ```ts title=app.module.ts
 RedirectsModule.register({
@@ -67,11 +67,13 @@ RedirectsModule.register({
 });
 ```
 
-```tsx title=App.tsx
-const RedirectsPage = createRedirectsPage({
+```tsx title=RedirectsPage.tsx
+const RedirectsLinkBlock = createRedirectsLinkBlock({
     // highlight-next-line
-    customTargets: { news: NewsLinkBlock },
+    news: NewsLinkBlock,
 });
+
+const RedirectsPage = createRedirectsPage({ linkBlock: RedirectsLinkBlock });
 ```
 
 A custom target URL service is required to resolve the target URLs:
@@ -93,8 +95,9 @@ export class MyRedirectTargetUrlService implements RedirectTargetUrlServiceInter
     <summary>Full example</summary>
 
 ```ts
-import { ExternalLinkBlock, ExtractBlockData } from "@dextinity/blocks-api";
 import {
+    ExternalLinkBlock,
+    ExtractBlockData,
     InternalLinkBlock,
     PageTreeReadApiService,
     RedirectsLinkBlock,
@@ -177,8 +180,12 @@ export class MyRedirectTargetUrlService implements RedirectTargetUrlServiceInter
 
 </details>
 
+Register the service in `RedirectsModule` and pass the modules that provide its dependencies in `imports`:
+
 ```ts title=app.module.ts
 RedirectsModule.register({
+    // highlight-next-line
+    imports: [MikroOrmModule.forFeature([News]), PredefinedPagesModule],
     customTargets: { news: NewsLinkBlock },
     // highlight-next-line
     TargetUrlService: MyRedirectTargetUrlService,

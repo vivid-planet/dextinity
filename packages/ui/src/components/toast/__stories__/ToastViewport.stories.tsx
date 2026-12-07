@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
+import { appShellDecorator } from "../../../storybook/appShellDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { BulkActionBar } from "../../bulkActionBar/BulkActionBar";
 import { Button } from "../../button/Button";
-import toastTokens from "../Toast.tokens.scss?raw";
 import { ToastViewport, type ToastViewportProps } from "../ToastViewport";
 import { type NewToast, useToasts } from "../useToasts";
 import styles from "./Toast.stories.module.scss";
@@ -35,7 +35,6 @@ const meta = {
     component: ToastViewport,
     title: "Building blocks/Menus & messages/ToastViewport",
     decorators: [themeDecorator],
-    parameters: { tokens: toastTokens },
     args: {
         toasts: [],
         onDismiss: fn(),
@@ -125,16 +124,25 @@ export const Static: Story = {
 };
 
 /**
- * While a `BulkActionBar` is open, e.g. at the bottom of a list, the toasts move up above it, so its actions stay reachable.
- * `--dextinity-toast-viewport-offset-above-bulk-action-bar` sets the distance.
+ * While a `BulkActionBar` is open, e.g. at the bottom of a list, the toasts move up above it, so its actions stay reachable, also when
+ * they take two lines, as here. The `AppShell` measures the bar, and `--dextinity-toast-viewport-offset-above-bulk-action-bar` sets
+ * the distance.
  */
 export const AboveBulkActionBar: Story = {
+    decorators: [appShellDecorator],
     render: (args) => (
         <>
             <ToastDemo {...args} toast={{ message: "2 jobs archived", action: { label: "Undo", onClick: onUndo } }} />
-            <div className={styles.bottomBar}>
-                <BulkActionBar count={2} actions={[{ label: "Archive", onClick: fn() }]} onClear={fn()} />
-            </div>
+            <BulkActionBar
+                count={2}
+                actions={[
+                    { label: "Publish", onClick: fn() },
+                    { label: "Archive", onClick: fn() },
+                    { label: "Duplicate", onClick: fn() },
+                ]}
+                onClear={fn()}
+                className={styles.twoLineBulkActionBar}
+            />
         </>
     ),
     play: async ({ canvas }) => {

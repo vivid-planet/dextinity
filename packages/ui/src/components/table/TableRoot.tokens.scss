@@ -1,0 +1,102 @@
+@mixin tokens {
+    // Text color of the cells
+    --dextinity-table-root-foreground: var(--dextinity-color-text);
+    // Size of the cell text
+    --dextinity-table-root-font-size: var(--dextinity-typography-body-size);
+    // Line height of the cell text
+    --dextinity-table-root-line-height: var(--dextinity-typography-body-line-height);
+    // Focus ring of the scrolling area
+    --dextinity-table-root-focus-ring: var(--dextinity-focus-ring-inset);
+    // Space between the toolbar and the table
+    --dextinity-table-root-toolbar-spacing: var(--dextinity-space-3);
+
+    // Fill of the skip link while it has focus
+    --dextinity-table-root-skip-link-background: var(--dextinity-color-surface);
+    // Text color of the skip link
+    --dextinity-table-root-skip-link-foreground: var(--dextinity-color-text);
+    // Corner radius of the skip link
+    --dextinity-table-root-skip-link-radius: var(--dextinity-radius-item);
+    // Stacking level of the skip link while it has focus, above the header and the sticky toolbar
+    --dextinity-table-root-skip-link-layer: 3;
+
+    // Distance from the top of the window, or of the scroll container around the table, at which the toolbar and header stick, below
+    // the top bar of the `AppShell`. Set it to `0px` in a scroll container without a top bar, e.g. the body of a `Drawer`
+    --dextinity-table-root-sticky-offset: var(--dextinity-layout-sticky-offset);
+    // Fill of the sticky toolbar and header while the rows scroll behind them
+    --dextinity-table-root-sticky-background: var(--dextinity-material-glass-strong);
+    // Blur of the rows behind the sticky toolbar and header
+    --dextinity-table-root-sticky-blur: var(--dextinity-material-blur);
+    // Stacking level of the sticky toolbar, above the header, which slides under it at the end of the table
+    --dextinity-table-root-sticky-toolbar-layer: 2;
+
+    // How far the rows scroll past the sides of the table, e.g. into the padding of a `Panel`
+    --dextinity-table-root-scroll-outset: 0px;
+
+    // Minimum height of the header row
+    --dextinity-table-root-header-height: var(--dextinity-density-header-height);
+    // Text color of the header cells
+    --dextinity-table-root-header-foreground: var(--dextinity-color-text-subtle);
+    // Size of the header cell text
+    --dextinity-table-root-header-font-size: var(--dextinity-typography-small-size);
+    // Weight of the header cell text
+    --dextinity-table-root-header-font-weight: var(--dextinity-font-weight-medium);
+    // Line below the header
+    --dextinity-table-root-header-separator-color: var(--dextinity-color-line-strong);
+    // Text color of the title of a sortable column while it is hovered
+    --dextinity-table-root-header-foreground-hover: var(--dextinity-color-text);
+    // Text color of the title of the sorted column
+    --dextinity-table-root-header-foreground-sorted: var(--dextinity-color-text);
+    // Corner radius of the focus ring around the title of a sortable column
+    --dextinity-table-root-sort-button-radius: var(--dextinity-radius-small);
+    // Size of the arrow next to the title of a sortable column
+    --dextinity-table-root-sort-icon-size: var(--dextinity-icon-size-small);
+    // Space between the title of a sortable column and its arrow
+    --dextinity-table-root-sort-icon-gap: var(--dextinity-space-1);
+    // Color of the arrow of an unsorted column, shown on hover and focus, and always on a touch screen
+    --dextinity-table-root-sort-icon-hint-foreground: var(--dextinity-color-text-disabled);
+
+    // Minimum height of a row; rows grow with their content
+    --dextinity-table-root-row-height: var(--dextinity-density-table-row-height);
+    // Corner radius of the fill of a hovered or selected row
+    --dextinity-table-root-row-radius: var(--dextinity-radius-row);
+    // Fill of a hovered row
+    --dextinity-table-root-row-background-hover: var(--dextinity-color-fill-subtle);
+    // Outline of a hovered row, drawn only in high contrast
+    --dextinity-table-root-row-outline-color-hover: transparent;
+    // Fill of a selected row
+    --dextinity-table-root-row-background-selected: var(--dextinity-color-accent-soft);
+    // Fill of a hovered selected row
+    --dextinity-table-root-row-background-selected-hover: color-mix(in oklch, var(--dextinity-color-text) 6%, var(--dextinity-color-accent-soft));
+    // Outline of a selected row, drawn only in high contrast
+    --dextinity-table-root-row-outline-color-selected: transparent;
+    // Width of the outline of a selected row
+    --dextinity-table-root-row-outline-width-selected: 1px;
+    // Focus ring around a row while its `TableRowLink` or `TableRowButton` has keyboard focus
+    --dextinity-table-root-row-focus-ring: var(--dextinity-focus-ring-inset);
+    // Text color of a `TableRowLink` or `TableRowButton`
+    --dextinity-table-root-row-link-foreground: var(--dextinity-link-secondary-foreground);
+    // Text color of a `TableRowLink` or `TableRowButton` while its row is hovered
+    --dextinity-table-root-row-link-foreground-hover: var(--dextinity-link-secondary-foreground-hover);
+    // Space at the start and end of a cell
+    --dextinity-table-root-cell-padding-inline: var(--dextinity-space-3);
+    // Space above and below the content of a cell
+    --dextinity-table-root-cell-padding-block: var(--dextinity-space-2);
+
+    // Width of the column of a `TableActionsCell`
+    --dextinity-table-root-actions-column-width: calc(
+        var(--dextinity-icon-button-size-small) + 2 * var(--dextinity-table-root-cell-padding-inline)
+    );
+    // Space after the button of a `TableActionsCell`
+    --dextinity-table-root-actions-cell-padding-end: var(--dextinity-space-2);
+    // Opacity of the button of a `TableActionsCell` until its row is hovered or has focus, or its menu is open
+    --dextinity-table-root-actions-idle-opacity: 0;
+}
+
+@mixin high-contrast-tokens {
+    --dextinity-table-root-row-background-hover: transparent;
+    --dextinity-table-root-row-outline-color-hover: var(--dextinity-color-text);
+    --dextinity-table-root-row-background-selected-hover: transparent;
+    --dextinity-table-root-row-outline-color-selected: var(--dextinity-color-accent);
+    --dextinity-table-root-row-outline-width-selected: 2px;
+    --dextinity-table-root-actions-idle-opacity: 1;
+}

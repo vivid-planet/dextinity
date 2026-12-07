@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/brevo-admin",
-    "version": "10.15.0",
+    "version": "10.16.0",
     "repository": {
         "type": "git",
         "url": "https://github.com/vivid-planet/dextinity",
@@ -40,17 +40,17 @@
         "start:types": "tsc --project ./tsconfig.json --emitDeclarationOnly --watch --preserveWatchOutput"
     },
     "dependencies": {
-        "@dextinity/admin": "workspace:*",
-        "@dextinity/admin-icons": "workspace:*",
-        "@dextinity/cms-admin": "workspace:*",
         "date-fns": "^4.4.0",
-        "react-dropzone": "^20.2.0"
+        "react-dropzone": "^20.2.1"
     },
     "devDependencies": {
         "@apollo/client": "^4.3.5",
         "@babel/cli": "^8.0.6",
         "@babel/core": "^8.0.10",
+        "@dextinity/admin": "workspace:*",
         "@dextinity/admin-babel-preset": "workspace:*",
+        "@dextinity/admin-icons": "workspace:*",
+        "@dextinity/cms-admin": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
@@ -64,13 +64,13 @@
         "@mui/x-data-grid": "^9.15.0",
         "@mui/x-data-grid-pro": "^9.15.0",
         "@mui/x-date-pickers": "^9.15.0",
-        "@types/react": "^19.3.0",
+        "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "chokidar-cli": "^3.0.0",
         "eslint": "^9.39.5",
         "final-form": "^4.20.10",
         "graphql": "^16.15.0",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "react": "^19.3.1",
         "react-dnd": "^16.0.1",
         "react-dnd-html5-backend": "^16.0.1",
@@ -83,6 +83,9 @@
     },
     "peerDependencies": {
         "@apollo/client": "^4.0.0",
+        "@dextinity/admin": "workspace:*",
+        "@dextinity/admin-icons": "workspace:*",
+        "@dextinity/cms-admin": "workspace:*",
         "@emotion/react": "^11.5.0",
         "@emotion/styled": "^11.3.0",
         "@mui/material": "^9.0.0",

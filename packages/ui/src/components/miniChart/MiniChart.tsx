@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type HTMLAttributes } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 
 import { keysByContent } from "../../utils/keysByContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -104,7 +104,7 @@ export const MiniChart = forwardRef<HTMLDivElement, MiniChartProps>(function Min
                             className={styles.bar}
                             data-last={isLast(index) ? "" : undefined}
                             data-highlighted={isMarked(index) ? "" : undefined}
-                            style={{ "--dextinity-mini-chart-bar-share": Math.max(share, minimumBarShare) } as CSSProperties}
+                            style={{ "--dextinity-mini-chart-bar-share": Math.max(share, minimumBarShare) }}
                         />
                     ))
                 ) : (

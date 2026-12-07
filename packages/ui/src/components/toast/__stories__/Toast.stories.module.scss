@@ -12,10 +12,6 @@
     min-block-size: 220px;
 }
 
-.bottomBar {
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: var(--dextinity-space-panel-gap);
-    display: flex;
-    justify-content: center;
+.twoLineBulkActionBar {
+    max-inline-size: 280px;
 }

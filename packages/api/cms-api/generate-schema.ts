@@ -4,7 +4,6 @@ import { writeFile } from "fs/promises";
 import { printSchema } from "graphql";
 
 import {
-    BuildsResolver,
     type CorePermission,
     createAuthResolver,
     createOneOfBlock,
@@ -22,7 +21,6 @@ import {
     PaginatedPageTreeNodesFactory,
 } from "./lib/index.js";
 import { ActionLogsResolver } from "./lib/action-logs/action-logs.resolver.js";
-import { BuildTemplatesResolver } from "./lib/builds/build-templates.resolver.js";
 import { GenerateAltTextResolver } from "./lib/content-generation/generate-alt-text.resolver.js";
 import { GenerateImageTitleResolver } from "./lib/content-generation/generate-image-title.resolver.js";
 import { GenerateSeoTagsResolver } from "./lib/content-generation/generate-seo-tags.resolver.js";
@@ -107,8 +105,6 @@ async function generateSchema(): Promise<void> {
 
     const schema = await gqlSchemaFactory.create([
         ActionLogsResolver,
-        BuildsResolver,
-        BuildTemplatesResolver,
         redirectsResolver,
         createDamItemsResolver({ File, Folder }),
         createFilesResolver({ File, Folder }),

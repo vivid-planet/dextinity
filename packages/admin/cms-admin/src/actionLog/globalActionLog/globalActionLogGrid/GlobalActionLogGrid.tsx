@@ -26,10 +26,12 @@ import { DataGrid } from "../../../dataGrid/DataGrid";
 import { ActionLogDialog } from "../../actionLog/actionLogDialog/ActionLogDialog";
 import { ActionLogShowVersionDialog } from "../../actionLog/actionLogShowVersionDialog/ActionLogShowVersionDialog";
 import { ActionLogTypeChip } from "../../components/actionLogTypeChip/ActionLogTypeChip";
+import { useActionLogTypeValueOptions } from "../../components/actionLogTypeChip/useActionLogTypeValueOptions";
 import { ScopeCell } from "../../components/scopeCell/ScopeCell";
 import { UserCell } from "../../components/userCell/UserCell";
-import { globalActionLogGridQuery } from "./GlobalActionLogGrid.gql";
+import { globalActionLogEntityNamesQuery, globalActionLogGridQuery } from "./GlobalActionLogGrid.gql";
 import type {
+    GQLGlobalActionLogEntityNamesQuery,
     GQLGlobalActionLogGridFragment,
     GQLGlobalActionLogGridQuery,
     GQLGlobalActionLogGridQueryVariables,
@@ -74,6 +76,7 @@ function GlobalActionLogGridToolbar() {
 
 export function GlobalActionLogGrid() {
     const intl = useIntl();
+    const actionLogTypeValueOptions = useActionLogTypeValueOptions();
     const { values: scopeValues } = useContentScope();
     const [selectedRow, setSelectedRow] = useState<GQLGlobalActionLogGridFragment | null>(null);
     const [openEntity, setOpenEntity] = useState<{ entityName: string; entityId: string } | null>(null);
@@ -82,6 +85,8 @@ export function GlobalActionLogGrid() {
         ...useDataGridRemote({ initialSort: [{ field: "createdAt", sort: "desc" }] }),
         ...usePersistentColumnState("GlobalActionLogGrid"),
     };
+
+    const { data: entityNamesData } = useQuery<GQLGlobalActionLogEntityNamesQuery>(globalActionLogEntityNamesQuery);
 
     const scopeValueOptions = useMemo(
         () => [
@@ -113,15 +118,18 @@ export function GlobalActionLogGrid() {
             },
             {
                 field: "type",
-                headerName: intl.formatMessage({ id: "dextinity.globalActionLog.columns.type", defaultMessage: "Type" }),
+                headerName: intl.formatMessage({ id: "dextinity.globalActionLog.columns.type", defaultMessage: "Action" }),
+                type: "singleSelect",
+                valueOptions: actionLogTypeValueOptions,
                 sortable: false,
-                filterable: false,
                 width: 150,
                 renderCell: ({ row }) => <ActionLogTypeChip actionLogType={row.type} />,
             },
             {
                 field: "entityName",
                 headerName: intl.formatMessage({ id: "dextinity.globalActionLog.columns.entityName", defaultMessage: "Entity type" }),
+                type: "singleSelect",
+                valueOptions: entityNamesData?.myActionLogEntityNames ?? [],
                 width: 150,
                 renderCell: ({ value }) => <Chip label={value} />,
             },
@@ -170,7 +178,7 @@ export function GlobalActionLogGrid() {
                 ),
             },
         ],
-        [intl, scopeValueOptions],
+        [intl, scopeValueOptions, actionLogTypeValueOptions, entityNamesData?.myActionLogEntityNames],
     );
 
     const { filter: gqlFilter } = muiGridFilterToGql(columns, dataGridProps.filterModel);

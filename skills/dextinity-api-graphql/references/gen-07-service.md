@@ -24,7 +24,7 @@ Example for position grouped by a `product` relation:
 import { EntityManager, FilterQuery, raw } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 
-import { ProductVariant } from "../entities/product-variant.entity";
+import { ProductVariant } from "../entities/product-variant.entity.js";
 
 @Injectable()
 export class ProductVariantsService {
@@ -88,7 +88,7 @@ When position is global (no grouping), drop the `group` parameter and `getPositi
 import { EntityManager, raw } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 
-import { ProductCategory } from "../entities/product-category.entity";
+import { ProductCategory } from "../entities/product-category.entity.js";
 
 @Injectable()
 export class ProductCategoriesService {
@@ -126,8 +126,8 @@ Hand-written, lives next to the entity's folder. It hosts validation and side-ef
 import type { CurrentUser, MutationError } from "@dextinity/cms-api";
 import { Field, ObjectType, registerEnumType } from "@nestjs/graphql";
 
-import type { ProductVariant } from "./entities/product-variant.entity";
-import type { ProductVariantInput, ProductVariantUpdateInput } from "./dto/product-variant.input";
+import type { ProductVariant } from "./entities/product-variant.entity.js";
+import type { ProductVariantInput, ProductVariantUpdateInput } from "./dto/product-variant.input.js";
 
 enum ProductVariantMutationErrorCode {
     nameTooShort = "nameTooShort",

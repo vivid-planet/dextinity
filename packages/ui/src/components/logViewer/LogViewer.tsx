@@ -104,6 +104,8 @@ export interface LogViewerProps extends Omit<HTMLAttributes<HTMLDivElement>, "cl
     labels?: Partial<LogViewerLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Inline styles, e.g. `--dextinity-log-viewer-max-height` to limit the log's height. */
+    style?: CSSProperties;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
     slotProps?: LogViewerSlotProps;
 }
@@ -226,7 +228,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
         <div
             {...restProps}
             ref={ref}
-            style={{ ...style, "--dextinity-log-viewer-number-width": numberWidth } as CSSProperties}
+            style={{ ...style, "--dextinity-log-viewer-number-width": numberWidth }}
             data-linenumbers={ownerState.lineNumbers ? "" : undefined}
             data-wrap={ownerState.wrap ? "" : undefined}
             data-follow={ownerState.follow ? "" : undefined}

@@ -52,7 +52,6 @@ enum UserPermissionSource {
 }
 
 enum Permission {
-  builds
   dam
   pageTree
   cronJobs
@@ -80,6 +79,7 @@ type ActionLog {
   entityName: String!
   entityId: ID!
   version: Int!
+  type: ActionLogType!
   snapshot: JSONObject
   createdAt: DateTime!
 
@@ -87,11 +87,6 @@ type ActionLog {
   The most recent earlier action log entry for the same entity. Null when this is the first version, or when the earlier entry is scoped and lacks one of this entry's scopes.
   """
   previousVersion: ActionLog
-
-  """
-  Derived from snapshot and version: snapshot null → deleted, version 1 → created, otherwise → updated.
-  """
-  type: ActionLogType!
   user: ActionLogsUser!
 }
 
@@ -140,6 +135,11 @@ type PaginatedActionLogs {
 type ContentScopeWithLabel {
   scope: JSONObject!
   label: JSONObject!
+}
+
+type UserAssignedContentScopes {
+  byRule: [JSONObject!]!
+  manual: [JSONObject!]!
 }
 
 type ContentScopeDimension {
@@ -212,44 +212,6 @@ type DamSettings {
   invalidLicenseFallbackImage: DamFile
 }
 
-type BuildTemplate {
-  id: ID!
-  name: String!
-
-  """
-  Human readable label provided by dextinity.com/label (or the legacy comet-dxp.com/label) annotation. Use name as fallback if not present
-  """
-  label: String
-}
-
-type AutoBuildStatus {
-  hasChangesSinceLastBuild: Boolean!
-  lastCheck: DateTime
-  nextCheck: DateTime!
-}
-
-type Build {
-  id: ID!
-  status: KubernetesJobStatus!
-  name: String
-
-  """
-  Human readable label provided by dextinity.com/label (or the legacy comet-dxp.com/label) annotation. Use name as fallback if not present
-  """
-  label: String
-  trigger: String
-  startTime: DateTime
-  completionTime: DateTime
-  estimatedCompletionTime: DateTime
-}
-
-enum KubernetesJobStatus {
-  pending
-  active
-  succeeded
-  failed
-}
-
 type SeoTags {
   htmlTitle: String!
   metaDescription: String!
@@ -282,6 +244,13 @@ type KubernetesJob {
   status: KubernetesJobStatus!
   startTime: DateTime
   completionTime: DateTime
+}
+
+enum KubernetesJobStatus {
+  pending
+  active
+  succeeded
+  failed
 }
 
 type PaginatedDamMediaAlternatives {
@@ -583,9 +552,11 @@ type Query {
   Returns the action log of all entities, restricted to the entries the current user could read in the action log of each entity.
   """
   myActionLogs(offset: Int! = 0, limit: Int! = 25, filter: ActionLogFilter, sort: [ActionLogSort!]): PaginatedActionLogs!
-  builds(limit: Float): [Build!]!
-  autoBuildStatus: AutoBuildStatus!
-  buildTemplates: [BuildTemplate!]!
+
+  """
+  Returns the names of the entities that occur in the entries of `myActionLogs`, for instance to offer them as a filter.
+  """
+  myActionLogEntityNames: [String!]!
   redirects(scope: RedirectScopeInput! = {}, query: String, type: RedirectGenerationType, active: Boolean, sortColumnName: String, sortDirection: SortDirection! = ASC): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
   paginatedRedirects(scope: RedirectScopeInput! = {}, search: String, filter: RedirectFilter, sort: [RedirectSort!], offset: Int! = 0, limit: Int! = 25): PaginatedRedirects!
   redirect(id: ID!): Redirect!
@@ -631,7 +602,8 @@ type Query {
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsPermission(id: ID!, userId: String): UserPermission!
   userPermissionsAvailablePermissions: [String!]!
-  userPermissionsContentScopes(userId: String!, skipManual: Boolean): [JSONObject!]!
+  userPermissionsContentScopes(userId: String!, skipManual: Boolean): [JSONObject!]! @deprecated(reason: "Use userPermissionsAssignedContentScopes instead.")
+  userPermissionsAssignedContentScopes(userId: String!): UserAssignedContentScopes!
   userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
   userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
   fileUploadForTypesGenerationDoNotUse: FileUpload!
@@ -654,6 +626,7 @@ input ActionLogFilter {
   version: NumberFilter
   createdAt: DateTimeFilter
   scope: ActionLogScopeFilter
+  type: ActionLogTypeEnumFilter
   and: [ActionLogFilter!]
   or: [ActionLogFilter!]
 }
@@ -692,6 +665,12 @@ input ActionLogScopeFilter {
   equal: JSONObject
   notEqual: JSONObject
   isGlobal: Boolean
+}
+
+input ActionLogTypeEnumFilter {
+  isAnyOf: [ActionLogType!]
+  equal: ActionLogType
+  notEqual: ActionLogType
 }
 
 input ActionLogSort {
@@ -910,7 +889,6 @@ enum DamMediaAlternativeSortField {
 }
 
 type Mutation {
-  createBuilds(input: CreateBuildsInput!): Boolean!
   createRedirect(scope: RedirectScopeInput! = {}, input: RedirectInput!): Redirect!
   updateRedirect(id: ID!, input: RedirectInput!, lastUpdatedAt: DateTime): Redirect!
   updateRedirectActiveness(id: ID!, input: RedirectUpdateActivenessInput!): Redirect!
@@ -950,10 +928,6 @@ type Mutation {
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   deleteDamMediaAlternative(id: ID!): Boolean!
   updateDamSettings(scope: DamScopeInput! = {}, input: DamSettingsInput!): DamSettings!
-}
-
-input CreateBuildsInput {
-  names: [String!]!
 }
 
 input RedirectInput {

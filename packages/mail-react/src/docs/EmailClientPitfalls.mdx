@@ -50,6 +50,14 @@ Classic Outlook cuts off the top of an image when `line-height: 0` is set on the
 
 Classic Outlook ignores `background-image` entirely. Use a VML-based workaround for Outlook support, or provide a `background-color` fallback for graceful degradation. See [Bulletproof Backgrounds](https://www.backgrounds.cm/).
 
+For a gradient, write the fallback color and the gradient together in the inline style. A client that does not show the gradient shows the color:
+
+```tsx
+<td style={{ backgroundColor: "#5B4FC7", backgroundImage: "linear-gradient(to right, #5B4FC7, #FF6B6B)" }}>…</td>
+```
+
+On an MJML section, MJML writes a `background` shorthand inline, which removes the image. Set the image with `!important` in a style registered with `{ inline: true }`, as described in [Keep a Background Color](?path=/docs/docs-dark-mode--docs#keep-a-background-color). For buttons and dividers, set `backgroundImage` in the theme variant.
+
 ### No CSS `border-radius` in Outlook
 
 Classic Outlook ignores `border-radius` entirely — rounded corners on buttons, containers, or any other element render as sharp rectangles.
@@ -103,6 +111,7 @@ Where a rule depends on an item's position, set a modifier class while rendering
 A flex `gap` does not stand in for this — see [Multi-Column Symmetric Layouts](?path=/docs/docs-layout-patterns--docs#multi-column-symmetric-layouts-3-columns).
 
 Target the mail's body with `#body`. Some clients replace the `<body>` tag with a `<div>`, which a `body` selector no longer reaches.
+`MjmlMailRoot` sets the id. A mail that renders its own `MjmlBody` sets it itself: `<MjmlBody id="body">`.
 
 ### Gmail Drops Head CSS Past 16 kB
 
@@ -156,7 +165,9 @@ MJML writes `word-break: break-word` on the `<td>` around each child of a column
 
 ### Style the Links That Mail Clients Create
 
-Clients turn plain-text mail addresses, URLs and phone numbers into links of their own, without the mail's inline styles:
+Clients turn plain-text mail addresses, URLs and phone numbers into links of their own, without the mail's inline styles. The rules below are only for these links. Write every text link of your own inside `MjmlText` or `HtmlText` as an [`HtmlInlineLink`](?path=/docs/docs-components--docs#htmlinlinelink), which sets its styles inline, and do not style these links with a CSS rule in the head.
+
+The rules for the links that clients create:
 
 - Gmail (iOS and web), Outlook iOS, Apple Mail iOS: a CSS rule in the mail head for links inside text components restores the text style: `.mjmlText a, .htmlText a { color: inherit !important; font-family: inherit !important; font-size: inherit !important; line-height: inherit !important; font-weight: inherit !important; text-decoration: underline !important; }`. The rule also changes links you write yourself, because `inherit !important` wins over their inline styles. To keep a custom color, font or `text-decoration` on such a link, set it with `!important` (see [Custom Color](?path=/docs/docs-components--docs#custom-color) of `HtmlInlineLink`).
 - Classic Outlook: colors these links blue, and accepts only one color for them in the whole mail. Set the color in the mail head, inside `<!--[if mso]><style>…</style><![endif]-->`, and choose a color with enough contrast on every background of the mail (`#767677` is an example):

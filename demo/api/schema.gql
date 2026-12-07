@@ -14,10 +14,6 @@ type ActionLog {
   previousVersion: ActionLog
   scope: [JSONObject!]
   snapshot: JSONObject
-
-  """
-  Derived from snapshot and version: snapshot null → deleted, version 1 → created, otherwise → updated.
-  """
   type: ActionLogType!
   user: ActionLogsUser!
   version: Int!
@@ -30,6 +26,7 @@ input ActionLogFilter {
   entityName: StringFilter
   or: [ActionLogFilter!]
   scope: ActionLogScopeFilter
+  type: ActionLogTypeEnumFilter
   userId: StringFilter
   version: NumberFilter
 }
@@ -57,6 +54,12 @@ enum ActionLogType {
   created
   deleted
   updated
+}
+
+input ActionLogTypeEnumFilter {
+  equal: ActionLogType
+  isAnyOf: [ActionLogType!]
+  notEqual: ActionLogType
 }
 
 type ActionLogsUser {
@@ -131,12 +134,6 @@ input AlternativeAddressInput {
 input AttachedDocumentInput {
   id: String
   type: String!
-}
-
-type AutoBuildStatus {
-  hasChangesSinceLastBuild: Boolean!
-  lastCheck: DateTime
-  nextCheck: DateTime!
 }
 
 """
@@ -350,31 +347,6 @@ input BrevoTestContactInput {
   email: String!
 }
 
-type Build {
-  completionTime: DateTime
-  estimatedCompletionTime: DateTime
-  id: ID!
-
-  """
-  Human readable label provided by dextinity.com/label (or the legacy comet-dxp.com/label) annotation. Use name as fallback if not present
-  """
-  label: String
-  name: String
-  startTime: DateTime
-  status: KubernetesJobStatus!
-  trigger: String
-}
-
-type BuildTemplate {
-  id: ID!
-
-  """
-  Human readable label provided by dextinity.com/label (or the legacy comet-dxp.com/label) annotation. Use name as fallback if not present
-  """
-  label: String
-  name: String!
-}
-
 type ContentScopeDimension {
   label: String!
   name: String!
@@ -397,10 +369,6 @@ input CoordinatesInput {
 
 type CopyFilesResponse {
   mappedFiles: [MappedFile!]!
-}
-
-input CreateBuildsInput {
-  names: [String!]!
 }
 
 input CreateDamFolderInput {
@@ -1050,7 +1018,6 @@ type Mutation {
   createBrevoEmailCampaign(input: EmailCampaignInput!, scope: EmailCampaignContentScopeInput!): BrevoEmailCampaign!
   createBrevoTargetGroup(input: TargetGroupInput!, scope: EmailCampaignContentScopeInput!): BrevoTargetGroup!
   createBrevoTestContact(input: BrevoTestContactInput!, scope: EmailCampaignContentScopeInput!): SubscribeResponse!
-  createBuilds(input: CreateBuildsInput!): Boolean!
   createDamFolder(input: CreateDamFolderInput!, scope: DamScopeInput!): DamFolder!
   createDamMediaAlternative(alternative: ID!, for: ID!, input: DamMediaAlternativeInput!): DamMediaAlternative!
   createManufacturer(input: ManufacturerInput!): Manufacturer!
@@ -1482,7 +1449,6 @@ enum Permission {
   blockPreview
   brevoNewsletter
   brevoNewsletterConfig
-  builds
   cronJobs
   dam
   dependencies
@@ -2036,7 +2002,6 @@ input ProductVariantUpdateInput {
 
 type Query {
   actionLogs(entity: String!, filter: ActionLogFilter, limit: Int! = 25, offset: Int! = 0, scope: JSONObject!, sort: [ActionLogSort!]): PaginatedActionLogs!
-  autoBuildStatus: AutoBuildStatus!
   blockPreviewJwt(includeInvisible: Boolean!, scope: JSONObject!, url: String!): String!
   brevoConfig(scope: EmailCampaignContentScopeInput!): BrevoConfig
   brevoContact(id: Int!, scope: EmailCampaignContentScopeInput!): BrevoContact!
@@ -2049,8 +2014,6 @@ type Query {
   brevoTargetGroup(id: ID!): BrevoTargetGroup!
   brevoTargetGroups(filter: TargetGroupFilter, limit: Int! = 25, offset: Int! = 0, scope: EmailCampaignContentScopeInput!, search: String, sort: [TargetGroupSort!]): PaginatedTargetGroups!
   brevoTestContacts(email: String, limit: Int! = 25, offset: Int! = 0, scope: EmailCampaignContentScopeInput!, targetGroupId: ID): PaginatedBrevoContacts!
-  buildTemplates: [BuildTemplate!]!
-  builds(limit: Float): [Build!]!
   currentUser: CurrentUser!
   damAreFilenamesOccupied(filenames: [FilenameInput!]!, scope: DamScopeInput!): [FilenameResponse!]!
   damFile(id: ID!): DamFile!
@@ -2095,6 +2058,11 @@ type Query {
   manufacturers(filter: ManufacturerFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [ManufacturerSort!]! = [{direction: ASC, field: id}]): PaginatedManufacturers!
 
   """
+  Returns the names of the entities that occur in the entries of `myActionLogs`, for instance to offer them as a filter.
+  """
+  myActionLogEntityNames: [String!]!
+
+  """
   Returns the action log of all entities, restricted to the entries the current user could read in the action log of each entity.
   """
   myActionLogs(filter: ActionLogFilter, limit: Int! = 25, offset: Int! = 0, sort: [ActionLogSort!]): PaginatedActionLogs!
@@ -2132,10 +2100,11 @@ type Query {
   redirects(active: Boolean, query: String, scope: RedirectScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC, type: RedirectGenerationType): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
   sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
   topMenu(scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
+  userPermissionsAssignedContentScopes(userId: String!): UserAssignedContentScopes!
   userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
   userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
   userPermissionsAvailablePermissions: [String!]!
-  userPermissionsContentScopes(skipManual: Boolean, userId: String!): [JSONObject!]!
+  userPermissionsContentScopes(skipManual: Boolean, userId: String!): [JSONObject!]! @deprecated(reason: "Use userPermissionsAssignedContentScopes instead.")
   userPermissionsPermission(id: ID!, userId: String): UserPermission!
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsUserById(id: String!): UserPermissionsUser!
@@ -2371,6 +2340,11 @@ input UpdateImageFileInput {
 type UpdateProductVariantPayload {
   errors: [ProductVariantMutationError!]!
   productVariant: ProductVariant
+}
+
+type UserAssignedContentScopes {
+  byRule: [JSONObject!]!
+  manual: [JSONObject!]!
 }
 
 input UserContentScopesInput {

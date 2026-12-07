@@ -48,6 +48,8 @@ import { Migration20260917094500 } from "./migrations/Migration20260917094500.js
 import { Migration20261019090000 } from "./migrations/Migration20261019090000.js";
 import { Migration20261103090000 } from "./migrations/Migration20261103090000.js";
 import { Migration20261117090000 } from "./migrations/Migration20261117090000.js";
+import { Migration20261118090000 } from "./migrations/Migration20261118090000.js";
+import { Migration20261125120000 } from "./migrations/Migration20261125120000.js";
 
 export interface MikroOrmModuleOptions {
     ormConfig: MikroOrmNestjsOptions;
@@ -132,6 +134,8 @@ export function createOrmConfig({ migrations, ...defaults }: MikroOrmNestjsOptio
                 { name: "Migration20261019090000", class: Migration20261019090000 },
                 { name: "Migration20261103090000", class: Migration20261103090000 },
                 { name: "Migration20261117090000", class: Migration20261117090000 },
+                { name: "Migration20261118090000", class: Migration20261118090000 },
+                { name: "Migration20261125120000", class: Migration20261125120000 },
                 ...(migrations?.migrationsList || []),
             ].sort((migrationA, migrationB) => {
                 if (migrationA.name < migrationB.name) {

@@ -1,4 +1,4 @@
-import { type AnyEntity, EntityManager, type ObjectQuery, PostgreSqlDriver, raw } from "@mikro-orm/postgresql";
+import { type AnyEntity, EntityManager, type ObjectQuery, PostgreSqlDriver, type QBFilterQuery, raw } from "@mikro-orm/postgresql";
 import { BadRequestException, ForbiddenException, Inject, type Type } from "@nestjs/common";
 import { Args, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 
@@ -20,7 +20,6 @@ import { ActionLogsService } from "./action-logs.service.js";
 import { actionLogFilterToWhere } from "./action-logs-filter.utils.js";
 import { ActionLogsUserLoaderService } from "./action-logs-user-loader.service.js";
 import { containsAllScopes } from "./contains-all-scopes.js";
-import { ActionLogType } from "./dto/action-log-type.enum.js";
 import { ActionLogsArgs } from "./dto/action-logs.args.js";
 import { ActionLogsUser } from "./dto/action-logs-user.js";
 import { MyActionLogsArgs } from "./dto/my-action-logs.args.js";
@@ -122,6 +121,25 @@ export class ActionLogsResolver {
         return new PaginatedActionLogs(entities, totalCount);
     }
 
+    @Query(() => [String], {
+        description: "Returns the names of the entities that occur in the entries of `myActionLogs`, for instance to offer them as a filter.",
+    })
+    @RequiredPermission("actionLog", { skipScopeCheck: true })
+    async myActionLogEntityNames(@GetCurrentUser() user: CurrentUser | SystemUser): Promise<string[]> {
+        const readableActionLogsFilter = await this.actionLogsAclService.getReadableActionLogsFilter(user);
+        if (readableActionLogsFilter === null) {
+            return [];
+        }
+
+        const rows = await this.entityManager
+            .createQueryBuilder(ActionLog)
+            .select("entityName", true)
+            .where(readableActionLogsFilter as QBFilterQuery<ActionLog>)
+            .orderBy({ entityName: "ASC" })
+            .execute<Array<{ entityName: string }>>();
+        return rows.map(({ entityName }) => entityName);
+    }
+
     private getLoggedEntity(entity: string): Type<AnyEntity> {
         const loggedEntities = this.actionLogsService.getLoggedEntities();
         const entityClass = loggedEntities.find(({ name }) => name === entity);
@@ -191,19 +209,6 @@ export class ActionLogsResolver {
         // Access to a row is checked against one of its own scopes. A previous version that lacks one of the
         // current row's scopes could hold content the user may not read, so it is not returned.
         return containsAllScopes(previous.scope, actionLog.scope) ? previous : null;
-    }
-
-    @ResolveField(() => ActionLogType, {
-        description: "Derived from snapshot and version: snapshot null → deleted, version 1 → created, otherwise → updated.",
-    })
-    type(@Parent() actionLog: ActionLog): ActionLogType {
-        if (actionLog.snapshot == null) {
-            return ActionLogType.deleted;
-        }
-        if (actionLog.version === 1) {
-            return ActionLogType.created;
-        }
-        return ActionLogType.updated;
     }
 
     @ResolveField(() => ActionLogsUser)

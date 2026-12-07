@@ -488,6 +488,21 @@
     gap: var(--dextinity-space-4);
 }
 
+.moveTarget {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+// A fixed height, so the dialog doesn't jump while filtering and the filter stays in view while the tree scrolls
+.moveTargetTree {
+    block-size: min(400px, 50dvh);
+    overflow-y: auto;
+    padding: var(--dextinity-space-1);
+    border: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-field);
+}
+
 .restoreButton {
     align-self: flex-start;
 }

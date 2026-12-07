@@ -161,19 +161,7 @@ For a block that renders in a mail with `@dextinity/mail-react`, follow the `dex
 
 ## Step 6 — Register the block
 
-Add the new block to the registration target in **all three layers** using **identical camelCase key names**.
-
-**Default target:** `PageContentBlock`. If `ContentGroupBlock` exists and mirrors `PageContentBlock` supported blocks, also register there.
-
-```ts
-// API & Admin: supportedBlocks object inside createBlocksBlock
-myBlock: MyBlock,
-
-// Site: supportedBlocks object
-myBlock: (props) => <MyBlock data={props} />,
-```
-
-For the target hierarchy, multiple targets, and edge cases, see [registration.md](references/registration.md).
+Add the new block to the registration target from Step 1 in **all three layers** using **identical camelCase key names**. For the code in each layer (the Site uses a render function) and for other targets, see [registration.md](references/registration.md).
 
 ---
 

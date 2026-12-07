@@ -53,8 +53,6 @@ alwaysApply: false
     const Foo = () => <Wrapper>…</Wrapper>;
     ```
 
-- Use a stable id from the data (`todo.id`) as the React `key`. If there is none, use the array `index` only when items are never inserted, removed or reordered, e.g. the columns of a table; otherwise give each item an id when you create it.
-
 ## Conditional rendering
 
 - Do **not** use `cond && <X />` when `cond` is a number — React renders `0`. Compare explicitly (`arr.length > 0 && …`) or use a ternary (`arr.length ? <X /> : null`).

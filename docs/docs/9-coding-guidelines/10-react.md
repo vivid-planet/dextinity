@@ -292,32 +292,6 @@ import Icon from "../assets/icon.svg"
 These are common pitfalls, not strict rules that must always be followed.
 :::
 
-### Avoid the array index as `key`
-
-Use a stable id from the data as the key, such as the item's `id`. If there is none, use the index only when items are never inserted, removed or reordered, e.g. the columns of a table; otherwise give each item an id when you create it.
-
-Explanation: [Index as a key is considered an anti-pattern](https://robinpokorny.medium.com/index-as-a-key-is-an-anti-pattern-e0349aece318)
-
-:::warning Bad
-
-```tsx
-{
-    todos.map((todo, index) => <Todo {...todo} key={index} />);
-}
-```
-
-:::
-
-:::tip Good
-
-```tsx
-{
-    todos.map((todo) => <Todo {...todo} key={todo.id} />);
-}
-```
-
-:::
-
 ### Conditional rendering
 
 Don't use the `&&` syntax when rendering, depending on a number. The value `0` will be rendered by React.

@@ -77,7 +77,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>((inProps, ref) => {
     return (
         <Root ref={ref} ownerState={ownerState} severity={severity} {...slotProps?.root} {...restProps}>
             {Boolean(title) && <Title {...slotProps?.title}>{title}</Title>}
-            <Text variant="body2" {...slotProps?.text}>
+            <Text variant="body2" {...slotProps?.text} variantMapping={{ body2: "div", ...slotProps?.text?.variantMapping }}>
                 {children}
             </Text>
             {action && (

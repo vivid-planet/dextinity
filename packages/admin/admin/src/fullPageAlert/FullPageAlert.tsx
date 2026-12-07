@@ -129,7 +129,11 @@ export const FullPageAlert: FunctionComponent<FullPageAlertProps> = (inProps) =>
                 {detailDescription && (
                     <>
                         <DividerStyled {...slotProps.divider} />
-                        <DetailDescription variant="body2" {...slotProps.detailDescription}>
+                        <DetailDescription
+                            variant="body2"
+                            {...slotProps.detailDescription}
+                            variantMapping={{ body2: "div", ...slotProps.detailDescription?.variantMapping }}
+                        >
                             {detailDescription}
                         </DetailDescription>
                     </>

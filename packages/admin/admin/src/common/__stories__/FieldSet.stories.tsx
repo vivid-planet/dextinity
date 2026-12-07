@@ -77,5 +77,27 @@ export const WithButtonAsEndAdornment: StoryObj = {
 
         await expect(onEndAdornmentClick).toHaveBeenCalledOnce();
         await expect(summary).toHaveAttribute("aria-expanded", "true");
+
+        await userEvent.click(summary);
+
+        await expect(summary).toHaveAttribute("aria-expanded", "false");
+    },
+};
+
+export const NotCollapsibleWithButtonAsEndAdornment: StoryObj = {
+    render: () => (
+        <FieldSet
+            title="Not collapsible FieldSet with a button"
+            collapsible={false}
+            endAdornment={<Button onClick={onEndAdornmentClick}>Click me</Button>}
+        >
+            {textContent}
+        </FieldSet>
+    ),
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Click me" }));
+
+        await expect(onEndAdornmentClick).toHaveBeenCalledOnce();
+        await expect(canvas.getByRole("button", { name: /not collapsible fieldset with a button/i })).toHaveAttribute("aria-expanded", "true");
     },
 };

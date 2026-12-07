@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Banner } from "../../../components/banner/Banner";
 import { Button } from "../../../components/button/Button";
@@ -10,11 +10,17 @@ import { Icon } from "../../../components/icon/Icon";
 import { Input } from "../../../components/input/Input";
 import { Skeleton } from "../../../components/skeleton/Skeleton";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
+import { TableBody } from "../../../components/table/TableBody";
+import { TableCell } from "../../../components/table/TableCell";
+import { TableHeader } from "../../../components/table/TableHeader";
+import { TableHeaderCell } from "../../../components/table/TableHeaderCell";
+import { type TableColumnWidth, TableRoot } from "../../../components/table/TableRoot";
+import { TableRow } from "../../../components/table/TableRow";
 import { Toast } from "../../../components/toast/Toast";
+import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { jobAds } from "../../../storybook/patterns/jobAds";
 import {
     PatternExample,
-    patternListClassNames,
     PatternPage,
     PatternRules,
     PatternSection,
@@ -27,6 +33,8 @@ import styles from "./EmptyLoadingError.stories.module.scss";
 
 const loadingDelay = 1500;
 const skeletonThreshold = 300;
+
+const columnWidths: TableColumnWidth[] = [{ minWidth: 120 }, { width: 136 }];
 
 /** Loads for 1.5 s; the skeleton appears only after 300 ms, so quick loads don't flicker. */
 function LoadingExample() {
@@ -64,14 +72,22 @@ function LoadingExample() {
                 {showSkeleton ? (
                     <Skeleton variant="row" count={3} />
                 ) : (
-                    <ul className={patternListClassNames.list}>
-                        {jobAds.slice(0, 3).map((jobAd) => (
-                            <li key={jobAd.id} className={patternListClassNames.row}>
-                                <span className={patternListClassNames.rowTitle}>{jobAd.title}</span>
-                                <StatusIndicator status={jobAd.status} />
-                            </li>
-                        ))}
-                    </ul>
+                    <TableRoot aria-label="Job ads" columnWidths={columnWidths} hideSkipLink>
+                        <TableHeader>
+                            <TableHeaderCell>Title</TableHeaderCell>
+                            <TableHeaderCell>Status</TableHeaderCell>
+                        </TableHeader>
+                        <TableBody>
+                            {jobAds.slice(0, 3).map((jobAd) => (
+                                <TableRow key={jobAd.id}>
+                                    <TableCell>{jobAd.title}</TableCell>
+                                    <TableCell>
+                                        <StatusIndicator status={jobAd.status} />
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </TableRoot>
                 )}
             </div>
         </div>
@@ -146,7 +162,7 @@ function EmptyLoadingErrorPage() {
                         <TitleFieldExample />
                     </PatternSpec>
                     <PatternSpec label="Action" caption="Toast, with the reason">
-                        <Toast tone="error" message="“logo.svg” is still in use · nothing deleted" />
+                        <Toast color="error" message="“logo.svg” is still in use · nothing deleted" />
                     </PatternSpec>
                     <PatternSpec label="Connection" caption="Banner above the content">
                         <Banner
@@ -172,7 +188,7 @@ function EmptyLoadingErrorPage() {
 
 const meta = {
     title: "Patterns/Empty, loading & error",
-    decorators: [themeDecorator],
+    decorators: [noTopBarDecorator, themeDecorator],
     parameters: {
         docs: {
             description: {
@@ -203,11 +219,13 @@ export const Default: Story = {
 export const Loading: Story = {
     render: () => <EmptyLoadingErrorPage />,
     play: async ({ canvas }) => {
+        const loadingArea = canvas.getByRole("table", { name: "Job ads" }).closest("[aria-busy]") as HTMLElement;
+        await expect(loadingArea).toHaveAttribute("aria-busy", "false");
         await userEvent.click(canvas.getByRole("button", { name: "Reload" }));
-        const region = canvas.getByRole("region", { name: "Job ads" });
-        await expect(region).toHaveAttribute("aria-busy", "true");
-        await waitFor(() => expect(region.querySelector("ul")).toBeNull());
-        await waitFor(() => expect(region).toHaveAttribute("aria-busy", "false"), { timeout: 3000 });
+        await expect(loadingArea).toHaveAttribute("aria-busy", "true");
+        await waitFor(() => expect(within(loadingArea).queryByRole("table")).toBeNull());
+        await waitFor(() => expect(loadingArea).toHaveAttribute("aria-busy", "false"), { timeout: 3000 });
+        await expect(within(loadingArea).getByRole("table", { name: "Job ads" })).toBeVisible();
         await expect(canvas.getByText("Senior UX Designer")).toBeVisible();
     },
 };

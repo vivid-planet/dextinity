@@ -6,14 +6,13 @@ import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Icon } from "../../icon/Icon";
 import { Slider, type SliderProps } from "../Slider";
-import sliderTokens from "../Slider.tokens.scss?raw";
 
 const iconOptions = {
     Image: <Icon name="image" />,
     Gallery: <Icon name="images" />,
 };
 
-type SliderStoryArgs = SliderProps & Pick<FieldStoryArgs, "label" | "helperText" | "validationMessage" | "state">;
+type SliderStoryArgs = SliderProps & Pick<FieldStoryArgs, "label" | "description" | "validationMessage" | "state">;
 
 /**
  * Binds the value to its story arg, so the Controls panel drives it and a change on the canvas updates the arg. With a field arg, it
@@ -45,7 +44,6 @@ const meta = {
     component: Slider,
     title: "Building blocks/Media & upload/Slider",
     decorators: [themeDecorator],
-    parameters: { tokens: sliderTokens },
     args: {
         "aria-label": "Icon size",
         value: 40,
@@ -53,7 +51,7 @@ const meta = {
     },
     argTypes: {
         label: fieldArgTypes.label,
-        helperText: fieldArgTypes.helperText,
+        description: fieldArgTypes.description,
         validationMessage: fieldArgTypes.validationMessage,
         state: fieldArgTypes.state,
         startIcon: { control: "select", options: Object.keys(iconOptions), mapping: iconOptions },

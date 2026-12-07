@@ -1,6 +1,6 @@
 import { Progress } from "@base-ui/react/progress";
 import { clsx } from "clsx";
-import { type ChangeEvent, type DragEvent, forwardRef, type HTMLAttributes, type PropsWithChildren, type ReactNode, useRef, useState } from "react";
+import { type ChangeEvent, type DragEvent, forwardRef, type HTMLAttributes, type ReactNode, useRef, useState } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
@@ -75,7 +75,7 @@ export interface DropzoneSlotProps {
     uploads?: SlotPropsValue<DropzoneOwnerState, "ul">;
 }
 
-export interface DropzoneProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "onDrop">, PropsWithChildren {
+export interface DropzoneProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onDrop"> {
     /** Called with the accepted files, dropped or chosen. */
     onFiles: (files: File[]) => void;
     /** Called with the files left out because of `accept` or `maxSize`. Show the reason through `error`. */
@@ -103,14 +103,19 @@ export interface DropzoneProps extends Omit<HTMLAttributes<HTMLDivElement>, "cla
      * @defaultValue `false`
      */
     overlay?: boolean;
-    /** What can be uploaded, e.g. "Images, PDF, video up to 200 MB". */
-    hint?: ReactNode;
-    /** A message about rejected files or a failed upload. */
+    /** What can be uploaded, e.g. "Images, PDF, video up to 200 MB". It stays when an `error` shows. */
+    description?: ReactNode;
+    /**
+     * A message about rejected files or a failed upload, shown below the drop area next to the `description`. Only the validation
+     * message of a `Field` replaces a description.
+     */
     error?: ReactNode;
     /** The uploads in progress or just finished, listed below the drop area. */
     uploads?: ReadonlyArray<DropzoneUpload>;
     /** The built-in texts. */
     labels?: Partial<DropzoneLabels>;
+    /** The content the overlay lies over. Only used with `overlay`. */
+    children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
@@ -139,8 +144,6 @@ function hasFiles(event: DragEvent) {
 /**
  * The place to upload files by dragging them in or choosing them. As an overlay, it lies over a file list and appears while files
  * are dragged over it.
- *
- * `children`: The content the overlay lies over. Only used with `overlay`.
  */
 export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropzone(
     {
@@ -152,7 +155,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
         disabled = false,
         overlay = false,
         children,
-        hint,
+        description,
         error,
         uploads = [],
         labels: labelsProp,
@@ -279,15 +282,15 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
                 ) : (
                     <>
                         <span className={styles.title}>{labels.title}</span>
-                        <span className={styles.hint}>
+                        <span className={styles.description}>
                             {labels.or}{" "}
                             <button type="button" className={styles.browse} disabled={disabled}>
                                 {labels.browse}
                             </button>
-                            {hint != null && (
+                            {description != null && (
                                 <>
                                     <span aria-hidden="true">{" · "}</span>
-                                    {hint}
+                                    {description}
                                 </>
                             )}
                         </span>

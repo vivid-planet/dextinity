@@ -5,7 +5,6 @@ import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
 import { Icon } from "../../icon/Icon";
 import { Banner } from "../Banner";
-import bannerTokens from "../Banner.tokens.scss?raw";
 
 const retry = fn();
 
@@ -13,7 +12,6 @@ const meta = {
     component: Banner,
     title: "Building blocks/Menus & messages/Banner",
     decorators: [themeDecorator],
-    parameters: { tokens: bannerTokens },
     args: {
         children: "No connection. Changes stay here until they are saved.",
         action: (
@@ -23,7 +21,8 @@ const meta = {
         ),
     },
     argTypes: {
-        tone: { control: "radio", options: ["warning", "error", "info"] },
+        children: { control: "text" },
+        color: { control: "radio", options: ["warning", "error", "info"] },
         icon: { control: "select", options: ["Info", "Globe"], mapping: { Info: <Icon name="info" />, Globe: <Icon name="globe" /> } },
         action: { control: false },
         className: { control: false },
@@ -53,12 +52,12 @@ export const Default: Story = {
  * A problem that blocks work is announced at once.
  */
 export const Error: Story = {
-    args: { tone: "error", children: "Saving failed. Your changes are still here." },
+    args: { color: "error", children: "Saving failed. Your changes are still here." },
 };
 
 /**
  * A notice about the page.
  */
 export const Info: Story = {
-    args: { tone: "info", children: "This page is shown in 3 scopes.", action: undefined },
+    args: { color: "info", children: "This page is shown in 3 scopes.", action: undefined },
 };

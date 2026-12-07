@@ -6,10 +6,9 @@ import { fieldArgTypes, type FieldStoryArgs, hasFieldArgs, splitFieldArgs, Story
 import { recordArgsUpdates, updateStoryArgs, useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Checkbox, type CheckboxProps } from "../Checkbox";
-import checkboxTokens from "../Checkbox.tokens.scss?raw";
 import styles from "./Checkbox.stories.module.scss";
 
-type CheckboxStoryArgs = CheckboxProps & Pick<FieldStoryArgs, "required" | "helperText" | "validationMessage" | "state">;
+type CheckboxStoryArgs = CheckboxProps & Pick<FieldStoryArgs, "required" | "description" | "validationMessage" | "state">;
 
 /**
  * Binds the checkbox to the `checked` arg in both directions. With a field arg, it puts the checkbox in a `Field` with `layout="group"`.
@@ -96,15 +95,15 @@ const meta = {
     component: Checkbox,
     title: "Building blocks/Selection & toggles/Checkbox",
     decorators: [themeDecorator],
-    parameters: { tokens: checkboxTokens },
     args: {
         children: "Show in navigation",
         checked: false,
         onChange: fn(),
     },
     argTypes: {
+        children: { control: "text" },
         required: fieldArgTypes.required,
-        helperText: fieldArgTypes.helperText,
+        description: fieldArgTypes.description,
         validationMessage: fieldArgTypes.validationMessage,
         state: fieldArgTypes.state,
         className: { control: false },
@@ -231,7 +230,7 @@ export const Required: Story = {
 };
 
 /**
- * The field's message sits below the checkbox and describes it: `<Field layout="group" state="error" validationMessage="…"><Checkbox>…</Checkbox></Field>`.
+ * The field's validation message sits below the checkbox and describes it: `<Field layout="group" state="error" validationMessage="…"><Checkbox>…</Checkbox></Field>`.
  *
  * **Rules**
  * - Say what is missing and how to fix it.

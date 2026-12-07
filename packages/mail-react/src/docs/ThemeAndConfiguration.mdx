@@ -231,6 +231,24 @@ const theme = createTheme({
 
 A marker wider than the others widens the marker column and moves the text edge with it.
 
+## Custom Theme Keys
+
+Add a top-level key to `Theme` for values that fit no existing key:
+
+```ts
+const theme = createTheme({
+    card: { borderRadius: "8px", padding: { default: 24, mobile: 16 } },
+});
+
+declare module "@dextinity/mail-react" {
+    interface Theme {
+        card: { borderRadius: string; padding: ResponsiveValue };
+    }
+}
+```
+
+A custom key has no default, so `createTheme()` requires it.
+
 ## Scoped Theming
 
 `ThemeProvider` applies a different theme to a subtree. A common use is a section with a dark background.
@@ -283,7 +301,9 @@ Theme-aware `registerStyles` entries always resolve against the **root theme** f
 
 ## Configuration
 
-`Config` gives environment-specific values, such as asset base URLs, to every component in the tree. For `config.pixelImageBlock`, see [Configuration](?path=/docs/docs-blocks--docs#configuration) in Blocks.
+`Config` gives environment-specific values, such as asset base URLs, to every component in the tree. For `config.pixelImageBlock`, see [Configuration](?path=/docs/docs-blocks--docs#configuration) in Blocks. For `config.rewriteImageSrc`, see [Rewriting Image Sources](?path=/docs/docs-rendering-and-preview--docs#rewriting-image-sources) in Rendering and Preview.
+
+Write every `src` and `href` in a mail as an absolute URL, such as `https://example.com/logo.png`. A mail has no page address, so a client cannot resolve a relative path such as `/logo.png`. Build the URLs from a base URL in `Config`.
 
 Add your own keys with module augmentation:
 

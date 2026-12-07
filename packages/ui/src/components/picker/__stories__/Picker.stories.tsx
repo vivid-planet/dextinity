@@ -9,11 +9,9 @@ import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
 import { Dialog } from "../../dialog/Dialog";
 import { Field } from "../../field/Field";
-import fieldTokens from "../../field/Field.tokens.scss?raw";
 import { Icon } from "../../icon/Icon";
 import { type TreeNode, TreeView } from "../../treeView/TreeView";
 import { Picker, type PickerProps } from "../Picker";
-import pickerTokens from "../Picker.tokens.scss?raw";
 import styles from "./Picker.stories.module.scss";
 
 const pages: TreeNode[] = [
@@ -127,7 +125,6 @@ const meta = {
     component: Picker,
     title: "Building blocks/Form fields/Picker",
     decorators: [themeDecorator],
-    parameters: { tokens: `${pickerTokens}\n${fieldTokens}` },
     args: {
         label: "Link target",
         placeholder: "Choose a page",
@@ -138,6 +135,7 @@ const meta = {
         icon: <Icon name="file" />,
     },
     argTypes: {
+        placeholder: { control: "text" },
         value: { control: "object" },
         ...fieldArgTypes,
         renderValue: { control: false },
@@ -156,7 +154,7 @@ export default meta;
 type Story = StoryObj<PickerStoryArgs>;
 
 /**
- * Put it in a `Field` for the label, help, and validation message: `<Field label="Link target"><Picker … /></Field>`.
+ * Put it in a `Field` for the label, description, and validation message: `<Field label="Link target"><Picker … /></Field>`.
  *
  * **Rules**
  * - Use it for values chosen in a picker the application provides, e.g. a dialog with the page tree or the assets; for a list of

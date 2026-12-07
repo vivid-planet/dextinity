@@ -1,8 +1,8 @@
 import type { PropsWithChildren, ReactNode } from "react";
 
 import { Icon } from "../../components/icon/Icon";
+import { KeyboardShortcutList, type KeyboardShortcutListItem } from "../../components/keyboardShortcutList/KeyboardShortcutList";
 import { Panel } from "../../components/panel/Panel";
-import { ShortcutList, type ShortcutListItem } from "../../components/shortcutList/ShortcutList";
 import styles from "./PatternPage.module.scss";
 
 /**
@@ -76,18 +76,18 @@ export function PatternLegend({ items }: { items: TitledItem[] }) {
 /**
  * The pattern's keyboard shortcuts.
  */
-export function PatternShortcuts({
+export function PatternKeyboardShortcuts({
     title = "Keyboard shortcuts",
     description,
-    shortcuts,
+    keyboardShortcuts,
 }: {
     title?: string;
     description?: string;
-    shortcuts: ShortcutListItem[];
+    keyboardShortcuts: KeyboardShortcutListItem[];
 }) {
     return (
         <PatternSection title={title} description={description}>
-            <ShortcutList shortcuts={shortcuts} />
+            <KeyboardShortcutList keyboardShortcuts={keyboardShortcuts} />
         </PatternSection>
     );
 }
@@ -200,5 +200,3 @@ export function PatternUses({ pages }: { pages: PatternUsedPage[] }) {
 export function PatternExample({ children }: PropsWithChildren) {
     return <div className={styles.example}>{children}</div>;
 }
-
-export const patternListClassNames = { list: styles.list, row: styles.row, rowTitle: styles.rowTitle };

@@ -8,7 +8,6 @@ import {
     type HTMLAttributes,
     type ReactNode,
     type RefAttributes,
-    useCallback,
     useId,
     useLayoutEffect,
     useRef,
@@ -16,6 +15,7 @@ import {
 } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useMergedRef } from "../../utils/useMergedRef";
 import { type ControlAriaProps, useGroupControl } from "../field/ControlFrame";
 import { Icon } from "../icon/Icon";
 import { Menu } from "../menu/Menu";
@@ -189,17 +189,7 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
     const [menuOpen, setMenuOpen] = useState(false);
     const valueId = `${useId()}value`;
 
-    const setRootRef = useCallback(
-        (element: HTMLDivElement | null) => {
-            rootRef.current = element;
-            if (typeof ref === "function") {
-                ref(element);
-            } else if (ref) {
-                ref.current = element;
-            }
-        },
-        [ref, rootRef],
-    );
+    const setRootRef = useMergedRef(rootRef, ref);
 
     const groupProps = resolveSlotProps<SegmentedControlOwnerState, GroupSlot, GroupSlot>({
         ownProps: {

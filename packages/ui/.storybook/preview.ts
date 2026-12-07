@@ -15,6 +15,9 @@ import { checkDocsPopups, docsFrameDecorator } from "../src/storybook/docsPopups
 import { keyboardPlatformDecorator } from "../src/storybook/keyboardPlatformDecorator";
 import { renderSourceWithArgs } from "../src/storybook/renderSourceWithArgs";
 import { restoreMocksOnFirstRender } from "../src/storybook/restoreMocksOnFirstRender";
+import { followStorybookLinksInRef } from "../src/storybook/storybookLinks";
+
+followStorybookLinksInRef();
 
 const preview: Preview = {
     tags: ["autodocs"],
@@ -85,6 +88,8 @@ const preview: Preview = {
                     ],
                     "Page types",
                     ["Overview", "List", "Tree + detail", "Edit", "Finder", "List + side panel"],
+                    "Workbench",
+                    ["Shell", "Canvas"],
                 ],
             },
         },

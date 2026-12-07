@@ -4,10 +4,8 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { fieldArgTypes, type FieldStoryArgs, splitFieldArgs, StoryField } from "../../../storybook/fieldStoryArgs";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
-import fieldTokens from "../../field/Field.tokens.scss?raw";
 import { FieldActions } from "../../fieldActions/FieldActions";
 import { RichTextEditor, type RichTextEditorProps } from "../RichTextEditor";
-import richTextEditorTokens from "../RichTextEditor.tokens.scss?raw";
 import styles from "./RichTextEditor.stories.module.scss";
 
 type RichTextEditorStoryArgs = RichTextEditorProps & FieldStoryArgs;
@@ -65,7 +63,6 @@ const meta = {
     component: RichTextEditor,
     title: "Building blocks/Form fields/RichTextEditor",
     decorators: [themeDecorator],
-    parameters: { tokens: `${richTextEditorTokens}\n${fieldTokens}` },
     render: (args, context) => <ControlledRichTextEditor {...args} storyId={context.id} />,
     args: {
         name: "description",
@@ -107,7 +104,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Put it in a `Field` with `layout="stacked"` for the label, help, and validation message:
+ * Put it in a `Field` with `layout="stacked"` for the label, description, and validation message:
  * `<Field label="Rich text" layout="stacked"><RichTextEditor … /></Field>`. The value is an HTML string. The toolbar shows which formatting applies at the cursor; the usual shortcuts work too, e.g. ⌘B,
  * ⌘I, ⌘K, ⌘Z, and Tab in a list.
  *

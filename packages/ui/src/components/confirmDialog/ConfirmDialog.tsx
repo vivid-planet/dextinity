@@ -1,11 +1,11 @@
 import { clsx } from "clsx";
-import { forwardRef, type PropsWithChildren, type ReactNode } from "react";
+import { forwardRef, type ReactNode } from "react";
 
 import { Button, type ButtonProps } from "../button/Button";
 import { Dialog, type DialogProps } from "../dialog/Dialog";
 import styles from "./ConfirmDialog.module.scss";
 
-type ConfirmDialogTone = "default" | "danger";
+type ConfirmDialogColor = "default" | "error";
 
 const defaultLabels = {
     cancel: "Cancel",
@@ -15,7 +15,7 @@ const defaultLabels = {
  * The resolved configuration that influences the component's appearance or behavior.
  */
 export type ConfirmDialogOwnerState = {
-    tone: ConfirmDialogTone;
+    color: ConfirmDialogColor;
 };
 
 export interface ConfirmDialogSlotProps {
@@ -29,7 +29,7 @@ export interface ConfirmDialogSlotProps {
     confirmButton?: Partial<ButtonProps>;
 }
 
-export interface ConfirmDialogProps extends PropsWithChildren {
+export interface ConfirmDialogProps {
     /** Whether the dialog is open. */
     open: boolean;
     /** Called when Cancel or Escape requests to close the dialog. */
@@ -49,11 +49,11 @@ export interface ConfirmDialogProps extends PropsWithChildren {
     /** Called when the third option is clicked. */
     onSecondary?: () => void;
     /**
-     * `danger` marks the confirming action as destructive.
+     * `error` marks the confirming action as destructive.
      *
      * @defaultValue `"default"`
      */
-    tone?: ConfirmDialogTone;
+    color?: ConfirmDialogColor;
     /**
      * Shows a spinner in the confirming action while it runs; meanwhile, the other actions are disabled and the dialog can't be closed.
      *
@@ -62,6 +62,8 @@ export interface ConfirmDialogProps extends PropsWithChildren {
     loading?: boolean;
     /** Built-in texts, e.g. the cancel button's label. */
     labels?: Partial<typeof defaultLabels>;
+    /** Details that help decide, between the description and the actions, e.g. what a deletion takes along. */
+    children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
@@ -71,8 +73,6 @@ export interface ConfirmDialogProps extends PropsWithChildren {
 /**
  * Asks before an action that loses data and can't be undone, e.g. leaving with unsaved changes or deleting for good.
  * Prefer doing the action right away and offering Undo in a `Toast`.
- *
- * `children`: Details that help decide, between the description and the actions, e.g. what a deletion takes along.
  */
 export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(function ConfirmDialog(
     {
@@ -86,7 +86,7 @@ export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(func
         confirmIcon,
         secondaryLabel,
         onSecondary,
-        tone = "default",
+        color = "default",
         loading = false,
         labels: labelsProp,
         className,
@@ -94,9 +94,9 @@ export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(func
     },
     ref,
 ) {
-    const ownerState: ConfirmDialogOwnerState = { tone };
+    const ownerState: ConfirmDialogOwnerState = { color };
     const labels = { ...defaultLabels, ...labelsProp };
-    const danger = ownerState.tone === "danger";
+    const isDestructive = ownerState.color === "error";
 
     return (
         <Dialog
@@ -110,7 +110,7 @@ export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(func
             size="small"
             hideCloseButton
             dismissible={!loading}
-            data-tone={ownerState.tone}
+            data-color={ownerState.color}
             className={clsx(styles.root, className)}
             footer={
                 <>
@@ -123,8 +123,8 @@ export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(func
                         </Button>
                     )}
                     <Button
-                        variant={danger ? "outlined" : "contained"}
-                        color={danger ? "error" : "primary"}
+                        variant={isDestructive ? "outlined" : "contained"}
+                        color={isDestructive ? "error" : "primary"}
                         startIcon={confirmIcon}
                         loading={loading}
                         {...slotProps?.confirmButton}

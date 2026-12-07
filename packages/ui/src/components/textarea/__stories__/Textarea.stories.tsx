@@ -4,9 +4,7 @@ import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { fieldArgTypes, type FieldStoryArgs, splitFieldArgs, StoryField } from "../../../storybook/fieldStoryArgs";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
-import fieldTokens from "../../field/Field.tokens.scss?raw";
 import { Textarea, type TextareaProps } from "../Textarea";
-import textareaTokens from "../Textarea.tokens.scss?raw";
 
 type TextareaStoryArgs = TextareaProps & FieldStoryArgs;
 
@@ -32,7 +30,6 @@ const meta = {
     component: Textarea,
     title: "Building blocks/Form fields/Textarea",
     decorators: [themeDecorator],
-    parameters: { tokens: `${textareaTokens}\n${fieldTokens}` },
     render: (args, context) => <ControlledTextarea {...args} storyId={context.id} />,
     args: {
         name: "tasks",
@@ -52,8 +49,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Starts with three lines and grows with the content up to `maxRows`. The `Field` around it adds the label, help, and validation message:
- * `<Field label="Tasks"><Textarea … /></Field>`.
+ * Starts with three lines and grows with the content up to `maxRows`. The `Field` around it adds the label, description, and validation
+ * message: `<Field label="Tasks"><Textarea … /></Field>`.
  */
 export const Default: Story = {
     play: async ({ args, canvas }) => {
@@ -65,9 +62,9 @@ export const Default: Story = {
     },
 };
 
-export const HelperText: Story = {
+export const Description: Story = {
     args: {
-        helperText: "One item per line.",
+        description: "One item per line.",
     },
 };
 

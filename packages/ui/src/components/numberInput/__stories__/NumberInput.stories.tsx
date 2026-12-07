@@ -5,9 +5,7 @@ import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { fieldArgTypes, type FieldStoryArgs, splitFieldArgs, StoryField } from "../../../storybook/fieldStoryArgs";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
-import fieldTokens from "../../field/Field.tokens.scss?raw";
 import { NumberInput, type NumberInputProps } from "../NumberInput";
-import numberInputTokens from "../NumberInput.tokens.scss?raw";
 
 type NumberInputStoryArgs = NumberInputProps & FieldStoryArgs;
 
@@ -51,7 +49,6 @@ const meta = {
     component: NumberInput,
     title: "Building blocks/Form fields/NumberInput",
     decorators: [themeDecorator],
-    parameters: { tokens: `${numberInputTokens}\n${fieldTokens}` },
     render: (args, context) => <ControlledNumberInput {...args} storyId={context.id} />,
     args: {
         name: "quantity",
@@ -71,7 +68,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Put it in a `Field` for the label, help, and validation message: `<Field label="Quantity"><NumberInput … /></Field>`.
+ * Put it in a `Field` for the label, description, and validation message: `<Field label="Quantity"><NumberInput … /></Field>`.
  *
  * **Rules**
  * - Always controlled: `value` + `onChange`, `null` while the field is empty.
@@ -113,7 +110,7 @@ export const Price: Story = {
  * `min` and `max` limit the value; the step buttons stop at the limits, and an entry outside is corrected when the field loses focus.
  */
 export const MinMax: Story = {
-    args: { label: "Columns", value: 4, min: 1, max: 4, helperText: "Between 1 and 4." },
+    args: { label: "Columns", value: 4, min: 1, max: 4, description: "Between 1 and 4." },
     play: async ({ args, canvas }) => {
         await expect(canvas.getByRole("button", { name: "Increase" })).toBeDisabled();
         const input = canvas.getByRole("textbox", { name: "Columns" });

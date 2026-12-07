@@ -1,0 +1,139 @@
+@use "../../theme/forcedColors" as forced-colors;
+@use "heldFill";
+
+// Same breakpoint as `shortViewportQuery` in `useStickyHeader.ts`
+$short-viewport: "(max-height: 30rem)";
+
+@mixin visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.root {
+    // Set by the table while the page scrolls, and read by its parts; declared here, so a table inside a cell doesn't inherit them
+    --_toolbar-height: 0px;
+    --_header-height: 0px;
+    --_sticky-top: calc(var(--dextinity-table-root-sticky-offset) + var(--_toolbar-height));
+    --_header-inset: auto;
+
+    min-inline-size: 0;
+    color: var(--dextinity-table-root-foreground);
+    font-family: var(--dextinity-font-family-text);
+    font-size: var(--dextinity-table-root-font-size);
+    line-height: var(--dextinity-table-root-line-height);
+
+    // A horizontal scroll container also scrolls vertically, so the header would stick to it instead of the page; the table moves
+    // the header with the page scroll instead
+    &[data-stickyheader]:not([data-overflowing]) {
+        --_header-inset: var(--_sticky-top);
+
+        @media #{$short-viewport} {
+            --_header-inset: auto;
+        }
+    }
+}
+
+.toolbar {
+    --_held: 0;
+    --_backdrop-filter: none;
+
+    padding-block-end: var(--dextinity-table-root-toolbar-spacing);
+
+    &[data-stuck] {
+        --_held: 1;
+        --_backdrop-filter: blur(var(--dextinity-table-root-sticky-blur));
+    }
+
+    .root[data-stickytoolbar] > & {
+        position: sticky;
+        inset-block-start: var(--dextinity-table-root-sticky-offset);
+        z-index: var(--dextinity-table-root-sticky-toolbar-layer);
+
+        @include heldFill.held-fill(var(--_held), var(--_backdrop-filter));
+
+        @media #{$short-viewport} {
+            position: static;
+        }
+    }
+}
+
+.scrollerFrame {
+    position: relative;
+    margin-inline: calc(-1 * var(--dextinity-table-root-scroll-outset));
+
+    // Drawn on the frame rather than the scrolling area, so the scrolling doesn't move it and the table's parts don't cover it
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: var(--dextinity-table-root-row-radius);
+        pointer-events: none;
+    }
+
+    &:has(> .scroller:focus-visible)::after {
+        box-shadow: var(--dextinity-table-root-focus-ring);
+
+        @include forced-colors.focus-ring(-2px);
+    }
+}
+
+.skipLink {
+    @include visually-hidden;
+
+    &:focus {
+        inset-block-start: var(--dextinity-space-2);
+        inset-inline-start: var(--dextinity-space-2);
+        z-index: var(--dextinity-table-root-skip-link-layer);
+        inline-size: auto;
+        block-size: auto;
+        padding: var(--dextinity-space-1) var(--dextinity-space-3);
+        clip-path: none;
+        border-radius: var(--dextinity-table-root-skip-link-radius);
+        outline: none;
+        background: var(--dextinity-table-root-skip-link-background);
+        box-shadow: var(--dextinity-focus-ring);
+        color: var(--dextinity-table-root-skip-link-foreground);
+
+        @include forced-colors.focus-ring;
+    }
+}
+
+.skipTarget {
+    @include visually-hidden;
+
+    &:focus {
+        outline: none;
+    }
+}
+
+.scroller {
+    padding-inline: var(--dextinity-table-root-scroll-outset);
+    overflow-x: clip;
+
+    .root[data-overflowing] & {
+        overflow-x: auto;
+
+        &:focus-visible {
+            outline: none;
+        }
+    }
+}
+
+.table {
+    // Without a column that takes the remaining space, a fixed table layout would widen every column to fill it
+    inline-size: var(--_table-width, max(100%, var(--_min-table-width, 0px)));
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    // Read by the table to move the header with the page scroll while the table scrolls horizontally
+    scroll-margin-block-start: var(--_sticky-top);
+}
+
+.column {
+    inline-size: var(--_column-width, auto);
+}

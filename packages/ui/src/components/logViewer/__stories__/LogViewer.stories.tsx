@@ -1,12 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Icon } from "../../icon/Icon";
 import { IconButton } from "../../iconButton/IconButton";
-import { LogViewer, type LogViewerLineTone, type LogViewerProps } from "../LogViewer";
-import logViewerTokens from "../LogViewer.tokens.scss?raw";
+import { LogViewer, type LogViewerLineColor, type LogViewerProps } from "../LogViewer";
 import styles from "./LogViewer.stories.module.scss";
 
 const jobLog = [
@@ -22,7 +21,7 @@ const jobLog = [
     "2026-11-06T02:00:12.002Z INFO  Job finished with 1 error",
 ].join("\n");
 
-function toneOfLine(line: string): LogViewerLineTone | undefined {
+function colorOfLine(line: string): LogViewerLineColor | undefined {
     if (/\bERROR\b/.test(line)) {
         return "error";
     }
@@ -62,8 +61,7 @@ const meta = {
             </div>
         ),
     ],
-    parameters: { tokens: logViewerTokens },
-    args: { content: jobLog, title: "page-tree-index · Run #482", getLineTone: toneOfLine, onCopy: fn() },
+    args: { content: jobLog, title: "page-tree-index · Run #482", getLineColor: colorOfLine, onCopy: fn() },
     argTypes: {
         lineNumbers: { control: "boolean" },
         wrap: { control: "boolean" },
@@ -71,11 +69,11 @@ const meta = {
         loading: { control: "boolean" },
         title: { control: "text" },
         actions: { control: false },
-        getLineTone: { control: false },
+        getLineColor: { control: false },
         labels: { control: false },
         className: { control: false },
         slotProps: { control: false },
-        style: { control: false, description: "Inline styles, e.g. `--dextinity-log-viewer-max-height` to limit the log's height." },
+        style: { control: false },
     },
 } satisfies Meta<typeof LogViewer>;
 
@@ -84,7 +82,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Highlight errors and warnings with `getLineTone`, so they stand out in a long log.
+ * Highlight errors and warnings with `getLineColor`, so they stand out in a long log.
  *
  * **Rules**
  * - Show the log as it is; don't reformat or shorten lines.
@@ -119,7 +117,7 @@ export const WithoutLineNumbers: Story = {
  * Keeps the latest lines in view while the job runs. Scroll up to pause; the button jumps back.
  */
 export const Follow: Story = {
-    args: { follow: true, style: { "--dextinity-log-viewer-max-height": "200px" } as CSSProperties },
+    args: { follow: true, style: { "--dextinity-log-viewer-max-height": "200px" } },
     argTypes: { content: { control: false }, loading: { control: false } },
     render: (args) => <RunningLog {...args} />,
     play: async ({ canvasElement }) => {

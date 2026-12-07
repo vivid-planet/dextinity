@@ -9,7 +9,7 @@ sidebar_position: -5
 - Prefer Function Components over Class Components.
 - Create one file per "logical component." Multiple Function Components per file are allowed for structuring, styling, etc.
 - Always use JSX (use React's `createElement` only to render a component taken from a prop or variable).
-- Use React's `PropsWithChildren` instead of defining children manually.
+- Use React's `PropsWithChildren` instead of defining children manually. Declare `children` yourself only when you document it with TSDoc, e.g. in a component library, where the props table shows its description.
 - How to structure folders: "Move files around until it feels right."
   Recommendation: separate by modules instead of by type ([File Structure – React](https://legacy.reactjs.org/docs/faq-structure.html#grouping-by-features-or-routes)).
 
@@ -22,7 +22,7 @@ Use PascalCase for React components and camelCase for instances.
 :::warning Bad
 
 ```tsx
-import carCard from "./CarCard";
+import { carCard } from "./CarCard";
 const CarItem = <CarCard />;
 ```
 
@@ -31,7 +31,7 @@ const CarItem = <CarCard />;
 :::tip Good
 
 ```tsx
-import CarCard from "./CarCard";
+import { CarCard } from "./CarCard";
 const carItem = <CarCard />;
 ```
 
@@ -289,10 +289,10 @@ import Icon from "../assets/icon.svg"
 ## Common Bugs
 
 :::info
-These are common pitfalls, not strict rules that must always be followed.
+These are common pitfalls, not strict rules that must always be followed. The exception is the array index as `key`, which you must never use.
 :::
 
-### Avoid array index as `key`
+### Never use the array index as `key`
 
 Use a unique identifier as the key, such as the item's `id`.
 
@@ -405,10 +405,12 @@ Use a fragment to define the required data of a component (see [Colocating Fragm
 :::warning Bad
 
 ```tsx title="DisplayName.tsx"
-function DisplayName({
-    user: { firstName, lastName }: GQLUserDetailQuery,
-}) {
-    return <>{firstName} {lastName}</>
+function DisplayName({ user: { firstName, lastName } }: { user: GQLUserDetailQuery["user"] }) {
+    return (
+        <>
+            {firstName} {lastName}
+        </>
+    );
 }
 ```
 
@@ -447,9 +449,15 @@ export const displayNameFragment = gql`
 `;
 
 function DisplayName({
-    user: { firstName, lastName }: { user: GQLDisplayNameFragment },
+    user: { firstName, lastName },
+}: {
+    user: GQLDisplayNameFragment;
 }): JSX.Element {
-    return <>{firstName} {lastName}</>;
+    return (
+        <>
+            {firstName} {lastName}
+        </>
+    );
 }
 ```
 

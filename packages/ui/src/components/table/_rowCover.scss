@@ -1,0 +1,30 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+// The text of a `TableRowLink` or `TableRowButton`, and the cover over its row, which `TableRow` positions and stacks
+@mixin row-cover {
+    color: var(--dextinity-table-root-row-link-foreground);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color var(--dextinity-motion-duration-short);
+
+    :where(:global(.dextinityTableRow):hover) & {
+        color: var(--dextinity-table-root-row-link-foreground-hover);
+    }
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: var(--dextinity-table-root-row-radius);
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::after {
+            box-shadow: var(--dextinity-table-root-row-focus-ring);
+
+            @include forced-colors.focus-ring(-2px);
+        }
+    }
+}

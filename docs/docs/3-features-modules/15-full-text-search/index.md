@@ -121,7 +121,7 @@ query MySearch($search: String!, $scope: JSONObject) {
 }
 ```
 
-The optional `scope` parameter restricts results to a specific content scope.
+The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. The optional `scope` parameter restricts results to a specific content scope.
 
 ### How to index blocks
 
@@ -147,7 +147,7 @@ entityToMikroOrmFullText(
 Text extraction works by traversing the block tree depth-first and calling `searchText()` on each visible block. Built-in blocks such as `createRichTextBlock` already implement this method. For custom blocks, implement `searchText()` on the `BlockData` class to return the text that should be indexed:
 
 ```typescript title="teaser.block.ts"
-import { BlockData, BlockInput, SearchText, blockInputToData, createBlock } from "@dextinity/cms-api";
+import { BlockData, BlockField, type SearchText } from "@dextinity/cms-api";
 
 class TeaserBlockData extends BlockData {
     @BlockField()
@@ -174,14 +174,13 @@ Child blocks do not need to collect their children's text manually — the trave
 `@dextinity/cms-admin` exports a ready-to-use `SearchHeaderItem` component. Add it to your application's `Header`:
 
 ```tsx title="MasterHeader.tsx"
-import { BuildEntry, ContentScopeControls, Header, SearchHeaderItem, UserHeaderItem } from "@dextinity/cms-admin";
+import { ContentScopeControls, Header, SearchHeaderItem, UserHeaderItem } from "@dextinity/cms-admin";
 
 const MasterHeader = () => {
     return (
         <Header>
             <SearchHeaderItem />
             <ContentScopeControls />
-            <BuildEntry />
             <UserHeaderItem />
         </Header>
     );

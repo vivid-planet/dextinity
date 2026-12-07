@@ -1,6 +1,5 @@
 import { clsx } from "clsx";
 import {
-    type CSSProperties,
     type DragEvent,
     forwardRef,
     type HTMLAttributes,
@@ -10,16 +9,16 @@ import {
     type ReactNode,
     useEffect,
     useId,
-    useImperativeHandle,
     useRef,
     useState,
 } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useMergedRef } from "../../utils/useMergedRef";
 import { Checkbox } from "../checkbox/Checkbox";
 import { Icon } from "../icon/Icon";
 import { useKeyboardShortcutPlatform } from "../keyboardShortcut/keyboardShortcutPlatform";
-import { matchesShortcut } from "../keyboardShortcut/useKeyboardShortcut";
+import { matchesKeyboardShortcut } from "../keyboardShortcut/useKeyboardShortcut";
 import { StatusIndicator, type StatusIndicatorStatus } from "../statusIndicator/StatusIndicator";
 import { readTooltipDelay, Tooltip } from "../tooltip/Tooltip";
 import styles from "./TreeView.module.scss";
@@ -296,7 +295,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
     const ownerState: TreeViewOwnerState = { checkable, draggable, filtered: filter != null, guideLines };
     const baseId = useId();
     const rootRef = useRef<HTMLUListElement>(null);
-    useImperativeHandle(ref, () => rootRef.current as HTMLUListElement);
+    const setRootRef = useMergedRef(rootRef, ref);
     const itemRefs = useRef(new Map<string, HTMLLIElement>());
     const [focusedId, setFocusedId] = useState<string>();
     const [draggedId, setDraggedId] = useState<string>();
@@ -442,13 +441,13 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
         };
 
         if (draggable) {
-            if (matchesShortcut(event, "mod+x", apple)) {
+            if (matchesKeyboardShortcut(event, "mod+x", apple)) {
                 event.preventDefault();
                 setCutId(id);
                 return;
             }
-            const pastesAfter = matchesShortcut(event, "shift+mod+v", apple);
-            if (cutId != null && (pastesAfter || matchesShortcut(event, "mod+v", apple))) {
+            const pastesAfter = matchesKeyboardShortcut(event, "shift+mod+v", apple);
+            if (cutId != null && (pastesAfter || matchesKeyboardShortcut(event, "mod+v", apple))) {
                 event.preventDefault();
                 const move: TreeViewMove = { id: cutId, targetId: id, position: pastesAfter ? "after" : "inside" };
                 if (isDropAllowed(move)) {
@@ -555,7 +554,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
             const rowProps = resolveSlotProps<TreeViewOwnerState, "div", "div">({
                 ownProps: {
                     className: styles.row,
-                    style: { "--dextinity-tree-view-node-level": level - 1 } as CSSProperties,
+                    style: { "--dextinity-tree-view-node-level": level - 1 },
                     draggable: draggable || undefined,
                     onClick: () => {
                         focusNode(node.id);
@@ -649,7 +648,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
                     }}
                     role="treeitem"
                     className={styles.item}
-                    style={{ "--dextinity-tree-view-node-level": level - 1 } as CSSProperties}
+                    style={{ "--dextinity-tree-view-node-level": level - 1 }}
                     data-id={node.id}
                     data-drop={drop === "before" || drop === "after" ? drop : undefined}
                     aria-labelledby={node.hiddenInMenu ? `${partId("label")} ${partId("hidden")}` : partId("label")}
@@ -792,7 +791,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
     return (
         <ul
             {...restProps}
-            ref={rootRef}
+            ref={setRootRef}
             role="tree"
             aria-label={ariaLabel}
             data-checkable={ownerState.checkable ? "" : undefined}

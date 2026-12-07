@@ -301,6 +301,9 @@ export interface TipTapRichTextBlockFactoryOptions {
 }
 
 function getPlainTextFromContent(content: JSONContent): string {
+    if (content.type === "nonBreakingSpace") {
+        return "\u00a0";
+    }
     let text = "";
     if (content.text) {
         text += content.text;
@@ -778,7 +781,7 @@ export const TipTapEditor = ({
     );
 };
 
-type TipTapRichTextBlockInterface = BlockInterface<TipTapRichTextBlockData, TipTapRichTextBlockState, TipTapRichTextBlockInput> &
+export type TipTapRichTextBlockInterface = BlockInterface<TipTapRichTextBlockData, TipTapRichTextBlockState, TipTapRichTextBlockInput> &
     ReadOnlyBlockRenderInterface<TipTapRichTextBlockState>;
 
 export const createTipTapRichTextBlock = (options: TipTapRichTextBlockFactoryOptions = {}): TipTapRichTextBlockInterface => {

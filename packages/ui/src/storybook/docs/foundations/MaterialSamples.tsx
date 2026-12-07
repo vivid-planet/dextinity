@@ -1,11 +1,9 @@
-import type { CSSProperties } from "react";
-
 import { DocsDemo } from "./DocsDemo";
 import styles from "./Foundations.module.scss";
 
 const shadows = [
-    { token: "--dextinity-shadow-1", usage: "Buttons, rows" },
-    { token: "--dextinity-shadow-2", usage: "Cards, panels" },
+    { token: "--dextinity-shadow-1", usage: "Buttons, blocks" },
+    { token: "--dextinity-shadow-2", usage: "Hovered controls, tooltips, side navigation" },
     { token: "--dextinity-shadow-3", usage: "Menus, dialogs" },
 ];
 
@@ -19,7 +17,7 @@ export function MaterialSamples() {
                 {shadows.map(({ token, usage }) => (
                     <div key={token} className={styles.spec}>
                         <div className={styles.specSample}>
-                            <i className={styles.shadowSample} style={{ "--shadow": `var(${token})` } as CSSProperties} />
+                            <i className={styles.shadowSample} style={{ "--shadow": `var(${token})` }} />
                         </div>
                         <b>{token.replace("--dextinity-", "")}</b>
                         <span>{usage}</span>

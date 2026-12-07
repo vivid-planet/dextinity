@@ -5,7 +5,6 @@ import { expect, fn, spyOn, userEvent, waitFor } from "storybook/test";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Dropzone, type DropzoneRejection, type DropzoneUpload } from "../Dropzone";
-import dropzoneTokens from "../Dropzone.tokens.scss?raw";
 import styles from "./Dropzone.stories.module.scss";
 
 function describeRejections(rejections: DropzoneRejection[]) {
@@ -18,13 +17,14 @@ const meta = {
     component: Dropzone,
     title: "Building blocks/Media & upload/Dropzone",
     decorators: [themeDecorator],
-    parameters: { tokens: dropzoneTokens },
     args: {
         onFiles: fn(),
         onReject: fn(),
-        hint: "Images, PDF, video up to 200 MB",
+        description: "Images, PDF, video up to 200 MB",
     },
     argTypes: {
+        description: { control: "text" },
+        error: { control: "text" },
         multiple: { control: "boolean" },
         disabled: { control: "boolean" },
         overlay: { control: "boolean" },
@@ -106,7 +106,7 @@ function createFile(name: string, type: string, size = 1024) {
  * **Rules**
  *
  * - Dragging must always work; never offer uploading only through a dialog.
- * - Say what can be uploaded in `hint`.
+ * - Say what can be uploaded in `description`.
  */
 export const Default: Story = {
     play: async ({ args, canvas, canvasElement }) => {
@@ -175,7 +175,7 @@ export const ErrorMessage: Story = {
 };
 
 export const SingleFile: Story = {
-    args: { multiple: false, hint: "One image, up to 10 MB" },
+    args: { multiple: false, description: "One image, up to 10 MB" },
 };
 
 export const Disabled: Story = {

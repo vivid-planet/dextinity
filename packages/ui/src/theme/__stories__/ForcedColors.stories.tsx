@@ -4,6 +4,7 @@ import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { AssetThumbnail } from "../../components/assetThumbnail/AssetThumbnail";
 import { Button } from "../../components/button/Button";
+import { Checkbox } from "../../components/checkbox/Checkbox";
 import { DateTimePicker } from "../../components/datePicker/DateTimePicker";
 import { Dialog } from "../../components/dialog/Dialog";
 import { Field } from "../../components/field/Field";
@@ -13,18 +14,26 @@ import { Input } from "../../components/input/Input";
 import { Menu } from "../../components/menu/Menu";
 import { MenuItem } from "../../components/menu/MenuItem";
 import { MenuSeparator } from "../../components/menu/MenuSeparator";
+import { Panel } from "../../components/panel/Panel";
 import { ProgressBar } from "../../components/progressBar/ProgressBar";
 import { RadioGroup } from "../../components/radioGroup/RadioGroup";
 import { SegmentedControl } from "../../components/segmentedControl/SegmentedControl";
 import { Slider } from "../../components/slider/Slider";
 import { Switch } from "../../components/switch/Switch";
+import { TableBody } from "../../components/table/TableBody";
+import { TableCell } from "../../components/table/TableCell";
+import { TableHeader } from "../../components/table/TableHeader";
+import { TableHeaderCell } from "../../components/table/TableHeaderCell";
+import { TableRoot } from "../../components/table/TableRoot";
+import { TableRow } from "../../components/table/TableRow";
 import { Tabs } from "../../components/tabs/Tabs";
 import { Toolbar } from "../../components/toolbar/Toolbar";
 import { ToolbarButton } from "../../components/toolbar/ToolbarButton";
 import { ToolbarSeparator } from "../../components/toolbar/ToolbarSeparator";
 import { Tooltip } from "../../components/tooltip/Tooltip";
 import { TreeView } from "../../components/treeView/TreeView";
-import { StoryTable } from "../../storybook/StoryTable";
+import { noTopBarDecorator } from "../../storybook/noTopBarDecorator";
+import { systemColor } from "../../storybook/systemColor";
 import { themeDecorator } from "../../storybook/themeDecorator";
 import styles from "./ForcedColors.stories.module.scss";
 
@@ -38,7 +47,7 @@ function Gallery() {
     const [search, setSearch] = useState("");
     return (
         <div className={styles.gallery}>
-            <FilterBar searchValue={search} onSearchChange={setSearch} searchShortcut={false} />
+            <FilterBar searchValue={search} onSearchChange={setSearch} searchKeyboardShortcut={false} />
             <Field label="Title">
                 <Input name="title" value={title} onChange={(event) => setTitle(event.target.value)} />
             </Field>
@@ -102,7 +111,7 @@ function SeparatorGallery() {
     return (
         <div className={styles.gallery}>
             <Toolbar aria-label="Formatting">
-                <ToolbarButton aria-label="Bold" pressed={false} onClick={() => {}}>
+                <ToolbarButton aria-label="Bold" selected={false} onSelectedChange={() => {}}>
                     <Icon name="bold" />
                 </ToolbarButton>
                 <ToolbarSeparator />
@@ -130,29 +139,53 @@ function SeparatorGallery() {
     );
 }
 
-interface Asset {
-    id: string;
-    name: string;
-}
+const assets = [
+    { id: "hero", name: "hero.jpg" },
+    { id: "team", name: "team.jpg" },
+];
 
 function SelectedRowGallery() {
     const [selectedIds, setSelectedIds] = useState(["hero"]);
+    const allSelected = selectedIds.length === assets.length;
     return (
-        <StoryTable<Asset>
-            aria-label="Assets"
-            columns={[
-                { key: "preview", header: "Preview", render: () => <AssetThumbnail type="image" className={styles.rowThumbnail} /> },
-                { key: "name", header: "Name", render: (asset) => asset.name },
-            ]}
-            rows={[
-                { id: "hero", name: "hero.jpg" },
-                { id: "team", name: "team.jpg" },
-            ]}
-            getRowId={(asset) => asset.id}
-            getRowLabel={(asset) => asset.name}
-            selectedIds={selectedIds}
-            onSelectionChange={setSelectedIds}
-        />
+        <Panel>
+            <TableRoot aria-label="Assets" columnWidths={[{ width: 48 }, { width: 120 }, {}]}>
+                <TableHeader>
+                    <TableHeaderCell>
+                        <Checkbox
+                            aria-label="Select all"
+                            checked={allSelected}
+                            indeterminate={selectedIds.length > 0 && !allSelected}
+                            onChange={(checked) => setSelectedIds(checked ? assets.map((asset) => asset.id) : [])}
+                        />
+                    </TableHeaderCell>
+                    <TableHeaderCell>Preview</TableHeaderCell>
+                    <TableHeaderCell>Name</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    {assets.map((asset) => {
+                        const selected = selectedIds.includes(asset.id);
+                        return (
+                            <TableRow key={asset.id} selected={selected}>
+                                <TableCell>
+                                    <Checkbox
+                                        aria-label={`Select ${asset.name}`}
+                                        checked={selected}
+                                        onChange={(checked) =>
+                                            setSelectedIds(checked ? [...selectedIds, asset.id] : selectedIds.filter((id) => id !== asset.id))
+                                        }
+                                    />
+                                </TableCell>
+                                <TableCell>
+                                    <AssetThumbnail type="image" className={styles.rowThumbnail} />
+                                </TableCell>
+                                <TableCell>{asset.name}</TableCell>
+                            </TableRow>
+                        );
+                    })}
+                </TableBody>
+            </TableRoot>
+        </Panel>
     );
 }
 
@@ -175,15 +208,6 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
-
-function systemColor(color: string) {
-    const probe = document.createElement("div");
-    probe.style.backgroundColor = color;
-    document.body.append(probe);
-    const resolved = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return resolved;
-}
 
 function query(selector: string) {
     const element = document.querySelector<HTMLElement>(selector);
@@ -264,6 +288,7 @@ export const Separators: Story = {
  * keeping its theme color.
  */
 export const InsideSelectedItems: Story = {
+    decorators: [noTopBarDecorator],
     render: () => <SelectedRowGallery />,
     play: async ({ canvas }) => {
         await expect(canvas.getByRole("table", { name: "Assets" })).toBeInTheDocument();
@@ -272,6 +297,7 @@ export const InsideSelectedItems: Story = {
         }
         const highlight = systemColor("Highlight");
 
+        await expect(query("[data-selected] > td").backgroundColor).toBe(highlight);
         await expect(query("[data-selected] .dextinityAssetThumbnail__preview").backgroundColor).toBe(highlight);
         await expect(query("tr:not([data-selected]) .dextinityAssetThumbnail__preview").backgroundColor).toBe(systemColor("Canvas"));
     },

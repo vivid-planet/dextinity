@@ -22,7 +22,7 @@ The implementation of the news in the project is not covered here.
 Have a look at the implementation in the Demo project:
 [API](https://github.com/vivid-planet/dextinity/blob/main/demo/api/src/news/entities/news.entity.ts),
 [Admin](https://github.com/vivid-planet/dextinity/blob/main/demo/admin/src/news/NewsPage.tsx),
-[Site](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/app/%5Blang%5D/news).
+[Site](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/app/%5Bvisibility%5D/%5Bdomain%5D/%5Blanguage%5D/news).
 
 :::
 
@@ -43,6 +43,7 @@ The following files should be copied:
 
 - `predefined-pages.module.ts`: The module
 - `predefined-pages.resolver.ts`: The GraphQL resolver with the required operations
+- `predefined-pages.service.ts`: The service that resolves the page tree nodes of the predefined pages
 - `entities/predefined-page.entity.ts`: The entity
 - `dto/predefined-page.input.ts`: The input
 
@@ -111,6 +112,7 @@ export class AppModule {
 +                       PredefinedPage
                     ],
                     Scope: PageTreeNodeScope,
+                    sitePreviewSecret: config.sitePreviewSecret,
                 }),
             ],
         };
@@ -134,18 +136,18 @@ The following files should be copied:
 - `EditPredefinedPage.tsx`: The editing component
 - `EditPredefinedPage.gql.ts`: The GraphQL operations for the edit component
 - `PredefinedPage.tsx`: The document type
-- `PredefinedPageLabels`: The labels for the predefined page types
+- `predefinedPageLabels.tsx`: The labels for the predefined page types
 
 #### Registration of the `PredefinedPage` document type
 
 Add the newly created document type to the page tree document types:
 
-```diff title"=src/common/MasterMenu.tsx"
+```diff title="src/common/MasterMenu.tsx"
 import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
 + import { PredefinedPage } from "@src/documents/predefinedPages/PredefinedPage";
 
-export const pageTreeDocumentTypes: Record<string, DocumentInterface<any, any>> = {
+export const pageTreeDocumentTypes: Record<string, DocumentInterface> = {
     Page,
     Link,
 +   PredefinedPage
@@ -182,7 +184,7 @@ To ensure that the page can be viewed at the expected location, we need the foll
 
 Perform the following changes in the middleware:
 
-1.  Copy the predefined pages [helper functions](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/middleware/predefinedPages.ts) from the Demo project
+1.  Copy the predefined pages [middleware](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/middleware/predefinedPages.ts) from the Demo project
 
     :::warning
 
@@ -191,28 +193,17 @@ Perform the following changes in the middleware:
 
     :::
 
-2.  Add the rewrite and redirect to the middleware:
+2.  Add `withPredefinedPagesMiddleware` to the middleware chain, before `withDomainRewriteMiddleware`.
+    The predefined pages middleware doesn't rewrite the request itself. It changes the pathname, and the domain rewrite middleware rewrites the request to it.
 
-    ```diff
-    + import { getPredefinedPageRedirect, getPredefinedPageRewrite } from "./middleware/predefinedPages";
+    ```diff title="src/proxy.ts"
+    + import { withPredefinedPagesMiddleware } from "./middleware/predefinedPages";
 
-    export async function middleware(request: NextRequest) {
+    export default chain([
         /* ... */
-
-    +   const predefinedPageRedirect = await getPredefinedPageRedirect(scope, pathname);
-    +
-    +   if (predefinedPageRedirect) {
-    +       return NextResponse.redirect(new URL(predefinedPageRedirect, request.url), 307);
-    +   }
-    +
-    +   const predefinedPageRewrite = await getPredefinedPageRewrite(scope, pathname);
-    +
-    +   if (predefinedPageRewrite) {
-    +       return NextResponse.rewrite(new URL(predefinedPageRewrite, request.url));
-    +   }
-
-        return NextResponse.next();
-    }
+    +   withPredefinedPagesMiddleware,
+        withDomainRewriteMiddleware, // must be last (rewrites all urls)
+    ]);
     ```
 
 #### Adding the predefined page document type to the `PageLink`
@@ -229,7 +220,13 @@ function PageLink({ page, children, className: passedClassName, activeClassName,
         /* ... */
 +   } else if (page.documentType === "PredefinedPage") {
 +       return (
-+           <Link href={`/${page.scope.language}${page.path}`} className={className}>
++           <Link
++               href={createSitePath({
++                   path: page.path,
++                   scope: page.scope,
++               })}
++               className={className}
++           >
 +               {children}
 +           </Link>
 +       );
@@ -248,8 +245,8 @@ If you want to add another predefined page type (e.g., products), make the follo
 
     ```diff title="src/documents/predefined-pages/entities/predefined-page.entity.ts"
     export enum PredefinedPageType {
-        News = "News",
-    +   Products = "Products",
+        news = "news",
+    +   products = "products",
     }
     ```
 
@@ -257,16 +254,16 @@ If you want to add another predefined page type (e.g., products), make the follo
 
     ```diff title="src/documents/predefinedPages/predefinedPageLabels.tsx"
     export const predefinedPageLabels: Record<GQLPredefinedPageType, ReactNode> = {
-        News: <FormattedMessage id="predefinedPages.news" defaultMessage="News" />,
-    +   Products: <FormattedMessage id="predefinedPages.products" defaultMessage="Products" />,
+        news: <FormattedMessage id="predefinedPages.news" defaultMessage="News" />,
+    +   products: <FormattedMessage id="predefinedPages.products" defaultMessage="Products" />,
     };
     ```
 
 3. Site: Add the new type to the code paths:
 
     ```diff title="src/documents/predefinedPages/predefinedPagePaths.ts"
-    export const predefinedPagePaths = {
-        News: "/news",
-    +   Products: "/products",
+    export const predefinedPagePaths: Record<GQLPredefinedPageType, string> = {
+        news: "/news",
+    +   products: "/products",
     };
     ```

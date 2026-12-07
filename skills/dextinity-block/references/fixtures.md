@@ -53,10 +53,10 @@ For blocks created with `createBlock()`. Inject child fixture services via the c
 import { faker } from "@faker-js/faker";
 import { Injectable } from "@nestjs/common";
 import { DamImageBlock, type ExtractBlockInputFactoryProps } from "@dextinity/cms-api";
-import { MyItemBlock, Variant } from "@src/documents/pages/blocks/my-item.block";
-import { type BlockFixture } from "../block-fixture.type";
-import { DamImageBlockFixtureService } from "../media/dam-image-block-fixture.service";
-import { RichTextBlockFixtureService } from "../text-and-content/rich-text-block-fixture.service";
+import { MyItemBlock, Variant } from "@src/documents/pages/blocks/my-item.block.js";
+import { type BlockFixture } from "../block-fixture.type.js";
+import { DamImageBlockFixtureService } from "../media/dam-image-block-fixture.service.js";
+import { RichTextBlockFixtureService } from "../text-and-content/rich-text-block-fixture.service.js";
 
 @Injectable()
 export class MyItemBlockFixtureService implements BlockFixture {
@@ -84,9 +84,9 @@ For blocks created with `createListBlock()`. Accept optional `min`/`max` paramet
 import { faker } from "@faker-js/faker";
 import { Injectable } from "@nestjs/common";
 import { type ExtractBlockInputFactoryProps } from "@dextinity/cms-api";
-import { MyListBlock } from "@src/documents/pages/blocks/my-list.block";
-import { type BlockFixture } from "../block-fixture.type";
-import { MyItemBlockFixtureService } from "./my-item-block-fixture.service";
+import { MyListBlock } from "@src/documents/pages/blocks/my-list.block.js";
+import { type BlockFixture } from "../block-fixture.type.js";
+import { MyItemBlockFixtureService } from "./my-item-block-fixture.service.js";
 
 @Injectable()
 export class MyListBlockFixtureService implements BlockFixture {
@@ -118,11 +118,11 @@ For blocks created with `createBlocksBlock()`. Define a `Record<string, BlockFix
 import { faker } from "@faker-js/faker";
 import { Injectable } from "@nestjs/common";
 import { type ExtractBlockInputFactoryProps } from "@dextinity/cms-api";
-import { MyContentBlock } from "@src/documents/pages/blocks/my-content.block";
-import { type BlockFixture } from "../block-fixture.type";
-import { RichTextBlockFixtureService } from "../text-and-content/rich-text-block-fixture.service";
-import { HeadingBlockFixtureService } from "../text-and-content/heading-block-fixture.service";
-import { SpaceBlockFixtureService } from "../layout/space-block-fixture.service";
+import { MyContentBlock } from "@src/documents/pages/blocks/my-content.block.js";
+import { type BlockFixture } from "../block-fixture.type.js";
+import { RichTextBlockFixtureService } from "../text-and-content/rich-text-block-fixture.service.js";
+import { HeadingBlockFixtureService } from "../text-and-content/heading-block-fixture.service.js";
+import { SpaceBlockFixtureService } from "../layout/space-block-fixture.service.js";
 
 @Injectable()
 export class MyContentBlockFixtureService implements BlockFixture {
@@ -165,10 +165,10 @@ For blocks created with `createOneOfBlock()` or `createLinkBlock()`. Generate al
 import { faker } from "@faker-js/faker";
 import { Injectable } from "@nestjs/common";
 import { type ExtractBlockInputFactoryProps } from "@dextinity/cms-api";
-import { MyOneOfBlock } from "@src/documents/pages/blocks/my-one-of.block";
-import { type BlockFixture } from "../block-fixture.type";
-import { DamImageBlockFixtureService } from "../media/dam-image-block-fixture.service";
-import { DamVideoBlockFixtureService } from "../media/dam-video-block-fixture.service";
+import { MyOneOfBlock } from "@src/documents/pages/blocks/my-one-of.block.js";
+import { type BlockFixture } from "../block-fixture.type.js";
+import { DamImageBlockFixtureService } from "../media/dam-image-block-fixture.service.js";
+import { DamVideoBlockFixtureService } from "../media/dam-video-block-fixture.service.js";
 
 @Injectable()
 export class MyOneOfBlockFixtureService implements BlockFixture {
@@ -208,8 +208,8 @@ Blocks with no data fields return an empty object.
 ```ts
 import { Injectable } from "@nestjs/common";
 import { type ExtractBlockInputFactoryProps } from "@dextinity/cms-api";
-import { MySpacerBlock } from "@src/documents/pages/blocks/my-spacer.block";
-import { type BlockFixture } from "../block-fixture.type";
+import { MySpacerBlock } from "@src/documents/pages/blocks/my-spacer.block.js";
+import { type BlockFixture } from "../block-fixture.type.js";
 
 @Injectable()
 export class MySpacerBlockFixtureService implements BlockFixture {
@@ -315,7 +315,7 @@ Add the new fixture service as a provider in the project's `fixtures.module.ts`:
 
 ```ts
 // api/src/db/fixtures/fixtures.module.ts
-import { MyItemBlockFixtureService } from "./generators/blocks/teaser/my-item-block-fixture.service";
+import { MyItemBlockFixtureService } from "./generators/blocks/teaser/my-item-block-fixture.service.js";
 
 @Module({
     providers: [

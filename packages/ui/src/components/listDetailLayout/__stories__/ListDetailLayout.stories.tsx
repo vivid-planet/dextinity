@@ -21,7 +21,6 @@ import { StatusIndicator } from "../../statusIndicator/StatusIndicator";
 import { Switch } from "../../switch/Switch";
 import { Textarea } from "../../textarea/Textarea";
 import { ListDetailLayout } from "../ListDetailLayout";
-import listDetailLayoutTokens from "../ListDetailLayout.tokens.scss?raw";
 import styles from "./ListDetailLayout.stories.module.scss";
 
 type RedirectType = "301" | "302";
@@ -140,7 +139,7 @@ function RedirectForm({ redirect, onClose, onSave }: { redirect: Redirect; onClo
                 <Field label="Source" required prefix="example.com">
                     <Input name="source" value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value })} />
                 </Field>
-                <Field label="Target" required helperText="A page path or an external URL.">
+                <Field label="Target" required description="A page path or an external URL.">
                     <Input name="target" value={draft.target} onChange={(event) => setDraft({ ...draft, target: event.target.value })} />
                 </Field>
                 <div className={styles.group} role="group" aria-labelledby="redirect-type-label">
@@ -204,11 +203,7 @@ function RedirectsPage({ initialOpenId }: { initialOpenId?: string }) {
                     eyebrow="Website"
                     title="Redirects"
                     subtitle={`${redirects.length} redirects in Austria · German`}
-                    actions={
-                        <Button startIcon={<Icon name="plus" />} onClick={() => setOpenId("new")}>
-                            New redirect
-                        </Button>
-                    }
+                    primaryAction={{ label: "New redirect", icon: <Icon name="plus" />, onClick: () => setOpenId("new") }}
                 />
             }
             toolbar={
@@ -263,7 +258,6 @@ const meta = {
     title: "Page types/List + side panel",
     decorators: [themeDecorator],
     parameters: {
-        tokens: listDetailLayoutTokens,
         layout: "fullscreen",
         docs: {
             description: {
@@ -305,7 +299,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const Default: Story = {
     render: () => (
-        <PageTypeShell activeId="redirects">
+        <PageTypeShell currentId="redirects">
             <RedirectsPage initialOpenId="r2" />
         </PageTypeShell>
     ),
@@ -316,7 +310,7 @@ export const Default: Story = {
  */
 export const CloseWithEscape: Story = {
     render: () => (
-        <PageTypeShell activeId="redirects">
+        <PageTypeShell currentId="redirects">
             <RedirectsPage initialOpenId="r2" />
         </PageTypeShell>
     ),
@@ -344,7 +338,7 @@ export const CloseWithEscape: Story = {
  */
 export const Closed: Story = {
     render: () => (
-        <PageTypeShell activeId="redirects">
+        <PageTypeShell currentId="redirects">
             <RedirectsPage />
         </PageTypeShell>
     ),

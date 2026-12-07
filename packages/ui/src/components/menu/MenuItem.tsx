@@ -32,8 +32,8 @@ export interface MenuItemSlotProps<IconElement extends ElementType> {
     icon?: SlotPropsValue<MenuItemOwnerState, IconElement>;
     /** Props for the `label` slot. */
     label?: SlotPropsValue<MenuItemOwnerState, "span">;
-    /** Props for the `shortcut` slot. */
-    shortcut?: SlotPropsValue<MenuItemOwnerState, typeof KeyboardShortcut>;
+    /** Props for the `keyboardShortcut` slot. */
+    keyboardShortcut?: SlotPropsValue<MenuItemOwnerState, typeof KeyboardShortcut>;
 }
 
 export interface MenuItemProps<IconElement extends ElementType = "span"> extends Omit<
@@ -45,7 +45,9 @@ export interface MenuItemProps<IconElement extends ElementType = "span"> extends
     /** An icon before the label, e.g. `<Icon name="copy" />`. */
     icon?: ReactNode;
     /** The keyboard shortcut of the action, shown at the end, in the notation of `useKeyboardShortcut`, e.g. `"mod+d"`. */
-    shortcut?: string;
+    keyboardShortcut?: string;
+    /** Runs the action on click, Enter, and Space; the menu then closes. */
+    onClick?: BaseMenu.Item.Props["onClick"];
     /**
      * `error` for destructive actions, e.g. Delete. Put them last, after a separator.
      *
@@ -72,14 +74,14 @@ export interface MenuItemProps<IconElement extends ElementType = "span"> extends
 }
 
 /**
- * An action in a `Menu`. `onClick` runs on click, Enter, and Space; the menu then closes.
+ * An action in a `Menu`.
  */
 export const MenuItem: <IconElement extends ElementType = "span">(props: MenuItemProps<IconElement> & RefAttributes<HTMLDivElement>) => ReactNode =
     forwardRef(function MenuItem<IconElement extends ElementType = "span">(
         {
             label,
             icon,
-            shortcut,
+            keyboardShortcut,
             color = "default",
             disabled = false,
             disabledReason,
@@ -105,14 +107,14 @@ export const MenuItem: <IconElement extends ElementType = "span">(props: MenuIte
             slotProps: slotProps?.label,
             ownerState,
         });
-        const shortcutProps = resolveSlotProps<MenuItemOwnerState, typeof KeyboardShortcut, typeof KeyboardShortcut>({
+        const keyboardShortcutProps = resolveSlotProps<MenuItemOwnerState, typeof KeyboardShortcut, typeof KeyboardShortcut>({
             // The shortcut is announced through `aria-keyshortcuts`, so the item's name stays its label
-            ownProps: { className: styles.shortcut, shortcut, "aria-hidden": true },
-            slotProps: slotProps?.shortcut,
+            ownProps: { className: styles.keyboardShortcut, shortcut: keyboardShortcut, "aria-hidden": true },
+            slotProps: slotProps?.keyboardShortcut,
             ownerState,
         });
 
-        const ariaKeyShortcutsValue = useAriaKeyShortcuts(shortcutProps.shortcut, shortcutProps.platform);
+        const ariaKeyShortcutsValue = useAriaKeyShortcuts(keyboardShortcutProps.shortcut, keyboardShortcutProps.platform);
 
         const item = (
             <BaseMenu.Item
@@ -127,7 +129,7 @@ export const MenuItem: <IconElement extends ElementType = "span">(props: MenuIte
             >
                 {icon != null && <IconSlot {...iconProps}>{icon}</IconSlot>}
                 <span {...labelProps}>{label}</span>
-                {shortcut != null && <KeyboardShortcut {...shortcutProps} />}
+                {keyboardShortcut != null && <KeyboardShortcut {...keyboardShortcutProps} />}
             </BaseMenu.Item>
         );
 

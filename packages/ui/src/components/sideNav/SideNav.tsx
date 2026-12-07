@@ -4,7 +4,9 @@ import { type ElementType, forwardRef, type HTMLAttributes, type MouseEvent, typ
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useAppShellContext } from "../appShell/appShellContext";
 import { Badge } from "../badge/Badge";
+import { EnvironmentLabel } from "../environmentLabel/EnvironmentLabel";
 import { Icon } from "../icon/Icon";
+import { useAriaKeyShortcuts } from "../keyboardShortcut/useAriaKeyShortcuts";
 import { Menu } from "../menu/Menu";
 import { MenuGroup } from "../menu/MenuGroup";
 import { MenuItem } from "../menu/MenuItem";
@@ -15,7 +17,7 @@ import styles from "./SideNav.module.scss";
  * An entry of the navigation, up to three levels deep.
  */
 export interface SideNavItem {
-    /** Stable id, used for `activeId` and `expanded`. */
+    /** Stable id, used for `currentId` and `expandedIds`. */
     id: string;
     /** May be long; it wraps. */
     label: string;
@@ -82,18 +84,21 @@ export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, "classNa
     logo?: ReactNode;
     /** The product's sign, shown instead of the logo while collapsed. */
     logoMark?: ReactNode;
-    /** The app name, shown large below the logo. The app name appears only here, never in the top bar. */
-    title: string;
+    /**
+     * The app name, shown large below the logo. Leave it out when the logo names the product. The app name appears only here, never in
+     * the top bar.
+     */
+    title?: string;
     /** Tenant and environment, shown small below the app name, e.g. "Example Ltd · Production". */
     subtitle?: string;
     /** The groups and their entries. */
     groups: SideNavGroup[];
-    /** The id of the current page's entry. Only one entry is active; its ancestors are highlighted. */
-    activeId: string;
-    /** Ids of the entries whose sub-entries are open. Start with `getSideNavAncestorIds` of the active entry. */
-    expanded: string[];
+    /** The id of the current page's entry. Its ancestors are highlighted. */
+    currentId: string;
+    /** Ids of the entries whose sub-entries are open. Start with `getSideNavAncestorIds` of the current entry. */
+    expandedIds: string[];
     /** Called with the new list of open entries when an entry with sub-entries is toggled. */
-    onExpandedChange: (expanded: string[]) => void;
+    onExpandedIdsChange: (expandedIds: string[]) => void;
     /**
      * Called when an entry without sub-entries is chosen, with the click event: call `event.preventDefault()` to navigate with a
      * client-side router instead of following the `href`.
@@ -118,7 +123,7 @@ export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, "classNa
 }
 
 /**
- * Returns the ids of the entries above the one with `id`, outermost first: the entries to open so the active entry is visible.
+ * Returns the ids of the entries above the one with `id`, outermost first: the entries to open so the current entry is visible.
  */
 export function getSideNavAncestorIds(groups: SideNavGroup[], id: string): string[] {
     function find(items: SideNavItem[], path: string[]): string[] | undefined {
@@ -145,9 +150,9 @@ export function getSideNavAncestorIds(groups: SideNavGroup[], id: string): strin
 }
 
 interface EntryContext {
-    activeId: string;
+    currentId: string;
     ancestorIds: string[];
-    expanded: string[];
+    expandedIds: string[];
     onToggle: (id: string) => void;
     onNavigate: SideNavProps["onNavigate"];
     LinkSlot: ElementType;
@@ -156,8 +161,8 @@ interface EntryContext {
 function SideNavEntry({ item, level, context }: { item: SideNavItem; level: number; context: EntryContext }) {
     const childrenId = useId();
     const hasChildren = item.children != null && item.children.length > 0;
-    const open = hasChildren && context.expanded.includes(item.id);
-    const active = item.id === context.activeId;
+    const open = hasChildren && context.expandedIds.includes(item.id);
+    const current = item.id === context.currentId;
     const ancestor = context.ancestorIds.includes(item.id);
 
     const content = (
@@ -171,7 +176,7 @@ function SideNavEntry({ item, level, context }: { item: SideNavItem; level: numb
     const itemProps = {
         className: styles.item,
         "data-level": level,
-        "data-active": active ? "" : undefined,
+        "data-current": current ? "" : undefined,
         "data-ancestor": ancestor ? "" : undefined,
     };
 
@@ -185,13 +190,13 @@ function SideNavEntry({ item, level, context }: { item: SideNavItem; level: numb
                 <context.LinkSlot
                     {...itemProps}
                     href={item.href}
-                    aria-current={active ? "page" : undefined}
+                    aria-current={current ? "page" : undefined}
                     onClick={(event: MouseEvent<HTMLElement>) => context.onNavigate(item, event)}
                 >
                     {content}
                 </context.LinkSlot>
             ) : (
-                <button {...itemProps} type="button" aria-current={active ? "page" : undefined} onClick={(event) => context.onNavigate(item, event)}>
+                <button {...itemProps} type="button" aria-current={current ? "page" : undefined} onClick={(event) => context.onNavigate(item, event)}>
                     {content}
                 </button>
             )}
@@ -218,7 +223,7 @@ function FlyoutItems({ items, level, context }: { items: SideNavItem[]; level: n
             <MenuItem
                 key={child.id}
                 label={child.label}
-                aria-current={child.id === context.activeId ? "page" : undefined}
+                aria-current={child.id === context.currentId ? "page" : undefined}
                 data-level={level}
                 className={styles.flyoutItem}
                 onClick={(event) => context.onNavigate(child, event)}
@@ -239,11 +244,11 @@ function CollapsedEntry({
     onFlyoutOpenChange: (open: boolean) => void;
 }) {
     const hasChildren = item.children != null && item.children.length > 0;
-    const active = item.id === context.activeId || context.ancestorIds.includes(item.id);
+    const current = item.id === context.currentId || context.ancestorIds.includes(item.id);
     const itemProps = {
         className: styles.item,
         "data-level": 1,
-        "data-active": active ? "" : undefined,
+        "data-current": current ? "" : undefined,
         "data-flyout": hasChildren ? "" : undefined,
     };
     const content = (
@@ -287,7 +292,7 @@ function CollapsedEntry({
                         {...itemProps}
                         href={item.href}
                         aria-label={item.label}
-                        aria-current={item.id === context.activeId ? "page" : undefined}
+                        aria-current={item.id === context.currentId ? "page" : undefined}
                         onClick={(event: MouseEvent<HTMLElement>) => context.onNavigate(item, event)}
                     >
                         {content}
@@ -297,7 +302,7 @@ function CollapsedEntry({
                         {...itemProps}
                         type="button"
                         aria-label={item.label}
-                        aria-current={item.id === context.activeId ? "page" : undefined}
+                        aria-current={item.id === context.currentId ? "page" : undefined}
                         onClick={(event) => context.onNavigate(item, event)}
                     >
                         {content}
@@ -310,7 +315,8 @@ function CollapsedEntry({
 
 /**
  * The main navigation: app header with logo, app name, and tenant, then groups with entries up to three levels deep. Collapses to an
- * icon rail whose sub-entries open as a menu.
+ * icon rail whose sub-entries open as a menu. In an `AppShell` with an `environment`, the header shows the instance's label in its top right
+ * corner, or only its first letter while collapsed.
  */
 export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
     {
@@ -319,9 +325,9 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
         title,
         subtitle,
         groups,
-        activeId,
-        expanded,
-        onExpandedChange,
+        currentId,
+        expandedIds,
+        onExpandedIdsChange,
         onNavigate,
         collapsed: collapsedProp,
         onCollapsedChange: onCollapsedChangeProp,
@@ -334,6 +340,8 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
     ref,
 ) {
     const shell = useAppShellContext();
+    const environment = shell?.environment;
+    const collapseKeyShortcuts = useAriaKeyShortcuts(shell?.navCollapseKeyboardShortcut);
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: SideNavOwnerState = { collapsed: collapsedProp ?? shell?.navCollapsed ?? false };
     const onCollapsedChange = onCollapsedChangeProp ?? shell?.onNavCollapsedChange;
@@ -341,10 +349,11 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
     const [flyoutId, setFlyoutId] = useState<string | null>(null);
 
     const context: EntryContext = {
-        activeId,
-        ancestorIds: getSideNavAncestorIds(groups, activeId),
-        expanded,
-        onToggle: (id) => onExpandedChange(expanded.includes(id) ? expanded.filter((expandedId) => expandedId !== id) : [...expanded, id]),
+        currentId,
+        ancestorIds: getSideNavAncestorIds(groups, currentId),
+        expandedIds,
+        onToggle: (id) =>
+            onExpandedIdsChange(expandedIds.includes(id) ? expandedIds.filter((expandedId) => expandedId !== id) : [...expandedIds, id]),
         onNavigate: (item, event) => {
             setFlyoutId(null);
             onNavigate(item, event);
@@ -378,9 +387,17 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
                 ) : (
                     <>
                         {logo != null && <span className={styles.logo}>{logo}</span>}
-                        <span className={styles.title}>{title}</span>
+                        {title != null && <span className={styles.title}>{title}</span>}
                         {subtitle != null && <span className={styles.subtitle}>{subtitle}</span>}
                     </>
+                )}
+                {environment != null && (
+                    <EnvironmentLabel
+                        label={environment.label}
+                        color={environment.color}
+                        variant={ownerState.collapsed ? "compact" : "default"}
+                        className={styles.environment}
+                    />
                 )}
             </div>
             <div className={styles.scroll}>
@@ -409,12 +426,19 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
             </div>
             {onCollapsedChange != null && (
                 <div {...footerProps}>
-                    <Tooltip content={labels.expand} placement="right" disabled={!ownerState.collapsed}>
+                    <Tooltip
+                        content={ownerState.collapsed ? labels.expand : labels.collapse}
+                        keyboardShortcut={shell?.navCollapseKeyboardShortcut}
+                        placement="right"
+                        // Expanded, the button shows its label, so a tooltip only adds something when there's a shortcut to name
+                        disabled={!ownerState.collapsed && shell?.navCollapseKeyboardShortcut == null}
+                    >
                         <button
                             type="button"
                             className={styles.collapseButton}
                             aria-label={ownerState.collapsed ? labels.expand : undefined}
                             aria-expanded={!ownerState.collapsed}
+                            aria-keyshortcuts={collapseKeyShortcuts}
                             onClick={() => onCollapsedChange(!ownerState.collapsed)}
                         >
                             <Icon name={ownerState.collapsed ? "pin-right" : "pin-left"} />

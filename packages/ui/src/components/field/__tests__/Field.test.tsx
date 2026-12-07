@@ -4,9 +4,17 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { Input } from "../../input/Input";
 import { Field } from "../Field";
-import { useFieldContext } from "../fieldContext";
+import { type ControlReport, useFieldContext } from "../fieldContext";
 
 afterEach(cleanup);
+
+function ReportingControl({ report }: { report: ControlReport }) {
+    const field = useFieldContext();
+    const setControlReport = field?.setControlReport;
+    const { error, counter } = report;
+    useEffect(() => setControlReport?.({ error, counter }), [setControlReport, error, counter]);
+    return <input {...field?.control} />;
+}
 
 describe("Field owner state", () => {
     it("emits the state, size, and booleans as data attributes", () => {
@@ -40,9 +48,9 @@ describe("Field owner state", () => {
 });
 
 describe("Field control props", () => {
-    it("connects the control to the label and the message, preferring the validation message over the help", () => {
+    it("connects the control to the label and the message, preferring the validation message over the description", () => {
         render(
-            <Field label="Title" helperText="Help" validationMessage="Enter a title." state="error" controlId="title">
+            <Field label="Title" description="Help" validationMessage="Enter a title." state="error" controlId="title">
                 {(control) => <input {...control} />}
             </Field>,
         );
@@ -54,9 +62,9 @@ describe("Field control props", () => {
         expect(screen.queryByText("Help")).toBeNull();
     });
 
-    it("shows the help while the state is default, even with a validation message", () => {
+    it("shows the description while the state is default, even with a validation message", () => {
         render(
-            <Field label="Title" helperText="Help" validationMessage="Enter a title.">
+            <Field label="Title" description="Help" validationMessage="Enter a title.">
                 {(control) => <input {...control} />}
             </Field>,
         );
@@ -66,10 +74,10 @@ describe("Field control props", () => {
     });
 });
 
-describe("Field help text", () => {
-    it("puts a focusable info button right after the label and describes the control and the button by the help text", async () => {
+describe("Field info", () => {
+    it("puts a focusable info button right after the label and describes the control and the button by the info", async () => {
         render(
-            <Field label="Meta title" required helpText="Shown in search results." helperText="Up to 60 characters.">
+            <Field label="Meta title" required info="Shown in search results." description="Up to 60 characters.">
                 <Input />
             </Field>,
         );
@@ -87,7 +95,7 @@ describe("Field help text", () => {
 
     it("names the button from labels and takes another icon from slotProps", () => {
         const { container } = render(
-            <Field label="Titel" helpText="Hilfe" labels={{ helpText: "Mehr Informationen" }} slotProps={{ helpIcon: { name: "help" } }}>
+            <Field label="Titel" info="Hilfe" labels={{ infoButton: "Mehr Informationen" }} slotProps={{ infoIcon: { name: "help" } }}>
                 <Input />
             </Field>,
         );
@@ -124,15 +132,9 @@ describe("Field layouts and reports", () => {
     });
 
     it("shows a control's own error over the validation message and its counter at the label", () => {
-        function ReportingControl() {
-            const field = useFieldContext();
-            const setControlReport = field?.setControlReport;
-            useEffect(() => setControlReport?.({ error: "Not a date.", counter: "3 / 10" }), [setControlReport]);
-            return <input {...field?.control} />;
-        }
         render(
-            <Field label="Day" helperText="Help">
-                <ReportingControl />
+            <Field label="Day" description="Help">
+                <ReportingControl report={{ error: "Not a date.", counter: "3 / 10" }} />
             </Field>,
         );
 
@@ -140,5 +142,23 @@ describe("Field layouts and reports", () => {
         expect(control).toHaveAttribute("aria-invalid", "true");
         expect(control).toHaveAccessibleDescription("Not a date.");
         expect(screen.getByText("3 / 10")).toBeInTheDocument();
+    });
+
+    it("announces a control's own error in a live region that is there before it, but not the validation message", () => {
+        const { container, rerender } = render(
+            <Field label="Day" state="error" validationMessage="Enter a day.">
+                <ReportingControl report={{}} />
+            </Field>,
+        );
+        const liveRegion = container.querySelector("[aria-live='polite']");
+        expect(liveRegion).toBeEmptyDOMElement();
+
+        rerender(
+            <Field label="Day" state="error" validationMessage="Enter a day.">
+                <ReportingControl report={{ error: "Not a date." }} />
+            </Field>,
+        );
+        expect(container.querySelector("[aria-live='polite']")).toBe(liveRegion);
+        expect(liveRegion).toHaveTextContent("Not a date.");
     });
 });

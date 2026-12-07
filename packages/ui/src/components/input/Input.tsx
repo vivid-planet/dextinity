@@ -13,11 +13,11 @@ import {
 } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import type { FieldState } from "../field/Field";
 import { useFieldContext } from "../field/fieldContext";
 import { Spinner } from "../spinner/Spinner";
 import styles from "./Input.module.scss";
 
-type InputStatus = "error" | "success" | "warning";
 type InputSlotElement = "input" | JSXElementConstructor<ComponentPropsWithRef<"input">>;
 
 type InputElementProps<InputElement extends InputSlotElement> = ComponentPropsWithRef<InputElement> & { className?: string };
@@ -26,7 +26,7 @@ type InputElementProps<InputElement extends InputSlotElement> = ComponentPropsWi
  * The resolved configuration that influences the component's appearance or behavior.
  */
 export type InputOwnerState = {
-    status: InputStatus | undefined;
+    state: FieldState;
     disabled: boolean;
     readOnly: boolean;
     loading: boolean;
@@ -63,8 +63,10 @@ export interface InputProps<
     /**
      * Shows the result of validating the value. `error` also marks the input as invalid. Inside a `Field`, set `state` on the field
      * instead, which draws the box.
+     *
+     * @defaultValue `"default"`
      */
-    status?: InputStatus;
+    state?: FieldState;
     /**
      * Prevents interaction with the input. Ignored inside a `Field`, which takes it from its own `disabled`.
      *
@@ -95,6 +97,12 @@ export interface InputProps<
     required?: boolean;
     /** The input's id. Ignored inside a `Field`, which links its label and message to its own id. */
     id?: string;
+    /** Names the input when no `Field` label does. */
+    "aria-label"?: string;
+    /** An example of the expected value, shown while the input is empty. */
+    placeholder?: string;
+    /** Called with the change event on every edit; set `value` from `event.target.value`. */
+    onChange?: BaseInput.Props["onChange"];
     /** Added alongside the component's own classes on the field around the input. Has no visible effect inside a `Field`. */
     className?: string;
     /** Inline styles for the field around the input. Has no visible effect inside a `Field`. */
@@ -103,6 +111,8 @@ export interface InputProps<
     slots?: InputSlots<InputElement, LoadingSpinner>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
     slotProps?: InputSlotProps<InputElement, LoadingSpinner>;
+    /** Replaces the rendered `<input>` element, e.g. with a masked input, which receives the input's props. */
+    render?: BaseInput.Props["render"];
 }
 
 const interactiveElementSelector = "input, textarea, select, button, a[href], [tabindex]";
@@ -130,7 +140,8 @@ function focusInputOnFieldClick(event: MouseEvent<HTMLDivElement>) {
 
 /**
  * A single line of text. Inside a `Field`, it takes the field's label, message and state and leaves the box to the field, which
- * makes a complete text field. On its own, it draws its own box, to combine with `FormLabel` and `FormHelperText`.
+ * makes a complete text field. On its own, it draws its own box, to combine with `FieldLabel`, `FieldDescription`, and
+ * `FieldValidationMessage`.
  */
 export const Input: <InputElement extends InputSlotElement = typeof BaseInput, LoadingSpinner extends ElementType = typeof Spinner>(
     props: InputProps<InputElement, LoadingSpinner> & RefAttributes<HTMLInputElement>,
@@ -139,7 +150,7 @@ export const Input: <InputElement extends InputSlotElement = typeof BaseInput, L
     LoadingSpinner extends ElementType = typeof Spinner,
 >(
     {
-        status,
+        state = "default",
         disabled,
         readOnly,
         loading,
@@ -156,7 +167,7 @@ export const Input: <InputElement extends InputSlotElement = typeof BaseInput, L
     const field = useFieldContext();
     const fieldControl = field?.control;
     const ownerState: InputOwnerState = {
-        status,
+        state,
         disabled: (fieldControl ? fieldControl.disabled : disabled) === true,
         readOnly: (fieldControl ? fieldControl.readOnly : readOnly) === true,
         loading: loading === true,
@@ -175,7 +186,7 @@ export const Input: <InputElement extends InputSlotElement = typeof BaseInput, L
             id: fieldControl ? fieldControl.id : restProps.id,
             required: fieldControl ? fieldControl.required : restProps.required,
             "aria-describedby": clsx(fieldControl?.["aria-describedby"], restProps["aria-describedby"]) || undefined,
-            "aria-invalid": ownerState.status === "error" || fieldControl?.["aria-invalid"] || restProps["aria-invalid"],
+            "aria-invalid": ownerState.state === "error" || fieldControl?.["aria-invalid"] || restProps["aria-invalid"],
             "aria-busy": ownerState.loading || fieldControl?.["aria-busy"] || restProps["aria-busy"],
             className: styles.input,
         },
@@ -197,7 +208,7 @@ export const Input: <InputElement extends InputSlotElement = typeof BaseInput, L
     return (
         <div
             {...rootProps}
-            data-status={ownerState.status}
+            data-state={ownerState.state}
             data-disabled={ownerState.disabled ? "" : undefined}
             data-readonly={ownerState.readOnly ? "" : undefined}
             data-loading={ownerState.loading ? "" : undefined}

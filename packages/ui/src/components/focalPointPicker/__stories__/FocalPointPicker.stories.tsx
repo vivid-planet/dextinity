@@ -6,10 +6,9 @@ import { landscapeImage } from "../../../storybook/sampleImages";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { FocalPointPicker, type FocalPointPickerProps } from "../FocalPointPicker";
-import focalPointPickerTokens from "../FocalPointPicker.tokens.scss?raw";
 import styles from "./FocalPointPicker.stories.module.scss";
 
-type FocalPointPickerStoryArgs = FocalPointPickerProps & Pick<FieldStoryArgs, "label" | "helperText" | "validationMessage" | "state">;
+type FocalPointPickerStoryArgs = FocalPointPickerProps & Pick<FieldStoryArgs, "label" | "description" | "validationMessage" | "state">;
 
 /**
  * Binds the value to its story arg, so the Controls panel drives it and a change on the canvas updates the arg. With a field arg, it
@@ -48,7 +47,6 @@ const meta = {
     component: FocalPointPicker,
     title: "Building blocks/Media & upload/FocalPointPicker",
     decorators: [themeDecorator],
-    parameters: { tokens: focalPointPickerTokens },
     args: {
         src: landscapeImage,
         value: { x: 0.56, y: 0.34 },
@@ -58,7 +56,7 @@ const meta = {
         auto: { control: "boolean" },
         disabled: { control: "boolean" },
         label: fieldArgTypes.label,
-        helperText: fieldArgTypes.helperText,
+        description: fieldArgTypes.description,
         validationMessage: fieldArgTypes.validationMessage,
         state: fieldArgTypes.state,
         ratios: { control: "object" },

@@ -1,6 +1,6 @@
-import { createContext, type PropsWithChildren, useContext, useMemo, useSyncExternalStore } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react";
 
-import type { KeyboardShortcutLabels } from "./formatShortcut";
+import type { KeyboardShortcutLabels } from "./formatKeyboardShortcut";
 
 /**
  * Which keys a shortcut's `mod` and `alt` stand for: ⌘ and ⌥ on `apple` platforms, Ctrl and Alt on `other` platforms.
@@ -25,16 +25,18 @@ interface KeyboardShortcutContextValue {
 
 const KeyboardShortcutContext = createContext<KeyboardShortcutContextValue>({});
 
-export interface KeyboardShortcutProviderProps extends PropsWithChildren {
+export interface KeyboardShortcutProviderProps {
     /** Shows and matches shortcuts for this platform instead of the detected one, e.g. in tests or screenshots. */
     platform?: KeyboardShortcutPlatform;
     /** The spoken names of keys for every `KeyboardShortcut` inside, e.g. translated ones. */
     labels?: Partial<KeyboardShortcutLabels>;
+    /** The part of the application whose keyboard shortcuts take the platform and the key names. */
+    children: ReactNode;
 }
 
 /**
  * Sets the platform and the spoken key names for the keyboard shortcuts inside: the key caps of `KeyboardShortcut` and of every
- * component's `shortcut`, and the keys `useKeyboardShortcut` listens to.
+ * component's `keyboardShortcut`, and the keys `useKeyboardShortcut` listens to.
  */
 export function KeyboardShortcutProvider({ platform, labels, children }: KeyboardShortcutProviderProps) {
     const parent = useContext(KeyboardShortcutContext);

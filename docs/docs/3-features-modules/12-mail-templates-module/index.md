@@ -34,31 +34,33 @@ If you plan to use React components in the mail template, update your `tsconfig.
 ```json title="/api/package.json"
 "dependencies": {
     "@dextinity/mail-react": "...",
-    "react": "^18.3.1"
+    "react": "^19.3.1"
 }
 ```
 
 ## Create a mail template class
 
-Create class in the module the mail belongs to, e.g. `api/src/my-module/my-custom.mail.ts`.
+Create class in the module the mail belongs to, e.g. `api/src/my-module/my-custom.mail.tsx`.
 
 - `.mail` is just a convention, not required
 - Use `.tsx` if you want to use React components in the mail template
 
 ```tsx title="/api/src/my-module/my-custom.mail.tsx"
 import { MjmlColumn, MjmlMailRoot, MjmlSection, MjmlText } from "@dextinity/mail-react";
-import { renderMailHtml } from "@dextinity/mail-react/server";
 
 @MailTemplate()
 export class MyCustomMail implements MailTemplateInterface<MailProps> {
     constructor(private readonly translationService: TranslationService) {} // add dependencies if needed
 
     async generateMail(props: MailProps) {
-        const intl = this.translationService.getIntl();
+        // Import lazily so the MJML rendering dependencies are only loaded when a mail is rendered, not on API startup
+        const { renderMailHtml } = await import("@dextinity/mail-react/server");
+
+        const intl = await this.translationService.getIntl(props.recipient.language);
 
         const { html, mjmlWarnings } = await renderMailHtml(
             <MjmlMailRoot>
-                <IntlProvider locale="de" defaultLocale="de" messages={intl.messages}>
+                <IntlProvider {...intl}>
                     <MailContent {...props} />
                 </IntlProvider>
             </MjmlMailRoot>,
@@ -121,7 +123,7 @@ providers: [
 ## Use MailTemplate
 
 ```ts title="/api/src/my-module/my-service.ts"
-import { MyCustomMail } from "@src/my-module/my-custom-mail/my-custom.mail.ts";
+import { MyCustomMail } from "@src/my-module/my-custom.mail.js";
 
 @Injectable()
 export class MyService {

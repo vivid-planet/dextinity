@@ -7,7 +7,6 @@ import { Field } from "../../field/Field";
 import { Input } from "../../input/Input";
 import { Textarea } from "../../textarea/Textarea";
 import { FieldActions, type FieldActionsProps } from "../FieldActions";
-import fieldActionsTokens from "../FieldActions.tokens.scss?raw";
 import styles from "./FieldActions.stories.module.scss";
 
 function MetaTitleField(props: FieldActionsProps) {
@@ -16,7 +15,7 @@ function MetaTitleField(props: FieldActionsProps) {
     return (
         <Field
             label="Meta title"
-            helperText="Recommended: up to 60 characters."
+            description="Recommended: up to 60 characters."
             counter={`${value.length} / ${maxLength}`}
             actions={<FieldActions {...props} />}
         >
@@ -34,7 +33,7 @@ function AltTextField(props: FieldActionsProps) {
     return (
         <Field
             label="Alt text"
-            helperText="Per language."
+            description="Per language."
             state={translationFailed ? "error" : "default"}
             validationMessage={translationFailed ? translationFailedMessage : undefined}
             actions={
@@ -101,7 +100,6 @@ const meta = {
     component: FieldActions,
     title: "Building blocks/Form fields/FieldActions",
     decorators: [themeDecorator],
-    parameters: { tokens: fieldActionsTokens },
     render: (args) => <AltTextField {...args} />,
     args: {
         translate: true,

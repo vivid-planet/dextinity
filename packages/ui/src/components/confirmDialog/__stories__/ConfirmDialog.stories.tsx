@@ -6,7 +6,6 @@ import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
 import { Icon } from "../../icon/Icon";
 import { ConfirmDialog } from "../ConfirmDialog";
-import confirmDialogTokens from "../ConfirmDialog.tokens.scss?raw";
 
 const iconOptions = {
     Trash: <Icon name="trash" />,
@@ -17,7 +16,7 @@ const meta = {
     component: ConfirmDialog,
     title: "Building blocks/Modals & overlays/ConfirmDialog",
     decorators: [themeDecorator],
-    parameters: { tokens: confirmDialogTokens, closedOnDocsPage: true },
+    parameters: { closedOnDocsPage: true },
     render: (args, context) => {
         const [open, setOpen] = useControlledArg(args, "open", context);
         const handleOpenChange = (nextOpen: boolean) => {
@@ -58,9 +57,10 @@ const meta = {
         onConfirm: fn(),
     },
     argTypes: {
-        tone: {
+        children: { control: false },
+        color: {
             control: "radio",
-            options: ["default", "danger"],
+            options: ["default", "error"],
         },
         confirmIcon: {
             control: "select",
@@ -116,12 +116,12 @@ export const WithSecondaryAction: Story = {
 };
 
 /**
- * `tone="danger"` for deleting for good, only when Undo isn't possible.
+ * `color="error"` for deleting for good, only when Undo isn't possible.
  */
-export const Danger: Story = {
+export const Error: Story = {
     args: {
         open: true,
-        tone: "danger",
+        color: "error",
         title: "Delete “Careers” and 3 subpages?",
         description: "Redirects to these pages stop working.",
         confirmLabel: "Delete",
@@ -135,7 +135,7 @@ export const Danger: Story = {
 export const WithDetails: Story = {
     args: {
         open: true,
-        tone: "danger",
+        color: "error",
         title: "Delete 4 pages?",
         description: "Deleted pages can't be restored.",
         confirmLabel: "Delete",

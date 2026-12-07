@@ -10,7 +10,7 @@ Adding a new block to a document should not prevent a document's saving – even
 Consider the following example:
 
 ```ts title="headline.block.ts"
-class HeadlineBlockInput extends BlockData {
+class HeadlineBlockInput extends BlockInput {
     @BlockField()
     @IsString()
     @IsNotEmpty()
@@ -31,7 +31,7 @@ Furthermore, they may not even want to have an eyebrow for the specific headline
 To improve the user experience, make sure that the user can save the block without having to enter an eyebrow text:
 
 ```ts title="headline.block.ts"
-class HeadlineBlockInput extends BlockData {
+class HeadlineBlockInput extends BlockInput {
     @BlockField({ type: "string", nullable: true })
     @IsString()
     @IsNullable()

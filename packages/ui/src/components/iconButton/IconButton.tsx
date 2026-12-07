@@ -5,7 +5,6 @@ import {
     type ElementType,
     type ForwardedRef,
     forwardRef,
-    type PropsWithChildren,
     type ReactNode,
     type RefAttributes,
     type SyntheticEvent,
@@ -53,15 +52,17 @@ export interface IconButtonSlotProps<Icon extends ElementType, LoadingSpinner ex
     /** Props for the `loadingSpinner` slot. */
     loadingSpinner?: SlotPropsValue<IconButtonOwnerState, LoadingSpinner>;
     /** Props for the tooltip, e.g. its `placement`. */
-    tooltip?: Partial<Omit<TooltipProps, "content" | "children" | "shortcut">>;
+    tooltip?: Partial<Omit<TooltipProps, "content" | "children" | "keyboardShortcut">>;
 }
 
-export interface IconButtonProps<Icon extends ElementType = "span", LoadingSpinner extends ElementType = typeof Spinner>
-    extends Omit<BaseButton.Props, "className" | "ref">, PropsWithChildren {
+export interface IconButtonProps<Icon extends ElementType = "span", LoadingSpinner extends ElementType = typeof Spinner> extends Omit<
+    BaseButton.Props,
+    "className" | "children" | "ref"
+> {
     /** Names the action, since the button shows no text. It is also shown as the button's tooltip, e.g. "More actions". */
     "aria-label": string;
     /** A keyboard shortcut for the action, shown in the tooltip, in the notation of `useKeyboardShortcut`, e.g. `"mod+s"`. */
-    shortcut?: string;
+    keyboardShortcut?: string;
     /**
      * Visual emphasis: `contained` for the main action, `outlined` where the button stands alone on a surface, and `text` for toolbars
      * and rows.
@@ -93,12 +94,16 @@ export interface IconButtonProps<Icon extends ElementType = "span", LoadingSpinn
      * @defaultValue `"button"`
      */
     type?: ButtonHTMLAttributes<HTMLButtonElement>["type"];
+    /** Called when the button is clicked. */
+    onClick?: BaseButton.Props["onClick"];
     /**
      * Shows a spinner in place of the icon and ignores clicks.
      *
      * @defaultValue `false`
      */
     loading?: boolean;
+    /** The icon to show, e.g. `<Icon name="more-horizontal" />`. */
+    children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
     /** Sets which element a named inner part renders as. */
@@ -114,8 +119,6 @@ function preventDefault(event: SyntheticEvent) {
 /**
  * A button that shows only an icon, for actions that are clear without text. Its accessible name is also its tooltip, so every
  * icon-only action explains itself.
- *
- * `children`: The icon to show, e.g. `<Icon name="more-horizontal" />`.
  */
 export const IconButton: <Icon extends ElementType = "span", LoadingSpinner extends ElementType = typeof Spinner>(
     props: IconButtonProps<Icon, LoadingSpinner> & RefAttributes<HTMLButtonElement>,
@@ -127,7 +130,7 @@ export const IconButton: <Icon extends ElementType = "span", LoadingSpinner exte
         variant = "contained",
         color = "primary",
         size = "default",
-        shortcut,
+        keyboardShortcut,
         className,
         slots,
         slotProps,
@@ -138,7 +141,7 @@ export const IconButton: <Icon extends ElementType = "span", LoadingSpinner exte
     }: IconButtonProps<Icon, LoadingSpinner>,
     ref: ForwardedRef<HTMLButtonElement>,
 ) {
-    const ariaKeyShortcutsValue = useAriaKeyShortcuts(shortcut);
+    const ariaKeyShortcutsValue = useAriaKeyShortcuts(keyboardShortcut);
     const ownerState: IconButtonOwnerState = { variant, color, size, disabled: disabled === true, loading: loading === true };
 
     const IconSlot: ElementType = slots?.icon ?? "span";
@@ -156,7 +159,7 @@ export const IconButton: <Icon extends ElementType = "span", LoadingSpinner exte
     });
 
     return (
-        <Tooltip {...slotProps?.tooltip} content={ariaLabel} shortcut={shortcut}>
+        <Tooltip {...slotProps?.tooltip} content={ariaLabel} keyboardShortcut={keyboardShortcut}>
             <BaseButton
                 {...restProps}
                 ref={ref}

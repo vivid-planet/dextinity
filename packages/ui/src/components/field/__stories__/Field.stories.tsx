@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
+import { fieldPropArgTypes } from "../../../storybook/fieldStoryArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Checkbox } from "../../checkbox/Checkbox";
 import { DatePicker } from "../../datePicker/DatePicker";
@@ -12,7 +13,6 @@ import { Select } from "../../select/Select";
 import { Toolbar } from "../../toolbar/Toolbar";
 import { ToolbarButton } from "../../toolbar/ToolbarButton";
 import { Field, type FieldControlProps } from "../Field";
-import fieldTokens from "../Field.tokens.scss?raw";
 import styles from "./Field.stories.module.scss";
 
 function TextInput({ name = "title", initialValue = "" }: { name?: string; initialValue?: string }) {
@@ -46,10 +46,10 @@ function EditorControl(control: FieldControlProps) {
     return (
         <>
             <Toolbar aria-label="Formatting" className={styles.editorToolbar} disabled={control.disabled || control.readOnly}>
-                <ToolbarButton aria-label="Bold" shortcut="mod+b" pressed={bold} keepFocus onClick={() => setBold(!bold)}>
+                <ToolbarButton aria-label="Bold" keyboardShortcut="mod+b" selected={bold} keepFocus onSelectedChange={setBold}>
                     <Icon name="bold" />
                 </ToolbarButton>
-                <ToolbarButton aria-label="Link" shortcut="mod+k" keepFocus>
+                <ToolbarButton aria-label="Link" keyboardShortcut="mod+k" keepFocus>
                     <Icon name="link-diagonal" />
                 </ToolbarButton>
             </Toolbar>
@@ -71,29 +71,19 @@ function EditorControl(control: FieldControlProps) {
     );
 }
 
-const adornmentOptions = {
-    Domain: "example.com",
-    Unit: "€ / year",
-    Search: <Icon name="search" />,
-};
-
 const meta = {
     component: Field,
     title: "Building blocks/Form fields/Field",
     decorators: [themeDecorator],
-    parameters: { tokens: fieldTokens },
     args: {
         label: "Title",
         children: <TextInput initialValue="Senior UX Designer" />,
     },
     argTypes: {
-        state: { control: "select", options: ["default", "success", "warning", "error"] },
-        size: { control: "radio", options: ["small", "default", "large"] },
+        ...fieldPropArgTypes,
         layout: { control: "radio", options: ["inline", "stacked", "group"] },
-        prefix: { control: "select", options: Object.keys(adornmentOptions), mapping: adornmentOptions },
-        suffix: { control: "select", options: Object.keys(adornmentOptions), mapping: adornmentOptions },
+        counter: { control: "text" },
         children: { control: false },
-        actions: { control: false },
         labels: { control: false },
         className: { control: false },
         slots: { control: false },
@@ -107,12 +97,12 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * An `Input` in the frame makes a complete text field: it takes the label, message, and state from the field. Every other control works
- * the same way, e.g. `Select`, `DatePicker`, or `Textarea`: the controls have no label, help, or validation props of their own. A custom
- * control gets the props that connect it to its label and message from the `children` function.
+ * the same way, e.g. `Select`, `DatePicker`, or `Textarea`: the controls have no label, description, or validation props of their own. A
+ * custom control gets the props that connect it to its label and message from the `children` function.
  *
  * **Rules**
  * - Keep the label visible; a placeholder is never the only label.
- * - Help sits below the field and stays visible.
+ * - The description sits below the field. A validation message takes its place.
  */
 export const Default: Story = {
     play: async ({ canvas }) => {
@@ -122,9 +112,9 @@ export const Default: Story = {
     },
 };
 
-export const HelperText: Story = {
+export const Description: Story = {
     args: {
-        helperText: "Use gender-neutral wording.",
+        description: "Use gender-neutral wording.",
     },
     play: async ({ canvas }) => {
         await expect(canvas.getByRole("textbox")).toHaveAccessibleDescription("Use gender-neutral wording.");
@@ -132,19 +122,20 @@ export const HelperText: Story = {
 };
 
 /**
- * `helpText` adds an info button right after the label. Hover, keyboard focus, or a tap shows the text in a tooltip, and it describes
- * the control and the button for assistive technology. The button is named "More information"; translate it with `labels.helpText`, and
- * change its icon with `slots.helpIcon` or `slotProps.helpIcon`.
+ * `info` adds an info button right after the label. Hover, keyboard focus, or a tap shows the text in a tooltip, and it describes
+ * the control and the button for assistive technology. The button is named "More information"; translate it with `labels.infoButton`, and
+ * change its icon with `slots.infoIcon` or `slotProps.infoIcon`.
  *
- * **helpText or helperText?**
- * - `helpText` is background most users don't need, e.g. where a value is used. It stays hidden until asked for.
- * - `helperText` is what everyone needs to fill in the field, e.g. the expected format. It is always visible below the field.
+ * **`info` or `description`?**
+ * - `info` is background most users don't need, e.g. where a value is used. It stays hidden until asked for.
+ * - `description` is what everyone needs to fill in the field, e.g. the expected format. It is visible below the field until a
+ *   validation message takes its place.
  */
-export const HelpText: Story = {
+export const Info: Story = {
     args: {
         label: "Meta title",
-        helpText: "Shown in search results and when the page is shared.",
-        helperText: "Up to 60 characters.",
+        info: "Shown in search results and when the page is shared.",
+        description: "Up to 60 characters.",
     },
     play: async ({ canvas }) => {
         const control = canvas.getByRole("textbox", { name: "Meta title" });
@@ -175,7 +166,7 @@ export const HelpText: Story = {
 export const AnyControl: Story = {
     render: () => (
         <div className={styles.stack}>
-            <Field label="Location" helperText="Where the job is based." required>
+            <Field label="Location" description="Where the job is based." required>
                 <Select
                     name="location"
                     value="vienna"
@@ -189,7 +180,7 @@ export const AnyControl: Story = {
             <Field label="Start date" state="error" validationMessage="Choose a day in the future.">
                 <DatePicker name="startDate" value="2026-01-12" onChange={() => undefined} locale="en-GB" />
             </Field>
-            <Field label="Employment" layout="group" helpText="Part-time is up to 30 hours a week.">
+            <Field label="Employment" layout="group" info="Part-time is up to 30 hours a week.">
                 <RadioGroup
                     value="full-time"
                     onChange={() => undefined}
@@ -228,7 +219,8 @@ export const Required: Story = {
 };
 
 /**
- * In the `error`, `warning`, and `success` states, the `validationMessage` replaces the help.
+ * In the `error`, `warning`, and `success` states, the `validationMessage` replaces the `description`. Without a `validationMessage`,
+ * the `description` stays and takes the color of the state. In the `default` state, the `validationMessage` doesn't show.
  *
  * **Rules**
  * - Say what is missing and how to fix it.
@@ -237,7 +229,7 @@ export const Required: Story = {
 export const Error: Story = {
     args: {
         state: "error",
-        helperText: "Use gender-neutral wording.",
+        description: "Use gender-neutral wording.",
         validationMessage: "Enter a title.",
         children: <TextInput />,
     },
@@ -326,7 +318,7 @@ export const PrefixAndSuffix: Story = {
 export const CustomControl: Story = {
     args: {
         label: "Image quality",
-        helperText: "Higher values make larger files.",
+        description: "Higher values make larger files.",
         children: (control) => <RangeControl {...control} />,
     },
 };
@@ -339,7 +331,7 @@ export const StackedLayout: Story = {
     args: {
         label: "Description",
         layout: "stacked",
-        helperText: "Shown on the job posting.",
+        description: "Shown on the job posting.",
         children: (control) => <EditorControl {...control} />,
     },
     play: async ({ canvas }) => {

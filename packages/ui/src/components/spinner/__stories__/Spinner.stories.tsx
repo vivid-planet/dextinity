@@ -3,20 +3,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
 import { Spinner } from "../Spinner";
-import spinnerTokens from "../Spinner.tokens.scss?raw";
 
 const meta = {
     component: Spinner,
     title: "Building blocks/Loading & save state/Spinner",
     decorators: [themeDecorator],
-    parameters: { tokens: spinnerTokens },
     args: {
         "aria-label": "Loading",
     },
     argTypes: {
         size: {
             control: "radio",
-            options: ["small", "md", "lg", "xl"],
+            options: ["small", "default", "large", "xlarge"],
         },
         className: { control: false },
         ref: { control: false },
@@ -47,13 +45,13 @@ export const Small: Story = {
 
 export const Large: Story = {
     args: {
-        size: "lg",
+        size: "large",
     },
 };
 
 export const ExtraLarge: Story = {
     args: {
-        size: "xl",
+        size: "xlarge",
     },
 };
 

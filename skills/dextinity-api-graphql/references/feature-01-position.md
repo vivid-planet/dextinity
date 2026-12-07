@@ -14,7 +14,7 @@ The service contains only the position helper methods — no CRUD methods.
 import { EntityManager, raw } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 
-import { ProductCategory } from "./entities/product-category.entity";
+import { ProductCategory } from "./entities/product-category.entity.js";
 
 @Injectable()
 export class ProductCategoriesService {
@@ -52,7 +52,7 @@ Add a `group` parameter to the helpers and a `getPositionGroupCondition` method:
 import { EntityManager, FilterQuery, raw } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 
-import { ProductVariant } from "./entities/product-variant.entity";
+import { ProductVariant } from "./entities/product-variant.entity.js";
 
 @Injectable()
 export class ProductVariantsService {

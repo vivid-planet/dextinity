@@ -8,7 +8,6 @@ import { Button } from "../../button/Button";
 import { Icon } from "../../icon/Icon";
 import { IconButton } from "../../iconButton/IconButton";
 import { Menu } from "../Menu";
-import menuTokens from "../Menu.tokens.scss?raw";
 import { MenuGroup } from "../MenuGroup";
 import { MenuItem } from "../MenuItem";
 import { MenuRadioGroup } from "../MenuRadioGroup";
@@ -19,11 +18,11 @@ import styles from "./Menu.stories.module.scss";
 
 const rowMenuItems = (
     <MenuGroup label="Senior UX Designer">
-        <MenuItem label="Edit" icon={<Icon name="edit" />} shortcut="Enter" onClick={fn()} />
-        <MenuItem label="Duplicate" icon={<Icon name="copy" />} shortcut="mod+d" onClick={fn()} />
+        <MenuItem label="Edit" icon={<Icon name="edit" />} keyboardShortcut="Enter" onClick={fn()} />
+        <MenuItem label="Duplicate" icon={<Icon name="copy" />} keyboardShortcut="mod+d" onClick={fn()} />
         <MenuSeparator />
         <MenuItem label="Archive" icon={<Icon name="archive" />} onClick={fn()} />
-        <MenuItem label="Delete" icon={<Icon name="trash" />} shortcut="Backspace" color="error" onClick={fn()} />
+        <MenuItem label="Delete" icon={<Icon name="trash" />} keyboardShortcut="Backspace" color="error" onClick={fn()} />
     </MenuGroup>
 );
 
@@ -49,7 +48,6 @@ const meta = {
             </div>
         ),
     ],
-    parameters: { tokens: menuTokens },
     render: (args, context) => {
         const [open, setOpen] = useControlledArg(args, "open", context);
         return (
@@ -174,7 +172,7 @@ export const WithSubmenu: Story = {
                 <MoveToSubmenu />
                 <MenuItem label="Download" icon={<Icon name="download" />} onClick={fn()} />
                 <MenuSeparator />
-                <MenuItem label="Delete" icon={<Icon name="trash" />} shortcut="mod+Backspace" color="error" onClick={fn()} />
+                <MenuItem label="Delete" icon={<Icon name="trash" />} keyboardShortcut="mod+Backspace" color="error" onClick={fn()} />
             </MenuGroup>
         ),
     },

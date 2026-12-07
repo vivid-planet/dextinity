@@ -1,5 +1,5 @@
 @use "../../theme/forcedColors" as forced-colors;
-@use "../formLabel/helpButton";
+@use "../fieldLabel/infoButton";
 
 .root {
     display: flex;
@@ -38,8 +38,8 @@
     }
 }
 
-.helpButton {
-    @include helpButton.button;
+.infoButton {
+    @include infoButton.button;
 }
 
 .counter {
@@ -227,4 +227,13 @@
     .root[data-state="success"] > & {
         color: var(--dextinity-field-message-color-success);
     }
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

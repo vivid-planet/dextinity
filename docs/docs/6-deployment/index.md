@@ -2,7 +2,7 @@
 title: Deployment
 ---
 
-Deploying a Dextinity application requires a couple of [microservices](/docs/#microservices). The following sections describe how to deploy them.
+Deploying a Dextinity application requires a couple of [microservices](../1-getting-started/3-application-structure.md#dextinity-microservices). The following sections describe how to deploy them.
 
 ## IDP
 
@@ -34,7 +34,7 @@ We provide [Helm](https://helm.sh/) Charts, which are available on [GitHub](http
 
 Dextinity applications can also be deployed without Kubernetes. Two possible options are serverless container platforms (e.g., [Azure Container Apps](https://azure.microsoft.com/en-us/products/container-apps) or [Digital Ocean App Platform](https://docs.digitalocean.com/products/app-platform/)) or [Docker Compose](https://docs.docker.com/compose/).
 
-It's important to note that deploying without Kubernetes comes with its own set of limitations. You won't be able to use the `KubernetesModule`. Additionally, [CronJobs](/docs/features-modules/cron-jobs/) must be handled differently and might require an external service. Consequently, you won't be able to use the `CronJobModule`.
+It's important to note that deploying without Kubernetes comes with its own set of limitations. You won't be able to use the `KubernetesModule`. Additionally, [CronJobs](/docs/features-modules/cron-jobs/) must be handled differently and might require an external service. Consequently, you won't be able to use the `CronJobsModule`.
 
 #### Serverless
 

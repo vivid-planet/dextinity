@@ -20,7 +20,7 @@ import { IconButton } from "../iconButton/IconButton";
 import { Spinner } from "../spinner/Spinner";
 import styles from "./LogViewer.module.scss";
 
-export type LogViewerLineTone = "error" | "warning" | "info" | "success";
+export type LogViewerLineColor = "error" | "warning" | "info" | "success";
 
 /**
  * Texts of the log viewer, for translation.
@@ -97,13 +97,15 @@ export interface LogViewerProps extends Omit<HTMLAttributes<HTMLDivElement>, "cl
      */
     loading?: boolean;
     /** Highlights a line, e.g. `error` for lines that contain "ERROR". */
-    getLineTone?: (line: string, index: number) => LogViewerLineTone | undefined;
+    getLineColor?: (line: string, index: number) => LogViewerLineColor | undefined;
     /** Called after the log was copied to the clipboard. */
     onCopy?: (content: string) => void;
     /** The built-in texts. */
     labels?: Partial<LogViewerLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Inline styles, e.g. `--dextinity-log-viewer-max-height` to limit the log's height. */
+    style?: CSSProperties;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
     slotProps?: LogViewerSlotProps;
 }
@@ -136,7 +138,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
         wrap = false,
         follow = false,
         loading = false,
-        getLineTone,
+        getLineColor,
         onCopy,
         labels: labelsProp,
         className,
@@ -226,7 +228,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
         <div
             {...restProps}
             ref={ref}
-            style={{ ...style, "--dextinity-log-viewer-number-width": numberWidth } as CSSProperties}
+            style={{ ...style, "--dextinity-log-viewer-number-width": numberWidth }}
             data-linenumbers={ownerState.lineNumbers ? "" : undefined}
             data-wrap={ownerState.wrap ? "" : undefined}
             data-follow={ownerState.follow ? "" : undefined}
@@ -262,7 +264,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
                 ) : (
                     <ol {...linesProps}>
                         {lines.map((line, index) => (
-                            <li key={lineKeys[index]} className={styles.line} data-tone={getLineTone?.(line, index)}>
+                            <li key={lineKeys[index]} className={styles.line} data-color={getLineColor?.(line, index)}>
                                 {lineNumbers && (
                                     <span className={styles.number} aria-hidden="true">
                                         {index + 1}

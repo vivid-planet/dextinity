@@ -16,7 +16,13 @@ export const StackWithReactReactNodeTitle = {
         const [StackSwitch, api] = useStackSwitch();
 
         return (
-            <Stack topLevelTitle={<Typography color="primary">Page 1</Typography>}>
+            <Stack
+                topLevelTitle={
+                    <Typography component="span" color="primary">
+                        Page 1
+                    </Typography>
+                }
+            >
                 <StackBreadcrumbs />
                 <StackSwitch initialPage="page1">
                     <StackPage name="page1">
@@ -24,7 +30,13 @@ export const StackWithReactReactNodeTitle = {
                         <Button onClick={() => api.activatePage("page2", "foo")}>To page 2</Button>
                     </StackPage>
                     <StackPage name="page2">
-                        <StackPageTitle title={<Typography color="secondary">Page 2</Typography>}>
+                        <StackPageTitle
+                            title={
+                                <Typography component="span" color="secondary">
+                                    Page 2
+                                </Typography>
+                            }
+                        >
                             <Typography variant="h2">Page 2</Typography>
                         </StackPageTitle>
                     </StackPage>

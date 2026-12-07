@@ -1,6 +1,8 @@
 import { Button, Field, FinalForm, FinalFormAsyncSelect, FinalFormSelect } from "@dextinity/admin";
 import { useMemo } from "react";
 
+import { storyRouterDecorator } from "../../../../story-router.decorator";
+
 interface Option {
     value: string;
     label: string;
@@ -8,6 +10,7 @@ interface Option {
 
 export default {
     title: "Docs/Form/Components/FinalForm Fields/FinalForm Select",
+    decorators: [storyRouterDecorator()],
 };
 
 export const Default = {

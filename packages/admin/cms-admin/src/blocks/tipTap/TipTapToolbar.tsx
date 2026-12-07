@@ -112,7 +112,7 @@ const ToolbarButton = ({
     disabled?: boolean;
     onToggle: () => void;
 }) => (
-    <Tooltip title={tooltip}>
+    <Tooltip title={tooltip} tabIndex={-1}>
         {/* Disabled buttons fire no mouse events, so the tooltip needs a wrapper to show for them */}
         <Box component="span" sx={{ display: "flex" }}>
             <Box

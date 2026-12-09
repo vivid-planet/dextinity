@@ -152,6 +152,7 @@ export const PermissionGrid = ({ userId }: { userId: string }) => {
         {
             field: "actions",
             type: "actions",
+            align: "right",
             headerName: "",
             sortable: false,
             pinnable: false,
@@ -161,15 +162,6 @@ export const PermissionGrid = ({ userId }: { userId: string }) => {
             renderCell: ({ row }) => {
                 return (
                     <>
-                        <IconButton
-                            onClick={() => {
-                                setPermissionId(row.id);
-                            }}
-                            color="primary"
-                        >
-                            <Edit />
-                        </IconButton>
-
                         {row.source !== "BY_RULE" && (
                             <>
                                 <Tooltip title={<FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />}>
@@ -182,6 +174,14 @@ export const PermissionGrid = ({ userId }: { userId: string }) => {
                                 </IconButton>
                             </>
                         )}
+                        <IconButton
+                            onClick={() => {
+                                setPermissionId(row.id);
+                            }}
+                            color="primary"
+                        >
+                            <Edit />
+                        </IconButton>
                     </>
                 );
             },

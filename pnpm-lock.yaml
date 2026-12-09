@@ -796,8 +796,8 @@ importers:
         specifier: ^2.13.7
         version: 2.13.7(@types/react@19.3.3)(react@19.3.1)
       react-hook-form:
-        specifier: ^7.92.0
-        version: 7.92.0(@types/react@19.3.3)(react@19.3.1)
+        specifier: ^7.93.0
+        version: 7.93.0(@types/react@19.3.3)(react@19.3.1)
       react-intl:
         specifier: ^7.1.14
         version: 7.1.14(react@19.3.1)(typescript@5.9.3)
@@ -16641,8 +16641,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-hook-form@7.92.0:
-    resolution: {integrity: sha512-O5ILyY5fYHN7N13Pfxpe55KboyNFsJdM03BHpshQkClJd8raugiAUGY7VjifITrfhVxyx81ko25azXCoayhf1w==}
+  react-hook-form@7.93.0:
+    resolution: {integrity: sha512-2SOCGeOwo6l9e9ztFj43WaqfxHYmum0hPtESqbfLxMJVdcDtHk6SU0Jp5ErBDNYilCO6hRJeMu79cqZuMQAhsA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       '@types/react': '*'
@@ -35577,7 +35577,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1):
+  react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:

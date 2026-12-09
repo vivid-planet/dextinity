@@ -90,53 +90,48 @@ function buildWhere({
 }
 
 // Matches rows like AccessControlService.isAllowed: one of the row's scopes must lie within a content scope the user has one of the row's
-// required permissions for. A wildcard dimension matches every value. Rows without a scope only need the permission.
+// required permissions for. Rows without a scope only need the permission.
 function permissionCondition(permissions: CurrentUserPermission[]): QBFilterQuery<EntityInfoFullTextObject> {
-    const contentScopesByPermission = new Map<string, ContentScope[]>();
+    const contentScopesByPermission = new Map<string, Set<string>>();
     for (const { permission, contentScopes } of permissions) {
-        contentScopesByPermission.set(permission, [...(contentScopesByPermission.get(permission) ?? []), ...contentScopes]);
+        const serializedContentScopes = contentScopesByPermission.get(permission) ?? new Set();
+        for (const contentScope of contentScopes) {
+            serializedContentScopes.add(stringifyScope(contentScope));
+        }
+        contentScopesByPermission.set(permission, serializedContentScopes);
     }
 
     // Permissions with the same content scopes share one condition, which keeps the query small
-    const permissionsByContentScopes = new Map<string, string[]>();
-    for (const [permission, contentScopes] of contentScopesByPermission) {
-        const key = contentScopes.some(isWildcardScope) ? "*" : JSON.stringify([...new Set(contentScopes.map(stringifyScope))].sort());
-        permissionsByContentScopes.set(key, [...(permissionsByContentScopes.get(key) ?? []), permission]);
+    const permissionsByContentScopes = new Map<string, { permissions: string[]; contentScopes: string[] }>();
+    for (const [permission, serializedContentScopes] of contentScopesByPermission) {
+        const contentScopes = [...serializedContentScopes].sort();
+        const key = JSON.stringify(contentScopes);
+        const group = permissionsByContentScopes.get(key) ?? { permissions: [], contentScopes };
+        group.permissions.push(permission);
+        permissionsByContentScopes.set(key, group);
     }
 
     const params: unknown[] = [];
-    const clauses = Array.from(permissionsByContentScopes, ([key, permissions]) => {
-        params.push(...permissions);
-        const permissionSql = (alias: string) => `${alias}."requiredPermission" && ARRAY[${permissions.map(() => "?").join(", ")}]::text[]`;
-        if (key === "*") {
-            return permissionSql;
-        }
-
-        const scopeMatches = (JSON.parse(key) as string[]).map((serializedScope) => {
-            const contentScope = JSON.parse(serializedScope) as Record<string, unknown>;
-            const wildcardDimensions = Object.keys(contentScope).filter((dimension) => contentScope[dimension] === "*");
-            const scopeWithoutWildcards = Object.fromEntries(Object.entries(contentScope).filter(([, value]) => value !== "*"));
-            params.push(...wildcardDimensions, JSON.stringify(scopeWithoutWildcards));
-            const rowScope = wildcardDimensions.length > 0 ? `(s.value - ARRAY[${wildcardDimensions.map(() => "?").join(", ")}]::text[])` : "s.value";
-            // Like isScopeWithin, only the dimensions of the row's scope are compared
-            return `${rowScope} <@ ?::jsonb`;
-        });
+    const clauses = Array.from(permissionsByContentScopes.values(), ({ permissions, contentScopes }) => {
+        params.push(...permissions, ...contentScopes);
+        const permissionPlaceholders = permissions.map(() => "?").join(", ");
+        // Like isScopeWithin, every dimension of the row's scope must be "*" or equal in the content scope, where a missing value equals null
+        const scopeMatches = contentScopes.map(
+            () =>
+                `NOT EXISTS (SELECT 1 FROM jsonb_each(s.value) AS d WHERE coalesce(?::jsonb -> d.key, 'null'::jsonb) NOT IN ('"*"'::jsonb, d.value))`,
+        );
         return (alias: string) => {
             const scopedSql =
                 scopeMatches.length > 0
                     ? ` OR EXISTS (SELECT 1 FROM jsonb_array_elements(${alias}."scopes") AS s WHERE ${scopeMatches.join(" OR ")})`
                     : "";
-            return `(${permissionSql(alias)} AND (${alias}."scopes" IS NULL${scopedSql}))`;
+            return `(${alias}."requiredPermission" && ARRAY[${permissionPlaceholders}]::text[] AND (${alias}."scopes" IS NULL${scopedSql}))`;
         };
     });
 
     return {
         [raw((alias) => `(${clauses.map((clause) => clause(alias)).join(" OR ")})`, params)]: true,
     };
-}
-
-function isWildcardScope(contentScope: ContentScope): boolean {
-    return Object.values(contentScope).every((value) => value === "*");
 }
 
 function stringifyScope(contentScope: ContentScope): string {

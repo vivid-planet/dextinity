@@ -105,7 +105,7 @@ PageTreeModule.forRoot({
 
 The `myFullTextSearch` GraphQL query requires the `fullTextSearch` permission. Add it to the appropriate roles in your user permissions configuration.
 
-A user only finds entities whose required permission they have. When searching in a `scope`, only the permissions the user has in that scope count. Pass the complete scope, as the admin does: a scope without some dimensions also finds entities in every value of these dimensions.
+A user only finds entities in the content scopes they have the required permission for. Entities without a scope only need the permission. The `scope` argument only filters the results, so it can never return entities the user has no permission for.
 
 #### 5. The GraphQL query
 

@@ -2207,25 +2207,11 @@ The options of `useTableQuery` and `useSaveConflictQuery` are based on the Apoll
 
 `ITableQueryHookResult` is a type alias now, so you can't extend it with declaration merging.
 
-### Pass the complete content scope to `myFullTextSearch`
+### `myFullTextSearch` checks the content scopes of the permissions
 
-`myFullTextSearch` only finds entities the user has the required permission for in the given `scope`.
-Before, a permission in any content scope was enough.
-The permissions are checked for the complete content scope, so a query that passes only part of it, for instance `{ domain: "main" }` without the language, can miss results.
-
-`SearchHeaderItem` already passes the complete content scope.
-Find your own queries:
-
-```sh
-grep -rn "myFullTextSearch" src
-```
-
-Pass the content scope as `useContentScope()` returns it:
-
-```diff
-- variables: { search, scope: { domain: scope.domain } },
-+ variables: { search, scope },
-```
+`myFullTextSearch` only finds entities in the content scopes the user has the required permission for.
+Before, a permission in any content scope was enough, so users could find entities of content scopes they have no access to.
+Your queries don't need to change. If users miss results, grant them the required permission for these content scopes.
 
 ### Update the queries of `myFullTextSearch`
 

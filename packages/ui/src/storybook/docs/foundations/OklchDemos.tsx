@@ -1,4 +1,4 @@
-import { type CSSProperties, type PropsWithChildren, useRef, useState } from "react";
+import { type PropsWithChildren, useRef, useState } from "react";
 
 import { Button } from "../../../components/button/Button";
 import { Checkbox } from "../../../components/checkbox/Checkbox";
@@ -410,12 +410,7 @@ export function BrandHueDemo() {
                     Reset to the brand
                 </Button>
             </div>
-            <Theme
-                colorScheme={colorScheme}
-                brand={brand}
-                density={density}
-                style={{ [primaryHueToken]: hue, [primaryChromaToken]: chroma } as CSSProperties}
-            >
+            <Theme colorScheme={colorScheme} brand={brand} density={density} style={{ [primaryHueToken]: hue, [primaryChromaToken]: chroma }}>
                 <span ref={probeRef} hidden />
                 <div className={styles.brandSample}>
                     <div className={styles.brandComponents}>

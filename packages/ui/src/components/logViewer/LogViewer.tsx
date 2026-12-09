@@ -228,7 +228,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
         <div
             {...restProps}
             ref={ref}
-            style={{ ...style, "--dextinity-log-viewer-number-width": numberWidth } as CSSProperties}
+            style={{ ...style, "--dextinity-log-viewer-number-width": numberWidth }}
             data-linenumbers={ownerState.lineNumbers ? "" : undefined}
             data-wrap={ownerState.wrap ? "" : undefined}
             data-follow={ownerState.follow ? "" : undefined}

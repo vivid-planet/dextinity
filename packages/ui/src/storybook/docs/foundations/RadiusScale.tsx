@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 import { useResolvedTokens } from "../ThemedProbe";
 import { DocsDemo } from "./DocsDemo";
 import styles from "./Foundations.module.scss";
@@ -35,7 +33,7 @@ export function RadiusScale() {
                 {radii.map(({ token, name, usage }) => (
                     <div key={token} className={styles.spec}>
                         <div className={styles.specSample}>
-                            <i className={styles.radiusSample} style={{ "--radius": `var(${token})` } as CSSProperties} />
+                            <i className={styles.radiusSample} style={{ "--radius": `var(${token})` }} />
                         </div>
                         <b>{name}</b>
                         <span>{usage}</span>

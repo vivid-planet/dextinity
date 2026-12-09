@@ -1,5 +1,6 @@
-import { type ChangeEvent, forwardRef, type TextareaHTMLAttributes, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { type ChangeEvent, forwardRef, type TextareaHTMLAttributes, useEffect, useLayoutEffect, useRef } from "react";
 
+import { useMergedRef } from "../../utils/useMergedRef";
 import { ControlFrame, type PureControlProps } from "../field/ControlFrame";
 import type { FieldOwnerState } from "../field/Field";
 import styles from "./Textarea.module.scss";
@@ -91,17 +92,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     ref,
 ) {
     const elementRef = useRef<HTMLTextAreaElement | null>(null);
-    const setRefs = useCallback(
-        (element: HTMLTextAreaElement | null) => {
-            elementRef.current = element;
-            if (typeof ref === "function") {
-                ref(element);
-            } else if (ref) {
-                ref.current = element;
-            }
-        },
-        [ref],
-    );
+    const setRefs = useMergedRef(elementRef, ref);
 
     useLayoutEffect(() => {
         const element = elementRef.current;

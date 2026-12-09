@@ -9,15 +9,21 @@ import { formatKeyboardShortcut, formatKeyboardShortcutText } from "../../../com
 import { useKeyboardShortcutPlatform } from "../../../components/keyboardShortcut/keyboardShortcutPlatform";
 import { useSelection } from "../../../components/selection/useSelection";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
+import { TableBody } from "../../../components/table/TableBody";
+import { TableCell } from "../../../components/table/TableCell";
+import { TableHeader } from "../../../components/table/TableHeader";
+import { TableHeaderCell } from "../../../components/table/TableHeaderCell";
+import { type TableColumnWidth, TableRoot } from "../../../components/table/TableRoot";
+import { TableRow } from "../../../components/table/TableRow";
 import { ToastViewport } from "../../../components/toast/ToastViewport";
 import { useToasts } from "../../../components/toast/useToasts";
+import { appShellDecorator } from "../../../storybook/appShellDecorator";
 import { storyModKey } from "../../../storybook/keyboardPlatformDecorator";
 import { type JobAd, jobAds as initialJobAds } from "../../../storybook/patterns/jobAds";
 import {
     PatternExample,
     PatternKeyboardShortcuts,
     PatternLinks,
-    patternListClassNames,
     PatternPage,
     PatternRules,
     PatternSection,
@@ -25,6 +31,8 @@ import {
     PatternUses,
 } from "../../../storybook/patterns/PatternPage";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+
+const columnWidths: TableColumnWidth[] = [{ width: 48 }, { minWidth: 120 }, { width: 136 }];
 
 function MultiSelectExample() {
     const [jobAds, setJobAds] = useState<JobAd[]>(initialJobAds.slice(0, 5));
@@ -47,19 +55,37 @@ function MultiSelectExample() {
 
     return (
         <PatternExample>
-            <ul className={patternListClassNames.list} aria-label="Job ads" onKeyDown={selection.onKeyDown}>
-                {jobAds.map((jobAd) => (
-                    <li key={jobAd.id} className={patternListClassNames.row} data-selected={selection.isSelected(jobAd.id) ? "" : undefined}>
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} hideSkipLink slotProps={{ root: { onKeyDown: selection.onKeyDown } }}>
+                <TableHeader>
+                    <TableHeaderCell>
                         <Checkbox
-                            checked={selection.isSelected(jobAd.id)}
-                            onChange={() => selection.toggle(jobAd.id)}
-                            aria-label={`Select ${jobAd.title}`}
+                            checked={selection.allSelected}
+                            indeterminate={selection.someSelected}
+                            onChange={(checked) => (checked ? selection.selectAll() : selection.clear())}
+                            aria-label="Select all job ads"
                         />
-                        <span className={patternListClassNames.rowTitle}>{jobAd.title}</span>
-                        <StatusIndicator status={jobAd.status} />
-                    </li>
-                ))}
-            </ul>
+                    </TableHeaderCell>
+                    <TableHeaderCell>Title</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                </TableHeader>
+                <TableBody>
+                    {jobAds.map((jobAd) => (
+                        <TableRow key={jobAd.id} selected={selection.isSelected(jobAd.id)}>
+                            <TableCell>
+                                <Checkbox
+                                    checked={selection.isSelected(jobAd.id)}
+                                    onChange={() => selection.toggle(jobAd.id)}
+                                    aria-label={`Select ${jobAd.title}`}
+                                />
+                            </TableCell>
+                            <TableCell>{jobAd.title}</TableCell>
+                            <TableCell>
+                                <StatusIndicator status={jobAd.status} />
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </TableRoot>
             <BulkActionBar
                 count={selectedIds.length}
                 onClear={selection.clear}
@@ -119,7 +145,7 @@ function MultiSelectPage() {
 
 const meta = {
     title: "Patterns/Multi-select",
-    decorators: [themeDecorator],
+    decorators: [appShellDecorator, themeDecorator],
     parameters: {
         docs: {
             description: {
@@ -157,16 +183,16 @@ export const RangeAndBulkAction: Story = {
 
         await userEvent.click(canvas.getByRole("button", { name: "Publish" }));
         await waitFor(() => expect(canvas.getByText("3 published · 1 archived skipped")).toBeVisible());
-        const list = canvas.getByRole("list", { name: "Job ads" });
-        await expect(within(list).getAllByText("Published")).toHaveLength(4);
+        const table = canvas.getByRole("table", { name: "Job ads" });
+        await expect(within(table).getAllByText("Published")).toHaveLength(4);
 
         await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
-        await waitFor(() => expect(within(list).getAllByText("Published")).toHaveLength(3));
+        await waitFor(() => expect(within(table).getAllByText("Published")).toHaveLength(3));
     },
 };
 
 /**
- * ⌘A (Ctrl+A) selects all visible items while focus is in the list; Escape clears the selection.
+ * ⌘A (Ctrl+A) selects all visible items while focus is in the table; Escape clears the selection.
  */
 export const Keyboard: Story = {
     render: () => <MultiSelectPage />,
@@ -174,6 +200,7 @@ export const Keyboard: Story = {
         canvas.getByRole("checkbox", { name: "Select Frontend Developer" }).focus();
         await userEvent.keyboard(`{${storyModKey()}>}a{/${storyModKey()}}`);
         await waitFor(() => expect(canvas.getByText("5 selected")).toBeVisible());
+        await expect(canvas.getByRole("checkbox", { name: "Select all job ads" })).toBeChecked();
         await userEvent.keyboard("{Escape}");
         await expect(canvas.getByRole("checkbox", { name: "Select Frontend Developer" })).not.toBeChecked();
     },

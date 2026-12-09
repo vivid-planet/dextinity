@@ -23,7 +23,7 @@ Your Dextinity application is up and running.
 :::info
 
 - Execute `npm run browser` to display your application in the browser
-- Adding a custom process can be done in the file: _ecosystem.config.js_
+- Adding a custom process can be done in the file: _dev-pm.config.ts_
 
 :::
 

@@ -76,7 +76,16 @@ const nodeMapping: Record<string, TipTapNodeHandler> = {
     cmsInlineBlock: renderCmsBlock,
 };
 
+const inlineStyleClassNames: Record<string, string> = {
+    highlight: styles["inlineStyle-highlight"],
+    tag: styles["inlineStyle-tag"],
+};
+
 const markMapping: Record<string, TipTapMarkHandler> = {
+    inlineStyle: ({ mark, children }) => {
+        const className = inlineStyleClassNames[mark.attrs?.type as string];
+        return className ? <span className={className}>{children}</span> : <>{children}</>;
+    },
     link: ({ mark, children }) => {
         const linkData = mark.attrs?.data as LinkBlockData | undefined;
         if (!linkData || !isValidLink(linkData)) {

@@ -1,0 +1,5 @@
+@use "rowCover";
+
+.root {
+    @include rowCover.row-cover;
+}

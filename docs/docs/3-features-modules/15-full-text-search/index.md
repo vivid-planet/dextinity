@@ -147,7 +147,7 @@ entityToMikroOrmFullText(
 Text extraction works by traversing the block tree depth-first and calling `searchText()` on each visible block. Built-in blocks such as `createRichTextBlock` already implement this method. For custom blocks, implement `searchText()` on the `BlockData` class to return the text that should be indexed:
 
 ```typescript title="teaser.block.ts"
-import { BlockData, BlockInput, SearchText, blockInputToData, createBlock } from "@dextinity/cms-api";
+import { BlockData, BlockField, type SearchText } from "@dextinity/cms-api";
 
 class TeaserBlockData extends BlockData {
     @BlockField()

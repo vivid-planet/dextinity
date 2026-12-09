@@ -14,6 +14,7 @@ import { Panel } from "../../panel/Panel";
 import { SaveState } from "../../saveState/SaveState";
 import { sideNavGroups } from "../../sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav } from "../../sideNav/SideNav";
+import { SideNavHeader } from "../../sideNavHeader/SideNavHeader";
 import { StoryScopeSwitcher, StoryUserMenu } from "../../topBar/__stories__/topBarStoryParts";
 import { TopBar } from "../../topBar/TopBar";
 import { AppShell } from "../AppShell";
@@ -24,8 +25,7 @@ function StoryNav() {
     const [expandedIds, setExpandedIds] = useState(getSideNavAncestorIds(sideNavGroups, "job-ads"));
     return (
         <SideNav
-            logo={<ProductLogo />}
-            logoMark={<ProductSign />}
+            header={<SideNavHeader logo={<ProductLogo />} logoMark={<ProductSign />} />}
             groups={sideNavGroups}
             currentId={currentId}
             expandedIds={expandedIds}

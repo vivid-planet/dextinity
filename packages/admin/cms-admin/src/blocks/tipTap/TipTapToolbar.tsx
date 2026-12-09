@@ -49,6 +49,7 @@ import type { TipTapTextAlign } from "./extensions/textBlockAttributes";
 import { toggleTextBlockList } from "./extensions/TextBlockList";
 import { findListNodeType } from "./findListNodeType";
 import { liftOutOfList } from "./liftOutOfList";
+import { canIndentListItem } from "./listLevelMax";
 import {
     findTextBlock,
     getStyledNodes,
@@ -233,6 +234,8 @@ export const TipTapToolbar = ({
     const hasInlineFormatButtons = resolvedOptions.bold || resolvedOptions.italic || resolvedOptions.underline || resolvedOptions.strike;
     const moreOptions = resolvedOptions.sub || resolvedOptions.sup;
     const lists = resolvedOptions.orderedList || resolvedOptions.unorderedList;
+    // With flat lists only, indenting can never become possible.
+    const showIndentButtons = lists && listLevelMax !== 1;
     const specialChars = resolvedOptions.nonBreakingSpace || resolvedOptions.softHyphen;
     const hasLink = resolvedOptions.link && !!linkBlock;
     const textBlocks = resolvedOptions.textBlocks;
@@ -258,22 +261,7 @@ export const TipTapToolbar = ({
                 }
                 return activeTextBlock.name;
             })();
-            // Calculate current list nesting depth for listLevelMax enforcement.
-            // The list item node only exists in the schema when lists are enabled.
-            let canIndent = lists && e.can().sinkListItem("listItem");
-            if (canIndent && listLevelMax !== undefined) {
-                const { $from } = e.state.selection;
-                let listDepth = 0;
-                for (let d = 0; d <= $from.depth; d++) {
-                    const node = $from.node(d);
-                    if (node.type.name === "bulletList" || node.type.name === "orderedList") {
-                        listDepth++;
-                    }
-                }
-                if (listDepth >= listLevelMax) {
-                    canIndent = false;
-                }
-            }
+            const canIndent = lists && canIndentListItem(e, listLevelMax);
 
             return {
                 activeTextBlock: activeTextBlock.name,
@@ -656,20 +644,24 @@ export const TipTapToolbar = ({
                             onToggle={() => handleListToggle(resolvedOptions.unorderedList as TipTapResolvedList)}
                         />
                     )}
-                    <ToolbarButton
-                        editor={editor}
-                        icon={RteIndentIncrease}
-                        tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.indent.tooltip" defaultMessage="Increase indent" />}
-                        disabled={!editorState.canIndent}
-                        onToggle={() => editor.chain().focus().sinkListItem("listItem").run()}
-                    />
-                    <ToolbarButton
-                        editor={editor}
-                        icon={RteIndentDecrease}
-                        tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.dedent.tooltip" defaultMessage="Decrease indent" />}
-                        disabled={!editorState.canDedent}
-                        onToggle={() => editor.chain().focus().liftListItem("listItem").run()}
-                    />
+                    {showIndentButtons && (
+                        <>
+                            <ToolbarButton
+                                editor={editor}
+                                icon={RteIndentIncrease}
+                                tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.indent.tooltip" defaultMessage="Increase indent" />}
+                                disabled={!editorState.canIndent}
+                                onToggle={() => editor.chain().focus().sinkListItem("listItem").run()}
+                            />
+                            <ToolbarButton
+                                editor={editor}
+                                icon={RteIndentDecrease}
+                                tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.dedent.tooltip" defaultMessage="Decrease indent" />}
+                                disabled={!editorState.canDedent}
+                                onToggle={() => editor.chain().focus().liftListItem("listItem").run()}
+                            />
+                        </>
+                    )}
                 </ToolbarGroup>
             )}
             {hasLink && linkBlock && (

@@ -36,7 +36,7 @@ import { resolveTextAlign, type TipTapTextAlign } from "./extensions/textBlockAt
 import { createTextBlockList } from "./extensions/TextBlockList";
 import { TextBlockListItem } from "./extensions/TextBlockListItem";
 import { InlineStyleContext } from "./InlineStyleContext";
-import { createListLevelMaxExtension, getListNestingDepthFromJson, trimListNesting } from "./listLevelMaxHelpers";
+import { createListLevelMaxExtension, limitListNesting } from "./listLevelMax";
 import { TextBlockContext } from "./TextBlockContext";
 import {
     allHeadingLevels,
@@ -599,6 +599,12 @@ export interface TipTapEditorProps {
     readOnly?: boolean;
 }
 
+/**
+ * Applies the limits the schema can't express to content that doesn't come in through a transaction.
+ */
+const normalizeContent = (content: JSONContent, listLevelMax: number | undefined) =>
+    listLevelMax === undefined ? content : limitListNesting(content, listLevelMax);
+
 export const TipTapEditor = ({
     state,
     updateState,
@@ -636,7 +642,7 @@ export const TipTapEditor = ({
 
     const editor = useEditor({
         extensions,
-        content: state.tipTapContent,
+        content: normalizeContent(state.tipTapContent, listLevelMax),
         editable: !readOnly,
         onUpdate: ({ editor }) => {
             if (maxTextBlocks !== undefined && editor.state.doc.childCount > maxTextBlocks) {
@@ -651,17 +657,6 @@ export const TipTapEditor = ({
                 tr.delete(pos, doc.content.size);
                 editor.view.dispatch(tr);
                 return;
-            }
-
-            if (listLevelMax !== undefined) {
-                const json = editor.getJSON();
-                const currentDepth = getListNestingDepthFromJson(json);
-                if (currentDepth > listLevelMax) {
-                    // Trim nested lists that exceed the limit (e.g. from paste)
-                    const trimmed = trimListNesting(json, listLevelMax);
-                    editor.commands.setContent(trimmed);
-                    return;
-                }
             }
 
             const content = editor.getJSON();
@@ -692,9 +687,9 @@ export const TipTapEditor = ({
 
         // setContent replaces the whole document, which moves the caret to the end.
         const { from, to } = editor.state.selection;
-        editor.commands.setContent(state.tipTapContent, { emitUpdate: false });
+        editor.commands.setContent(normalizeContent(state.tipTapContent, listLevelMax), { emitUpdate: false });
         editor.commands.setTextSelection({ from, to });
-    }, [editor, state.tipTapContent]);
+    }, [editor, state.tipTapContent, listLevelMax]);
 
     const translationContext = useContentTranslationService();
     const canTranslate = translationContext.enabled && resolvedOptions.contentTranslation;

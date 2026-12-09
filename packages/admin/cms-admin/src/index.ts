@@ -7,7 +7,6 @@ export { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./aiMode/
 export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
 export { summarizeBlockStateForAiMode, summarizeSeoBlockStateForAiMode } from "./aiMode/blockStateSummary";
 export type { AiModeFormField } from "./aiMode/formTools";
-export { createAiModePageTreeNavigationTools } from "./aiMode/pageTreeTools";
 export { useAiModeDataGridToolset } from "./aiMode/useAiModeDataGridToolset";
 export { AnchorBlock } from "./blocks/AnchorBlock";
 export { BlockAdminComponentButton } from "./blocks/common/BlockAdminComponentButton";

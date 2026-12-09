@@ -45,6 +45,15 @@ useAiModeDataGridToolset({
 
 A page that edits blocks outside a form, such as the content, the stage, and the SEO settings of a page, offers the same block editing with `createAiModeEditBlocksTool`, and reports the blocks and their routes with `summarizeBlockStateForAiMode`.
 
-The page tree registers its own toolset, and `createAiModePageTreeNavigationTools` lets the agent open the editor of a page tree node from any page.
+The page tree registers its own toolset. `MasterMenuRoutes` registers the toolset of the admin's navigation, which lets the agent open the pages of the master menu the user may open from any page, and the editor of a page tree node if the page tree config has the path of the page tree:
+
+```tsx
+<DextinityConfigProvider
+    pageTree={{
+        // ...
+        getBasePath: (category) => `/pages/pagetree/${categoryToUrlParam(category)}`,
+    }}
+>
+```
 
 On the DAM page, the agent reads what the grid shows, searches and pages it, opens folders, and opens the form of a file, whose title, alternative text, and license it fills in as unsaved changes. The dialog that chooses a file offers none of this, so that the agent doesn't navigate in it.

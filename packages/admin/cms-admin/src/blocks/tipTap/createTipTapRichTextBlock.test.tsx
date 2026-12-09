@@ -368,6 +368,43 @@ describe("createTipTapRichTextBlock", () => {
         });
     });
 
+    describe("toolbar accessibility", () => {
+        afterEach(cleanup);
+
+        it("should name the toolbar's buttons and selects", () => {
+            const block = createTipTapRichTextBlock({
+                textBlocks: [
+                    {
+                        name: "paragraph",
+                        label: "Paragraph",
+                        tag: "p",
+                        styles: [{ name: "small", label: "Small", element: (props, Tag) => <Tag {...props} /> }],
+                    },
+                    { name: "heading-2", label: "Heading 2", tag: "h2" },
+                ],
+            });
+            const { getByRole } = render(<block.AdminComponent state={block.defaultValues()} updateState={vi.fn()} />);
+
+            expect(getByRole("button", { name: "Bold" })).toBeTruthy();
+            expect(getByRole("button", { name: "Undo" })).toBeTruthy();
+            expect(getByRole("combobox", { name: "Text type" })).toBeTruthy();
+            expect(getByRole("combobox", { name: "Text style" })).toBeTruthy();
+        });
+
+        it("should toggle a toolbar button with the keyboard and tell whether it is pressed", async () => {
+            const block = createTipTapRichTextBlock();
+            const { getByRole } = render(<block.AdminComponent state={block.defaultValues()} updateState={vi.fn()} />);
+            const boldButton = getByRole("button", { name: "Bold" });
+
+            expect(boldButton.getAttribute("aria-pressed")).toBe("false");
+
+            // A click from the keyboard, e.g. Enter on the focused button, has no detail.
+            fireEvent.click(boldButton, { detail: 0 });
+
+            await waitFor(() => expect(boldButton.getAttribute("aria-pressed")).toBe("true"));
+        });
+    });
+
     describe("maxTextBlocks", () => {
         const paragraph = (text: string): JSONContent => ({
             type: "textBlock",

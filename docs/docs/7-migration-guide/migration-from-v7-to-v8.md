@@ -1288,10 +1288,6 @@ This section highlights the necessary changes to convert a nestjs-console comman
 
 The passport dependencies were removed before the install. The following steps must be done manually:
 
-:::info
-If you're unsure about how to structure the AuthModule, look at the [Demo version](https://github.com/vivid-planet/dextinity/blob/main/demo/api/src/auth/auth.module.ts).
-:::
-
 1. Rename the `strategy`-factories and wrap them in `...createAuthGuardProviders()`:
 
     ```diff title=api/src/auth/auth.module.ts
@@ -2966,5 +2962,5 @@ If your project uses the COMET brevo module for newsletter integration, check ou
 1. Start the site with `dpm start site`
 2. Check the logs with `dpm logs site`
 3. Fix occurring errors
-4. Execute a local prod build: `./build-and-run-site.sh` (if you don't have the script yet, get it from the [Demo](https://github.com/vivid-planet/dextinity/blob/main/demo/build-and-run-site.sh))
+4. Build the site for production and start it, e.g. with `./build-and-run-site.sh` if your project has this script
 5. Once the site runs without problems: Commit **without** `--no-verify`

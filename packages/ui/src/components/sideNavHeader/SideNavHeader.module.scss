@@ -6,7 +6,7 @@
     gap: var(--dextinity-side-nav-header-gap);
     min-inline-size: 0;
 
-    &[data-layout="inline"]:not([data-collapsed]) {
+    &[data-layout="inline"]:not([data-collapsed]):has(> .logo) {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         column-gap: var(--dextinity-space-3);

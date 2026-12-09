@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { fn } from "storybook/test";
 
 import { ProductLogo, ProductSign } from "../../../storybook/ProductLogo";
 import { themeDecorator } from "../../../storybook/themeDecorator";
@@ -30,6 +29,7 @@ const meta = {
     render: (args) => {
         const [currentId, setCurrentId] = useState("job-ads");
         const [expandedIds, setExpandedIds] = useState(getSideNavAncestorIds(sideNavGroups, "job-ads"));
+        const [collapsed, setCollapsed] = useState(false);
         return (
             <SideNav
                 header={<SideNavHeader {...args} />}
@@ -41,7 +41,8 @@ const meta = {
                     event.preventDefault();
                     setCurrentId(item.id);
                 }}
-                onCollapsedChange={fn()}
+                collapsed={collapsed}
+                onCollapsedChange={setCollapsed}
             />
         );
     },

@@ -128,28 +128,7 @@ Storybook for the demo site components (Vite, `@storybook/nextjs-vite`)
 - run the story tests with `pnpm --filter dextinity-demo-site run test:storybook`
 
 **AI Mode:**
-The admin's AI Mode puts the chat of the Dextinity AI Hub next to the admin's pages. It is off unless `AI_HUB_API_KEY` (secret key of type Widget, for the API) and `AI_HUB_WIDGET_ID` (for the admin) are set in `.env.local`. The API then serves the AI Hub proxy (`AiHubProxyModule` of `@dextinity/cms-api`) at `/api/ai-hub` and the MCP server (`AiModeMcpModule` of `@dextinity/cms-api`) at `/api/mcp`. `.env` points the AI Mode to the staging AI Hub, and the team has the widget ID and key of Demo's widget. Restart the API and the admin after setting them, and log in as a user with the `aiMode` permission, which every user in Demo has. The chat's requests go through the API, so they and the proxy's warnings show up in its logs (`pnpm exec dev-pm logs --lines 100 demo-api`). Demo's own tools are the page tools of the MCP server (`demo/api/src/mcp/page.tools.ts`) and of the page editor (`demo/admin/src/aiMode/pageTools.ts`). See [the docs of the AI Mode](docs/docs/3-features-modules/16-ai-mode/index.md) for how it is set up and its design decisions.
-
-To test the host tools without the AI Hub, e.g. in Playwright, set `AI_HUB_WIDGET_ID` to any value, so that the switch shows, and route the script of the web component to a stub of `ai-hub-chat` that keeps what it is given:
-
-```ts
-await page.route(process.env.AI_HUB_WEB_COMPONENT_SCRIPT_SRC!, (route) =>
-    route.fulfill({
-        contentType: "text/javascript",
-        body: `
-            customElements.define("ai-hub-chat", class extends HTMLElement {
-                bridge = {
-                    registerMcpServers: (servers) => { window.aiHubMcpServers = servers; },
-                    registerHostTools: (tools) => { window.aiHubHostTools = tools; },
-                    setContext: (context) => { window.aiHubContext = context; },
-                };
-            });
-        `,
-    }),
-);
-```
-
-Then open a page, turn on the switch, and call a tool's handler from the page, e.g. `page.evaluate(() => window.aiHubHostTools.find((tool) => tool.name === "get_page_state").handler({}))`. `window.aiHubContext` shows what is pushed to the agent. The stub runs every call without asking for approval, which is the chat's.
+The admin's AI Mode puts the chat of the Dextinity AI Hub next to the admin's pages. It is off unless `AI_HUB_API_KEY` (secret key of type Widget, for the API) and `AI_HUB_WIDGET_ID` (for the admin) are set in `.env.local`. See [the AI Mode's agent instructions](packages/admin/cms-admin/src/aiMode/AGENTS.md) for how to run and test it in Demo, and [the docs](docs/docs/3-features-modules/16-ai-mode/index.md) for how it is set up and its design decisions.
 
 ### dev-pm
 

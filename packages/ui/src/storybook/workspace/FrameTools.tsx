@@ -1,18 +1,13 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
 import { composite, contrastRatio, getBackgroundBehind, toRgba } from "./frameColor";
-import { type FrameRect, getFrameRect, useFrameDocument } from "./frameElements";
+import { type FrameRect, getFrameRect, toElement, useFrameDocument } from "./frameElements";
 import { HotspotLayer, type NoteFocusRequest, NoteLayer, type NotePage, TextLayer } from "./FrameNotes";
 import { createTokenLookup } from "./frameTokens";
 import styles from "./FrameTools.module.scss";
 import { toolAttribute } from "./hotspots";
 
 export type FrameTool = "measure" | "accessibility" | "comment" | "text" | "hotspot";
-
-// The frame's elements come from another window, so `instanceof Element` of this one doesn't recognize them
-function asElement(target: EventTarget | null): Element | null {
-    return target != null && (target as Node).nodeType === Node.ELEMENT_NODE ? (target as Element) : null;
-}
 
 /** Changes whenever the frame's page may have moved: it scrolled, resized, or its content changed. */
 function useFrameTick(frameDocument: Document | null) {
@@ -204,10 +199,10 @@ function MeasureLayer({ frameDocument, scale, onExit }: { frameDocument: Documen
             event.preventDefault();
             event.stopPropagation();
         };
-        const handleMove = (event: MouseEvent) => setHovered(asElement(event.target));
+        const handleMove = (event: MouseEvent) => setHovered(toElement(event.target));
         const handleClick = (event: MouseEvent) => {
             block(event);
-            const element = asElement(event.target);
+            const element = toElement(event.target);
             setSelected((current) => (current === element ? null : element));
         };
         const handleKey = (event: KeyboardEvent) => {

@@ -1,23 +1,15 @@
-import { type AiModeTool, AiModeToolset, CurrentUserContext, type CurrentUserInterface, useAiModeToolset } from "@dextinity/cms-admin";
-import { renderAdmin } from "@src/testing/renderAdmin";
-import { fireEvent, screen } from "@testing-library/react";
+import { RouterMemoryRouter } from "@dextinity/admin";
 import { type ReactNode, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { cleanup, fireEvent, render, screen } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AiModeProvider } from "./AiModeContext";
+import { CurrentUserContext, type CurrentUserInterface } from "../userPermissions/hooks/currentUser";
 import { AiModeFlyout } from "./AiModeFlyout";
+import { AiModeProvider } from "./AiModeProvider";
+import { type AiModeTool, AiModeToolset, useAiModeToolset } from "./AiModeToolsets";
 
-// `vi.mock` is hoisted above the imports, so what its factory reads has to be hoisted with it.
-const { scriptSrc } = vi.hoisted(() => ({ scriptSrc: "https://ai-hub.test/ai-hub-chat.mjs" }));
-
-vi.mock("@src/config", () => ({
-    createConfig: () => ({
-        apiUrl: "https://admin.test/api",
-        aiHubWebComponentScriptSrc: scriptSrc,
-        aiHubWidgetId: "widget-1",
-    }),
-}));
+const scriptSrc = "https://ai-hub.test/ai-hub-chat.mjs";
 
 const currentUser = {
     id: "user-1",
@@ -86,18 +78,24 @@ function getRegisteredTools() {
 }
 
 function renderFlyout({ beforeFlyout }: { beforeFlyout?: ReactNode } = {}) {
-    return renderAdmin(
-        <CurrentUserContext.Provider value={{ currentUser, isAllowed: () => true }}>
-            <AiModeProvider isEnabled isAvailable>
-                <AiModeToolset id="pageTree" description="The page tree" tools={[createTool("open_page_tree_node")]}>
-                    {beforeFlyout}
-                    <AiModeFlyout />
-                    <OpenTopMenuButton />
-                    <OpenablePage />
-                </AiModeToolset>
-            </AiModeProvider>
-        </CurrentUserContext.Provider>,
-        { route: "/main/en/pages/pagetree/main-navigation" },
+    return render(
+        <RouterMemoryRouter initialEntries={["/main/en/pages/pagetree/main-navigation"]}>
+            <CurrentUserContext.Provider value={{ currentUser, isAllowed: () => true }}>
+                <AiModeProvider
+                    webComponentScriptSrc={scriptSrc}
+                    widgetId="widget-1"
+                    aiHubProxyUrl="https://admin.test/api/ai-hub"
+                    mcpServerUrl="https://admin.test/api/mcp"
+                >
+                    <AiModeToolset id="pageTree" description="The page tree" tools={[createTool("open_page_tree_node")]}>
+                        {beforeFlyout}
+                        <AiModeFlyout />
+                        <OpenTopMenuButton />
+                        <OpenablePage />
+                    </AiModeToolset>
+                </AiModeProvider>
+            </CurrentUserContext.Provider>
+        </RouterMemoryRouter>,
     );
 }
 
@@ -133,6 +131,7 @@ describe("AiModeFlyout", () => {
     });
 
     afterEach(() => {
+        cleanup();
         localStorage.clear();
         document.getElementById(scriptSrc)?.remove();
         vi.useRealTimers();
@@ -261,6 +260,12 @@ describe("AiModeFlyout", () => {
 
         expect(bridge.setContext).toHaveBeenLastCalledWith(expect.objectContaining({ selection: null }));
         input.remove();
+    });
+
+    it("renders nothing without an AiModeProvider", () => {
+        const { container } = render(<AiModeFlyout />);
+
+        expect(container).toBeEmptyDOMElement();
     });
 
     it("tells the user that the chat couldn't be loaded when its script fails", () => {

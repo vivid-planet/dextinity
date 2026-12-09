@@ -50,7 +50,6 @@ export function SearchHeaderItem() {
     const { data, loading, error } = useQuery<GQLSearchHeaderItemQuery, GQLSearchHeaderItemQueryVariables>(searchQuery, {
         variables: { search: debouncedSearch, scope: contentScope.scope },
         skip: debouncedSearch.length === 0 || !isAllowed("fullTextSearch"),
-        // Results only apply to one search and are never reused
         fetchPolicy: "no-cache",
     });
 

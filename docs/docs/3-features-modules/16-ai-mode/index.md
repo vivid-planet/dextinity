@@ -16,4 +16,4 @@ The chat doesn't talk to the AI Hub API itself, but to the AI Hub proxy in the A
 - [Setup](./1-setup.md) explains how a project sets up the AI Hub proxy, the MCP server, and the chat.
 - [Toolsets](./2-toolsets.md) explains how a page offers its context and tools, and the toolsets of grids, forms, the admin's navigation, and the page tree.
 - [Editing blocks](./3-editing-blocks.md) explains the tool that changes the blocks of a page or another document.
-- [How it works](./4-how-it-works.md) explains the decisions behind the AI Hub proxy, the MCP server, and the chat, for those who work on the AI Mode itself.
+- [How it works](./4-how-it-works.md) explains the decisions behind the AI Hub proxy, the MCP server, and the chat, and how to run and test the AI Mode in Demo, for those who work on the AI Mode itself.

@@ -184,4 +184,4 @@ For `open_page_tree_node`, which opens the editor of a page tree node from any p
 
 ## Testing locally
 
-Demo's AI Mode works with the staging AI Hub. See the [agent instructions of the AI Mode](https://github.com/vivid-planet/dextinity/blob/main/packages/admin/cms-admin/src/aiMode/AGENTS.md) for how to turn it on and how to test the host tools without the AI Hub.
+See [Testing](./4-how-it-works.md#testing) for how to run the AI Mode in Demo, and how to test the host tools without the AI Hub.

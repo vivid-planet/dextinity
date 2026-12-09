@@ -22,10 +22,10 @@ Use MUI `ChipProps["color"]` values: `"success"`, `"error"`, `"warning"`, `"info
 
 | Enum value pattern                 | Color       |
 | ---------------------------------- | ----------- |
-| `ACTIVE`, `PUBLISHED`, `ENABLED`   | `"success"` |
-| `INACTIVE`, `DISABLED`, `ARCHIVED` | `"error"`   |
-| `DRAFT`, `PENDING`                 | `"warning"` |
-| `SCHEDULED`                        | `"info"`    |
+| `active`, `published`, `enabled`   | `"success"` |
+| `inactive`, `disabled`, `archived` | `"error"`   |
+| `draft`, `pending`                 | `"warning"` |
+| `scheduled`                        | `"info"`    |
 
 Ask the user if semantics are unclear.
 
@@ -85,31 +85,31 @@ import { ChipIcon } from "../../chipIcon/ChipIcon";
 
 type LocationStatusChipProps = Pick<EnumChipProps<GQLLocationStatus>, "loading" | "onSelectItem" | "value">;
 
-const entityStatusOrder: GQLLocationStatus[] = ["ACTIVE", "INACTIVE"];
+const entityStatusOrder: GQLLocationStatus[] = ["active", "inactive"];
 
 export const LocationStatusChip: FunctionComponent<LocationStatusChipProps> = ({ loading, onSelectItem, value }) => {
     return (
         <EnumChip<GQLLocationStatus>
             chipMap={{
-                ACTIVE: (chipProps) => {
+                active: (chipProps) => {
                     return (
                         <Chip
                             clickable={!!chipProps.onClick}
                             color="success"
                             icon={<ChipIcon loading={chipProps.loading} onClick={chipProps.onClick} />}
-                            label={<LocationStatus value="ACTIVE" />}
+                            label={<LocationStatus value="active" />}
                             onClick={chipProps.onClick}
                             variant="filled"
                         />
                     );
                 },
-                INACTIVE: (chipProps) => {
+                inactive: (chipProps) => {
                     return (
                         <Chip
                             clickable={!!chipProps.onClick}
                             color="error"
                             icon={<ChipIcon loading={chipProps.loading} onClick={chipProps.onClick} />}
-                            label={<LocationStatus value="INACTIVE" />}
+                            label={<LocationStatus value="inactive" />}
                             onClick={chipProps.onClick}
                             variant="filled"
                         />
@@ -147,20 +147,20 @@ export default meta;
 
 export const Active: Story = {
     args: {
-        value: "ACTIVE",
+        value: "active",
     },
 };
 
 export const Inactive: Story = {
     args: {
-        value: "INACTIVE",
+        value: "inactive",
     },
 };
 
 export const Loading: Story = {
     args: {
         loading: true,
-        value: "ACTIVE",
+        value: "active",
     },
 };
 
@@ -169,7 +169,7 @@ export const ActiveClickable: Story = {
         onSelectItem: (status) => {
             alert(`Selected Status: ${status}`);
         },
-        value: "ACTIVE",
+        value: "active",
     },
 };
 
@@ -178,7 +178,7 @@ export const InactiveClickable: Story = {
         onSelectItem: (status) => {
             alert(`Selected Status: ${status}`);
         },
-        value: "INACTIVE",
+        value: "inactive",
     },
 };
 ```

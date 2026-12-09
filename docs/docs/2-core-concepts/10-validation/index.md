@@ -62,7 +62,7 @@ Use `@IsUndefinable()` or `@IsNullable()` to be more specific about which values
 
 Dextinity provides its own `PartialType` helper (from `@dextinity/cms-api`) that uses `@IsUndefinable()` instead of `@IsOptional()`.
 
-When creating partial input types, use `PartialType` from `@dextinity/cms-api` instead of `@nestjs/mapped-types`:
+When creating partial input types, use `PartialType` from `@dextinity/cms-api` instead of `@nestjs/graphql`:
 
 ```ts
 import { PartialType } from "@dextinity/cms-api";
@@ -104,8 +104,6 @@ app.useGlobalPipes(
     }),
 );
 ```
-
-For dynamically typed args (for example a scope or an input whose type is only known at runtime), use `DynamicDtoValidationPipe` from `@dextinity/cms-api`, which is a `ValidationPipe` preconfigured with `ValidationExceptionFactory`.
 
 ### Throwing it manually
 

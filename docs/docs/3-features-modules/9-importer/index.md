@@ -11,8 +11,8 @@ The Importer module provides a standardized way to import data. It uses Node.js 
 The Importer module uses a pipeline-based architecture that processes data through a series of transformation steps(pipes). This architecture provides:
 
 - Memory-efficient processing via Node.js streams
-- Multiple data sources (currently local files, with API requests and S3 buckets planned)
-- Support for different data formats (currently CSV, with JSON planned)
+- Local files as data source
+- CSV as data format
 - Configurable data transformation
 - Validation using class-validator
 
@@ -187,15 +187,15 @@ class ProductPrePersist extends Transform {
     ) {
         try {
             // Implement your custom transformation logic here
+            const transformedData = inputDataAndMetadata;
 
             // Pass the data to the next pipe
             this.push(transformedData);
+            callback();
         } catch (error: unknown) {
-            await this.logger.error(`Error: ${error}`);
+            this.logger.error(`Error: ${error}`);
             callback(error instanceof Error ? error : new Error(`Unknown error: ${error}`));
         }
-
-        callback();
     }
 }
 ```
@@ -229,26 +229,18 @@ const result = await importer.executeRun();
 Data streams provide the input data for the importer:
 
 - `ImporterDataStream`: Base abstract class for all data streams
-- `FileDataStream`: Base class for file-based data streams
 - `ImporterLocalFileDataStream`: Implementation for local file system
-
-Future implementations will include:
-
-- API request data streams
-- S3 bucket data streams
 
 ### Pipes
 
 Pipes process the data as it flows through the import pipeline:
 
-- `CsvParsePipe`: Parses CSV data into objects
-- `DataTransformerPipe`: Transforms raw objects into typed instances
-- `DataValidatorPipe`: Validates data using class-validator
-- Custom pipes: Implement your own transformation or persistence logic
+- `ImporterEndPipe`: Consumes the data at the end of the pipeline
+- Custom pipes: Implement `ImporterPipe` for your own transformation or persistence logic
 
 ### Composite Pipes
 
-- `ImporterCsvParseAndTransformPipes`: Combines CSV parsing, transformation, and validation
+- `ImporterCsvParseAndTransformPipes`: Parses CSV data into objects, transforms them into typed instances, and validates them using class-validator
 
 ## Advanced Usage
 

@@ -40,7 +40,7 @@ export const Icon = forwardRef<HTMLSpanElement, IconProps>(function Icon(
 ) {
     const ownerState: IconOwnerState = { size };
     const isLabeled = ariaLabel !== undefined || ariaLabelledBy !== undefined;
-    const iconStyle: CSSProperties & Record<`--${string}`, string> = {
+    const iconStyle: CSSProperties = {
         "--dextinity-current-icon-mask": iconVariableValue("--dextinity-icon-", name),
         "--dextinity-current-icon-image": iconVariableValue("--dextinity-colored-icon-", name),
         ...style,

@@ -39,6 +39,8 @@ export default {
                             baseName = baseName.slice(0, -3);
                         }
 
+                        baseName = baseName.replace(/\.(spec|test)$/, "");
+
                         for (const ext of optionSiblingExtensions) {
                             const suffix = `.${ext}`;
                             if (baseName.endsWith(suffix)) {

@@ -8,15 +8,15 @@ The `dextinity-admin-datagrid` skill generates server-side MUI DataGrid componen
 ## What It Generates
 
 - DataGrid component with typed columns
-- Server-side pagination, sorting, and filtering via `useDataGridRemote` and `usePaginationQuery`
-- Toolbar with search, filter button, and actions (add, delete)
-- Filter bar components for each filterable field
+- Server-side pagination, sorting, and filtering via `useDataGridRemote` and Apollo `useQuery`
+- Toolbar with search, a filter button for the column filter panel, and an add button
+- Row actions: an edit button and a context menu with delete
 
 ## Key Features
 
 - Column types: string, boolean, number, date/time, enum (with chips), relations, file uploads
 - Multiple variants: standard paginated, non-paginated, row reordering, sub-entity grids
-- Selection/checkbox mode for bulk actions
+- Select grid with checkboxes for picking entities in a dialog
 - Excel export support
 - Responsive column visibility
 

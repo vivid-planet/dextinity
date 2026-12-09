@@ -12,11 +12,17 @@ import { Menu } from "../../../components/menu/Menu";
 import { MenuRadioGroup } from "../../../components/menu/MenuRadioGroup";
 import { MenuRadioItem } from "../../../components/menu/MenuRadioItem";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
+import { TableBody } from "../../../components/table/TableBody";
+import { TableCell } from "../../../components/table/TableCell";
+import { TableHeader } from "../../../components/table/TableHeader";
+import { TableHeaderCell } from "../../../components/table/TableHeaderCell";
+import { type TableColumnWidth, TableRoot } from "../../../components/table/TableRoot";
+import { TableRow } from "../../../components/table/TableRow";
+import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { jobAds, type JobAdStatus } from "../../../storybook/patterns/jobAds";
 import {
     PatternExample,
     PatternKeyboardShortcuts,
-    patternListClassNames,
     PatternPage,
     PatternRules,
     PatternSection,
@@ -36,6 +42,8 @@ const statusFilters: { value: StatusFilter; label: string }[] = [
 ];
 
 const locations = ["Vienna", "Graz", "Salzburg"];
+
+const columnWidths: TableColumnWidth[] = [{ minWidth: 120 }, { width: 136 }];
 
 function Highlight({ text, query }: { text: string; query: string }) {
     if (query === "") {
@@ -108,16 +116,24 @@ function SearchAndFilterExample() {
                 )}
             </FilterBar>
             {results.length > 0 ? (
-                <ul className={patternListClassNames.list} aria-label="Job ads">
-                    {results.map((jobAd) => (
-                        <li key={jobAd.id} className={patternListClassNames.row}>
-                            <span className={patternListClassNames.rowTitle}>
-                                <Highlight text={jobAd.title} query={search} />
-                            </span>
-                            <StatusIndicator status={jobAd.status} />
-                        </li>
-                    ))}
-                </ul>
+                <TableRoot aria-label="Job ads" columnWidths={columnWidths} hideSkipLink>
+                    <TableHeader>
+                        <TableHeaderCell>Title</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                    </TableHeader>
+                    <TableBody>
+                        {results.map((jobAd) => (
+                            <TableRow key={jobAd.id}>
+                                <TableCell>
+                                    <Highlight text={jobAd.title} query={search} />
+                                </TableCell>
+                                <TableCell>
+                                    <StatusIndicator status={jobAd.status} />
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </TableRoot>
             ) : (
                 <EmptyState
                     icon={<Icon name="search" />}
@@ -166,7 +182,7 @@ function SearchAndFilterPage() {
 
 const meta = {
     title: "Patterns/Search & filter",
-    decorators: [themeDecorator],
+    decorators: [noTopBarDecorator, themeDecorator],
     parameters: {
         docs: {
             description: {
@@ -193,15 +209,15 @@ export const Default: Story = {
         await userEvent.keyboard("/");
         await expect(search).toHaveFocus();
         await userEvent.type(search, "designer");
-        const list = canvas.getByRole("list", { name: "Job ads" });
-        await expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+        const table = canvas.getByRole("table", { name: "Job ads" });
+        await expect(within(table).getAllByRole("row")).toHaveLength(3);
         await expect(canvas.getByRole("button", { name: /^Published/ })).toHaveTextContent("1");
 
         await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
         await expect(canvas.getByRole("heading", { name: "No matches for “designer”" })).toBeVisible();
         await userEvent.click(canvas.getByRole("button", { name: "Reset filters" }));
         await expect(search).toHaveValue("");
-        await expect(within(canvas.getByRole("list", { name: "Job ads" })).getAllByRole("listitem")).toHaveLength(7);
+        await expect(within(canvas.getByRole("table", { name: "Job ads" })).getAllByRole("row")).toHaveLength(8);
     },
 };
 
@@ -214,8 +230,8 @@ export const MoreFilters: Story = {
         await userEvent.click(canvas.getByRole("button", { name: "More filters" }));
         const body = within(canvasElement.ownerDocument.body);
         await userEvent.click(await body.findByRole("menuitemradio", { name: "Location: Graz" }));
-        await waitFor(() => expect(within(canvas.getByRole("list", { name: "Job ads" })).getAllByRole("listitem")).toHaveLength(2));
+        await waitFor(() => expect(within(canvas.getByRole("table", { name: "Job ads" })).getAllByRole("row")).toHaveLength(3));
         await userEvent.click(canvas.getByRole("button", { name: "Remove filter Location: Graz" }));
-        await expect(within(canvas.getByRole("list", { name: "Job ads" })).getAllByRole("listitem")).toHaveLength(7);
+        await expect(within(canvas.getByRole("table", { name: "Job ads" })).getAllByRole("row")).toHaveLength(8);
     },
 };

@@ -82,7 +82,7 @@ In section "[Part three - Adding the block to the site](/docs/core-concepts/bloc
 
 ```tsx title="HeadlineBlock.tsx"
 export const HeadlineBlock = withPreview(
-    {
+    ({ data }: PropsWithData<HeadlineBlockData>) => {
         /* Block-specific code */
     },
     { label: "Headline" },
@@ -114,6 +114,6 @@ import { Preview } from "@dextinity/admin-icons";
 
 :::warning
 
-Additional steps are required to use the preview with [structured data](../../core-concepts/structured-data), which will be covered by future versions of the documentation.
+Using the preview with [structured data](../../core-concepts/structured-data) requires additional steps that aren't documented yet.
 
 :::

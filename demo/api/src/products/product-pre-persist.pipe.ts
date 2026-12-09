@@ -62,6 +62,7 @@ class ProductPrePersist extends Transform {
             const outputData = { ...inputDataAndMetadata, data: { ...data, category: Reference.create(category) } };
 
             this.push(outputData);
+            callback();
         } catch (error: unknown) {
             await this.logger.error(`Error persisting Data (prePersist): ${error}`);
             if (error instanceof Error) {
@@ -70,7 +71,5 @@ class ProductPrePersist extends Transform {
                 callback(new Error(`An unknown error occurred: ${error}`));
             }
         }
-
-        callback();
     }
 }

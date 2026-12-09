@@ -22,8 +22,8 @@ import {
     type UserPermissionsModuleSyncOptions,
     type UserPermissionsOptionsFactory,
 } from "./user-permissions.types.js";
-import { UserPermissionsStorageMiddleware } from "./user-permissions-storage.middleware.js";
-import { UserPermissionsStorageService } from "./user-permissions-storage.service.js";
+import { UserStorageMiddleware } from "./user-storage.middleware.js";
+import { UserStorageService } from "./user-storage.service.js";
 
 @Global()
 @Module({
@@ -35,17 +35,17 @@ import { UserPermissionsStorageService } from "./user-permissions-storage.servic
         UserPermissionResolver,
         UserContentScopesResolver,
         ContentScopeService,
-        UserPermissionsStorageService,
+        UserStorageService,
         {
             provide: APP_GUARD,
             useClass: UserPermissionsGuard,
         },
     ],
-    exports: [ContentScopeService, ACCESS_CONTROL_SERVICE, UserPermissionsService, UserPermissionsPublicService, UserPermissionsStorageService],
+    exports: [ContentScopeService, ACCESS_CONTROL_SERVICE, UserPermissionsService, UserPermissionsPublicService, UserStorageService],
 })
 export class UserPermissionsModule implements NestModule {
     configure(consumer: MiddlewareConsumer) {
-        consumer.apply(UserPermissionsStorageMiddleware).forRoutes("*path");
+        consumer.apply(UserStorageMiddleware).forRoutes("*path");
     }
 
     static forRoot({ AppPermission, ...options }: UserPermissionsModuleSyncOptions): DynamicModule {

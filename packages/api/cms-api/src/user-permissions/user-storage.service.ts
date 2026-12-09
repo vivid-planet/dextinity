@@ -1,21 +1,21 @@
 import { Injectable } from "@nestjs/common";
 import { AsyncLocalStorage } from "async_hooks";
 
-import type { UserPermissionsStorage } from "./user-permissions-storage.interface.js";
+import type { UserStorage } from "./user-storage.interface.js";
 
 @Injectable()
-export class UserPermissionsStorageService {
-    private readonly storage = new AsyncLocalStorage<UserPermissionsStorage>();
+export class UserStorageService {
+    private readonly storage = new AsyncLocalStorage<UserStorage>();
 
     run(callback: () => void): void {
-        return this.storage.run({} as UserPermissionsStorage, callback);
+        return this.storage.run({} as UserStorage, callback);
     }
 
-    async runWith(store: UserPermissionsStorage, callback: () => void): Promise<void> {
+    async runWith(store: UserStorage, callback: () => void): Promise<void> {
         return this.storage.run(store, callback);
     }
 
-    set<K extends keyof UserPermissionsStorage>(key: K, value: UserPermissionsStorage[K]): void {
+    set<K extends keyof UserStorage>(key: K, value: UserStorage[K]): void {
         const store = this.storage.getStore();
         if (!store) {
             throw new Error("AsyncLocalStorage store is not initialized. Make sure to call set() within the context of run().");
@@ -23,7 +23,7 @@ export class UserPermissionsStorageService {
         store[key] = value;
     }
 
-    get<K extends keyof UserPermissionsStorage>(key: K): UserPermissionsStorage[K] {
+    get<K extends keyof UserStorage>(key: K): UserStorage[K] {
         const store = this.storage.getStore();
         if (!store) {
             throw new Error("AsyncLocalStorage store is not initialized. Make sure to call set() within the context of run().");
@@ -31,7 +31,7 @@ export class UserPermissionsStorageService {
         return store[key];
     }
 
-    has(key: keyof UserPermissionsStorage): boolean {
+    has(key: keyof UserStorage): boolean {
         const store = this.storage.getStore();
         return !!store && key in store;
     }

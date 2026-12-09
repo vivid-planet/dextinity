@@ -1,4 +1,4 @@
-import { UserPermissionsStorageService } from "@dextinity/cms-api";
+import { UserStorageService } from "@dextinity/cms-api";
 import { AppModule } from "@src/app.module.js";
 import { SYSTEM_USER_NAME } from "@src/auth/constants.js";
 import { useContainer } from "class-validator";
@@ -26,7 +26,7 @@ async function bootstrap() {
         //     https://github.com/typestack/class-validator#using-service-container.
         useContainer(app.select(appModule), { fallbackOnErrors: true });
 
-        await app.get(UserPermissionsStorageService).runWith({ user: SYSTEM_USER_NAME }, async () => {
+        await app.get(UserStorageService).runWith({ user: SYSTEM_USER_NAME }, async () => {
             await CommandFactory.runApplication(app);
 
             await app.close();

@@ -3,7 +3,7 @@ import DataLoader from "dataloader";
 
 import { UserPermissionsService } from "../user-permissions/user-permissions.service.js";
 import { ActionLogsUser } from "./dto/action-logs-user.js";
-import { userIdWithoutStoredUser } from "./get-action-log-user-id.js";
+import { unknownUserId } from "./get-action-log-user-id.js";
 
 @Injectable({ scope: Scope.REQUEST })
 export class ActionLogsUserLoaderService {
@@ -28,6 +28,6 @@ export class ActionLogsUserLoaderService {
     }
 
     private isSystemUser(userId: string): boolean {
-        return userId === userIdWithoutStoredUser || this.userPermissionsService.isSystemUser(userId);
+        return userId === unknownUserId || this.userPermissionsService.isSystemUser(userId);
     }
 }

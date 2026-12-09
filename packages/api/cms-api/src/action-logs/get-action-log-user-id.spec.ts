@@ -9,10 +9,10 @@ describe("getActionLogUserId", () => {
     });
 
     it("returns a system user as it is", () => {
-        expect(getActionLogUserId("subscription-api")).toBe("subscription-api");
+        expect(getActionLogUserId("system-user")).toBe("system-user");
     });
 
-    it("returns system without a stored user", () => {
-        expect(getActionLogUserId(undefined)).toBe("system");
+    it("returns unknown without a stored user", () => {
+        expect(getActionLogUserId(undefined)).toBe("unknown");
     });
 });

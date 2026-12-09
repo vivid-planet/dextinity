@@ -21,7 +21,7 @@ import { ACTION_LOGS_METADATA_KEY, type ActionLogMetadata } from "./action-logs.
 import { ActionLogsService } from "./action-logs.service.js";
 import { ActionLog } from "./entities/action-log.entity.js";
 import { getActionLogType } from "./get-action-log-type.js";
-import { getActionLogUserId } from "./get-action-log-user-id.js";
+import { getActionLogUserId, unknownUserId } from "./get-action-log-user-id.js";
 
 // The snapshot holds the primary key of a referenced entity instead of the entity itself, so that a change of the
 // reference is visible without copying the referenced entity. Collections are left out.
@@ -90,6 +90,9 @@ export class ActionLogsSubscriber implements EventSubscriber {
         }
         const user = this.userStorageService.has("user") ? this.userStorageService.get("user") : undefined;
         const entityId = changeSet.entity[entityMetadata.primaryKeys[0]];
+        if (!user) {
+            this.logger.warn(`No user is stored for the change of ${entityName} ${entityId}, it is logged with the user ID "${unknownUserId}"`);
+        }
         const scope = await this.service.getScopeFromEntity(changeSet.entity);
 
         let snapshot: AnyEntity | undefined = undefined;

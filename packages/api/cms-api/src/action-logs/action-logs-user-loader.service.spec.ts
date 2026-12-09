@@ -32,11 +32,11 @@ describe("ActionLogsUserLoaderService", () => {
         expect(findUsersByIds).not.toHaveBeenCalled();
     });
 
-    it("names changes without a stored user, although system isn't a configured system user", async () => {
+    it("names changes without a stored user without looking up unknown", async () => {
         const findUsersByIds = vi.fn();
         const loader = new ActionLogsUserLoaderService(createMock<UserPermissionsService>({ findUsersByIds, isSystemUser: () => false }));
 
-        await expect(loader.load("system")).resolves.toEqual({ id: "system", name: "system" });
+        await expect(loader.load("unknown")).resolves.toEqual({ id: "unknown", name: "unknown" });
         expect(findUsersByIds).not.toHaveBeenCalled();
     });
 });

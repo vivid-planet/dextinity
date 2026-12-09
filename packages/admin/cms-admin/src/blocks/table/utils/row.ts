@@ -8,8 +8,8 @@ import type { TableBlockConfig } from "../TableBlockContext";
 import { cellValueSchema } from "./cellValueSchema";
 import { getNewColumn } from "./column";
 
-export const rowInsertSchema = z.object({
-    highlighted: z.boolean(),
+// Keeps the settings, which get their default value when they are invalid in the table the row is pasted into
+export const rowInsertSchema = z.looseObject({
     cellValues: z.array(cellValueSchema),
 });
 

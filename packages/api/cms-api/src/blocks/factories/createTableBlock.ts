@@ -1,28 +1,51 @@
-import { plainToInstance, Type } from "class-transformer";
+import { plainToInstance, Transform, Type } from "class-transformer";
 import { IsArray, IsString, ValidateNested } from "class-validator";
 
 import { Block, BlockData, BlockDataInterface, BlockInput, BlockInputInterface, blockInputToData, ChildBlockInfo, createBlock } from "../block";
 import { ChildBlock } from "../decorators/child-block";
 import { ChildBlockInput } from "../decorators/child-block-input";
 import { BlockField } from "../decorators/field";
-import { addTableSettingFields, columnWidthSetting, createTableSettings, highlightSetting } from "./createTableSettings";
+import {
+    addTableSettingFields,
+    assertValidTableSettings,
+    columnWidthSetting,
+    createTableSettings,
+    highlightSetting,
+    type TableSettingsDeclaration,
+} from "./createTableSettings";
 import { BlockFactoryNameOrOptions } from "./types";
 
-type CreateTableBlockOptions =
+type CreateTableBlockOptions = (
     | { cellBlock: Block }
     | {
           /** @deprecated Use `cellBlock` instead. */
           richText: Block;
-      };
+      }
+) & {
+    /**
+     * Declared with `createTableSettings` and stored as fields of each row. The admin must declare the same settings.
+     * Defaults to `highlightSetting`.
+     */
+    rowSettings?: TableSettingsDeclaration;
+    /**
+     * Declared with `createTableSettings` and stored as fields of each column. The admin must declare the same settings.
+     * Defaults to `columnWidthSetting` and `highlightSetting`.
+     */
+    columnSettings?: TableSettingsDeclaration;
+};
 
-const columnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
-const rowSettings = highlightSetting;
+const defaultColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
 
-export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions: BlockFactoryNameOrOptions = "Table"): Block {
+export function createTableBlock(
+    { rowSettings = highlightSetting, columnSettings = defaultColumnSettings, ...options }: CreateTableBlockOptions,
+    nameOrOptions: BlockFactoryNameOrOptions = "Table",
+): Block {
     const CellBlock = "cellBlock" in options ? options.cellBlock : options.richText;
     if (!CellBlock) {
         throw new Error("Provided 'cellBlock' is undefined. This is most likely due to a circular import");
     }
+    assertValidTableSettings(rowSettings);
+    assertValidTableSettings(columnSettings);
 
     class TableBlockColumnData extends BlockData {
         @BlockField()
@@ -40,6 +63,7 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
     }
 
     addTableSettingFields({ settings: columnSettings, dataClass: TableBlockColumnData, inputClass: TableBlockColumnInput });
+    const columnFieldNames = ["id", ...Object.keys(columnSettings)];
 
     class TableBlockRowColumnValueData extends BlockData {
         @BlockField()
@@ -90,13 +114,26 @@ export function createTableBlock(options: CreateTableBlockOptions, nameOrOptions
     }
 
     addTableSettingFields({ settings: rowSettings, dataClass: TableBlockRowData, inputClass: TableBlockRowInput });
+    const rowFieldNames = ["id", "cellValues", ...Object.keys(rowSettings)];
+
+    // Drops the stored values of settings that the project removed
+    const pickDeclaredFields = (rowsOrColumns: unknown, fieldNames: readonly string[]) =>
+        Array.isArray(rowsOrColumns)
+            ? rowsOrColumns.map((rowOrColumn) =>
+                  rowOrColumn !== null && typeof rowOrColumn === "object"
+                      ? Object.fromEntries(Object.entries(rowOrColumn).filter(([key]) => fieldNames.includes(key)))
+                      : rowOrColumn,
+              )
+            : rowsOrColumns;
 
     class TableBlockData extends BlockData {
         @BlockField(TableBlockColumnData)
+        @Transform(({ value }) => pickDeclaredFields(value, columnFieldNames), { toClassOnly: true })
         @Type(() => TableBlockColumnData)
         columns: TableBlockColumnData[] = [];
 
         @BlockField(TableBlockRowData)
+        @Transform(({ value }) => pickDeclaredFields(value, rowFieldNames), { toClassOnly: true })
         @Type(() => TableBlockRowData)
         rows: TableBlockRowData[] = [];
 

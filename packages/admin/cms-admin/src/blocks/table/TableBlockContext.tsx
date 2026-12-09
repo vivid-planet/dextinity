@@ -1,12 +1,15 @@
+import type { SxProps, Theme } from "@mui/material/styles";
 import { createContext, type PropsWithChildren, useContext } from "react";
 
 import type { BlockInterface } from "../types";
-import type { TableSettingsDeclaration } from "./createTableSettings";
+import type { TableSettingsDeclaration, TableSettingsValuesRecord } from "./createTableSettings";
 
 export type TableBlockConfig = {
     CellBlock: BlockInterface;
     rowSettings: TableSettingsDeclaration;
     columnSettings: TableSettingsDeclaration;
+    // A method, because a function property would not accept the `getCellStyle` option, whose values have the narrower types of the declared settings
+    getCellStyle?(cell: { row: TableSettingsValuesRecord; column: TableSettingsValuesRecord }): SxProps<Theme> | undefined;
 };
 
 const TableBlockContext = createContext<TableBlockConfig | undefined>(undefined);

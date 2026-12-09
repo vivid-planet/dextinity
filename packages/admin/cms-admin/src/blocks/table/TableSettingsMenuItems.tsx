@@ -1,5 +1,5 @@
 import { RowActionsItem, RowActionsMenu } from "@dextinity/admin";
-import { Settings } from "@dextinity/admin-icons";
+import { Check, Settings } from "@dextinity/admin-icons";
 
 import type { TableSetting, TableSettingsDeclaration, TableSettingsValuesRecord, TableSettingTarget } from "./createTableSettings";
 
@@ -36,10 +36,24 @@ const CheckboxSettingMenuItem = ({ setting, value, onChange, target }: TableSett
     const isChecked = value === true;
     const toggleState = { isChecked, target };
     const icon = typeof setting.icon === "function" ? setting.icon(toggleState) : setting.icon;
+    const toggle = () => onChange(!isChecked);
+
+    if (typeof setting.label === "function") {
+        return (
+            <RowActionsItem icon={icon} onClick={toggle}>
+                {setting.label(toggleState)}
+            </RowActionsItem>
+        );
+    }
 
     return (
-        <RowActionsItem icon={icon} onClick={() => onChange(!isChecked)}>
-            {setting.label(toggleState)}
+        <RowActionsItem
+            icon={icon ?? <CheckMark isChecked={isChecked} />}
+            endIcon={icon && isChecked ? <Check /> : undefined}
+            onClick={toggle}
+            componentsProps={{ menuItem: { role: "menuitemcheckbox", "aria-checked": isChecked } }}
+        >
+            {setting.label}
         </RowActionsItem>
     );
 };
@@ -63,3 +77,6 @@ const SelectSettingMenu = ({ setting, value, onChange }: TableSettingMenuItemPro
         })}
     </RowActionsMenu>
 );
+
+// Takes up the space of the icon when unchecked, so the label lines up with the labels of the other items
+const CheckMark = ({ isChecked }: { isChecked: boolean }) => <Check sx={{ visibility: isChecked ? "visible" : "hidden" }} />;

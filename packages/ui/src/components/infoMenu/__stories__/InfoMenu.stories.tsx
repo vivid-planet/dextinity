@@ -65,7 +65,8 @@ type Story = StoryObj<typeof meta>;
  * **Rules**
  *
  * - Name each contact by what it is for, e.g. "Your partner" for the agency that runs the app and "Product support".
- * - Write the changes from the user's view, one sentence each, the most important first.
+ * - Write the changes from the user's view, one sentence each, the most important first. They are grouped by type: new, improved,
+ *   fixed.
  */
 export const Default: Story = {
     play: async ({ args, canvas }) => {
@@ -78,24 +79,46 @@ export const Default: Story = {
             "href",
             "mailto:support@pixelwerk.example",
         );
+        await expect(within(popup).getByText("All systems operational")).toBeVisible();
         await userEvent.click(within(popup).getByRole("tab", { name: "What's new" }));
-        await waitFor(() => expect(within(popup).getByText("Version 10.17.0")).toBeVisible());
+        await waitFor(() => expect(within(popup).getByRole("heading", { level: 2, name: "Version 10.17.0" })).toBeVisible());
+        // The tab already names the release, so the eyebrow above the version is left out
+        await expect(within(within(popup).getByRole("tabpanel")).queryByText("What's new")).toBeNull();
+        const improved = within(popup).getByRole("region", { name: "Improved" });
+        await expect(
+            within(improved)
+                .getAllByRole("listitem")
+                .map((item) => item.textContent),
+        ).toStrictEqual(["Page tree remembers expanded folders."]);
         await expect(within(popup).getByRole("link", { name: /All release notes/ })).toHaveAttribute("target", "_blank");
     },
 };
 
 /**
  * Without a `release`, the popup shows only the contacts and the documentation, without tabs. A contact's e-mail address and phone
- * number each have a copy button that confirms the copy in place.
+ * number each have a copy button that confirms the copy in place. Each contact is a card: what it is for and its name, its status
+ * below the name, then how to reach it, with the opening hours last. A long status wraps next to its dot.
  */
 export const HelpOnly: Story = {
     args: {
         release: undefined,
+        contacts: [
+            infoMenuContacts[0],
+            {
+                ...infoMenuContacts[1],
+                status: { label: "Partial outage of the media service, uploads may be delayed", color: "warning" },
+            },
+        ],
     },
     play: async ({ canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Help" }));
         const popup = await screen.findByRole("dialog", { name: "Help" });
         await expect(within(popup).queryByRole("tablist")).toBeNull();
+        await expect(
+            within(popup)
+                .getAllByRole("heading", { level: 3 })
+                .map((heading) => heading.textContent),
+        ).toStrictEqual(["Pixelwerk GmbH", "Dextinity"]);
         await expect(within(popup).getByRole("link", { name: "+43 732 123 456" })).toHaveAttribute("href", "tel:+43732123456");
         await userEvent.click(within(popup).getAllByRole("button", { name: "Copy e-mail address" })[0]);
         await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith("support@pixelwerk.example"));
@@ -110,7 +133,8 @@ export const HelpOnly: Story = {
 };
 
 /**
- * With a `release` but without `contacts` and `documentationHref`, the popup shows only what's new, without tabs.
+ * With a `release` but without `contacts` and `documentationHref`, the popup shows only what's new, without tabs. "What's new" then
+ * names the popup above the version.
  */
 export const WhatsNewOnly: Story = {
     args: {
@@ -121,8 +145,9 @@ export const WhatsNewOnly: Story = {
         await userEvent.click(canvas.getByRole("button", { name: "Help" }));
         const popup = await screen.findByRole("dialog", { name: "Help" });
         await expect(within(popup).queryByRole("tablist")).toBeNull();
-        await waitFor(() => expect(within(popup).getByText("Version 10.17.0")).toBeVisible());
-        await expect(within(popup).getByText("What's new · 24.11.2026")).toBeVisible();
+        await waitFor(() => expect(within(popup).getByRole("heading", { level: 2, name: "Version 10.17.0" })).toBeVisible());
+        await expect(within(popup).getByText("What's new")).toBeVisible();
+        await expect(within(popup).getByText("24.11.2026")).toBeVisible();
     },
 };
 
@@ -131,13 +156,22 @@ export const WhatsNewOnly: Story = {
  */
 export const CustomLabels: Story = {
     args: {
-        labels: { trigger: "Hilfe", help: "Hilfe", whatsNew: "Neuigkeiten", sections: "Hilfe und Neuigkeiten", version: "Version" },
+        labels: {
+            trigger: "Hilfe",
+            help: "Hilfe",
+            whatsNew: "Neuigkeiten",
+            sections: "Hilfe und Neuigkeiten",
+            version: "Version",
+            changeNew: "Neu",
+            changeImproved: "Verbessert",
+            changeFix: "Behoben",
+        },
     },
     play: async ({ canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Hilfe" }));
         const popup = await screen.findByRole("dialog", { name: "Hilfe" });
         await expect(within(popup).getByRole("tablist", { name: "Hilfe und Neuigkeiten" })).toBeInTheDocument();
         await userEvent.click(within(popup).getByRole("tab", { name: "Neuigkeiten" }));
-        await waitFor(() => expect(within(popup).getByText("Neuigkeiten · 24.11.2026")).toBeVisible());
+        await waitFor(() => expect(within(popup).getByRole("heading", { level: 3, name: "Neu" })).toBeVisible());
     },
 };

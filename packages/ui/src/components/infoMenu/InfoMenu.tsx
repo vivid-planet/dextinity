@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, useRef, useState } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode, useId, useRef, useState } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useCopyToClipboard } from "../copyField/useCopyToClipboard";
@@ -8,6 +8,7 @@ import type { IconName } from "../icon/iconRegistry";
 import { IconButton, type IconButtonProps } from "../iconButton/IconButton";
 import { Link } from "../link/Link";
 import { Popover, type PopoverPlacement, type PopoverProps } from "../popover/Popover";
+import { StatusIndicator, type StatusIndicatorStatus } from "../statusIndicator/StatusIndicator";
 import { Tabs, type TabsProps } from "../tabs/Tabs";
 import styles from "./InfoMenu.module.scss";
 
@@ -29,13 +30,13 @@ export interface InfoMenuContact {
     phone?: string;
     /** When the contact can be reached, e.g. "Mon–Fri, 8 am – 5 pm". */
     hours?: string;
-    /** The state of the contact's systems, e.g. "All systems operational". */
+    /** The state of the contact's systems, e.g. "All systems operational", shown below the name. */
     status?: {
         /** The text of the status. */
         label: string;
         /**
-         * Sets the status's icon and its color: `success` when everything works, `warning` and `error` when the systems are impaired
-         * or down.
+         * Sets the color of the status's dot: `success` when everything works, `warning` and `error` when the systems are impaired or
+         * down.
          *
          * @defaultValue `"success"`
          */
@@ -45,7 +46,7 @@ export interface InfoMenuContact {
 
 /** One change of a release. */
 export interface InfoMenuReleaseChange {
-    /** The kind of change, shown as a colored tag before the text. */
+    /** The kind of change; the changes are grouped by it, in the order new, improved, fixed. */
     type: InfoMenuReleaseChangeType;
     /** What changed, in one sentence from the user's view, e.g. "Crop images directly in the image block." */
     text: ReactNode;
@@ -70,7 +71,7 @@ export interface InfoMenuLabels {
     sections: string;
     /** The tab with the contacts. */
     help: string;
-    /** The tab with the latest release, also shown above its version. */
+    /** The tab with the latest release, and the eyebrow above its version when the release is shown without tabs. */
     whatsNew: string;
     /** The accessible name and tooltip of the copy button of an e-mail address. */
     copyEmail: string;
@@ -82,11 +83,11 @@ export interface InfoMenuLabels {
     documentation: string;
     /** Shown before the version number, e.g. "Version 10.17.0". */
     version: string;
-    /** The tag of a new feature. */
+    /** The heading of the new features. */
     changeNew: string;
-    /** The tag of an improvement. */
+    /** The heading of the improvements. */
     changeImproved: string;
-    /** The tag of a fix. */
+    /** The heading of the fixes. */
     changeFix: string;
     /** The link to all release notes. */
     allReleaseNotes: string;
@@ -104,15 +105,17 @@ const defaultLabels: InfoMenuLabels = {
     version: "Version",
     changeNew: "New",
     changeImproved: "Improved",
-    changeFix: "Fix",
+    changeFix: "Fixed",
     allReleaseNotes: "All release notes",
 };
 
-const statusIcons: Record<InfoMenuStatusColor, IconName> = {
-    success: "check",
-    warning: "warning-triangle",
-    error: "alert",
+const statuses: Record<InfoMenuStatusColor, StatusIndicatorStatus> = {
+    success: "published",
+    warning: "warning",
+    error: "critical",
 };
+
+const changeTypes: ReadonlyArray<InfoMenuReleaseChangeType> = ["new", "improved", "fix"];
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -192,7 +195,7 @@ export const InfoMenu = forwardRef<HTMLButtonElement, InfoMenuProps>(function In
         contacts.length > 0 || documentationHref != null ? (
             <HelpSection contacts={contacts} documentationHref={documentationHref} labels={labels} copySlotProps={copySlotProps} />
         ) : null;
-    const whatsNew = release != null ? <WhatsNewSection release={release} labels={labels} /> : null;
+    const whatsNew = release != null ? <WhatsNewSection release={release} labels={labels} showName={help == null} /> : null;
 
     if (help == null && whatsNew == null) {
         return null;
@@ -269,70 +272,68 @@ function HelpSection({
                 <ul className={styles.contacts}>
                     {contacts.map((contact, index) => (
                         <li key={index} className={styles.contact}>
-                            <span className={styles.contactLabel}>{contact.label}</span>
-                            <span className={styles.contactName}>{contact.name}</span>
-                            <ul className={styles.details}>
-                                {contact.email != null && (
-                                    <li className={styles.detail}>
-                                        <Icon name="mail" className={styles.detailIcon} />
-                                        <Link href={`mailto:${contact.email}`} className={styles.detailText}>
-                                            {contact.email}
-                                        </Link>
-                                        <CopyButton
-                                            value={contact.email}
-                                            label={labels.copyEmail}
-                                            copiedLabel={labels.copied}
-                                            slotProps={copySlotProps}
-                                        />
-                                    </li>
-                                )}
-                                {contact.phone != null && (
-                                    <li className={styles.detail}>
-                                        <Icon name="phone-call" className={styles.detailIcon} />
-                                        <Link href={phoneHref(contact.phone)} className={styles.detailText}>
-                                            {contact.phone}
-                                        </Link>
-                                        <CopyButton
-                                            value={contact.phone}
-                                            label={labels.copyPhone}
-                                            copiedLabel={labels.copied}
-                                            slotProps={copySlotProps}
-                                        />
-                                    </li>
-                                )}
-                                {contact.hours != null && (
-                                    <li className={styles.detail}>
-                                        <Icon name="clock" className={styles.detailIcon} />
-                                        <span className={styles.detailText}>{contact.hours}</span>
-                                    </li>
-                                )}
+                            <div className={styles.contactHeader}>
+                                <span className={styles.contactLabel}>{contact.label}</span>
+                                <h3 className={styles.contactName}>{contact.name}</h3>
                                 {contact.status != null && (
-                                    <li className={styles.detail}>
-                                        <Icon
-                                            name={statusIcons[contact.status.color ?? "success"]}
-                                            data-color={contact.status.color ?? "success"}
-                                            className={clsx(styles.detailIcon, styles.statusIcon)}
-                                        />
-                                        <span className={styles.detailText}>{contact.status.label}</span>
-                                    </li>
+                                    <StatusIndicator
+                                        status={statuses[contact.status.color ?? "success"]}
+                                        slotProps={{ dot: { className: styles.statusDot } }}
+                                        className={styles.status}
+                                    >
+                                        {contact.status.label}
+                                    </StatusIndicator>
                                 )}
-                            </ul>
+                            </div>
+                            {(contact.email != null || contact.phone != null || contact.hours != null) && (
+                                <ul className={styles.channels}>
+                                    {contact.email != null && (
+                                        <li className={styles.channel}>
+                                            <Icon name="mail" className={styles.channelIcon} />
+                                            <Link href={`mailto:${contact.email}`} className={styles.channelText}>
+                                                {contact.email}
+                                            </Link>
+                                            <CopyButton
+                                                value={contact.email}
+                                                label={labels.copyEmail}
+                                                copiedLabel={labels.copied}
+                                                slotProps={copySlotProps}
+                                            />
+                                        </li>
+                                    )}
+                                    {contact.phone != null && (
+                                        <li className={styles.channel}>
+                                            <Icon name="phone-call" className={styles.channelIcon} />
+                                            <Link href={phoneHref(contact.phone)} className={styles.channelText}>
+                                                {contact.phone}
+                                            </Link>
+                                            <CopyButton
+                                                value={contact.phone}
+                                                label={labels.copyPhone}
+                                                copiedLabel={labels.copied}
+                                                slotProps={copySlotProps}
+                                            />
+                                        </li>
+                                    )}
+                                    {contact.hours != null && (
+                                        <li className={clsx(styles.channel, styles.hours)}>
+                                            <Icon name="clock" className={styles.channelIcon} />
+                                            <span className={styles.channelText}>{contact.hours}</span>
+                                        </li>
+                                    )}
+                                </ul>
+                            )}
                         </li>
                     ))}
                 </ul>
             )}
-            {documentationHref != null && (
-                <div className={styles.footer}>
-                    <Link href={documentationHref} color="accent" external>
-                        {labels.documentation}
-                    </Link>
-                </div>
-            )}
+            {documentationHref != null && <FooterLink href={documentationHref} icon="book" label={labels.documentation} />}
         </div>
     );
 }
 
-function WhatsNewSection({ release, labels }: { release: InfoMenuRelease; labels: InfoMenuLabels }) {
+function WhatsNewSection({ release, labels, showName }: { release: InfoMenuRelease; labels: InfoMenuLabels; showName: boolean }) {
+    const headingId = useId();
     const changeLabels: Record<InfoMenuReleaseChangeType, string> = {
         new: labels.changeNew,
         improved: labels.changeImproved,
@@ -341,26 +342,52 @@ function WhatsNewSection({ release, labels }: { release: InfoMenuRelease; labels
     return (
         <div className={styles.section}>
             <div className={styles.release}>
-                <span className={styles.releaseOverline}>{release.date != null ? `${labels.whatsNew} · ${release.date}` : labels.whatsNew}</span>
-                <span className={styles.releaseTitle}>{`${labels.version} ${release.version}`}</span>
-                <ul className={styles.changes}>
-                    {release.changes.map((change, index) => (
-                        <li key={index} className={styles.change}>
-                            <span data-type={change.type} className={styles.changeType}>
-                                {changeLabels[change.type]}
-                            </span>
-                            <span className={styles.changeText}>{change.text}</span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
-            {release.href != null && (
-                <div className={styles.footer}>
-                    <Link href={release.href} color="accent" external>
-                        {labels.allReleaseNotes}
-                    </Link>
+                <div className={styles.releaseHeader}>
+                    {showName && <span className={styles.releaseName}>{labels.whatsNew}</span>}
+                    <div className={styles.releaseTitleRow}>
+                        <h2 className={styles.releaseTitle}>{`${labels.version} ${release.version}`}</h2>
+                        {release.date != null && <span className={styles.releaseDate}>{release.date}</span>}
+                    </div>
                 </div>
-            )}
+                {changeTypes.map((type) => {
+                    const changes = release.changes.filter((change) => change.type === type);
+                    if (changes.length === 0) {
+                        return null;
+                    }
+                    return (
+                        <section key={type} aria-labelledby={`${headingId}-${type}`} data-type={type} className={styles.changeGroup}>
+                            <h3 id={`${headingId}-${type}`} className={styles.changeGroupTitle}>
+                                {changeLabels[type]}
+                            </h3>
+                            <ul className={styles.changes}>
+                                {changes.map((change, index) => (
+                                    <li key={index} className={styles.change}>
+                                        {change.text}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    );
+                })}
+            </div>
+            {release.href != null && <FooterLink href={release.href} icon="news" label={labels.allReleaseNotes} />}
+        </div>
+    );
+}
+
+function FooterLink({ href, icon, label }: { href: string; icon: IconName; label: string }) {
+    return (
+        <div className={styles.footer}>
+            <Link
+                href={href}
+                color="accent"
+                external
+                startIcon={<Icon name={icon} />}
+                slotProps={{ startIcon: { className: styles.footerIcon } }}
+                className={styles.footerLink}
+            >
+                <span className={styles.footerText}>{label}</span>
+            </Link>
         </div>
     );
 }

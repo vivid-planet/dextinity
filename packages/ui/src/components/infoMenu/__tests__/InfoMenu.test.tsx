@@ -10,13 +10,18 @@ const contacts: InfoMenuContact[] = [
         label: "Your partner",
         name: "Pixelwerk GmbH",
         phone: "+43 (0)732 123 456",
+        hours: "Mon–Fri, 8 am – 5 pm",
         status: { label: "All systems operational", color: "warning" },
     },
 ];
 
 const release: InfoMenuRelease = {
     version: "10.17.0",
-    changes: [{ type: "fix", text: "No false save conflict in the footer editor." }],
+    changes: [
+        { type: "fix", text: "No false save conflict in the footer editor." },
+        { type: "new", text: "Crop images directly in the image block." },
+        { type: "new", text: "AI assistant suggests alt texts." },
+    ],
 };
 
 describe("InfoMenu render contract", () => {
@@ -35,18 +40,38 @@ describe("InfoMenu render contract", () => {
         expect(container.childElementCount).toBe(0);
     });
 
-    it("emits the color of a status", async () => {
+    it("maps the color of a status to the status of its indicator", async () => {
         render(<InfoMenu open onOpenChange={vi.fn()} contacts={contacts} />);
 
         const popup = await screen.findByRole("dialog");
-        expect(within(popup).getByText("All systems operational").previousElementSibling?.getAttribute("data-color")).toBe("warning");
+        expect(within(popup).getByText("All systems operational").dataset.status).toBe("warning");
     });
 
-    it("emits the type of each change", async () => {
+    it("names each contact's card with a heading and lists the opening hours after the ways to reach it", async () => {
+        render(<InfoMenu open onOpenChange={vi.fn()} contacts={contacts} />);
+
+        const popup = await screen.findByRole("dialog");
+        const [card] = within(popup).getAllByRole("listitem");
+        expect(within(card).getByRole("heading", { level: 3 }).textContent).toBe("Pixelwerk GmbH");
+        const channels = within(card)
+            .getAllByRole("listitem")
+            .map((item) => item.textContent);
+        expect(channels).toStrictEqual(["+43 (0)732 123 456", "Mon–Fri, 8 am – 5 pm"]);
+    });
+
+    it("groups the changes by type in the order new, improved, fixed and skips empty groups", async () => {
         render(<InfoMenu open onOpenChange={vi.fn()} release={release} />);
 
         const popup = await screen.findByRole("dialog");
-        expect(within(popup).getByText("Fix").dataset.type).toBe("fix");
+        const groups = within(popup).getAllByRole("region");
+        expect(groups.map((group) => within(group).getByRole("heading", { level: 3 }).textContent)).toStrictEqual(["New", "Fixed"]);
+        expect(within(popup).getByRole("region", { name: "New" })).toBe(groups[0]);
+        expect(groups[0].dataset.type).toBe("new");
+        expect(
+            within(groups[0])
+                .getAllByRole("listitem")
+                .map((item) => item.textContent),
+        ).toStrictEqual(["Crop images directly in the image block.", "AI assistant suggests alt texts."]);
     });
 
     it("drops the trunk prefix from the phone number's link", async () => {

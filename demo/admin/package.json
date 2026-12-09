@@ -36,6 +36,7 @@
         "@apollo/client": "^4.3.5",
         "@dextinity/admin": "workspace:*",
         "@dextinity/admin-icons": "workspace:*",
+        "@dextinity/admin-rte": "workspace:*",
         "@dextinity/brevo-admin": "workspace:*",
         "@dextinity/cms-admin": "workspace:*",
         "@dextinity/ui": "workspace:*",

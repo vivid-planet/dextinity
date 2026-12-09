@@ -246,6 +246,9 @@ importers:
       '@dextinity/admin-icons':
         specifier: workspace:*
         version: link:../../packages/admin/admin-icons
+      '@dextinity/admin-rte':
+        specifier: workspace:*
+        version: link:../../packages/admin/admin-rte
       '@dextinity/brevo-admin':
         specifier: workspace:*
         version: link:../../packages/admin/brevo-admin
@@ -723,6 +726,9 @@ importers:
       '@dextinity/site-nextjs':
         specifier: workspace:*
         version: link:../../packages/site/site-nextjs
+      '@dextinity/site-react':
+        specifier: workspace:*
+        version: link:../../packages/site/site-react
       '@formatjs/cli':
         specifier: ^6.23.0
         version: 6.23.0(@vue/compiler-core@3.5.43)
@@ -801,9 +807,6 @@ importers:
       react-intl:
         specifier: ^12.1.4
         version: 12.1.5(@types/react@19.3.0)(react@19.3.1)
-      redraft:
-        specifier: ^0.10.2
-        version: 0.10.2
       usehooks-ts:
         specifier: ^3.1.1
         version: 3.1.1(react@19.3.1)
@@ -989,9 +992,6 @@ importers:
 
   packages/admin/admin:
     dependencies:
-      '@dextinity/admin-icons':
-        specifier: workspace:*
-        version: link:../admin-icons
       '@mui/utils':
         specifier: ^9.5.0
         version: 9.5.0(@types/react@19.3.0)(react@19.3.1)
@@ -1047,6 +1047,9 @@ importers:
       '@dextinity/admin-babel-preset':
         specifier: workspace:*
         version: link:../admin-babel-preset
+      '@dextinity/admin-icons':
+        specifier: workspace:*
+        version: link:../admin-icons
       '@dextinity/eslint-config':
         specifier: workspace:*
         version: link:../../eslint-config
@@ -1225,12 +1228,6 @@ importers:
 
   packages/admin/admin-date-time:
     dependencies:
-      '@dextinity/admin':
-        specifier: workspace:*
-        version: link:../admin
-      '@dextinity/admin-icons':
-        specifier: workspace:*
-        version: link:../admin-icons
       '@mui/utils':
         specifier: ^9.5.0
         version: 9.5.0(@types/react@19.3.0)(react@19.3.1)
@@ -1247,9 +1244,15 @@ importers:
       '@babel/core':
         specifier: ^8.0.10
         version: 8.0.10
+      '@dextinity/admin':
+        specifier: workspace:*
+        version: link:../admin
       '@dextinity/admin-babel-preset':
         specifier: workspace:*
         version: link:../admin-babel-preset
+      '@dextinity/admin-icons':
+        specifier: workspace:*
+        version: link:../admin-icons
       '@dextinity/eslint-config':
         specifier: workspace:*
         version: link:../../eslint-config
@@ -1365,12 +1368,6 @@ importers:
 
   packages/admin/admin-rte:
     dependencies:
-      '@dextinity/admin':
-        specifier: workspace:*
-        version: link:../admin
-      '@dextinity/admin-icons':
-        specifier: workspace:*
-        version: link:../admin-icons
       detect-browser:
         specifier: ^5.3.0
         version: 5.3.0
@@ -1393,9 +1390,15 @@ importers:
       '@babel/core':
         specifier: ^8.0.10
         version: 8.0.10
+      '@dextinity/admin':
+        specifier: workspace:*
+        version: link:../admin
       '@dextinity/admin-babel-preset':
         specifier: workspace:*
         version: link:../admin-babel-preset
+      '@dextinity/admin-icons':
+        specifier: workspace:*
+        version: link:../admin-icons
       '@dextinity/eslint-config':
         specifier: workspace:*
         version: link:../../eslint-config
@@ -1453,15 +1456,6 @@ importers:
 
   packages/admin/brevo-admin:
     dependencies:
-      '@dextinity/admin':
-        specifier: workspace:*
-        version: link:../admin
-      '@dextinity/admin-icons':
-        specifier: workspace:*
-        version: link:../admin-icons
-      '@dextinity/cms-admin':
-        specifier: workspace:*
-        version: link:../cms-admin
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
@@ -1478,9 +1472,18 @@ importers:
       '@babel/core':
         specifier: ^8.0.10
         version: 8.0.10
+      '@dextinity/admin':
+        specifier: workspace:*
+        version: link:../admin
       '@dextinity/admin-babel-preset':
         specifier: workspace:*
         version: link:../admin-babel-preset
+      '@dextinity/admin-icons':
+        specifier: workspace:*
+        version: link:../admin-icons
+      '@dextinity/cms-admin':
+        specifier: workspace:*
+        version: link:../cms-admin
       '@dextinity/eslint-config':
         specifier: workspace:*
         version: link:../../eslint-config
@@ -1571,15 +1574,6 @@ importers:
 
   packages/admin/cms-admin:
     dependencies:
-      '@dextinity/admin':
-        specifier: workspace:*
-        version: link:../admin
-      '@dextinity/admin-icons':
-        specifier: workspace:*
-        version: link:../admin-icons
-      '@dextinity/admin-rte':
-        specifier: workspace:*
-        version: link:../admin-rte
       '@tiptap/core':
         specifier: ^3.35.0
         version: 3.35.0(@tiptap/pm@3.35.0)
@@ -1683,9 +1677,18 @@ importers:
       '@babel/core':
         specifier: ^8.0.10
         version: 8.0.10
+      '@dextinity/admin':
+        specifier: workspace:*
+        version: link:../admin
       '@dextinity/admin-babel-preset':
         specifier: workspace:*
         version: link:../admin-babel-preset
+      '@dextinity/admin-icons':
+        specifier: workspace:*
+        version: link:../admin-icons
+      '@dextinity/admin-rte':
+        specifier: workspace:*
+        version: link:../admin-rte
       '@dextinity/cli':
         specifier: workspace:*
         version: link:../../cli
@@ -1859,9 +1862,6 @@ importers:
 
   packages/api/brevo-api:
     dependencies:
-      '@dextinity/cms-api':
-        specifier: workspace:*
-        version: link:../cms-api
       '@fast-csv/parse':
         specifier: ^5.0.8
         version: 5.0.8
@@ -1890,6 +1890,9 @@ importers:
         specifier: ^3.21.0
         version: 3.21.0(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(@types/inquirer@8.2.13)(@types/node@24.19.2)(typescript@6.0.3)
     devDependencies:
+      '@dextinity/cms-api':
+        specifier: workspace:*
+        version: link:../cms-api
       '@dextinity/eslint-config':
         specifier: workspace:*
         version: link:../../eslint-config
@@ -2519,9 +2522,6 @@ importers:
 
   packages/site/site-nextjs:
     dependencies:
-      '@dextinity/site-react':
-        specifier: workspace:*
-        version: link:../site-react
       commander:
         specifier: ^15.1.0
         version: 15.1.0
@@ -2547,6 +2547,9 @@ importers:
       '@dextinity/eslint-config':
         specifier: workspace:*
         version: link:../../eslint-config
+      '@dextinity/site-react':
+        specifier: workspace:*
+        version: link:../site-react
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0

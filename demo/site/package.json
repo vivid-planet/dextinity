@@ -45,6 +45,7 @@
         "@base-ui/react": "^1.9.0",
         "@dextinity/mail-react": "workspace:*",
         "@dextinity/site-nextjs": "workspace:*",
+        "@dextinity/site-react": "workspace:*",
         "@formatjs/cli": "^6.23.0",
         "@google-cloud/recaptcha-enterprise": "^7.3.0",
         "@next/bundle-analyzer": "^16.4.6",
@@ -71,7 +72,6 @@
         "react-focus-lock": "^2.13.7",
         "react-hook-form": "^7.92.0",
         "react-intl": "^12.1.4",
-        "redraft": "^0.10.2",
         "usehooks-ts": "^3.1.1",
         "zod": "^4.6.7"
     },

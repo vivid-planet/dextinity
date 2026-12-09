@@ -15,6 +15,7 @@ const rows = [
     { id: "main-de-page", type: "Page", text: "contact", requiredPermission: ["pageTree"], scopes: [{ domain: "main", language: "de" }] },
     { id: "secondary-page", type: "Page", text: "contact", requiredPermission: ["pageTree"], scopes: [{ domain: "secondary", language: "en" }] },
     { id: "main-news", type: "News", text: "contact", requiredPermission: ["news"], scopes: [{ domain: "main", language: "en" }] },
+    { id: "shared", type: "Shared", text: "contact", requiredPermission: ["shared"], scopes: [{ domain: "main", language: null }] },
     { id: "product", type: "Product", text: "contact", requiredPermission: ["products"], scopes: null },
     { id: "Media", type: "Product", text: "Video blocks, image blocks and more blocks", requiredPermission: ["products"], scopes: null },
     { id: "Video", type: "Product", text: "Play blocks", requiredPermission: ["products"], scopes: null },
@@ -115,6 +116,18 @@ describe("FullTextSearchResolver", () => {
 
     it("finds entities without a scope when the user has the permission only in another scope", async () => {
         expect(await findIds({ domain: "main", language: "en" }, secondaryUser)).toEqual(["product"]);
+    });
+
+    it("checks the dimensions a content scope with a wildcard leaves out", async () => {
+        const languageWildcardUser: CurrentUser = { ...user, permissions: [{ permission: "pageTree", contentScopes: [{ language: "*" }] }] };
+
+        expect(await findIds(undefined, languageWildcardUser)).toEqual([]);
+    });
+
+    it("treats a missing dimension in the content scope like null", async () => {
+        const sharedUser: CurrentUser = { ...user, permissions: [{ permission: "shared" as Permission, contentScopes: [{ domain: "main" }] }] };
+
+        expect(await findIds(undefined, sharedUser)).toEqual(["shared"]);
     });
 
     it("counts the results per type", async () => {

@@ -403,6 +403,33 @@ describe("createTipTapRichTextBlock", () => {
 
             await waitFor(() => expect(boldButton.getAttribute("aria-pressed")).toBe("true"));
         });
+
+        it("should insert a placeholder chosen with the keyboard once", async () => {
+            const block = createTipTapRichTextBlock({ placeholders: [{ name: "firstName", label: "First Name" }] });
+            const updateState = vi.fn();
+            const { getByRole, findByRole } = render(
+                <block.AdminComponent
+                    state={{
+                        tipTapContent: {
+                            type: "doc",
+                            content: [{ type: "textBlock", attrs: { textBlock: "paragraph" }, content: [{ type: "text", text: "Hello" }] }],
+                        },
+                    }}
+                    updateState={updateState}
+                />,
+            );
+
+            // A click from the keyboard, e.g. Enter on the focused button or menu item, has no detail.
+            fireEvent.click(getByRole("button", { name: "Insert placeholder" }), { detail: 0 });
+            fireEvent.click(await findByRole("menuitem", { name: "First Name" }), { detail: 0 });
+
+            await waitFor(() => expect(updateState).toHaveBeenCalled());
+            const paragraph = updateState.mock.lastCall?.[0].tipTapContent.content[0];
+            expect(paragraph.content.filter((node: JSONContent) => node.type === "placeholder")).toEqual([
+                { type: "placeholder", attrs: { name: "firstName" } },
+            ]);
+            expect(paragraph.content).toContainEqual({ type: "text", text: "Hello" });
+        });
     });
 
     describe("maxTextBlocks", () => {

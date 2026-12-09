@@ -4,7 +4,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Icon } from "../../icon/Icon";
-import { StoryScopeSwitcher, StoryUserMenu } from "../../topBar/__stories__/topBarStoryParts";
+import { StoryInfoMenu, StoryScopeSwitcher, StoryUserMenu } from "../../topBar/__stories__/topBarStoryParts";
 import { TopBar } from "../../topBar/TopBar";
 import { AiAssistantSwitch } from "../AiAssistantSwitch";
 
@@ -128,6 +128,7 @@ export const InTopBar: Story = {
                             }}
                         />
                     }
+                    infoMenu={<StoryInfoMenu />}
                     userMenu={<StoryUserMenu />}
                 />
             </div>

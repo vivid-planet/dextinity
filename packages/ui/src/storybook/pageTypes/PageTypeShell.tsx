@@ -5,7 +5,7 @@ import { AppShell } from "../../components/appShell/AppShell";
 import { sideNavGroups } from "../../components/sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav } from "../../components/sideNav/SideNav";
 import { SideNavHeader } from "../../components/sideNavHeader/SideNavHeader";
-import { StoryScopeSwitcher, StoryUserMenu } from "../../components/topBar/__stories__/topBarStoryParts";
+import { StoryInfoMenu, StoryScopeSwitcher, StoryUserMenu } from "../../components/topBar/__stories__/topBarStoryParts";
 import { TopBar } from "../../components/topBar/TopBar";
 import { ProductLogo, ProductSign } from "../ProductLogo";
 import { StoryAssistant } from "../StoryAssistant";
@@ -64,6 +64,7 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                         onSearchClick={() => undefined}
                         scope={<StoryScopeSwitcher />}
                         assistantSwitch={<AiAssistantSwitch />}
+                        infoMenu={<StoryInfoMenu />}
                         userMenu={<StoryUserMenu />}
                     />
                 }

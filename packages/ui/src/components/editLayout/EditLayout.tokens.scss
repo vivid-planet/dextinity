@@ -5,6 +5,8 @@
     --dextinity-edit-layout-gap: var(--dextinity-layout-gap);
     // Width of the editor panel next to the preview of a page
     --dextinity-edit-layout-panel-width: minmax(330px, 404px);
+    // Gap between the panels stacked in the editor and in the side column
+    --dextinity-edit-layout-panel-gap: var(--dextinity-space-panel-gap);
     // Width of the side column of a form, e.g. status and danger zone
     --dextinity-edit-layout-aside-width: 320px;
     // Distance of the sticky preview and side column from the top of the viewport, below the top bar; below the sticky header, if any

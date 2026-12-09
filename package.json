@@ -57,7 +57,7 @@
         "browser:demo:site": "dotenv -e .env.local -e .env -- sh -c 'open-cli http://localhost:$SITE_PORT'",
         "browser:demo:jaeger": "dotenv -e .env.local -e .env -- sh -c 'open-cli http://localhost:$JAEGER_UI_PORT'",
         "setup:ci": "pnpm --filter '@dextinity/cli' --filter '@dextinity/eslint-plugin' run build && pnpm run create-site-configs-env && pnpm run copy-project-files",
-        "install-agent-features": "pnpm exec dextinity install-agent-features --config agent-features.json",
+        "install-agent-features": "pnpm exec dextinity install-agent-features --config agent-features.json && pnpm --allow-build=esbuild dlx skills@1.10.1 install --frozen-lockfile --yes",
         "setup:download-oauth2-proxy": "dotenv -- sh -c 'pnpm exec dextinity download-oauth2-proxy -v $OAUTH2_PROXY_VERSION'"
     },
     "devDependencies": {

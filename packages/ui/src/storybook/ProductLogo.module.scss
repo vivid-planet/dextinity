@@ -60,3 +60,24 @@ $dark: '[data-dextinity-color-scheme="dark"], [data-dextinity-color-scheme="high
         }
     }
 }
+
+// The AI Hub logo regardless of the surrounding brand, e.g. next to a customer's logo
+.aiHub {
+    display: inline-flex;
+    block-size: 100%;
+    align-items: center;
+
+    .negative {
+        display: none;
+    }
+}
+
+:where(#{$dark}) .aiHub {
+    .positive {
+        display: none;
+    }
+
+    .negative {
+        display: block;
+    }
+}

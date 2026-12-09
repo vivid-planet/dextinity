@@ -33,3 +33,22 @@ export function ProductSign() {
         </span>
     );
 }
+
+/**
+ * The Dextinity AI Hub logo for shell stories, whatever the surrounding brand, switching to the negative version in dark color schemes.
+ */
+export function AiHubLogo() {
+    return (
+        <span className={styles.aiHub}>
+            <img src={aiHubLogo} alt="Dextinity AI Hub" className={styles.positive} />
+            <img src={aiHubLogoNegative} alt="Dextinity AI Hub" className={styles.negative} />
+        </span>
+    );
+}
+
+/**
+ * The Dextinity AI Hub sign for the collapsed navigation in shell stories, whatever the surrounding brand.
+ */
+export function AiHubSign() {
+    return <img src={aiHubSign} alt="Dextinity AI Hub" className={styles.sign} />;
+}

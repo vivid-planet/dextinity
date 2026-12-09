@@ -48,6 +48,8 @@ export interface TopBarProps extends Omit<HTMLAttributes<HTMLElement>, "classNam
      * right to use the assistant.
      */
     assistantSwitch?: ReactNode;
+    /** The help button, usually an `InfoMenu`: whom to contact for help, the documentation, and what's new. */
+    infoMenu?: ReactNode;
     /** The user menu, usually a `UserMenu`. */
     userMenu?: ReactNode;
     /** Shows the menu button on narrow windows. Inside `AppShell`, leave it unset: the button opens the navigation drawer. */
@@ -59,7 +61,7 @@ export interface TopBarProps extends Omit<HTMLAttributes<HTMLElement>, "classNam
 }
 
 /**
- * The glass bar above the content: search, the app's own actions, scope, AI assistant, and user menu. It looks the same on every page; a page's own
+ * The glass bar above the content: search, the app's own actions, scope, AI assistant, help, and user menu. It looks the same on every page; a page's own
  * back and actions belong in its `PageHeader`. The app name never appears here, only in the navigation. In an `AppShell` with an
  * `environment`, it shows the instance's label on narrow windows, where the navigation is a drawer, and only its first letter where the bar
  * is too narrow for the whole label.
@@ -71,6 +73,7 @@ export const TopBar = forwardRef<HTMLElement, TopBarProps>(function TopBar(
         scope,
         browseActions,
         assistantSwitch,
+        infoMenu,
         userMenu,
         onMenuClick: onMenuClickProp,
         labels: labelsProp,
@@ -123,6 +126,7 @@ export const TopBar = forwardRef<HTMLElement, TopBarProps>(function TopBar(
                 {browseActions}
                 {scope}
                 {assistantSwitch}
+                {infoMenu}
                 {userMenu}
             </div>
         </header>

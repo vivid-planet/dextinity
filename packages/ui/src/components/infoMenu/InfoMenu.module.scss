@@ -1,0 +1,188 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+.root {
+    flex: none;
+}
+
+.popup {
+    inline-size: var(--dextinity-info-menu-width);
+    max-inline-size: min(var(--dextinity-info-menu-width), var(--available-width));
+}
+
+.tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-info-menu-section-gap);
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-info-menu-section-gap);
+}
+
+.contacts,
+.details,
+.changes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.contacts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-info-menu-section-gap);
+}
+
+.contact {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-0-5);
+
+    & + & {
+        padding-block-start: var(--dextinity-info-menu-section-gap);
+        box-shadow: inset 0 var(--dextinity-line-width) 0 var(--dextinity-info-menu-separator-color);
+
+        @include forced-colors.separator(block-start);
+    }
+}
+
+.contactLabel {
+    color: var(--dextinity-info-menu-contact-label-color);
+    font-size: var(--dextinity-typography-small-size);
+    line-height: var(--dextinity-typography-small-line-height);
+}
+
+.contactName {
+    color: var(--dextinity-info-menu-contact-name-color);
+    font-size: var(--dextinity-typography-section-size);
+    font-weight: var(--dextinity-info-menu-contact-name-font-weight);
+    line-height: var(--dextinity-typography-section-line-height);
+    letter-spacing: var(--dextinity-typography-section-letter-spacing);
+}
+
+.details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    margin-block-start: var(--dextinity-space-2);
+}
+
+.detail {
+    display: flex;
+    align-items: center;
+    gap: var(--dextinity-info-menu-detail-gap);
+    min-inline-size: 0;
+    min-block-size: var(--dextinity-icon-button-size-small);
+}
+
+.detailIcon {
+    flex: none;
+    color: var(--dextinity-info-menu-detail-icon-color);
+    --dextinity-icon-size: var(--dextinity-icon-size-small);
+}
+
+.detailText {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--dextinity-info-menu-detail-color);
+    font-size: var(--dextinity-typography-ui-size);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.statusIcon {
+    &[data-color="success"] {
+        color: var(--dextinity-info-menu-status-success-color);
+    }
+
+    &[data-color="warning"] {
+        color: var(--dextinity-info-menu-status-warning-color);
+    }
+
+    &[data-color="error"] {
+        color: var(--dextinity-info-menu-status-error-color);
+    }
+}
+
+.copyButton {
+    flex: none;
+
+    &[data-copied] {
+        color: var(--dextinity-info-menu-copied-color);
+    }
+}
+
+.copyStatus {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.footer {
+    padding-block-start: var(--dextinity-info-menu-section-gap);
+    box-shadow: inset 0 var(--dextinity-line-width) 0 var(--dextinity-info-menu-separator-color);
+
+    @include forced-colors.separator(block-start);
+}
+
+.release {
+    display: flex;
+    flex-direction: column;
+}
+
+.releaseOverline {
+    color: var(--dextinity-info-menu-release-overline-color);
+    font-size: var(--dextinity-typography-small-size);
+    line-height: var(--dextinity-typography-small-line-height);
+}
+
+.releaseTitle {
+    margin-block: var(--dextinity-space-1) var(--dextinity-space-3);
+    color: var(--dextinity-info-menu-release-title-color);
+    font-size: var(--dextinity-typography-title-size);
+    font-weight: var(--dextinity-typography-title-font-weight);
+    line-height: var(--dextinity-typography-title-line-height);
+    letter-spacing: var(--dextinity-typography-title-letter-spacing);
+}
+
+.changes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+}
+
+.change {
+    display: grid;
+    grid-template-columns: var(--dextinity-info-menu-change-type-width) minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--dextinity-space-2);
+}
+
+.changeType {
+    font-size: var(--dextinity-typography-small-size);
+    font-weight: var(--dextinity-info-menu-change-type-font-weight);
+    text-transform: var(--dextinity-typography-label-text-transform);
+
+    &[data-type="new"] {
+        color: var(--dextinity-info-menu-change-new-color);
+    }
+
+    &[data-type="improved"] {
+        color: var(--dextinity-info-menu-change-improved-color);
+    }
+
+    &[data-type="fix"] {
+        color: var(--dextinity-info-menu-change-fix-color);
+    }
+}
+
+.changeText {
+    font-size: var(--dextinity-typography-ui-size);
+    line-height: var(--dextinity-typography-ui-line-height);
+}

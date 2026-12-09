@@ -38,6 +38,7 @@
 @use "../components/focalPointPicker/FocalPointPicker.tokens" as focalPointPicker;
 @use "../components/icon/Icon.tokens" as icon;
 @use "../components/iconButton/IconButton.tokens" as iconButton;
+@use "../components/infoMenu/InfoMenu.tokens" as infoMenu;
 @use "../components/input/Input.tokens" as input;
 @use "../components/keyboardShortcut/KeyboardShortcut.tokens" as keyboardShortcut;
 @use "../components/keyboardShortcutList/KeyboardShortcutList.tokens" as keyboardShortcutList;
@@ -124,6 +125,7 @@
     @include focalPointPicker.tokens;
     @include icon.tokens;
     @include iconButton.tokens;
+    @include infoMenu.tokens;
     @include input.tokens;
     @include keyboardShortcut.tokens;
     @include keyboardShortcutList.tokens;

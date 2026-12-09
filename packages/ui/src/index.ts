@@ -129,6 +129,9 @@ export { Icon, type IconOwnerState, type IconProps } from "./components/icon/Ico
 export type { DefaultIconName, DefaultIconRegistry, DeprecatedIconAlias, IconName, IconRegistry } from "./components/icon/iconRegistry";
 export { IconButton, type IconButtonOwnerState, type IconButtonProps } from "./components/iconButton/IconButton";
 export { type IconButtonSlotProps, type IconButtonSlots } from "./components/iconButton/IconButton";
+export { InfoMenu, type InfoMenuContact, type InfoMenuLabels, type InfoMenuOwnerState, type InfoMenuProps } from "./components/infoMenu/InfoMenu";
+export { type InfoMenuRelease, type InfoMenuReleaseChange, type InfoMenuReleaseChangeType } from "./components/infoMenu/InfoMenu";
+export { type InfoMenuSlotProps, type InfoMenuStatusColor } from "./components/infoMenu/InfoMenu";
 export { Input, type InputOwnerState, type InputProps } from "./components/input/Input";
 export {
     describeKeyboardShortcut,

@@ -30,7 +30,6 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    gap: var(--dextinity-space-3);
     padding: var(--dextinity-side-nav-header-padding);
     // Inset by the edge's width, so the fill doesn't cover the edge the navigation draws as an inner shadow
     margin: var(--dextinity-line-width) var(--dextinity-line-width) 0;
@@ -45,25 +44,7 @@
     }
 }
 
-.logo {
-    display: flex;
-    block-size: var(--dextinity-side-nav-logo-height);
 
-    > * {
-        max-block-size: 100%;
-        max-inline-size: 100%;
-    }
-}
-
-.logoMark {
-    display: grid;
-    place-items: center;
-    block-size: var(--dextinity-side-nav-logo-height);
-
-    > * {
-        max-block-size: 100%;
-    }
-}
 
 // Half the header's padding from its corner, so that it neither takes room from the logo's row nor widens the collapsed navigation
 .environment {
@@ -72,22 +53,7 @@
     inset-inline-end: calc(var(--dextinity-side-nav-header-padding) / 2);
 }
 
-.title {
-    overflow-wrap: anywhere;
-    color: var(--dextinity-side-nav-title-color);
-    font-family: var(--dextinity-font-family-display);
-    font-size: var(--dextinity-side-nav-title-font-size);
-    font-weight: var(--dextinity-typography-display-font-weight);
-    letter-spacing: var(--dextinity-side-nav-title-letter-spacing);
-    line-height: var(--dextinity-side-nav-title-line-height);
-    text-transform: var(--dextinity-typography-display-text-transform);
-}
 
-.subtitle {
-    margin-block-start: -6px;
-    color: var(--dextinity-side-nav-subtitle-color);
-    font-size: var(--dextinity-side-nav-subtitle-font-size);
-}
 
 .scroll {
     // Contains the visually hidden group labels of the collapsed rail, which would otherwise extend the window's scroll height

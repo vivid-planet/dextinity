@@ -5,6 +5,7 @@ import type { TreeNode } from "../../../components/treeView/TreeView";
 import { documentImage, interiorImage, landscapeImage, portraitImage } from "../../sampleImages";
 import { getOriginalId } from "../../scenario";
 import { getFolderTrail, libraryAssets, libraryFolders } from "./assetLibrary/assetLibraryData";
+import { cmsUsers } from "./users/usersData";
 
 export const cmsNavGroups: SideNavGroup[] = [
     {
@@ -37,6 +38,7 @@ export const cmsNavGroups: SideNavGroup[] = [
         label: "Administration",
         items: [
             { id: "users", label: "Users", icon: <Icon name="user" />, href: "#users" },
+            { id: "roles", label: "Roles", icon: <Icon name="key" />, href: "#roles" },
             { id: "settings", label: "Settings", icon: <Icon name="gear" />, href: "#settings" },
         ],
     },
@@ -340,6 +342,9 @@ export function getCmsPageLabel(pageId: string): string | undefined {
     }
     if (section === "page-tree") {
         return findPage(id)?.label;
+    }
+    if (section === "users") {
+        return cmsUsers.find((user) => user.id === id)?.name;
     }
     if (section === "news") {
         return id === "new" ? "New article" : findArticle(id)?.title;

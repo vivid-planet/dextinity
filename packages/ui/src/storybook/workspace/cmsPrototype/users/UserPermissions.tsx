@@ -74,7 +74,7 @@ function PermissionToggle({ user, grant, readOnly }: { user: CmsUser; grant: Per
         >
             <Chip
                 size="small"
-                variant={allowed ? "contained" : "outlined"}
+                variant={override?.effect === "grant" ? "contained" : "outlined"}
                 color={allowed ? "success" : isIndividual ? "error" : "secondary"}
                 startIcon={<Icon name={allowed ? "check" : isIndividual ? "close" : "minus"} />}
                 endIcon={isIndividual ? <Icon name="user" /> : undefined}
@@ -159,9 +159,11 @@ export function UserPermissions({ user, readOnly }: { user: CmsUser; readOnly: b
                         <span>
                             <Icon name="minus" /> Not allowed
                         </span>
-                        <span>
-                            <Icon name="user" /> Set for {name} only
-                        </span>
+                        {!readOnly && (
+                            <span>
+                                <Icon name="user" /> Set for {name} only
+                            </span>
+                        )}
                     </div>
                 </>
             )}

@@ -232,7 +232,7 @@
 
 .roleCards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
     gap: var(--dextinity-space-3);
     margin: 0 0 var(--dextinity-space-4);
     padding: 0;

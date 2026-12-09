@@ -5,7 +5,6 @@ import { ListLayout } from "../../../../components/listLayout/ListLayout";
 import { PageHeader } from "../../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../../components/panel/Panel";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
-import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
 import { useCmsUsers } from "./CmsUsersContext";
 import styles from "./users.module.scss";
 import { permissionAreas, roles } from "./usersData";
@@ -13,7 +12,6 @@ import { permissionAreas, roles } from "./usersData";
 /** The roles side by side: who each is for, how many users have it, and which rights it bundles. */
 export function CmsRoles() {
     const { users } = useCmsUsers();
-    const prototype = usePrototypeNavigation();
     const countUsers = (roleId: string) => users.filter((user) => user.roles.some((assignment) => assignment.roleId === roleId)).length;
 
     return (
@@ -24,7 +22,6 @@ export function CmsRoles() {
                         eyebrow="Administration"
                         title="Roles"
                         subtitle="Each role bundles the rights for a task. Individual rights are set on a user."
-                        back={{ label: "Back to users", onClick: () => prototype?.navigate("users") }}
                     />
                 }
             >

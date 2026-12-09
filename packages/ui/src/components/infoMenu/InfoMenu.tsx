@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, useId, useRef, useState } from "react";
+import { forwardRef, type HTMLAttributes, useId, useRef, useState } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useCopyToClipboard } from "../copyField/useCopyToClipboard";
@@ -49,7 +49,7 @@ export interface InfoMenuReleaseChange {
     /** The kind of change; the changes are grouped by it, in the order new, improved, fixed. */
     type: InfoMenuReleaseChangeType;
     /** What changed, in one sentence from the user's view, e.g. "Crop images directly in the image block." */
-    text: ReactNode;
+    text: string;
 }
 
 /** The latest release of the app, shown under "What's new". */
@@ -270,8 +270,8 @@ function HelpSection({
         <div className={styles.section}>
             {contacts.length > 0 && (
                 <ul className={styles.contacts}>
-                    {contacts.map((contact, index) => (
-                        <li key={index} className={styles.contact}>
+                    {contacts.map((contact) => (
+                        <li key={`${contact.label}\n${contact.name}`} className={styles.contact}>
                             <div className={styles.contactHeader}>
                                 <span className={styles.contactLabel}>{contact.label}</span>
                                 <h3 className={styles.contactName}>{contact.name}</h3>
@@ -360,8 +360,8 @@ function WhatsNewSection({ release, labels, showName }: { release: InfoMenuRelea
                                 {changeLabels[type]}
                             </h3>
                             <ul className={styles.changes}>
-                                {changes.map((change, index) => (
-                                    <li key={index} className={styles.change}>
+                                {changes.map((change) => (
+                                    <li key={change.text} className={styles.change}>
                                         {change.text}
                                     </li>
                                 ))}

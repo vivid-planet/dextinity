@@ -6,8 +6,14 @@
 }
 
 .popup {
-    inline-size: var(--dextinity-info-menu-width);
-    max-inline-size: min(var(--dextinity-info-menu-width), var(--available-width));
+    // Leaves the same room on both sides of the window instead of lining the popup up with the button
+    inline-size: calc(100vw - 2 * var(--dextinity-space-2));
+    max-inline-size: var(--available-width);
+
+    @media (width >= 768px) {
+        inline-size: var(--dextinity-info-menu-width);
+        max-inline-size: min(var(--dextinity-info-menu-width), var(--available-width));
+    }
 }
 
 .tabs {
@@ -289,13 +295,5 @@
         block-size: var(--dextinity-info-menu-change-bullet-size);
         margin-block-start: calc((1lh - var(--dextinity-info-menu-change-bullet-size)) / 2);
         background: var(--dextinity-info-menu-change-marker-color);
-    }
-}
-
-@media (width < 768px) {
-    // Leaves the same room on both sides of the window instead of lining the popup up with the button
-    .popup {
-        inline-size: calc(100vw - 2 * var(--dextinity-space-2));
-        max-inline-size: var(--available-width);
     }
 }

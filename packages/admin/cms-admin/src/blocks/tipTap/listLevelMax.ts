@@ -27,11 +27,18 @@ function getMaxListDepth(content: JSONContent, depth = 0): number {
  */
 function limitListItems(list: JSONContent, depth: number, listLevelMax: number): JSONContent[] {
     return (list.content ?? []).flatMap((item) => {
+        const leadingType = item.content?.[0]?.type;
         const items: JSONContent[] = [];
         let ownContent: JSONContent[] = [];
         for (const child of item.content ?? []) {
             if (!isListNode(child)) {
-                ownContent.push(child);
+                const lastItem = items[items.length - 1];
+                if (ownContent.length === 0 && lastItem && child.type !== leadingType) {
+                    // An item has to start with the leading text block, so other content continues the moved-up item before it.
+                    items[items.length - 1] = { ...lastItem, content: [...(lastItem.content ?? []), child] };
+                } else {
+                    ownContent.push(child);
+                }
             } else if (depth < listLevelMax) {
                 ownContent.push({ ...child, content: limitListItems(child, depth + 1, listLevelMax) });
             } else {

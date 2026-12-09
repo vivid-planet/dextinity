@@ -5,7 +5,7 @@ import { Extension, type Extensions } from "@tiptap/core";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { skipTrailingNodeMeta } from "@tiptap/extensions";
-import { EditorContent, type JSONContent, useEditor } from "@tiptap/react";
+import { type Editor, EditorContent, type JSONContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import isEqual from "lodash.isequal";
 import {
@@ -14,6 +14,7 @@ import {
     type HTMLAttributes,
     type ReactNode,
     type RefAttributes,
+    useCallback,
     useEffect,
     useRef,
     useState,
@@ -640,6 +641,14 @@ export const TipTapEditor = ({
         unorderedList: resolvedOptions.unorderedList,
     };
 
+    const latestUpdateState = useRef(updateState);
+    latestUpdateState.current = updateState;
+    const emitContent = useCallback((editorWithContent: Editor) => {
+        const content = editorWithContent.getJSON();
+        contentEmittedByEditor.current.push(content);
+        latestUpdateState.current({ tipTapContent: content });
+    }, []);
+
     const editor = useEditor({
         extensions,
         content: normalizeContent(state.tipTapContent, listLevelMax),
@@ -659,11 +668,19 @@ export const TipTapEditor = ({
                 return;
             }
 
-            const content = editor.getJSON();
-            contentEmittedByEditor.current.push(content);
-            updateState({ tipTapContent: content });
+            emitContent(editor);
         },
     });
+
+    // The editor was created with the content normalized, which the state doesn't hold yet. Without it, the
+    // state would keep content the API rejects until the next edit.
+    useEffect(() => {
+        if (editor && !isEqual(normalizeContent(state.tipTapContent, listLevelMax), state.tipTapContent)) {
+            emitContent(editor);
+        }
+        // Only at creation: later values are normalized when they're synced into the editor below.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [editor]);
 
     // useEditor applies its content once, at creation, so content set from outside needs re-syncing here.
     useEffect(() => {
@@ -687,9 +704,13 @@ export const TipTapEditor = ({
 
         // setContent replaces the whole document, which moves the caret to the end.
         const { from, to } = editor.state.selection;
-        editor.commands.setContent(normalizeContent(state.tipTapContent, listLevelMax), { emitUpdate: false });
+        const normalizedContent = normalizeContent(state.tipTapContent, listLevelMax);
+        editor.commands.setContent(normalizedContent, { emitUpdate: false });
         editor.commands.setTextSelection({ from, to });
-    }, [editor, state.tipTapContent, listLevelMax]);
+        if (!isEqual(normalizedContent, state.tipTapContent)) {
+            emitContent(editor);
+        }
+    }, [editor, state.tipTapContent, listLevelMax, emitContent]);
 
     const translationContext = useContentTranslationService();
     const canTranslate = translationContext.enabled && resolvedOptions.contentTranslation;

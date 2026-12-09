@@ -61,6 +61,33 @@ describe("listLevelMax", () => {
         });
     });
 
+    it("should keep the order of an item's content around a list it moves up", () => {
+        const paragraph = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
+        const list = {
+            type: "bulletList",
+            content: [
+                {
+                    type: "listItem",
+                    content: [paragraph("A"), { type: "bulletList", content: [{ type: "listItem", content: [paragraph("B")] }] }, paragraph("C")],
+                },
+            ],
+        };
+
+        expect(limitListNesting({ type: "doc", content: [list] }, 1)).toEqual({
+            type: "doc",
+            content: [
+                {
+                    type: "bulletList",
+                    content: [
+                        { type: "listItem", content: [paragraph("A")] },
+                        { type: "listItem", content: [paragraph("B")] },
+                        { type: "listItem", content: [paragraph("C")] },
+                    ],
+                },
+            ],
+        });
+    });
+
     it("should flatten nested lists inserted into a flat-only editor, e.g. by pasting", () => {
         const editor = createEditor(1);
         editor.commands.setContent(nestedListHtml);

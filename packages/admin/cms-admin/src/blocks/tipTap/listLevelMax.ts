@@ -22,22 +22,30 @@ function getMaxListDepth(content: JSONContent, depth = 0): number {
 
 /**
  * The items of a list at the given depth. Items of lists nested deeper than allowed are moved up
- * to follow their parent item, so their text is kept.
+ * to follow their parent item, so their text is kept. Content of the parent item that follows such
+ * a list continues in an item of its own, so the text keeps its order.
  */
 function limitListItems(list: JSONContent, depth: number, listLevelMax: number): JSONContent[] {
     return (list.content ?? []).flatMap((item) => {
-        const ownContent: JSONContent[] = [];
-        const liftedItems: JSONContent[] = [];
+        const items: JSONContent[] = [];
+        let ownContent: JSONContent[] = [];
         for (const child of item.content ?? []) {
             if (!isListNode(child)) {
                 ownContent.push(child);
             } else if (depth < listLevelMax) {
                 ownContent.push({ ...child, content: limitListItems(child, depth + 1, listLevelMax) });
             } else {
-                liftedItems.push(...limitListItems(child, depth, listLevelMax));
+                if (ownContent.length > 0) {
+                    items.push({ ...item, content: ownContent });
+                    ownContent = [];
+                }
+                items.push(...limitListItems(child, depth, listLevelMax));
             }
         }
-        return [{ ...item, content: ownContent }, ...liftedItems];
+        if (ownContent.length > 0 || items.length === 0) {
+            items.push({ ...item, content: ownContent });
+        }
+        return items;
     });
 }
 

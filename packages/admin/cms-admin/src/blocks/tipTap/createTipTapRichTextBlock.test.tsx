@@ -368,6 +368,50 @@ describe("createTipTapRichTextBlock", () => {
         });
     });
 
+    describe("listLevelMax", () => {
+        afterEach(cleanup);
+
+        const textBlock = (text: string): JSONContent => ({
+            type: "textBlock",
+            attrs: { textBlock: "paragraph" },
+            content: [{ type: "text", text }],
+        });
+        const nestedList: JSONContent = {
+            type: "doc",
+            content: [
+                {
+                    type: "bulletList",
+                    content: [
+                        {
+                            type: "listItem",
+                            content: [textBlock("A"), { type: "bulletList", content: [{ type: "listItem", content: [textBlock("B")] }] }],
+                        },
+                    ],
+                },
+            ],
+        };
+
+        it("should store loaded content nested deeper than listLevelMax the way the editor shows it", async () => {
+            const block = createTipTapRichTextBlock({ listLevelMax: 1 });
+            const updateState = vi.fn();
+            render(<block.AdminComponent state={{ tipTapContent: nestedList }} updateState={updateState} />);
+
+            await waitFor(() => expect(updateState).toHaveBeenCalled());
+            const list = updateState.mock.lastCall?.[0].tipTapContent.content[0];
+            expect(list.content.map((item: JSONContent) => item.content?.[0].content?.[0].text)).toEqual(["A", "B"]);
+            expect(list.content.every((item: JSONContent) => item.content?.length === 1)).toBe(true);
+        });
+
+        it("should not change loaded content within listLevelMax", async () => {
+            const block = createTipTapRichTextBlock({ listLevelMax: 2 });
+            const updateState = vi.fn();
+            render(<block.AdminComponent state={{ tipTapContent: nestedList }} updateState={updateState} />);
+
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(updateState).not.toHaveBeenCalled();
+        });
+    });
+
     describe("maxTextBlocks", () => {
         const paragraph = (text: string): JSONContent => ({
             type: "textBlock",

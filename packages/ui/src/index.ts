@@ -241,6 +241,8 @@ export { type Selection, type SelectionOptions, type SelectionToggleOptions, use
 export { getSideNavAncestorIds, SideNav, type SideNavGroup, type SideNavItem } from "./components/sideNav/SideNav";
 export { type SideNavLabels, type SideNavOwnerState, type SideNavProps } from "./components/sideNav/SideNav";
 export { type SideNavSlotProps, type SideNavSlots } from "./components/sideNav/SideNav";
+export { SideNavHeader, type SideNavHeaderLabels, type SideNavHeaderOwnerState } from "./components/sideNavHeader/SideNavHeader";
+export { type SideNavHeaderProps, type SideNavHeaderSlotProps } from "./components/sideNavHeader/SideNavHeader";
 export { Skeleton, type SkeletonOwnerState, type SkeletonProps, type SkeletonSlotProps } from "./components/skeleton/Skeleton";
 export { Slider, type SliderOwnerState, type SliderProps, type SliderSlotProps } from "./components/slider/Slider";
 export { Spinner, type SpinnerOwnerState, type SpinnerProps } from "./components/spinner/Spinner";

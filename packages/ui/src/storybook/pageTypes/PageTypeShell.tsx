@@ -4,6 +4,7 @@ import { AiAssistantSwitch } from "../../components/aiAssistantSwitch/AiAssistan
 import { AppShell } from "../../components/appShell/AppShell";
 import { sideNavGroups } from "../../components/sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav } from "../../components/sideNav/SideNav";
+import { SideNavHeader } from "../../components/sideNavHeader/SideNavHeader";
 import { StoryInfoMenu, StoryScopeSwitcher, StoryUserMenu } from "../../components/topBar/__stories__/topBarStoryParts";
 import { TopBar } from "../../components/topBar/TopBar";
 import { ProductLogo, ProductSign } from "../ProductLogo";
@@ -18,8 +19,7 @@ function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
     const [expandedIds, setExpandedIds] = useState(getSideNavAncestorIds(groups, initialCurrentId));
     return (
         <SideNav
-            logo={<ProductLogo />}
-            logoMark={<ProductSign />}
+            header={<SideNavHeader logo={<ProductLogo />} logoMark={<ProductSign />} />}
             groups={groups}
             currentId={currentId}
             expandedIds={expandedIds}

@@ -68,6 +68,7 @@
 @use "../components/segmentedControl/SegmentedControl.tokens" as segmentedControl;
 @use "../components/select/Select.tokens" as select;
 @use "../components/sideNav/SideNav.tokens" as sideNav;
+@use "../components/sideNavHeader/SideNavHeader.tokens" as sideNavHeader;
 @use "../components/skeleton/Skeleton.tokens" as skeleton;
 @use "../components/slider/Slider.tokens" as slider;
 @use "../components/spinner/Spinner.tokens" as spinner;
@@ -155,6 +156,7 @@
     @include segmentedControl.tokens;
     @include select.tokens;
     @include sideNav.tokens;
+    @include sideNavHeader.tokens;
     @include skeleton.tokens;
     @include slider.tokens;
     @include spinner.tokens;

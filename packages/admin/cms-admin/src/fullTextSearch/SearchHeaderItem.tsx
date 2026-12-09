@@ -50,7 +50,7 @@ export function SearchHeaderItem() {
     const { data, loading, error } = useQuery<GQLSearchHeaderItemQuery, GQLSearchHeaderItemQueryVariables>(searchQuery, {
         variables: { search: debouncedSearch, scope: contentScope.scope },
         skip: debouncedSearch.length === 0 || !isAllowed("fullTextSearch"),
-        // Ids are only unique per entity, so results of different entities would be merged in the cache
+        // Results only apply to one search and are never reused
         fetchPolicy: "no-cache",
     });
 

@@ -4,7 +4,6 @@ import { defineConfig, EntityCaseNamingStrategy, MikroORM } from "@mikro-orm/pos
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { EntityInfoObject } from "../entity-info/entity-info.object.js";
-import { AbstractAccessControlService } from "../user-permissions/access-control.service.js";
 import type { CurrentUser } from "../user-permissions/dto/current-user.js";
 import type { ContentScope } from "../user-permissions/interfaces/content-scope.interface.js";
 import type { Permission } from "../user-permissions/user-permissions.types.js";
@@ -13,7 +12,9 @@ import { FullTextSearchResolver } from "./full-text-search.resolver.js";
 
 const rows = [
     { id: "main-page", type: "Page", text: "contact", requiredPermission: ["pageTree"], scopes: [{ domain: "main", language: "en" }] },
+    { id: "main-de-page", type: "Page", text: "contact", requiredPermission: ["pageTree"], scopes: [{ domain: "main", language: "de" }] },
     { id: "secondary-page", type: "Page", text: "contact", requiredPermission: ["pageTree"], scopes: [{ domain: "secondary", language: "en" }] },
+    { id: "main-news", type: "News", text: "contact", requiredPermission: ["news"], scopes: [{ domain: "main", language: "en" }] },
     { id: "product", type: "Product", text: "contact", requiredPermission: ["products"], scopes: null },
     { id: "Media", type: "Product", text: "Video blocks, image blocks and more blocks", requiredPermission: ["products"], scopes: null },
     { id: "Video", type: "Product", text: "Play blocks", requiredPermission: ["products"], scopes: null },
@@ -29,10 +30,17 @@ const user: CurrentUser = {
         { permission: "fullTextSearch", contentScopes: [{ domain: "main", language: "en" }] },
         { permission: "pageTree", contentScopes: [{ domain: "main", language: "en" }] },
         { permission: "products" as Permission, contentScopes: [{ domain: "*", language: "*" }] },
+        { permission: "news" as Permission, contentScopes: [{ domain: "main", language: "*" }] },
     ],
 };
 
-class AccessControlService extends AbstractAccessControlService {}
+const secondaryUser: CurrentUser = {
+    ...user,
+    permissions: [
+        { permission: "fullTextSearch", contentScopes: [{ domain: "secondary", language: "en" }] },
+        { permission: "products" as Permission, contentScopes: [{ domain: "secondary", language: "en" }] },
+    ],
+};
 
 describe("FullTextSearchResolver", () => {
     let database: PGlite;
@@ -71,7 +79,7 @@ describe("FullTextSearchResolver", () => {
             const result = await database.query(connection.getPlatform().formatQuery(sql, params));
             return method === "get" ? result.rows[0] : result.rows;
         }) as typeof connection.execute;
-        resolver = new FullTextSearchResolver(orm.em, new AccessControlService());
+        resolver = new FullTextSearchResolver(orm.em);
     }, 30000);
 
     afterAll(async () => {
@@ -79,12 +87,12 @@ describe("FullTextSearchResolver", () => {
         await database.close();
     });
 
-    function search(search: string, scope?: ContentScope) {
-        return resolver.myFullTextSearch({ search, scope, offset: 0, limit: 25 }, user, { previewDamUrls: false });
+    function search(search: string, scope?: ContentScope, currentUser = user) {
+        return resolver.myFullTextSearch({ search, scope, offset: 0, limit: 25 }, currentUser, { previewDamUrls: false });
     }
 
-    async function findIds(scope?: ContentScope) {
-        const result = await search("contact", scope);
+    async function findIds(scope?: ContentScope, currentUser = user) {
+        const result = await search("contact", scope, currentUser);
         return result.nodes.map(({ id }) => id).sort();
     }
 
@@ -93,14 +101,28 @@ describe("FullTextSearchResolver", () => {
     });
 
     it("finds entities of a scope the user has the permission for", async () => {
-        expect(await findIds({ domain: "main", language: "en" })).toEqual(["main-page", "product"]);
+        expect(await findIds({ domain: "main", language: "en" })).toEqual(["main-news", "main-page", "product"]);
     });
 
-    it("counts the results per type, with the permissions of all scopes when searching without a scope", async () => {
-        const result = await search("contact");
+    it("doesn't find entities of other scopes when searching with a partial scope", async () => {
+        expect(await findIds({ domain: "main" })).toEqual(["main-news", "main-page", "product"]);
+    });
+
+    it("only finds entities of the scopes the user has the permission for when searching without a scope", async () => {
+        expect(await findIds()).toEqual(["main-news", "main-page", "product"]);
+        expect(await findIds({})).toEqual(["main-news", "main-page", "product"]);
+    });
+
+    it("finds entities without a scope when the user has the permission only in another scope", async () => {
+        expect(await findIds({ domain: "main", language: "en" }, secondaryUser)).toEqual(["product"]);
+    });
+
+    it("counts the results per type", async () => {
+        const result = await search("contact", { domain: "main", language: "en" });
 
         expect(result.types).toEqual([
-            { type: "Page", count: 2 },
+            { type: "News", count: 1 },
+            { type: "Page", count: 1 },
             { type: "Product", count: 1 },
         ]);
         expect(result.totalCount).toBe(3);

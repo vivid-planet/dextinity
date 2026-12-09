@@ -53,8 +53,6 @@ alwaysApply: false
     const Foo = () => <Wrapper>…</Wrapper>;
     ```
 
-- Never use the array `index` as a React `key`. Use a stable id from the item (`todo.id`).
-
 ## Conditional rendering
 
 - Do **not** use `cond && <X />` when `cond` is a number — React renders `0`. Compare explicitly (`arr.length > 0 && …`) or use a ternary (`arr.length ? <X /> : null`).

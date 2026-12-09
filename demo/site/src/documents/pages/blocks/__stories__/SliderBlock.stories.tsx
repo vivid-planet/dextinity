@@ -40,3 +40,11 @@ export const Navigation: Story = {
         await waitFor(() => expect(status.textContent).not.toBe(initialStatus));
     },
 };
+
+export const ManySlides: Story = {
+    args: {
+        data: {
+            blocks: createListItems(Array.from({ length: 30 }, (_, index) => createSliderItem(`Slide ${index + 1}`, `slider-${index + 1}`))),
+        },
+    },
+};

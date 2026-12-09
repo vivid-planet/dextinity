@@ -273,8 +273,16 @@ export const ContactFormBlock = withPreview(
                                     id="contactForm.recaptchaDisclaimer"
                                     defaultMessage="This site is protected by reCAPTCHA and the Google <privacyLink>Privacy Policy</privacyLink> and <termsLink>Terms of Service</termsLink> apply."
                                     values={{
-                                        privacyLink: (chunks) => <a href="https://policies.google.com/privacy">{chunks}</a>,
-                                        termsLink: (chunks) => <a href="https://policies.google.com/terms">{chunks}</a>,
+                                        privacyLink: (chunks) => (
+                                            <a key="privacyLink" href="https://policies.google.com/privacy">
+                                                {chunks}
+                                            </a>
+                                        ),
+                                        termsLink: (chunks) => (
+                                            <a key="termsLink" href="https://policies.google.com/terms">
+                                                {chunks}
+                                            </a>
+                                        ),
                                     }}
                                 />
                             </Typography>

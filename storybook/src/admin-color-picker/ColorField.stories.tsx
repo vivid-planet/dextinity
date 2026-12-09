@@ -2,10 +2,13 @@ import { Alert, FinalForm } from "@dextinity/admin";
 import { ColorField } from "@dextinity/admin-color-picker";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { storyRouterDecorator } from "../story-router.decorator";
+
 type Story = StoryObj<typeof ColorField>;
 const config: Meta<typeof ColorField> = {
     component: ColorField,
     title: "@dextinity/admin-color-picker/ColorField",
+    decorators: [storyRouterDecorator()],
 };
 export default config;
 

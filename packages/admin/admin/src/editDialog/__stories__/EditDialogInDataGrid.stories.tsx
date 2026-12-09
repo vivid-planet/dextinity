@@ -53,7 +53,6 @@ export const EditDialogInDataGrid = {
                         { field: "name", headerName: "Name", flex: 1 },
                     ]}
                     rows={Array.from({ length: 200 }, (row, index) => ({ id: String(index + 1), name: `Product ${index + 1}` }))}
-                    rowCount={200}
                     sortingMode="server"
                     sortModel={dataGridProps.sortModel}
                     onSortModelChange={dataGridProps.onSortModelChange}

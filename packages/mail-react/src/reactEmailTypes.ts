@@ -12,7 +12,8 @@ declare module "react" {
         msoPaddingAlt?: string;
     }
 
-    interface TdHTMLAttributes {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- a merged declaration must repeat the type parameter of React's interface
+    interface TdHTMLAttributes<T> {
         /** Legacy background attribute Outlook honors when it ignores `background-color`. */
         bgcolor?: string;
     }

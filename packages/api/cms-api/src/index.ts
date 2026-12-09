@@ -306,7 +306,7 @@ export {
     type UserPermissionsUserServiceInterface,
     type Users,
 } from "./user-permissions/user-permissions.types.js";
-export { UserPermissionsStorageService } from "./user-permissions/user-permissions-storage.service.js";
+export { UserStorageService } from "./user-permissions/user-storage.service.js";
 export { CreateWarnings, type CreateWarningsServiceInterface } from "./warnings/decorators/create-warnings.decorator.js";
 export type { WarningData } from "./warnings/dto/warning-data.js";
 export { WarningsModule } from "./warnings/warning.module.js";

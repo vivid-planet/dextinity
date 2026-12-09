@@ -16,7 +16,7 @@ import { REQUIRED_PERMISSION_METADATA_KEY, type RequiredPermissionMetadata } fro
 import { SCOPED_ENTITY_METADATA_KEY, type ScopedEntityMeta } from "../decorators/scoped-entity.decorator.js";
 import type { CurrentUser } from "../dto/current-user.js";
 import type { Permission } from "../user-permissions.types.js";
-import { UserPermissionsStorageService } from "../user-permissions-storage.service.js";
+import { UserStorageService } from "../user-storage.service.js";
 import { UserPermissionsGuard } from "./user-permissions.guard.js";
 
 const permissions = {
@@ -52,7 +52,7 @@ describe("UserPermissionsGuard", () => {
     let orm: MikroORM;
     let contentScopeService: ContentScopeService;
     let accessControlService: AccessControlService;
-    let userPermissionsStorageService: UserPermissionsStorageService;
+    let userStorageService: UserStorageService;
     let moduleRef: ModuleRef;
 
     /**
@@ -61,7 +61,7 @@ describe("UserPermissionsGuard", () => {
     const testWithAls = (name: string, fn: () => void) => {
         test(name, async () => {
             await new Promise<void>((resolve, reject) => {
-                userPermissionsStorageService.runWith({ user: "jest" }, async () => {
+                userStorageService.runWith({ user: "jest" }, async () => {
                     try {
                         await fn();
                         resolve();
@@ -133,8 +133,8 @@ describe("UserPermissionsGuard", () => {
         moduleRef = createMock<ModuleRef>();
         contentScopeService = new ContentScopeService(reflector, orm, moduleRef);
         accessControlService = new AccessControlService();
-        userPermissionsStorageService = new UserPermissionsStorageService();
-        guard = new UserPermissionsGuard(reflector, contentScopeService, accessControlService, {}, userPermissionsStorageService);
+        userStorageService = new UserStorageService();
+        guard = new UserPermissionsGuard(reflector, contentScopeService, accessControlService, {}, userStorageService);
     });
 
     test("allows bypassing", async () => {
@@ -574,7 +574,7 @@ describe("UserPermissionsGuard", () => {
             new ContentScopeService(reflector, orm, moduleRef, pageTreeService),
             accessControlService,
             {},
-            userPermissionsStorageService,
+            userStorageService,
         );
         mockAnnotations({
             requiredPermission: {
@@ -604,7 +604,7 @@ describe("UserPermissionsGuard", () => {
             new ContentScopeService(reflector, orm, moduleRef, pageTreeService),
             accessControlService,
             {},
-            userPermissionsStorageService,
+            userStorageService,
         );
         mockAnnotations({
             requiredPermission: {

@@ -16,7 +16,7 @@ import {
 } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
 
-import { UserPermissionsStorageService } from "../user-permissions/user-permissions-storage.service.js";
+import { UserStorageService } from "../user-permissions/user-storage.service.js";
 import { ACTION_LOGS_METADATA_KEY, type ActionLogMetadata } from "./action-logs.decorator.js";
 import { ActionLogsService } from "./action-logs.service.js";
 import { ActionLog } from "./entities/action-log.entity.js";
@@ -49,7 +49,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
     constructor(
         private readonly entityManager: EntityManager<PostgreSqlDriver>,
         private readonly service: ActionLogsService,
-        private readonly userPermissionsStorageService: UserPermissionsStorageService,
+        private readonly userStorageService: UserStorageService,
     ) {
         entityManager.getEventManager().registerSubscriber(this);
     }
@@ -87,7 +87,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
             this.logger.error(`Entity '${entityMetadata.className}' doesn't have a single primary key`);
             return null;
         }
-        const user = this.userPermissionsStorageService.get("user");
+        const user = this.userStorageService.get("user");
         const entityId = changeSet.entity[entityMetadata.primaryKeys[0]];
         const scope = await this.service.getScopeFromEntity(changeSet.entity);
 

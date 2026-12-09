@@ -30,9 +30,10 @@ cd dextinity
 
 The script installs the Node.js version and the dependencies, and creates the local configuration files.
 
-Then build the packages:
+The script switches to the Node.js version only inside its own shell. Switch to it in your terminal as well, then build the packages:
 
 ```bash
+nvm use
 pnpm run build:packages
 ```
 
@@ -47,11 +48,11 @@ The Demo consists of several processes: Docker containers for the database and i
 pnpm exec dev-pm start @demo
 ```
 
-| Service | URL                   |
-| ------- | --------------------- |
-| Admin   | http://localhost:8000 |
-| API     | http://localhost:4000 |
-| Site    | http://localhost:3000 |
+| Service | URL                               |
+| ------- | --------------------------------- |
+| Admin   | http://localhost:8000             |
+| API     | http://localhost:4000/api/graphql |
+| Site    | http://localhost:3000             |
 
 The admin requires a login. Choose the user "Admin" on the login page. See [How to reach the services](application-structure#how-to-reach-the-services) for how the login works.
 

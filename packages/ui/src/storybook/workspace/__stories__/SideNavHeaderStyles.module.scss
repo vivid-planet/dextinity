@@ -56,24 +56,9 @@
 
 // Logos
 
-.productLine {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.productLineLogo {
+.aiHubLogo {
     display: flex;
-    block-size: var(--dextinity-side-nav-logo-height);
-}
-
-.productLineName {
-    padding-inline-start: 2px;
-    color: var(--dextinity-color-accent-text);
-    font-family: var(--dextinity-font-family-mono);
-    font-size: 11px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    block-size: 40px;
 }
 
 .customerLogo {
@@ -157,19 +142,8 @@
 }
 
 .poweredBy {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    color: var(--dextinity-color-accent-text);
-    font-family: var(--dextinity-font-family-mono);
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-}
-
-.poweredByLogo {
     display: flex;
-    block-size: 16px;
+    block-size: 22px;
 }
 
 // Header layouts

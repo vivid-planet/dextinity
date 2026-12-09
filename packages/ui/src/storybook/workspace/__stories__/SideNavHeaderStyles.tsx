@@ -1,21 +1,10 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { AppShellContext } from "../../../components/appShell/appShellContext";
 import { sideNavGroups } from "../../../components/sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav, type SideNavProps } from "../../../components/sideNav/SideNav";
-import { ProductLogo, ProductSign } from "../../ProductLogo";
+import { AiHubLogo, AiHubSign, ProductLogo, ProductSign } from "../../ProductLogo";
 import styles from "./SideNavHeaderStyles.module.scss";
-
-function ProductLineLogo() {
-    return (
-        <span className={styles.productLine}>
-            <span className={styles.productLineLogo}>
-                <ProductLogo />
-            </span>
-            <span className={styles.productLineName}>AI Hub</span>
-        </span>
-    );
-}
 
 function CustomerLogo() {
     return (
@@ -57,6 +46,7 @@ interface Variant {
     description: string;
     className?: string;
     header: Pick<SideNavProps, "logo" | "title" | "subtitle">;
+    logoMark?: ReactNode;
 }
 
 interface VariantGroup {
@@ -104,12 +94,15 @@ const variantGroups: VariantGroup[] = [
             {
                 id: "customerBelow",
                 className: styles.customer,
+                logoMark: <AiHubSign />,
                 name: "Customer below a line",
                 description: "The product logo on top, then a line, the customer's logo, and the partner small below it.",
                 header: {
                     logo: (
                         <span className={styles.customerBelow}>
-                            <ProductLineLogo />
+                            <span className={styles.aiHubLogo}>
+                                <AiHubLogo />
+                            </span>
                             <span className={styles.customerBlock}>
                                 <CustomerLogo />
                                 <ManagedBy />
@@ -121,12 +114,15 @@ const variantGroups: VariantGroup[] = [
             {
                 id: "customerCard",
                 className: styles.customer,
+                logoMark: <AiHubSign />,
                 name: "Customer card",
                 description: "Customer and partner in an inset card below the product logo, set off like a workspace.",
                 header: {
                     logo: (
                         <span className={styles.customerBelow}>
-                            <ProductLineLogo />
+                            <span className={styles.aiHubLogo}>
+                                <AiHubLogo />
+                            </span>
                             <span className={styles.customerCard}>
                                 <CustomerLogo />
                                 <ManagedBy />
@@ -138,6 +134,7 @@ const variantGroups: VariantGroup[] = [
             {
                 id: "customerFirst",
                 className: styles.customer,
+                logoMark: <AiHubSign />,
                 name: "Customer first",
                 description: "The customer's logo leads, the partner beside it; the product logo moves small below, as the platform.",
                 header: {
@@ -148,10 +145,7 @@ const variantGroups: VariantGroup[] = [
                                 <ManagedBy />
                             </span>
                             <span className={styles.poweredBy}>
-                                <span className={styles.poweredByLogo}>
-                                    <ProductLogo />
-                                </span>
-                                AI Hub
+                                <AiHubLogo />
                             </span>
                         </span>
                     ),
@@ -168,7 +162,7 @@ function NavPreview({ variant, collapsed }: { variant: Variant; collapsed: boole
         <SideNav
             className={variant.className}
             {...variant.header}
-            logoMark={<ProductSign />}
+            logoMark={variant.logoMark ?? <ProductSign />}
             groups={sideNavGroups}
             currentId={currentId}
             expandedIds={expandedIds}

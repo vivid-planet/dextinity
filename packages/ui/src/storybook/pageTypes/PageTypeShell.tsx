@@ -64,10 +64,16 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                 topBar={
                     <TopBar
                         onSearchClick={() => undefined}
-                        scope={<StoryScopeSwitcher />}
+                        scope={
+                            <StoryScopeSwitcher
+                                key={`scope-${session?.userName}`}
+                                dimensions={session?.scope?.dimensions}
+                                initialValue={session?.scope?.initialValue}
+                            />
+                        }
                         assistantSwitch={<AiAssistantSwitch />}
                         infoMenu={<StoryInfoMenu />}
-                        userMenu={<StoryUserMenu key={session?.userName} name={session?.userName} role={session?.userRole} />}
+                        userMenu={<StoryUserMenu key={`user-${session?.userName}`} name={session?.userName} role={session?.userRole} />}
                     />
                 }
                 assistant={<StoryAssistant onClose={() => setAssistantOpen(false)} />}

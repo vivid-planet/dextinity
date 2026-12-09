@@ -1,5 +1,6 @@
 import { createContext, type PropsWithChildren, useContext, useState } from "react";
 
+import { allSites } from "./contentScope";
 import { type CmsUser, cmsUsers, currentUserId, type PermissionOverride, type RoleAssignment, type RoleId } from "./usersData";
 
 interface CmsUsers {
@@ -56,7 +57,7 @@ export function CmsUsersProvider({ children }: PropsWithChildren) {
             const id = `${slug(name) || "user"}-${users.length + 1}`;
             setUsers((current) => [
                 ...current,
-                { id, name, email, source: "zitadel", status: "invited", roles: [{ roleId, scope: {} }], overrides: [], created: today() },
+                { id, name, email, source: "zitadel", status: "invited", roles: [{ roleId, scope: allSites }], overrides: [], created: today() },
             ]);
             return id;
         },

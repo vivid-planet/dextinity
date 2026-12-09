@@ -16,10 +16,11 @@ import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
 import { StoryTable, type StoryTableColumn } from "../../../StoryTable";
 import { useCmsUsers } from "./CmsUsersContext";
+import { formatScopeShort } from "./contentScope";
 import { ImpersonateDialog } from "./ImpersonateDialog";
 import { InviteUserDialog } from "./InviteUserDialog";
 import styles from "./users.module.scss";
-import { type CmsUser, findRole, formatScopeShort, getImpersonationBlocker, sourceLabels, type UserSource } from "./usersData";
+import { type CmsUser, findRole, getImpersonationBlocker, sourceLabels, type UserSource } from "./usersData";
 
 export function UserStatusChip({ user }: { user: CmsUser }) {
     if (user.status === "invited") {

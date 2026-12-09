@@ -22,6 +22,7 @@ import { CmsRoles } from "./users/CmsRoles";
 import { CmsUserDetail } from "./users/CmsUserDetail";
 import { CmsUsers } from "./users/CmsUsers";
 import { CmsUsersProvider, useCmsUsers } from "./users/CmsUsersContext";
+import { getScopeSites, scopeDimensions, sites } from "./users/contentScope";
 import { can, type CmsUser, getRoleLabels } from "./users/usersData";
 
 function renderPage(pageId: string) {
@@ -83,6 +84,11 @@ function getNavGroups(user: CmsUser): SideNavGroup[] {
     return cmsNavGroups.map((group) => ({ ...group, items: filterNavItems(group.items, user) })).filter((group) => group.items.length > 0);
 }
 
+/** The site the scope switcher starts in: the first one the user has a role for. */
+function getFirstSite(user: CmsUser) {
+    return user.roles.flatMap((assignment) => getScopeSites(assignment.scope))[0] ?? sites[0];
+}
+
 function ImpersonationBanner({ user }: { user: CmsUser }) {
     const { endImpersonation } = useCmsUsers();
     const prototype = usePrototypeNavigation();
@@ -116,6 +122,7 @@ function CmsApp() {
         userName: user.name,
         userRole: getRoleLabels(user),
         banner: impersonatedUser && <ImpersonationBanner user={impersonatedUser} />,
+        scope: { dimensions: scopeDimensions, initialValue: Object.values(getFirstSite(user).values) },
     };
     return (
         <PrototypeSessionContext.Provider value={session}>

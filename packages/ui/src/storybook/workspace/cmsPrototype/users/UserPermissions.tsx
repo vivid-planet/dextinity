@@ -7,14 +7,13 @@ import { Panel } from "../../../../components/panel/Panel";
 import { Switch } from "../../../../components/switch/Switch";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { useCmsUsers } from "./CmsUsersContext";
+import { formatScope, formatScopeShort, isAllSites } from "./contentScope";
 import styles from "./users.module.scss";
 import {
     type CmsUser,
     findPermission,
     findPermissionArea,
     findRole,
-    formatScope,
-    formatScopeShort,
     getCaslRules,
     getPermissionGrant,
     type PermissionArea,
@@ -33,7 +32,7 @@ function joinWords(words: string[]) {
 /** What a user can do in an area, as a sentence, e.g. "Can view, edit, and publish · can't delete". */
 /** Where a right applies, e.g. "Germany"; empty when it applies on all sites. */
 function describeGrantScope(grant: PermissionGrant) {
-    if (grant.override?.effect === "grant" || grant.fromRoles.some((assignment) => formatScopeShort(assignment.scope) === "")) {
+    if (grant.override?.effect === "grant" || grant.fromRoles.some((assignment) => isAllSites(assignment.scope))) {
         return "";
     }
     return [...new Set(grant.fromRoles.map((assignment) => formatScopeShort(assignment.scope)))].join(" or ");

@@ -16,11 +16,12 @@ import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
 import { UserSourceLabel, UserStatusChip } from "./CmsUsers";
 import { useCmsUser, useCmsUsers } from "./CmsUsersContext";
+import { formatScope } from "./contentScope";
 import { ImpersonateDialog } from "./ImpersonateDialog";
 import { RoleAssignmentDialog } from "./RoleAssignmentDialog";
 import { UserPermissions } from "./UserPermissions";
 import styles from "./users.module.scss";
-import { type CmsUser, findRole, formatScope, getImpersonationBlocker, type RoleAssignment } from "./usersData";
+import { type CmsUser, findRole, getImpersonationBlocker, type RoleAssignment } from "./usersData";
 
 function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
     const { setRoles } = useCmsUsers();

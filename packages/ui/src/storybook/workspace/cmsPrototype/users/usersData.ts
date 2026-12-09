@@ -1,4 +1,5 @@
 import type { IconName } from "../../../../components/icon/iconRegistry";
+import { allSites, type ContentScope, formatCaslCondition, formatScope, layers, pickedSites } from "./contentScope";
 
 /** A CASL subject, as the API checks it. */
 export type PermissionSubject = "Page" | "News" | "Asset" | "Redirect" | "MainNavigation" | "Translation" | "User" | "Settings";
@@ -156,77 +157,9 @@ export function findRole(id: RoleId) {
     return roles.find((role) => role.id === id) as Role;
 }
 
-/** One layer of the project's content scope, e.g. country or language; a project can have any number of them. */
-export interface ScopeDimension {
-    key: string;
-    label: string;
-    /** For "all …", e.g. "countries". */
-    pluralLabel: string;
-    options: { value: string; label: string }[];
-}
-
-/** The layers of the content scope, as the top bar's scope switcher shows them. */
-export const scopeDimensions: ScopeDimension[] = [
-    {
-        key: "country",
-        label: "Country",
-        pluralLabel: "countries",
-        options: [
-            { value: "at", label: "Austria" },
-            { value: "de", label: "Germany" },
-            { value: "ch", label: "Switzerland" },
-        ],
-    },
-    {
-        key: "language",
-        label: "Language",
-        pluralLabel: "languages",
-        options: [
-            { value: "de", label: "German" },
-            { value: "en", label: "English" },
-            { value: "fr", label: "French" },
-        ],
-    },
-];
-
-/** Where a role applies: the chosen values of each layer; a layer that is missing or empty means all its values, also ones added later. */
-export type ContentScope = Record<string, string[]>;
-
 export interface RoleAssignment {
     roleId: RoleId;
     scope: ContentScope;
-}
-
-function restrictedDimensions(scope: ContentScope) {
-    return scopeDimensions.filter((dimension) => (scope[dimension.key] ?? []).length > 0);
-}
-
-function formatDimension(dimension: ScopeDimension, scope: ContentScope) {
-    const values = scope[dimension.key] ?? [];
-    return values.length === 0
-        ? `all ${dimension.pluralLabel}`
-        : values.map((value) => dimension.options.find((option) => option.value === value)?.label ?? value).join(", ");
-}
-
-/** E.g. "All sites", or "Austria · all languages". */
-export function formatScope(scope: ContentScope) {
-    if (restrictedDimensions(scope).length === 0) {
-        return "All sites";
-    }
-    const text = scopeDimensions.map((dimension) => formatDimension(dimension, scope)).join(" · ");
-    return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-}
-
-/** Only the layers that are restricted, e.g. "Austria"; empty for all sites. */
-export function formatScopeShort(scope: ContentScope) {
-    return restrictedDimensions(scope)
-        .map((dimension) => formatDimension(dimension, scope))
-        .join(" · ");
-}
-
-/** How many sites, i.e. combinations of all layers, the scope covers. */
-export function countScopeSites(scope: ContentScope) {
-    return scopeDimensions.reduce((count, dimension) => count * ((scope[dimension.key] ?? []).length || dimension.options.length), 1);
 }
 
 /** A right given to or taken from one user, on top of their roles. */
@@ -268,7 +201,7 @@ export const cmsUsers: CmsUser[] = [
         email: "max.mustermann@pixelwerk.example",
         source: "zitadel",
         status: "active",
-        roles: [{ roleId: "administrator", scope: {} }],
+        roles: [{ roleId: "administrator", scope: allSites }],
         overrides: [],
         lastSignIn: "Just now",
         created: "12 Jan 2025",
@@ -279,7 +212,7 @@ export const cmsUsers: CmsUser[] = [
         email: "anna.klein@pixelwerk.example",
         source: "zitadel",
         status: "active",
-        roles: [{ roleId: "editor", scope: {} }],
+        roles: [{ roleId: "editor", scope: allSites }],
         overrides: [{ permissionId: "Page.delete", effect: "revoke", by: "Max Mustermann", date: "3 Nov 2026" }],
         lastSignIn: "12 min ago",
         created: "4 Mar 2025",
@@ -290,7 +223,7 @@ export const cmsUsers: CmsUser[] = [
         email: "jonas.weber@pixelwerk.example",
         source: "zitadel",
         status: "active",
-        roles: [{ roleId: "author", scope: { country: ["at"] } }],
+        roles: [{ roleId: "author", scope: layers({ country: ["at"] }) }],
         overrides: [{ permissionId: "News.publish", effect: "grant", by: "Max Mustermann", date: "18 Nov 2026" }],
         lastSignIn: "Yesterday, 16:40",
         created: "22 Aug 2025",
@@ -301,7 +234,7 @@ export const cmsUsers: CmsUser[] = [
         email: "sophie.gruber@pixelwerk.example",
         source: "zitadel",
         status: "active",
-        roles: [{ roleId: "translator", scope: { country: ["ch"], language: ["fr"] } }],
+        roles: [{ roleId: "translator", scope: layers({ country: ["ch"], language: ["fr"] }) }],
         overrides: [],
         lastSignIn: "2 Dec 2026",
         created: "9 Feb 2026",
@@ -313,8 +246,8 @@ export const cmsUsers: CmsUser[] = [
         source: "zitadel",
         status: "active",
         roles: [
-            { roleId: "editor", scope: { country: ["de"] } },
-            { roleId: "translator", scope: { language: ["en"] } },
+            { roleId: "editor", scope: layers({ brand: ["nordlicht"] }) },
+            { roleId: "translator", scope: pickedSites("alpina-at-en", "nordlicht-de-en") },
         ],
         overrides: [],
         lastSignIn: "28 Nov 2026",
@@ -326,7 +259,7 @@ export const cmsUsers: CmsUser[] = [
         email: "eva.steiner@kunde.example",
         source: "entra",
         status: "active",
-        roles: [{ roleId: "editor", scope: {} }],
+        roles: [{ roleId: "editor", scope: allSites }],
         overrides: [],
         groups: ["CMS-Editors"],
         lastSignIn: "Today, 09:12",
@@ -339,7 +272,7 @@ export const cmsUsers: CmsUser[] = [
         email: "thomas.bauer@kunde.example",
         source: "entra",
         status: "active",
-        roles: [{ roleId: "administrator", scope: {} }],
+        roles: [{ roleId: "administrator", scope: allSites }],
         overrides: [],
         groups: ["CMS-Admins"],
         lastSignIn: "5 Dec 2026",
@@ -353,8 +286,8 @@ export const cmsUsers: CmsUser[] = [
         source: "entra",
         status: "active",
         roles: [
-            { roleId: "author", scope: {} },
-            { roleId: "viewer", scope: {} },
+            { roleId: "author", scope: allSites },
+            { roleId: "viewer", scope: allSites },
         ],
         overrides: [],
         groups: ["CMS-Authors", "CMS-Viewers"],
@@ -368,7 +301,7 @@ export const cmsUsers: CmsUser[] = [
         email: "felix.lang@pixelwerk.example",
         source: "zitadel",
         status: "invited",
-        roles: [{ roleId: "author", scope: {} }],
+        roles: [{ roleId: "author", scope: allSites }],
         overrides: [],
         created: "8 Dec 2026",
     },
@@ -378,7 +311,7 @@ export const cmsUsers: CmsUser[] = [
         email: "clara.hofer@pixelwerk.example",
         source: "zitadel",
         status: "deactivated",
-        roles: [{ roleId: "editor", scope: { country: ["at"], language: ["de"] } }],
+        roles: [{ roleId: "editor", scope: layers({ brand: ["alpina"], country: ["at"] }) }],
         overrides: [],
         lastSignIn: "14 Jul 2026",
         created: "3 Mar 2025",
@@ -407,10 +340,8 @@ export function can(user: CmsUser, permissionId: string) {
 }
 
 function caslConditions(scope: ContentScope) {
-    const conditions = restrictedDimensions(scope).map(
-        (dimension) => `${dimension.key}: { $in: [${(scope[dimension.key] ?? []).map((value) => `"${value}"`).join(", ")}] }`,
-    );
-    return conditions.length === 0 ? "" : `, { scope: { ${conditions.join(", ")} } }`;
+    const condition = formatCaslCondition(scope);
+    return condition === "" ? "" : `, ${condition}`;
 }
 
 /** The user's abilities as the API defines them with CASL. */

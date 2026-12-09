@@ -310,8 +310,7 @@
 .scopeSummary {
     display: flex;
     gap: var(--dextinity-space-2);
-    align-items: center;
-    margin: 0;
+    align-items: flex-start;
     padding: var(--dextinity-space-2) var(--dextinity-space-3);
     border-radius: var(--dextinity-radius-item);
     background: var(--dextinity-color-surface-sunken);
@@ -320,5 +319,37 @@
     strong {
         color: var(--dextinity-color-text);
         font-weight: 500;
+    }
+}
+
+.scopeSummaryText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+}
+
+.scopeSites {
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.sitePicker {
+    max-block-size: 320px;
+    overflow-y: auto;
+    padding: var(--dextinity-space-2) var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-item);
+    box-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line);
+}
+
+.siteGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .siteGroup {
+        margin-block-start: var(--dextinity-space-1);
+        padding-inline-start: var(--dextinity-space-6);
     }
 }

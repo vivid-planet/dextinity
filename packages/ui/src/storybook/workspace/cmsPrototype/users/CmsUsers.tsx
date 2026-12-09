@@ -19,7 +19,7 @@ import { useCmsUsers } from "./CmsUsersContext";
 import { ImpersonateDialog } from "./ImpersonateDialog";
 import { InviteUserDialog } from "./InviteUserDialog";
 import styles from "./users.module.scss";
-import { type CmsUser, findRole, formatScopes, getImpersonationBlocker, sourceLabels, type UserSource } from "./usersData";
+import { type CmsUser, findRole, formatScopeShort, getImpersonationBlocker, sourceLabels, type UserSource } from "./usersData";
 
 export function UserStatusChip({ user }: { user: CmsUser }) {
     if (user.status === "invited") {
@@ -60,7 +60,7 @@ export function UserRoleChips({ user }: { user: CmsUser }) {
                     startIcon={<Icon name={findRole(assignment.roleId).icon} />}
                 >
                     {findRole(assignment.roleId).label}
-                    {assignment.scopes.length > 0 && <span className={styles.muted}> · {formatScopes(assignment.scopes)}</span>}
+                    {formatScopeShort(assignment.scope) !== "" && <span className={styles.muted}> · {formatScopeShort(assignment.scope)}</span>}
                 </Chip>
             ))}
         </span>

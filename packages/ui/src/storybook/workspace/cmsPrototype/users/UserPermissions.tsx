@@ -13,7 +13,8 @@ import {
     findPermission,
     findPermissionArea,
     findRole,
-    formatScopes,
+    formatScope,
+    formatScopeShort,
     getCaslRules,
     getPermissionGrant,
     type PermissionArea,
@@ -30,21 +31,32 @@ function joinWords(words: string[]) {
 }
 
 /** What a user can do in an area, as a sentence, e.g. "Can view, edit, and publish · can't delete". */
+/** Where a right applies, e.g. "Germany"; empty when it applies on all sites. */
+function describeGrantScope(grant: PermissionGrant) {
+    if (grant.override?.effect === "grant" || grant.fromRoles.some((assignment) => formatScopeShort(assignment.scope) === "")) {
+        return "";
+    }
+    return [...new Set(grant.fromRoles.map((assignment) => formatScopeShort(assignment.scope)))].join(" or ");
+}
+
 function describeArea(user: CmsUser, permissionArea: PermissionArea) {
     const grants = permissionArea.permissions.map((permission) => getPermissionGrant(user, permission));
-    const allowed = grants.filter((grant) => grant.allowed).map((grant) => grant.permission.label.toLowerCase());
+    const allowedGrants = grants.filter((grant) => grant.allowed);
+    const allowed = allowedGrants.map((grant) => grant.permission.label.toLowerCase());
     const denied = grants.filter((grant) => !grant.allowed).map((grant) => grant.permission.label.toLowerCase());
     if (allowed.length === 0) {
         return "No access";
     }
+    const where = new Set(allowedGrants.map(describeGrantScope));
+    const whereText = where.size > 1 ? " · depends on the site" : [...where][0] !== "" ? ` · only ${[...where][0]}` : "";
     if (denied.length === 0) {
-        return grants.length === 1 ? "Allowed" : "Full access";
+        return `${grants.length === 1 ? "Allowed" : "Full access"}${whereText}`;
     }
-    return `Can ${joinWords(allowed)} · can't ${joinWords(denied)}`;
+    return `Can ${joinWords(allowed)} · can't ${joinWords(denied)}${whereText}`;
 }
 
 function describeGrant(user: CmsUser, grant: PermissionGrant) {
-    const roleNames = joinWords(grant.fromRoles.map((assignment) => `${findRole(assignment.roleId).label} (${formatScopes(assignment.scopes)})`));
+    const roleNames = joinWords(grant.fromRoles.map((assignment) => `${findRole(assignment.roleId).label} (${formatScope(assignment.scope)})`));
     if (grant.override?.effect === "grant") {
         return `Allowed for ${firstName(user)} only, by ${grant.override.by} on ${grant.override.date}.`;
     }

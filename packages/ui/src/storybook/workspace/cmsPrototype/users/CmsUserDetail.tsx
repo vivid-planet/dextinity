@@ -14,18 +14,19 @@ import { Panel } from "../../../../components/panel/Panel";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
-import { AddRoleDialog } from "./AddRoleDialog";
 import { UserSourceLabel, UserStatusChip } from "./CmsUsers";
 import { useCmsUser, useCmsUsers } from "./CmsUsersContext";
 import { ImpersonateDialog } from "./ImpersonateDialog";
+import { RoleAssignmentDialog } from "./RoleAssignmentDialog";
 import { UserPermissions } from "./UserPermissions";
 import styles from "./users.module.scss";
-import { type CmsUser, findRole, formatScopes, getImpersonationBlocker } from "./usersData";
+import { type CmsUser, findRole, formatScope, getImpersonationBlocker, type RoleAssignment } from "./usersData";
 
 function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
     const { setRoles } = useCmsUsers();
-    const [addOpen, setAddOpen] = useState(false);
-    const [addKey, setAddKey] = useState(0);
+    // A dialog closes before the next one opens, so its key changes with each opening and it starts afresh
+    const [dialog, setDialog] = useState<{ assignment?: RoleAssignment } | null>(null);
+    const openDialog = (assignment?: RoleAssignment) => setDialog({ assignment });
     const name = user.name.split(" ")[0];
     return (
         <Panel
@@ -33,16 +34,7 @@ function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
             description={readOnly ? "From the groups in Microsoft Entra ID." : `What ${name} works on. Each role bundles the rights for a task.`}
             actions={
                 !readOnly && (
-                    <Button
-                        size="small"
-                        variant="outlined"
-                        color="secondary"
-                        startIcon={<Icon name="plus" />}
-                        onClick={() => {
-                            setAddKey((key) => key + 1);
-                            setAddOpen(true);
-                        }}
-                    >
+                    <Button size="small" variant="outlined" color="secondary" startIcon={<Icon name="plus" />} onClick={() => openDialog()}>
                         Add role
                     </Button>
                 )
@@ -60,9 +52,24 @@ function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
                                 <span className={styles.areaText}>
                                     <span className={styles.strong}>
                                         {role.label}{" "}
-                                        <Chip size="small" variant="outlined" color="secondary">
-                                            {formatScopes(assignment.scopes)}
-                                        </Chip>
+                                        {readOnly ? (
+                                            <Chip size="small" variant="outlined" color="secondary" startIcon={<Icon name="globe" />}>
+                                                {formatScope(assignment.scope)}
+                                            </Chip>
+                                        ) : (
+                                            <Tooltip content={`Change where ${role.label} applies`}>
+                                                <Chip
+                                                    size="small"
+                                                    variant="outlined"
+                                                    color="secondary"
+                                                    startIcon={<Icon name="globe" />}
+                                                    endIcon={<Icon name="edit" />}
+                                                    render={<button type="button" onClick={() => openDialog(assignment)} />}
+                                                >
+                                                    {formatScope(assignment.scope)}
+                                                </Chip>
+                                            </Tooltip>
+                                        )}
                                     </span>
                                     <span className={styles.muted}>
                                         {readOnly ? `Group “${user.groups?.[index] ?? role.externalGroup}” · ${role.summary}` : role.summary}
@@ -98,12 +105,20 @@ function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
                 />
             )}
             {!readOnly && (
-                <AddRoleDialog
-                    key={addKey}
-                    open={addOpen}
-                    onOpenChange={setAddOpen}
+                <RoleAssignmentDialog
+                    key={dialog == null ? "closed" : "open"}
+                    open={dialog != null}
+                    onOpenChange={(open) => !open && setDialog(null)}
+                    assignment={dialog?.assignment}
                     assignedRoleIds={user.roles.map((assignment) => assignment.roleId)}
-                    onAdd={(assignment) => setRoles(user.id, [...user.roles, assignment])}
+                    onSave={(saved) =>
+                        setRoles(
+                            user.id,
+                            dialog?.assignment != null
+                                ? user.roles.map((assignment) => (assignment === dialog.assignment ? saved : assignment))
+                                : [...user.roles, saved],
+                        )
+                    }
                 />
             )}
         </Panel>

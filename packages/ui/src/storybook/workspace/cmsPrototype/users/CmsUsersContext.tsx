@@ -56,7 +56,7 @@ export function CmsUsersProvider({ children }: PropsWithChildren) {
             const id = `${slug(name) || "user"}-${users.length + 1}`;
             setUsers((current) => [
                 ...current,
-                { id, name, email, source: "zitadel", status: "invited", roles: [{ roleId, scopes: [] }], overrides: [], created: today() },
+                { id, name, email, source: "zitadel", status: "invited", roles: [{ roleId, scope: {} }], overrides: [], created: today() },
             ]);
             return id;
         },

@@ -43,17 +43,19 @@ Demo's `save_page` saves with `PagesService`, as the `savePage` mutation does. I
 
 `ScriptLoader` renders the chat only once the script of the web component has loaded, not as soon as the script is in the document. Under `StrictMode`, the effect runs twice, and the second run finds the script the first one added while it is still loading. A custom element rendered before its script defined it gets its `bridge` only after React ran its ref callback, which then registers nothing.
 
-When the script fails to load, e.g. because the AI Hub is down or the CSP blocks its host, the flyout shows an error instead of staying empty. Turning the AI Mode off and on again tries again: the failed script is removed, and the retry loads it with a `retry` query parameter, because the browser remembers a module that failed to load for the rest of the page's life.
+When the script fails to load, e.g. because the AI Hub is down or the CSP blocks its host, the side panel shows an error instead of staying empty. Turning the AI Mode off and on again tries again: the failed script is removed, and the retry loads it with a `retry` query parameter, because the browser remembers a module that failed to load for the rest of the page's life.
 
 The ref callback of the chat (`registerBridge`) registers the MCP server and the host tools. It must not change on navigation, because React detaches and reattaches a ref whose callback changes, which would register the MCP server again. It therefore reads what changes on navigation through a ref.
 
-The flyout is unmounted once it is closed, so the chat starts over with the next opening. Whether the flyout is open is stored separately from whether the AI Mode is available, so the flyout closes on a page without a toolset and opens again on returning to a page with one.
+The side panel is unmounted once it is closed, so the chat starts over with the next opening. Whether the side panel is open is stored separately from whether the AI Mode is available, so the side panel closes on a page without a toolset and opens again on returning to a page with one.
+
+On desktop, the side panel is part of the layout rather than an overlay: it opens by animating its own width, and `MasterLayout` narrows the content by the width it measures, so the content resizes along with the animation instead of each project syncing a second animation. It is sticky below the header, so the chat stays in place while the page scrolls. On mobile, it covers the content, as there is no room for both.
 
 ## Registering the host tools
 
-Each `registerHostTools` call of the bridge replaces the tools the chat had, so the flyout passes the tools of all mounted toolsets whenever a toolset mounts, unmounts, or changes a tool's definition. It registers them right away rather than debounced, so that the agent doesn't call a tool of a page that is gone. The chat itself refuses a tool it no longer has with `Unknown client tool`, e.g. when the user leaves the page while the chat waits for the approval of an edit.
+Each `registerHostTools` call of the bridge replaces the tools the chat had, so the side panel passes the tools of all mounted toolsets whenever a toolset mounts, unmounts, or changes a tool's definition. It registers them right away rather than debounced, so that the agent doesn't call a tool of a page that is gone. The chat itself refuses a tool it no longer has with `Unknown client tool`, e.g. when the user leaves the page while the chat waits for the approval of an edit.
 
-The toolsets are kept in a store the flyout subscribes to, not in React context state, so that block edits don't re-render the flyout. A page registers its toolset again on every render, so that the store always has the handlers of the latest render, but only a change the agent sees notifies the flyout: the handlers are looked up when a tool is called.
+The toolsets are kept in a store the side panel subscribes to, not in React context state, so that block edits don't re-render the side panel. A page registers its toolset again on every render, so that the store always has the handlers of the latest render, but only a change the agent sees notifies the side panel: the handlers are looked up when a tool is called.
 
 ## Testing
 

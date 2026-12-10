@@ -138,7 +138,7 @@ export class PageTools {
 
 ### The chat
 
-`AiModeProvider` turns the AI Mode on for the admin within it. `AiModeHeaderItem` is the switch in the header that opens the chat, and `AiModeFlyout` is the chat, next to the content:
+`AiModeProvider` turns the AI Mode on for the admin within it. `AiModeHeaderItem` is the switch in the header that opens the chat, and `AiModeSidePanel` is the chat, the side panel of the `MasterLayout`:
 
 ```tsx
 <AiModeProvider
@@ -147,9 +147,12 @@ export class PageTools {
     aiHubProxyUrl={`${config.apiUrl}/ai-hub`}
     mcpServerUrl={`${config.apiUrl}/mcp`}
 >
-    <MasterLayout headerComponent={MasterHeader} menuComponent={MasterMenu}>
+    <MasterLayout
+        headerComponent={MasterHeader}
+        menuComponent={MasterMenu}
+        sidePanelComponent={AiModeSidePanel}
+    >
         <MasterMenuRoutes />
-        <AiModeFlyout />
     </MasterLayout>
 </AiModeProvider>
 ```
@@ -161,7 +164,7 @@ export class PageTools {
 </Header>
 ```
 
-The AI Mode is off unless the script of the web component and the widget ID are set and the user has the `aiMode` permission. While it's off, `AiModeHeaderItem` and `AiModeFlyout` render nothing. While it's on, the switch is disabled on a page without an AI Mode toolset, and its tooltip says the AI Mode isn't available on this page. `MasterMenuRoutes` registers the toolset of the admin's navigation, so with it, the AI Mode is available on every page.
+The AI Mode is off unless the script of the web component and the widget ID are set and the user has the `aiMode` permission. While it's off, `AiModeHeaderItem` and `AiModeSidePanel` render nothing. While it's on, the switch is disabled on a page without an AI Mode toolset, and its tooltip says the AI Mode isn't available on this page. `MasterMenuRoutes` registers the toolset of the admin's navigation, so with it, the AI Mode is available on every page.
 
 `AiModeHeaderItem` takes a `label` and an `icon` to replace the default ones:
 
@@ -172,7 +175,7 @@ The AI Mode is off unless the script of the web component and the widget ID are 
 />
 ```
 
-The flyout covers the right edge of the content on desktop, `aiModeFlyoutWidth` pixels wide. To keep the content visible next to it, narrow the content wrapper of the `MasterLayout` while `useAiMode().isOpen` is true, as Demo's [`AppMasterLayout`](https://github.com/vivid-planet/dextinity/blob/main/demo/admin/src/common/AppMasterLayout.tsx) does.
+On desktop, the chat opens next to the content, which narrows while it's open, and stays below the header while the page scrolls. On mobile, it covers the content.
 
 ### Content Security Policy
 

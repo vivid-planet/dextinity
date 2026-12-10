@@ -68,23 +68,24 @@ function Page({ title }: { title: string }) {
 
 let finishSlowTools: () => void = () => undefined;
 
-// Its tools wait like the conversions of a block edit, which can query the API.
+// Waits like the conversions of a block edit, which can query the API.
+const waitForFinish = () =>
+    new Promise<void>((resolve) => {
+        finishSlowTools = resolve;
+    });
+
 function SlowPage() {
     const [isOpen, setIsOpen] = useState(true);
-    const waitForFinish = () =>
-        new Promise<void>((resolve) => {
-            finishSlowTools = resolve;
-        });
 
     return (
         <>
-            {isOpen && <SlowPageToolset waitForFinish={waitForFinish} />}
+            {isOpen && <SlowPageToolset />}
             <button onClick={() => setIsOpen(false)}>Close slow page</button>
         </>
     );
 }
 
-function SlowPageToolset({ waitForFinish }: { waitForFinish: () => Promise<void> }) {
+function SlowPageToolset() {
     useAiModeToolset({
         id: "slowPage",
         description: "A slow page",

@@ -159,6 +159,7 @@ export const FileUploadField = <TFieldValues extends FieldValues>({
                     name={field.name}
                     onBlur={field.onBlur}
                     onChange={handleSelect}
+                    aria-required={required}
                     aria-invalid={hasError ? true : undefined}
                     className={styles.hiddenInput}
                 />

@@ -11,6 +11,7 @@ import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBasePro
 
 export interface FieldSetProps extends ThemedComponentBaseProps<{
     root: typeof MuiAccordion;
+    header: "div";
     summary: typeof MuiAccordionSummary;
     headerColumn: "div";
     title: "div";
@@ -28,7 +29,17 @@ export interface FieldSetProps extends ThemedComponentBaseProps<{
 }
 
 export type FieldSetClassKey =
-    "root" | "hiddenSummary" | "summary" | "headerColumn" | "title" | "supportText" | "endAdornment" | "placeholder" | "children" | "disablePadding";
+    | "root"
+    | "hiddenSummary"
+    | "header"
+    | "summary"
+    | "headerColumn"
+    | "title"
+    | "supportText"
+    | "endAdornment"
+    | "placeholder"
+    | "children"
+    | "disablePadding";
 
 type OwnerState = {
     disablePadding: boolean;
@@ -75,16 +86,18 @@ export const FieldSet = (inProps: PropsWithChildren<FieldSetProps>) => {
             {...restProps}
         >
             {!ownerState.hiddenSummary && (
-                <Summary expandIcon={collapsible ? <ChevronRight /> : undefined} disabled={!collapsible} {...slotProps?.summary}>
-                    <HeaderColumn {...slotProps?.headerColumn}>
-                        <Title ownerState={ownerState} {...slotProps?.title}>
-                            {title}
-                        </Title>
-                        <SupportText {...slotProps?.supportText}>{supportText}</SupportText>
-                    </HeaderColumn>
-                    <Placeholder {...slotProps?.placeholder} />
+                <Header {...slotProps?.header}>
+                    <Summary expandIcon={collapsible ? <ChevronRight /> : undefined} disabled={!collapsible} {...slotProps?.summary}>
+                        <HeaderColumn {...slotProps?.headerColumn}>
+                            <Title ownerState={ownerState} {...slotProps?.title}>
+                                {title}
+                            </Title>
+                            <SupportText {...slotProps?.supportText}>{supportText}</SupportText>
+                        </HeaderColumn>
+                        <Placeholder {...slotProps?.placeholder} />
+                    </Summary>
                     <EndAdornment {...slotProps?.endAdornment}>{endAdornment}</EndAdornment>
-                </Summary>
+                </Header>
             )}
             <Children ownerState={ownerState} {...slotProps?.children}>
                 {children}
@@ -101,6 +114,14 @@ const Root = createComponentSlot(MuiAccordion)<FieldSetClassKey, OwnerState>({
     },
 })();
 
+const Header = createComponentSlot("div")<FieldSetClassKey>({
+    componentName: "FieldSet",
+    slotName: "header",
+})(css`
+    display: flex;
+    align-items: center;
+`);
+
 const Summary = createComponentSlot(MuiAccordionSummary)<FieldSetClassKey>({
     componentName: "FieldSet",
     slotName: "summary",
@@ -108,6 +129,8 @@ const Summary = createComponentSlot(MuiAccordionSummary)<FieldSetClassKey>({
     ({ theme }) => css`
         display: flex;
         flex-direction: row-reverse;
+        flex-grow: 1;
+        min-width: 0;
         padding: 0 10px;
         height: 60px;
 
@@ -180,10 +203,22 @@ const Placeholder = createComponentSlot("div")<FieldSetClassKey>({
 const EndAdornment = createComponentSlot("div")<FieldSetClassKey>({
     componentName: "FieldSet",
     slotName: "endAdornment",
-})(css`
-    display: flex;
-    align-items: center;
-`);
+})(
+    ({ theme }) => css`
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        padding-right: 10px;
+
+        ${theme.breakpoints.up("sm")} {
+            padding-right: 20px;
+        }
+
+        &:empty {
+            display: none;
+        }
+    `,
+);
 
 const Children = createComponentSlot(MuiAccordionDetails)<FieldSetClassKey, OwnerState>({
     componentName: "FieldSet",

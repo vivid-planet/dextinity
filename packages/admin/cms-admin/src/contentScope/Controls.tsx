@@ -13,6 +13,7 @@ interface ContentScopeControlsProps {
 // Can be easily configured (should fit for 90% of all cases)
 export function ContentScopeControls({ searchable = true, icon, groupBy }: ContentScopeControlsProps): JSX.Element {
     const { scope, setScope, values } = useContentScope();
+    const hasMultipleDimensions = values.some((value) => Object.keys(value.scope).length > 1);
     return (
         <ContentScopeSelect
             value={scope}
@@ -20,7 +21,7 @@ export function ContentScopeControls({ searchable = true, icon, groupBy }: Conte
             options={values}
             searchable={searchable}
             icon={icon}
-            groupBy={groupBy ?? Object.keys(scope)[0]}
+            groupBy={groupBy ?? (hasMultipleDimensions ? Object.keys(scope)[0] : undefined)}
         />
     );
 }

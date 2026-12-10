@@ -2,4 +2,4 @@
 title: Getting Started
 ---
 
-In this section, you will learn everything you need to create, install and run your application.
+In this section, you run the Demo and learn how a Dextinity application is structured.

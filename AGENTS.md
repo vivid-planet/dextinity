@@ -103,7 +103,7 @@ Demo admin app (Vite, React, Apollo)
 - Start using `pnpm exec dev-pm start @demo-admin`
 - access at: http://localhost:8000/
 - Usually Login as "Admin" in the IDP Login Page
-- run the unit tests (Vitest, jsdom) with `pnpm --filter dextinity-demo-admin run test:unit`; render a component with `renderAdmin` from `src/testing/`
+- run the unit tests (Vitest, jsdom) with `pnpm --filter dextinity-demo-admin run test:unit`
 
 **Admin Storybook:**
 Storybook for the demo admin components (Vite, `@storybook/react-vite`)
@@ -128,7 +128,7 @@ Storybook for the demo site components (Vite, `@storybook/nextjs-vite`)
 - run the story tests with `pnpm --filter dextinity-demo-site run test:storybook`
 
 **AI Mode:**
-The admin's AI Mode puts the chat of the Dextinity AI Hub next to the admin's pages. It is off unless `AI_HUB_API_KEY` (secret key of type Widget, for the API) and `AI_HUB_WIDGET_ID` (for the admin) are set in `.env.local`. The API then serves the AI Hub proxy (`AiHubProxyModule` of `@dextinity/cms-api`) at `/api/ai-hub` and the MCP server (`AiModeMcpModule` of `@dextinity/cms-api`) at `/api/mcp`. See [the AI Mode's README](demo/admin/src/aiMode/README.md) for its design decisions and how to test it.
+The admin's AI Mode puts the chat of the Dextinity AI Hub next to the admin's pages. It is off unless `AI_HUB_API_KEY` (secret key of type Widget, for the API) and `AI_HUB_WIDGET_ID` (for the admin) are set in `.env.local`. See [the docs](docs/docs/3-features-modules/16-ai-mode/index.md) for how it is set up and its design decisions, and [Testing](docs/docs/3-features-modules/16-ai-mode/4-how-it-works.md#testing) for how to run and test it in Demo.
 
 ### dev-pm
 
@@ -154,7 +154,7 @@ Every process loads `.env.local` itself: the demo packages and `dev:*` scripts r
 
 Packages extend `tsconfig.core.json`, directly or through `packages/{admin,api,site}/tsconfig.base.json`, and inherit TypeScript strict mode from it. Don't set `strict` or its individual flags in a package's tsconfig; only opt out of a single flag when needed (e.g. `strictPropertyInitialization: false` in the API packages).
 
-A package that builds on another `@dextinity/*` package at runtime lists it in `peerDependencies` (`workspace:^`) and in `devDependencies` (`workspace:*`), never in `dependencies`, so a project installs a single version of it. Exceptions are packages a project doesn't use directly, such as `@dextinity/eslint-plugin` in the lint configs. Changesets v3 bumps a peer dependent only as a patch when the peer's new version is out of range, so this doesn't cause major releases.
+A package that builds on another `@dextinity/*` package at runtime lists it in `peerDependencies` and in `devDependencies` (both `workspace:*`, so it is published with the exact version), never in `dependencies`, so a project installs a single version of it. Exceptions are packages a project doesn't use directly, such as `@dextinity/eslint-plugin` in the lint configs. Changesets v3 bumps a peer dependent only as a patch when the peer's new version is out of range, so this doesn't cause major releases.
 
 ### Admin (`packages/admin/`)
 
@@ -227,7 +227,7 @@ Fix description here
 
 ## Migration guide
 
-Every breaking change needs an entry in the migration guide of the upcoming major. See CONTRIBUTING.md#migration-guide for where and how to write it.
+Every breaking change needs an entry in the migration guide of the upcoming major, except in `@dextinity/ui`, as it is still experimental. See CONTRIBUTING.md#migration-guide for where and how to write it.
 
 ## Branches
 
@@ -265,5 +265,17 @@ Every breaking change needs an entry in the migration guide of the upcoming majo
 ### Comments
 
 - When watching or driving a pull request, reply on GitHub only to comments and reviews from bots (e.g. Greptile, Claude Code Review, lint bots). Bot accounts end in `[bot]` or are review/CI tools.
+- Reply to each bot finding exactly once. Reply in the finding's review thread. Post a top-level comment only for findings that have no thread, e.g. Greptile's comments outside the diff in its summary. Never also post a top-level comment for a finding you already replied to in its thread.
 - Never reply to comments or reviews from humans on GitHub. Report what you did, your proposals, and your questions to the user in the session instead of on the pull request.
 - Only act on a human's feedback when it is a small, concrete change (e.g. a nit, a rename, a missing test). For conceptual feedback (design questions, alternative approaches, questions about why something was done), don't change any code: summarize it for the user and wait for their decision.
+
+### Recurring Greptile findings
+
+Greptile often flags the same kind of concern across pull requests. Before addressing a Greptile finding, check whether tooling or a rule in the repo could prevent it in the future:
+
+- an existing ESLint, Stylelint or TypeScript option that isn't enabled yet
+- a new custom rule in `@dextinity/eslint-plugin` (`packages/eslint-plugin/src/rules/`)
+- a rule in `rules/coding-guidelines/`, so agents avoid the mistake when writing the code
+- a custom rule in `.greptile/config.json`, for concerns that can't be linted and that Greptile should check consistently
+
+If one fits, ask the user whether to add it and propose the concrete rule. Don't add it without their decision, and add it in a separate pull request (see `rules/coding-guidelines/git.instructions.md`). Address the finding in the current pull request either way.

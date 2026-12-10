@@ -2,18 +2,18 @@ import { gql } from "@apollo/client";
 import { messages } from "@dextinity/admin";
 import { File, FileNotMenu } from "@dextinity/admin-icons";
 import {
-    createDocumentDependencyMethods,
+    createDocumentEntityMetaMethods,
     createDocumentRootBlocksMethods,
     createDocumentTranslationMethods,
-    type DependencyInterface,
     type DocumentInterface,
+    type EntityMeta,
     type InfoTagProps,
     type TranslatableInterface,
 } from "@dextinity/cms-admin";
 import { Chip } from "@mui/material";
 import type { GQLPageTreeNodeAdditionalFieldsFragment } from "@src/common/EditPageNode";
 import type { GQLPage, GQLPageInput } from "@src/graphql.generated";
-import { categoryToUrlParam } from "@src/pageTree/pageTreeCategories";
+import { getPageTreeNodeEditPath } from "@src/pageTree/pageTreeCategories";
 import { FormattedMessage } from "react-intl";
 
 import { PageContentBlock } from "./blocks/PageContentBlock";
@@ -29,7 +29,7 @@ const rootBlocks = {
 
 export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput> &
     TranslatableInterface<Pick<GQLPage, "content" | "seo">, GQLPageInput> &
-    DependencyInterface = {
+    EntityMeta = {
     displayName: <FormattedMessage {...messages.page} />,
     editComponent: EditPage,
     menuIcon: File,
@@ -74,13 +74,13 @@ export const Page: DocumentInterface<Pick<GQLPage, "content" | "seo">, GQLPageIn
     },
     ...createDocumentRootBlocksMethods(rootBlocks),
     ...createDocumentTranslationMethods(rootBlocks),
-    ...createDocumentDependencyMethods({
+    ...createDocumentEntityMetaMethods({
         rootQueryName: "page",
         rootBlocks: {
             content: PageContentBlock,
             seo: { block: SeoBlock, path: "/config" },
             stage: { block: StageBlock, path: "/stage" },
         },
-        basePath: ({ pageTreeNode }) => `/pages/pagetree/${categoryToUrlParam(pageTreeNode.category)}/${pageTreeNode.id}/edit`,
+        basePath: ({ pageTreeNode }) => getPageTreeNodeEditPath(pageTreeNode),
     }),
 };

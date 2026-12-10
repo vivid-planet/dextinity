@@ -1,0 +1,23 @@
+@use "cell";
+
+.root {
+    @include cell.cell;
+
+    block-size: var(--dextinity-table-root-row-height);
+    padding-inline: 0 var(--dextinity-table-root-actions-cell-padding-end);
+    text-align: end;
+}
+
+.trigger {
+    opacity: var(--dextinity-table-root-actions-idle-opacity);
+    transition: opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    :is(tr:hover, tr:focus-within) > .root &,
+    .root[data-open] & {
+        opacity: 1;
+    }
+
+    @media (hover: none), (forced-colors: active) {
+        opacity: 1;
+    }
+}

@@ -185,6 +185,45 @@
     .root[data-layout="narrow"] & {
         padding-block-start: var(--dextinity-app-shell-content-offset-narrow);
     }
+
+    .root:not([data-hastopbar]) & {
+        padding-block-start: 0;
+    }
+}
+
+:global(:root:has(.dextinityBulkActionBar[data-open])) .content {
+    padding-block-end: calc(
+        var(--dextinity-app-shell-bulk-action-bar-block-size, 0px) + var(--dextinity-bulk-action-bar-offset) + env(safe-area-inset-bottom, 0px)
+    );
+}
+
+// Centered over the page, between the navigation and the assistant
+.bulkActionBarSlot {
+    position: fixed;
+    inset-block-end: calc(var(--dextinity-bulk-action-bar-offset) + env(safe-area-inset-bottom, 0px));
+    inset-inline: var(--_nav-column-size, 0px) var(--_assistant-column-size, 0px);
+    z-index: var(--dextinity-layer-bulk-action-bar);
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--dextinity-bulk-action-bar-gutter);
+    pointer-events: none;
+    transition: inset-inline var(--dextinity-motion-duration-long) var(--dextinity-motion-easing);
+
+    &[data-navcolumn="collapsed"] {
+        --_nav-column-size: calc(var(--dextinity-app-shell-gap) + var(--dextinity-side-nav-width-collapsed));
+    }
+
+    &[data-navcolumn="expanded"] {
+        --_nav-column-size: calc(var(--dextinity-app-shell-gap) + var(--dextinity-side-nav-width));
+    }
+
+    &[data-assistantopen] {
+        --_assistant-column-size: calc(var(--dextinity-app-shell-assistant-width) + var(--dextinity-app-shell-gap));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
 }
 
 .backdrop {

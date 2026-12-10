@@ -54,7 +54,7 @@ All packages use **Vitest** as the test framework.
 | ---------------------- | ---------------- | --------------- |
 | `@dextinity/admin`     | jsdom            | vitest.setup.ts |
 | `@dextinity/admin-rte` | jsdom            | —               |
-| `@dextinity/cms-admin` | jsdom            | —               |
+| `@dextinity/cms-admin` | jsdom            | vitest.setup.ts |
 
 The remaining packages (`admin-babel-preset`, `admin-date-time`, `admin-icons`, `brevo-admin`) do not have tests.
 

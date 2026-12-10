@@ -1,20 +1,12 @@
 export { AiModeFormToolset } from "./aiMode/AiModeFormToolset";
-export {
-    type AiModeTool,
-    type AiModeToolHelpers,
-    AiModeToolset,
-    type AiModeToolsetOptions,
-    AiModeToolsetsProvider,
-    type AiModeToolsetsStore,
-    useAiModeToolset,
-    useAiModeToolsetsStore,
-    useHasAiModeToolsets,
-} from "./aiMode/AiModeToolsets";
+export { AiModeHeaderItem, type AiModeHeaderItemProps } from "./aiMode/AiModeHeaderItem";
+export { AiModeProvider, type AiModeProviderProps } from "./aiMode/AiModeProvider";
+export { AiModeSidePanel } from "./aiMode/AiModeSidePanel";
+export { type AiModeTool, type AiModeToolHelpers, AiModeToolset, type AiModeToolsetOptions, useAiModeToolset } from "./aiMode/AiModeToolsets";
 export { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
 export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
 export { summarizeBlockStateForAiMode } from "./aiMode/blockStateSummary";
 export type { AiModeFormField } from "./aiMode/formTools";
-export { createAiModePageTreeNavigationTools } from "./aiMode/pageTreeTools";
 export { useAiModeDataGridToolset } from "./aiMode/useAiModeDataGridToolset";
 export { AnchorBlock } from "./blocks/AnchorBlock";
 export { BlockAdminComponentButton } from "./blocks/common/BlockAdminComponentButton";
@@ -184,22 +176,19 @@ export { damDefaultAcceptedMimeTypes } from "./dam/config/damDefaultAcceptedMime
 export { type DamFileCategory, getDamFileCategory } from "./dam/config/damFileCategory";
 export { useDamAcceptedMimeTypes } from "./dam/config/useDamAcceptedMimeTypes";
 export { useDamScope } from "./dam/config/useDamScope";
+export { createDamFileEntityMeta } from "./dam/createDamFileEntityMeta";
 export { useCurrentDamFolder } from "./dam/CurrentDamFolderProvider";
 export { DamPage } from "./dam/DamPage";
 export type { FileWithDamUploadMetadata } from "./dam/DataGrid/fileUpload/useDamFileUpload";
 export { useDamFileUpload } from "./dam/DataGrid/fileUpload/useDamFileUpload";
-export { createDamFileDependency } from "./dam/dependencies/createDamFileDependency";
 export { DashboardHeader, type DashboardHeaderProps } from "./dashboard/DashboardHeader";
 export { DashboardWidgetRoot, type DashboardWidgetRootProps } from "./dashboard/widgets/DashboardWidgetRoot";
 export {
     LatestContentUpdatesDashboardWidget,
     type LatestContentUpdatesDashboardWidgetProps,
 } from "./dashboard/widgets/LatestContentUpdatesDashboardWidget";
-export { createDependencyMethods } from "./dependencies/createDependencyMethods";
-export { createDocumentDependencyMethods } from "./dependencies/createDocumentDependencyMethods";
 export { DependenciesList, type DependenciesListProps } from "./dependencies/DependenciesList";
 export { DependentsList, type DependentsListProps } from "./dependencies/DependentsList";
-export type { DependencyInterface } from "./dependencies/types";
 export {
     type ContentGenerationConfig,
     ContentGenerationConfigProvider,
@@ -207,6 +196,10 @@ export {
 } from "./documents/ContentGenerationConfigContext";
 export { createDocumentRootBlocksMethods } from "./documents/createDocumentRootBlocksMethods";
 export type { DocumentInterface, DocumentType, InfoTagProps, SitePreviewActionProps } from "./documents/types";
+export { createDocumentEntityMetaMethods } from "./entities/createDocumentEntityMetaMethods";
+export { createEntityMetaMethods } from "./entities/createEntityMetaMethods";
+export { type EntityMetaConfig, useEntityMeta, useEntityMetaConfig } from "./entities/entityMetaConfig";
+export type { EntityMeta } from "./entities/types";
 export { ChooseDamFileDialog } from "./form/file/chooseFile/ChooseDamFileDialog";
 export { SearchHeaderItem } from "./fullTextSearch/SearchHeaderItem";
 /** @deprecated Use `ChooseDamFileDialog` instead. */

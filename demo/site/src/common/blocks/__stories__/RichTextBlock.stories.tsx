@@ -76,6 +76,22 @@ export const TextAlignment: Story = {
     },
 };
 
+export const InlineStyles: Story = {
+    args: {
+        data: createRichText({
+            type: "textBlock",
+            attrs: { textBlock: "paragraph" },
+            content: [
+                { type: "text", text: "A paragraph with " },
+                { type: "text", text: "highlighted", marks: [{ type: "inlineStyle", attrs: { type: "highlight" } }] },
+                { type: "text", text: " text and a " },
+                { type: "text", text: "tag", marks: [{ type: "inlineStyle", attrs: { type: "tag" } }] },
+                { type: "text", text: "." },
+            ],
+        }),
+    },
+};
+
 export const WithProductPrice: Story = {
     args: {
         data: createRichText({

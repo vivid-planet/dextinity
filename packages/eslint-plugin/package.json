@@ -36,7 +36,7 @@
     "devDependencies": {
         "@eslint/js": "^9.39.5",
         "eslint": "^9.39.5",
-        "eslint-config-prettier": "^10.1.8",
+        "eslint-config-prettier": "^10.1.9",
         "eslint-doc-generator": "^3.7.1",
         "eslint-plugin-import": "^2.32.0",
         "eslint-plugin-jsonc": "^2.21.1",
@@ -46,10 +46,10 @@
         "eslint-plugin-unused-imports": "^4.4.1",
         "globals": "^17.14.0",
         "npm-run-all2": "^9.1.0",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "typescript": "^6.0.3",
-        "typescript-eslint": "^8.73.0",
-        "vitest": "^5.1.1"
+        "typescript-eslint": "^8.74.0",
+        "vitest": "^5.1.2"
     },
     "peerDependencies": {
         "eslint": ">=9",

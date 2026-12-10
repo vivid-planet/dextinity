@@ -2,11 +2,11 @@ import { gql } from "@apollo/client";
 import { messages } from "@dextinity/admin";
 import { Link as LinkIcon } from "@dextinity/admin-icons";
 import {
-    createDocumentDependencyMethods,
+    createDocumentEntityMetaMethods,
     createDocumentRootBlocksMethods,
     createDocumentTranslationMethods,
-    type DependencyInterface,
     type DocumentInterface,
+    type EntityMeta,
     type InfoTagProps,
     type TranslatableInterface,
 } from "@dextinity/cms-admin";
@@ -14,7 +14,7 @@ import { Chip } from "@mui/material";
 import { LinkBlock } from "@src/common/blocks/LinkBlock";
 import type { GQLPageTreeNodeAdditionalFieldsFragment } from "@src/common/EditPageNode";
 import type { GQLLink, GQLLinkInput } from "@src/graphql.generated";
-import { categoryToUrlParam } from "@src/pageTree/pageTreeCategories";
+import { getPageTreeNodeEditPath } from "@src/pageTree/pageTreeCategories";
 import { FormattedMessage } from "react-intl";
 
 import { EditLink } from "./EditLink";
@@ -25,7 +25,7 @@ const rootBlocks = {
 
 export const Link: DocumentInterface<Pick<GQLLink, "content">, GQLLinkInput> &
     TranslatableInterface<Pick<GQLLink, "content">, GQLLinkInput> &
-    DependencyInterface = {
+    EntityMeta = {
     displayName: <FormattedMessage {...messages.link} />,
     editComponent: EditLink,
     getQuery: gql`
@@ -67,9 +67,9 @@ export const Link: DocumentInterface<Pick<GQLLink, "content">, GQLLinkInput> &
     hasNoSitePreview: true,
     ...createDocumentRootBlocksMethods(rootBlocks),
     ...createDocumentTranslationMethods(rootBlocks),
-    ...createDocumentDependencyMethods({
+    ...createDocumentEntityMetaMethods({
         rootQueryName: "link",
         rootBlocks,
-        basePath: ({ pageTreeNode }) => `/pages/pagetree/${categoryToUrlParam(pageTreeNode.category)}/${pageTreeNode.id}/edit`,
+        basePath: ({ pageTreeNode }) => getPageTreeNodeEditPath(pageTreeNode),
     }),
 };

@@ -302,6 +302,7 @@ export function ProductForm({ id, width, onCreate }: FormProps) {
             {({ values, form }) => (
                 <>
                     {saveConflict.dialogs}
+                    {/* The file uploads, the DAM files, the price range and the date-time field are left out, because the agent can't fill them in usefully. */}
                     <AiModeFormToolset
                         entityName="product"
                         entityLabel="product"

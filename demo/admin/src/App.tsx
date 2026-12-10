@@ -4,10 +4,11 @@ import { ApolloProvider } from "@apollo/client/react";
 import { ErrorDialogHandler, MuiThemeProvider, RouterBrowserRouter, SnackbarProvider, useStoredState } from "@dextinity/admin";
 import { BrevoConfigProvider } from "@dextinity/brevo-admin";
 import {
+    AiModeProvider,
     AzureAiTranslatorProvider,
     type ContentScope,
     ContentScopeProvider,
-    createDamFileDependency,
+    createDamFileEntityMeta,
     CurrentUserProvider,
     DextinityConfigProvider,
     SitePreview,
@@ -17,10 +18,9 @@ import { DataGridPro } from "@mui/x-data-grid-pro";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { LicenseInfo } from "@mui/x-license";
-import { AdminAiModeProvider } from "@src/aiMode/AdminAiModeProvider";
 import { createApolloClient } from "@src/common/apollo/createApolloClient";
 import { createConfig } from "@src/config";
-import { PageTreeNodeDependency } from "@src/pageTree/PageTreeNodeDependency";
+import { PageTreeNodeEntityMeta } from "@src/pageTree/PageTreeNodeEntityMeta";
 import type { ContentScope as BaseContentScope } from "@src/site-configs";
 import { createTheme } from "@src/theme";
 import { HTML5toTouch } from "rdndmb-html5-to-touch";
@@ -47,9 +47,9 @@ import {
 import { NewsDetailBlock } from "./news/blocks/NewsDetailBlock";
 import { NewsLinkBlock } from "./news/blocks/NewsLinkBlock";
 import { NewsListBlock } from "./news/blocks/NewsListBlock";
-import { NewsDependency } from "./news/dependencies/NewsDependency";
-import { pageTreeCategories } from "./pageTree/pageTreeCategories";
-import { RedirectDependency } from "./redirects/RedirectsDependency";
+import { NewsEntityMeta } from "./news/NewsEntityMeta";
+import { getPageTreeBasePath, pageTreeCategories } from "./pageTree/pageTreeCategories";
+import { RedirectEntityMeta } from "./redirects/RedirectEntityMeta";
 
 const GlobalStyle = () => (
     <Global
@@ -105,6 +105,7 @@ export function App() {
                 documentTypes: pageTreeDocumentTypes,
                 additionalPageTreeNodeFragment: additionalPageTreeNodeFieldsFragment,
                 scopeParts: ["domain", "language"],
+                getBasePath: getPageTreeBasePath,
             }}
             redirects={{
                 scopeParts: ["domain"],
@@ -127,15 +128,13 @@ export function App() {
                     generateImageTitle: true,
                 },
             }}
-            dependencies={{
-                entityDependencyMap: {
-                    Page,
-                    Link,
-                    News: NewsDependency,
-                    Redirect: RedirectDependency,
-                    PageTreeNode: PageTreeNodeDependency,
-                    DamFile: createDamFileDependency(),
-                },
+            entityMeta={{
+                Page,
+                Link,
+                News: NewsEntityMeta,
+                Redirect: RedirectEntityMeta,
+                PageTreeNode: PageTreeNodeEntityMeta,
+                DamFile: createDamFileEntityMeta(),
             }}
             siteConfigs={{
                 configs: config.siteConfigs,
@@ -209,9 +208,14 @@ export function App() {
                                                                     <Route
                                                                         path="*"
                                                                         element={
-                                                                            <AdminAiModeProvider>
+                                                                            <AiModeProvider
+                                                                                webComponentScriptSrc={config.aiHubWebComponentScriptSrc}
+                                                                                widgetId={config.aiHubWidgetId}
+                                                                                aiHubProxyUrl={`${config.apiUrl}/ai-hub`}
+                                                                                mcpServerUrl={`${config.apiUrl}/mcp`}
+                                                                            >
                                                                                 <AppMasterLayout />
-                                                                            </AdminAiModeProvider>
+                                                                            </AiModeProvider>
                                                                         }
                                                                     />
                                                                 </Routes>

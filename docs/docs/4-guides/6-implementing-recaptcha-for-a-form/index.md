@@ -142,19 +142,24 @@ export async function getRecaptchaToken(action: string, recaptchaKey: string): P
 
 ## Pass the site key through site config
 
-Extend the site config type to include `recaptchaSiteKey`:
+Extend the public part of the site config type to include `recaptchaSiteKey`:
 
 ```ts title="site-configs/site-configs.d.ts"
 export interface SiteConfig extends BaseSiteConfig {
-    // ...
-    recaptchaSiteKey: string;
+    public: {
+        // ...
+        recaptchaSiteKey: string;
+    };
 }
 ```
 
 Set the value in each site config. The source depends on your project setup — read it from an environment variable, fetch it from 1Password, or hardcode it:
 
 ```ts title="site-configs/main.ts"
-recaptchaSiteKey: process.env.RECAPTCHA_SITE_KEY ?? "",
+public: {
+    // ...
+    recaptchaSiteKey: process.env.RECAPTCHA_SITE_KEY ?? "",
+},
 ```
 
 ## Load the reCAPTCHA script

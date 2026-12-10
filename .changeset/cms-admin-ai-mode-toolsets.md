@@ -6,7 +6,7 @@ Add AI Mode toolsets, so that a page can offer its context and tools to the chat
 
 The AI Mode is experimental: its exports are marked `@experimental` and may change in a minor release.
 
-A page registers an AI Mode toolset with `useAiModeToolset`, or with the `AiModeToolset` component for a toolset that other toolsets are rendered in. A toolset has a description of what the user is looking at, a small context, and the tools the agent can call while the page is open. The chat that reads them is set up by the project: `AiModeToolsetsProvider` holds the mounted toolsets, and `useAiModeToolsetsStore` reads them. Without a provider, a toolset does nothing.
+A page registers an AI Mode toolset with `useAiModeToolset`, or with the `AiModeToolset` component for a toolset that other toolsets are rendered in. A toolset has a description of what the user is looking at, a small context, and the tools the agent can call while the page is open. The chat of the AI Mode reads them. Without an `AiModeProvider`, a toolset does nothing.
 
 An entity's grid and form get their tools without writing any:
 
@@ -45,6 +45,15 @@ useAiModeDataGridToolset({
 
 A page that edits blocks outside a form, such as the content, the stage, and the SEO settings of a page, offers the same block editing with `createAiModeEditBlocksTool`, and reports the blocks with their routes and fields with `summarizeBlockStateForAiMode`.
 
-The page tree registers its own toolset, and `createAiModePageTreeNavigationTools` lets the agent open the editor of a page tree node from any page.
+The page tree registers its own toolset. `MasterMenuRoutes` registers the toolset of the admin's navigation, which lets the agent open the pages of the master menu the user may open from any page, and the editor of a page tree node if the page tree config has the path of the page tree:
+
+```tsx
+<DextinityConfigProvider
+    pageTree={{
+        // ...
+        getBasePath: (category) => `/pages/pagetree/${categoryToUrlParam(category)}`,
+    }}
+>
+```
 
 On the DAM page, the agent reads what the grid shows, searches and pages it, opens folders, and opens the form of a file, whose title, alternative text, and license it fills in as unsaved changes. The dialog that chooses a file offers none of this, so that the agent doesn't navigate in it.

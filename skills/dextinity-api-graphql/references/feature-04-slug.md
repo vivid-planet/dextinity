@@ -1,6 +1,6 @@
 # Feature: Slug Query
 
-Apply when entity has a `slug` string field with `unique: true`.
+Apply when entity has a `slug` string field that is unique: with `unique: true`, or unique per scope for a scoped entity.
 
 ## Resolver — additional query
 

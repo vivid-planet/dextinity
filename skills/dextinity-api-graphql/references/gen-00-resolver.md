@@ -80,11 +80,11 @@ import {
 import { EntityManager, FindOptions, Reference } from "@mikro-orm/postgresql";
 import { Args, ID, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 
-import { PaginatedProducts } from "./dto/paginated-products";
-import { ProductInput, ProductUpdateInput } from "./dto/product.input";
-import { ProductsArgs } from "./dto/products.args";
-import { Product } from "./entities/product.entity";
-import { Tag } from "@src/tags/entities/tag.entity";
+import { PaginatedProducts } from "./dto/paginated-products.js";
+import { ProductInput, ProductUpdateInput } from "./dto/product.input.js";
+import { ProductsArgs } from "./dto/products.args.js";
+import { Product } from "./entities/product.entity.js";
+import { Tag } from "@src/tags/entities/tag.entity.js";
 
 @Resolver(() => Product)
 @RequiredPermission(["products"], { skipScopeCheck: true })
@@ -207,10 +207,10 @@ import {
 import { EntityManager, FindOptions } from "@mikro-orm/postgresql";
 import { Args, ID, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 
-import { PaginatedProducts } from "./dto/paginated-products";
-import { ProductsArgs } from "./dto/products.args";
-import { Product } from "./entities/product.entity";
-import { Tag } from "@src/tags/entities/tag.entity";
+import { PaginatedProducts } from "./dto/paginated-products.js";
+import { ProductsArgs } from "./dto/products.args.js";
+import { Product } from "./entities/product.entity.js";
+import { Tag } from "@src/tags/entities/tag.entity.js";
 
 @Resolver(() => Product)
 @RequiredPermission(["products"], { skipScopeCheck: true })

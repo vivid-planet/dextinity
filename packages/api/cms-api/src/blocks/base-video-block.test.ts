@@ -1,8 +1,8 @@
 import { validate } from "class-validator";
 import { describe, expect, it } from "vitest";
 
-import { VimeoVideoBlock } from "./vimeo-video.block";
-import { YouTubeVideoBlock } from "./YouTubeVideoBlock/you-tube-video.block";
+import { VimeoVideoBlock } from "./vimeo-video.block.js";
+import { YouTubeVideoBlock } from "./YouTubeVideoBlock/you-tube-video.block.js";
 
 describe("BaseVideoBlockInput", () => {
     it.each([

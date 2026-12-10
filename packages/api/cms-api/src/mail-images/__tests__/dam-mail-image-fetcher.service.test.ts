@@ -11,11 +11,9 @@ import type { FilesService } from "../../dam/files/files.service";
 import type { ImageCropArea } from "../../dam/images/entities/image-crop-area.entity";
 import { ImagesService } from "../../dam/images/images.service";
 import type { ScaledImagesService } from "../../dam/images/scaled-images.service";
-import type { DamScopeAccessControlService } from "../../dam/scope-access-control.service";
 import { FocalPoint } from "../../file-utils/focal-point.enum";
 import { Extension } from "../../imgproxy/imgproxy.enum";
 import type { ImgproxyService } from "../../imgproxy/imgproxy.service";
-import type { CurrentUser } from "../../user-permissions/dto/current-user";
 import { DamMailImageFetcherService } from "../dam-mail-image-fetcher.service";
 import { MailImageFetchError } from "../mail-image";
 import { defaultMailImageLimits } from "../mail-images.config";
@@ -45,12 +43,10 @@ function createFetcher({
     file = createFile(),
     hasInvalidLicense = false,
     cached,
-    isScopeAllowed = true,
 }: {
     file?: FileInterface | null;
     hasInvalidLicense?: boolean;
     cached?: FileCache;
-    isScopeAllowed?: boolean;
 } = {}) {
     const filesService = {
         findOneById: vi.fn().mockResolvedValue(file),
@@ -75,7 +71,6 @@ function createFetcher({
         { createImgproxyPath } as unknown as ScaledImagesService,
         cacheService as unknown as ScaledImagesCacheService,
         imgproxyService,
-        { isAllowed: vi.fn().mockReturnValue(isScopeAllowed) } as unknown as DamScopeAccessControlService,
     );
     return { fetcher, imagesService, createImgproxyPath, cacheService };
 }
@@ -200,8 +195,7 @@ describe("DamMailImageFetcherService.fetchImage", () => {
         await expect(fetcher.fetchImage(createPath(imagesService), limits)).rejects.toThrow(MailImageFetchError);
     });
 
-    describe("with a user, for content a client sent", () => {
-        const user = { id: "user" } as CurrentUser;
+    describe("with isDamFileAllowed, for content a client sent", () => {
         const fileInScope = { ...createFile(), scope: { domain: "main" } } as unknown as FileInterface;
 
         function createPreviewPath(imagesService: ImagesService) {
@@ -211,14 +205,18 @@ describe("DamMailImageFetcherService.fetchImage", () => {
                 .replace("$resizeHeight", "320");
         }
 
-        it("fetches a preview URL for a file in a scope the user has access to", async () => {
+        it("fetches a preview URL of a file it allows", async () => {
             mockFetch(imgproxyResponse());
             const { fetcher, imagesService } = createFetcher({ file: fileInScope });
+            const isDamFileAllowed = vi.fn().mockReturnValue(true);
 
-            await expect(fetcher.fetchImage(createPreviewPath(imagesService), limits, { user })).resolves.toMatchObject({ filename: "photo.jpg" });
+            await expect(fetcher.fetchImage(createPreviewPath(imagesService), limits, { isDamFileAllowed })).resolves.toMatchObject({
+                filename: "photo.jpg",
+            });
+            expect(isDamFileAllowed).toHaveBeenCalledWith(fileInScope);
         });
 
-        it("returns null for a preview URL without a user", async () => {
+        it("returns null for a preview URL without isDamFileAllowed", async () => {
             const fetchMock = mockFetch();
             const { fetcher, imagesService } = createFetcher({ file: fileInScope });
 
@@ -226,12 +224,13 @@ describe("DamMailImageFetcherService.fetchImage", () => {
             expect(fetchMock).not.toHaveBeenCalled();
         });
 
-        it("returns null for a file in a scope the user has no access to, also with a hashed URL", async () => {
+        it("returns null for a file it doesn't allow, also with a hashed URL", async () => {
             const fetchMock = mockFetch();
-            const { fetcher, imagesService } = createFetcher({ file: fileInScope, isScopeAllowed: false });
+            const { fetcher, imagesService } = createFetcher({ file: fileInScope });
+            const isDamFileAllowed = () => false;
 
-            await expect(fetcher.fetchImage(createPreviewPath(imagesService), limits, { user })).resolves.toBeNull();
-            await expect(fetcher.fetchImage(createPath(imagesService, { file: fileInScope }), limits, { user })).resolves.toBeNull();
+            await expect(fetcher.fetchImage(createPreviewPath(imagesService), limits, { isDamFileAllowed })).resolves.toBeNull();
+            await expect(fetcher.fetchImage(createPath(imagesService, { file: fileInScope }), limits, { isDamFileAllowed })).resolves.toBeNull();
             expect(fetchMock).not.toHaveBeenCalled();
         });
     });

@@ -247,6 +247,7 @@ export { ImporterCsvParseAndTransformPipes } from "./importer/pipes/parsers/csv-
 export { KubernetesJobStatus } from "./kubernetes/job-status.enum";
 export { KubernetesModule } from "./kubernetes/kubernetes.module";
 export { KubernetesService } from "./kubernetes/kubernetes.service";
+export { IsDamFileAllowed } from "./mail-images/dam-mail-image-fetcher.service";
 export { MailAttachment } from "./mail-images/mail-attachment";
 export { MailImageCache, MailImageCacheOptions, MailImageCacheStats } from "./mail-images/mail-image-cache";
 export { MailImageLimits, MailImagesModuleConfig } from "./mail-images/mail-images.config";

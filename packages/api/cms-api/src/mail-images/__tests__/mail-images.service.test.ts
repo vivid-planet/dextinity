@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { CurrentUser } from "../../user-permissions/dto/current-user";
 import type { DamMailImageFetcherService } from "../dam-mail-image-fetcher.service";
 import { type MailImagesRenderContext, MailImagesService } from "../mail-images.service";
 
@@ -43,15 +42,15 @@ describe("MailImagesService.renderWithImages", () => {
         expect(fetchImage).toHaveBeenCalledTimes(2);
     });
 
-    it("renders a preview with data URIs and passes the user to the DAM fetcher", async () => {
+    it("renders a preview with data URIs and passes isDamFileAllowed to the DAM fetcher", async () => {
         const fetchImage = vi.fn(async (path: string) =>
             path.includes("/a/") ? { buffer: Buffer.from("image"), filename: "photo.jpg", contentType: "image/jpeg" } : null,
         );
-        const user = { id: "user" } as CurrentUser;
+        const isDamFileAllowed = () => true;
 
-        const rendered = await createService(fetchImage).renderPreviewWithImages({ render: renderMail, user });
+        const rendered = await createService(fetchImage).renderPreviewWithImages({ render: renderMail, isDamFileAllowed });
 
         expect(rendered.html).toBe(`data:image/jpeg;base64,${Buffer.from("image").toString("base64")} placeholder`);
-        expect(fetchImage).toHaveBeenCalledWith(expect.stringContaining("/a/"), expect.anything(), { user });
+        expect(fetchImage).toHaveBeenCalledWith(expect.stringContaining("/a/"), expect.anything(), { isDamFileAllowed });
     });
 });

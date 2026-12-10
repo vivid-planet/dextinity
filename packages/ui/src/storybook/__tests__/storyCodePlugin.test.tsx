@@ -4,6 +4,17 @@ import { storyCodesOf } from "../../../.storybook/storyCodePlugin";
 import { parseStoryFile } from "../../../.storybook/storyFile";
 import { renderSourceWithArgs, renderSourceWithWrittenArgs } from "../renderSourceWithArgs";
 
+function storyContextOf<TContext extends object>(context: TContext): TContext {
+    return new Proxy(context, {
+        get(target, key, receiver) {
+            if (key === "argTypes") {
+                throw new Error("Storybook 11 throws when a story context's `argTypes` is read");
+            }
+            return Reflect.get(target, key, receiver);
+        },
+    });
+}
+
 it("shows `meta.component` with the args for a story without a `render` function", () => {
     const [storyCode] = storyCodesOf(
         parseStoryFile(
@@ -20,7 +31,7 @@ export const Outlined: Story = { args: { variant: "outlined" } };
 
     const args = { variant: "outlined", children: "Save" };
 
-    const source = renderSourceWithArgs("", { parameters: storyCode, args, initialArgs: args, argTypes: {} });
+    const source = renderSourceWithArgs("", storyContextOf({ parameters: storyCode, args, unmappedArgs: args, initialArgs: args }));
 
     expect(source).toBe('<Button variant="outlined">Save</Button>');
 });
@@ -45,10 +56,10 @@ export const Default: Story = {};
         ),
     );
     const initialArgs = { action: <button />, items: [{ label: "Page", onClick: () => {} }], onClick: () => {}, size: "small" };
-    const args = { ...initialArgs, size: "large", icon: "Trash" };
-    const argTypes = { icon: { mapping: { None: undefined, Trash: <svg /> } } };
+    const unmappedArgs = { ...initialArgs, size: "large", icon: "Trash" };
+    const args = { ...unmappedArgs, icon: <svg /> };
 
-    const source = renderSourceWithArgs("", { parameters: storyCode, args, initialArgs, argTypes });
+    const source = renderSourceWithArgs("", storyContextOf({ parameters: storyCode, args, unmappedArgs, initialArgs }));
 
     expect(source).toBe(
         '<Banner action={<Button>Undo</Button>} items={[{ label: "Page", onClick: openPage }]} size="large" icon={<Icon name="trash" />} />',
@@ -125,7 +136,7 @@ export const Default: Story = {};
     );
     const args = { "aria-label": "Bold", selected: false };
 
-    const source = renderSourceWithArgs("", { parameters: storyCode, args, initialArgs: args, argTypes: {} });
+    const source = renderSourceWithArgs("", storyContextOf({ parameters: storyCode, args, unmappedArgs: args, initialArgs: args }));
 
     expect(source).toBe(`const [selected, setSelected] = useState(false);
 
@@ -155,7 +166,7 @@ export const Default: Story = {};
     );
     const args = { onSelect: () => {} };
 
-    const source = renderSourceWithArgs("", { parameters: storyCode, args, initialArgs: args, argTypes: {} });
+    const source = renderSourceWithArgs("", storyContextOf({ parameters: storyCode, args, unmappedArgs: args, initialArgs: args }));
 
     expect(source).toBe(`<Menu onSelect={(id) => select(id)}>
     <MenuItem label="Duplicate" onClick={() => {}} />

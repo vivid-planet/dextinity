@@ -168,7 +168,7 @@ function summarizeValue(field: AiModeFormField, value: unknown) {
 /**
  * The tools of an entity's create or edit form: `get_<entity>_form_state` and `set_<entity>_form_values`, for a form with a
  * reference field `get_<entity>_form_options`, and for a form with a block field `edit_<entity>_form_blocks`. Like
- * `edit_blocks`, they change the form as unsaved changes, which the user saves.
+ * `edit_page_blocks`, they change the form as unsaved changes, which the user saves.
  */
 export function createFormTools({
     entityName,

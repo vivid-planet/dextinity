@@ -144,7 +144,7 @@ Unlike get_page, which shows the blocks as the site reads them, with link target
     @Tool({
         name: "save_page",
         description: `Save the content, stage and SEO of a page, replacing what was saved before.
-Use it only for pages that are not open in the admin's page editor. For the page open in the editor, use the edit_blocks tool instead: its changes stay unsaved in the editor for the user to review, and a save_page call would be overwritten by the editor's next save.
+Use it only for pages that are not open in the admin's page editor. For the page open in the editor, use the edit_page_blocks tool instead: its changes stay unsaved in the editor for the user to review, and a save_page call would be overwritten by the editor's next save.
 
 Read the page with get_page_input first and pass its "updatedAt" as "lastUpdatedAt": the call is refused when the page was changed since, so that no one's changes are lost; read it again then and redo the change. For a page tree node that has no saved page yet, as after create_page_tree_node, pass null.
 

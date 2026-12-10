@@ -1,16 +1,13 @@
-import {
-    type AiModeEditableBlocks,
-    BlockCategory,
-    type BlockContext,
-    type BlockInterface,
-    createBlocksBlock,
-    createBlockSkeleton,
-} from "@dextinity/cms-admin";
 import { describe, expect, it, vi } from "vitest";
 
-import { type AiModePageState, createPageTools } from "./pageTools";
+import type { BlockContext } from "../blocks/context/BlockContext";
+import { createBlocksBlock } from "../blocks/factories/createBlocksBlock";
+import { createBlockSkeleton } from "../blocks/helpers/createBlockSkeleton";
+import { BlockCategory, type BlockInterface } from "../blocks/types";
+import type { AiModeEditableBlocks } from "./blockEditTool";
+import { type AiModePageTreeDocumentState, createPageTreeDocumentTools } from "./pageTreeDocumentTools";
 
-const pageState: AiModePageState = {
+const state: AiModePageTreeDocumentState = {
     pageTreeNodeId: "1",
     documentType: "Page",
     documentId: "2",
@@ -67,9 +64,12 @@ function createEditableBlocks(blocks: Array<ReturnType<typeof contentBlock>> = [
 
 function getPageTool(name: string, { editableBlocks = createEditableBlocks().editableBlocks }: { editableBlocks?: AiModeEditableBlocks } = {}) {
     const clearTextSelection = vi.fn();
-    const tool = createPageTools({ pageState, getDocumentSummary: () => ({ content: { blocks: [] } }), editableBlocks }).find(
-        (candidate) => candidate.name === name,
-    );
+    const tool = createPageTreeDocumentTools({
+        state,
+        getDocumentSummary: () => ({ content: { blocks: [] } }),
+        editableBlocks,
+        schemaNameExamples: "'media' is the 'StandaloneMedia' block",
+    }).find((candidate) => candidate.name === name);
     if (!tool) {
         throw new Error(`No page tool "${name}"`);
     }
@@ -81,7 +81,11 @@ function getPageTool(name: string, { editableBlocks = createEditableBlocks().edi
 }
 
 it("keeps every description within 4096 characters, the limit for a tool description", () => {
-    for (const tool of createPageTools({ pageState, getDocumentSummary: () => ({}), editableBlocks: createEditableBlocks().editableBlocks })) {
+    for (const tool of createPageTreeDocumentTools({
+        state,
+        getDocumentSummary: () => ({}),
+        editableBlocks: createEditableBlocks().editableBlocks,
+    })) {
         expect(tool.description.length, tool.name).toBeLessThanOrEqual(4096);
     }
 });
@@ -90,19 +94,30 @@ describe("get_page_state", () => {
     it("returns the metadata and the summary of the open page", () => {
         const { call } = getPageTool("get_page_state");
 
-        expect(call({})).toEqual({ ...pageState, document: { content: { blocks: [] } } });
+        expect(call({})).toEqual({ ...state, document: { content: { blocks: [] } } });
     });
 });
 
-describe("edit_blocks", () => {
+it("names the tools and the content after the document type", () => {
+    const tools = createPageTreeDocumentTools({
+        state: { ...state, documentType: "PredefinedPage" },
+        getDocumentSummary: () => ({}),
+        editableBlocks: createEditableBlocks().editableBlocks,
+    });
+
+    expect(tools.map(({ name }) => name)).toEqual(["get_predefined_page_state", "edit_predefined_page_blocks"]);
+    expect(tools[1].description).toContain("Change any block of the predefined page currently open in the editor");
+});
+
+describe("edit_page_blocks", () => {
     it("is not read-only, so the chat asks the user to approve every call", () => {
-        const { tool } = getPageTool("edit_blocks");
+        const { tool } = getPageTool("edit_page_blocks");
 
         expect(tool.readOnlyHint).toBe(false);
     });
 
     it("tells the agent where the schema lookup starts for each root", () => {
-        const { tool } = getPageTool("edit_blocks");
+        const { tool } = getPageTool("edit_page_blocks");
 
         expect(tool.description).toContain("The routes start with 'content', the 'PageContent' block, 'seo', the 'Seo' block.");
         expect(tool.description).toContain("'media' is the 'StandaloneMedia' block");
@@ -110,7 +125,7 @@ describe("edit_blocks", () => {
 
     it("applies the operations to the page's root blocks in one update and counts the changes", async () => {
         const { editableBlocks, getKeys, getStates } = createEditableBlocks([contentBlock("a"), contentBlock("b", "heading")]);
-        const { call } = getPageTool("edit_blocks", { editableBlocks });
+        const { call } = getPageTool("edit_page_blocks", { editableBlocks });
 
         const result = await call({
             operations: [
@@ -128,7 +143,7 @@ describe("edit_blocks", () => {
 
     it("forgets the selected text once the change is applied, because the agent replaced it", async () => {
         const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
-        const { call, clearTextSelection } = getPageTool("edit_blocks", { editableBlocks });
+        const { call, clearTextSelection } = getPageTool("edit_page_blocks", { editableBlocks });
 
         await call({ operations: [{ operation: "hide", route: "content/a" }] });
 
@@ -137,7 +152,7 @@ describe("edit_blocks", () => {
 
     it("keeps the selected text when nothing changed", async () => {
         const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
-        const { call, clearTextSelection } = getPageTool("edit_blocks", { editableBlocks });
+        const { call, clearTextSelection } = getPageTool("edit_page_blocks", { editableBlocks });
 
         await call({ operations: [{ operation: "move", route: "content/a", index: 0 }] });
 
@@ -147,7 +162,7 @@ describe("edit_blocks", () => {
 
     it("refuses an operation that lacks what it needs, before the page is changed", async () => {
         const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
-        const { call } = getPageTool("edit_blocks", { editableBlocks });
+        const { call } = getPageTool("edit_page_blocks", { editableBlocks });
 
         await expect(async () => call({ operations: [{ operation: "update", props: {} }] })).rejects.toThrow(
             'Operation 1 ("update") needs a "route", the route of the block to act on, as get_page_state reports it.',

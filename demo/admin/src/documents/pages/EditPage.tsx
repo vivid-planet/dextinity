@@ -24,18 +24,14 @@ import {
     DependentsList,
     openSitePreviewWindow,
     PageName,
-    summarizeBlockStateForAiMode,
     TranslateContentMenuItem,
-    useAiModeToolset,
+    useAiModePageTreeDocumentToolset,
     useBlockContext,
     useBlockPreview,
-    useBlocksConfig,
     useContentScope,
     useSiteConfig,
 } from "@dextinity/cms-admin";
 import { IconButton, Stack } from "@mui/material";
-import { type AiModePageState, createPageTools } from "@src/aiMode/pageTools";
-import { useEffect, useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { matchPath, useLocation } from "react-router";
 
@@ -170,66 +166,16 @@ export const EditPage = ({ id }: Props) => {
     const tabRouteMatch = matchPath({ path: `${routeUrl}/:tab`, end: false }, pathname);
     const tab = tabRouteMatch?.params.tab;
 
-    const document = pageState?.document;
-
-    const { isBlockSupported } = useBlocksConfig();
-
-    // Read by the block editing tool after planning, when the render's document may be outdated.
-    const latestDocumentRef = useRef(document);
-    useEffect(() => {
-        latestDocumentRef.current = document;
+    useAiModePageTreeDocumentToolset({
+        pageTreeNodeId: id,
+        pageState,
+        setPageState,
+        hasChanges,
+        rootBlocks: aiModeRootBlocks,
+        schemaNameExamples:
+            "'media' is the 'StandaloneMedia' block rather than the 'Media' block that also exists, and 'image' is the 'DamImage' block",
+        defaultTab: "content",
     });
-
-    const aiModePageState: AiModePageState | null =
-        pageState && document
-            ? {
-                  pageTreeNodeId: id,
-                  documentType: document.__typename,
-                  documentId: document.id,
-                  path: pageState.path,
-                  activeTab: tab ?? "content",
-                  // Nested block editing is URL-driven, so the route below the active tab identifies the selected block.
-                  selectedBlockRoute:
-                      tabRouteMatch && pathname.length > tabRouteMatch.pathname.length ? pathname.slice(tabRouteMatch.pathname.length) : undefined,
-                  hasChanges: hasChanges ?? false,
-              }
-            : null;
-
-    useAiModeToolset(
-        aiModePageState && document
-            ? {
-                  id: "page",
-                  description:
-                      "The editor of the page open in the page tree. It has the page's unsaved changes, which the MCP server's get_page doesn't.",
-                  context: aiModePageState,
-                  tools: createPageTools({
-                      pageState: aiModePageState,
-                      getDocumentSummary: () => ({
-                          content: summarizeBlockStateForAiMode(PageContentBlock, document.content, { route: "content" }),
-                          stage: summarizeBlockStateForAiMode(StageBlock, document.stage, { route: "stage" }),
-                          seo: summarizeBlockStateForAiMode(SeoBlock, document.seo, { route: "seo" }),
-                      }),
-                      editableBlocks: {
-                          roots: aiModeRootBlocks,
-                          // As the admin's own block picker, which offers fewer blocks in some content scopes.
-                          isBlockInsertable: isBlockSupported ? (block) => isBlockSupported(block, scope) : undefined,
-                          blockContext,
-                          getStates: () => {
-                              const latestDocument = latestDocumentRef.current;
-                              return latestDocument ? { content: latestDocument.content, stage: latestDocument.stage, seo: latestDocument.seo } : {};
-                          },
-                          // One update for the whole batch, so the page is marked as changed once rather than per operation.
-                          updateStates: (changedStates) =>
-                              setPageState((previous) =>
-                                  previous?.document
-                                      ? { ...previous, document: { ...previous.document, ...(changedStates as Partial<typeof previous.document>) } }
-                                      : previous,
-                              ),
-                      },
-                  }),
-              }
-            : null,
-    );
 
     if (pageState == null || pageState.document == null) {
         return null;

@@ -8,6 +8,7 @@ export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
 export { summarizeBlockStateForAiMode } from "./aiMode/blockStateSummary";
 export type { AiModeFormField } from "./aiMode/formTools";
 export { useAiModeDataGridToolset } from "./aiMode/useAiModeDataGridToolset";
+export { useAiModePageTreeDocumentToolset } from "./aiMode/useAiModePageTreeDocumentToolset";
 export { AnchorBlock } from "./blocks/AnchorBlock";
 export { BlockAdminComponentButton } from "./blocks/common/BlockAdminComponentButton";
 export { BlockAdminComponentNestedButton } from "./blocks/common/BlockAdminComponentNestedButton";

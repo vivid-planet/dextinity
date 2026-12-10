@@ -30,7 +30,10 @@
         "serve": "node server/index.ts",
         "start": "pnpm check-node-version && pnpm run intl:compile && run-p gql:types generate-block-types && dotenv -e .env.secrets -e .env.local -e .env -e .env.site-configs -- vite",
         "storybook": "storybook dev -p 26649 --no-open --disable-telemetry",
-        "test:storybook": "vitest --run --project storybook --outputFile.junit=./junit-storybook.xml"
+        "test": "pnpm run test:unit && pnpm run test:storybook",
+        "test:storybook": "vitest --run --project storybook --outputFile.junit=./junit-storybook.xml",
+        "test:unit": "vitest --run --project unit --outputFile.junit=./junit-unit.xml",
+        "test:watch": "vitest --watch --project unit"
     },
     "dependencies": {
         "@apollo/client": "^4.3.5",
@@ -86,6 +89,9 @@
         "@storybook/addon-vitest": "10.6.10",
         "@storybook/react-vite": "10.6.10",
         "@swc/plugin-emotion": "^20.0.3",
+        "@testing-library/dom": "^10.4.2",
+        "@testing-library/jest-dom": "^7.0.1",
+        "@testing-library/react": "^16.3.3",
         "@types/node": "^24.19.4",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
@@ -96,6 +102,7 @@
         "cosmiconfig-toml-loader": "^1.0.0",
         "dotenv-cli": "^11.1.0",
         "eslint": "^9.39.5",
+        "jsdom": "^31.0.0",
         "npm-run-all2": "^9.1.0",
         "oxlint": "1.89.0",
         "oxlint-tsgolint": "7.0.2004",

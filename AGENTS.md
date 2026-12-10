@@ -103,6 +103,7 @@ Demo admin app (Vite, React, Apollo)
 - Start using `pnpm exec dev-pm start @demo-admin`
 - access at: http://localhost:8000/
 - Usually Login as "Admin" in the IDP Login Page
+- run the unit tests (Vitest, jsdom) with `pnpm --filter dextinity-demo-admin run test:unit`
 
 **Admin Storybook:**
 Storybook for the demo admin components (Vite, `@storybook/react-vite`)
@@ -125,6 +126,9 @@ Storybook for the demo site components (Vite, `@storybook/nextjs-vite`)
 - access at: http://localhost:26648/
 - stories live in `__stories__` folders next to the component
 - run the story tests with `pnpm --filter dextinity-demo-site run test:storybook`
+
+**AI Mode:**
+The admin's AI Mode puts the chat of the Dextinity AI Hub next to the admin's pages. It is off unless `AI_HUB_API_KEY` (secret key of type Widget, for the API) and `AI_HUB_WIDGET_ID` (for the admin) are set in `.env.local`. See [the docs](docs/docs/3-features-modules/16-ai-mode/index.md) for how it is set up and its design decisions, and [Testing](docs/docs/3-features-modules/16-ai-mode/4-how-it-works.md#testing) for how to run and test it in Demo.
 
 ### dev-pm
 

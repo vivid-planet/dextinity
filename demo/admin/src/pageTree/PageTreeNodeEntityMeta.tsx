@@ -1,7 +1,7 @@
 import { gql } from "@apollo/client";
 import { PageTree } from "@dextinity/admin-icons";
 import type { EntityMeta } from "@dextinity/cms-admin";
-import { categoryToUrlParam } from "@src/pageTree/pageTreeCategories";
+import { getPageTreeNodeEditPath } from "@src/pageTree/pageTreeCategories";
 import type { GQLPageTreeNodeEntityMetaQuery, GQLPageTreeNodeEntityMetaQueryVariables } from "@src/pageTree/PageTreeNodeEntityMeta.generated";
 import { FormattedMessage } from "react-intl";
 
@@ -27,6 +27,6 @@ export const PageTreeNodeEntityMeta: EntityMeta = {
             throw new Error(`Error for PageTreeNode ${id}: ${error?.message ?? "PageTreeNode is undefined"}`);
         }
 
-        return `/pages/pagetree/${categoryToUrlParam(data.pageTreeNode.category)}/${data.pageTreeNode.id}/edit`;
+        return getPageTreeNodeEditPath(data.pageTreeNode);
     },
 };

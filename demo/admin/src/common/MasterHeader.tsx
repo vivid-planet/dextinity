@@ -1,4 +1,4 @@
-import { ContentScopeControls, Header, SearchHeaderItem, UserHeaderItem } from "@dextinity/cms-admin";
+import { AiModeHeaderItem, ContentScopeControls, Header, SearchHeaderItem, UserHeaderItem } from "@dextinity/cms-admin";
 
 import { useAdminLanguage } from "./adminLanguage/AdminLanguageContext";
 import { AdminLanguageSwitch } from "./adminLanguage/AdminLanguageSwitch";
@@ -13,6 +13,7 @@ const MasterHeader = () => {
             <UserHeaderItem>
                 {languages.length > 1 && <AdminLanguageSwitch languages={languages} value={language} onChange={setLanguage} />}
             </UserHeaderItem>
+            <AiModeHeaderItem />
         </Header>
     );
 };

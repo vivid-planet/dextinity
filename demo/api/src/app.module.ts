@@ -1,6 +1,8 @@
 import { BrevoModule } from "@dextinity/brevo-api";
 import {
     AccessLogModule,
+    AiHubProxyModule,
+    AiModeMcpModule,
     AzureAiTranslatorModule,
     AzureOpenAiContentGenerationModule,
     BlobStorageModule,
@@ -43,6 +45,7 @@ import { ContentGenerationService } from "@src/content-generation/content-genera
 import { DbModule } from "@src/db/db.module.js";
 import { LinksModule } from "@src/documents/links/links.module.js";
 import { PagesModule } from "@src/documents/pages/pages.module.js";
+import { createAiModeMcpModuleOptions } from "@src/mcp/ai-mode-mcp.options.js";
 import { TranslationModule } from "@src/translation/translation.module.js";
 import type { Request } from "express";
 
@@ -228,6 +231,9 @@ export class AppModule {
                 MailTemplatesModule,
                 ProductsModule,
                 ...(config.azureAiTranslator ? [AzureAiTranslatorModule.register(config.azureAiTranslator)] : []),
+                ...(config.aiHub
+                    ? [AiHubProxyModule.register(config.aiHub), AiModeMcpModule.forRoot(createAiModeMcpModuleOptions({ adminUrl: config.adminUrl }))]
+                    : []),
                 ...(!config.debug
                     ? [
                           AccessLogModule.forRoot({

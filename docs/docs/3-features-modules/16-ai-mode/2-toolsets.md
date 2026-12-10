@@ -1,0 +1,209 @@
+---
+title: AI Mode Toolsets
+---
+
+# Toolsets
+
+## AI Mode toolsets
+
+A page offers its context and tools by registering an AI Mode toolset while it is mounted. A toolset has an ID, a description of what the user is looking at, a small context, and its tools:
+
+```tsx
+useAiModeToolset({
+    id: "footer",
+    description: "The editor of the footer of the current content scope.",
+    context: { hasChanges },
+    tools: [
+        {
+            name: "get_footer_state",
+            description:
+                "Get the content of the footer as the user edits it, including unsaved changes.",
+            inputSchema: { type: "object", properties: {} },
+            readOnlyHint: true,
+            handler: () => summarizeBlockStateForAiMode(FooterContentBlock, state),
+        },
+    ],
+});
+```
+
+- The context is sent to the agent whenever it changes, so keep it small. Return larger state from a tool, which the agent calls when it needs it (see [Context](#context)).
+- The tools are available to the agent only while the toolset is mounted, so the agent sees only the tools of the page that is open. A call that arrives for a tool whose page is gone gets an answer that says so.
+- A tool's name must be unique among the mounted toolsets, and must not be the name of a tool of the MCP server either: the chat gives a tool whose name another tool already has a suffix (`_2`), which no description mentions. The AI Mode leaves out a tool whose name an outer toolset already has, and logs an error.
+- The toolset is registered again on every render, so that the handlers are always those of the latest render. Only a change of the description, the context, or the tools' definitions reaches the agent, so the toolset needn't be memoized.
+- A handler gets the arguments of the call and, as its second argument, helpers for what the chat owns rather than the page: `clearTextSelection` clears the [selected text](#selected-text), e.g. after a tool changed the content it was selected in.
+
+Use the `AiModeToolset` component instead of the hook for a toolset that other toolsets are rendered in, e.g. a page that opens its editor in a stack. The agent then gets the inner toolsets after it, so it reads the toolsets from the outside in. With the hook, the inner toolset would register first, because React runs the effects of children first.
+
+### Which toolset a tool belongs to
+
+A tool belongs to the toolset of the page it needs:
+
+- A tool that works on what a page shows, e.g. one that reads the rows of a grid, belongs to that page's toolset. The agent opens the page with `open_admin_page` first.
+- A tool that needs nothing of a page but an ID, because it only navigates, can belong to the toolset of the admin's navigation, so the agent reaches it in one step from anywhere, e.g. `open_page_tree_node`. Offer it only to the users who may open its target.
+- A tool that opens something only a page lists stays in that page's toolset, e.g. `open_<entity>_form` of an entity's grid: the agent finds the IDs only on the grid, so it is there anyway when it opens one.
+
+Every tool of the admin's navigation is in the chat on every page, so it only gets tools that open something.
+
+### Context
+
+The agent needs to see what the user edits, including unsaved changes, which exist only in the state of the page. Pushing the content with every change would cost too many tokens: the block state of a page is tens of kilobytes of JSON and changes with every keystroke. Pulling it only on demand leaves the agent unaware of what is open and whether it changed. So split it:
+
+- **Push** what keeps the agent oriented in the toolset's context: e.g. for a page editor, the IDs of the page and its page tree node, its path, the active tab, the selected block, and whether it has unsaved changes. The chat also pushes the content scope, the pathname, and the selected text. This costs a few hundred bytes per update, and the updates are debounced.
+- **Pull** the content with a tool, e.g. `get_page_state`, which computes it when it is called, so it is never stale.
+
+`summarizeBlockStateForAiMode` reduces the state of a block to what the agent can act on, because the full state of a page overflows its context:
+
+- the nested blocks with their keys, types, and visibility, and the route of every block in a list, which is what the [tool that edits blocks](./3-editing-blocks.md) takes,
+- the DAM files, links (page tree node, URL, email address, or phone number), and YouTube and Vimeo videos, attached to the block that references them, whose IDs the agent can pass to the tools of the MCP server,
+- the fields of every block by name: its strings, numbers, and booleans, and lists of them, such as the alternative links of the SEO block. A request like "improve my meta description" or "make this heading an h3" needs to know which field holds what. The fields of a block in a list are next to it, those of the root block at the top. The fields of a block that isn't in a list, e.g. of a composite block's block field or the active variant of a one-of block, are nested in its parent's fields by the segment of its route, e.g. `{ title: { text: "…" } }`. Unset fields are left out,
+- the texts of `extractTextContents` that aren't the value of a field, e.g. of rich text, attached to the block they belong to.
+
+Hidden blocks are listed with their fields, texts, files, links, and videos, and marked as hidden, so that the agent can edit them. The inactive variants of a one-of block contribute nothing. Links inside rich text are included. Media and DAM metadata, rich text internals, and nested objects that aren't blocks are left out. The fields are found through the blocks' `children`; below a block without them, only the block's own fields are reported. This covers every block, the SEO block and a project's own blocks alike.
+
+### Selected text
+
+The chat pushes the text the user has selected in the admin as `selection` (`{ text, isTruncated }`, or `null`), so that a request like "improve this text" works. It is context rather than a tool, because with a tool, the agent would have to guess that "this text" means it should call one. Text longer than 2000 characters is cut off and marked as truncated, so that selecting the whole page doesn't fill the agent's context.
+
+The selection is read from the DOM, from the document for the rich text editor and the rest of the page, and from the focused element for a text field. A selection change caused by the chat is ignored: clicking into the chat to ask about the selection moves the document's selection away from it, and the selection must stay until the agent has read it. Clicking elsewhere in the admin replaces it. The chat clears it on navigation, and a tool that changes the content the text was selected in clears it with `clearTextSelection`, because the selected text may no longer be there.
+
+The agent gets the text only, not where it is in the block. To change it, it rewrites the text of the block that contains it.
+
+### Tool descriptions
+
+The descriptions are where the agent learns how to use the tools, so they say more than what a tool does:
+
+- Name the kinds of requests a tool is for, and tell the agent to apply a change with it instead of writing it into the chat. Without that, the agent answers a request like "shorten the intro" with the new text in the chat.
+- The description of a tool that reads should name the tool that changes what it reports.
+- A tool description may be at most 4096 characters long. Put what concerns a single parameter into that parameter's description.
+
+### Approval
+
+The chat runs a tool without asking only if its `readOnlyHint` is `true`, and shows the call with an approve and a reject button otherwise. The description of a tool that isn't read-only should tell the agent about the approval, so that the agent calls the tool instead of asking for permission in the chat first, which would ask the user twice.
+
+Mark a tool that only navigates or changes what a page shows as read-only too, e.g. `open_admin_page` or the tools that change a grid's view and open a form. It changes no data, and an approval for every step slows the agent down without protecting anything. Unsaved changes aren't lost by it, because the admin asks the user before it leaves a page with unsaved changes.
+
+## Grids
+
+`useAiModeDataGridToolset` gives a grid with server-side filtering, sorting, and pagination tools to read its rows, change its search, filters, sorting, and page, and open a row. Call it in the component that renders the grid, with the props of `useDataGridRemote` and the result of the grid's query:
+
+```tsx
+const dataGridProps = { ...useDataGridRemote(), ...usePersistentColumnState("NewsGrid") };
+const { data, loading } = useQuery(newsQuery, { variables });
+const stackSwitchApi = useStackSwitchApi();
+
+useAiModeDataGridToolset({
+    entityName: "news",
+    entityLabel: "news articles",
+    columns,
+    dataGridProps,
+    rows: data?.newsList.nodes ?? [],
+    totalCount: data?.newsList.totalCount,
+    isLoading: loading,
+    openEditForm: (id) => stackSwitchApi.activatePage("edit", id),
+    openAddForm: () => stackSwitchApi.activatePage("add", "add"),
+});
+```
+
+The tools are named after the entity, so that the tools of different entities never have the same name, and each description can name the entity and its fields:
+
+- `get_<entity>_grid_rows` returns the rows of the page the grid shows, with the values of its columns that are text, numbers, or booleans. A column that renders a block preview is left out. While the grid's query is loading, e.g. right after the view changed, the tool says so rather than returning the rows of the previous view.
+- `set_<entity>_grid_view` changes the search, the filters, the sorting, or the page. Its description lists the filterable columns with the operators of their type and the options of a select. It refuses any other operator, and a value that doesn't fit the column, rather than letting the API's error replace the grid with an error page. A new search or filter goes back to the first page, as it does in the grid.
+- `open_<entity>_form` opens the form of a row, or the form for a new one. Leave out `openEditForm` for a grid whose rows have no form, and `openAddForm` for a grid without a form for a new entity.
+
+The tools read and change what the user sees rather than calling the API themselves, which keeps the permissions where they are: the grid's query goes through the API's guards, as it does without the AI Mode.
+
+Don't use it for a grid that loads its rows without the grid's filter, sorting, and page, e.g. one that loads all rows sorted by position: changing the view would change nothing the user sees.
+
+## Forms
+
+`AiModeFormToolset`, rendered inside a `FinalForm`, gives the form tools to read its fields and fill them in. It takes the fields the agent may read and change, with their labels:
+
+```tsx
+<FinalForm<FormValues>
+    apiRef={formApiRef}
+    onSubmit={handleSubmit}
+    mode={mode}
+    initialValues={initialValues}
+>
+    {() => (
+        <>
+            <AiModeFormToolset
+                entityName="news"
+                entityLabel="news article"
+                id={id}
+                fields={[
+                    {
+                        name: "title",
+                        label: intl.formatMessage({ id: "news.title", defaultMessage: "Title" }),
+                        type: "text",
+                    },
+                    {
+                        name: "date",
+                        label: intl.formatMessage({ id: "news.date", defaultMessage: "Date" }),
+                        type: "date",
+                    },
+                    {
+                        name: "content",
+                        label: intl.formatMessage({
+                            id: "news.content",
+                            defaultMessage: "Content",
+                        }),
+                        type: "block",
+                        block: NewsContentBlock,
+                        schemaBlockName: "NewsContent",
+                    },
+                ]}
+            />
+            {/* The fields of the form */}
+        </>
+    )}
+</FinalForm>
+```
+
+| Type          | Value                                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`        | A string                                                                                                                                           |
+| `date`        | A date in the format `YYYY-MM-DD`                                                                                                                  |
+| `boolean`     | `true` or `false`                                                                                                                                  |
+| `select`      | One of the `options`                                                                                                                               |
+| `multiSelect` | A list of the `options`                                                                                                                            |
+| `reference`   | An option of `loadOptions`, e.g. of an `AsyncSelectField`, or a list of them with `multiple`                                                       |
+| `block`       | A block, e.g. an image, a link, or a blocks block, which the agent changes like the blocks of a page (see [Editing blocks](./3-editing-blocks.md)) |
+
+The form gets these tools:
+
+- `get_<entity>_form_state` returns the values of the fields, which fields the user changed, and which are invalid. A block field is summarized like the content of a page.
+- `set_<entity>_form_values` sets fields as unsaved changes, which the user saves. It refuses a value that doesn't fit its field before it changes any field.
+- `get_<entity>_form_options` lists the options of a `reference` field by ID and label. The agent sets the field by ID. The options are loaded for the form's current values, so an option that depends on another field is refused when that field is set in the same call: the agent sets the other field first.
+- `edit_<entity>_form_blocks` changes the block fields, with routes that start with the field's name.
+
+What to keep in mind for the fields:
+
+- `loadOptions` of a `reference` field gets the form values, for options that depend on another field.
+- A `block` field needs the block's name in block-meta (`schemaBlockName`), where the agent looks up the block's fields; without it, the agent can only read the field. The name often differs from the name of the block in the admin, e.g. `NewsContent` for `NewsContentBlock`.
+- A field's `description` tells the agent what its type and label don't, e.g. that a price is a number although the form holds it as text, or that a field can only be set once another one is.
+- A field the form doesn't list is invisible to the agent. Leave out what the agent can't fill in usefully, such as file uploads.
+
+`AiModeFormToolset` is a component rather than a hook, so that it reads the form with `useForm`, and only it re-renders when the form's state changes, not the form.
+
+The redirects of `@dextinity/cms-admin` offer their grid and form this way. The DAM, whose grid shows folders and files and has a search of its own, offers tools of its own to read what the grid shows, search and page it, and open folders and files; the form of a file uses `AiModeFormToolset`. Only the DAM page offers them, not the dialog that chooses a file.
+
+## Admin navigation
+
+`MasterMenuRoutes` registers the toolset of the admin's navigation, which is on every page. Its `open_admin_page` opens a page of the master menu, e.g. the assets or the redirects. The pages are those of the menu the user may open, and their labels are in the tool's description, so the agent needs no call to list them, and can't open a page the menu hides from the user. A route with a parameter in its path is left out unless its menu entry links to it with `to`. The toolset's context is the page of the menu that is open, also when the user is below it, e.g. on an edit page.
+
+## Page tree
+
+`PagesPage` registers the toolset of the page tree, with its category as the context. The admin's navigation toolset offers `open_page_tree_node`, which opens the editor of a page tree node from any page, to users who may open the page tree. It needs the path of a category's page tree below the content scope, where the project mounts `PagesPage`, and adds the node's `/<id>/edit` itself. Set the path in the page tree config:
+
+```tsx
+<DextinityConfigProvider
+    pageTree={{
+        categories: pageTreeCategories,
+        documentTypes: pageTreeDocumentTypes,
+        getBasePath: (category) => `/pages/pagetree/${categoryToUrlParam(category)}`,
+    }}
+>
+```
+
+When the page that is open has unsaved changes, the admin asks the user before it opens the node, as on any navigation. Because the user may stay on the page, the tool reports only that it asked to open the node, and tells the agent to check which page is open before referring to it.

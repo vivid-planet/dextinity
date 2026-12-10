@@ -99,6 +99,57 @@ export interface BlockMethods<
      */
     translateContent?: (state: State, translate: (text: string) => Promise<string>) => Promise<State>;
     icon?: (state: State) => ReactNode;
+    /**
+     * The blocks directly nested in this block, e.g., the items of a blocks block or the block fields of a composite block. It lets a
+     * tool reach and change a nested block without knowing what kind of block holds it.
+     */
+    children?: BlockChildren<State>;
+    /**
+     * Set by a block holding a list of blocks that can be added, removed, reordered, shown, and hidden, e.g., a blocks block or a list
+     * block. Its `children` are the list's items.
+     */
+    list?: BlockList<State>;
+}
+
+export interface BlockChildren<State> {
+    get: (state: State) => BlockChild[];
+    /** Returns the state with the state of the child named by `segment` replaced. Throws when the block has no such child. */
+    replace: (state: State, segment: string, childState: unknown) => State;
+}
+
+export interface BlockChild {
+    /**
+     * Names the child among the block's children: the key of a list item or a column, the name of a block field, the type of a one-of
+     * block's variant, or `block` for the block of an optional block.
+     */
+    segment: string;
+    block: BlockInterface;
+    state: unknown;
+    /** The type of a list item, a key of the list's `supportedBlocks`. */
+    type?: string;
+    /** Whether a list item is visible. */
+    visible?: boolean;
+}
+
+/**
+ * Changes the items of a list of blocks as the list's Admin component does, keeping `minVisibleBlocks` and `maxVisibleBlocks`.
+ * The methods return the new state, and throw when no item has the given key, or when a change would break the limits.
+ */
+export interface BlockList<State> {
+    /** The blocks an item can be, by type. A list block, whose items are all of one block, has a single type: the block's name. */
+    supportedBlocks: Record<string, BlockInterface>;
+    minVisibleBlocks?: number;
+    maxVisibleBlocks?: number;
+    /**
+     * Adds an item of the given type, with the default values of the list's additional item fields, and visible unless the list shows
+     * `maxVisibleBlocks` already, as the list's "add block" does. `state` defaults to the block's default values, and without `index`,
+     * the item is appended.
+     */
+    insert: (state: State, item: { type: string; state?: unknown; index?: number }) => { state: State; key: string };
+    remove: (state: State, key: string) => State;
+    /** `index` is the item's position in the resulting order, clamped to the list. */
+    move: (state: State, key: string, index: number) => State;
+    setVisibility: (state: State, key: string, visible: boolean) => State;
 }
 
 export interface AnonymousBlockInterface<

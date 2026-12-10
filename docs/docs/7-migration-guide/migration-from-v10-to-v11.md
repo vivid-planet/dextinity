@@ -935,6 +935,26 @@ npm install
 
 Without an OpenTelemetry SDK, the API does nothing, so projects that don't use tracing aren't affected otherwise.
 
+### Add `@nestjs/mcp`, `@modelcontextprotocol/server` and `zod`
+
+`@dextinity/cms-api` now contains the MCP server of the admin's AI Mode (`AiModeMcpModule`), so it has `@nestjs/mcp`, `@modelcontextprotocol/server` and `zod` as peer dependencies. Add those that `api/package.json` doesn't list yet:
+
+```diff title="api/package.json"
+{
+    "dependencies": {
++       "@modelcontextprotocol/server": "^2.4.0",
++       "@nestjs/mcp": "^0.0.4",
++       "zod": "^4.6.7",
+    }
+}
+```
+
+```sh
+npm install
+```
+
+The API must use the same copy of `@nestjs/mcp` as `@dextinity/cms-api`, so check that `npm ls @nestjs/mcp` lists a single version. Projects that don't import `AiModeMcpModule` aren't affected otherwise.
+
 ### Replace deep imports into the API packages
 
 `@dextinity/cms-api` and `@dextinity/brevo-api` only expose their package root through an `exports` map, so imports of their internals no longer resolve. Import from the package root instead:

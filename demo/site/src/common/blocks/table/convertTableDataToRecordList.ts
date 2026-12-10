@@ -7,12 +7,15 @@ type TableRecordCell<CellValue> = {
 
 type TableRecordEntry<CellValue> = {
     id: string;
+    rowOrColumn: TableRow<CellValue> | TableColumn;
     label: TableRecordCell<CellValue>;
     value: TableRecordCell<CellValue>;
 };
 
 type TableRecord<CellValue> = {
     id: string;
+    rowOrColumn: TableRow<CellValue> | TableColumn;
+    headerRowOrColumn: TableRow<CellValue> | TableColumn;
     entries: TableRecordEntry<CellValue>[];
 };
 
@@ -37,8 +40,11 @@ function convertRowsToRecords<CellValue>({ columns, rows }: TableData<CellValue>
 
     return recordRows.map((recordRow) => ({
         id: recordRow.id,
+        rowOrColumn: recordRow,
+        headerRowOrColumn: headerRow,
         entries: columns.map((column) => ({
             id: column.id,
+            rowOrColumn: column,
             label: toRecordCell(headerRow, column),
             value: toRecordCell(recordRow, column),
         })),
@@ -54,8 +60,11 @@ function convertColumnsToRecords<CellValue>({ columns, rows }: TableData<CellVal
 
     return recordColumns.map((recordColumn) => ({
         id: recordColumn.id,
+        rowOrColumn: recordColumn,
+        headerRowOrColumn: headerColumn,
         entries: rows.map((row) => ({
             id: row.id,
+            rowOrColumn: row,
             label: toRecordCell(row, headerColumn),
             value: toRecordCell(row, recordColumn),
         })),

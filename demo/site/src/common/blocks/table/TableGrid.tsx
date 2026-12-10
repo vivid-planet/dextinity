@@ -46,6 +46,8 @@ export function TableGrid<CellValue>({ columns, rows, renderCell, headerPosition
                                     className={clsx(
                                         styles.cell,
                                         isCellHighlighted && styles["cell--highlighted"],
+                                        row.thickBorders && styles["cell--thickRowBorders"],
+                                        column.thickBorders && styles["cell--thickColumnBorders"],
                                         hasMinimumColumnWidths && minimumWidthClassByColumnSize[column.size],
                                     )}
                                 >

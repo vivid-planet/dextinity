@@ -1,5 +1,6 @@
 import { Dialog, OkayButton, useStackApi } from "@dextinity/admin";
 import { DialogActions } from "@mui/material";
+import type { SxProps, Theme } from "@mui/material/styles";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router";
@@ -11,8 +12,13 @@ import { BlocksFinalForm } from "./form/BlocksFinalForm";
 import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "./helpers/deduplicateBlockDependencies";
 import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
-import { getTableSettingsValues, type TableSettingsValuesRecord } from "./table/createTableSettings";
-import { defaultTableColumnSettings, highlightSetting } from "./table/defaultTableSettings";
+import {
+    getTableSettingsValues,
+    type TableSettingsDeclaration,
+    type TableSettingsValues,
+    type TableSettingsValuesRecord,
+} from "./table/createTableSettings";
+import { assertValidTableSettings, defaultTableColumnSettings, highlightSetting } from "./table/defaultTableSettings";
 import { type TableBlockConfig, TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellRoute, parseCellHash } from "./table/utils/cellRoute";
@@ -20,13 +26,40 @@ import { createTablePreviewText, getCellValuesRowByRow, getPlainTexts } from "./
 import { BlockCategory, type BlockInputApi, type BlockInterface, type BlockOutputApi, type BlockPreviewContext, type BlockState } from "./types";
 import { parallelAsyncEvery } from "./utils/parallelAsyncEvery";
 
-export type TableBlockFactoryOptions<Cell extends BlockInterface = RichTextBlock> = { name?: string } & (
-    | { cellBlock: Cell }
-    | {
-          /** @deprecated Use `cellBlock` instead. */
-          richText: Cell;
-      }
-);
+type TableSettingsOptions<RowSettings extends TableSettingsDeclaration, ColumnSettings extends TableSettingsDeclaration> = {
+    /**
+     * Declared with `createTableSettings`, shown in the menu of each row and stored as fields of the row.
+     * The API must declare the same settings.
+     * Defaults to `highlightSetting`.
+     */
+    rowSettings?: RowSettings;
+    /**
+     * Declared with `createTableSettings`, shown in the menu of each column and stored as fields of the column.
+     * The API must declare the same settings.
+     * Defaults to `columnWidthSetting` and `highlightSetting`.
+     */
+    columnSettings?: ColumnSettings;
+    /**
+     * Styles a cell in the grid by the settings of its row and column, e.g. with a border.
+     * The style is applied on top of the background that `highlightSetting` gives a highlighted row or column.
+     */
+    getCellStyle?: (cell: { row: TableSettingsValues<RowSettings>; column: TableSettingsValues<ColumnSettings> }) => SxProps<Theme> | undefined;
+};
+
+export type TableBlockFactoryOptions<
+    Cell extends BlockInterface = RichTextBlock,
+    RowSettings extends TableSettingsDeclaration = typeof highlightSetting,
+    ColumnSettings extends TableSettingsDeclaration = typeof defaultTableColumnSettings,
+> = {
+    name?: string;
+} & TableSettingsOptions<RowSettings, ColumnSettings> &
+    (
+        | { cellBlock: Cell }
+        | {
+              /** @deprecated Use `cellBlock` instead. */
+              richText: Cell;
+          }
+    );
 
 interface TableBlockCellValueState<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,16 +119,27 @@ const getCellsWithColumn = <CellState,>(state: TableBlockState<CellState>) => {
 
 const cellDependencyJsonPathPattern = /^rows\.(\d+)\.cellValues\.(\d+)\.value(?:\.|$)/;
 
-export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
-    options: TableBlockFactoryOptions<Cell>,
+export const createTableBlock = <
+    Cell extends BlockInterface = RichTextBlock,
+    RowSettings extends TableSettingsDeclaration = typeof highlightSetting,
+    ColumnSettings extends TableSettingsDeclaration = typeof defaultTableColumnSettings,
+>(
+    options: TableBlockFactoryOptions<Cell, RowSettings, ColumnSettings>,
     override?: (block: TableBlock<Cell>) => TableBlock<Cell>,
 ): TableBlock<Cell> => {
     const { name = "Table" } = options;
     const CellBlock = "cellBlock" in options ? options.cellBlock : options.richText;
-    const rowSettings = highlightSetting;
-    const columnSettings = defaultTableColumnSettings;
-    const tableConfig: TableBlockConfig = { CellBlock, rowSettings, columnSettings };
+    const rowSettings: TableSettingsDeclaration = options.rowSettings ?? highlightSetting;
+    const columnSettings: TableSettingsDeclaration = options.columnSettings ?? defaultTableColumnSettings;
+    assertValidTableSettings(rowSettings);
+    assertValidTableSettings(columnSettings);
+    const tableConfig: TableBlockConfig = { CellBlock, rowSettings, columnSettings, getCellStyle: options.getCellStyle };
     type CellState = BlockState<Cell>;
+
+    const toColumnState = (column: TableBlockColumnState): TableBlockColumnState => ({
+        id: column.id,
+        ...getTableSettingsValues(columnSettings, column),
+    });
 
     const getInitialTableState = (): TableBlockState<CellState> => {
         const columnIdOne = uuid();
@@ -137,9 +181,10 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
         defaultValues: getInitialTableState,
 
         input2State: (input: TableBlockCells<BlockInputApi<Cell>>): TableBlockState<CellState> => ({
-            columns: input.columns,
+            columns: input.columns.map(toColumnState),
             rows: input.rows.map((row) => ({
-                ...row,
+                id: row.id,
+                ...getTableSettingsValues(rowSettings, row),
                 cellValues: row.cellValues.map((cell) => ({
                     ...cell,
                     value: CellBlock.input2State(cell.value),
@@ -159,10 +204,11 @@ export const createTableBlock = <Cell extends BlockInterface = RichTextBlock>(
         }),
 
         output2State: async (output: TableBlockCells<BlockOutputApi<Cell>>, context: BlockContext): Promise<TableBlockState<CellState>> => ({
-            columns: output.columns,
+            columns: output.columns.map(toColumnState),
             rows: await Promise.all(
                 output.rows.map(async (row) => ({
-                    ...row,
+                    id: row.id,
+                    ...getTableSettingsValues(rowSettings, row),
                     cellValues: await Promise.all(
                         row.cellValues.map(async (cell) => ({
                             ...cell,

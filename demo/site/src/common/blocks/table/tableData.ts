@@ -6,11 +6,13 @@ export type TableColumn = {
     id: string;
     size: TableColumnSize;
     highlighted: boolean;
+    thickBorders?: boolean;
 };
 
 export type TableRow<CellValue> = {
     id: string;
     highlighted: boolean;
+    thickBorders?: boolean;
     cellValues: Array<{ columnId: string; value: CellValue }>;
 };
 

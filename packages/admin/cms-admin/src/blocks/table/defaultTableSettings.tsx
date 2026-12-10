@@ -1,9 +1,13 @@
 import { Add, DensityStandard, Remove } from "@dextinity/admin-icons";
 import { FormattedMessage } from "react-intl";
 
-import { createTableSettings, type TableSettingsValuesRecord } from "./createTableSettings";
+import { createTableSettings, isValidTableSettingValue, type TableSettingsDeclaration, type TableSettingsValuesRecord } from "./createTableSettings";
 
-const columnWidthSetting = createTableSettings({
+/**
+ * Lets the editor choose the width of a column in the grid.
+ * Part of the column settings of a table without own `columnSettings`.
+ */
+export const columnWidthSetting = createTableSettings({
     size: {
         type: "select",
         label: <FormattedMessage id="dextinity.tableBlock.columnWidth" defaultMessage="Column width" />,
@@ -19,6 +23,10 @@ const columnWidthSetting = createTableSettings({
     },
 });
 
+/**
+ * Lets the editor highlight a row or column, which gives its cells a grey background in the grid.
+ * Part of the row and column settings of a table without own settings.
+ */
 export const highlightSetting = createTableSettings({
     highlighted: {
         type: "checkbox",
@@ -39,6 +47,23 @@ export const highlightSetting = createTableSettings({
 });
 
 export const defaultTableColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
+
+const reservedTableSettingKeys: readonly string[] = ["id", "cellValues"];
+
+/**
+ * A row or column stores its settings next to its `id` and `cellValues`.
+ */
+export function assertValidTableSettings(settings: TableSettingsDeclaration): void {
+    for (const [key, setting] of Object.entries(settings)) {
+        if (reservedTableSettingKeys.includes(key)) {
+            throw new Error(`The table settings must not use the reserved key "${key}"`);
+        }
+
+        if (!isValidTableSettingValue(setting, setting.defaultValue)) {
+            throw new Error(`The default value of the table setting "${key}" must be one of its options`);
+        }
+    }
+}
 
 export const isHighlighted = (values: TableSettingsValuesRecord | undefined) => values?.highlighted === true;
 

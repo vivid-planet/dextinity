@@ -55,9 +55,10 @@ The agent needs to see what the user edits, including unsaved changes, which exi
 
 - the nested blocks with their keys, types, and visibility, and the route of every block in a list, which is what the [tool that edits blocks](./3-editing-blocks.md) takes,
 - the DAM files, links (page tree node, URL, email address, or phone number), and YouTube and Vimeo videos, attached to the block that references them, whose IDs the agent can pass to the tools of the MCP server,
-- the text contents of the blocks that implement `extractTextContents`.
+- the fields of every block by name: its strings, numbers, and booleans, and lists of them, such as the alternative links of the SEO block. A request like "improve my meta description" or "make this heading an h3" needs to know which field holds what. The fields of a block in a list are next to it, those of the root block at the top. The fields of a block that isn't in a list, e.g. of a composite block's block field or the active variant of a one-of block, are nested in its parent's fields by the segment of its route, e.g. `{ title: { text: "…" } }`. Unset fields are left out,
+- the texts of `extractTextContents` that aren't the value of a field, e.g. of rich text, attached to the block they belong to.
 
-Hidden blocks contribute no text, but are listed with their files, links, and videos, and marked as hidden. The inactive variants of a one-of block contribute nothing. Links inside rich text are included. Styling, layout, media metadata, and rich text formatting are left out. The SEO block has no `extractTextContents`, so summarize it with `summarizeSeoBlockStateForAiMode`, which includes its settings: otherwise a request like "improve my meta description" finds nothing.
+Hidden blocks are listed with their fields, texts, files, links, and videos, and marked as hidden, so that the agent can edit them. The inactive variants of a one-of block contribute nothing. Links inside rich text are included. Media and DAM metadata, rich text internals, and nested objects that aren't blocks are left out. The fields are found through the blocks' `children`; below a block without them, only the block's own fields are reported. This covers every block, the SEO block and a project's own blocks alike.
 
 ### Selected text
 

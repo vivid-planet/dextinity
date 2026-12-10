@@ -202,7 +202,7 @@ export function createFormTools({
                 `Get the live state of the ${entityLabel} form open in the admin: the value of every field, including unsaved changes, which fields the user changed, and which are invalid. ` +
                 `The fields are: ${fields.map(({ name, label }) => `${name} (${label})`).join(", ")}. ${
                     blockFields.length > 0
-                        ? `The block fields (${listNames(blockFields)}) are summarized: their structure with the route of every block in a list, text, files, and links. `
+                        ? `The block fields (${listNames(blockFields)}) are summarized: their structure with the route of every block in a list, the fields of every block by name, the texts that aren't a field, files, and links. `
                         : ""
                 }${
                     referenceFields.length > 0 ? `The fields ${listNames(referenceFields)} have the ID and label of the selected option. ` : ""

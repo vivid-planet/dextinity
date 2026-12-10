@@ -1,13 +1,14 @@
 import { useState } from "react";
 
-import { Field } from "../../../../components/field/Field";
 import { Icon } from "../../../../components/icon/Icon";
 import { IconButton } from "../../../../components/iconButton/IconButton";
 import { Input } from "../../../../components/input/Input";
 import { Menu } from "../../../../components/menu/Menu";
 import { MenuItem } from "../../../../components/menu/MenuItem";
+import { MenuRadioGroup } from "../../../../components/menu/MenuRadioGroup";
+import { MenuRadioItem } from "../../../../components/menu/MenuRadioItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
-import { RadioGroup } from "../../../../components/radioGroup/RadioGroup";
+import { MenuSubmenu } from "../../../../components/menu/MenuSubmenu";
 import { SegmentedControl } from "../../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../../components/select/Select";
 import { Switch } from "../../../../components/switch/Switch";
@@ -16,48 +17,52 @@ import { currentUser, type NewsView, type ViewState, type ViewVisibility, visibi
 import { useSortable } from "./useSortable";
 import styles from "./ViewsPanel.module.scss";
 
-export type ViewsPanelSection = "views" | "current";
+export type ViewsPanelKind = "manager" | "editor";
 
-export interface ViewsPanelProps {
-    section: ViewsPanelSection;
-    onSectionChange: (section: ViewsPanelSection) => void;
+export const viewsPanelTitles: Record<ViewsPanelKind, string> = { manager: "Edit views", editor: "Customize view" };
+
+export interface ViewManagerProps {
     views: NewsView[];
     tabIds: string[];
     defaultViewId: string;
     activeView: NewsView;
-    current: ViewState;
-    onCurrentChange: (state: ViewState) => void;
     countFor: (view: NewsView) => number;
     onSelect: (viewId: string) => void;
     onTogglePin: (viewId: string) => void;
     onReorderTabs: (tabIds: string[]) => void;
     onUpdateView: (viewId: string, patch: Partial<Pick<NewsView, "name" | "visibility">>) => void;
+    onCustomize: (viewId: string) => void;
     onDuplicate: (viewId: string) => void;
     onDelete: (viewId: string) => void;
+}
+
+export interface ViewEditorProps {
+    activeView: NewsView;
+    current: ViewState;
+    onCurrentChange: (state: ViewState) => void;
+    defaultViewId: string;
     onSetDefault: (viewId: string) => void;
 }
 
 const visibilityIcons = { private: "lock", team: "users", everyone: "globe" } as const;
 
 /**
- * The views of the news, and the settings of the one shown: which are tabs and in which order, who sees a view, its columns and
- * sorting. It sits next to the table, so changes show right away.
+ * Organizes the views of the news: which are tabs and in which order, their names, and who sees them. The settings of the view shown
+ * are in the `ViewEditor`.
  */
-export function ViewsPanel(props: ViewsPanelProps) {
-    const { section, onSectionChange } = props;
+export function ViewManager(props: ViewManagerProps) {
     return (
         <div className={styles.root}>
-            <SegmentedControl
-                aria-label="Show"
-                className={styles.sections}
-                value={section}
-                onChange={onSectionChange}
-                options={[
-                    { value: "views", label: "All views" },
-                    { value: "current", label: "This view" },
-                ]}
-            />
-            {section === "views" ? <ViewList {...props} /> : <CurrentView {...props} />}
+            <ViewList {...props} />
+        </div>
+    );
+}
+
+/** The settings of the view shown: whether the news open with it, its sorting, and its columns. Changes show in the table right away. */
+export function ViewEditor(props: ViewEditorProps) {
+    return (
+        <div className={styles.root}>
+            <CurrentView {...props} />
         </div>
     );
 }
@@ -71,12 +76,13 @@ function ViewList({
     onSelect,
     onTogglePin,
     onReorderTabs,
+    onUpdateView,
+    onCustomize,
     onDuplicate,
     onDelete,
-    onSetDefault,
-    onSectionChange,
-}: ViewsPanelProps) {
+}: ViewManagerProps) {
     const [query, setQuery] = useState("");
+    const [renamingId, setRenamingId] = useState<string | null>(null);
     const sortable = useSortable({
         ids: tabIds,
         onReorder: onReorderTabs,
@@ -125,25 +131,37 @@ function ViewList({
                                         ) : (
                                             <span className={styles.handleSpace} />
                                         )}
-                                        <button
-                                            type="button"
-                                            className={styles.viewButton}
-                                            aria-current={view.id === activeView.id ? "true" : undefined}
-                                            onClick={() => onSelect(view.id)}
-                                        >
-                                            <span className={styles.viewName}>
-                                                {view.name}
-                                                {view.id === defaultViewId && <span className={styles.defaultMark}>Default</span>}
-                                            </span>
-                                            <span className={styles.viewMeta}>
-                                                <Icon name={visibilityIcons[view.visibility]} />
-                                                {view.owner == null
-                                                    ? "Predefined"
-                                                    : view.owner === currentUser
-                                                      ? visibilityLabels[view.visibility]
-                                                      : `${view.owner} · ${visibilityLabels[view.visibility]}`}
-                                            </span>
-                                        </button>
+                                        {renamingId === view.id ? (
+                                            <RenameField
+                                                name={view.name}
+                                                onDone={(name) => {
+                                                    if (name != null) {
+                                                        onUpdateView(view.id, { name });
+                                                    }
+                                                    setRenamingId(null);
+                                                }}
+                                            />
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className={styles.viewButton}
+                                                aria-current={view.id === activeView.id ? "true" : undefined}
+                                                onClick={() => onSelect(view.id)}
+                                            >
+                                                <span className={styles.viewName}>
+                                                    {view.name}
+                                                    {view.id === defaultViewId && <span className={styles.defaultMark}>Opens first</span>}
+                                                </span>
+                                                <span className={styles.viewMeta}>
+                                                    <Icon name={visibilityIcons[view.visibility]} />
+                                                    {view.owner == null
+                                                        ? "Predefined"
+                                                        : view.owner === currentUser
+                                                          ? visibilityLabels[view.visibility]
+                                                          : `${view.owner} · ${visibilityLabels[view.visibility]}`}
+                                                </span>
+                                            </button>
+                                        )}
                                         <span className={styles.viewCount}>{countFor(view)}</span>
                                         <IconButton
                                             size="small"
@@ -159,14 +177,11 @@ function ViewList({
                                         </IconButton>
                                         <ViewMenu
                                             view={view}
-                                            isDefault={view.id === defaultViewId}
-                                            onEdit={() => {
-                                                onSelect(view.id);
-                                                onSectionChange("current");
-                                            }}
+                                            onRename={() => setRenamingId(view.id)}
+                                            onVisibilityChange={(visibility) => onUpdateView(view.id, { visibility })}
+                                            onCustomize={() => onCustomize(view.id)}
                                             onDuplicate={() => onDuplicate(view.id)}
                                             onDelete={() => onDelete(view.id)}
-                                            onSetDefault={() => onSetDefault(view.id)}
                                         />
                                     </li>
                                 );
@@ -183,22 +198,51 @@ function ViewList({
     );
 }
 
+function RenameField({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
+    const [value, setValue] = useState(name);
+    const submit = () => onDone(value.trim() === "" ? null : value.trim());
+    return (
+        <form
+            className={styles.renameForm}
+            onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+            }}
+        >
+            <Input
+                aria-label="Name of the view"
+                value={value}
+                autoFocus
+                onChange={(event) => setValue(event.target.value)}
+                onBlur={submit}
+                onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                        event.stopPropagation();
+                        onDone(null);
+                    }
+                }}
+            />
+        </form>
+    );
+}
+
 function ViewMenu({
     view,
-    isDefault,
-    onEdit,
+    onRename,
+    onVisibilityChange,
+    onCustomize,
     onDuplicate,
     onDelete,
-    onSetDefault,
 }: {
     view: NewsView;
-    isDefault: boolean;
-    onEdit: () => void;
+    onRename: () => void;
+    onVisibilityChange: (visibility: ViewVisibility) => void;
+    onCustomize: () => void;
     onDuplicate: () => void;
     onDelete: () => void;
-    onSetDefault: () => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [sharingOpen, setSharingOpen] = useState(false);
     const mine = view.owner === currentUser;
     return (
         <Menu
@@ -211,8 +255,24 @@ function ViewMenu({
                 </IconButton>
             }
         >
-            <MenuItem label={mine ? "Edit" : "Show settings"} icon={<Icon name="tune" />} onClick={onEdit} />
-            <MenuItem label={isDefault ? "Opens first" : "Open first"} icon={<Icon name="home" />} disabled={isDefault} onClick={onSetDefault} />
+            <MenuItem label={mine ? "Customize" : "Show settings"} icon={<Icon name="tune" />} onClick={onCustomize} />
+            {mine && (
+                <>
+                    <MenuItem label="Rename" icon={<Icon name="edit" />} onClick={onRename} />
+                    <MenuSubmenu label="Who sees it" icon={<Icon name="users" />} open={sharingOpen} onOpenChange={setSharingOpen}>
+                        <MenuRadioGroup value={view.visibility} onChange={(value) => onVisibilityChange(value as ViewVisibility)}>
+                            {(Object.keys(visibilityLabels) as ViewVisibility[]).map((value) => (
+                                <MenuRadioItem
+                                    key={value}
+                                    value={value}
+                                    label={visibilityLabels[value]}
+                                    icon={<Icon name={visibilityIcons[value]} />}
+                                />
+                            ))}
+                        </MenuRadioGroup>
+                    </MenuSubmenu>
+                </>
+            )}
             <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={onDuplicate} />
             {mine && (
                 <>
@@ -224,7 +284,7 @@ function ViewMenu({
     );
 }
 
-function CurrentView({ activeView, current, onCurrentChange, onUpdateView, defaultViewId, onSetDefault }: ViewsPanelProps) {
+function CurrentView({ activeView, current, onCurrentChange, defaultViewId, onSetDefault }: ViewEditorProps) {
     const mine = activeView.owner === currentUser;
     const { columnIds } = current;
     const sort = current.sort ?? defaultSort;
@@ -241,28 +301,21 @@ function CurrentView({ activeView, current, onCurrentChange, onUpdateView, defau
 
     return (
         <>
-            {mine ? (
-                <>
-                    <Field label="Name">
-                        <Input value={activeView.name} onChange={(event) => onUpdateView(activeView.id, { name: event.target.value })} />
-                    </Field>
-                    <Field label="Who sees it" layout="group">
-                        <RadioGroup<ViewVisibility>
-                            value={activeView.visibility}
-                            onChange={(visibility) => onUpdateView(activeView.id, { visibility })}
-                            options={(Object.keys(visibilityLabels) as ViewVisibility[]).map((value) => ({ value, label: visibilityLabels[value] }))}
-                        />
-                    </Field>
-                </>
-            ) : (
-                <p className={styles.notice}>
-                    <Icon name={activeView.owner == null ? "lock" : "users"} />
-                    <span>
-                        <strong>{activeView.name}</strong> is {activeView.owner == null ? "predefined" : `shared by ${activeView.owner}`}. Change it
-                        here to try something out, then save your own copy.
-                    </span>
-                </p>
-            )}
+            <p className={styles.notice}>
+                <Icon name={mine ? "tune" : activeView.owner == null ? "lock" : "users"} />
+                <span>
+                    {mine ? (
+                        <>
+                            Changes to <strong>{activeView.name}</strong> show in the table right away. Save them in the bar above it.
+                        </>
+                    ) : (
+                        <>
+                            <strong>{activeView.name}</strong> is {activeView.owner == null ? "predefined" : `shared by ${activeView.owner}`}. Change
+                            it here to try something out, then save your own copy.
+                        </>
+                    )}
+                </span>
+            </p>
             <Switch
                 checked={defaultViewId === activeView.id}
                 disabled={defaultViewId === activeView.id}

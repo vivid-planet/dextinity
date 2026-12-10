@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../../../../components/button/Button";
 import { Icon } from "../../../../components/icon/Icon";
@@ -15,6 +15,10 @@ const moreButtonWidth = 112;
 // On a narrow screen, or with room for less than two tabs, a picker of the views is easier to use than tabs next to a "More" menu
 const minTabsWidth = 520;
 const minVisibleTabs = 2;
+
+function countStyle(count: number) {
+    return { "--count": `"${count}"` } as CSSProperties;
+}
 
 export interface ViewTabsProps {
     views: NewsView[];
@@ -88,27 +92,39 @@ export function ViewTabs({ views, activeViewId, onSelect, countFor, changed, onS
                 <Tabs aria-label="Views" value={activeViewId} onChange={() => {}} items={views.map(toItem)} />
             </div>
             {visibleCount < minVisibleTabs ? (
-                <Menu
-                    open={pickerOpen}
-                    onOpenChange={setPickerOpen}
-                    placement="bottom-start"
-                    trigger={
-                        <Button variant="outlined" color="secondary" endIcon={<Icon name="chevron-down" />} aria-label={`View: ${activeView.name}`}>
-                            <span className={styles.tabLabel}>
-                                {renderLabel(activeView)}
-                                <span className={styles.pickerCount}>{countFor(activeView)}</span>
-                            </span>
-                        </Button>
-                    }
-                >
-                    <MenuRadioGroup value={activeViewId} onChange={onSelect}>
-                        {views.map((view) => (
-                            <MenuRadioItem key={view.id} value={view.id} label={`${view.name} · ${countFor(view)}`} />
-                        ))}
-                    </MenuRadioGroup>
-                    <MenuSeparator />
-                    <MenuItem label="All views…" icon={<Icon name="sidebar-open" />} onClick={onShowAllViews} />
-                </Menu>
+                <div className={styles.viewPicker}>
+                    <Menu
+                        open={pickerOpen}
+                        onOpenChange={setPickerOpen}
+                        placement="bottom-start"
+                        trigger={
+                            <Button
+                                variant="outlined"
+                                color="secondary"
+                                endIcon={<Icon name="chevron-down" />}
+                                aria-label={`View: ${activeView.name}`}
+                            >
+                                <span className={styles.tabLabel}>
+                                    {renderLabel(activeView)}
+                                    <span className={styles.pickerCount}>{countFor(activeView)}</span>
+                                </span>
+                            </Button>
+                        }
+                    >
+                        <MenuRadioGroup value={activeViewId} onChange={onSelect}>
+                            {views.map((view) => (
+                                <MenuRadioItem
+                                    key={view.id}
+                                    value={view.id}
+                                    label={view.name}
+                                    slotProps={{ label: { className: styles.menuCountLabel, style: countStyle(countFor(view)) } }}
+                                />
+                            ))}
+                        </MenuRadioGroup>
+                        <MenuSeparator />
+                        <MenuItem label="Edit views…" icon={<Icon name="layers" />} onClick={onShowAllViews} />
+                    </Menu>
+                </div>
             ) : (
                 <div className={styles.tabsRow}>
                     <Tabs aria-label="Views" className={styles.tabs} value={activeViewId} onChange={onSelect} items={visible.map(toItem)} />
@@ -124,7 +140,12 @@ export function ViewTabs({ views, activeViewId, onSelect, countFor, changed, onS
                             }
                         >
                             {overflow.map((view) => (
-                                <MenuItem key={view.id} label={`${view.name} · ${countFor(view)}`} onClick={() => onSelect(view.id)} />
+                                <MenuItem
+                                    key={view.id}
+                                    label={view.name}
+                                    onClick={() => onSelect(view.id)}
+                                    slotProps={{ label: { className: styles.menuCountLabel, style: countStyle(countFor(view)) } }}
+                                />
                             ))}
                         </Menu>
                     )}

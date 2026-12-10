@@ -120,10 +120,12 @@ export function createSeoBlock(
 
                                 canonicalUrl: values.canonicalUrl,
 
-                                alternativeLinks: values.alternativeLinks.map(({ code, url }: { code?: string | null; url?: string | null }) => ({
-                                    code: code ?? null,
-                                    url: url ?? null,
-                                })),
+                                alternativeLinks: (values.alternativeLinks ?? []).map(
+                                    ({ code, url }: { code?: string | null; url?: string | null }) => ({
+                                        code: code ?? null,
+                                        url: url ?? null,
+                                    }),
+                                ),
                             }));
                         }}
                         mutators={{ ...arrayMutators }}

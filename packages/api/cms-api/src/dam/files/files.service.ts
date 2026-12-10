@@ -3,7 +3,6 @@ import { forwardRef, Inject, Injectable, Logger, Optional } from "@nestjs/common
 import { createHmac } from "crypto";
 import ExifReader from "exifreader";
 import { createReadStream } from "fs";
-import { readFile } from "fs/promises";
 import { basename, extname } from "path";
 import probe from "probe-image-size";
 import * as rimraf from "rimraf";
@@ -41,6 +40,7 @@ import { FoldersService } from "./folders.service.js";
 import { isLicenseValid } from "./license-validity.js";
 
 const exifSupportedMimetypes = ["image/jpeg", "image/tiff", "image/x-iiq", "image/heif", "image/heic", "image/avif", "image/png"];
+const tiffMimetypes = ["image/tiff", "image/x-iiq"];
 
 // The populate hint stays `never` because the QueryBuilder uses it contravariantly, which makes `any` incompatible
 // with every concrete hint.
@@ -765,8 +765,10 @@ export class FilesService {
         let exifData: Record<string, string | number> | undefined;
         if (exifSupportedMimetypes.includes(file.mimetype)) {
             try {
-                // Pass the content, not the path: a file handle a library leaves open crashes the process on Node 26.
-                const tags = ExifReader.load(await readFile(file.path), { expanded: true });
+                const tags = tiffMimetypes.includes(file.mimetype)
+                    ? // TIFF has no leading metadata container, so exifreader can only read it whole.
+                      await ExifReader.load(file.path, { expanded: true })
+                    : await ExifReader.load(file.path, { expanded: true, includeOffsets: true, length: "auto", excludeTags: { mpf: true } });
                 const exifEntries = Object.entries({ ...tags.png, ...tags.exif }).map(([name, tag]) => [
                     name,
                     // ExifReader types a few tags as `unknown`, but every tag it returns has a description.

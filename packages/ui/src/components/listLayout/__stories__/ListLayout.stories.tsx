@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { createColumnHelper, type RowSelectionState } from "@tanstack/react-table";
+import { createColumnHelper, type PaginationState, type RowSelectionState, type SortingState } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -20,7 +20,6 @@ import { Icon } from "../../icon/Icon";
 import { MenuItem } from "../../menu/MenuItem";
 import { MenuSeparator } from "../../menu/MenuSeparator";
 import { PageHeader } from "../../pageHeader/PageHeader";
-import { Pagination } from "../../pagination/Pagination";
 import { StatusIndicator } from "../../statusIndicator/StatusIndicator";
 import { TableActionsCell } from "../../table/TableActionsCell";
 import { TableRowLink } from "../../table/TableRowLink";
@@ -90,7 +89,12 @@ const columns = columnHelper.columns([
         size: 130,
         cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span>,
     }),
-    columnHelper.accessor("updated", { header: "Updated", size: 120, cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span> }),
+    columnHelper.accessor("updated", {
+        header: "Updated",
+        size: 120,
+        enableSorting: false,
+        cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span>,
+    }),
     columnHelper.accessor("status", { header: "Status", size: 140, cell: ({ getValue }) => <StatusIndicator status={getValue()} /> }),
     columnHelper.display({ ...actionsColumn(), cell: ({ row }) => <JobAdActionsCell job={row.original} /> }),
 ]);
@@ -99,33 +103,31 @@ function JobAdsPage() {
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState<JobStatus | "all">("all");
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+    const [sorting, setSorting] = useState<SortingState>([{ id: "title", desc: false }]);
+    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
 
     const matches = useMemo(() => jobs.filter((job) => `${job.title} ${job.location}`.toLowerCase().includes(search.toLowerCase())), [search]);
     const countFor = (value: JobStatus | "all") => matches.filter((job) => value === "all" || job.status === value).length;
-    const results = useMemo(
-        () => matches.filter((job) => status === "all" || job.status === status).sort((a, b) => a.title.localeCompare(b.title)),
-        [matches, status],
-    );
-    const pageRows = useMemo(() => results.slice((page - 1) * pageSize, page * pageSize), [results, page, pageSize]);
+    const results = useMemo(() => matches.filter((job) => status === "all" || job.status === status), [matches, status]);
     const table = useTable({
         columns,
-        data: pageRows,
+        data: results,
         getRowId: (job) => job.id,
-        state: { rowSelection },
+        state: { rowSelection, sorting, pagination },
         onRowSelectionChange: setRowSelection,
+        onSortingChange: setSorting,
+        onPaginationChange: setPagination,
     });
 
     function changeSearch(value: string) {
         setSearch(value);
-        setPage(1);
+        setPagination((current) => ({ ...current, pageIndex: 0 }));
         setRowSelection({});
     }
 
     function changeStatus(value: JobStatus | "all") {
         setStatus(value);
-        setPage(1);
+        setPagination((current) => ({ ...current, pageIndex: 0 }));
         setRowSelection({});
     }
 
@@ -161,42 +163,30 @@ function JobAdsPage() {
                 </FilterBar>
             }
         >
-            <div className={styles.list}>
-                <Table
-                    aria-label="Job ads"
-                    table={table}
-                    emptyState={
-                        <EmptyState
-                            icon={<Icon name="search" />}
-                            title={`No matches for “${search}”`}
-                            description="Check the spelling or reset the filters."
-                            actions={
-                                <Button variant="outlined" color="secondary" size="small" onClick={resetFilters}>
-                                    Reset filters
-                                </Button>
-                            }
-                        />
-                    }
-                />
-                <BulkActionBar
-                    count={Object.keys(rowSelection).length}
-                    onClear={() => setRowSelection({})}
-                    actions={[
-                        { label: "Publish", icon: <Icon name="check" />, onClick: () => setRowSelection({}) },
-                        { label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) },
-                    ]}
-                />
-                <Pagination
-                    page={page}
-                    pageSize={pageSize}
-                    total={results.length}
-                    onPageChange={setPage}
-                    onPageSizeChange={(nextPageSize) => {
-                        setPageSize(nextPageSize);
-                        setPage(1);
-                    }}
-                />
-            </div>
+            <Table
+                aria-label="Job ads"
+                table={table}
+                emptyState={
+                    <EmptyState
+                        icon={<Icon name="search" />}
+                        title={`No matches for “${search}”`}
+                        description="Check the spelling or reset the filters."
+                        actions={
+                            <Button variant="outlined" color="secondary" size="small" onClick={resetFilters}>
+                                Reset filters
+                            </Button>
+                        }
+                    />
+                }
+            />
+            <BulkActionBar
+                count={Object.keys(rowSelection).length}
+                onClear={() => setRowSelection({})}
+                actions={[
+                    { label: "Publish", icon: <Icon name="check" />, onClick: () => setRowSelection({}) },
+                    { label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) },
+                ]}
+            />
         </ListLayout>
     );
 }
@@ -234,8 +224,8 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * The job ads of the career portal inside the app frame, in a `Table` with `selectionColumn`, a `TableRowLink` in the title cell,
- * and `actionsColumn`. The search, the filters, the paging, and the `BulkActionBar` are page code. A change of the search or a filter
- * clears the selection.
+ * and `actionsColumn`. `Table` sorts and pages the rows; the search, the filters, and the `BulkActionBar` are page code. A change of
+ * the search or a filter clears the selection and goes back to the first page.
  *
  * **Rules**
  *
@@ -294,7 +284,7 @@ export const Structure: Story = {
                             { title: "Page header", description: "Scope, count, primary action." },
                             { title: "Toolbar", description: "Search (/), status filters, more filters, export." },
                             { title: "Table", description: "Selection, sorting, row menu. A row opens the edit page." },
-                            { title: "Footer", description: "Sorting, per page, pages. The bulk action bar appears above it with a selection." },
+                            { title: "Footer", description: "Per page, pages. The bulk action bar appears above it with a selection." },
                         ]}
                     />
                 </div>

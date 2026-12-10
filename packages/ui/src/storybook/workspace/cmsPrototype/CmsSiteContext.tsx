@@ -38,6 +38,8 @@ function scenarioPages(scenario: Scenario) {
 
 interface CmsSite {
     pages: SitePage[];
+    /** The pages the scenario started with, before any change in the prototype. */
+    initialPages: SitePage[];
     setPages: (pages: SitePage[] | ((pages: SitePage[]) => SitePage[])) => void;
     redirects: Redirect[];
     setRedirects: (redirects: Redirect[] | ((redirects: Redirect[]) => Redirect[])) => void;
@@ -50,9 +52,10 @@ const CmsSiteContext = createContext<CmsSite | null>(null);
  * still matches the redirect that moving it created.
  */
 export function CmsSiteProvider({ scenario, children }: PropsWithChildren<{ scenario: Scenario }>) {
-    const [pages, setPages] = useState(() => scenarioPages(scenario));
+    const [initialPages] = useState(() => scenarioPages(scenario));
+    const [pages, setPages] = useState(initialPages);
     const [redirects, setRedirects] = useState(initialRedirects);
-    return <CmsSiteContext.Provider value={{ pages, setPages, redirects, setRedirects }}>{children}</CmsSiteContext.Provider>;
+    return <CmsSiteContext.Provider value={{ pages, initialPages, setPages, redirects, setRedirects }}>{children}</CmsSiteContext.Provider>;
 }
 
 export function useCmsSite() {

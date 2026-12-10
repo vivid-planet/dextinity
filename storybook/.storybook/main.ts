@@ -53,6 +53,24 @@ const config: StorybookConfig = {
             },
         };
     },
+    storySorts: [
+        (a, b) => {
+            const order = [
+                "docs-intro-",
+                "docs-components-rich-text-editor",
+                "docs-form-components-date-time-pickers",
+                "docs-icons-all-icons",
+                "docs-icons-usage",
+                "docs-icons",
+                "admin-",
+                "stories-",
+            ];
+
+            const aIdx = order.findIndex((i) => a.id.indexOf(i) > -1);
+            const bIdx = order.findIndex((i) => b.id.indexOf(i) > -1);
+            return aIdx - bIdx;
+        },
+    ],
 };
 
 // On Netlify deploy-previews, `HEAD` is the PR source branch; on branch-deploys, `BRANCH` is the deployed branch.

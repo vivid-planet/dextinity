@@ -53,7 +53,8 @@ The example usage of your change belongs in the description itself either way.
 
 ### Screenshots/screencasts
 
-When making a visual change, please provide either screenshots or screencasts.
+For a visual change, provide screenshots, or a screencast when you add or change a flow, an interaction, or an animation.
+Show them inline in the description.
 
 ### Changeset
 

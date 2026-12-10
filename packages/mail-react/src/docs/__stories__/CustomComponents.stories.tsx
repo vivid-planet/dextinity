@@ -145,7 +145,7 @@ export const BadgeExample: Story = {
                         <tr>
                             <HtmlText
                                 variant="badge"
-                                {...{ bgcolor: colors.background }}
+                                bgcolor={colors.background}
                                 style={{ padding: "2px 6px", borderRadius: "5px", backgroundColor: colors.background, color: colors.text }}
                             >
                                 {children}

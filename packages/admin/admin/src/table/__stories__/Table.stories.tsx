@@ -1,57 +1,181 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 
+import { Button } from "../../common/buttons/Button";
 import { Table } from "../Table";
 
-interface IExampleRow {
+interface Person {
     id: number;
-    foo1: string;
-    foo2: string;
-    nestedFoo: {
-        foo: string;
+    firstname: string;
+    lastname: string;
+    job: {
+        id: number;
+        name: string;
     };
 }
 
-const meta: Meta = {
-    title: "components/table/Table",
+export default {
+    title: "Docs/Components/Table/Basics",
 };
 
-export default meta;
+export const BasicTable = () => {
+    const data: Person[] = [
+        { id: 1, firstname: "Kady", lastname: "Wood", job: { id: 1, name: "Project Manager" } },
+        { id: 2, firstname: "Lewis", lastname: "Chan", job: { id: 2, name: "UI/UX Designer" } },
+        { id: 3, firstname: "Tom", lastname: "Weaver", job: { id: 3, name: "Frontend Developer" } },
+        { id: 4, firstname: "Mia", lastname: "Carroll", job: { id: 4, name: "Backend Developer" } },
+    ];
 
-type Story = StoryObj;
+    return (
+        <Table
+            data={data}
+            totalCount={data.length}
+            columns={[
+                {
+                    name: "id",
+                    header: "ID",
+                },
+                {
+                    name: "name",
+                    header: "Name",
+                    render: (row) => (
+                        <>
+                            {row.firstname} <strong>{row.lastname}</strong>
+                        </>
+                    ),
+                },
+                {
+                    name: "job.name",
+                    header: "Job (Nested)",
+                },
+            ]}
+        />
+    );
+};
 
-export const _Table: Story = {
-    render: () => {
-        const data: IExampleRow[] = [
-            { id: 1, foo1: "blub", foo2: "blub", nestedFoo: { foo: "bar" } },
-            { id: 2, foo1: "blub", foo2: "blub", nestedFoo: { foo: "bar" } },
-            { id: 3, foo1: "blub", foo2: "blub", nestedFoo: { foo: "bar" } },
-            { id: 4, foo1: "blub", foo2: "blub", nestedFoo: { foo: "bar" } },
-        ];
+export const TableColumnNameProp = () => {
+    const data = [
+        { id: 1, firstname: "Kady" },
+        { id: 2, firstname: "Lewis" },
+    ];
 
-        return (
+    return (
+        <Table
+            data={data}
+            totalCount={data.length}
+            columns={[
+                {
+                    name: "firstname",
+                    header: "First Name",
+                },
+            ]}
+        />
+    );
+};
+
+export const TableColumnNestedNameProp = () => {
+    const data = [
+        { id: 1, job: { name: "Project Manager" } },
+        { id: 2, job: { name: "UI/UX Designer" } },
+    ];
+
+    return (
+        <Table
+            data={data}
+            totalCount={data.length}
+            columns={[
+                {
+                    name: "job.name",
+                    header: "Job (Nested)",
+                },
+            ]}
+        />
+    );
+};
+
+export const TableColumnRenderProp = () => {
+    const data = [
+        { id: 1, firstname: "Kady", lastname: "Wood" },
+        { id: 2, firstname: "Lewis", lastname: "Chan" },
+    ];
+
+    return (
+        <Table
+            data={data}
+            totalCount={data.length}
+            columns={[
+                {
+                    name: "name",
+                    header: "Name",
+                    render: (row) => (
+                        <>
+                            {row.firstname} <strong>{row.lastname}</strong>
+                        </>
+                    ),
+                },
+            ]}
+        />
+    );
+};
+
+export const TableColumnHeaderProp = () => {
+    const data = [
+        { id: 1, firstname: "Kady", lastname: "Wood" },
+        { id: 2, firstname: "Lewis", lastname: "Chan" },
+    ];
+
+    return (
+        <Table
+            data={data}
+            totalCount={data.length}
+            columns={[
+                {
+                    name: "id",
+                },
+                {
+                    header: "First Name",
+                    name: "firstname",
+                },
+                {
+                    header: <strong>Last Name</strong>,
+                    name: "lastname",
+                },
+            ]}
+        />
+    );
+};
+
+export const TableColumnVisibleProp = () => {
+    const data = [
+        { id: 1, firstname: "Kady", lastname: "Wood" },
+        { id: 2, firstname: "Lewis", lastname: "Chan" },
+    ];
+
+    const [idVisible, setIdVisible] = useState(false);
+
+    return (
+        <>
+            <p>
+                <Button onClick={() => setIdVisible((visible) => !visible)}>Show ID Column</Button>
+            </p>
             <Table
                 data={data}
                 totalCount={data.length}
                 columns={[
                     {
-                        name: "foo1",
-                        header: "Foo1",
+                        visible: idVisible,
+                        header: "ID",
+                        name: "id",
                     },
                     {
-                        name: "foo2",
-                        header: "Foo2",
-                        render: (row) => <strong>{row.id}</strong>,
+                        header: "First Name",
+                        name: "firstname",
                     },
                     {
-                        name: "bar",
-                        visible: false,
-                    },
-                    {
-                        name: "nestedFoo.foo",
-                        header: "Nested foo",
+                        header: "Last Name",
+                        name: "lastname",
                     },
                 ]}
             />
-        );
-    },
+        </>
+    );
 };

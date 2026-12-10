@@ -9,8 +9,8 @@ import { parseTokens, type TokenDefinition } from "../src/storybook/docs/parseTo
 import { findProperty, metaComponentNameOf, metaObjectOf, parseStoryFile } from "./storyFile";
 
 const sourceDirectory = path.resolve(import.meta.dirname, "../src");
-const indexFile = path.join(sourceDirectory, "index.ts");
-const componentsDirectory = path.join(sourceDirectory, "components");
+const entryFiles = [path.join(sourceDirectory, "index.ts"), path.join(sourceDirectory, "table/index.ts")];
+const componentDirectories = [path.join(sourceDirectory, "components"), path.join(sourceDirectory, "table")];
 const tokenReferencePattern = /var\(\s*(--dextinity-[a-z0-9-]+)/g;
 
 type DeclaredToken = TokenDefinition & { tokensFile: string };
@@ -43,7 +43,7 @@ export function componentTokensOf(storyFilePath: string): ComponentTokens | unde
     return {
         tokens: tokensReadThrough(readNames, declaredTokens, path.dirname(componentFile)),
         sourceFiles: [
-            indexFile,
+            ...entryFiles,
             ...moduleFiles,
             ...compiledStylesheets.flatMap((compiled) => compiled.loadedUrls.map((url) => fileURLToPath(url))),
             ...new Set(declaredTokens.map(({ tokensFile }) => tokensFile)),
@@ -104,17 +104,19 @@ function resolveImport(declaration: ts.ImportDeclaration | ts.ExportDeclaration,
 }
 
 /**
- * The modules that `src/index.ts` exports a value from. Their components have their own docs page, so a component that imports one
- * doesn't list its tokens.
+ * The modules that an entry point (`src/index.ts`, `src/table/index.ts`) exports a value from. Their components have their own docs
+ * page, so a component that imports one doesn't list its tokens.
  */
 function exportedModuleFiles() {
-    const index = ts.createSourceFile(indexFile, readFileSync(indexFile, "utf-8"), ts.ScriptTarget.Latest, true);
     return new Set(
-        index.statements
-            .filter(ts.isExportDeclaration)
-            .filter((statement) => !statement.isTypeOnly && exportsValue(statement))
-            .map((statement) => resolveImport(statement, indexFile))
-            .filter((file) => file !== undefined),
+        entryFiles.flatMap((entryFile) =>
+            ts
+                .createSourceFile(entryFile, readFileSync(entryFile, "utf-8"), ts.ScriptTarget.Latest, true)
+                .statements.filter(ts.isExportDeclaration)
+                .filter((statement) => !statement.isTypeOnly && exportsValue(statement))
+                .map((statement) => resolveImport(statement, entryFile))
+                .filter((file) => file !== undefined),
+        ),
     );
 }
 
@@ -153,14 +155,17 @@ function tokenNamesIn(css: string) {
 }
 
 function declaredComponentTokens(): DeclaredToken[] {
-    return readdirSync(componentsDirectory, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .flatMap((directory) => {
-            const directoryPath = path.join(componentsDirectory, directory.name);
-            return readdirSync(directoryPath)
+    return componentDirectories
+        .flatMap((componentDirectory) =>
+            readdirSync(componentDirectory, { withFileTypes: true })
+                .filter((entry) => entry.isDirectory())
+                .map((directory) => path.join(componentDirectory, directory.name)),
+        )
+        .flatMap((directoryPath) =>
+            readdirSync(directoryPath)
                 .filter((fileName) => fileName.endsWith(".tokens.scss"))
-                .map((fileName) => path.join(directoryPath, fileName));
-        })
+                .map((fileName) => path.join(directoryPath, fileName)),
+        )
         .sort()
         .flatMap((tokensFile) => parseTokens(readFileSync(tokensFile, "utf-8")).map((token) => ({ ...token, tokensFile })));
 }

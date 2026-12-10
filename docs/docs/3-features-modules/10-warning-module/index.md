@@ -172,6 +172,15 @@ export class NewsBlockWarningsService implements BlockWarningsServiceInterface<N
 }
 ```
 
+The warning module looks up the service in the application, so register it as a provider of a module:
+
+```typescript
+@Module({
+    providers: [NewsBlockWarningsService],
+})
+export class NewsModule {}
+```
+
 ## API: Custom Entity Warnings
 
 You can also create warnings for entities.  
@@ -217,8 +226,11 @@ class NewsPageType {
 
 ```typescript
 import { CreateWarningsServiceInterface, WarningData } from "@dextinity/cms-api";
+import { EntityManager } from "@mikro-orm/postgresql";
+import { Injectable } from "@nestjs/common";
 
-class NewsWarningService implements CreateWarningsServiceInterface<NewsPageType> {
+@Injectable()
+export class NewsWarningService implements CreateWarningsServiceInterface<NewsPageType> {
     constructor(private readonly entityManager: EntityManager) {}
 
     async createWarnings(entity: NewsPageType): Promise<WarningData[]> {
@@ -236,6 +248,8 @@ class NewsWarningService implements CreateWarningsServiceInterface<NewsPageType>
 }
 ```
 
+Register the service as a provider of a module, like the [block warnings service](#block-warning-with-dependency-injection).
+
 ### Entity Warning for improved performance
 
 When defining a warning with one of the above methods, performance issues may arise if your entity's database table contains numerous entries. In such cases, the `WarningService` provides a generator function `async *bulkCreateWarnings()` that allows for more efficient querying and checking of warnings.
@@ -245,7 +259,8 @@ Instead of checking all records (which happens with the regular `createWarnings`
 Here's how to implement this. You still need `createWarnings`, because it runs whenever an entity is created or updated:
 
 ```typescript
-class NewsWarningService implements CreateWarningsServiceInterface<News> {
+@Injectable()
+export class NewsWarningService implements CreateWarningsServiceInterface<News> {
     constructor(private readonly entityManager: EntityManager) {}
 
     async createWarnings(news: News): Promise<WarningData[]> {

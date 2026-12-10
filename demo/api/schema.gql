@@ -3,137 +3,137 @@
 # ------------------------------------------------------
 
 type ActionLog {
-  createdAt: DateTime!
-  entityId: ID!
-  entityName: String!
-  id: ID!
+    createdAt: DateTime!
+    entityId: ID!
+    entityName: String!
+    id: ID!
 
-  """
-  The most recent earlier action log entry for the same entity. Null when this is the first version, or when the earlier entry is scoped and lacks one of this entry's scopes.
-  """
-  previousVersion: ActionLog
-  scope: [JSONObject!]
-  snapshot: JSONObject
-  type: ActionLogType!
-  user: ActionLogsUser!
-  version: Int!
+    """
+    The most recent earlier action log entry for the same entity. Null when this is the first version, or when the earlier entry is scoped and lacks one of this entry's scopes.
+    """
+    previousVersion: ActionLog
+    scope: [JSONObject!]
+    snapshot: JSONObject
+    type: ActionLogType!
+    user: ActionLogsUser!
+    version: Int!
 }
 
 input ActionLogFilter {
-  and: [ActionLogFilter!]
-  createdAt: DateTimeFilter
-  entityId: IdFilter
-  entityName: StringFilter
-  or: [ActionLogFilter!]
-  scope: ActionLogScopeFilter
-  type: ActionLogTypeEnumFilter
-  userId: StringFilter
-  version: NumberFilter
+    and: [ActionLogFilter!]
+    createdAt: DateTimeFilter
+    entityId: IdFilter
+    entityName: StringFilter
+    or: [ActionLogFilter!]
+    scope: ActionLogScopeFilter
+    type: ActionLogTypeEnumFilter
+    userId: StringFilter
+    version: NumberFilter
 }
 
 input ActionLogScopeFilter {
-  equal: JSONObject
-  isAnyOf: [JSONObject!]
-  isGlobal: Boolean
-  notEqual: JSONObject
+    equal: JSONObject
+    isAnyOf: [JSONObject!]
+    isGlobal: Boolean
+    notEqual: JSONObject
 }
 
 input ActionLogSort {
-  direction: SortDirection! = ASC
-  field: ActionLogSortField!
+    direction: SortDirection! = ASC
+    field: ActionLogSortField!
 }
 
 enum ActionLogSortField {
-  createdAt
-  entityName
-  scope
-  version
+    createdAt
+    entityName
+    scope
+    version
 }
 
 enum ActionLogType {
-  created
-  deleted
-  updated
+    created
+    deleted
+    updated
 }
 
 input ActionLogTypeEnumFilter {
-  equal: ActionLogType
-  isAnyOf: [ActionLogType!]
-  notEqual: ActionLogType
+    equal: ActionLogType
+    isAnyOf: [ActionLogType!]
+    notEqual: ActionLogType
 }
 
 type ActionLogsUser {
-  id: ID!
-  name: String
+    id: ID!
+    name: String
 }
 
 input AddBrevoContactsInput {
-  brevoContactIds: [Int!]!
+    brevoContactIds: [Int!]!
 }
 
 type Address {
-  alternativeAddress: AlternativeAddress
-  country: String!
-  street: String!
-  streetNumber: Float
-  zip: String!
+    alternativeAddress: AlternativeAddress
+    country: String!
+    street: String!
+    streetNumber: Float
+    zip: String!
 }
 
 type AddressAsEmbeddable {
-  alternativeAddress: AlternativeAddressAsEmbeddable!
-  country: String!
-  street: String!
-  streetNumber: Float
-  zip: String!
+    alternativeAddress: AlternativeAddressAsEmbeddable!
+    country: String!
+    street: String!
+    streetNumber: Float
+    zip: String!
 }
 
 input AddressAsEmbeddableInput {
-  alternativeAddress: AlternativeAddressAsEmbeddableInput!
-  country: String!
-  street: String!
-  streetNumber: Float
-  zip: String!
+    alternativeAddress: AlternativeAddressAsEmbeddableInput!
+    country: String!
+    street: String!
+    streetNumber: Float
+    zip: String!
 }
 
 input AddressInput {
-  alternativeAddress: AlternativeAddressInput
-  country: String!
-  street: String!
-  streetNumber: Float
-  zip: String!
+    alternativeAddress: AlternativeAddressInput
+    country: String!
+    street: String!
+    streetNumber: Float
+    zip: String!
 }
 
 type AlternativeAddress {
-  country: String!
-  street: String!
-  streetNumber: Float
-  zip: String!
+    country: String!
+    street: String!
+    streetNumber: Float
+    zip: String!
 }
 
 type AlternativeAddressAsEmbeddable {
-  country: String!
-  street: String!
-  streetNumber: Float
-  zip: String!
+    country: String!
+    street: String!
+    streetNumber: Float
+    zip: String!
 }
 
 input AlternativeAddressAsEmbeddableInput {
-  country: String!
-  street: String!
-  streetNumber: Float
-  zip: String!
+    country: String!
+    street: String!
+    streetNumber: Float
+    zip: String!
 }
 
 input AlternativeAddressInput {
-  country: String!
-  street: String!
-  streetNumber: Float
-  zip: String!
+    country: String!
+    street: String!
+    streetNumber: Float
+    zip: String!
 }
 
 input AttachedDocumentInput {
-  id: String
-  type: String!
+    id: String
+    type: String!
 }
 
 """
@@ -142,431 +142,465 @@ The `BigInt` scalar type represents non-fractional signed whole numeric values.
 scalar BigInt
 
 input BooleanFilter {
-  equal: Boolean
+    equal: Boolean
 }
 
 type BrevoApiCampaignStatistics {
-  """Number of total clicks for the campaign"""
-  clickers: Int
+    """
+    Number of total clicks for the campaign
+    """
+    clickers: Int
 
-  """Number of complaints (Spam reports) for the campaign"""
-  complaints: Int
+    """
+    Number of complaints (Spam reports) for the campaign
+    """
+    complaints: Int
 
-  """Number of delivered emails for the campaign"""
-  delivered: Int
+    """
+    Number of delivered emails for the campaign
+    """
+    delivered: Int
 
-  """
-  Rate of recipients without any privacy protection option enabled in their email client, applied to all delivered emails
-  """
-  estimatedViews: Int
+    """
+    Rate of recipients without any privacy protection option enabled in their email client, applied to all delivered emails
+    """
+    estimatedViews: Int
 
-  """Number of hardbounces for the campaign"""
-  hardBounces: Int
+    """
+    Number of hardbounces for the campaign
+    """
+    hardBounces: Int
 
-  """Number of sent emails for the campaign"""
-  sent: Int
+    """
+    Number of sent emails for the campaign
+    """
+    sent: Int
 
-  """Number of softbounce for the campaign"""
-  softBounces: Int
+    """
+    Number of softbounce for the campaign
+    """
+    softBounces: Int
 
-  """Number of unique openings for the campaign"""
-  trackableViews: Int
+    """
+    Number of unique openings for the campaign
+    """
+    trackableViews: Int
 
-  """Number of unique clicks for the campaign"""
-  uniqueClicks: Int
+    """
+    Number of unique clicks for the campaign
+    """
+    uniqueClicks: Int
 
-  """Number of unique openings for the campaign"""
-  uniqueViews: Int
+    """
+    Number of unique openings for the campaign
+    """
+    uniqueViews: Int
 
-  """Number of unsubscription for the campaign"""
-  unsubscriptions: Int
+    """
+    Number of unsubscription for the campaign
+    """
+    unsubscriptions: Int
 
-  """Number of openings for the campaign"""
-  viewed: Int
+    """
+    Number of openings for the campaign
+    """
+    viewed: Int
 }
 
 type BrevoApiEmailTemplate {
-  createdAt: String!
-  htmlContent: String!
-  id: ID!
-  isActive: Boolean!
-  modifiedAt: String!
-  name: String!
-  replyTo: String!
-  sender: BrevoApiEmailTemplateSender!
-  subject: String!
-  tag: String!
-  testSent: Boolean!
-  toField: String!
+    createdAt: String!
+    htmlContent: String!
+    id: ID!
+    isActive: Boolean!
+    modifiedAt: String!
+    name: String!
+    replyTo: String!
+    sender: BrevoApiEmailTemplateSender!
+    subject: String!
+    tag: String!
+    testSent: Boolean!
+    toField: String!
 }
 
 type BrevoApiEmailTemplateSender {
-  email: String!
-  id: String
-  subject: String
+    email: String!
+    id: String
+    subject: String
 }
 
 type BrevoApiSender {
-  active: Boolean!
-  email: String!
-  id: ID!
-  ips: [BrevoIp!]
-  name: String!
+    active: Boolean!
+    email: String!
+    id: ID!
+    ips: [BrevoIp!]
+    name: String!
 }
 
 type BrevoConfig implements DocumentInterface {
-  allowedRedirectionUrl: String!
-  createdAt: DateTime!
-  doubleOptInTemplateId: Int!
-  folderId: Int!
-  id: ID!
-  scope: EmailCampaignContentScope!
-  senderMail: String!
-  senderName: String!
-  unsubscriptionPageId: String!
-  updatedAt: DateTime!
+    allowedRedirectionUrl: String!
+    createdAt: DateTime!
+    doubleOptInTemplateId: Int!
+    folderId: Int!
+    id: ID!
+    scope: EmailCampaignContentScope!
+    senderMail: String!
+    senderName: String!
+    unsubscriptionPageId: String!
+    updatedAt: DateTime!
 }
 
 input BrevoConfigInput {
-  allowedRedirectionUrl: String!
-  doubleOptInTemplateId: Int!
-  folderId: Int!
-  senderMail: String!
-  senderName: String!
-  unsubscriptionPageId: String!
+    allowedRedirectionUrl: String!
+    doubleOptInTemplateId: Int!
+    folderId: Int!
+    senderMail: String!
+    senderName: String!
+    unsubscriptionPageId: String!
 }
 
 input BrevoConfigUpdateInput {
-  allowedRedirectionUrl: String
-  doubleOptInTemplateId: Int
-  folderId: Int
-  senderMail: String
-  senderName: String
-  unsubscriptionPageId: String
+    allowedRedirectionUrl: String
+    doubleOptInTemplateId: Int
+    folderId: Int
+    senderMail: String
+    senderName: String
+    unsubscriptionPageId: String
 }
 
 type BrevoContact {
-  attributes: BrevoContactAttributes!
-  createdAt: String!
-  email: String!
-  emailBlacklisted: Boolean!
-  id: Int!
-  listIds: [Int!]!
-  listUnsubscribed: [Int!]!
-  modifiedAt: String!
-  smsBlacklisted: Boolean!
+    attributes: BrevoContactAttributes!
+    createdAt: String!
+    email: String!
+    emailBlacklisted: Boolean!
+    id: Int!
+    listIds: [Int!]!
+    listUnsubscribed: [Int!]!
+    modifiedAt: String!
+    smsBlacklisted: Boolean!
 }
 
 type BrevoContactAttributes {
-  BRANCH: [BrevoContactBranch!]
-  FIRSTNAME: String!
-  LASTNAME: String!
-  SALUTATION: BrevoContactSalutation
+    BRANCH: [BrevoContactBranch!]
+    FIRSTNAME: String!
+    LASTNAME: String!
+    SALUTATION: BrevoContactSalutation
 }
 
 input BrevoContactAttributesInput {
-  BRANCH: [BrevoContactBranch!]
-  FIRSTNAME: String!
-  LASTNAME: String!
-  SALUTATION: BrevoContactSalutation
+    BRANCH: [BrevoContactBranch!]
+    FIRSTNAME: String!
+    LASTNAME: String!
+    SALUTATION: BrevoContactSalutation
 }
 
 enum BrevoContactBranch {
-  MARKETING
-  NEWS
-  PRODUCTS
+    MARKETING
+    NEWS
+    PRODUCTS
 }
 
 type BrevoContactFilterAttributes {
-  BRANCH: [BrevoContactBranch!]
-  SALUTATION: [BrevoContactSalutation!]
+    BRANCH: [BrevoContactBranch!]
+    SALUTATION: [BrevoContactSalutation!]
 }
 
 input BrevoContactFilterAttributesInput {
-  BRANCH: [BrevoContactBranch!]
-  SALUTATION: [BrevoContactSalutation!]
+    BRANCH: [BrevoContactBranch!]
+    SALUTATION: [BrevoContactSalutation!]
 }
 
 input BrevoContactInput {
-  attributes: BrevoContactAttributesInput
-  blocked: Boolean!
-  email: String!
-  redirectionUrl: String!
-  sendDoubleOptIn: Boolean! = true
+    attributes: BrevoContactAttributesInput
+    blocked: Boolean!
+    email: String!
+    redirectionUrl: String!
+    sendDoubleOptIn: Boolean! = true
 }
 
 enum BrevoContactSalutation {
-  FEMALE
-  MALE
+    FEMALE
+    MALE
 }
 
 input BrevoContactUpdateInput {
-  attributes: BrevoContactAttributesInput
-  blocked: Boolean!
+    attributes: BrevoContactAttributesInput
+    blocked: Boolean!
 }
 
 type BrevoEmailCampaign implements DocumentInterface {
-  brevoId: Int
-  brevoTargetGroups: [BrevoTargetGroup!]!
-  content: EmailCampaignContentBlockData!
-  createdAt: DateTime!
-  id: ID!
-  scheduledAt: DateTime
-  scope: EmailCampaignContentScope!
-  sendingState: SendingState!
-  subject: String!
-  targetGroups: [BrevoTargetGroup!]!
-  title: String!
-  updatedAt: DateTime!
+    brevoId: Int
+    brevoTargetGroups: [BrevoTargetGroup!]!
+    content: EmailCampaignContentBlockData!
+    createdAt: DateTime!
+    id: ID!
+    scheduledAt: DateTime
+    scope: EmailCampaignContentScope!
+    sendingState: SendingState!
+    subject: String!
+    targetGroups: [BrevoTargetGroup!]!
+    title: String!
+    updatedAt: DateTime!
 }
 
 type BrevoIp {
-  domain: String!
-  ip: String!
-  weight: Int!
+    domain: String!
+    ip: String!
+    weight: Int!
 }
 
 type BrevoTargetGroup implements DocumentInterface {
-  assignedContactsTargetGroupBrevoId: Int
-  brevoId: Int!
-  brevoTotalSubscribers: Int!
-  createdAt: DateTime!
-  filters: BrevoContactFilterAttributes
-  id: ID!
-  isMainList: Boolean!
-  isTestList: Boolean!
-  scope: EmailCampaignContentScope!
-  title: String!
-  totalSubscribers: Int!
-  updatedAt: DateTime!
+    assignedContactsTargetGroupBrevoId: Int
+    brevoId: Int!
+    brevoTotalSubscribers: Int!
+    createdAt: DateTime!
+    filters: BrevoContactFilterAttributes
+    id: ID!
+    isMainList: Boolean!
+    isTestList: Boolean!
+    scope: EmailCampaignContentScope!
+    title: String!
+    totalSubscribers: Int!
+    updatedAt: DateTime!
 }
 
 input BrevoTestContactInput {
-  attributes: BrevoContactAttributesInput
-  blocked: Boolean!
-  email: String!
+    attributes: BrevoContactAttributesInput
+    blocked: Boolean!
+    email: String!
 }
 
 type ContentScopeDimension {
-  label: String!
-  name: String!
+    label: String!
+    name: String!
 }
 
 type ContentScopeWithLabel {
-  label: JSONObject!
-  scope: JSONObject!
+    label: JSONObject!
+    scope: JSONObject!
 }
 
 type Coordinates {
-  latitude: Float!
-  longitude: Float!
+    latitude: Float!
+    longitude: Float!
 }
 
 input CoordinatesInput {
-  latitude: Float!
-  longitude: Float!
+    latitude: Float!
+    longitude: Float!
 }
 
 type CopyFilesResponse {
-  mappedFiles: [MappedFile!]!
+    mappedFiles: [MappedFile!]!
 }
 
 input CreateDamFolderInput {
-  isInboxFromOtherScope: Boolean! = false
-  name: String!
-  parentId: ID
+    isInboxFromOtherScope: Boolean! = false
+    name: String!
+    parentId: ID
 }
 
 type CreateProductPayload {
-  errors: [ProductMutationError!]!
-  product: Product
+    errors: [ProductMutationError!]!
+    product: Product
 }
 
 type CreateProductVariantPayload {
-  errors: [ProductVariantMutationError!]!
-  productVariant: ProductVariant
+    errors: [ProductVariantMutationError!]!
+    productVariant: ProductVariant
 }
 
 type CsvImportInformation {
-  blacklisted: Int!
-  blacklistedColumns: [JSONObject!]
-  created: Int!
-  errorMessage: String
-  failed: Int!
-  failedColumns: [JSONObject!]
-  updated: Int!
+    blacklisted: Int!
+    blacklistedColumns: [JSONObject!]
+    created: Int!
+    errorMessage: String
+    failed: Int!
+    failedColumns: [JSONObject!]
+    updated: Int!
 }
 
 type CurrentUser {
-  accountUrl: String
-  allowedContentScopes: [ContentScopeWithLabel!]!
-  authenticatedUser: UserPermissionsUser
-  email: String!
-  id: String!
-  impersonated: Boolean
-  name: String!
-  permissions: [CurrentUserPermission!]!
-  permissionsForScope(scope: JSONObject!): [String!]!
+    accountUrl: String
+    allowedContentScopes: [ContentScopeWithLabel!]!
+    authenticatedUser: UserPermissionsUser
+    email: String!
+    id: String!
+    impersonated: Boolean
+    name: String!
+    permissions: [CurrentUserPermission!]!
+    permissionsForScope(scope: JSONObject!): [String!]!
 }
 
 type CurrentUserPermission {
-  contentScopes: [JSONObject!]!
-  permission: Permission!
+    contentScopes: [JSONObject!]!
+    permission: Permission!
 }
 
 type DamFile {
-  aiContentType: DamFileAiContentType
-  altText: String
-  alternativesForThisFile: [DamMediaAlternative!]!
-  archived: Boolean!
-  contentHash: String!
-  createdAt: DateTime!
-  damPath: String!
-  dependents(filter: DependentFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  duplicates: [DamFile!]!
-  fileUrl: String!
-  folder: DamFolder
-  id: ID!
-  image: DamFileImage
-  importSourceId: String
-  importSourceType: String
-  license: DamFileLicense
-  mimetype: String!
-  name: String!
-  scope: DamScope!
-  size: BigInt!
-  thisFileIsAlternativeFor: [DamMediaAlternative!]!
-  title: String
-  updatedAt: DateTime!
+    aiContentType: DamFileAiContentType
+    altText: String
+    alternativesForThisFile: [DamMediaAlternative!]!
+    archived: Boolean!
+    contentHash: String!
+    createdAt: DateTime!
+    damPath: String!
+    dependents(
+        filter: DependentFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    duplicates: [DamFile!]!
+    fileUrl: String!
+    folder: DamFolder
+    id: ID!
+    image: DamFileImage
+    importSourceId: String
+    importSourceType: String
+    license: DamFileLicense
+    mimetype: String!
+    name: String!
+    scope: DamScope!
+    size: BigInt!
+    thisFileIsAlternativeFor: [DamMediaAlternative!]!
+    title: String
+    updatedAt: DateTime!
 }
 
 enum DamFileAiContentType {
-  Generated
-  Modified
+    Generated
+    Modified
 }
 
 type DamFileImage {
-  cropArea: ImageCropArea!
-  dominantColor: String
-  exif: JSONObject
-  height: Int!
-  id: ID!
-  url(height: Int!, width: Int!): String
-  urlTemplate: String
-  width: Int!
+    cropArea: ImageCropArea!
+    dominantColor: String
+    exif: JSONObject
+    height: Int!
+    id: ID!
+    url(height: Int!, width: Int!): String
+    urlTemplate: String
+    width: Int!
 }
 
 type DamFileLicense {
-  author: String
-  details: String
-  durationFrom: DateTime
-  durationTo: DateTime
+    author: String
+    details: String
+    durationFrom: DateTime
+    durationTo: DateTime
 
-  """The expirationDate is the durationTo + 1 day"""
-  expirationDate: DateTime
-  expiresWithinThirtyDays: Boolean!
-  hasExpired: Boolean!
-  isNotValidYet: Boolean!
-  isValid: Boolean!
-  type: LicenseType
+    """
+    The expirationDate is the durationTo + 1 day
+    """
+    expirationDate: DateTime
+    expiresWithinThirtyDays: Boolean!
+    hasExpired: Boolean!
+    isNotValidYet: Boolean!
+    isValid: Boolean!
+    type: LicenseType
 }
 
 type DamFolder {
-  archived: Boolean!
-  createdAt: DateTime!
-  id: ID!
-  isInboxFromOtherScope: Boolean!
-  mpath: [ID!]!
-  name: String!
-  numberOfChildFolders: Int!
-  numberOfFiles: Int!
-  parent: DamFolder
-  parents: [DamFolder!]!
-  scope: DamScope!
-  updatedAt: DateTime!
+    archived: Boolean!
+    createdAt: DateTime!
+    id: ID!
+    isInboxFromOtherScope: Boolean!
+    mpath: [ID!]!
+    name: String!
+    numberOfChildFolders: Int!
+    numberOfFiles: Int!
+    parent: DamFolder
+    parents: [DamFolder!]!
+    scope: DamScope!
+    updatedAt: DateTime!
 }
 
-"""DamImage root block data"""
+"""
+DamImage root block data
+"""
 scalar DamImageBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""DamImage root block input"""
+"""
+DamImage root block input
+"""
 scalar DamImageBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 union DamItem = DamFile | DamFolder
 
 input DamItemFilterInput {
-  mimetypes: [String!]
-  searchText: String
+    mimetypes: [String!]
+    searchText: String
 }
 
 enum DamItemType {
-  File
-  Folder
+    File
+    Folder
 }
 
 type DamMediaAlternative {
-  alternative: DamFile!
-  for: DamFile!
-  id: ID!
-  language: String!
-  type: DamMediaAlternativeType!
+    alternative: DamFile!
+    for: DamFile!
+    id: ID!
+    language: String!
+    type: DamMediaAlternativeType!
 }
 
 input DamMediaAlternativeInput {
-  language: String!
-  type: DamMediaAlternativeType!
+    language: String!
+    type: DamMediaAlternativeType!
 }
 
 input DamMediaAlternativeSort {
-  direction: SortDirection! = ASC
-  field: DamMediaAlternativeSortField!
+    direction: SortDirection! = ASC
+    field: DamMediaAlternativeSortField!
 }
 
 enum DamMediaAlternativeSortField {
-  alternative
-  for
-  id
-  language
-  type
+    alternative
+    for
+    id
+    language
+    type
 }
 
 enum DamMediaAlternativeType {
-  captions
+    captions
 }
 
 input DamMediaAlternativeUpdateInput {
-  alternative: ID
-  for: ID
-  language: String
-  type: DamMediaAlternativeType
+    alternative: ID
+    for: ID
+    language: String
+    type: DamMediaAlternativeType
 }
 
 type DamScope {
-  domain: String!
+    domain: String!
 }
 
 input DamScopeInput {
-  domain: String!
+    domain: String!
 }
 
 type DamSettings {
-  id: ID!
-  invalidLicenseFallbackImage: DamFile
+    id: ID!
+    invalidLicenseFallbackImage: DamFile
 }
 
 input DamSettingsInput {
-  invalidLicenseFallbackImageId: ID
+    invalidLicenseFallbackImageId: ID
 }
 
 input DateFilter {
-  equal: LocalDate
-  greaterThan: LocalDate
-  greaterThanEqual: LocalDate
-  isEmpty: Boolean
-  isNotEmpty: Boolean
-  lowerThan: LocalDate
-  lowerThanEqual: LocalDate
-  notEqual: LocalDate
+    equal: LocalDate
+    greaterThan: LocalDate
+    greaterThanEqual: LocalDate
+    isEmpty: Boolean
+    isNotEmpty: Boolean
+    lowerThan: LocalDate
+    lowerThanEqual: LocalDate
+    notEqual: LocalDate
 }
 
 """
@@ -575,240 +609,282 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 scalar DateTime
 
 input DateTimeFilter {
-  equal: DateTime
-  greaterThan: DateTime
-  greaterThanEqual: DateTime
-  isEmpty: Boolean
-  isNotEmpty: Boolean
-  lowerThan: DateTime
-  lowerThanEqual: DateTime
-  notEqual: DateTime
+    equal: DateTime
+    greaterThan: DateTime
+    greaterThanEqual: DateTime
+    isEmpty: Boolean
+    isNotEmpty: Boolean
+    lowerThan: DateTime
+    lowerThanEqual: DateTime
+    notEqual: DateTime
 }
 
 type Dependency {
-  jsonPath: String!
-  name: String
-  rootColumnName: String!
-  rootGraphqlObjectType: String!
-  rootId: String!
+    jsonPath: String!
+    name: String
+    rootColumnName: String!
+    rootGraphqlObjectType: String!
+    rootId: String!
 
-  """
-  Scope of the root entity for dependents, of the target entity for dependencies. Entities with multiple scopes return their first.
-  """
-  scope: JSONObject
-  secondaryInformation: String
-  targetGraphqlObjectType: String!
-  targetId: String!
-  visible: Boolean!
+    """
+    Scope of the root entity for dependents, of the target entity for dependencies. Entities with multiple scopes return their first.
+    """
+    scope: JSONObject
+    secondaryInformation: String
+    targetGraphqlObjectType: String!
+    targetId: String!
+    visible: Boolean!
 }
 
 input DependencyFilter {
-  and: [DependencyFilter!]
-  name: StringFilter
-  or: [DependencyFilter!]
-  rootColumnName: String
-  secondaryInformation: StringFilter
-  targetGraphqlObjectType: StringFilter
-  targetId: String
-  visible: BooleanFilter
+    and: [DependencyFilter!]
+    name: StringFilter
+    or: [DependencyFilter!]
+    rootColumnName: String
+    secondaryInformation: StringFilter
+    targetGraphqlObjectType: StringFilter
+    targetId: String
+    visible: BooleanFilter
 }
 
 input DependencySort {
-  direction: SortDirection! = ASC
-  field: DependencySortField!
+    direction: SortDirection! = ASC
+    field: DependencySortField!
 }
 
 enum DependencySortField {
-  graphqlObjectType
-  name
-  secondaryInformation
-  visible
+    graphqlObjectType
+    name
+    secondaryInformation
+    visible
 }
 
 input DependentFilter {
-  and: [DependentFilter!]
-  name: StringFilter
-  or: [DependentFilter!]
-  rootColumnName: String
-  rootGraphqlObjectType: StringFilter
-  rootId: String
-  secondaryInformation: StringFilter
-  visible: BooleanFilter
+    and: [DependentFilter!]
+    name: StringFilter
+    or: [DependentFilter!]
+    rootColumnName: String
+    rootGraphqlObjectType: StringFilter
+    rootId: String
+    secondaryInformation: StringFilter
+    visible: BooleanFilter
 }
 
 interface DocumentInterface {
-  id: ID!
-  updatedAt: DateTime!
+    id: ID!
+    updatedAt: DateTime!
 }
 
-"""EmailCampaignContent root block data"""
+"""
+EmailCampaignContent root block data
+"""
 scalar EmailCampaignContentBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""EmailCampaignContent root block input"""
+"""
+EmailCampaignContent root block input
+"""
 scalar EmailCampaignContentBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 type EmailCampaignContentScope {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }
 
 input EmailCampaignContentScopeInput {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }
 
 input EmailCampaignFilter {
-  and: [EmailCampaignFilter!]
-  createdAt: DateTimeFilter
-  or: [EmailCampaignFilter!]
-  scheduledAt: DateTimeFilter
-  sendingState: SendingStateEnumFilter
-  subject: StringFilter
-  title: StringFilter
-  updatedAt: DateTimeFilter
+    and: [EmailCampaignFilter!]
+    createdAt: DateTimeFilter
+    or: [EmailCampaignFilter!]
+    scheduledAt: DateTimeFilter
+    sendingState: SendingStateEnumFilter
+    subject: StringFilter
+    title: StringFilter
+    updatedAt: DateTimeFilter
 }
 
 input EmailCampaignInput {
-  brevoTargetGroups: [ID!]!
-  content: EmailCampaignContentBlockInput!
-  scheduledAt: DateTime
-  subject: String!
-  title: String!
+    brevoTargetGroups: [ID!]!
+    content: EmailCampaignContentBlockInput!
+    scheduledAt: DateTime
+    subject: String!
+    title: String!
 }
 
 input EmailCampaignSort {
-  direction: SortDirection! = ASC
-  field: EmailCampaignSortField!
+    direction: SortDirection! = ASC
+    field: EmailCampaignSortField!
 }
 
 enum EmailCampaignSortField {
-  createdAt
-  scheduledAt
-  subject
-  title
-  updatedAt
+    createdAt
+    scheduledAt
+    subject
+    title
+    updatedAt
 }
 
 input EmailCampaignUpdateInput {
-  brevoTargetGroups: [ID!]
-  content: EmailCampaignContentBlockInput
-  scheduledAt: DateTime
-  subject: String
-  title: String
+    brevoTargetGroups: [ID!]
+    content: EmailCampaignContentBlockInput
+    scheduledAt: DateTime
+    subject: String
+    title: String
 }
 
 type EntityInfo {
-  entityName: String!
-  id: String!
-  name: String!
-  secondaryInformation: String
-  visible: Boolean!
+    entityName: String!
+    id: String!
+    name: String!
+    secondaryInformation: String
+    visible: Boolean!
 }
 
 input FileFilterInput {
-  """
-  Restrict the result to files with these IDs. When a non-empty list is provided, the folder constraint is bypassed and matches are returned regardless of which folder they live in.
-  """
-  ids: [ID!]
-  mimetypes: [String!]
+    """
+    Restrict the result to files with these IDs. When a non-empty list is provided, the folder constraint is bypassed and matches are returned regardless of which folder they live in.
+    """
+    ids: [ID!]
+    mimetypes: [String!]
 
-  """
-  Full-text search across file names. When set, the folder constraint is bypassed and results span the whole scope.
-  """
-  searchText: String
+    """
+    Full-text search across file names. When set, the folder constraint is bypassed and results span the whole scope.
+    """
+    searchText: String
 }
 
 type FileUpload {
-  contentHash: String!
-  createdAt: DateTime!
-  downloadUrl: String!
+    contentHash: String!
+    createdAt: DateTime!
+    downloadUrl: String!
 
-  """
-  The date and time the file will be deleted. If undefined, the file will never be deleted.
-  """
-  expiresAt: DateTime
-  id: ID!
-  imageUrl(resizeWidth: Int!): String
-  mimetype: String!
-  name: String!
-  previewUrl: String!
-  size: BigInt!
-  updatedAt: DateTime!
+    """
+    The date and time the file will be deleted. If undefined, the file will never be deleted.
+    """
+    expiresAt: DateTime
+    id: ID!
+    imageUrl(resizeWidth: Int!): String
+    mimetype: String!
+    name: String!
+    previewUrl: String!
+    size: BigInt!
+    updatedAt: DateTime!
 }
 
 input FilenameInput {
-  folderId: ID
-  name: String!
+    folderId: ID
+    name: String!
 }
 
 type FilenameResponse {
-  folderId: ID
-  isOccupied: Boolean!
-  name: String!
+    folderId: ID
+    isOccupied: Boolean!
+    name: String!
 }
 
 enum FocalPoint {
-  CENTER
-  NORTHEAST
-  NORTHWEST
-  SMART
-  SOUTHEAST
-  SOUTHWEST
+    CENTER
+    NORTHEAST
+    NORTHWEST
+    SMART
+    SOUTHEAST
+    SOUTHWEST
 }
 
 input FolderFilterInput {
-  searchText: String
+    searchText: String
 }
 
 type Footer {
-  content: FooterContentBlockData!
-  createdAt: DateTime!
-  dependencies(filter: DependencyFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  id: ID!
-  scope: FooterScope!
-  updatedAt: DateTime!
+    content: FooterContentBlockData!
+    createdAt: DateTime!
+    dependencies(
+        filter: DependencyFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    id: ID!
+    scope: FooterScope!
+    updatedAt: DateTime!
 }
 
-"""FooterContent root block data"""
+"""
+FooterContent root block data
+"""
 scalar FooterContentBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""FooterContent root block input"""
+"""
+FooterContent root block input
+"""
 scalar FooterContentBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 input FooterInput {
-  content: FooterContentBlockInput!
+    content: FooterContentBlockInput!
 }
 
 type FooterScope {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }
 
 input FooterScopeInput {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
+}
+
+type FullTextSearchResult {
+    entityName: String!
+    id: String!
+    name: String!
+    secondaryInformation: String
+
+    """
+    The document type for page tree nodes (e.g. Page, Link), the entity name otherwise
+    """
+    type: String!
+    visible: Boolean!
+}
+
+type FullTextSearchResults {
+    nodes: [FullTextSearchResult!]!
+    totalCount: Int!
+
+    """
+    Number of results per type
+    """
+    types: [FullTextSearchTypeCount!]!
+}
+
+type FullTextSearchTypeCount {
+    count: Int!
+    type: String!
 }
 
 input IdFilter {
-  equal: ID
-  isAnyOf: [ID!]
-  notEqual: ID
+    equal: ID
+    isAnyOf: [ID!]
+    notEqual: ID
 }
 
 type ImageCropArea {
-  focalPoint: FocalPoint!
-  height: Float
-  width: Float
-  x: Float
-  y: Float
+    focalPoint: FocalPoint!
+    height: Float
+    width: Float
+    x: Float
+    y: Float
 }
 
 input ImageCropAreaInput {
-  focalPoint: FocalPoint!
-  height: Float
-  width: Float
-  x: Float
-  y: Float
+    focalPoint: FocalPoint!
+    height: Float
+    width: Float
+    x: Float
+    y: Float
 }
 
 """
@@ -817,68 +893,72 @@ The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](
 scalar JSONObject @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 type KubernetesCronJob {
-  id: ID!
+    id: ID!
 
-  """
-  Human readable label provided by dextinity.com/label (or the legacy comet-dxp.com/label) annotation. Use name as fallback if not present
-  """
-  label: String
-  lastJobRun: KubernetesJob
-  lastScheduledAt: DateTime
-  name: String!
-  schedule: String!
-  suspended: Boolean!
+    """
+    Human readable label provided by dextinity.com/label (or the legacy comet-dxp.com/label) annotation. Use name as fallback if not present
+    """
+    label: String
+    lastJobRun: KubernetesJob
+    lastScheduledAt: DateTime
+    name: String!
+    schedule: String!
+    suspended: Boolean!
 }
 
 type KubernetesJob {
-  completionTime: DateTime
-  id: ID!
+    completionTime: DateTime
+    id: ID!
 
-  """
-  Human readable label provided by dextinity.com/label (or the legacy comet-dxp.com/label) annotation. Use name as fallback if not present
-  """
-  label: String
-  name: String!
-  startTime: DateTime
-  status: KubernetesJobStatus!
+    """
+    Human readable label provided by dextinity.com/label (or the legacy comet-dxp.com/label) annotation. Use name as fallback if not present
+    """
+    label: String
+    name: String!
+    startTime: DateTime
+    status: KubernetesJobStatus!
 }
 
 enum KubernetesJobStatus {
-  active
-  failed
-  pending
-  succeeded
+    active
+    failed
+    pending
+    succeeded
 }
 
 input LicenseInput {
-  author: String
-  details: String
-  durationFrom: DateTime
-  durationTo: DateTime
-  type: LicenseType
+    author: String
+    details: String
+    durationFrom: DateTime
+    durationTo: DateTime
+    type: LicenseType
 }
 
 enum LicenseType {
-  RIGHTS_MANAGED
-  ROYALTY_FREE
+    RIGHTS_MANAGED
+    ROYALTY_FREE
 }
 
 type Link implements DocumentInterface {
-  content: LinkBlockData!
-  createdAt: DateTime!
-  id: ID!
-  pageTreeNode: PageTreeNode
-  updatedAt: DateTime!
+    content: LinkBlockData!
+    createdAt: DateTime!
+    id: ID!
+    pageTreeNode: PageTreeNode
+    updatedAt: DateTime!
 }
 
-"""Link root block data"""
+"""
+Link root block data
+"""
 scalar LinkBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""Link root block input"""
+"""
+Link root block input
+"""
 scalar LinkBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 input LinkInput {
-  content: LinkBlockInput!
+    content: LinkBlockInput!
 }
 
 """
@@ -887,1651 +967,1873 @@ A local date string (i.e., with no associated timezone) in `YYYY-MM-DD` format, 
 scalar LocalDate
 
 type MainMenu {
-  items: [MainMenuItem!]!
+    items: [MainMenuItem!]!
 }
 
 type MainMenuItem {
-  content: RichTextBlockData
-  createdAt: DateTime!
-  dependencies(filter: DependencyFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  id: ID!
-  node: PageTreeNode!
-  updatedAt: DateTime!
+    content: RichTextBlockData
+    createdAt: DateTime!
+    dependencies(
+        filter: DependencyFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    id: ID!
+    node: PageTreeNode!
+    updatedAt: DateTime!
 }
 
 input MainMenuItemInput {
-  content: RichTextBlockInput
+    content: RichTextBlockInput
 }
 
 type Manufacturer {
-  address: Address
-  addressAsEmbeddable: AddressAsEmbeddable!
-  coordinates: Coordinates
-  id: ID!
-  name: String!
-  productType: ProductType
-  updatedAt: DateTime!
+    address: Address
+    addressAsEmbeddable: AddressAsEmbeddable!
+    coordinates: Coordinates
+    id: ID!
+    name: String!
+    productType: ProductType
+    updatedAt: DateTime!
 }
 
 type ManufacturerCountry {
-  id: String!
-  label: String!
-  used: Float!
+    id: String!
+    label: String!
+    used: Float!
 }
 
 input ManufacturerCountryFilter {
-  and: [ManufacturerCountryFilter!]
-  id: StringFilter
-  label: StringFilter
-  or: [ManufacturerCountryFilter!]
-  used: NumberFilter
+    and: [ManufacturerCountryFilter!]
+    id: StringFilter
+    label: StringFilter
+    or: [ManufacturerCountryFilter!]
+    used: NumberFilter
 }
 
 input ManufacturerFilter {
-  addressAsEmbeddable_alternativeAddress_country: StringFilter
-  addressAsEmbeddable_alternativeAddress_street: StringFilter
-  addressAsEmbeddable_alternativeAddress_streetNumber: NumberFilter
-  addressAsEmbeddable_alternativeAddress_zip: StringFilter
-  addressAsEmbeddable_country: StringFilter
-  addressAsEmbeddable_street: StringFilter
-  addressAsEmbeddable_streetNumber: NumberFilter
-  addressAsEmbeddable_zip: StringFilter
-  and: [ManufacturerFilter!]
-  id: IdFilter
-  name: StringFilter
-  or: [ManufacturerFilter!]
-  productType: ProductTypeEnumFilter
-  updatedAt: DateTimeFilter
+    addressAsEmbeddable_alternativeAddress_country: StringFilter
+    addressAsEmbeddable_alternativeAddress_street: StringFilter
+    addressAsEmbeddable_alternativeAddress_streetNumber: NumberFilter
+    addressAsEmbeddable_alternativeAddress_zip: StringFilter
+    addressAsEmbeddable_country: StringFilter
+    addressAsEmbeddable_street: StringFilter
+    addressAsEmbeddable_streetNumber: NumberFilter
+    addressAsEmbeddable_zip: StringFilter
+    and: [ManufacturerFilter!]
+    id: IdFilter
+    name: StringFilter
+    or: [ManufacturerFilter!]
+    productType: ProductTypeEnumFilter
+    updatedAt: DateTimeFilter
 }
 
 input ManufacturerInput {
-  address: AddressInput
-  addressAsEmbeddable: AddressAsEmbeddableInput!
-  coordinates: CoordinatesInput
-  name: String!
-  productType: ProductType = null
+    address: AddressInput
+    addressAsEmbeddable: AddressAsEmbeddableInput!
+    coordinates: CoordinatesInput
+    name: String!
+    productType: ProductType = null
 }
 
 input ManufacturerSort {
-  direction: SortDirection! = ASC
-  field: ManufacturerSortField!
+    direction: SortDirection! = ASC
+    field: ManufacturerSortField!
 }
 
 enum ManufacturerSortField {
-  addressAsEmbeddable_alternativeAddress_country
-  addressAsEmbeddable_alternativeAddress_street
-  addressAsEmbeddable_alternativeAddress_streetNumber
-  addressAsEmbeddable_alternativeAddress_zip
-  addressAsEmbeddable_country
-  addressAsEmbeddable_street
-  addressAsEmbeddable_streetNumber
-  addressAsEmbeddable_zip
-  id
-  name
-  productType
-  updatedAt
+    addressAsEmbeddable_alternativeAddress_country
+    addressAsEmbeddable_alternativeAddress_street
+    addressAsEmbeddable_alternativeAddress_streetNumber
+    addressAsEmbeddable_alternativeAddress_zip
+    addressAsEmbeddable_country
+    addressAsEmbeddable_street
+    addressAsEmbeddable_streetNumber
+    addressAsEmbeddable_zip
+    id
+    name
+    productType
+    updatedAt
 }
 
 input ManufacturerUpdateInput {
-  address: AddressInput
-  addressAsEmbeddable: AddressAsEmbeddableInput
-  coordinates: CoordinatesInput
-  name: String
-  productType: ProductType
+    address: AddressInput
+    addressAsEmbeddable: AddressAsEmbeddableInput
+    coordinates: CoordinatesInput
+    name: String
+    productType: ProductType
 }
 
 input ManyToManyFilter {
-  contains: ID
-  isAnyOf: [ID!]
-  search: String
+    contains: ID
+    isAnyOf: [ID!]
+    search: String
 }
 
 input ManyToOneFilter {
-  equal: ID
-  isAnyOf: [ID!]
-  notEqual: ID
+    equal: ID
+    isAnyOf: [ID!]
+    notEqual: ID
 }
 
 type MappedFile {
-  copy: DamFile!
-  rootFile: DamFile!
+    copy: DamFile!
+    rootFile: DamFile!
 }
 
 input MovePageTreeNodesByNeighbourInput {
-  afterId: String
-  beforeId: String
-  parentId: String
+    afterId: String
+    beforeId: String
+    parentId: String
 }
 
 input MovePageTreeNodesByPosInput {
-  parentId: String
-  pos: Int!
+    parentId: String
+    pos: Int!
 }
 
 type Mutation {
-  addBrevoContactsToTargetGroup(id: ID!, input: AddBrevoContactsInput!): Boolean!
-  archiveDamFile(id: ID!): DamFile!
-  archiveDamFiles(ids: [ID!]!): [DamFile!]!
-  copyFilesToScope(fileIds: [ID!]!, inboxFolderId: ID!): CopyFilesResponse!
-  createBrevoConfig(input: BrevoConfigInput!, scope: EmailCampaignContentScopeInput!): BrevoConfig!
-  createBrevoContact(input: BrevoContactInput!, scope: EmailCampaignContentScopeInput!): SubscribeResponse!
-  createBrevoEmailCampaign(input: EmailCampaignInput!, scope: EmailCampaignContentScopeInput!): BrevoEmailCampaign!
-  createBrevoTargetGroup(input: TargetGroupInput!, scope: EmailCampaignContentScopeInput!): BrevoTargetGroup!
-  createBrevoTestContact(input: BrevoTestContactInput!, scope: EmailCampaignContentScopeInput!): SubscribeResponse!
-  createDamFolder(input: CreateDamFolderInput!, scope: DamScopeInput!): DamFolder!
-  createDamMediaAlternative(alternative: ID!, for: ID!, input: DamMediaAlternativeInput!): DamMediaAlternative!
-  createManufacturer(input: ManufacturerInput!): Manufacturer!
-  createNews(input: NewsInput!, scope: NewsContentScopeInput!): News!
-  createNewsComment(input: NewsCommentInput!, newsId: ID!): NewsComment!
-  createPageTreeNode(category: String!, input: PageTreeNodeCreateInput!, scope: PageTreeNodeScopeInput!): PageTreeNode!
-  createProduct(input: ProductInput!): CreateProductPayload!
-  createProductCategory(input: ProductCategoryInput!): ProductCategory!
-  createProductCategoryType(input: ProductCategoryTypeInput!): ProductCategoryType!
-  createProductHighlight(input: ProductHighlightInput!): ProductHighlight!
-  createProductTag(input: ProductTagInput!): ProductTag!
-  createProductVariant(input: ProductVariantInput!, product: ID!): CreateProductVariantPayload!
-  createRedirect(input: RedirectInput!, scope: RedirectScopeInput!): Redirect!
-  currentUserSignOut: String!
-  deleteBrevoContact(id: Int!, scope: EmailCampaignContentScopeInput!): Boolean!
-  deleteBrevoEmailCampaign(id: ID!): Boolean!
-  deleteBrevoTargetGroup(id: ID!): Boolean!
-  deleteBrevoTestContact(id: Int!, scope: EmailCampaignContentScopeInput!): Boolean!
-  deleteDamFile(id: ID!): Boolean!
-  deleteDamFolder(id: ID!): Boolean!
-  deleteDamMediaAlternative(id: ID!): Boolean!
-  deleteManufacturer(id: ID!): Boolean!
-  deleteNews(id: ID!): Boolean!
-  deleteNewsComment(id: ID!): Boolean!
-  deletePageTreeNode(id: ID!): Boolean!
-  deleteProduct(id: ID!): Boolean!
-  deleteProductCategory(id: ID!): Boolean!
-  deleteProductCategoryType(id: ID!): Boolean!
-  deleteProductHighlight(id: ID!): Boolean!
-  deleteProductTag(id: ID!): Boolean!
-  deleteProductVariant(id: ID!): Boolean!
-  deleteRedirect(id: ID!): Boolean!
-  deleteRedirects(ids: [ID!]!): Boolean!
-  moveDamFiles(fileIds: [ID!]!, targetFolderId: ID): [DamFile!]!
-  moveDamFolders(folderIds: [ID!]!, scope: DamScopeInput!, targetFolderId: ID): [DamFolder!]!
-  movePageTreeNodesByNeighbour(ids: [ID!]!, input: MovePageTreeNodesByNeighbourInput!): [PageTreeNode!]!
-  movePageTreeNodesByPos(ids: [ID!]!, input: MovePageTreeNodesByPosInput!): [PageTreeNode!]!
-  publishAllProducts: Boolean!
-  removeBrevoContactFromTargetGroup(id: ID!, input: RemoveBrevoContactInput!): Boolean!
-  restoreDamFile(id: ID!): DamFile!
-  restoreDamFiles(ids: [ID!]!): [DamFile!]!
-  saveFooter(input: FooterInput!, scope: FooterScopeInput!): Footer!
-  saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
-  savePage(attachedPageTreeNodeId: ID, input: PageInput!, lastUpdatedAt: DateTime, pageId: ID!): Page!
-  savePredefinedPage(attachedPageTreeNodeId: ID!, id: ID!, input: PredefinedPageInput!, lastUpdatedAt: DateTime): PredefinedPage!
-  saveWelcomeEmail(input: WelcomeEmailInput!, scope: WelcomeEmailScopeInput!): WelcomeEmail!
-  sendBrevoEmailCampaignNow(id: ID!): Boolean!
-  sendBrevoEmailCampaignToTestEmails(data: SendTestEmailCampaignArgs!, id: ID!): Boolean!
-  sendWelcomeEmailTestMail(scope: WelcomeEmailScopeInput!): Boolean!
-  startBrevoContactImport(fileId: ID!, scope: EmailCampaignContentScopeInput!, sendDoubleOptIn: Boolean!, targetGroupIds: [ID!]): CsvImportInformation!
-  subscribeBrevoContact(input: SubscribeInput!, scope: EmailCampaignContentScopeInput!): SubscribeResponse!
-  triggerKubernetesCronJob(name: String!): KubernetesJob!
-  updateBrevoConfig(id: ID!, input: BrevoConfigUpdateInput!, lastUpdatedAt: DateTime): BrevoConfig!
-  updateBrevoContact(id: Int!, input: BrevoContactUpdateInput!, scope: EmailCampaignContentScopeInput!): BrevoContact!
-  updateBrevoEmailCampaign(id: ID!, input: EmailCampaignUpdateInput!, lastUpdatedAt: DateTime): BrevoEmailCampaign!
-  updateBrevoTargetGroup(id: ID!, input: TargetGroupUpdateInput!, lastUpdatedAt: DateTime): BrevoTargetGroup!
-  updateDamFile(id: ID!, input: UpdateDamFileInput!): DamFile!
-  updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
-  updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
-  updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput!): DamSettings!
-  updateMainMenuItem(input: MainMenuItemInput!, lastUpdatedAt: DateTime, pageTreeNodeId: ID!): MainMenuItem!
-  updateManufacturer(id: ID!, input: ManufacturerUpdateInput!): Manufacturer!
-  updateNews(id: ID!, input: NewsUpdateInput!): News!
-  updateNewsComment(id: ID!, input: NewsCommentInput!): NewsComment!
-  updatePageTreeNode(id: ID!, input: PageTreeNodeUpdateInput!): PageTreeNode!
-  updatePageTreeNodeCategory(category: String!, id: ID!): PageTreeNode!
-  updatePageTreeNodeSlug(id: ID!, slug: String!): PageTreeNode!
-  updatePageTreeNodeVisibility(id: ID!, input: PageTreeNodeUpdateVisibilityInput!): PageTreeNode!
-  updateProduct(id: ID!, input: ProductUpdateInput!): Product!
-  updateProductCategory(id: ID!, input: ProductCategoryUpdateInput!): ProductCategory!
-  updateProductCategoryType(id: ID!, input: ProductCategoryTypeUpdateInput!): ProductCategoryType!
-  updateProductHighlight(id: ID!, input: ProductHighlightUpdateInput!): ProductHighlight!
-  updateProductTag(id: ID!, input: ProductTagUpdateInput!): ProductTag!
-  updateProductVariant(id: ID!, input: ProductVariantUpdateInput!): UpdateProductVariantPayload!
-  updateRedirect(id: ID!, input: RedirectInput!, lastUpdatedAt: DateTime): Redirect!
-  updateRedirectActiveness(id: ID!, input: RedirectUpdateActivenessInput!): Redirect!
-  userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
-  userPermissionsDeletePermission(id: ID!): Boolean!
-  userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
-  userPermissionsUpdateOverrideContentScopes(input: UserPermissionOverrideContentScopesInput!): UserPermission!
-  userPermissionsUpdatePermission(id: String!, input: UserPermissionInput!): UserPermission!
+    addBrevoContactsToTargetGroup(id: ID!, input: AddBrevoContactsInput!): Boolean!
+    archiveDamFile(id: ID!): DamFile!
+    archiveDamFiles(ids: [ID!]!): [DamFile!]!
+    copyFilesToScope(fileIds: [ID!]!, inboxFolderId: ID!): CopyFilesResponse!
+    createBrevoConfig(input: BrevoConfigInput!, scope: EmailCampaignContentScopeInput!): BrevoConfig!
+    createBrevoContact(input: BrevoContactInput!, scope: EmailCampaignContentScopeInput!): SubscribeResponse!
+    createBrevoEmailCampaign(input: EmailCampaignInput!, scope: EmailCampaignContentScopeInput!): BrevoEmailCampaign!
+    createBrevoTargetGroup(input: TargetGroupInput!, scope: EmailCampaignContentScopeInput!): BrevoTargetGroup!
+    createBrevoTestContact(input: BrevoTestContactInput!, scope: EmailCampaignContentScopeInput!): SubscribeResponse!
+    createDamFolder(input: CreateDamFolderInput!, scope: DamScopeInput!): DamFolder!
+    createDamMediaAlternative(alternative: ID!, for: ID!, input: DamMediaAlternativeInput!): DamMediaAlternative!
+    createManufacturer(input: ManufacturerInput!): Manufacturer!
+    createNews(input: NewsInput!, scope: NewsContentScopeInput!): News!
+    createNewsComment(input: NewsCommentInput!, newsId: ID!): NewsComment!
+    createPageTreeNode(category: String!, input: PageTreeNodeCreateInput!, scope: PageTreeNodeScopeInput!): PageTreeNode!
+    createProduct(input: ProductInput!): CreateProductPayload!
+    createProductCategory(input: ProductCategoryInput!): ProductCategory!
+    createProductCategoryType(input: ProductCategoryTypeInput!): ProductCategoryType!
+    createProductHighlight(input: ProductHighlightInput!): ProductHighlight!
+    createProductTag(input: ProductTagInput!): ProductTag!
+    createProductVariant(input: ProductVariantInput!, product: ID!): CreateProductVariantPayload!
+    createRedirect(input: RedirectInput!, scope: RedirectScopeInput!): Redirect!
+    currentUserSignOut: String!
+    deleteBrevoContact(id: Int!, scope: EmailCampaignContentScopeInput!): Boolean!
+    deleteBrevoEmailCampaign(id: ID!): Boolean!
+    deleteBrevoTargetGroup(id: ID!): Boolean!
+    deleteBrevoTestContact(id: Int!, scope: EmailCampaignContentScopeInput!): Boolean!
+    deleteDamFile(id: ID!): Boolean!
+    deleteDamFolder(id: ID!): Boolean!
+    deleteDamMediaAlternative(id: ID!): Boolean!
+    deleteManufacturer(id: ID!): Boolean!
+    deleteNews(id: ID!): Boolean!
+    deleteNewsComment(id: ID!): Boolean!
+    deletePageTreeNode(id: ID!): Boolean!
+    deleteProduct(id: ID!): Boolean!
+    deleteProductCategory(id: ID!): Boolean!
+    deleteProductCategoryType(id: ID!): Boolean!
+    deleteProductHighlight(id: ID!): Boolean!
+    deleteProductTag(id: ID!): Boolean!
+    deleteProductVariant(id: ID!): Boolean!
+    deleteRedirect(id: ID!): Boolean!
+    deleteRedirects(ids: [ID!]!): Boolean!
+    moveDamFiles(fileIds: [ID!]!, targetFolderId: ID): [DamFile!]!
+    moveDamFolders(folderIds: [ID!]!, scope: DamScopeInput!, targetFolderId: ID): [DamFolder!]!
+    movePageTreeNodesByNeighbour(ids: [ID!]!, input: MovePageTreeNodesByNeighbourInput!): [PageTreeNode!]!
+    movePageTreeNodesByPos(ids: [ID!]!, input: MovePageTreeNodesByPosInput!): [PageTreeNode!]!
+    publishAllProducts: Boolean!
+    removeBrevoContactFromTargetGroup(id: ID!, input: RemoveBrevoContactInput!): Boolean!
+    restoreDamFile(id: ID!): DamFile!
+    restoreDamFiles(ids: [ID!]!): [DamFile!]!
+    saveFooter(input: FooterInput!, scope: FooterScopeInput!): Footer!
+    saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
+    savePage(attachedPageTreeNodeId: ID, input: PageInput!, lastUpdatedAt: DateTime, pageId: ID!): Page!
+    savePredefinedPage(attachedPageTreeNodeId: ID!, id: ID!, input: PredefinedPageInput!, lastUpdatedAt: DateTime): PredefinedPage!
+    saveWelcomeEmail(input: WelcomeEmailInput!, scope: WelcomeEmailScopeInput!): WelcomeEmail!
+    sendBrevoEmailCampaignNow(id: ID!): Boolean!
+    sendBrevoEmailCampaignToTestEmails(data: SendTestEmailCampaignArgs!, id: ID!): Boolean!
+    sendWelcomeEmailTestMail(scope: WelcomeEmailScopeInput!): Boolean!
+    startBrevoContactImport(
+        fileId: ID!
+        scope: EmailCampaignContentScopeInput!
+        sendDoubleOptIn: Boolean!
+        targetGroupIds: [ID!]
+    ): CsvImportInformation!
+    subscribeBrevoContact(input: SubscribeInput!, scope: EmailCampaignContentScopeInput!): SubscribeResponse!
+    triggerKubernetesCronJob(name: String!): KubernetesJob!
+    updateBrevoConfig(id: ID!, input: BrevoConfigUpdateInput!, lastUpdatedAt: DateTime): BrevoConfig!
+    updateBrevoContact(id: Int!, input: BrevoContactUpdateInput!, scope: EmailCampaignContentScopeInput!): BrevoContact!
+    updateBrevoEmailCampaign(id: ID!, input: EmailCampaignUpdateInput!, lastUpdatedAt: DateTime): BrevoEmailCampaign!
+    updateBrevoTargetGroup(id: ID!, input: TargetGroupUpdateInput!, lastUpdatedAt: DateTime): BrevoTargetGroup!
+    updateDamFile(id: ID!, input: UpdateDamFileInput!): DamFile!
+    updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
+    updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
+    updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput!): DamSettings!
+    updateMainMenuItem(input: MainMenuItemInput!, lastUpdatedAt: DateTime, pageTreeNodeId: ID!): MainMenuItem!
+    updateManufacturer(id: ID!, input: ManufacturerUpdateInput!): Manufacturer!
+    updateNews(id: ID!, input: NewsUpdateInput!): News!
+    updateNewsComment(id: ID!, input: NewsCommentInput!): NewsComment!
+    updatePageTreeNode(id: ID!, input: PageTreeNodeUpdateInput!): PageTreeNode!
+    updatePageTreeNodeCategory(category: String!, id: ID!): PageTreeNode!
+    updatePageTreeNodeSlug(id: ID!, slug: String!): PageTreeNode!
+    updatePageTreeNodeVisibility(id: ID!, input: PageTreeNodeUpdateVisibilityInput!): PageTreeNode!
+    updateProduct(id: ID!, input: ProductUpdateInput!): Product!
+    updateProductCategory(id: ID!, input: ProductCategoryUpdateInput!): ProductCategory!
+    updateProductCategoryType(id: ID!, input: ProductCategoryTypeUpdateInput!): ProductCategoryType!
+    updateProductHighlight(id: ID!, input: ProductHighlightUpdateInput!): ProductHighlight!
+    updateProductTag(id: ID!, input: ProductTagUpdateInput!): ProductTag!
+    updateProductVariant(id: ID!, input: ProductVariantUpdateInput!): UpdateProductVariantPayload!
+    updateRedirect(id: ID!, input: RedirectInput!, lastUpdatedAt: DateTime): Redirect!
+    updateRedirectActiveness(id: ID!, input: RedirectUpdateActivenessInput!): Redirect!
+    userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
+    userPermissionsDeletePermission(id: ID!): Boolean!
+    userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
+    userPermissionsUpdateOverrideContentScopes(input: UserPermissionOverrideContentScopesInput!): UserPermission!
+    userPermissionsUpdatePermission(id: String!, input: UserPermissionInput!): UserPermission!
 }
 
 type News {
-  category: NewsCategory!
-  comments: [NewsComment!]!
-  content: NewsContentBlockData!
-  createdAt: DateTime!
-  date: DateTime!
-  dependencies(filter: DependencyFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  dependents(filter: DependentFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  id: ID!
-  image: DamImageBlockData!
-  scope: NewsContentScope!
-  slug: String!
-  status: NewsStatus!
-  title: String!
-  updatedAt: DateTime!
+    category: NewsCategory!
+    comments: [NewsComment!]!
+    content: NewsContentBlockData!
+    createdAt: DateTime!
+    date: DateTime!
+    dependencies(
+        filter: DependencyFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    dependents(
+        filter: DependentFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    id: ID!
+    image: DamImageBlockData!
+    scope: NewsContentScope!
+    slug: String!
+    status: NewsStatus!
+    title: String!
+    updatedAt: DateTime!
 }
 
 enum NewsCategory {
-  awards
-  company
-  events
+    awards
+    company
+    events
 }
 
 input NewsCategoryEnumFilter {
-  equal: NewsCategory
-  isAnyOf: [NewsCategory!]
-  notEqual: NewsCategory
+    equal: NewsCategory
+    isAnyOf: [NewsCategory!]
+    notEqual: NewsCategory
 }
 
 type NewsComment {
-  comment: String!
-  createdAt: DateTime!
-  id: ID!
-  updatedAt: DateTime!
+    comment: String!
+    createdAt: DateTime!
+    id: ID!
+    updatedAt: DateTime!
 }
 
 input NewsCommentInput {
-  comment: String!
+    comment: String!
 }
 
-"""NewsContent root block data"""
+"""
+NewsContent root block data
+"""
 scalar NewsContentBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""NewsContent root block input"""
+"""
+NewsContent root block input
+"""
 scalar NewsContentBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 type NewsContentScope {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }
 
 input NewsContentScopeInput {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }
 
 input NewsFilter {
-  and: [NewsFilter!]
-  category: NewsCategoryEnumFilter
-  comments: OneToManyFilter
-  createdAt: DateTimeFilter
-  date: DateTimeFilter
-  id: IdFilter
-  or: [NewsFilter!]
-  slug: StringFilter
-  status: NewsStatusEnumFilter
-  title: StringFilter
-  updatedAt: DateTimeFilter
+    and: [NewsFilter!]
+    category: NewsCategoryEnumFilter
+    comments: OneToManyFilter
+    createdAt: DateTimeFilter
+    date: DateTimeFilter
+    id: IdFilter
+    or: [NewsFilter!]
+    slug: StringFilter
+    status: NewsStatusEnumFilter
+    title: StringFilter
+    updatedAt: DateTimeFilter
 }
 
 input NewsInput {
-  category: NewsCategory!
-  content: NewsContentBlockInput!
-  date: DateTime!
-  image: DamImageBlockInput!
-  slug: String!
-  status: NewsStatus! = active
-  title: String!
+    category: NewsCategory!
+    content: NewsContentBlockInput!
+    date: DateTime!
+    image: DamImageBlockInput!
+    slug: String!
+    status: NewsStatus! = active
+    title: String!
 }
 
 input NewsSort {
-  direction: SortDirection! = ASC
-  field: NewsSortField!
+    direction: SortDirection! = ASC
+    field: NewsSortField!
 }
 
 enum NewsSortField {
-  category
-  createdAt
-  date
-  id
-  slug
-  status
-  title
-  updatedAt
+    category
+    createdAt
+    date
+    id
+    slug
+    status
+    title
+    updatedAt
 }
 
 enum NewsStatus {
-  active
-  deleted
+    active
+    deleted
 }
 
 input NewsStatusEnumFilter {
-  equal: NewsStatus
-  isAnyOf: [NewsStatus!]
-  notEqual: NewsStatus
+    equal: NewsStatus
+    isAnyOf: [NewsStatus!]
+    notEqual: NewsStatus
 }
 
 input NewsUpdateInput {
-  category: NewsCategory
-  content: NewsContentBlockInput
-  date: DateTime
-  image: DamImageBlockInput
-  slug: String
-  status: NewsStatus
-  title: String
+    category: NewsCategory
+    content: NewsContentBlockInput
+    date: DateTime
+    image: DamImageBlockInput
+    slug: String
+    status: NewsStatus
+    title: String
 }
 
 input NumberFilter {
-  equal: Float
-  greaterThan: Float
-  greaterThanEqual: Float
-  isAnyOf: [Float!]
-  isEmpty: Boolean
-  isNotEmpty: Boolean
-  lowerThan: Float
-  lowerThanEqual: Float
-  notEqual: Float
+    equal: Float
+    greaterThan: Float
+    greaterThanEqual: Float
+    isAnyOf: [Float!]
+    isEmpty: Boolean
+    isNotEmpty: Boolean
+    lowerThan: Float
+    lowerThanEqual: Float
+    notEqual: Float
 }
 
 input OneToManyFilter {
-  contains: ID
-  isAnyOf: [ID!]
-  search: String
+    contains: ID
+    isAnyOf: [ID!]
+    search: String
 }
 
 type Page implements DocumentInterface {
-  content: PageContentBlockData!
-  createdAt: DateTime!
-  dependencies(filter: DependencyFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  id: ID!
-  pageTreeNode: PageTreeNode
-  seo: SeoBlockData!
-  stage: StageBlockData!
-  updatedAt: DateTime!
+    content: PageContentBlockData!
+    createdAt: DateTime!
+    dependencies(
+        filter: DependencyFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    id: ID!
+    pageTreeNode: PageTreeNode
+    seo: SeoBlockData!
+    stage: StageBlockData!
+    updatedAt: DateTime!
 }
 
-"""PageContent root block data"""
+"""
+PageContent root block data
+"""
 scalar PageContentBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""PageContent root block input"""
+"""
+PageContent root block input
+"""
 scalar PageContentBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 union PageContentUnion = Link | Page | PredefinedPage
 
 input PageInput {
-  content: PageContentBlockInput!
-  seo: SeoBlockInput!
-  stage: StageBlockInput!
+    content: PageContentBlockInput!
+    seo: SeoBlockInput!
+    stage: StageBlockInput!
 }
 
 type PageTreeNode {
-  category: PageTreeNodeCategory!
-  childNodes: [PageTreeNode!]!
-  dependencies(filter: DependencyFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  dependents(filter: DependentFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  document: PageContentUnion
-  documentType: String!
-  hideInMenu: Boolean!
-  id: ID!
-  name: String!
-  numberOfDescendants: Int!
-  parentId: String
-  parentNode: PageTreeNode
-  parentNodes: [PageTreeNode!]!
-  path: String!
-  pos: Int!
-  scope: PageTreeNodeScope!
-  slug: String!
-  updatedAt: DateTime!
-  userGroup: UserGroup!
-  visibility: PageTreeNodeVisibility!
+    category: PageTreeNodeCategory!
+    childNodes: [PageTreeNode!]!
+    dependencies(
+        filter: DependencyFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    dependents(
+        filter: DependentFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    document: PageContentUnion
+    documentType: String!
+    hideInMenu: Boolean!
+    id: ID!
+    name: String!
+    numberOfDescendants: Int!
+    parentId: String
+    parentNode: PageTreeNode
+    parentNodes: [PageTreeNode!]!
+    path: String!
+    pos: Int!
+    scope: PageTreeNodeScope!
+    slug: String!
+    updatedAt: DateTime!
+    userGroup: UserGroup!
+    visibility: PageTreeNodeVisibility!
 }
 
 enum PageTreeNodeCategory {
-  mainNavigation
-  topMenu
+    mainNavigation
+    topMenu
 }
 
 input PageTreeNodeCreateInput {
-  attachedDocument: AttachedDocumentInput!
-  hideInMenu: Boolean
-  id: ID
-  name: String!
-  parentId: String
-  pos: Int
-  slug: String!
-  userGroup: UserGroup! = all
+    attachedDocument: AttachedDocumentInput!
+    hideInMenu: Boolean
+    id: ID
+    name: String!
+    parentId: String
+    pos: Int
+    slug: String!
+    userGroup: UserGroup! = all
 }
 
 type PageTreeNodeScope {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }
 
 input PageTreeNodeScopeInput {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }
 
 input PageTreeNodeSort {
-  direction: SortDirection! = ASC
-  field: PageTreeNodeSortField!
+    direction: SortDirection! = ASC
+    field: PageTreeNodeSortField!
 }
 
 enum PageTreeNodeSortField {
-  pos
-  updatedAt
+    pos
+    updatedAt
 }
 
 input PageTreeNodeUpdateInput {
-  attachedDocument: AttachedDocumentInput
-  createAutomaticRedirectsOnSlugChange: Boolean = true
-  hideInMenu: Boolean
-  name: String!
-  slug: String!
-  userGroup: UserGroup! = all
+    attachedDocument: AttachedDocumentInput
+    createAutomaticRedirectsOnSlugChange: Boolean = true
+    hideInMenu: Boolean
+    name: String!
+    slug: String!
+    userGroup: UserGroup! = all
 }
 
 input PageTreeNodeUpdateVisibilityInput {
-  visibility: PageTreeNodeVisibility!
+    visibility: PageTreeNodeVisibility!
 }
 
 enum PageTreeNodeVisibility {
-  Archived
-  Published
-  Unpublished
+    Archived
+    Published
+    Unpublished
 }
 
 type PaginatedActionLogs {
-  nodes: [ActionLog!]!
-  totalCount: Int!
+    nodes: [ActionLog!]!
+    totalCount: Int!
 }
 
 type PaginatedBrevoContacts {
-  nodes: [BrevoContact!]!
-  totalCount: Int!
+    nodes: [BrevoContact!]!
+    totalCount: Int!
 }
 
 type PaginatedDamFiles {
-  nodes: [DamFile!]!
-  totalCount: Int!
+    nodes: [DamFile!]!
+    totalCount: Int!
 }
 
 type PaginatedDamFolders {
-  nodes: [DamFolder!]!
-  totalCount: Int!
+    nodes: [DamFolder!]!
+    totalCount: Int!
 }
 
 type PaginatedDamItems {
-  nodes: [DamItem!]!
-  totalCount: Int!
+    nodes: [DamItem!]!
+    totalCount: Int!
 }
 
 type PaginatedDamMediaAlternatives {
-  nodes: [DamMediaAlternative!]!
-  totalCount: Int!
+    nodes: [DamMediaAlternative!]!
+    totalCount: Int!
 }
 
 type PaginatedDependencies {
-  nodes: [Dependency!]!
-  totalCount: Int!
+    nodes: [Dependency!]!
+    totalCount: Int!
 }
 
 type PaginatedEmailCampaigns {
-  nodes: [BrevoEmailCampaign!]!
-  totalCount: Int!
-}
-
-type PaginatedEntityInfo {
-  nodes: [EntityInfo!]!
-  totalCount: Int!
+    nodes: [BrevoEmailCampaign!]!
+    totalCount: Int!
 }
 
 type PaginatedManufacturerCountries {
-  nodes: [ManufacturerCountry!]!
-  totalCount: Int!
+    nodes: [ManufacturerCountry!]!
+    totalCount: Int!
 }
 
 type PaginatedManufacturers {
-  nodes: [Manufacturer!]!
-  totalCount: Int!
+    nodes: [Manufacturer!]!
+    totalCount: Int!
 }
 
 type PaginatedNews {
-  nodes: [News!]!
-  totalCount: Int!
+    nodes: [News!]!
+    totalCount: Int!
 }
 
 type PaginatedPageTreeNodes {
-  nodes: [PageTreeNode!]!
-  totalCount: Int!
+    nodes: [PageTreeNode!]!
+    totalCount: Int!
 }
 
 type PaginatedProductCategories {
-  nodes: [ProductCategory!]!
-  totalCount: Int!
+    nodes: [ProductCategory!]!
+    totalCount: Int!
 }
 
 type PaginatedProductCategoryTypes {
-  nodes: [ProductCategoryType!]!
-  totalCount: Int!
+    nodes: [ProductCategoryType!]!
+    totalCount: Int!
 }
 
 type PaginatedProductTags {
-  nodes: [ProductTag!]!
-  totalCount: Int!
+    nodes: [ProductTag!]!
+    totalCount: Int!
 }
 
 type PaginatedProductVariants {
-  nodes: [ProductVariant!]!
-  totalCount: Int!
+    nodes: [ProductVariant!]!
+    totalCount: Int!
 }
 
 type PaginatedProducts {
-  nodes: [Product!]!
-  totalCount: Int!
+    nodes: [Product!]!
+    totalCount: Int!
 }
 
 type PaginatedRedirects {
-  nodes: [Redirect!]!
-  totalCount: Int!
+    nodes: [Redirect!]!
+    totalCount: Int!
 }
 
 type PaginatedTargetGroups {
-  nodes: [BrevoTargetGroup!]!
-  totalCount: Int!
+    nodes: [BrevoTargetGroup!]!
+    totalCount: Int!
 }
 
 type PaginatedWarnings {
-  nodes: [Warning!]!
-  totalCount: Int!
+    nodes: [Warning!]!
+    totalCount: Int!
 }
 
 enum Permission {
-  actionLog
-  blockPreview
-  brevoNewsletter
-  brevoNewsletterConfig
-  cronJobs
-  dam
-  dependencies
-  fileUploads
-  fullTextSearch
-  impersonation
-  manufacturers
-  news
-  pageTree
-  prelogin
-  products
-  sitePreview
-  translation
-  userPermissions
-  warnings
+    actionLog
+    blockPreview
+    brevoNewsletter
+    brevoNewsletterConfig
+    cronJobs
+    dam
+    dependencies
+    fileUploads
+    fullTextSearch
+    impersonation
+    manufacturers
+    news
+    pageTree
+    prelogin
+    products
+    sitePreview
+    translation
+    userPermissions
+    warnings
 }
 
 input PermissionFilter {
-  equal: Permission
-  isAnyOf: [Permission!]
-  notEqual: Permission
+    equal: Permission
+    isAnyOf: [Permission!]
+    notEqual: Permission
 }
 
 type PredefinedPage implements DocumentInterface {
-  createdAt: DateTime!
-  id: ID!
-  type: PredefinedPageType
-  updatedAt: DateTime!
+    createdAt: DateTime!
+    id: ID!
+    type: PredefinedPageType
+    updatedAt: DateTime!
 }
 
 input PredefinedPageInput {
-  type: PredefinedPageType
+    type: PredefinedPageType
 }
 
 enum PredefinedPageType {
-  news
+    news
 }
 
 type Product {
-  additionalTypes: [ProductType!]!
-  articleNumbers: [String!]!
-  availableSince: LocalDate
-  category: ProductCategory
-  colors: [ProductColor!]!
-  createdAt: DateTime!
-  datasheets: [FileUpload!]!
-  description: String
-  dimensions: ProductDimensions
-  discounts: [ProductDiscounts!]!
-  id: ID!
-  image: DamImageBlockData!
-  inStock: Boolean!
-  lastCheckedAt: DateTime
-  manufacturer: Manufacturer
-  price: Float
-  priceList: FileUpload
-  priceRange: ProductPriceRange
-  relatedImages: [DamFile!]!
-  slug: String!
-  soldCount: Int
-  statistics: ProductStatistics
-  status: ProductStatus!
-  tags: [ProductTag!]!
-  tagsWithStatus: [ProductToTag!]!
-  title: String!
-  type: ProductType!
-  updatedAt: DateTime!
-  variants: [ProductVariant!]!
+    additionalTypes: [ProductType!]!
+    articleNumbers: [String!]!
+    availableSince: LocalDate
+    category: ProductCategory
+    colors: [ProductColor!]!
+    createdAt: DateTime!
+    datasheets: [FileUpload!]!
+    description: String
+    dimensions: ProductDimensions
+    discounts: [ProductDiscounts!]!
+    id: ID!
+    image: DamImageBlockData!
+    inStock: Boolean!
+    lastCheckedAt: DateTime
+    manufacturer: Manufacturer
+    price: Float
+    priceList: FileUpload
+    priceRange: ProductPriceRange
+    relatedImages: [DamFile!]!
+    slug: String!
+    soldCount: Int
+    statistics: ProductStatistics
+    status: ProductStatus!
+    tags: [ProductTag!]!
+    tagsWithStatus: [ProductToTag!]!
+    title: String!
+    type: ProductType!
+    updatedAt: DateTime!
+    variants: [ProductVariant!]!
 }
 
 type ProductCategory {
-  createdAt: DateTime!
-  id: ID!
-  position: Int!
-  products: [Product!]!
-  slug: String!
-  title: String!
-  type: ProductCategoryType
-  updatedAt: DateTime!
+    createdAt: DateTime!
+    id: ID!
+    position: Int!
+    products: [Product!]!
+    slug: String!
+    title: String!
+    type: ProductCategoryType
+    updatedAt: DateTime!
 }
 
 input ProductCategoryFilter {
-  and: [ProductCategoryFilter!]
-  createdAt: DateTimeFilter
-  id: IdFilter
-  or: [ProductCategoryFilter!]
-  products: OneToManyFilter
-  slug: StringFilter
-  title: StringFilter
-  type: ManyToOneFilter
-  updatedAt: DateTimeFilter
+    and: [ProductCategoryFilter!]
+    createdAt: DateTimeFilter
+    id: IdFilter
+    or: [ProductCategoryFilter!]
+    products: OneToManyFilter
+    slug: StringFilter
+    title: StringFilter
+    type: ManyToOneFilter
+    updatedAt: DateTimeFilter
 }
 
 input ProductCategoryInput {
-  position: Int
-  products: [ID!]! = []
-  slug: String!
-  title: String!
-  type: ID = null
+    position: Int
+    products: [ID!]! = []
+    slug: String!
+    title: String!
+    type: ID = null
 }
 
 input ProductCategorySort {
-  direction: SortDirection! = ASC
-  field: ProductCategorySortField!
+    direction: SortDirection! = ASC
+    field: ProductCategorySortField!
 }
 
 enum ProductCategorySortField {
-  createdAt
-  id
-  position
-  slug
-  title
-  type
-  type_title
-  updatedAt
+    createdAt
+    id
+    position
+    slug
+    title
+    type
+    type_title
+    updatedAt
 }
 
 type ProductCategoryType {
-  categories: [ProductCategory!]!
-  id: ID!
-  title: String!
+    categories: [ProductCategory!]!
+    id: ID!
+    title: String!
 }
 
 input ProductCategoryTypeFilter {
-  and: [ProductCategoryTypeFilter!]
-  categories: OneToManyFilter
-  id: IdFilter
-  or: [ProductCategoryTypeFilter!]
-  title: StringFilter
+    and: [ProductCategoryTypeFilter!]
+    categories: OneToManyFilter
+    id: IdFilter
+    or: [ProductCategoryTypeFilter!]
+    title: StringFilter
 }
 
 input ProductCategoryTypeInput {
-  categories: [ID!]! = []
-  title: String!
+    categories: [ID!]! = []
+    title: String!
 }
 
 input ProductCategoryTypeSort {
-  direction: SortDirection! = ASC
-  field: ProductCategoryTypeSortField!
+    direction: SortDirection! = ASC
+    field: ProductCategoryTypeSortField!
 }
 
 enum ProductCategoryTypeSortField {
-  id
-  title
+    id
+    title
 }
 
 input ProductCategoryTypeUpdateInput {
-  categories: [ID!]
-  title: String
+    categories: [ID!]
+    title: String
 }
 
 input ProductCategoryUpdateInput {
-  position: Int
-  products: [ID!]
-  slug: String
-  title: String
-  type: ID
+    position: Int
+    products: [ID!]
+    slug: String
+    title: String
+    type: ID
 }
 
 type ProductColor implements DocumentInterface {
-  createdAt: DateTime!
-  hexCode: String!
-  id: ID!
-  name: String!
-  product: Product!
-  updatedAt: DateTime!
+    createdAt: DateTime!
+    hexCode: String!
+    id: ID!
+    name: String!
+    product: Product!
+    updatedAt: DateTime!
 }
 
 type ProductDimensions {
-  depth: Float!
-  height: Float!
-  width: Float!
+    depth: Float!
+    height: Float!
+    width: Float!
 }
 
 input ProductDimensionsInput {
-  depth: Float!
-  height: Float!
-  width: Float!
+    depth: Float!
+    height: Float!
+    width: Float!
 }
 
 type ProductDiscounts {
-  price: Float!
-  quantity: Float!
+    price: Float!
+    quantity: Float!
 }
 
 input ProductDiscountsInput {
-  price: Float!
-  quantity: Float!
+    price: Float!
+    quantity: Float!
 }
 
 input ProductFilter {
-  additionalTypes: ProductTypeEnumsFilter
-  and: [ProductFilter!]
-  availableSince: DateFilter
-  category: ManyToOneFilter
-  colors: OneToManyFilter
-  createdAt: DateTimeFilter
-  datasheets: ManyToManyFilter
-  description: StringFilter
-  id: IdFilter
-  inStock: BooleanFilter
-  lastCheckedAt: DateTimeFilter
-  manufacturer: ManyToOneFilter
-  or: [ProductFilter!]
-  price: NumberFilter
-  priceList: ManyToOneFilter
-  relatedImages: ManyToManyFilter
-  slug: StringFilter
-  soldCount: NumberFilter
-  status: ProductStatusEnumFilter
-  tags: ManyToManyFilter
-  tagsWithStatus: OneToManyFilter
-  title: StringFilter
-  type: ProductTypeEnumFilter
-  updatedAt: DateTimeFilter
-  variants: OneToManyFilter
+    additionalTypes: ProductTypeEnumsFilter
+    and: [ProductFilter!]
+    availableSince: DateFilter
+    category: ManyToOneFilter
+    colors: OneToManyFilter
+    createdAt: DateTimeFilter
+    datasheets: ManyToManyFilter
+    description: StringFilter
+    id: IdFilter
+    inStock: BooleanFilter
+    lastCheckedAt: DateTimeFilter
+    manufacturer: ManyToOneFilter
+    or: [ProductFilter!]
+    price: NumberFilter
+    priceList: ManyToOneFilter
+    relatedImages: ManyToManyFilter
+    slug: StringFilter
+    soldCount: NumberFilter
+    status: ProductStatusEnumFilter
+    tags: ManyToManyFilter
+    tagsWithStatus: OneToManyFilter
+    title: StringFilter
+    type: ProductTypeEnumFilter
+    updatedAt: DateTimeFilter
+    variants: OneToManyFilter
 }
 
 type ProductHighlight {
-  createdAt: DateTime!
-  description: String!
-  id: ID!
-  product: Product!
-  updatedAt: DateTime!
+    createdAt: DateTime!
+    description: String!
+    id: ID!
+    product: Product!
+    updatedAt: DateTime!
 }
 
 input ProductHighlightInput {
-  description: String!
-  product: ID!
+    description: String!
+    product: ID!
 }
 
 input ProductHighlightUpdateInput {
-  description: String
-  product: ID
+    description: String
+    product: ID
 }
 
 input ProductInput {
-  additionalTypes: [ProductType!]! = []
-  articleNumbers: [String!]! = []
-  availableSince: LocalDate = null
-  category: ID = null
-  colors: [ProductNestedProductColorInput!]! = []
-  datasheets: [ID!]! = []
-  description: String = null
-  dimensions: ProductDimensionsInput
-  discounts: [ProductDiscountsInput!]! = []
-  image: DamImageBlockInput!
-  inStock: Boolean! = true
-  lastCheckedAt: DateTime = null
-  manufacturer: ID = null
-  price: Float = null
-  priceList: ID = null
-  priceRange: ProductPriceRangeInput
-  relatedImages: [ID!]! = []
-  slug: String!
-  statistics: ProductNestedProductStatisticsInput
-  status: ProductStatus! = Unpublished
-  tags: [ID!]! = []
-  tagsWithStatus: [ProductNestedProductToTagInput!]! = []
-  title: String!
-  type: ProductType!
+    additionalTypes: [ProductType!]! = []
+    articleNumbers: [String!]! = []
+    availableSince: LocalDate = null
+    category: ID = null
+    colors: [ProductNestedProductColorInput!]! = []
+    datasheets: [ID!]! = []
+    description: String = null
+    dimensions: ProductDimensionsInput
+    discounts: [ProductDiscountsInput!]! = []
+    image: DamImageBlockInput!
+    inStock: Boolean! = true
+    lastCheckedAt: DateTime = null
+    manufacturer: ID = null
+    price: Float = null
+    priceList: ID = null
+    priceRange: ProductPriceRangeInput
+    relatedImages: [ID!]! = []
+    slug: String!
+    statistics: ProductNestedProductStatisticsInput
+    status: ProductStatus! = Unpublished
+    tags: [ID!]! = []
+    tagsWithStatus: [ProductNestedProductToTagInput!]! = []
+    title: String!
+    type: ProductType!
 }
 
 type ProductMutationError {
-  code: ProductMutationErrorCode!
-  field: String
+    code: ProductMutationErrorCode!
+    field: String
 }
 
 enum ProductMutationErrorCode {
-  """
-  Title must be at least 3 characters long when creating a product, except for foo
-  """
-  titleTooShort
+    """
+    Title must be at least 3 characters long when creating a product, except for foo
+    """
+    titleTooShort
 }
 
 input ProductNestedProductColorInput {
-  hexCode: String!
-  name: String!
+    hexCode: String!
+    name: String!
 }
 
 input ProductNestedProductStatisticsInput {
-  views: Int!
+    views: Int!
 }
 
 input ProductNestedProductToTagInput {
-  exampleStatus: Boolean! = true
-  tag: ID!
+    exampleStatus: Boolean! = true
+    tag: ID!
 }
 
 type ProductPriceRange {
-  max: Float!
-  min: Float!
+    max: Float!
+    min: Float!
 }
 
 input ProductPriceRangeInput {
-  max: Float!
-  min: Float!
+    max: Float!
+    min: Float!
 }
 
 input ProductSort {
-  direction: SortDirection! = ASC
-  field: ProductSortField!
+    direction: SortDirection! = ASC
+    field: ProductSortField!
 }
 
 enum ProductSortField {
-  additionalTypes
-  availableSince
-  category
-  category_createdAt
-  category_position
-  category_slug
-  category_title
-  category_type
-  category_updatedAt
-  createdAt
-  description
-  id
-  inStock
-  lastCheckedAt
-  manufacturer
-  manufacturer_addressAsEmbeddable_alternativeAddress_country
-  manufacturer_addressAsEmbeddable_alternativeAddress_street
-  manufacturer_addressAsEmbeddable_alternativeAddress_streetNumber
-  manufacturer_addressAsEmbeddable_alternativeAddress_zip
-  manufacturer_addressAsEmbeddable_country
-  manufacturer_addressAsEmbeddable_street
-  manufacturer_addressAsEmbeddable_streetNumber
-  manufacturer_addressAsEmbeddable_zip
-  manufacturer_name
-  manufacturer_productType
-  manufacturer_updatedAt
-  price
-  priceList
-  priceList_contentHash
-  priceList_createdAt
-  priceList_expiresAt
-  priceList_mimetype
-  priceList_name
-  priceList_updatedAt
-  slug
-  soldCount
-  statistics_createdAt
-  statistics_updatedAt
-  statistics_views
-  status
-  title
-  type
-  updatedAt
+    additionalTypes
+    availableSince
+    category
+    category_createdAt
+    category_position
+    category_slug
+    category_title
+    category_type
+    category_updatedAt
+    createdAt
+    description
+    id
+    inStock
+    lastCheckedAt
+    manufacturer
+    manufacturer_addressAsEmbeddable_alternativeAddress_country
+    manufacturer_addressAsEmbeddable_alternativeAddress_street
+    manufacturer_addressAsEmbeddable_alternativeAddress_streetNumber
+    manufacturer_addressAsEmbeddable_alternativeAddress_zip
+    manufacturer_addressAsEmbeddable_country
+    manufacturer_addressAsEmbeddable_street
+    manufacturer_addressAsEmbeddable_streetNumber
+    manufacturer_addressAsEmbeddable_zip
+    manufacturer_name
+    manufacturer_productType
+    manufacturer_updatedAt
+    price
+    priceList
+    priceList_contentHash
+    priceList_createdAt
+    priceList_expiresAt
+    priceList_mimetype
+    priceList_name
+    priceList_updatedAt
+    slug
+    soldCount
+    statistics_createdAt
+    statistics_updatedAt
+    statistics_views
+    status
+    title
+    type
+    updatedAt
 }
 
 type ProductStatistics {
-  createdAt: DateTime!
-  id: ID!
-  updatedAt: DateTime!
-  views: Int!
+    createdAt: DateTime!
+    id: ID!
+    updatedAt: DateTime!
+    views: Int!
 }
 
 enum ProductStatus {
-  Deleted
-  Published
-  Unpublished
+    Deleted
+    Published
+    Unpublished
 }
 
 input ProductStatusEnumFilter {
-  equal: ProductStatus
-  isAnyOf: [ProductStatus!]
-  notEqual: ProductStatus
+    equal: ProductStatus
+    isAnyOf: [ProductStatus!]
+    notEqual: ProductStatus
 }
 
 type ProductTag {
-  createdAt: DateTime!
-  id: ID!
-  products: [Product!]!
-  productsWithStatus: [ProductToTag!]!
-  title: String!
-  updatedAt: DateTime!
+    createdAt: DateTime!
+    id: ID!
+    products: [Product!]!
+    productsWithStatus: [ProductToTag!]!
+    title: String!
+    updatedAt: DateTime!
 }
 
 input ProductTagFilter {
-  and: [ProductTagFilter!]
-  createdAt: DateTimeFilter
-  id: IdFilter
-  or: [ProductTagFilter!]
-  products: ManyToManyFilter
-  productsWithStatus: OneToManyFilter
-  title: StringFilter
-  updatedAt: DateTimeFilter
+    and: [ProductTagFilter!]
+    createdAt: DateTimeFilter
+    id: IdFilter
+    or: [ProductTagFilter!]
+    products: ManyToManyFilter
+    productsWithStatus: OneToManyFilter
+    title: StringFilter
+    updatedAt: DateTimeFilter
 }
 
 input ProductTagInput {
-  products: [ID!]! = []
-  productsWithStatus: [ProductTagNestedProductToTagInput!]! = []
-  title: String!
+    products: [ID!]! = []
+    productsWithStatus: [ProductTagNestedProductToTagInput!]! = []
+    title: String!
 }
 
 input ProductTagNestedProductToTagInput {
-  exampleStatus: Boolean! = true
-  product: ID!
+    exampleStatus: Boolean! = true
+    product: ID!
 }
 
 input ProductTagSort {
-  direction: SortDirection! = ASC
-  field: ProductTagSortField!
+    direction: SortDirection! = ASC
+    field: ProductTagSortField!
 }
 
 enum ProductTagSortField {
-  createdAt
-  id
-  title
-  updatedAt
+    createdAt
+    id
+    title
+    updatedAt
 }
 
 input ProductTagUpdateInput {
-  products: [ID!]
-  productsWithStatus: [ProductTagNestedProductToTagInput!]
-  title: String
+    products: [ID!]
+    productsWithStatus: [ProductTagNestedProductToTagInput!]
+    title: String
 }
 
 type ProductToTag {
-  exampleStatus: Boolean!
-  id: String!
-  product: Product!
-  tag: ProductTag!
+    exampleStatus: Boolean!
+    id: String!
+    product: Product!
+    tag: ProductTag!
 }
 
 enum ProductType {
-  bag
-  calendar
-  cap
-  jacket
-  mug
-  notebook
-  pants
-  pen
-  shirt
-  shoes
-  socks
-  sunglasses
-  tie
-  wallet
-  watch
+    bag
+    calendar
+    cap
+    jacket
+    mug
+    notebook
+    pants
+    pen
+    shirt
+    shoes
+    socks
+    sunglasses
+    tie
+    wallet
+    watch
 }
 
 input ProductTypeEnumFilter {
-  equal: ProductType
-  isAnyOf: [ProductType!]
-  notEqual: ProductType
+    equal: ProductType
+    isAnyOf: [ProductType!]
+    notEqual: ProductType
 }
 
 input ProductTypeEnumsFilter {
-  contains: [ProductType!]
+    contains: [ProductType!]
 }
 
 input ProductUpdateInput {
-  additionalTypes: [ProductType!]
-  articleNumbers: [String!]
-  availableSince: LocalDate
-  category: ID
-  colors: [ProductNestedProductColorInput!]
-  datasheets: [ID!]
-  description: String
-  dimensions: ProductDimensionsInput
-  discounts: [ProductDiscountsInput!]
-  image: DamImageBlockInput
-  inStock: Boolean
-  lastCheckedAt: DateTime
-  manufacturer: ID
-  price: Float
-  priceList: ID
-  priceRange: ProductPriceRangeInput
-  relatedImages: [ID!]
-  slug: String
-  statistics: ProductNestedProductStatisticsInput
-  status: ProductStatus
-  tags: [ID!]
-  tagsWithStatus: [ProductNestedProductToTagInput!]
-  title: String
-  type: ProductType
+    additionalTypes: [ProductType!]
+    articleNumbers: [String!]
+    availableSince: LocalDate
+    category: ID
+    colors: [ProductNestedProductColorInput!]
+    datasheets: [ID!]
+    description: String
+    dimensions: ProductDimensionsInput
+    discounts: [ProductDiscountsInput!]
+    image: DamImageBlockInput
+    inStock: Boolean
+    lastCheckedAt: DateTime
+    manufacturer: ID
+    price: Float
+    priceList: ID
+    priceRange: ProductPriceRangeInput
+    relatedImages: [ID!]
+    slug: String
+    statistics: ProductNestedProductStatisticsInput
+    status: ProductStatus
+    tags: [ID!]
+    tagsWithStatus: [ProductNestedProductToTagInput!]
+    title: String
+    type: ProductType
 }
 
 type ProductVariant {
-  createdAt: DateTime!
-  id: ID!
-  image: DamImageBlockData!
-  name: String!
-  position: Int!
-  product: Product!
-  updatedAt: DateTime!
+    createdAt: DateTime!
+    id: ID!
+    image: DamImageBlockData!
+    name: String!
+    position: Int!
+    product: Product!
+    updatedAt: DateTime!
 }
 
 input ProductVariantFilter {
-  and: [ProductVariantFilter!]
-  createdAt: DateTimeFilter
-  id: IdFilter
-  name: StringFilter
-  or: [ProductVariantFilter!]
-  updatedAt: DateTimeFilter
+    and: [ProductVariantFilter!]
+    createdAt: DateTimeFilter
+    id: IdFilter
+    name: StringFilter
+    or: [ProductVariantFilter!]
+    updatedAt: DateTimeFilter
 }
 
 input ProductVariantInput {
-  image: DamImageBlockInput!
-  name: String!
-  position: Int
+    image: DamImageBlockInput!
+    name: String!
+    position: Int
 }
 
 type ProductVariantMutationError {
-  code: ProductVariantMutationErrorCode!
-  field: String
+    code: ProductVariantMutationErrorCode!
+    field: String
 }
 
 enum ProductVariantMutationErrorCode {
-  """Name must be at least 3 characters long, except for foo"""
-  nameTooShort
+    """
+    Name must be at least 3 characters long, except for foo
+    """
+    nameTooShort
 }
 
 input ProductVariantSort {
-  direction: SortDirection! = ASC
-  field: ProductVariantSortField!
+    direction: SortDirection! = ASC
+    field: ProductVariantSortField!
 }
 
 enum ProductVariantSortField {
-  createdAt
-  id
-  name
-  position
-  product
-  product_additionalTypes
-  product_availableSince
-  product_category
-  product_createdAt
-  product_description
-  product_inStock
-  product_lastCheckedAt
-  product_manufacturer
-  product_price
-  product_priceList
-  product_slug
-  product_soldCount
-  product_status
-  product_title
-  product_type
-  product_updatedAt
-  updatedAt
+    createdAt
+    id
+    name
+    position
+    product
+    product_additionalTypes
+    product_availableSince
+    product_category
+    product_createdAt
+    product_description
+    product_inStock
+    product_lastCheckedAt
+    product_manufacturer
+    product_price
+    product_priceList
+    product_slug
+    product_soldCount
+    product_status
+    product_title
+    product_type
+    product_updatedAt
+    updatedAt
 }
 
 input ProductVariantUpdateInput {
-  image: DamImageBlockInput
-  name: String
-  position: Int
+    image: DamImageBlockInput
+    name: String
+    position: Int
 }
 
 type Query {
-  actionLogs(entity: String!, filter: ActionLogFilter, limit: Int! = 25, offset: Int! = 0, scope: JSONObject!, sort: [ActionLogSort!]): PaginatedActionLogs!
-  blockPreviewJwt(includeInvisible: Boolean!, scope: JSONObject!, url: String!): String!
-  brevoConfig(scope: EmailCampaignContentScopeInput!): BrevoConfig
-  brevoContact(id: Int!, scope: EmailCampaignContentScopeInput!): BrevoContact!
-  brevoContacts(email: String, limit: Int! = 25, offset: Int! = 0, scope: EmailCampaignContentScopeInput!, targetGroupId: ID): PaginatedBrevoContacts!
-  brevoDoubleOptInTemplates(scope: EmailCampaignContentScopeInput!): [BrevoApiEmailTemplate!]
-  brevoEmailCampaign(id: ID!): BrevoEmailCampaign!
-  brevoEmailCampaignStatistics(id: ID!): BrevoApiCampaignStatistics
-  brevoEmailCampaigns(filter: EmailCampaignFilter, limit: Int! = 25, offset: Int! = 0, scope: EmailCampaignContentScopeInput!, search: String, sort: [EmailCampaignSort!]): PaginatedEmailCampaigns!
-  brevoSenders(scope: EmailCampaignContentScopeInput!): [BrevoApiSender!]
-  brevoTargetGroup(id: ID!): BrevoTargetGroup!
-  brevoTargetGroups(filter: TargetGroupFilter, limit: Int! = 25, offset: Int! = 0, scope: EmailCampaignContentScopeInput!, search: String, sort: [TargetGroupSort!]): PaginatedTargetGroups!
-  brevoTestContacts(email: String, limit: Int! = 25, offset: Int! = 0, scope: EmailCampaignContentScopeInput!, targetGroupId: ID): PaginatedBrevoContacts!
-  currentUser: CurrentUser!
-  damAreFilenamesOccupied(filenames: [FilenameInput!]!, scope: DamScopeInput!): [FilenameResponse!]!
-  damFile(id: ID!): DamFile!
-  damFilesList(
-    filter: FileFilterInput
+    actionLogs(
+        entity: String!
+        filter: ActionLogFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: JSONObject!
+        sort: [ActionLogSort!]
+    ): PaginatedActionLogs!
+    blockPreviewJwt(includeInvisible: Boolean!, scope: JSONObject!, url: String!): String!
+    brevoConfig(scope: EmailCampaignContentScopeInput!): BrevoConfig
+    brevoContact(id: Int!, scope: EmailCampaignContentScopeInput!): BrevoContact!
+    brevoContacts(
+        email: String
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: EmailCampaignContentScopeInput!
+        targetGroupId: ID
+    ): PaginatedBrevoContacts!
+    brevoDoubleOptInTemplates(scope: EmailCampaignContentScopeInput!): [BrevoApiEmailTemplate!]
+    brevoEmailCampaign(id: ID!): BrevoEmailCampaign!
+    brevoEmailCampaignStatistics(id: ID!): BrevoApiCampaignStatistics
+    brevoEmailCampaigns(
+        filter: EmailCampaignFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: EmailCampaignContentScopeInput!
+        search: String
+        sort: [EmailCampaignSort!]
+    ): PaginatedEmailCampaigns!
+    brevoSenders(scope: EmailCampaignContentScopeInput!): [BrevoApiSender!]
+    brevoTargetGroup(id: ID!): BrevoTargetGroup!
+    brevoTargetGroups(
+        filter: TargetGroupFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: EmailCampaignContentScopeInput!
+        search: String
+        sort: [TargetGroupSort!]
+    ): PaginatedTargetGroups!
+    brevoTestContacts(
+        email: String
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: EmailCampaignContentScopeInput!
+        targetGroupId: ID
+    ): PaginatedBrevoContacts!
+    currentUser: CurrentUser!
+    damAreFilenamesOccupied(filenames: [FilenameInput!]!, scope: DamScopeInput!): [FilenameResponse!]!
+    damFile(id: ID!): DamFile!
+    damFilesList(
+        filter: FileFilterInput
+
+        """
+        Folder to list files from. When omitted, files at the scope root are returned. Ignored when filter.searchText or filter.ids is set.
+        """
+        folderId: ID
+        includeArchived: Boolean = false
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: DamScopeInput!
+        sortColumnName: String
+        sortDirection: SortDirection! = ASC
+    ): PaginatedDamFiles!
+    damFolder(id: ID!): DamFolder!
+    damFolderByNameAndParentId(name: String!, parentId: ID, scope: DamScopeInput!): DamFolder
+    damFoldersFlat(scope: DamScopeInput!): [DamFolder!]!
+    damFoldersList(
+        filter: FolderFilterInput
+        includeArchived: Boolean
+        limit: Int! = 25
+        offset: Int! = 0
+        parentId: ID
+        scope: DamScopeInput!
+        sortColumnName: String
+        sortDirection: SortDirection! = ASC
+    ): PaginatedDamFolders!
+    damIsFilenameOccupied(filename: String!, folderId: String, scope: DamScopeInput!): Boolean!
+    damItemListPosition(
+        filter: DamItemFilterInput
+        folderId: ID
+        id: ID!
+        includeArchived: Boolean
+        scope: DamScopeInput!
+        sortColumnName: String = "name"
+        sortDirection: SortDirection! = ASC
+        type: DamItemType!
+    ): Int!
+    damItemsList(
+        filter: DamItemFilterInput
+        folderId: ID
+        includeArchived: Boolean
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: DamScopeInput!
+        sortColumnName: String = "name"
+        sortDirection: SortDirection! = ASC
+    ): PaginatedDamItems!
+    damMediaAlternative(id: ID!): DamMediaAlternative!
+    damMediaAlternatives(
+        alternative: ID
+        for: ID
+        limit: Int! = 25
+        offset: Int! = 0
+        search: String
+        sort: [DamMediaAlternativeSort!]
+        type: DamMediaAlternativeType
+    ): PaginatedDamMediaAlternatives!
+    damSettings(scope: DamScopeInput!): DamSettings
+    findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput!): [DamFile!]!
+    footer(scope: FooterScopeInput!): Footer
+    isBrevoConfigDefined(scope: EmailCampaignContentScopeInput!): Boolean!
+    kubernetesCronJob(name: String!): KubernetesCronJob!
+    kubernetesCronJobs: [KubernetesCronJob!]!
+    kubernetesJob(name: String!): KubernetesJob!
+    kubernetesJobLogs(name: String!): String!
+    kubernetesJobs(cronJobName: String!): [KubernetesJob!]!
+    link(id: ID!): Link
+    mainMenu(scope: PageTreeNodeScopeInput!): MainMenu!
+    mainMenuItem(pageTreeNodeId: ID!): MainMenuItem!
+    manuallyAssignedBrevoContacts(email: String, limit: Int! = 25, offset: Int! = 0, targetGroupId: ID!): PaginatedBrevoContacts!
+    manufacturer(id: ID!): Manufacturer!
+    manufacturerCountries(filter: ManufacturerCountryFilter, limit: Int! = 25, offset: Int! = 0, search: String): PaginatedManufacturerCountries!
+    manufacturers(
+        filter: ManufacturerFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        search: String
+        sort: [ManufacturerSort!]! = [{ direction: ASC, field: id }]
+    ): PaginatedManufacturers!
 
     """
-    Folder to list files from. When omitted, files at the scope root are returned. Ignored when filter.searchText or filter.ids is set.
+    Returns the names of the entities that occur in the entries of `myActionLogs`, for instance to offer them as a filter.
     """
-    folderId: ID
-    includeArchived: Boolean = false
-    limit: Int! = 25
-    offset: Int! = 0
-    scope: DamScopeInput!
-    sortColumnName: String
-    sortDirection: SortDirection! = ASC
-  ): PaginatedDamFiles!
-  damFolder(id: ID!): DamFolder!
-  damFolderByNameAndParentId(name: String!, parentId: ID, scope: DamScopeInput!): DamFolder
-  damFoldersFlat(scope: DamScopeInput!): [DamFolder!]!
-  damFoldersList(filter: FolderFilterInput, includeArchived: Boolean, limit: Int! = 25, offset: Int! = 0, parentId: ID, scope: DamScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC): PaginatedDamFolders!
-  damIsFilenameOccupied(filename: String!, folderId: String, scope: DamScopeInput!): Boolean!
-  damItemListPosition(filter: DamItemFilterInput, folderId: ID, id: ID!, includeArchived: Boolean, scope: DamScopeInput!, sortColumnName: String = "name", sortDirection: SortDirection! = ASC, type: DamItemType!): Int!
-  damItemsList(filter: DamItemFilterInput, folderId: ID, includeArchived: Boolean, limit: Int! = 25, offset: Int! = 0, scope: DamScopeInput!, sortColumnName: String = "name", sortDirection: SortDirection! = ASC): PaginatedDamItems!
-  damMediaAlternative(id: ID!): DamMediaAlternative!
-  damMediaAlternatives(alternative: ID, for: ID, limit: Int! = 25, offset: Int! = 0, search: String, sort: [DamMediaAlternativeSort!], type: DamMediaAlternativeType): PaginatedDamMediaAlternatives!
-  damSettings(scope: DamScopeInput!): DamSettings
-  findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput!): [DamFile!]!
-  footer(scope: FooterScopeInput!): Footer
-  isBrevoConfigDefined(scope: EmailCampaignContentScopeInput!): Boolean!
-  kubernetesCronJob(name: String!): KubernetesCronJob!
-  kubernetesCronJobs: [KubernetesCronJob!]!
-  kubernetesJob(name: String!): KubernetesJob!
-  kubernetesJobLogs(name: String!): String!
-  kubernetesJobs(cronJobName: String!): [KubernetesJob!]!
-  link(id: ID!): Link
-  mainMenu(scope: PageTreeNodeScopeInput!): MainMenu!
-  mainMenuItem(pageTreeNodeId: ID!): MainMenuItem!
-  manuallyAssignedBrevoContacts(email: String, limit: Int! = 25, offset: Int! = 0, targetGroupId: ID!): PaginatedBrevoContacts!
-  manufacturer(id: ID!): Manufacturer!
-  manufacturerCountries(filter: ManufacturerCountryFilter, limit: Int! = 25, offset: Int! = 0, search: String): PaginatedManufacturerCountries!
-  manufacturers(filter: ManufacturerFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [ManufacturerSort!]! = [{direction: ASC, field: id}]): PaginatedManufacturers!
+    myActionLogEntityNames: [String!]!
 
-  """
-  Returns the names of the entities that occur in the entries of `myActionLogs`, for instance to offer them as a filter.
-  """
-  myActionLogEntityNames: [String!]!
-
-  """
-  Returns the action log of all entities, restricted to the entries the current user could read in the action log of each entity.
-  """
-  myActionLogs(filter: ActionLogFilter, limit: Int! = 25, offset: Int! = 0, sort: [ActionLogSort!]): PaginatedActionLogs!
-  myFullTextSearch(limit: Int! = 25, offset: Int! = 0, scope: JSONObject, search: String!): PaginatedEntityInfo!
-  news(id: ID!): News!
-  newsBySlug(scope: NewsContentScopeInput!, slug: String!): News
-  newsList(filter: NewsFilter, limit: Int! = 25, offset: Int! = 0, scope: NewsContentScopeInput!, search: String, sort: [NewsSort!]! = [{direction: ASC, field: createdAt}]): PaginatedNews!
-  newsListByIds(ids: [ID!]!): [News!]!
-  page(id: ID!): Page!
-  pageTreeFullTextSearch(limit: Int! = 25, offset: Int! = 0, scope: PageTreeNodeScopeInput!, search: String!): PaginatedPageTreeNodes!
-  pageTreeNode(id: ID!): PageTreeNode
-  pageTreeNodeByPath(path: String!, scope: PageTreeNodeScopeInput!): PageTreeNode
-  pageTreeNodeList(category: String, scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
-  pageTreeNodeSlugAvailable(parentId: ID, scope: PageTreeNodeScopeInput!, slug: String!): SlugAvailability!
-  paginatedPageTreeNodes(category: String, documentType: String, limit: Int! = 25, offset: Int! = 0, scope: PageTreeNodeScopeInput!, sort: [PageTreeNodeSort!]): PaginatedPageTreeNodes!
-  paginatedRedirects(filter: RedirectFilter, limit: Int! = 25, offset: Int! = 0, scope: RedirectScopeInput!, search: String, sort: [RedirectSort!]): PaginatedRedirects!
-  predefinedPage(id: ID!): PredefinedPage!
-  product(id: ID!): Product!
-  productBySlug(slug: String!): Product
-  productCategories(filter: ProductCategoryFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [ProductCategorySort!]! = [{direction: ASC, field: position}]): PaginatedProductCategories!
-  productCategory(id: ID!): ProductCategory!
-  productCategoryBySlug(slug: String!): ProductCategory
-  productCategoryType(id: ID!): ProductCategoryType!
-  productCategoryTypes(filter: ProductCategoryTypeFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [ProductCategoryTypeSort!]! = [{direction: ASC, field: id}]): PaginatedProductCategoryTypes!
-  productHighlight(id: ID!): ProductHighlight!
-  productHighlights: [ProductHighlight!]!
-  productTag(id: ID!): ProductTag!
-  productTags(filter: ProductTagFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [ProductTagSort!]! = [{direction: ASC, field: createdAt}]): PaginatedProductTags!
-  productVariant(id: ID!): ProductVariant!
-  productVariants(filter: ProductVariantFilter, limit: Int! = 25, offset: Int! = 0, product: ID!, search: String, sort: [ProductVariantSort!]! = [{direction: ASC, field: position}]): PaginatedProductVariants!
-  products(filter: ProductFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [ProductSort!]! = [{direction: ASC, field: createdAt}]): PaginatedProducts!
-  redirect(id: ID!): Redirect!
-  redirectBySource(scope: RedirectScopeInput!, source: String!, sourceType: RedirectSourceType!): Redirect
-  redirectSourceAvailable(scope: RedirectScopeInput!, source: String!): Boolean!
-  redirects(active: Boolean, query: String, scope: RedirectScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC, type: RedirectGenerationType): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
-  sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
-  topMenu(scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
-  userPermissionsAssignedContentScopes(userId: String!): UserAssignedContentScopes!
-  userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
-  userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
-  userPermissionsAvailablePermissions: [String!]!
-  userPermissionsContentScopes(skipManual: Boolean, userId: String!): [JSONObject!]! @deprecated(reason: "Use userPermissionsAssignedContentScopes instead.")
-  userPermissionsPermission(id: ID!, userId: String): UserPermission!
-  userPermissionsPermissionList(userId: String!): [UserPermission!]!
-  userPermissionsUserById(id: String!): UserPermissionsUser!
-  userPermissionsUsers(filter: UserPermissionsUserFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [UserPermissionsUserSort!]): UserPermissionPaginatedUserList!
-  warning(id: ID!): Warning!
-  warnings(filter: WarningFilter, limit: Int! = 25, offset: Int! = 0, scopes: [JSONObject!]!, search: String, sort: [WarningSort!], status: [WarningStatus!]! = [open]): PaginatedWarnings!
-  welcomeEmail(scope: WelcomeEmailScopeInput!): WelcomeEmail
+    """
+    Returns the action log of all entities, restricted to the entries the current user could read in the action log of each entity.
+    """
+    myActionLogs(filter: ActionLogFilter, limit: Int! = 25, offset: Int! = 0, sort: [ActionLogSort!]): PaginatedActionLogs!
+    myFullTextSearch(limit: Int! = 25, offset: Int! = 0, scope: JSONObject, search: String!): FullTextSearchResults!
+    news(id: ID!): News!
+    newsBySlug(scope: NewsContentScopeInput!, slug: String!): News
+    newsList(
+        filter: NewsFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: NewsContentScopeInput!
+        search: String
+        sort: [NewsSort!]! = [{ direction: ASC, field: createdAt }]
+    ): PaginatedNews!
+    newsListByIds(ids: [ID!]!): [News!]!
+    page(id: ID!): Page!
+    pageTreeFullTextSearch(limit: Int! = 25, offset: Int! = 0, scope: PageTreeNodeScopeInput!, search: String!): PaginatedPageTreeNodes!
+    pageTreeNode(id: ID!): PageTreeNode
+    pageTreeNodeByPath(path: String!, scope: PageTreeNodeScopeInput!): PageTreeNode
+    pageTreeNodeList(category: String, scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
+    pageTreeNodeSlugAvailable(parentId: ID, scope: PageTreeNodeScopeInput!, slug: String!): SlugAvailability!
+    paginatedPageTreeNodes(
+        category: String
+        documentType: String
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: PageTreeNodeScopeInput!
+        sort: [PageTreeNodeSort!]
+    ): PaginatedPageTreeNodes!
+    paginatedRedirects(
+        filter: RedirectFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        scope: RedirectScopeInput!
+        search: String
+        sort: [RedirectSort!]
+    ): PaginatedRedirects!
+    predefinedPage(id: ID!): PredefinedPage!
+    product(id: ID!): Product!
+    productBySlug(slug: String!): Product
+    productCategories(
+        filter: ProductCategoryFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        search: String
+        sort: [ProductCategorySort!]! = [{ direction: ASC, field: position }]
+    ): PaginatedProductCategories!
+    productCategory(id: ID!): ProductCategory!
+    productCategoryBySlug(slug: String!): ProductCategory
+    productCategoryType(id: ID!): ProductCategoryType!
+    productCategoryTypes(
+        filter: ProductCategoryTypeFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        search: String
+        sort: [ProductCategoryTypeSort!]! = [{ direction: ASC, field: id }]
+    ): PaginatedProductCategoryTypes!
+    productHighlight(id: ID!): ProductHighlight!
+    productHighlights: [ProductHighlight!]!
+    productTag(id: ID!): ProductTag!
+    productTags(
+        filter: ProductTagFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        search: String
+        sort: [ProductTagSort!]! = [{ direction: ASC, field: createdAt }]
+    ): PaginatedProductTags!
+    productVariant(id: ID!): ProductVariant!
+    productVariants(
+        filter: ProductVariantFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        product: ID!
+        search: String
+        sort: [ProductVariantSort!]! = [{ direction: ASC, field: position }]
+    ): PaginatedProductVariants!
+    products(
+        filter: ProductFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        search: String
+        sort: [ProductSort!]! = [{ direction: ASC, field: createdAt }]
+    ): PaginatedProducts!
+    redirect(id: ID!): Redirect!
+    redirectBySource(scope: RedirectScopeInput!, source: String!, sourceType: RedirectSourceType!): Redirect
+    redirectSourceAvailable(scope: RedirectScopeInput!, source: String!): Boolean!
+    redirects(
+        active: Boolean
+        query: String
+        scope: RedirectScopeInput!
+        sortColumnName: String
+        sortDirection: SortDirection! = ASC
+        type: RedirectGenerationType
+    ): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
+    sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
+    topMenu(scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
+    userPermissionsAssignedContentScopes(userId: String!): UserAssignedContentScopes!
+    userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
+    userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
+    userPermissionsAvailablePermissions: [String!]!
+    userPermissionsContentScopes(skipManual: Boolean, userId: String!): [JSONObject!]!
+        @deprecated(reason: "Use userPermissionsAssignedContentScopes instead.")
+    userPermissionsPermission(id: ID!, userId: String): UserPermission!
+    userPermissionsPermissionList(userId: String!): [UserPermission!]!
+    userPermissionsUserById(id: String!): UserPermissionsUser!
+    userPermissionsUsers(
+        filter: UserPermissionsUserFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        search: String
+        sort: [UserPermissionsUserSort!]
+    ): UserPermissionPaginatedUserList!
+    warning(id: ID!): Warning!
+    warnings(
+        filter: WarningFilter
+        limit: Int! = 25
+        offset: Int! = 0
+        scopes: [JSONObject!]!
+        search: String
+        sort: [WarningSort!]
+        status: [WarningStatus!]! = [open]
+    ): PaginatedWarnings!
+    welcomeEmail(scope: WelcomeEmailScopeInput!): WelcomeEmail
 }
 
 type Redirect {
-  activatedAt: DateTime
-  active: Boolean!
-  comment: String
-  createdAt: DateTime!
-  dependencies(filter: DependencyFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  generationType: RedirectGenerationType!
-  id: ID!
-  redirectType: RedirectType!
-  scope: RedirectScope!
-  source: String!
-  sourceType: RedirectSourceType!
-  target: JSONObject!
-  updatedAt: DateTime!
+    activatedAt: DateTime
+    active: Boolean!
+    comment: String
+    createdAt: DateTime!
+    dependencies(
+        filter: DependencyFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    generationType: RedirectGenerationType!
+    id: ID!
+    redirectType: RedirectType!
+    scope: RedirectScope!
+    source: String!
+    sourceType: RedirectSourceType!
+    target: JSONObject!
+    updatedAt: DateTime!
 }
 
 input RedirectFilter {
-  activatedAt: DateTimeFilter
-  active: BooleanFilter
-  and: [RedirectFilter!]
-  createdAt: DateTimeFilter
-  generationType: StringFilter
-  or: [RedirectFilter!]
-  redirectType: RedirectTypeEnumFilter
-  source: StringFilter
-  sourceType: RedirectSourceTypeEnumFilter
-  target: StringFilter
-  updatedAt: DateTimeFilter
+    activatedAt: DateTimeFilter
+    active: BooleanFilter
+    and: [RedirectFilter!]
+    createdAt: DateTimeFilter
+    generationType: StringFilter
+    or: [RedirectFilter!]
+    redirectType: RedirectTypeEnumFilter
+    source: StringFilter
+    sourceType: RedirectSourceTypeEnumFilter
+    target: StringFilter
+    updatedAt: DateTimeFilter
 }
 
 enum RedirectGenerationType {
-  automatic
-  manual
+    automatic
+    manual
 }
 
 input RedirectInput {
-  active: Boolean
-  comment: String
-  generationType: RedirectGenerationType!
-  redirectType: RedirectType
-  source: String!
-  sourceType: RedirectSourceType!
-  target: JSONObject!
+    active: Boolean
+    comment: String
+    generationType: RedirectGenerationType!
+    redirectType: RedirectType
+    source: String!
+    sourceType: RedirectSourceType!
+    target: JSONObject!
 }
 
 type RedirectScope {
-  domain: String!
+    domain: String!
 }
 
 input RedirectScopeInput {
-  domain: String!
+    domain: String!
 }
 
 input RedirectSort {
-  direction: SortDirection! = ASC
-  field: RedirectSortField!
+    direction: SortDirection! = ASC
+    field: RedirectSortField!
 }
 
 enum RedirectSortField {
-  createdAt
-  source
-  updatedAt
+    createdAt
+    source
+    updatedAt
 }
 
 enum RedirectSourceType {
-  domain
-  path
+    domain
+    path
 }
 
 input RedirectSourceTypeEnumFilter {
-  equal: RedirectSourceType
-  isAnyOf: [RedirectSourceType!]
-  notEqual: RedirectSourceType
+    equal: RedirectSourceType
+    isAnyOf: [RedirectSourceType!]
+    notEqual: RedirectSourceType
 }
 
 enum RedirectType {
-  permanent
-  temporary
+    permanent
+    temporary
 }
 
 input RedirectTypeEnumFilter {
-  equal: RedirectType
-  isAnyOf: [RedirectType!]
-  notEqual: RedirectType
+    equal: RedirectType
+    isAnyOf: [RedirectType!]
+    notEqual: RedirectType
 }
 
 input RedirectUpdateActivenessInput {
-  active: Boolean!
+    active: Boolean!
 }
 
 input RemoveBrevoContactInput {
-  brevoContactId: Int!
+    brevoContactId: Int!
 }
 
-"""RichText root block data"""
+"""
+RichText root block data
+"""
 scalar RichTextBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""RichText root block input"""
+"""
+RichText root block input
+"""
 scalar RichTextBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 input ScopeFilter {
-  equal: JSONObject
-  isAnyOf: [JSONObject!]
-  notEqual: JSONObject
+    equal: JSONObject
+    isAnyOf: [JSONObject!]
+    notEqual: JSONObject
 }
 
 input SendTestEmailCampaignArgs {
-  emails: [String!]!
+    emails: [String!]!
 }
 
 enum SendingState {
-  DRAFT
-  FAILED
-  SCHEDULED
-  SENT
+    DRAFT
+    FAILED
+    SCHEDULED
+    SENT
 }
 
 input SendingStateEnumFilter {
-  equal: SendingState
-  isAnyOf: [SendingState!]
-  notEqual: SendingState
+    equal: SendingState
+    isAnyOf: [SendingState!]
+    notEqual: SendingState
 }
 
-"""Seo root block data"""
+"""
+Seo root block data
+"""
 scalar SeoBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""Seo root block input"""
+"""
+Seo root block input
+"""
 scalar SeoBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 enum SlugAvailability {
-  Available
-  Reserved
-  Taken
+    Available
+    Reserved
+    Taken
 }
 
 enum SortDirection {
-  ASC
-  DESC
+    ASC
+    DESC
 }
 
-"""Stage root block data"""
+"""
+Stage root block data
+"""
 scalar StageBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""Stage root block input"""
+"""
+Stage root block input
+"""
 scalar StageBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 input StringFilter {
-  contains: String
-  endsWith: String
-  equal: String
-  isAnyOf: [String!]
-  isEmpty: Boolean
-  isNotEmpty: Boolean
-  notContains: String
-  notEqual: String
-  startsWith: String
+    contains: String
+    endsWith: String
+    equal: String
+    isAnyOf: [String!]
+    isEmpty: Boolean
+    isNotEmpty: Boolean
+    notContains: String
+    notEqual: String
+    startsWith: String
 }
 
 input SubscribeInput {
-  attributes: BrevoContactAttributesInput!
-  email: String!
-  redirectionUrl: String!
+    attributes: BrevoContactAttributesInput!
+    email: String!
+    redirectionUrl: String!
 }
 
 enum SubscribeResponse {
-  ERROR_CONTACT_ALREADY_EXISTS
-  ERROR_CONTACT_IS_BLACKLISTED
-  ERROR_CONTAINED_IN_ECG_RTR_LIST
-  ERROR_MAXIMAL_NUMBER_OF_TEST_CONTACTS_REACHED
-  ERROR_UNKNOWN
-  SUCCESSFUL
+    ERROR_CONTACT_ALREADY_EXISTS
+    ERROR_CONTACT_IS_BLACKLISTED
+    ERROR_CONTAINED_IN_ECG_RTR_LIST
+    ERROR_MAXIMAL_NUMBER_OF_TEST_CONTACTS_REACHED
+    ERROR_UNKNOWN
+    SUCCESSFUL
 }
 
 input TargetGroupFilter {
-  and: [TargetGroupFilter!]
-  createdAt: DateTimeFilter
-  isTestList: BooleanFilter
-  or: [TargetGroupFilter!]
-  title: StringFilter
-  updatedAt: DateTimeFilter
+    and: [TargetGroupFilter!]
+    createdAt: DateTimeFilter
+    isTestList: BooleanFilter
+    or: [TargetGroupFilter!]
+    title: StringFilter
+    updatedAt: DateTimeFilter
 }
 
 input TargetGroupInput {
-  filters: BrevoContactFilterAttributesInput
-  title: String!
+    filters: BrevoContactFilterAttributesInput
+    title: String!
 }
 
 input TargetGroupSort {
-  direction: SortDirection! = ASC
-  field: TargetGroupSortField!
+    direction: SortDirection! = ASC
+    field: TargetGroupSortField!
 }
 
 enum TargetGroupSortField {
-  createdAt
-  title
-  updatedAt
+    createdAt
+    title
+    updatedAt
 }
 
 input TargetGroupUpdateInput {
-  filters: BrevoContactFilterAttributesInput
-  title: String
+    filters: BrevoContactFilterAttributesInput
+    title: String
 }
 
 input UpdateDamFileInput {
-  aiContentType: DamFileAiContentType
-  altText: String
-  folderId: ID
-  image: UpdateImageFileInput
-  license: LicenseInput
-  name: String
-  title: String
+    aiContentType: DamFileAiContentType
+    altText: String
+    folderId: ID
+    image: UpdateImageFileInput
+    license: LicenseInput
+    name: String
+    title: String
 }
 
 input UpdateDamFolderInput {
-  archived: Boolean
-  name: String
-  parentId: ID
+    archived: Boolean
+    name: String
+    parentId: ID
 }
 
 input UpdateImageFileInput {
-  cropArea: ImageCropAreaInput
+    cropArea: ImageCropAreaInput
 }
 
 type UpdateProductVariantPayload {
-  errors: [ProductVariantMutationError!]!
-  productVariant: ProductVariant
+    errors: [ProductVariantMutationError!]!
+    productVariant: ProductVariant
 }
 
 type UserAssignedContentScopes {
-  byRule: [JSONObject!]!
-  manual: [JSONObject!]!
+    byRule: [JSONObject!]!
+    manual: [JSONObject!]!
 }
 
 input UserContentScopesInput {
-  contentScopes: [JSONObject!]! = []
+    contentScopes: [JSONObject!]! = []
 }
 
 enum UserGroup {
-  admin
-  all
-  editor
+    admin
+    all
+    editor
 }
 
 type UserPermission {
-  approvedBy: String
-  contentScopes: [JSONObject!]!
-  id: ID!
-  overrideContentScopes: Boolean!
-  permission: Permission!
-  reason: String
-  requestedBy: String
-  source: UserPermissionSource!
-  validFrom: DateTime
-  validTo: DateTime
+    approvedBy: String
+    contentScopes: [JSONObject!]!
+    id: ID!
+    overrideContentScopes: Boolean!
+    permission: Permission!
+    reason: String
+    requestedBy: String
+    source: UserPermissionSource!
+    validFrom: DateTime
+    validTo: DateTime
 }
 
 input UserPermissionInput {
-  approvedBy: String
-  permission: Permission!
-  reason: String
-  requestedBy: String
-  validFrom: DateTime
-  validTo: DateTime
+    approvedBy: String
+    permission: Permission!
+    reason: String
+    requestedBy: String
+    validFrom: DateTime
+    validTo: DateTime
 }
 
 input UserPermissionOverrideContentScopesInput {
-  contentScopes: [JSONObject!]! = []
-  overrideContentScopes: Boolean!
-  permissionId: ID!
+    contentScopes: [JSONObject!]! = []
+    overrideContentScopes: Boolean!
+    permissionId: ID!
 }
 
 type UserPermissionPaginatedUserList {
-  nodes: [UserPermissionsUser!]!
-  totalCount: Int!
+    nodes: [UserPermissionsUser!]!
+    totalCount: Int!
 }
 
 enum UserPermissionSource {
-  BY_RULE
-  MANUAL
+    BY_RULE
+    MANUAL
 }
 
 type UserPermissionsUser {
-  contentScopesCount: Int! @deprecated(reason: "The Scopes column was removed from the users list. Will be removed in the next version.")
-  email: String!
-  id: String!
-  impersonationAllowed: Boolean!
-  name: String!
-  permissionsCount: Int! @deprecated(reason: "The Permissions column was removed from the users list. Will be removed in the next version.")
+    contentScopesCount: Int! @deprecated(reason: "The Scopes column was removed from the users list. Will be removed in the next version.")
+    email: String!
+    id: String!
+    impersonationAllowed: Boolean!
+    name: String!
+    permissionsCount: Int! @deprecated(reason: "The Permissions column was removed from the users list. Will be removed in the next version.")
 }
 
 input UserPermissionsUserFilter {
-  and: [UserPermissionsUserFilter!]
-  email: StringFilter
-  name: StringFilter
-  or: [UserPermissionsUserFilter!]
-  permission: PermissionFilter
-  status: StringFilter
+    and: [UserPermissionsUserFilter!]
+    email: StringFilter
+    name: StringFilter
+    or: [UserPermissionsUserFilter!]
+    permission: PermissionFilter
+    status: StringFilter
 }
 
 input UserPermissionsUserSort {
-  direction: SortDirection! = ASC
-  field: UserPermissionsUserSortField!
+    direction: SortDirection! = ASC
+    field: UserPermissionsUserSortField!
 }
 
 enum UserPermissionsUserSortField {
-  email
-  name
-  status
+    email
+    name
+    status
 }
 
 type Warning {
-  createdAt: DateTime!
-  entityInfo: EntityInfo
-  id: ID!
-  message: String!
-  scope: JSONObject
-  severity: WarningSeverity!
-  sourceInfo: WarningSourceInfo!
-  status: WarningStatus!
-  updatedAt: DateTime!
+    createdAt: DateTime!
+    entityInfo: EntityInfo
+    id: ID!
+    message: String!
+    scope: JSONObject
+    severity: WarningSeverity!
+    sourceInfo: WarningSourceInfo!
+    status: WarningStatus!
+    updatedAt: DateTime!
 }
 
 input WarningFilter {
-  and: [WarningFilter!]
-  createdAt: DateTimeFilter
-  message: StringFilter
-  name: StringFilter
-  or: [WarningFilter!]
-  scope: ScopeFilter
-  secondaryInformation: StringFilter
-  severity: WarningSeverityEnumFilter
-  status: WarningStatusEnumFilter
-  type: StringFilter
-  updatedAt: DateTimeFilter
-  visible: BooleanFilter
+    and: [WarningFilter!]
+    createdAt: DateTimeFilter
+    message: StringFilter
+    name: StringFilter
+    or: [WarningFilter!]
+    scope: ScopeFilter
+    secondaryInformation: StringFilter
+    severity: WarningSeverityEnumFilter
+    status: WarningStatusEnumFilter
+    type: StringFilter
+    updatedAt: DateTimeFilter
+    visible: BooleanFilter
 }
 
 enum WarningSeverity {
-  high
-  low
-  medium
+    high
+    low
+    medium
 }
 
 input WarningSeverityEnumFilter {
-  equal: WarningSeverity
-  isAnyOf: [WarningSeverity!]
-  notEqual: WarningSeverity
+    equal: WarningSeverity
+    isAnyOf: [WarningSeverity!]
+    notEqual: WarningSeverity
 }
 
 input WarningSort {
-  direction: SortDirection! = ASC
-  field: WarningSortField!
+    direction: SortDirection! = ASC
+    field: WarningSortField!
 }
 
 enum WarningSortField {
-  createdAt
-  message
-  name
-  severity
-  status
-  type
-  updatedAt
-  visible
+    createdAt
+    message
+    name
+    severity
+    status
+    type
+    updatedAt
+    visible
 }
 
 type WarningSourceInfo {
-  jsonPath: String
-  rootColumnName: String
-  rootEntityName: String!
-  rootPrimaryKey: String!
-  targetId: String!
+    jsonPath: String
+    rootColumnName: String
+    rootEntityName: String!
+    rootPrimaryKey: String!
+    targetId: String!
 }
 
 input WarningSourceInfoInput {
-  jsonPath: String
-  rootColumnName: String
-  rootEntityName: String!
-  rootPrimaryKey: String!
-  targetId: String!
+    jsonPath: String
+    rootColumnName: String
+    rootEntityName: String!
+    rootPrimaryKey: String!
+    targetId: String!
 }
 
 enum WarningStatus {
-  ignored
-  open
-  resolved
+    ignored
+    open
+    resolved
 }
 
 input WarningStatusEnumFilter {
-  equal: WarningStatus
-  isAnyOf: [WarningStatus!]
-  notEqual: WarningStatus
+    equal: WarningStatus
+    isAnyOf: [WarningStatus!]
+    notEqual: WarningStatus
 }
 
 type WelcomeEmail {
-  content: WelcomeEmailContentBlockData!
-  createdAt: DateTime!
-  dependencies(filter: DependencyFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  id: ID!
-  scope: WelcomeEmailScope!
-  updatedAt: DateTime!
+    content: WelcomeEmailContentBlockData!
+    createdAt: DateTime!
+    dependencies(
+        filter: DependencyFilter
+        forceRefresh: Boolean! = false
+        limit: Int! = 25
+        offset: Int! = 0
+        sort: [DependencySort!]
+    ): PaginatedDependencies!
+    id: ID!
+    scope: WelcomeEmailScope!
+    updatedAt: DateTime!
 }
 
-"""WelcomeEmailContent root block data"""
+"""
+WelcomeEmailContent root block data
+"""
 scalar WelcomeEmailContentBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
-"""WelcomeEmailContent root block input"""
+"""
+WelcomeEmailContent root block input
+"""
 scalar WelcomeEmailContentBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 input WelcomeEmailInput {
-  content: WelcomeEmailContentBlockInput!
+    content: WelcomeEmailContentBlockInput!
 }
 
 type WelcomeEmailScope {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }
 
 input WelcomeEmailScopeInput {
-  domain: String!
-  language: String!
+    domain: String!
+    language: String!
 }

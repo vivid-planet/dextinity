@@ -13,7 +13,7 @@ import { SnackbarDecorator } from "./decorators/Snackbar.decorator";
 import { ThemeOption, ThemeProviderDecorator } from "./decorators/ThemeProvider.decorator";
 import { worker } from "./mocks/browser";
 
-const mswReady = typeof window === "undefined" ? Promise.resolve() : worker.start({ onUnhandledFrame: "bypass" });
+const mswReady = typeof window === "undefined" ? Promise.resolve() : worker.start({ onUnhandledFrame: "bypass", quiet: "__vitest_browser__" in globalThis });
 
 export const globalTypes: GlobalTypes = {
     theme: {

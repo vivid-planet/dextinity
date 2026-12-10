@@ -1,0 +1,53 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import * as ExcelExportStories from "./ExcelExport.stories";
+
+**The `Table` component has been deprecated in favor of [MUI X Data Grid](https://mui.com/x/react-data-grid/) in combination with `useDataGridRemote`. View [docs](?path=/docs/docs-components-datagrid--docs).**
+
+<Meta of={ExcelExportStories} />
+
+# Excel Export
+
+The `Table` component has a built-in excel export functionality.
+To use it, the following steps are necessary:
+
+1. get an instance of `exportApi` (e.g. from the `useExportDisplayedTableData()` hook like in the example below)
+2. pass the `exportApi` to the `Table`
+3. add an `ExcelExportButton` and pass the `exportApi`
+
+<Canvas of={ExcelExportStories.BasicExcelExportTable} />
+
+## Excel Export and Custom Rendered Columns
+
+There are multiple possibilities to adjust a table for Excel export:
+
+- `headerExcel` overrides the browser heading for the Excel sheet
+- `formatForExcel` allows using [Excel's number formatting](https://support.microsoft.com/en-us/office/number-format-codes-5026bbd6-04bc-48cd-bf33-80f18b4eae68) to display numbers in a certain way (e.g. percentages, currencies, ...)
+- `renderExcel()` overrides the `render()` function for the Excel sheet
+
+### Caveats
+
+Excel can't handle JSX.
+If you use a `render()` function that returns JSX, you must provide a `renderExcel()` function that returns a plain string.
+Otherwise, the column will be empty in the excel sheet.
+
+<Canvas of={ExcelExportStories.ExcelExportAndCustomRenderedColumns} />
+
+## Excel Export and Visibility
+
+It's possible to control the visibility of a column in the browser and the excel sheet separately by passing a `visible` property to the column.
+
+In the example below, columns 1 and 5 are shown in the browser and columns 1, 3 and 4 are shown in the Excel sheet.
+
+<Canvas of={ExcelExportStories.ExcelExportAndVisibility} />
+
+## Excel Export and Pagination
+
+If you want to export data from multiple pages, you can use the `useExportPagedTableQuery()` hook.
+
+<Canvas of={ExcelExportStories.ExcelExportAndPaginationUseExportPagedTableQuery} />
+
+If you want to export more (or other) data than displayed independently of pages, you can use the `useExportTableQuery()` hook.
+This also has the advantage that all data is queried in a single request (while `useExportPagedTableQuery()` makes one request per page).
+
+<Canvas of={ExcelExportStories.ExcelExportAndPaginationUseExportTableQuery} />

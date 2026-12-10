@@ -734,13 +734,13 @@ type FullTextSearchResult {
   entityName: String!
   id: String!
   name: String!
+
+  """The search terms in the name"""
+  nameHighlights: [FullTextSearchHighlight!]!
   secondaryInformation: String
 
   """The part of the content that matches the search best"""
   snippet: FullTextSearchSnippet
-
-  """The search terms in the name"""
-  nameHighlights: [FullTextSearchHighlight!]!
 
   """
   The document type for page tree nodes (e.g. Page, Link), the entity name otherwise

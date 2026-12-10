@@ -22,7 +22,7 @@ Their styles are part of `@dextinity/ui/css`.
 
 ## TanStack names
 
-`Table` uses the names of TanStack Table, so TanStack's docs apply to it, except for the column widths below. Its columns are TanStack column definitions, and `useTable` takes the options of TanStack's `useTable`:
+`Table` uses the names of TanStack Table, so TanStack's docs apply to it, except for the column widths and the paging below. Its columns are TanStack column definitions, and `useTable` takes the options of TanStack's `useTable`:
 
 ```tsx
 const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
@@ -61,3 +61,5 @@ const table = useTable({ features, columns, data: jobAds });
 ```
 
 Don't add TanStack's own `columnSizingFeature`. It gives every column a `size` of 150 pixels again, so no column shares the remaining width.
+
+Don't add TanStack's own `rowPaginationFeature` either. It pages every table by 10 rows, while the table of `useTable` shows all rows until its pagination state has a page size.

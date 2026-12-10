@@ -31,4 +31,8 @@
         clip-path: inset(50%);
         white-space: nowrap;
     }
+
+    .pagination {
+        /* No styles of its own: the comment keeps Sass from dropping the rule, which holds the contract class */
+    }
 }

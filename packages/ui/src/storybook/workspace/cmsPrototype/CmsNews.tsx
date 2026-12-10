@@ -1,5 +1,5 @@
-import { createColumnHelper, type RowSelectionState } from "@tanstack/react-table";
-import { useState } from "react";
+import { createColumnHelper, type PaginationState, type RowSelectionState, type SortingState } from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
 import { Button } from "../../../components/button/Button";
@@ -11,7 +11,6 @@ import { ListLayout } from "../../../components/listLayout/ListLayout";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
-import { Pagination } from "../../../components/pagination/Pagination";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { TableActionsCell } from "../../../components/table/TableActionsCell";
 import { TableRowLink } from "../../../components/table/TableRowLink";
@@ -69,6 +68,7 @@ const columns = columnHelper.columns([
     columnHelper.accessor("date", {
         header: "Date",
         size: 130,
+        sortDescFirst: true,
         cell: ({ getValue }) => <span className={styles.muted}>{formatArticleDate(getValue())}</span>,
     }),
     columnHelper.accessor("status", { header: "Status", size: 140, cell: ({ getValue }) => <StatusIndicator status={getValue()} /> }),
@@ -80,31 +80,41 @@ export function CmsNews() {
     const [status, setStatus] = useState<ContentStatus | "all">("all");
     const [category, setCategory] = useState<string | null>(null);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+    const [sorting, setSorting] = useState<SortingState>([{ id: "date", desc: true }]);
+    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
     const scenario = useScenario();
-    const articles = applyScenario(newsArticles, scenario, {
-        copy: (article, round) => ({ ...article, id: getCopyId(article.id, round), title: `${article.title} (${round + 1})` }),
-        stretch: (article) => ({ ...article, title: lengthen(article.title), author: lengthen(article.author) }),
-    });
+    // TanStack goes back to the first page whenever `data` is a new array
+    const articles = useMemo(
+        () =>
+            applyScenario(newsArticles, scenario, {
+                copy: (article, round) => ({ ...article, id: getCopyId(article.id, round), title: `${article.title} (${round + 1})` }),
+                stretch: (article) => ({ ...article, title: lengthen(article.title), author: lengthen(article.author) }),
+            }),
+        [scenario],
+    );
 
-    const matches = articles.filter(
-        (article) => article.title.toLowerCase().includes(search.toLowerCase()) && (category == null || article.category === category),
+    const matches = useMemo(
+        () =>
+            articles.filter(
+                (article) => article.title.toLowerCase().includes(search.toLowerCase()) && (category == null || article.category === category),
+            ),
+        [articles, search, category],
     );
     const countFor = (value: ContentStatus | "all") => matches.filter((article) => value === "all" || article.status === value).length;
-    const results = matches.filter((article) => status === "all" || article.status === status).sort((a, b) => b.date.localeCompare(a.date));
-    const pageRows = results.slice((page - 1) * pageSize, page * pageSize);
+    const results = useMemo(() => matches.filter((article) => status === "all" || article.status === status), [matches, status]);
     const table = useTable({
         columns,
-        data: pageRows,
+        data: results,
         getRowId: (article) => article.id,
-        state: { rowSelection },
+        state: { rowSelection, sorting, pagination },
         onRowSelectionChange: setRowSelection,
+        onSortingChange: setSorting,
+        onPaginationChange: setPagination,
     });
 
     function changeFilters(change: () => void) {
         change();
-        setPage(1);
+        setPagination((current) => ({ ...current, pageIndex: 0 }));
         setRowSelection({});
     }
 
@@ -156,7 +166,7 @@ export function CmsNews() {
                 {scenario === "error" ? (
                     <ScenarioContent scenario={scenario} />
                 ) : (
-                    <div className={styles.list}>
+                    <>
                         <Table
                             aria-label="News"
                             table={table}
@@ -195,19 +205,7 @@ export function CmsNews() {
                                 { label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) },
                             ]}
                         />
-                        {scenario !== "loading" && (
-                            <Pagination
-                                page={page}
-                                pageSize={pageSize}
-                                total={results.length}
-                                onPageChange={setPage}
-                                onPageSizeChange={(nextPageSize) => {
-                                    setPageSize(nextPageSize);
-                                    setPage(1);
-                                }}
-                            />
-                        )}
-                    </div>
+                    </>
                 )}
             </ListLayout>
         </PageTypeShell>

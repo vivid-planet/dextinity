@@ -1,7 +1,17 @@
-import { FlexRender, type Row, type RowData, type Table as TanStackTable, type TableFeatures } from "@tanstack/react-table";
+import {
+    type Column_RowSorting,
+    FlexRender,
+    type PaginationState,
+    type Row,
+    type RowData,
+    type Table as TanStackTable,
+    type Table_RowPagination,
+    type TableFeatures,
+} from "@tanstack/react-table";
 import { clsx } from "clsx";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 
+import { Pagination, type PaginationLabels } from "../../components/pagination/Pagination";
 import { Skeleton } from "../../components/skeleton/Skeleton";
 import { TableBody } from "../../components/table/TableBody";
 import { TableCell } from "../../components/table/TableCell";
@@ -10,6 +20,7 @@ import { TableHeaderCell } from "../../components/table/TableHeaderCell";
 import {
     type TableColumnWidth,
     TableRoot,
+    type TableRootLabels,
     type TableRootOwnerState,
     type TableRootProps,
     type TableRootSlotProps,
@@ -48,11 +59,23 @@ export interface TableSlotProps extends TableRootSlotProps {
     emptyState?: SlotPropsValue<TableOwnerState, "td">;
     /** Props for each `placeholderRow` slot, the rows shown while the table loads its first rows. */
     placeholderRow?: SlotPropsValue<TableOwnerState, "tr">;
+    /**
+     * Props for the `pagination` slot, the `Pagination` below the table while it pages its rows, e.g. `pageSizeOptions`. Its texts are
+     * in `labels`.
+     */
+    pagination?: TablePaginationProps | ((ownerState: TableOwnerState) => TablePaginationProps);
 }
+
+type TablePaginationProps = Omit<
+    ComponentPropsWithRef<typeof Pagination>,
+    "page" | "pageSize" | "total" | "onPageChange" | "onPageSizeChange" | "labels"
+>;
+
+export interface TableLabels extends TableRootLabels, PaginationLabels {}
 
 export interface TableProps<TFeatures extends TableFeatures, TData extends RowData> extends Omit<
     TableRootProps,
-    "columnWidths" | "children" | "footer" | "slotProps"
+    "columnWidths" | "children" | "footer" | "labels" | "slotProps"
 > {
     /** The TanStack table whose rows to show, from `useTable` of this package or of TanStack. */
     table: TanStackTable<TFeatures, TData>;
@@ -72,6 +95,8 @@ export interface TableProps<TFeatures extends TableFeatures, TData extends RowDa
      * `rowSelection` contains it, e.g. after its checkbox of `selectionColumn` was checked.
      */
     getRowProps?: (row: Row<TFeatures, TData>) => Omit<TableRowProps, "children"> & { [dataAttribute: `data-${string}`]: string | undefined };
+    /** The built-in texts of the table and of its page controls. */
+    labels?: Partial<TableLabels>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
     slotProps?: TableSlotProps;
 }
@@ -88,6 +113,35 @@ function isAlign(value: unknown): value is TableColumnMeta["align"] {
 
 function isRowSelected(row: object) {
     return "getIsSelected" in row && typeof row.getIsSelected === "function" && row.getIsSelected() === true;
+}
+
+type SortableColumn = Pick<Column_RowSorting<TableFeatures, RowData>, "getIsSorted" | "toggleSorting">;
+
+function isSortableColumn(column: object): column is SortableColumn {
+    return "getCanSort" in column && typeof column.getCanSort === "function" && column.getCanSort() === true;
+}
+
+function sortOrderOf(column: SortableColumn) {
+    const direction = column.getIsSorted();
+    if (direction === "asc") {
+        return "ascending";
+    }
+    return direction === "desc" ? "descending" : "none";
+}
+
+type PagingTable = Pick<Table_RowPagination<TableFeatures, RowData>, "getRowCount" | "setPageIndex" | "setPagination">;
+
+function isPagingTable(table: object): table is PagingTable {
+    return "getRowCount" in table && typeof table.getRowCount === "function" && "setPagination" in table;
+}
+
+function paginationOf(table: object): PaginationState | undefined {
+    const atom = "atoms" in table && isRecord(table.atoms) ? table.atoms.pagination : undefined;
+    const pagination: unknown = isRecord(atom) && typeof atom.get === "function" ? atom.get() : undefined;
+    if (!isRecord(pagination) || typeof pagination.pageIndex !== "number" || typeof pagination.pageSize !== "number") {
+        return undefined;
+    }
+    return { pageIndex: pagination.pageIndex, pageSize: pagination.pageSize };
 }
 
 function columnMetaOf(columnDef: object): TableColumnMeta {
@@ -114,6 +168,15 @@ function columnWidthOf(columnDef: object, meta: TableColumnMeta): TableColumnWid
  *
  * A column without `size` shares the remaining space with the other columns without `size`, down to its `minSize`.
  *
+ * A click on the title of a column with an accessor sorts the rows by it and goes back to the first page; `enableSorting: false` turns
+ * this off for a column. To start with an order, or when a server sorts the rows, keep the order in `state.sorting` with
+ * `onSortingChange`.
+ *
+ * To show the rows page by page, with page controls below the table, keep `state.pagination` with a page size, e.g.
+ * `{ pageIndex: 0, pageSize: 25 }`, with `onPaginationChange`. Without a page size, the table shows all rows. When the table pages the
+ * rows itself, keep the same `data` array between renders, e.g. with `useMemo`: TanStack goes back to the first page when `data` is a
+ * new array. When a server sorts and pages the rows, set `manualSorting`, `manualPagination`, and the number of all rows in `rowCount`.
+ *
  * For a ref, use `slotProps`, e.g. `slotProps={{ table: { ref } }}`.
  *
  * ```tsx
@@ -134,6 +197,7 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
     emptyState,
     loading,
     getRowProps,
+    labels,
     className,
     slotProps,
     ...restProps
@@ -144,7 +208,12 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
         return { header, meta, width: columnWidthOf(header.column.columnDef, meta) };
     });
     const rows = table.getRowModel().rows;
-    const { emptyState: emptyStateSlotProps, placeholderRow: placeholderRowSlotProps, ...tableRootSlotProps } = slotProps ?? {};
+    const {
+        emptyState: emptyStateSlotProps,
+        placeholderRow: placeholderRowSlotProps,
+        pagination: paginationSlotProps,
+        ...tableRootSlotProps
+    } = slotProps ?? {};
     const rootOwnProps: ComponentPropsWithRef<"div"> & { "data-loading"?: string } = { "data-loading": ownerState.loading ? "" : undefined };
     const emptyStateProps = resolveSlotProps<TableOwnerState, "td", "td">({
         ownProps: { colSpan: columns.length, className: styles.emptyState },
@@ -156,6 +225,28 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
         slotProps: placeholderRowSlotProps,
         ownerState,
     });
+
+    const pagingTable = isPagingTable(table) ? table : undefined;
+    const pagination = pagingTable != null ? paginationOf(pagingTable) : undefined;
+    const paginationProps = typeof paginationSlotProps === "function" ? paginationSlotProps(ownerState) : paginationSlotProps;
+
+    function renderPagination() {
+        if (pagingTable == null || pagination == null || !Number.isFinite(pagination.pageSize) || (rows.length === 0 && ownerState.loading)) {
+            return null;
+        }
+        return (
+            <Pagination
+                {...paginationProps}
+                className={clsx(styles.pagination, paginationProps?.className)}
+                page={pagination.pageIndex + 1}
+                pageSize={pagination.pageSize}
+                total={pagingTable.getRowCount()}
+                onPageChange={(page) => pagingTable.setPageIndex(page - 1)}
+                onPageSizeChange={(pageSize) => pagingTable.setPagination({ pageIndex: 0, pageSize })}
+                labels={labels}
+            />
+        );
+    }
 
     function renderBody() {
         if (rows.length === 0 && ownerState.loading) {
@@ -199,6 +290,8 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
     return (
         <TableRoot
             {...restProps}
+            labels={labels}
+            footer={renderPagination()}
             columnWidths={columns.map((column) => column.width)}
             aria-busy={ownerState.loading ? true : restProps["aria-busy"]}
             className={clsx(styles.root, className)}
@@ -213,11 +306,27 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
             }}
         >
             <TableHeader>
-                {columns.map(({ header, meta }) => (
-                    <TableHeaderCell key={header.id} align={meta.align}>
-                        {header.isPlaceholder ? null : <FlexRender header={header} />}
-                    </TableHeaderCell>
-                ))}
+                {columns.map(({ header, meta }) => {
+                    const column = header.column;
+                    const sortable = !header.isPlaceholder && isSortableColumn(column);
+                    return (
+                        <TableHeaderCell
+                            key={header.id}
+                            align={meta.align}
+                            sort={sortable ? sortOrderOf(column) : undefined}
+                            onSort={
+                                sortable
+                                    ? () => {
+                                          column.toggleSorting(undefined, false);
+                                          pagingTable?.setPageIndex(0);
+                                      }
+                                    : undefined
+                            }
+                        >
+                            {header.isPlaceholder ? null : <FlexRender header={header} />}
+                        </TableHeaderCell>
+                    );
+                })}
             </TableHeader>
             <TableBody>{renderBody()}</TableBody>
         </TableRoot>

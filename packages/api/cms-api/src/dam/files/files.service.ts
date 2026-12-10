@@ -1,8 +1,9 @@
 import { EntityManager, MikroORM, QueryBuilder, raw, Utils } from "@mikro-orm/postgresql";
 import { forwardRef, Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { createHmac } from "crypto";
-import exifr from "exifr";
+import ExifReader from "exifreader";
 import { createReadStream } from "fs";
+import { readFile } from "fs/promises";
 import { basename, extname } from "path";
 import probe from "probe-image-size";
 import * as rimraf from "rimraf";
@@ -39,7 +40,7 @@ import { resolveFileEntity } from "./entities/resolve-dam-entity.js";
 import { FoldersService } from "./folders.service.js";
 import { isLicenseValid } from "./license-validity.js";
 
-const exifrSupportedMimetypes = ["image/jpeg", "image/tiff", "image/x-iiq", "image/heif", "image/heic", "image/avif", "image/png"];
+const exifSupportedMimetypes = ["image/jpeg", "image/tiff", "image/x-iiq", "image/heif", "image/heic", "image/avif", "image/png"];
 
 // The populate hint stays `never` because the QueryBuilder uses it contravariantly, which makes `any` incompatible
 // with every concrete hint.
@@ -730,7 +731,7 @@ export class FilesService {
     }
 
     private async getFileMetadataForUpload(file: FileUploadInput): Promise<{
-        exifData: Record<string, string | number | Uint8Array | number[] | Uint16Array> | undefined;
+        exifData: Record<string, string | number> | undefined;
         contentHash: string;
         image: probe.ProbeResult | undefined;
     }> {
@@ -761,10 +762,17 @@ export class FilesService {
             throw new DextinityImageResolutionException(`Maximal image resolution exceeded`);
         }
 
-        let exifData: Record<string, string | number | Uint8Array | number[] | Uint16Array> | undefined;
-        if (exifrSupportedMimetypes.includes(file.mimetype)) {
+        let exifData: Record<string, string | number> | undefined;
+        if (exifSupportedMimetypes.includes(file.mimetype)) {
             try {
-                exifData = await exifr.parse(file.path);
+                // Pass the content, not the path: a file handle a library leaves open crashes the process on Node 26.
+                const tags = ExifReader.load(await readFile(file.path), { expanded: true });
+                const exifEntries = Object.entries({ ...tags.png, ...tags.exif }).map(([name, tag]) => [
+                    name,
+                    // ExifReader types a few tags as `unknown`, but every tag it returns has a description.
+                    (tag as { description: string | number }).description,
+                ]);
+                exifData = exifEntries.length > 0 ? Object.fromEntries(exifEntries) : undefined;
             } catch {
                 // empty
             }

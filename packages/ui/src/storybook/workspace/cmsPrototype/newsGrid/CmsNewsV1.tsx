@@ -15,6 +15,7 @@ import { type Sort, sortArticles } from "./newsColumns";
 import { NewsDataGrid } from "./NewsDataGrid";
 import { NewsEmptyState } from "./NewsEmptyState";
 import styles from "./newsGrid.module.scss";
+import { defaultColumnIds } from "./newsViews";
 import { useNewsArticles } from "./useNewsArticles";
 
 const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
@@ -23,8 +24,6 @@ const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
     { value: "unpublished", label: "Unpublished" },
     { value: "archived", label: "Archived" },
 ];
-
-const defaultColumnIds = ["title", "category", "author", "date", "status"] as const;
 
 /** News, variant 1: a search and quick filters for the most common cuts, above a sortable table. */
 export function CmsNewsV1() {
@@ -108,7 +107,7 @@ export function CmsNewsV1() {
                     <div className={styles.grid}>
                         <NewsDataGrid
                             rows={pageRows}
-                            columnIds={[...defaultColumnIds]}
+                            columnIds={defaultColumnIds}
                             sort={sort}
                             onSortChange={setSort}
                             selectedIds={selectedIds}

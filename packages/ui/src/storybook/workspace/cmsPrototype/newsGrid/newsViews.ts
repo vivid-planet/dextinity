@@ -4,7 +4,7 @@ import type { NewsColumnId, Sort } from "./newsColumns";
 
 export type FilterFieldId = "status" | "category" | "author" | "date";
 
-export interface FilterFieldOption {
+interface FilterFieldOption {
     value: string;
     label: string;
 }

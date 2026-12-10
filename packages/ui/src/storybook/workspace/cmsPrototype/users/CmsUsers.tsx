@@ -50,7 +50,7 @@ export function UserSourceLabel({ source }: { source: UserSource }) {
     );
 }
 
-export function UserRoleChips({ user }: { user: CmsUser }) {
+function UserRoleChips({ user }: { user: CmsUser }) {
     return (
         <span className={styles.roleChips}>
             {user.roles.map((assignment) => (

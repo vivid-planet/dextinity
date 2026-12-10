@@ -37,9 +37,9 @@
     // Text color of the header cells
     --dextinity-table-root-header-foreground: var(--dextinity-color-text-subtle);
     // Size of the header cell text
-    --dextinity-table-root-header-font-size: var(--dextinity-typography-label-size);
+    --dextinity-table-root-header-font-size: var(--dextinity-typography-body-size);
     // Weight of the header cell text
-    --dextinity-table-root-header-font-weight: var(--dextinity-font-weight-medium);
+    --dextinity-table-root-header-font-weight: var(--dextinity-font-weight-semibold);
     // Line below the header
     --dextinity-table-root-header-separator-color: var(--dextinity-color-line-strong);
     // Text color of the title of a sortable column while it is hovered

@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/brevo-admin",
-    "version": "10.15.0",
+    "version": "10.16.0",
     "repository": {
         "type": "git",
         "url": "https://github.com/vivid-planet/dextinity",
@@ -44,12 +44,12 @@
         "@dextinity/admin-icons": "workspace:*",
         "@dextinity/cms-admin": "workspace:*",
         "date-fns": "^4.4.0",
-        "react-dropzone": "^20.2.0"
+        "react-dropzone": "^20.2.1"
     },
     "devDependencies": {
         "@apollo/client": "^3.14.1",
-        "@babel/cli": "^7.29.7",
-        "@babel/core": "^7.29.13",
+        "@babel/cli": "^7.29.17",
+        "@babel/core": "^7.29.17",
         "@dextinity/admin-babel-preset": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
         "@emotion/react": "^11.14.0",
@@ -64,14 +64,14 @@
         "@mui/x-data-grid": "^8.29.6",
         "@mui/x-data-grid-pro": "^8.29.6",
         "@mui/x-date-pickers": "^8.29.6",
-        "@types/react": "^19.3.0",
+        "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "@types/react-router": "^5.1.20",
         "chokidar-cli": "^3.0.0",
         "eslint": "^9.39.5",
         "final-form": "^4.20.10",
         "graphql": "^16.15.0",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.2",
         "react": "^19.3.1",
         "react-dnd": "^16.0.1",
         "react-dnd-html5-backend": "^16.0.1",

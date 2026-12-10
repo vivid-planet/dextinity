@@ -4,6 +4,7 @@ import { type MouseEventHandler, type ReactElement, type ReactNode, useState } f
 import { useIntl } from "react-intl";
 
 import { DamThumbnail } from "../../dam/DataGrid/thumbnail/DamThumbnail";
+import { DamFileLicenseValidityTags } from "./DamFileLicenseValidityTags";
 import { DamPathLazy } from "./DamPathLazy";
 import type { GQLDamFileFieldFileFragment } from "./FileField.fragment.generated";
 import { type ActionItem, FileFieldMenu, useHasFileFieldMenu } from "./FileFieldMenu";
@@ -48,12 +49,15 @@ export const FileFieldRow = ({ file, onRemove, preview, menuActions }: FileField
         >
             <Stack direction="row" alignItems="center" spacing={2} flex={1} minWidth={0}>
                 {preview ? preview(file) : <DamThumbnail asset={{ ...file, __typename: "DamFile" }} />}
-                <ListItemText
-                    primary={file.name}
-                    secondary={<DamPathLazy fileId={file.id} />}
-                    primaryTypographyProps={{ variant: "subtitle1", noWrap: true }}
-                    secondaryTypographyProps={{ variant: "body2", color: "textSecondary", noWrap: true, component: "span" }}
-                />
+                <Stack minWidth={0}>
+                    <ListItemText
+                        primary={file.name}
+                        secondary={<DamPathLazy fileId={file.id} />}
+                        primaryTypographyProps={{ variant: "subtitle1", noWrap: true }}
+                        secondaryTypographyProps={{ variant: "body2", color: "textSecondary", noWrap: true, component: "span" }}
+                    />
+                    <DamFileLicenseValidityTags fileId={file.id} />
+                </Stack>
             </Stack>
             {showMoreMenu && (
                 <FileFieldMenu fileId={file.id} anchorEl={menuAnchorEl} onClose={() => setMenuAnchorEl(null)} menuActions={menuActions} />

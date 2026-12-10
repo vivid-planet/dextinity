@@ -84,7 +84,7 @@ If your repo is also used as a source by other projects, see [Internal rules and
 
 ## Node modules packages
 
-The command also scans direct dependencies in `node_modules` (including `@scoped` packages) for `skills/`, `agentic-plugin/skills/`, and `rules/` folders. Any items found there are **symlinked** into the target directories. This follows the [npm-based Agent Skills convention](https://github.com/antfu/skills-npm/blob/HEAD/PROPOSAL.md) and extends it to rules as well.
+The command also scans the packages at the top level of `node_modules` (including `@scoped` packages) for `skills/`, `agentic-plugin/skills/`, and `rules/` folders. Any items found there are **symlinked** into the target directories. This follows the [npm-based Agent Skills convention](https://github.com/antfu/skills-npm/blob/HEAD/PROPOSAL.md) and extends it to rules as well.
 
 Items with `metadata.internal: true` are excluded when discovered from `node_modules`, just like external repos.
 
@@ -116,18 +116,19 @@ Skills and rules have separate namespaces: a skill and a rule may share a name w
 
 A `CONFLICT` warning is printed for each skipped item. No error is thrown — the command completes successfully.
 
-Example output:
+Example output (shortened; an item is logged once for each [target directory](#target-directories)):
 
 ```
 Installing 1 skill from local skills/...
   Symlinked: code-style
+  Symlinked: code-style
 Installing 1 skill from node_modules some-tool (skills/)...
+  Symlinked: tool-docs
   Symlinked: tool-docs
 Installing 2 skills from external https://github.com/vivid-planet/dextinity.git (skills/)...
   CONFLICT: "code-style" from external https://github.com/vivid-planet/dextinity.git (skills/) skipped (already installed from a higher-priority source)
   Copied: api-conventions
-Installing 1 rule from local rules/...
-  Symlinked: naming-conventions.md
+  Copied: api-conventions
 ```
 
 ## Target directories

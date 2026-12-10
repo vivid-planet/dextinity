@@ -53,10 +53,15 @@ export async function POST(request: NextRequest, context: RouteContext<"/[visibi
     });
 
     if (!recaptchaTokenValid) {
-        return NextResponse.json({
-            success: false,
-            error: "ReCAPTCHA assessment failed",
-        });
+        return NextResponse.json(
+            {
+                success: false,
+                error: "ReCAPTCHA assessment failed",
+            },
+            {
+                status: 400,
+            },
+        );
     }
 
     const { name, company, email, phoneNumber, subject, message, attachments } = validationResult.data;

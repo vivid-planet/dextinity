@@ -3,8 +3,6 @@ title: Application structure
 sidebar_position: 3
 ---
 
-The application starts automatically when executing `npm run dev`.
-
 ## Services
 
 Some microservices are used as existing solutions and only need to be configured. Others are custom-built for the application.

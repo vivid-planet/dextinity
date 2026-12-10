@@ -152,12 +152,14 @@ export const FinalFormAutocomplete = <
             readOnly={readOnly}
             multiple={multiple as Multiple}
             renderInput={(params: AutocompleteRenderInputParams) => {
+                // InputBase doesn't accept the TextField-only props `InputProps` and `InputLabelProps` and would pass them to the DOM.
+                const { InputProps, InputLabelProps, ...inputBaseParams } = params;
                 const endAdornment = (
                     <>
                         {loading && <CircularProgress color="inherit" size={16} />}
                         {clearable && hasValue && <ClearInputAdornment position="end" onClick={() => onChange(multiple ? [] : "")} />}
                         {loadingError && <Error color="error" />}
-                        {params.InputProps.endAdornment}
+                        {InputProps.endAdornment}
                     </>
                 );
 
@@ -165,8 +167,8 @@ export const FinalFormAutocomplete = <
                     return (
                         <MultipleInputBase
                             {...restInput}
-                            {...params}
-                            {...params.InputProps}
+                            {...inputBaseParams}
+                            {...InputProps}
                             // Disable HTML required for multiple select as the input stays empty (values are shown for example as chips) and the input is used for the autocomplete input
                             required={false}
                             endAdornmentWidth={endAdornmentWidth}
@@ -178,8 +180,8 @@ export const FinalFormAutocomplete = <
                 return (
                     <InputBase
                         {...restInput}
-                        {...params}
-                        {...params.InputProps}
+                        {...inputBaseParams}
+                        {...InputProps}
                         required={required}
                         endAdornment={<InputAdornment position="end">{endAdornment}</InputAdornment>}
                     />

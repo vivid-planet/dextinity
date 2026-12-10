@@ -1,13 +1,10 @@
 import { Meta } from "@storybook/addon-docs/blocks";
 
-<Meta
-    title="Docs/Styling and Customization"
-    summary="registerStyles and css, targeting MJML output, BEM class names, and the pattern for a custom raw-HTML component with responsive styles."
-/>
+<Meta title="Docs/Styling and Customization" summary="registerStyles and css, targeting MJML output, and BEM class names." />
 
 # Styling and Customization
 
-This page shows how to add responsive CSS to a mail, how to name and target classes, and how to build a custom component in raw HTML.
+This page shows how to add responsive CSS to a mail, and how to name and target classes.
 
 ## The `css` Helper
 
@@ -31,7 +28,50 @@ No runtime styling logic — purely a developer experience improvement.
 
 `registerStyles` adds CSS to the email's `<head>` as `<style>` blocks. Call it at the **module level** (outside component functions) so styles are registered once when the module is first imported.
 
-Since `<style>` blocks are ignored by some desktop clients, `registerStyles` is intended for responsive overrides inside media queries — not for base styles, which must be inline.
+**In `registerStyles`, write only media queries, or pass `{ inline: true }` as the second argument.** Some clients ignore `<style>` blocks, so a rule outside a media query does not reach them. With `{ inline: true }`, mail-react writes the rules into `style` attributes, so they reach every client. Otherwise, set base styles inline with the `style` prop, and use media queries in `registerStyles` only to override them.
+
+Don't — some clients do not show the background:
+
+```ts
+registerStyles(css`
+    .calloutBox {
+        background-color: #f2f2f2;
+    }
+`);
+```
+
+Do — the same rule with `{ inline: true }`:
+
+```ts
+registerStyles(
+    css`
+        .calloutBox {
+            background-color: #f2f2f2;
+        }
+    `,
+    { inline: true },
+);
+```
+
+Or — the base style is inline, and the media query only overrides it:
+
+```tsx
+<td className="calloutBox" style={{ backgroundColor: "#f2f2f2", padding: "24px" }}>
+    …
+</td>
+```
+
+```ts
+registerStyles(
+    (theme) => css`
+        ${theme.breakpoints.mobile.belowMediaQuery} {
+            .calloutBox {
+                padding: 12px !important;
+            }
+        }
+    `,
+);
+```
 
 Pass a function when you need access to theme tokens (breakpoints, colors, sizes) — which is **most of the time**. Always prefer theme-aware styles over static CSS so that breakpoints and tokens stay in sync with the theme. Theme-aware entries are called at render time with the theme from `MjmlMailRoot`:
 
@@ -131,100 +171,9 @@ registerStyles(
 );
 ```
 
-## Custom Component Pattern
+## Custom Components
 
-When built-in components don't cover your needs, create custom components. **Always try to compose layouts using MJML components first** (`MjmlSection`, `MjmlColumn`, `MjmlText`, `MjmlImage`, etc.) — they handle cross-client compatibility automatically. Only drop into raw HTML (`MjmlRaw`, `MjmlTable`) when the MJML layout model genuinely can't express the structure you need. Raw HTML is an escape hatch, not the default approach.
-
-When raw HTML is necessary, follow these conventions:
-
-1. **Inline styles** for base/desktop rendering — set via `style` props on HTML elements
-2. **BEM class names** on elements that need responsive overrides
-3. **`registerStyles`** at module level with media queries targeting those classes
-4. **`!important`** on all responsive overrides
-
-```tsx
-import { css, MjmlColumn, MjmlRaw, MjmlSection, registerStyles } from "@dextinity/mail-react";
-
-interface FeatureCardProps {
-    title: string;
-    description: string;
-    highlighted?: boolean;
-}
-
-function FeatureCard({ title, description, highlighted = false }: FeatureCardProps) {
-    return (
-        <MjmlSection>
-            <MjmlColumn>
-                <MjmlRaw>
-                    <tr>
-                        <td
-                            className={`featureCard${highlighted ? " featureCard--highlighted" : ""}`}
-                            style={{
-                                padding: "24px",
-                                border: "1px solid #E0E0E0",
-                                borderRadius: "8px",
-                                backgroundColor: highlighted ? "#F0F7FF" : "#FFFFFF",
-                            }}
-                        >
-                            <span
-                                className="featureCard__title"
-                                style={{
-                                    display: "block",
-                                    fontSize: "20px",
-                                    fontWeight: 700,
-                                    lineHeight: "28px",
-                                    msoLineHeightRule: "exactly",
-                                    margin: "0 0 8px 0",
-                                }}
-                            >
-                                {title}
-                            </span>
-                            <span
-                                className="featureCard__description"
-                                style={{
-                                    display: "block",
-                                    fontSize: "14px",
-                                    lineHeight: "22px",
-                                    msoLineHeightRule: "exactly",
-                                    color: "#555555",
-                                }}
-                            >
-                                {description}
-                            </span>
-                        </td>
-                    </tr>
-                </MjmlRaw>
-            </MjmlColumn>
-        </MjmlSection>
-    );
-}
-
-registerStyles(
-    (theme) => css`
-        ${theme.breakpoints.mobile.belowMediaQuery} {
-            .featureCard {
-                padding: 16px !important;
-            }
-            .featureCard__title {
-                font-size: 18px !important;
-                line-height: 24px !important;
-            }
-            .featureCard__description {
-                font-size: 13px !important;
-            }
-        }
-    `,
-);
-```
-
-### Checklist
-
-- Inside `MjmlRaw` and other ending tags, you're in HTML-land — only HTML elements, no MJML components. See [Ending Tags](?path=/docs/docs-email-basics--docs#ending-tags).
-- Inside `MjmlRaw` in an `MjmlColumn`, open with a `<tr>` and put the markup in a `<td>`. `HtmlText` is the exception: it renders the `<td>` itself, so a surrounding `<tr>` is all it needs — unless its `element` prop renders something else, which needs a `<td>` again. See [Start Raw Content Inside a Column With `<tr>`](?path=/docs/docs-email-client-pitfalls--docs#start-raw-content-inside-a-column-with-tr).
-- Always reset margins on block-level elements: `style={{ margin: 0 }}` — see [Avoid Block-Level HTML Elements Inside Ending Tags](?path=/docs/docs-email-client-pitfalls--docs#avoid-block-level-html-elements-inside-ending-tags).
-- **Every element with a manual `line-height`** must also have `mso-line-height-rule: exactly` as an inline style — Outlook ignores standard line-height calculations and produces unexpected vertical spacing without it. This is easy to forget on `<span>` and `<td>` elements inside custom components. See [Set `mso-line-height-rule: exactly` on Every Manual `line-height`](?path=/docs/docs-email-client-pitfalls--docs#set-mso-line-height-rule-exactly-on-every-manual-line-height).
-- `borderRadius` won't render in Outlook — provide a visually acceptable fallback. See [No CSS `border-radius` in Outlook](?path=/docs/docs-email-client-pitfalls--docs#no-css-border-radius-in-outlook).
-- Keep unused variants and modules out of the mail — see [Gmail Drops Head CSS Past 16 kB](?path=/docs/docs-email-client-pitfalls--docs#gmail-drops-head-css-past-16-kb).
+To build your own component in raw HTML, see [Custom Components](?path=/docs/docs-custom-components--docs).
 
 ## Forwarding Props via `slotProps`
 

@@ -10,9 +10,9 @@ A project should use only one slider library.
 Decide which one at the start of the project, based on the sliders in the design.
 
 We use Embla by default. It's lightweight, comes without styles, and is sufficient for most sliders.
-The [Starter](https://github.com/vivid-planet/dextinity-starter) and the Demo use Embla.
+The [Demo](https://github.com/vivid-planet/dextinity/tree/main/demo) uses Embla.
 
-Swiper isn't part of the Starter. Use it instead of Embla only if the project needs features that would take a lot of effort to build with Embla, for example:
+Use Swiper instead of Embla only if the project needs features that would take a lot of effort to build with Embla, for example:
 
 - An effect that Embla doesn't offer, for example cube, coverflow or cards
 - Zooming into images inside the slider with pinch or double tap, for example in a product gallery
@@ -29,7 +29,7 @@ Only build the feature yourself if the library doesn't cover it.
 
 ### The `Carousel` component
 
-New projects are based on the Starter, which contains a `Carousel` component in `site/src/common/components/carousel/`.
+The Demo contains a [`Carousel` component](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/common/components/carousel) that you can copy into your project.
 It wraps Embla and its accessibility plugin, and adds what the plugin is missing:
 
 ```tsx
@@ -51,15 +51,14 @@ It wraps Embla and its accessibility plugin, and adds what the plugin is missing
 </Carousel>
 ```
 
-For examples, see `MediaGalleryBlock` (`site/src/common/blocks/`) and `SliderBlock` (`site/src/documents/pages/blocks/`) in the Starter. `SliderBlock` also uses dots (`CarouselDots`).
-The Demo contains the same component and blocks.
+For examples, see `MediaGalleryBlock` (`demo/site/src/common/blocks/`) and `SliderBlock` (`demo/site/src/documents/pages/blocks/`) in the Demo. `SliderBlock` also uses dots (`CarouselDots`).
 
 Use this one component for all sliders in the project instead of setting up Embla in every block.
 Accessibility, keyboard navigation and the controls depend on it, so they are built and tested once.
 
 ### Plugins
 
-The Starter already includes Embla 9 with the accessibility and auto height plugins.
+The `Carousel` component uses Embla 9 with the accessibility and auto height plugins.
 
 Further features are available as plugins, for example `embla-carousel-autoplay` and `embla-carousel-fade`.
 Install them in the same version as the other Embla packages:
@@ -82,7 +81,7 @@ Test the slider with the keyboard only and with a screen reader afterwards (see 
 
 ### Installation
 
-Swiper isn't included in the Starter by default. Install and set it up in the project yourself:
+Install and set up Swiper in the project yourself:
 
 ```bash
 npm install swiper

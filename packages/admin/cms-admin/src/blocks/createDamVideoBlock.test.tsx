@@ -119,7 +119,7 @@ describe("createDamVideoBlock", () => {
     });
 
     describe("state2Output", () => {
-        const state = createState({ damFile: videoDamFile, autoplay: true, loop: false, showControls: true });
+        const state = createState({ damFile: videoDamFile, autoplay: true, loop: false, showControls: false, isDecorative: true });
 
         it("should send all options by default", () => {
             expect(createDamVideoBlock().state2Output(state)).toEqual({
@@ -127,7 +127,8 @@ describe("createDamVideoBlock", () => {
                 previewImage: {},
                 autoplay: true,
                 loop: false,
-                showControls: true,
+                showControls: false,
+                isDecorative: true,
             });
         });
 
@@ -140,7 +141,8 @@ describe("createDamVideoBlock", () => {
                 damFileId: "video-1",
                 autoplay: true,
                 loop: false,
-                showControls: true,
+                showControls: false,
+                isDecorative: true,
             });
         });
 
@@ -150,7 +152,8 @@ describe("createDamVideoBlock", () => {
                 previewImage: {},
                 autoplay: true,
                 loop: false,
-                showControls: true,
+                showControls: false,
+                isDecorative: true,
             });
         });
     });

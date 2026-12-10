@@ -1,7 +1,10 @@
 import { FinalForm, NumberField } from "@dextinity/admin";
 
+import { storyRouterDecorator } from "../../../story-router.decorator";
+
 export default {
     title: "Docs/Form/Components/NumberField",
+    decorators: [storyRouterDecorator()],
 };
 
 export const Basic = {

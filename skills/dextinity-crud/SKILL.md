@@ -17,7 +17,7 @@ Compose existing skills to generate a complete CRUD feature (API + Admin) for a 
 
 Before Phase 0, determine once and reuse throughout:
 
-1. **Locate the api and admin packages.** In a typical Dextinity starter they are `api/` and `admin/` at the repo root; in other setups they may live elsewhere (e.g. `demo/api` and `demo/admin` in the Dextinity monorepo). Find the packages containing the NestJS app and the admin React app.
+1. **Locate the api and admin packages.** In a typical Dextinity project they are `api/` and `admin/` at the repo root; in other setups they may live elsewhere (e.g. `demo/api` and `demo/admin` in the Dextinity monorepo). Find the packages containing the NestJS app and the admin React app.
 2. **Detect the package manager** from the lockfile (`pnpm-lock.yaml` → pnpm, `package-lock.json` → npm, `yarn.lock` → yarn).
 3. **Validation command** (referred to as _validate api_ / _validate admin_ below): run the package's `lint:fix` script (fixes ESLint **and** Prettier), then `lint:tsc`. Example with pnpm: `pnpm --dir <api-package> run lint:fix && pnpm --dir <api-package> run lint:tsc`. Use the equivalent invocation for the detected package manager. If a package has no `lint:fix` script, fall back to the individual `lint:*` scripts it does have.
 
@@ -94,7 +94,7 @@ Use the **dextinity-admin-pages** skill.
 
 ### Phase 6 — Master Menu
 
-1. Add a route entry to `masterMenuData` — locate the master menu file in the admin package (typically `src/common/MasterMenu.tsx` in a Dextinity starter):
+1. Add a route entry to `masterMenuData` — locate the master menu file in the admin package (typically `src/common/MasterMenu.tsx` in a Dextinity project):
     - Import the page component
     - Add `type: "route"` entry with `<FormattedMessage>` label, icon, path, component, requiredPermission
     - Choose an appropriate icon from `@dextinity/admin-icons` (ask user if unsure)

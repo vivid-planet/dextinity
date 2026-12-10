@@ -1,8 +1,11 @@
 import { Field, FinalForm, FinalFormInput } from "@dextinity/admin";
 import { FORM_ERROR } from "final-form";
 
+import { storyRouterDecorator } from "../../story-router.decorator";
+
 export default {
     title: "Docs/Form/Validation",
+    decorators: [storyRouterDecorator()],
 };
 
 export const RecordLevelValidation = {

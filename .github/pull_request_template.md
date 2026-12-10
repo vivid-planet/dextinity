@@ -34,7 +34,11 @@ belongs in the description above.
 
 ## Screenshots/screencasts
 
-<!-- Required for visual changes. Delete this section otherwise. -->
+<!--
+Required for visual changes: screenshots, or a screencast when you add or change a flow,
+an interaction, or an animation. Show them inline in the description. Delete this section
+when the change is not visual.
+-->
 
 ## Changeset
 

@@ -7,7 +7,7 @@ import {
     type SortingState,
     type TableFeatures,
 } from "@tanstack/react-table";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
@@ -261,6 +261,96 @@ export const Paging: Story = {
         await expect(canvas.getByRole("row", { name: /Job ad 11\b/ })).toBeVisible();
         await expect(canvas.queryByRole("row", { name: /Job ad 10\b/ })).not.toBeInTheDocument();
         await expect(canvas.getByRole("checkbox", { name: "Select Job ad 11" })).not.toBeChecked();
+    },
+};
+
+/**
+ * A simulated server returns each page after 400 ms. Until then, `loading` is set, and the story keeps passing the rows of the page
+ * before, which Table dims.
+ */
+export const ServerSide: Story = {
+    parameters: { popupRoom: { side: "above" } },
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            applicants: number;
+        }
+        interface JobAdsResult {
+            sorting: SortingState;
+            pagination: PaginationState;
+            jobAds: JobAd[];
+            total: number;
+        }
+        const [sorting, setSorting] = useState<SortingState>([]);
+        const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+        const [result, setResult] = useState<JobAdsResult>();
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+            ]);
+        }, []);
+
+        useEffect(() => {
+            async function fetchJobAds(): Promise<JobAdsResult> {
+                const allJobAds = Array.from({ length: 47 }, (_, index) => ({
+                    id: String(index + 1),
+                    title: `Job ad ${index + 1}`,
+                    applicants: (index * 7) % 40,
+                }));
+                await new Promise((resolve) => setTimeout(resolve, 400));
+                const [sort] = sorting;
+                const sortedJobAds =
+                    sort == null
+                        ? allJobAds
+                        : allJobAds.toSorted((first, second) => {
+                              const difference =
+                                  sort.id === "title"
+                                      ? first.title.localeCompare(second.title, "en", { numeric: true })
+                                      : first.applicants - second.applicants;
+                              return sort.desc ? -difference : difference;
+                          });
+                const start = pagination.pageIndex * pagination.pageSize;
+                return { sorting, pagination, jobAds: sortedJobAds.slice(start, start + pagination.pageSize), total: allJobAds.length };
+            }
+            let current = true;
+            void fetchJobAds().then((nextResult) => {
+                if (current) {
+                    setResult(nextResult);
+                }
+            });
+            return () => {
+                current = false;
+            };
+        }, [sorting, pagination]);
+
+        const table = useTable({
+            columns,
+            data: result?.jobAds ?? [],
+            getRowId: (jobAd) => jobAd.id,
+            manualSorting: true,
+            manualPagination: true,
+            rowCount: result?.total,
+            state: { sorting, pagination },
+            onSortingChange: setSorting,
+            onPaginationChange: setPagination,
+        });
+
+        return (
+            <Panel>
+                <Table {...args} table={table} loading={result?.sorting !== sorting || result.pagination !== pagination} />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(await canvas.findByRole("button", { name: "Page 2" }, { timeout: 3000 }));
+        await expect(await canvas.findByRole("row", { name: /Job ad 11\b/ }, { timeout: 3000 })).toBeVisible();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Title" }));
+
+        await expect(canvas.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
     },
 };
 

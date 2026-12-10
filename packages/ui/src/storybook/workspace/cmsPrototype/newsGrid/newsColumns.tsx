@@ -88,11 +88,12 @@ export function getNextSort(sort: Sort | null, columnId: NewsColumnId): Sort | n
     return sort.direction === "ascending" ? { columnId, direction: "descending" } : null;
 }
 
+/** The order without a sorted column: newest first. */
+export const defaultSort: Sort = { columnId: "date", direction: "descending" };
+
 export function sortArticles(articles: NewsArticle[], sort: Sort | null) {
-    if (sort == null) {
-        return [...articles].sort((a, b) => b.date.localeCompare(a.date));
-    }
-    const { getSortValue } = findColumn(sort.columnId);
-    const factor = sort.direction === "ascending" ? 1 : -1;
+    const { columnId, direction } = sort ?? defaultSort;
+    const { getSortValue } = findColumn(columnId);
+    const factor = direction === "ascending" ? 1 : -1;
     return [...articles].sort((a, b) => factor * getSortValue(a).localeCompare(getSortValue(b)));
 }

@@ -4,7 +4,6 @@ import { Checkbox } from "../../../../components/checkbox/Checkbox";
 import { Icon } from "../../../../components/icon/Icon";
 import { MenuItem } from "../../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
-import { Panel } from "../../../../components/panel/Panel";
 import { TableActionsCell } from "../../../../components/table/TableActionsCell";
 import { TableBody } from "../../../../components/table/TableBody";
 import { TableCell } from "../../../../components/table/TableCell";
@@ -54,7 +53,7 @@ export function NewsDataGrid({ rows, columnIds, sort, onSortChange, selectedIds,
     const allSelected = rows.length > 0 && selectedRowCount === rows.length;
 
     return (
-        <Panel>
+        <div className={styles.dataGrid}>
             <TableRoot
                 aria-label="News"
                 toolbar={toolbar}
@@ -127,6 +126,6 @@ export function NewsDataGrid({ rows, columnIds, sort, onSortChange, selectedIds,
                     )}
                 </TableBody>
             </TableRoot>
-        </Panel>
+        </div>
     );
 }

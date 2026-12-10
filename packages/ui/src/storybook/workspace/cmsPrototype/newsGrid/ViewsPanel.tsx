@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import { Checkbox } from "../../../../components/checkbox/Checkbox";
 import { Field } from "../../../../components/field/Field";
 import { Icon } from "../../../../components/icon/Icon";
 import { IconButton } from "../../../../components/iconButton/IconButton";
@@ -12,8 +11,9 @@ import { RadioGroup } from "../../../../components/radioGroup/RadioGroup";
 import { SegmentedControl } from "../../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../../components/select/Select";
 import { Switch } from "../../../../components/switch/Switch";
-import { findColumn, type NewsColumnId, newsColumns, type SortDirection } from "./newsColumns";
+import { defaultSort, findColumn, type NewsColumnId, newsColumns, type SortDirection } from "./newsColumns";
 import { currentUser, type NewsView, type ViewState, type ViewVisibility, visibilityLabels } from "./newsViews";
+import { useSortable } from "./useSortable";
 import styles from "./ViewsPanel.module.scss";
 
 export type ViewsPanelSection = "views" | "current";
@@ -30,7 +30,7 @@ export interface ViewsPanelProps {
     countFor: (view: NewsView) => number;
     onSelect: (viewId: string) => void;
     onTogglePin: (viewId: string) => void;
-    onMoveTab: (viewId: string, delta: -1 | 1) => void;
+    onReorderTabs: (tabIds: string[]) => void;
     onUpdateView: (viewId: string, patch: Partial<Pick<NewsView, "name" | "visibility">>) => void;
     onDuplicate: (viewId: string) => void;
     onDelete: (viewId: string) => void;
@@ -70,21 +70,26 @@ function ViewList({
     countFor,
     onSelect,
     onTogglePin,
-    onMoveTab,
+    onReorderTabs,
     onDuplicate,
     onDelete,
     onSetDefault,
     onSectionChange,
 }: ViewsPanelProps) {
     const [query, setQuery] = useState("");
+    const sortable = useSortable({
+        ids: tabIds,
+        onReorder: onReorderTabs,
+        getLabel: (id) => views.find((view) => view.id === id)?.name ?? id,
+    });
     const matches = views.filter((view) => view.name.toLowerCase().includes(query.trim().toLowerCase()));
     const tabs = tabIds.flatMap((id) => matches.filter((view) => view.id === id));
     const rest = matches.filter((view) => !tabIds.includes(view.id));
     const groups = [
-        { label: "Tabs", hint: "In this order above the list", views: tabs },
-        { label: "Predefined", views: rest.filter((view) => view.owner == null) },
-        { label: "Mine", views: rest.filter((view) => view.owner === currentUser) },
-        { label: "Shared with me", views: rest.filter((view) => view.owner != null && view.owner !== currentUser) },
+        { label: "Tabs", views: tabs, sortable: query.trim() === "" },
+        { label: "Predefined", views: rest.filter((view) => view.owner == null), sortable: false },
+        { label: "Mine", views: rest.filter((view) => view.owner === currentUser), sortable: false },
+        { label: "Shared with me", views: rest.filter((view) => view.owner != null && view.owner !== currentUser), sortable: false },
     ].filter((group) => group.views.length > 0);
 
     return (
@@ -97,69 +102,82 @@ function ViewList({
                 onChange={(event) => setQuery(event.target.value)}
                 startAdornment={<Icon name="search" />}
             />
-            {groups.map((group) => (
-                <section key={group.label} className={styles.group} aria-label={group.label}>
-                    <h3 className={styles.groupTitle}>
-                        {group.label} <span className={styles.groupCount}>{group.views.length}</span>
-                    </h3>
-                    <ul className={styles.viewList}>
-                        {group.views.map((view) => {
-                            const pinned = tabIds.includes(view.id);
-                            const tabIndex = tabIds.indexOf(view.id);
-                            return (
-                                <li key={view.id} className={styles.viewItem} data-active={view.id === activeView.id ? "" : undefined}>
-                                    <button
-                                        type="button"
-                                        className={styles.viewButton}
-                                        aria-current={view.id === activeView.id ? "true" : undefined}
-                                        onClick={() => onSelect(view.id)}
+            <div className={styles.groups}>
+                {groups.map((group) => (
+                    <section key={group.label} className={styles.group} aria-label={group.label}>
+                        <h3 className={styles.groupTitle}>
+                            {group.label} <span className={styles.groupCount}>{group.views.length}</span>
+                        </h3>
+                        <ul className={styles.viewList}>
+                            {group.views.map((view) => {
+                                const pinned = tabIds.includes(view.id);
+                                return (
+                                    <li
+                                        key={view.id}
+                                        className={styles.viewItem}
+                                        data-active={view.id === activeView.id ? "" : undefined}
+                                        {...(group.sortable ? sortable.getItemProps(view.id) : {})}
                                     >
-                                        <span className={styles.viewName}>
-                                            {view.name}
-                                            {view.id === defaultViewId && <span className={styles.defaultMark}>Default</span>}
-                                        </span>
-                                        <span className={styles.viewMeta}>
-                                            <Icon name={visibilityIcons[view.visibility]} />
-                                            {view.owner == null
-                                                ? "Predefined"
-                                                : view.owner === currentUser
-                                                  ? visibilityLabels[view.visibility]
-                                                  : `${view.owner} · ${visibilityLabels[view.visibility]}`}
-                                        </span>
-                                    </button>
-                                    <span className={styles.viewCount}>{countFor(view)}</span>
-                                    <IconButton
-                                        size="small"
-                                        variant="text"
-                                        color="secondary"
-                                        aria-label={pinned ? `Remove “${view.name}” from the tabs` : `Show “${view.name}” as a tab`}
-                                        aria-pressed={pinned}
-                                        className={styles.pin}
-                                        data-pinned={pinned ? "" : undefined}
-                                        onClick={() => onTogglePin(view.id)}
-                                    >
-                                        <Icon name="pin" />
-                                    </IconButton>
-                                    <ViewMenu
-                                        view={view}
-                                        canMoveUp={pinned && tabIndex > 0}
-                                        canMoveDown={pinned && tabIndex < tabIds.length - 1}
-                                        isDefault={view.id === defaultViewId}
-                                        onMove={(delta) => onMoveTab(view.id, delta)}
-                                        onEdit={() => {
-                                            onSelect(view.id);
-                                            onSectionChange("current");
-                                        }}
-                                        onDuplicate={() => onDuplicate(view.id)}
-                                        onDelete={() => onDelete(view.id)}
-                                        onSetDefault={() => onSetDefault(view.id)}
-                                    />
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </section>
-            ))}
+                                        {group.sortable ? (
+                                            <button type="button" className={styles.handle} {...sortable.getHandleProps(view.id)}>
+                                                <Icon name="drag-indicator" />
+                                            </button>
+                                        ) : (
+                                            <span className={styles.handleSpace} />
+                                        )}
+                                        <button
+                                            type="button"
+                                            className={styles.viewButton}
+                                            aria-current={view.id === activeView.id ? "true" : undefined}
+                                            onClick={() => onSelect(view.id)}
+                                        >
+                                            <span className={styles.viewName}>
+                                                {view.name}
+                                                {view.id === defaultViewId && <span className={styles.defaultMark}>Default</span>}
+                                            </span>
+                                            <span className={styles.viewMeta}>
+                                                <Icon name={visibilityIcons[view.visibility]} />
+                                                {view.owner == null
+                                                    ? "Predefined"
+                                                    : view.owner === currentUser
+                                                      ? visibilityLabels[view.visibility]
+                                                      : `${view.owner} · ${visibilityLabels[view.visibility]}`}
+                                            </span>
+                                        </button>
+                                        <span className={styles.viewCount}>{countFor(view)}</span>
+                                        <IconButton
+                                            size="small"
+                                            variant="text"
+                                            color="secondary"
+                                            aria-label={`Show “${view.name}” as a tab`}
+                                            aria-pressed={pinned}
+                                            className={styles.visibilityToggle}
+                                            data-shown={pinned ? "" : undefined}
+                                            onClick={() => onTogglePin(view.id)}
+                                        >
+                                            <Icon name={pinned ? "eye" : "eye-off"} />
+                                        </IconButton>
+                                        <ViewMenu
+                                            view={view}
+                                            isDefault={view.id === defaultViewId}
+                                            onEdit={() => {
+                                                onSelect(view.id);
+                                                onSectionChange("current");
+                                            }}
+                                            onDuplicate={() => onDuplicate(view.id)}
+                                            onDelete={() => onDelete(view.id)}
+                                            onSetDefault={() => onSetDefault(view.id)}
+                                        />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                ))}
+            </div>
+            <span className={styles.visuallyHidden} aria-live="polite">
+                {sortable.announcement}
+            </span>
             {groups.length === 0 && <p className={styles.hint}>No view is called “{query}”.</p>}
         </>
     );
@@ -167,20 +185,14 @@ function ViewList({
 
 function ViewMenu({
     view,
-    canMoveUp,
-    canMoveDown,
     isDefault,
-    onMove,
     onEdit,
     onDuplicate,
     onDelete,
     onSetDefault,
 }: {
     view: NewsView;
-    canMoveUp: boolean;
-    canMoveDown: boolean;
     isDefault: boolean;
-    onMove: (delta: -1 | 1) => void;
     onEdit: () => void;
     onDuplicate: () => void;
     onDelete: () => void;
@@ -200,12 +212,6 @@ function ViewMenu({
             }
         >
             <MenuItem label={mine ? "Edit" : "Show settings"} icon={<Icon name="tune" />} onClick={onEdit} />
-            {(canMoveUp || canMoveDown) && (
-                <>
-                    <MenuItem label="Move tab left" icon={<Icon name="arrow-left" />} disabled={!canMoveUp} onClick={() => onMove(-1)} />
-                    <MenuItem label="Move tab right" icon={<Icon name="arrow-right" />} disabled={!canMoveDown} onClick={() => onMove(1)} />
-                </>
-            )}
             <MenuItem label={isDefault ? "Opens first" : "Open first"} icon={<Icon name="home" />} disabled={isDefault} onClick={onSetDefault} />
             <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={onDuplicate} />
             {mine && (
@@ -220,17 +226,18 @@ function ViewMenu({
 
 function CurrentView({ activeView, current, onCurrentChange, onUpdateView, defaultViewId, onSetDefault }: ViewsPanelProps) {
     const mine = activeView.owner === currentUser;
-    const { columnIds, sort } = current;
+    const { columnIds } = current;
+    const sort = current.sort ?? defaultSort;
+    const sortable = useSortable({
+        ids: columnIds,
+        onReorder: (ids) => onCurrentChange({ ...current, columnIds: ids }),
+        getLabel: (id) => findColumn(id).label,
+    });
+    const hiddenColumns = newsColumns.filter((column) => !columnIds.includes(column.id));
 
-    function moveColumn(columnId: NewsColumnId, delta: -1 | 1) {
-        const index = columnIds.indexOf(columnId);
-        const next = [...columnIds];
-        next.splice(index, 1);
-        next.splice(index + delta, 0, columnId);
-        onCurrentChange({ ...current, columnIds: next });
+    function setShown(columnId: NewsColumnId, shown: boolean) {
+        onCurrentChange({ ...current, columnIds: shown ? [...columnIds, columnId] : columnIds.filter((id) => id !== columnId) });
     }
-
-    const orderedColumns = [...columnIds.map(findColumn), ...newsColumns.filter((column) => !columnIds.includes(column.id))];
 
     return (
         <>
@@ -264,81 +271,21 @@ function CurrentView({ activeView, current, onCurrentChange, onUpdateView, defau
             >
                 Open first
             </Switch>
-            <section className={styles.group} aria-labelledby="news-view-columns">
-                <h3 className={styles.groupTitle} id="news-view-columns">
-                    Columns <span className={styles.groupCount}>{`${columnIds.length} of ${newsColumns.length}`}</span>
-                </h3>
-                <ul className={styles.columnList}>
-                    {orderedColumns.map((column) => {
-                        const index = columnIds.indexOf(column.id);
-                        const shown = index !== -1;
-                        return (
-                            <li key={column.id} className={styles.columnItem}>
-                                <Checkbox
-                                    checked={shown}
-                                    disabled={shown && columnIds.length === 1}
-                                    onChange={(checked) =>
-                                        onCurrentChange({
-                                            ...current,
-                                            columnIds: checked ? [...columnIds, column.id] : columnIds.filter((id) => id !== column.id),
-                                        })
-                                    }
-                                >
-                                    {column.label}
-                                </Checkbox>
-                                {shown && (
-                                    <span className={styles.columnMove}>
-                                        <IconButton
-                                            size="small"
-                                            variant="text"
-                                            color="secondary"
-                                            aria-label={`Move ${column.label} up`}
-                                            disabled={index === 0}
-                                            onClick={() => moveColumn(column.id, -1)}
-                                        >
-                                            <Icon name="arrow-up" />
-                                        </IconButton>
-                                        <IconButton
-                                            size="small"
-                                            variant="text"
-                                            color="secondary"
-                                            aria-label={`Move ${column.label} down`}
-                                            disabled={index === columnIds.length - 1}
-                                            onClick={() => moveColumn(column.id, 1)}
-                                        >
-                                            <Icon name="arrow-down" />
-                                        </IconButton>
-                                    </span>
-                                )}
-                            </li>
-                        );
-                    })}
-                </ul>
-            </section>
-            <section className={styles.group} aria-labelledby="news-view-sorting">
-                <h3 className={styles.groupTitle} id="news-view-sorting">
-                    Sorting
-                </h3>
-                <div className={styles.sortRow}>
-                    <Select<false, NewsColumnId | "none">
-                        name="sort"
-                        aria-label="Sort by"
-                        value={sort?.columnId ?? "none"}
-                        onChange={(columnId) =>
-                            onCurrentChange({
-                                ...current,
-                                sort: columnId == null || columnId === "none" ? null : { columnId, direction: sort?.direction ?? "ascending" },
-                            })
-                        }
-                        options={[
-                            { value: "none", label: "Newest first" },
-                            ...newsColumns.map((column) => ({ value: column.id, label: column.label })),
-                        ]}
-                    />
-                    {sort != null && (
+            <div className={styles.groups}>
+                <section className={styles.group} aria-labelledby="news-view-sorting">
+                    <h3 className={styles.groupTitle} id="news-view-sorting">
+                        Sorting
+                    </h3>
+                    <div className={styles.sortFields}>
+                        <Select<false, NewsColumnId>
+                            name="sort"
+                            aria-label="Sort by"
+                            value={sort.columnId}
+                            onChange={(columnId) => columnId != null && onCurrentChange({ ...current, sort: { ...sort, columnId } })}
+                            options={newsColumns.map((column) => ({ value: column.id, label: column.label }))}
+                        />
                         <SegmentedControl<SortDirection>
                             aria-label="Direction"
-                            size="small"
                             value={sort.direction}
                             onChange={(direction) => onCurrentChange({ ...current, sort: { ...sort, direction } })}
                             options={[
@@ -346,10 +293,69 @@ function CurrentView({ activeView, current, onCurrentChange, onUpdateView, defau
                                 { value: "descending", label: "Descending", icon: <Icon name="arrow-down" /> },
                             ]}
                         />
-                    )}
-                </div>
-                <p className={styles.hint}>Or click a column title: up, down, off.</p>
-            </section>
+                    </div>
+                    <p className={styles.hint}>Or click a column title: up, down, off.</p>
+                </section>
+                <section className={styles.group} aria-labelledby="news-view-columns">
+                    <h3 className={styles.groupTitle} id="news-view-columns">
+                        Columns <span className={styles.groupCount}>{`${columnIds.length} of ${newsColumns.length} shown`}</span>
+                    </h3>
+                    <ul className={styles.viewList}>
+                        {columnIds.map((columnId) => {
+                            const column = findColumn(columnId);
+                            return (
+                                <li key={column.id} className={styles.columnItem} {...sortable.getItemProps(column.id)}>
+                                    <button type="button" className={styles.handle} {...sortable.getHandleProps(column.id)}>
+                                        <Icon name="drag-indicator" />
+                                    </button>
+                                    <span className={styles.columnName}>{column.label}</span>
+                                    <ColumnToggle label={column.label} shown disabled={columnIds.length === 1} onChange={setShown} id={column.id} />
+                                </li>
+                            );
+                        })}
+                        {hiddenColumns.map((column) => (
+                            <li key={column.id} className={styles.columnItem} data-hidden="">
+                                <span className={styles.handleSpace} />
+                                <span className={styles.columnName}>{column.label}</span>
+                                <ColumnToggle label={column.label} shown={false} onChange={setShown} id={column.id} />
+                            </li>
+                        ))}
+                    </ul>
+                    <span className={styles.visuallyHidden} aria-live="polite">
+                        {sortable.announcement}
+                    </span>
+                </section>
+            </div>
         </>
+    );
+}
+
+function ColumnToggle({
+    id,
+    label,
+    shown,
+    disabled,
+    onChange,
+}: {
+    id: NewsColumnId;
+    label: string;
+    shown: boolean;
+    disabled?: boolean;
+    onChange: (id: NewsColumnId, shown: boolean) => void;
+}) {
+    return (
+        <IconButton
+            size="small"
+            variant="text"
+            color="secondary"
+            aria-label={`Show ${label}`}
+            aria-pressed={shown}
+            disabled={disabled}
+            className={styles.visibilityToggle}
+            data-shown={shown ? "" : undefined}
+            onClick={() => onChange(id, !shown)}
+        >
+            <Icon name={shown ? "eye" : "eye-off"} />
+        </IconButton>
     );
 }

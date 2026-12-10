@@ -11,7 +11,6 @@ import { ListLayout } from "../../../../components/listLayout/ListLayout";
 import { PageHeader } from "../../../../components/pageHeader/PageHeader";
 import { Pagination } from "../../../../components/pagination/Pagination";
 import { Select } from "../../../../components/select/Select";
-import { Tabs } from "../../../../components/tabs/Tabs";
 import { ToastViewport } from "../../../../components/toast/ToastViewport";
 import { useToasts } from "../../../../components/toast/useToasts";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
@@ -36,6 +35,7 @@ import {
 } from "./newsViews";
 import { useNewsArticles } from "./useNewsArticles";
 import { ViewsPanel, type ViewsPanelSection } from "./ViewsPanel";
+import { ViewTabs } from "./ViewTabs";
 
 let nextViewNumber = 1;
 
@@ -117,13 +117,7 @@ export function CmsNewsV2() {
                 setTabIds(pinned ? tabIds.filter((id) => id !== viewId) : [...tabIds, viewId]);
                 addToast({ message: pinned ? `“${name}” removed from the tabs` : `“${name}” added to the tabs`, color: "info" });
             }}
-            onMoveTab={(viewId, delta) => {
-                const index = tabIds.indexOf(viewId);
-                const next = [...tabIds];
-                next.splice(index, 1);
-                next.splice(index + delta, 0, viewId);
-                setTabIds(next);
-            }}
+            onReorderTabs={setTabIds}
             onUpdateView={updateView}
             onDuplicate={(viewId) => {
                 const original = views.find((view) => view.id === viewId);
@@ -173,23 +167,16 @@ export function CmsNewsV2() {
                 <div className={styles.workspace} data-panel={panelOpen && wide ? "" : undefined}>
                     <div className={styles.main}>
                         <div className={styles.viewBar}>
-                            <Tabs
-                                aria-label="Views"
-                                className={styles.viewTabs}
-                                value={activeView.id}
-                                onChange={selectView}
-                                items={shownTabs.map((view) => ({
-                                    value: view.id,
-                                    count: countFor(view),
-                                    label: (
-                                        <span className={styles.tabLabel}>
-                                            {view.name}
-                                            {view.id === activeView.id && dirty && (
-                                                <span className={styles.changedDot} role="img" aria-label="changed" />
-                                            )}
-                                        </span>
-                                    ),
-                                }))}
+                            <ViewTabs
+                                views={shownTabs}
+                                activeViewId={activeView.id}
+                                onSelect={selectView}
+                                countFor={countFor}
+                                changed={dirty}
+                                onShowAllViews={() => {
+                                    setPanelSection("views");
+                                    setPanelOpen(true);
+                                }}
                             />
                             <Button
                                 variant={panelOpen ? "outlined" : "text"}

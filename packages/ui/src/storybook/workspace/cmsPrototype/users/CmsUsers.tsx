@@ -19,6 +19,7 @@ import { useCmsUsers } from "./CmsUsersContext";
 import { formatScopeShort } from "./contentScope";
 import { ImpersonateDialog } from "./ImpersonateDialog";
 import { InviteUserDialog } from "./InviteUserDialog";
+import { RolesDialog } from "./RolesDialog";
 import styles from "./users.module.scss";
 import { type CmsUser, findRole, getImpersonationBlocker, sourceLabels, type UserSource } from "./usersData";
 
@@ -131,6 +132,7 @@ export function CmsUsers() {
     const [roleId, setRoleId] = useState<string | null>(null);
     const [impersonating, setImpersonating] = useState<CmsUser | null>(null);
     const [inviteOpen, setInviteOpen] = useState(false);
+    const [rolesOpen, setRolesOpen] = useState(false);
 
     const matches = users.filter(
         (user) =>
@@ -148,6 +150,7 @@ export function CmsUsers() {
                 <>
                     <ImpersonateDialog user={impersonating} onOpenChange={(open) => !open && setImpersonating(null)} />
                     <InviteUserDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+                    <RolesDialog open={rolesOpen} onOpenChange={setRolesOpen} />
                 </>
             }
         >
@@ -157,7 +160,7 @@ export function CmsUsers() {
                         eyebrow="Administration"
                         title="Users"
                         subtitle={`${users.length} users · ${entraCount} from Microsoft Entra ID`}
-                        secondaryActions={[{ label: "Roles", icon: <Icon name="key" />, href: "#roles" }]}
+                        secondaryActions={[{ label: "Roles", icon: <Icon name="key" />, onClick: () => setRolesOpen(true) }]}
                         primaryAction={{ label: "Invite user", icon: <Icon name="plus" />, onClick: () => setInviteOpen(true) }}
                     />
                 }

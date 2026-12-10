@@ -232,7 +232,7 @@
 
 .roleCards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
     gap: var(--dextinity-space-3);
     margin: 0 0 var(--dextinity-space-4);
     padding: 0;
@@ -255,7 +255,13 @@
     align-items: center;
 }
 
+// Keeps the table out of the min-content width of its container, so a dialog around it doesn't grow wider than the screen, and
+// contains the visually hidden texts, which would otherwise extend the dialog's scroll area
 .matrixScroller {
+    position: relative;
+    flex-shrink: 0;
+    inline-size: 0;
+    min-inline-size: 100%;
     overflow-x: auto;
 }
 

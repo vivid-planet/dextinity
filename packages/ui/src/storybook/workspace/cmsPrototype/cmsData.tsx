@@ -38,7 +38,6 @@ export const cmsNavGroups: SideNavGroup[] = [
         label: "Administration",
         items: [
             { id: "users", label: "Users", icon: <Icon name="user" />, href: "#users" },
-            { id: "roles", label: "Roles", icon: <Icon name="key" />, href: "#roles" },
             { id: "settings", label: "Settings", icon: <Icon name="gear" />, href: "#settings" },
         ],
     },

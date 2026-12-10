@@ -18,7 +18,6 @@ import { CmsPageEditor } from "./CmsPageEditor";
 import { CmsPageTree } from "./CmsPageTree";
 import { CmsRedirects } from "./CmsRedirects";
 import { CmsSiteProvider } from "./CmsSiteContext";
-import { CmsRoles } from "./users/CmsRoles";
 import { CmsUserDetail } from "./users/CmsUserDetail";
 import { CmsUsers } from "./users/CmsUsers";
 import { CmsUsersProvider, useCmsUsers } from "./users/CmsUsersContext";
@@ -53,8 +52,6 @@ function renderPage(pageId: string) {
             return <CmsRedirects />;
         case "users":
             return <CmsUsers />;
-        case "roles":
-            return <CmsRoles />;
         default:
             return undefined;
     }
@@ -69,7 +66,6 @@ const navPermissions: Record<string, string> = {
     redirects: "Redirect.read",
     translations: "Translation.update",
     users: "User.read",
-    roles: "User.read",
     settings: "Settings.manage",
 };
 

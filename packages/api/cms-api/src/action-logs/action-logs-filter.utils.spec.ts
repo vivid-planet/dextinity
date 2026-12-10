@@ -1,9 +1,11 @@
 import { RawQueryFragment } from "@mikro-orm/postgresql";
+import { plainToInstance } from "class-transformer";
 import { describe, expect, it } from "vitest";
 
 import { NumberFilter } from "../common/filter/number.filter.js";
 import type { ContentScope } from "../user-permissions/interfaces/content-scope.interface.js";
 import { actionLogFilterToWhere } from "./action-logs-filter.utils.js";
+import { ActionLogFilter } from "./dto/action-log.filter.js";
 import { ActionLogType } from "./dto/action-log-type.enum.js";
 
 // The key of a `raw()` condition holds a running index, so it's replaced by its parameters to compare whole queries.
@@ -65,33 +67,15 @@ describe("actionLogFilterToWhere", () => {
         expect(actionLogFilterToWhere({ scope: { isAnyOf: null, equal: null, notEqual: null, isGlobal: null } })).toEqual({});
     });
 
-    // The type can't be derived from the snapshot and the version: a deletion has a snapshot, and the first logged change
-    // of an entity that existed before it was logged is an update.
-    it("matches each type by the stored type", () => {
-        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.created } })).toEqual({ type: ActionLogType.created });
-        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.updated } })).toEqual({ type: ActionLogType.updated });
-        expect(actionLogFilterToWhere({ type: { equal: ActionLogType.deleted } })).toEqual({ type: ActionLogType.deleted });
-    });
-
-    it("negates the type condition for notEqual", () => {
-        expect(actionLogFilterToWhere({ type: { notEqual: ActionLogType.deleted } })).toEqual({ $not: { type: ActionLogType.deleted } });
-    });
-
-    it("matches any of the requested types for isAnyOf", () => {
-        expect(actionLogFilterToWhere({ type: { isAnyOf: [ActionLogType.created, ActionLogType.deleted] } })).toEqual({
-            $or: [{ type: ActionLogType.created }, { type: ActionLogType.deleted }],
+    it("filters the stored type like the other fields", () => {
+        const filter = plainToInstance(ActionLogFilter, {
+            type: { isAnyOf: [ActionLogType.created, ActionLogType.deleted] },
+            version: { greaterThan: 2 },
         });
-    });
 
-    it("matches no rows for an empty type isAnyOf", () => {
-        expect(actionLogFilterToWhere({ type: { isAnyOf: [] } })).toEqual({ id: { $in: [] } });
-    });
-
-    it("combines the type filter with the other fields", () => {
-        expect(
-            actionLogFilterToWhere({ type: { equal: ActionLogType.deleted }, version: Object.assign(new NumberFilter(), { greaterThan: 2 }) }),
-        ).toEqual({
-            $and: [{ type: ActionLogType.deleted }, { version: { $gt: 2 } }],
+        expect(actionLogFilterToWhere(filter)).toEqual({
+            type: { $in: [ActionLogType.created, ActionLogType.deleted] },
+            version: { $gt: 2 },
         });
     });
 

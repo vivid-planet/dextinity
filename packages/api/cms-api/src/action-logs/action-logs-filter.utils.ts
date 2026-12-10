@@ -3,7 +3,6 @@ import { type ObjectQuery, raw } from "@mikro-orm/postgresql";
 import { filtersToMikroOrmQuery } from "../common/filter/mikro-orm.js";
 import type { ContentScope } from "../user-permissions/interfaces/content-scope.interface.js";
 import type { ActionLogFilter } from "./dto/action-log.filter.js";
-import type { ActionLogType } from "./dto/action-log-type.enum.js";
 import type { ActionLog } from "./entities/action-log.entity.js";
 
 export function actionLogFilterToWhere(filter: ActionLogFilter): ObjectQuery<ActionLog> {
@@ -24,19 +23,7 @@ export function actionLogFilterToWhere(filter: ActionLogFilter): ObjectQuery<Act
         }
     }
 
-    if (filter.type) {
-        if (filter.type.equal != null) {
-            andConditions.push(rowHasType(filter.type.equal));
-        }
-        if (filter.type.isAnyOf != null) {
-            andConditions.push(filter.type.isAnyOf.length > 0 ? { $or: filter.type.isAnyOf.map(rowHasType) } : { id: { $in: [] } });
-        }
-        if (filter.type.notEqual != null) {
-            andConditions.push({ $not: rowHasType(filter.type.notEqual) });
-        }
-    }
-
-    const { scope: _scope, type: _type, and, or, ...rest } = filter;
+    const { scope: _scope, and, or, ...rest } = filter;
     if (Object.keys(rest).length > 0) {
         andConditions.push(filtersToMikroOrmQuery(rest));
     }
@@ -55,10 +42,6 @@ export function actionLogFilterToWhere(filter: ActionLogFilter): ObjectQuery<Act
         return andConditions[0];
     }
     return { $and: andConditions };
-}
-
-function rowHasType(type: ActionLogType): ObjectQuery<ActionLog> {
-    return { type };
 }
 
 /**

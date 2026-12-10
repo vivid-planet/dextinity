@@ -3,7 +3,7 @@ import { type FormApi, getIn } from "final-form";
 import type { BlockContext } from "../blocks/context/BlockContext";
 import type { BlockInterface } from "../blocks/types";
 import type { AiModeTool } from "./AiModeToolsets";
-import { createBlockEditOperationsSchema, describeBlockEditBatch, describeBlockSchemaLookup, editBlocks } from "./blockEditTool";
+import { createAiModeEditBlocksTool } from "./blockEditTool";
 import type { AiModeBlockRoot } from "./blockRoutes";
 import { summarizeBlockStateForAiMode } from "./blockStateSummary";
 import { isIsoDate } from "./isoDate";
@@ -177,6 +177,7 @@ export function createFormTools({
     form,
     blockContext,
     isBlockInsertable = () => true,
+    schemaNameExamples,
 }: {
     /** Names the tools, in snake case, e.g. "news" or "product_variant". */
     entityName: string;
@@ -187,6 +188,8 @@ export function createFormTools({
     blockContext: BlockContext;
     /** Whether a block may be inserted in the current content scope, as `isBlockSupported` of the blocks config decides. */
     isBlockInsertable?: (block: BlockInterface) => boolean;
+    /** Block types in the block fields whose name in block-meta differs from their type, e.g. "'image' is the 'DamImage' block". */
+    schemaNameExamples?: string;
 }): AiModeTool[] {
     const settableFields = fields.filter(isSettable);
     const blockFields = fields.filter((field): field is BlockField => field.type === "block");
@@ -306,7 +309,17 @@ export function createFormTools({
             },
         },
         ...(editableBlockFields.length > 0
-            ? [createEditFormBlocksTool({ entityName, entityLabel, blockFields: editableBlockFields, form, blockContext, isBlockInsertable })]
+            ? [
+                  createEditFormBlocksTool({
+                      entityName,
+                      entityLabel,
+                      blockFields: editableBlockFields,
+                      form,
+                      blockContext,
+                      isBlockInsertable,
+                      schemaNameExamples,
+                  }),
+              ]
             : []),
     ];
 }
@@ -318,6 +331,7 @@ function createEditFormBlocksTool({
     form,
     blockContext,
     isBlockInsertable,
+    schemaNameExamples,
 }: {
     entityName: string;
     entityLabel: string;
@@ -325,47 +339,27 @@ function createEditFormBlocksTool({
     form: FormApi<FormValues>;
     blockContext: BlockContext;
     isBlockInsertable: (block: BlockInterface) => boolean;
+    schemaNameExamples?: string;
 }): AiModeTool {
-    const stateToolName = `get_${entityName}_form_state`;
     const roots: AiModeBlockRoot[] = blockFields.map(({ name, block, schemaBlockName }) => ({ name, block, schemaBlockName }));
 
-    return {
+    return createAiModeEditBlocksTool({
         name: `edit_${entityName}_form_blocks`,
         description:
             `Change the block fields of the ${entityLabel} form open in the admin (${blockFields.map(({ name, label }) => `${name} (${label})`).join(", ")}): insert, update, remove, move, hide, and show their blocks, and update the fields of any block, however deeply it is nested. ` +
-            `Use this tool whenever the user asks for anything in them to be written, changed, or rearranged, rather than writing the new text into the chat. ` +
-            `The chat asks the user to approve every call before it runs, so call the tool instead of asking for permission in the chat first. ` +
-            `A request about 'this text' is about the text in the context's 'selection': change only that part of the block's text and keep the rest. ` +
-            `The changes are applied as unsaved changes, exactly as if the user had made them by hand; afterwards, tell the user briefly what was changed and that the form still has to be saved. ` +
-            `Typical flow: ${stateToolName} for the routes and types of the blocks, get_block_schema for the fields of the blocks to change, then one call of this tool. ${describeBlockEditBatch(
-                { stateToolName },
-            )}${describeBlockSchemaLookup({ roots })}.`,
-        inputSchema: {
-            type: "object",
-            properties: {
-                operations: createBlockEditOperationsSchema({ stateToolName }),
-            },
-            required: ["operations"],
-        },
-        readOnlyHint: false,
-        handler: (args, helpers) =>
-            editBlocks({
-                operations: args.operations,
-                editableBlocks: {
-                    roots,
-                    isBlockInsertable,
-                    blockContext,
-                    getStates: () => Object.fromEntries(roots.map(({ name }) => [name, getIn(form.getState().values, name)])),
-                    updateStates: (changedStates) =>
-                        form.batch(() => {
-                            for (const [name, state] of Object.entries(changedStates)) {
-                                form.change(name, state);
-                            }
-                        }),
-                },
-                contentName: `the ${entityLabel} form`,
-                stateToolName,
-                ...helpers,
+            "Use this tool whenever the user asks for anything in them to be written, changed, or rearranged.",
+        contentName: `the ${entityLabel} form`,
+        stateToolName: `get_${entityName}_form_state`,
+        schemaNameExamples,
+        roots,
+        isBlockInsertable,
+        blockContext,
+        getStates: () => Object.fromEntries(roots.map(({ name }) => [name, getIn(form.getState().values, name)])),
+        updateStates: (changedStates) =>
+            form.batch(() => {
+                for (const [name, state] of Object.entries(changedStates)) {
+                    form.change(name, state);
+                }
             }),
-    };
+    });
 }

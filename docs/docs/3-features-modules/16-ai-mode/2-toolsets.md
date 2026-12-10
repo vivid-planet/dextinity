@@ -181,6 +181,7 @@ What to keep in mind for the fields:
 
 - `loadOptions` of a `reference` field gets the form values, for options that depend on another field.
 - A `block` field needs the block's name in block-meta (`schemaBlockName`), where the agent looks up the block's fields; without it, the agent can only read the field. The name often differs from the name of the block in the admin, e.g. `NewsContent` for `NewsContentBlock`.
+- `schemaNameExamples` of `AiModeFormToolset` names the block types in the block fields whose name in block-meta differs from their type, e.g. `'image' is the 'DamImage' block` for a blocks block that offers a `DamImageBlock` as `image`, so that the agent doesn't look up the schema of the wrong block. It is passed to `edit_<entity>_form_blocks` like `schemaNameExamples` of `createAiModeEditBlocksTool` (see [Editing blocks](./3-editing-blocks.md)).
 - A field's `description` tells the agent what its type and label don't, e.g. that a price is a number although the form holds it as text, or that a field can only be set once another one is.
 - A field the form doesn't list is invisible to the agent. Leave out what the agent can't fill in usefully, such as file uploads.
 

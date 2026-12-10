@@ -144,6 +144,7 @@ export function NewsForm({ onCreate, id }: FormProps) {
                         entityName="news"
                         entityLabel="news article"
                         id={id}
+                        schemaNameExamples="'image' is the 'DamImage' block"
                         fields={[
                             { name: "slug", label: intl.formatMessage({ id: "news.slug", defaultMessage: "Slug" }), type: "text" },
                             { name: "title", label: intl.formatMessage({ id: "news.title", defaultMessage: "Title" }), type: "text" },

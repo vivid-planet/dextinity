@@ -36,7 +36,7 @@ const isBlockEditOperation = (value: unknown): value is BlockEditOperation["oper
  * The JSON schema of the operations a block editing tool takes, as `asBlockEditOperations` checks them.
  * `stateToolName` is the tool that reports the routes of the blocks, e.g. get_page_state.
  */
-export function createBlockEditOperationsSchema({ stateToolName }: { stateToolName: string }) {
+function createBlockEditOperationsSchema({ stateToolName }: { stateToolName: string }) {
     return {
         type: "array",
         description: "The changes to apply, in the order they should be applied.",
@@ -161,7 +161,7 @@ function asBlockEditOperations(value: unknown, { stateToolName }: { stateToolNam
 }
 
 /** The rules of a batch of block edits, for the description of a tool that takes `createBlockEditOperationsSchema`. */
-export function describeBlockEditBatch({ stateToolName }: { stateToolName: string }) {
+function describeBlockEditBatch({ stateToolName }: { stateToolName: string }) {
     return (
         "Pass every change a request needs as one batch. The operations are applied in the order given, each one seeing the content as the preceding ones left it, and they either all apply or none do: an operation that fails — an unknown block type, a route that does not resolve, props that do not fit — leaves the content untouched and says what was wrong, so nothing is left half-changed. " +
         `Blocks are addressed by their 'route', which ${stateToolName} reports for every block in a list, e.g. 'content/<key>'. A route continues below a block by the segments of its saved shape: the name of a field holding a block, the key of an item in a list, the type of a one-of block's variant (e.g. 'image' below a media field), or 'block' below an optional block. ` +
@@ -170,7 +170,7 @@ export function describeBlockEditBatch({ stateToolName }: { stateToolName: strin
 }
 
 /** How the agent finds the fields of a block, starting from the schemas of the roots that routes start with. */
-export function describeBlockSchemaLookup({ roots }: { roots: ReadonlyArray<Pick<AiModeBlockRoot, "name" | "schemaBlockName">> }) {
+function describeBlockSchemaLookup({ roots }: { roots: ReadonlyArray<Pick<AiModeBlockRoot, "name" | "schemaBlockName">> }) {
     return (
         `The routes start with ${roots.map(({ name, schemaBlockName }) => `'${name}', the '${schemaBlockName}' block`).join(", ")}. To find out what to pass for a block, call get_block_schema for the root's block and follow the route through its inputFields to the block's name — through 'blocks' -> 'props' by the block's type for a block in a list — then call get_block_schema for that name. ` +
         "Do not guess a block's name from its type, because the two differ, and a name that exists is not proof that it is the right one"
@@ -194,7 +194,7 @@ function describeBlockEditResults({ results, unsavedIn }: { results: BlockEditRe
  * Plans the operations against the blocks and applies them as one batch: all or nothing, and rejected as a whole when a root it
  * changes changed while it was planned. Returns the tool's result.
  */
-export async function editBlocks({
+async function editBlocks({
     operations,
     editableBlocks: { roots, isBlockInsertable, blockContext, getStates, updateStates },
     contentName,
@@ -273,7 +273,7 @@ export function createAiModeEditBlocksTool({
             `Make the change with this tool rather than writing the new text into the chat or telling the user how to make it by hand. The chat asks the user to approve every call before it runs, so call the tool instead of asking for permission in the chat first. ` +
             `The changes are applied as unsaved changes, exactly as if the user had made them by hand, so the user sees them in the admin, and saves or discards them. ` +
             `A request about 'this text' is about the text in the context's 'selection': change only that part of the block's text and keep the rest. ` +
-            `Typical flow: ${stateToolName} for the routes and types of the blocks, get_block_schema for the fields of the blocks to change (see below), then one ${name} call; afterwards, tell the user briefly what was changed and that it still has to be saved. ${describeBlockEditBatch(
+            `Typical flow: ${stateToolName} for the routes and types of the blocks, get_block_schema for the fields of the blocks to change (see below), then one ${name} call; afterwards, tell the user briefly what was changed and that ${contentName} still has to be saved. ${describeBlockEditBatch(
                 { stateToolName },
             )}${describeBlockSchemaLookup({ roots: editableBlocks.roots })}${schemaNameExamples ? `: ${schemaNameExamples}` : ""}.`,
         inputSchema: {

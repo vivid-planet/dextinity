@@ -1,5 +1,5 @@
 ---
-title: Creating a project
+title: Setting up a project
 sidebar_position: 1
 ---
 
@@ -15,17 +15,11 @@ applicable
 
 :::
 
-Now, you are ready to create a new Dextinity project.
-
-## Setup
-
-To create a new Dextinity application, execute the following command in your OS command line:
-
-`npx @dextinity/create-app <project-name>`
+Now, you are ready to set up your Dextinity project.
 
 ## Installation
 
-To start the installation process, execute the command:
+To start the installation process, execute the following command in the project folder:
 
 `./install.sh`
 

@@ -1,6 +1,6 @@
 import { type Editor, Extension, type JSONContent } from "@tiptap/core";
-import type { ResolvedPos } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import type { Node as ProseMirrorNode, ResolvedPos } from "@tiptap/pm/model";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 
 const isListNode = (node: JSONContent) => node.type === "bulletList" || node.type === "orderedList";
 
@@ -69,6 +69,53 @@ export function limitListNesting(content: JSONContent, listLevelMax: number): JS
 export const canIndentListItem = (editor: Editor, listLevelMax?: number) =>
     editor.can().sinkListItem("listItem") && (listLevelMax === undefined || getListDepth(editor.state.selection.$from) < listLevelMax);
 
+interface TextBlockPosition {
+    textBlockIndex: number;
+    offset: number;
+}
+
+function getTextBlockPosition(doc: ProseMirrorNode, pos: number): TextBlockPosition | undefined {
+    const $pos = doc.resolve(pos);
+    if (!$pos.parent.isTextblock) {
+        return undefined;
+    }
+    let textBlockIndex = 0;
+    let foundIndex: number | undefined;
+    doc.descendants((node, nodePos) => {
+        if (foundIndex !== undefined) {
+            return false;
+        }
+        if (!node.isTextblock) {
+            return true;
+        }
+        if (nodePos + 1 === $pos.start()) {
+            foundIndex = textBlockIndex;
+        }
+        textBlockIndex++;
+        return false;
+    });
+    return foundIndex === undefined ? undefined : { textBlockIndex: foundIndex, offset: $pos.parentOffset };
+}
+
+function resolveTextBlockPosition(doc: ProseMirrorNode, { textBlockIndex, offset }: TextBlockPosition): number | undefined {
+    let currentIndex = 0;
+    let resolvedPos: number | undefined;
+    doc.descendants((node, nodePos) => {
+        if (resolvedPos !== undefined) {
+            return false;
+        }
+        if (!node.isTextblock) {
+            return true;
+        }
+        if (currentIndex === textBlockIndex) {
+            resolvedPos = nodePos + 1 + Math.min(offset, node.content.size);
+        }
+        currentIndex++;
+        return false;
+    });
+    return resolvedPos;
+}
+
 export const createListLevelMaxExtension = (listLevelMax: number) =>
     Extension.create({
         name: "listLevelMax",
@@ -85,7 +132,7 @@ export const createListLevelMaxExtension = (listLevelMax: number) =>
             return [
                 new Plugin({
                     key: new PluginKey("listLevelMax"),
-                    // Pasted content or an input rule can nest lists deeper than the toolbar and Tab allow.
+                    // Pasted content, an input rule or indenting an item with sub-items can nest lists deeper than the toolbar and Tab allow.
                     appendTransaction: (transactions, _oldState, newState) => {
                         if (!transactions.some((transaction) => transaction.docChanged)) {
                             return null;
@@ -95,7 +142,18 @@ export const createListLevelMaxExtension = (listLevelMax: number) =>
                             return null;
                         }
                         const limitedDoc = newState.schema.nodeFromJSON(limitListNesting(json, listLevelMax));
-                        return newState.tr.replaceWith(0, newState.doc.content.size, limitedDoc.content);
+                        const anchor = getTextBlockPosition(newState.doc, newState.selection.anchor);
+                        const head = getTextBlockPosition(newState.doc, newState.selection.head);
+                        const transaction = newState.tr.replaceWith(0, newState.doc.content.size, limitedDoc.content);
+                        // Replacing the whole document moves the cursor out of it. Moving lists up keeps the order of the text blocks, so the cursor goes back to the same one.
+                        if (newState.selection instanceof TextSelection && anchor && head) {
+                            const limitedAnchor = resolveTextBlockPosition(transaction.doc, anchor);
+                            const limitedHead = resolveTextBlockPosition(transaction.doc, head);
+                            if (limitedAnchor !== undefined && limitedHead !== undefined) {
+                                transaction.setSelection(TextSelection.create(transaction.doc, limitedAnchor, limitedHead));
+                            }
+                        }
+                        return transaction;
                     },
                 }),
             ];

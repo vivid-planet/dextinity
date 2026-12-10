@@ -118,6 +118,24 @@ describe("listLevelMax", () => {
         });
     });
 
+    it("should keep the cursor in an item whose sub-items move up when it's indented", () => {
+        const editor = createEditor(2, "<ul><li><p>A</p></li><li><p>B</p><ul><li><p>C</p></li></ul></li><li><p>D</p></li></ul>");
+        let textPosOfB = -1;
+        editor.state.doc.descendants((node, pos) => {
+            if (node.isTextblock && node.textContent === "B") {
+                textPosOfB = pos + 1;
+            }
+        });
+        editor.commands.setTextSelection(textPosOfB + 1);
+
+        editor.commands.sinkListItem("listItem");
+
+        expect(getHtmlWithoutTextBlockNames(editor)).toBe("<ul><li><p>A</p><ul><li><p>B</p></li><li><p>C</p></li></ul></li><li><p>D</p></li></ul>");
+        const { $from } = editor.state.selection;
+        expect($from.parent.textContent).toBe("B");
+        expect($from.parentOffset).toBe(1);
+    });
+
     it("should flatten nested lists inserted into a flat-only editor, e.g. by pasting", () => {
         const editor = createEditor(1);
         editor.commands.setContent(nestedListHtml);

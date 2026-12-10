@@ -14,8 +14,8 @@ export interface ActionsColumnOptions {
 }
 
 /**
- * The options of a column whose `cell` returns the `TableActionsCell` of a row. The column is as wide as the cell's button, and its
- * title is read only by screen readers. Add the `cell`:
+ * Returns a column definition for the `TableActionsCell` of each row, without `cell`. The column is as wide as the cell's button, and
+ * its title is read only by screen readers. Add the `cell`:
  *
  * ```tsx
  * columnHelper.display({

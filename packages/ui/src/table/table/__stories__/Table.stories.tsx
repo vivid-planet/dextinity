@@ -113,7 +113,7 @@ export const Empty: Story = {
 };
 
 /**
- * `actionsColumn` adds a column for the `TableActionsCell` of each row, which `cell` returns.
+ * A column with `actionsColumn()` and a `cell` that returns the row's `TableActionsCell`.
  */
 export const RowMenu: Story = {
     render: function Render(args: TableStoryArgs) {

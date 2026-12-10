@@ -1,5 +1,6 @@
 import { TextField } from "@mui/material";
 import type { Editor, JSONContent } from "@tiptap/core";
+import { Form } from "react-final-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ContentTranslationServiceProvider } from "../translator/ContentTranslationServiceProvider";
@@ -7,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "../utils/test-u
 import { createEmptyTipTapRichTextContent, isTipTapRichTextEmpty } from "./content";
 import type { TipTapRichTextEditorOptions } from "./options";
 import { TipTapRichTextEditor, type TipTapRichTextEditorProps } from "./TipTapRichTextEditor";
+import { TipTapRichTextEditorField } from "./TipTapRichTextEditorField";
 
 afterEach(cleanup);
 
@@ -347,5 +349,49 @@ describe("TipTapRichTextEditor", () => {
             expect(getEditor().isEditable).toBe(true);
             expect(onChange).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe("TipTapRichTextEditorField", () => {
+    it("should store the editor's content in the form and treat an emptied editor as missing for required", () => {
+        const { container } = render(
+            <Form initialValues={{ text: doc(paragraph(text("Initial"))) }} onSubmit={vi.fn()}>
+                {({ handleSubmit, values, hasValidationErrors }) => (
+                    <form onSubmit={handleSubmit}>
+                        <TipTapRichTextEditorField name="text" label="Text" required fullWidth />
+                        <output data-testid="values">{JSON.stringify(values)}</output>
+                        <output data-testid="invalid">{String(hasValidationErrors)}</output>
+                    </form>
+                )}
+            </Form>,
+        );
+
+        act(() => {
+            getEditor(container).commands.selectAll();
+            insertText(getEditor(container), "Changed");
+        });
+        expect(JSON.parse(screen.getByTestId("values").textContent ?? "")).toEqual({ text: doc(paragraph(text("Changed"))) });
+        expect(screen.getByTestId("invalid")).toHaveTextContent("false");
+
+        act(() => {
+            getEditor(container).commands.clearContent(true);
+        });
+        expect(screen.getByTestId("invalid")).toHaveTextContent("true");
+    });
+
+    it("should start a field without a value with an empty editor, without changing the value", () => {
+        const { container } = render(
+            <Form onSubmit={vi.fn()}>
+                {({ values }) => (
+                    <>
+                        <TipTapRichTextEditorField name="text" />
+                        <output data-testid="values">{JSON.stringify(values)}</output>
+                    </>
+                )}
+            </Form>,
+        );
+
+        expect(getEditor(container).getJSON()).toEqual(createEmptyTipTapRichTextContent());
+        expect(screen.getByTestId("values")).toHaveTextContent("{}");
     });
 });

@@ -32,8 +32,8 @@
         "storybook": "storybook dev -p 26649 --no-open --disable-telemetry",
         "test": "pnpm run test:unit && pnpm run test:storybook",
         "test:storybook": "vitest --run --project storybook --outputFile.junit=./junit-storybook.xml",
-        "test:unit": "vitest --run --project unit --outputFile.junit=./junit-unit.xml",
-        "test:watch": "vitest --watch --project unit"
+        "test:unit": "run-p gql:types generate-block-types && vitest --run --project unit --outputFile.junit=./junit-unit.xml",
+        "test:watch": "run-p gql:types generate-block-types && vitest --watch --project unit"
     },
     "dependencies": {
         "@apollo/client": "^4.3.5",

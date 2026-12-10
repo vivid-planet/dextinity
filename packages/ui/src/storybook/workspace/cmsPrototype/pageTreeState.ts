@@ -1,4 +1,5 @@
 import { type ContentStatus, flattenPages, type SitePage } from "./cmsData";
+import type { Redirect } from "./CmsSiteContext";
 
 export function slugify(name: string) {
     return name
@@ -165,18 +166,30 @@ export interface PathChange {
     to: string;
 }
 
-function rebasePaths(page: SitePage, parentPath: string, changes: PathChange[]): SitePage {
+function rebasePaths(page: SitePage, parentPath: string, changes: PathChange[], slug = page.path?.split("/").pop() ?? page.id): SitePage {
     const isLink = page.type === "link";
-    const path = isLink ? page.path : `${parentPath}/${page.path?.split("/").pop() ?? page.id}`;
-    if (!isLink && page.path != null && path != null && path !== page.path) {
+    const path = isLink ? page.path : `${parentPath}/${slug}`;
+    // A page that was a link page until now had no local address that could redirect
+    if (!isLink && page.path?.startsWith("/") && path != null && path !== page.path) {
         changes.push({ pageId: page.id, from: page.path, to: path });
     }
-    const childParentPath = isLink ? parentPath : (path ?? parentPath);
+    const childParentPath = isLink || path == null || path === "/" ? parentPath : path;
     return { ...page, path, children: page.children?.map((child) => rebasePaths(child, childParentPath, changes)) };
 }
 
-function pathOf(page: SitePage | undefined) {
-    return page?.path == null || page.path === "/" ? "" : page.path;
+/**
+ * The path the pages below the last page of the trail continue from. A link page's URL is on another host, so the pages below it take
+ * the path of the nearest page above it with a local path.
+ */
+export function localParentPath(trail: SitePage[]) {
+    const pathParent = trail.findLast((page) => page.type !== "link");
+    return pathParent?.path == null || pathParent.path === "/" ? "" : pathParent.path;
+}
+
+/** The local paths of the changed pages that other pages already have. */
+function findTakenPaths(otherPages: SitePage[], changedPages: SitePage[]) {
+    const otherPaths = new Set(flattenPages(otherPages).map((page) => page.path));
+    return flattenPages(changedPages).flatMap((page) => (page.type !== "link" && page.path != null && otherPaths.has(page.path) ? [page.path] : []));
 }
 
 /**
@@ -201,12 +214,9 @@ export function movePages(
     const target = findInTree(remaining, targetId);
     const parentTrail = position === "inside" && target != null ? [...targetTrail, target] : targetTrail;
     const parent = parentTrail.at(-1);
-    // A link page's URL is on another host, so the pages below it take the path of the nearest page above it with a local path
-    const pathParent = parentTrail.findLast((page) => page.type !== "link");
     const pathChanges: PathChange[] = [];
-    const rebased = moved.map((page) => rebasePaths(page, pathOf(pathParent), pathChanges));
-    const remainingPaths = new Set(flattenPages(remaining).map((page) => page.path));
-    const takenPaths = pathChanges.map((pathChange) => pathChange.to).filter((path) => remainingPaths.has(path));
+    const rebased = moved.map((page) => rebasePaths(page, localParentPath(parentTrail), pathChanges));
+    const takenPaths = findTakenPaths(remaining, rebased);
 
     const insert = (siblings: SitePage[]): SitePage[] =>
         siblings.flatMap((page) => {
@@ -220,4 +230,122 @@ export function movePages(
         });
 
     return { pages: insert(remaining), parent, pathChanges, takenPaths };
+}
+
+export type DocumentType = "page" | "link" | "predefined";
+
+const predefinedTemplate = "Predefined page";
+
+export function documentTypeOf(page: SitePage): DocumentType {
+    return page.type === "link" ? "link" : page.template === predefinedTemplate ? "predefined" : "page";
+}
+
+export interface PageSettings {
+    name: string;
+    slug: string;
+    /** The URL a link page leads to. */
+    linkTarget: string;
+    documentType: DocumentType;
+    hiddenInMenu: boolean;
+    /** The template of a content page; other document types have a fixed one. */
+    template?: string;
+}
+
+export function templateFor(documentType: DocumentType, template?: string) {
+    return documentType === "predefined" ? predefinedTemplate : template === predefinedTemplate || template == null ? "Content page" : template;
+}
+
+/**
+ * Applies the settings to the page. A new slug or document type builds the paths of the page and the pages below it anew, like moving
+ * does. Returns the old and new path of every page whose path changed, for the redirects, the change of a link page's URL, for the
+ * redirects that lead to it, and the new paths that other pages already have, in which case the change must not happen.
+ */
+export function changePageSettings(
+    pages: SitePage[],
+    id: string,
+    settings: PageSettings,
+): { pages: SitePage[]; pathChanges: PathChange[]; linkTargetChanges: PathChange[]; takenPaths: string[] } {
+    const page = findInTree(pages, id);
+    if (page == null) {
+        return { pages, pathChanges: [], linkTargetChanges: [], takenPaths: [] };
+    }
+    const isLink = settings.documentType === "link";
+    const updated: SitePage = {
+        ...page,
+        label: settings.name,
+        hiddenInMenu: settings.hiddenInMenu,
+        type: isLink ? "link" : page.type === "link" ? undefined : page.type,
+        path: isLink ? settings.linkTarget : page.path,
+        template: isLink ? page.template : templateFor(settings.documentType, settings.template ?? page.template),
+    };
+    const pathChanges: PathChange[] = [];
+    // The home page stays at the root of the site
+    const slug = page.path === "/" ? "" : settings.slug;
+    const rebased = rebasePaths(updated, localParentPath(findTrail(pages, id) ?? []), pathChanges, slug);
+    // The page's old address leads to the link's URL, so links to it and earlier redirects still arrive somewhere
+    if (isLink && page.type !== "link" && page.path?.startsWith("/") && settings.linkTarget !== "") {
+        pathChanges.unshift({ pageId: id, from: page.path, to: settings.linkTarget });
+    }
+    // The redirects from the address the page had before it became a link follow its URL, or its address when it becomes a page again
+    const linkTargetChanges =
+        page.type === "link" && page.path != null && rebased.path != null && rebased.path !== page.path
+            ? [{ pageId: id, from: page.path, to: rebased.path }]
+            : [];
+    return {
+        pages: updatePages(pages, [id], () => rebased),
+        pathChanges,
+        linkTargetChanges,
+        takenPaths: findTakenPaths(removePages(pages, [id]), [rebased]),
+    };
+}
+
+function localPagePaths(pages: SitePage[]) {
+    return new Set(flattenPages(pages).flatMap((page) => (page.type !== "link" && page.path != null ? [page.path] : [])));
+}
+
+/**
+ * The path changes that get a redirect. A subpage of a page that becomes a link can take over the page's old address, which then leads to
+ * the subpage instead.
+ */
+export function redirectingPathChanges(pathChanges: PathChange[], pages: SitePage[]) {
+    const pagePaths = localPagePaths(pages);
+    return pathChanges.filter((pathChange) => !pagePaths.has(pathChange.from));
+}
+
+/**
+ * Adds an automatic redirect from every old path to the new one. Automatic redirects to an old path, or to the old URL of a link page
+ * they were created for, lead to the new one instead and from then on belong to the page they lead to. Automatic redirects from a path a
+ * page has now go away.
+ */
+export function redirectsAfterPathChanges(
+    redirects: Redirect[],
+    pathChanges: PathChange[],
+    comment: string,
+    { pages, linkTargetChanges = [] }: { pages: SitePage[]; linkTargetChanges?: PathChange[] },
+): Redirect[] {
+    const pagePaths = localPagePaths(pages);
+    const createdRedirects = redirectingPathChanges(pathChanges, pages).map((pathChange) => ({
+        id: `redirect-${pathChange.pageId}-${Date.now()}`,
+        source: pathChange.from,
+        target: pathChange.to,
+        type: "automatic" as const,
+        comment,
+        created: "Today",
+        pageId: pathChange.pageId,
+    }));
+    const pathChangeTo = new Map(pathChanges.map((pathChange) => [pathChange.from, pathChange]));
+    const updatedRedirects = redirects
+        .filter((redirect) => !(redirect.type === "automatic" && pagePaths.has(redirect.source)))
+        .map((redirect) => {
+            if (redirect.type !== "automatic") {
+                return redirect;
+            }
+            // A URL isn't unique like a path, so only the redirects of the link page itself follow its new URL
+            const change =
+                linkTargetChanges.find(
+                    (linkTargetChange) => linkTargetChange.pageId === redirect.pageId && linkTargetChange.from === redirect.target,
+                ) ?? pathChangeTo.get(redirect.target);
+            return change == null ? redirect : { ...redirect, target: change.to, pageId: change.pageId };
+        });
+    return [...createdRedirects, ...updatedRedirects];
 }

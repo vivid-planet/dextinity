@@ -18,6 +18,8 @@ export const cmsNavGroups: SideNavGroup[] = [
                 icon: <Icon name="braces" />,
                 children: [
                     { id: "news", label: "News", href: "#news" },
+                    { id: "news-v1", label: "News v1", href: "#news-v1" },
+                    { id: "news-v2", label: "News v2", href: "#news-v2" },
                     { id: "events", label: "Events", href: "#events" },
                     { id: "products", label: "Products", href: "#products" },
                 ],

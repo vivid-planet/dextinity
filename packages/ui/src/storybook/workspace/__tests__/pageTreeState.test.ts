@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { type SitePage, siteTree } from "../cmsPrototype/cmsData";
 import type { Redirect } from "../cmsPrototype/CmsSiteContext";
-import { changePageSettings, findInTree, redirectsAfterPathChanges } from "../cmsPrototype/pageTreeState";
+import {
+    changePageSettings,
+    duplicatePages,
+    findInTree,
+    findRedirectedPaths,
+    pastePages,
+    redirectsAfterPathChanges,
+} from "../cmsPrototype/pageTreeState";
 
 describe("changePageSettings", () => {
     it("keeps every path when the home page is renamed", () => {
@@ -134,6 +141,76 @@ describe("changePageSettings", () => {
         expect(redirects).toContainEqual(expect.objectContaining({ source: "/products", target: "https://one.example.com" }));
         expect(redirects).toContainEqual(expect.objectContaining({ source: "/catalog", target: "https://three.example.com" }));
         expect(redirects).toContainEqual(expect.objectContaining({ source: "/products/commerce", target: "https://three.example.com" }));
+    });
+});
+
+describe("findRedirectedPaths", () => {
+    const manualRedirect = { id: "manual", source: "/team", target: "/about-us/team", type: "manual" as const, comment: "", created: "Today" };
+
+    it("finds the paths a manual redirect leads away from", () => {
+        expect(findRedirectedPaths([manualRedirect], ["/team", "/contact", undefined])).toEqual(["/team"]);
+    });
+
+    it("leaves out automatic redirects, which go away when a page gets their path", () => {
+        expect(findRedirectedPaths([{ ...manualRedirect, type: "automatic" }], ["/team"])).toEqual([]);
+    });
+
+    it("finds the path a subpage takes over when the page above it becomes a link", () => {
+        const { newPaths } = changePageSettings(siteTree, "about", {
+            name: "About us",
+            slug: "about-us",
+            linkTarget: "https://about.example.com",
+            documentType: "link",
+            hiddenInMenu: false,
+        });
+
+        expect(findRedirectedPaths([manualRedirect], newPaths)).toEqual(["/team"]);
+    });
+});
+
+describe("duplicatePages", () => {
+    it("gives a copy a path no manual redirect leads away from", () => {
+        const manualRedirect = { id: "manual", source: "/contact-copy", target: "/contact", type: "manual" as const, comment: "", created: "Today" };
+        const { pages, copyIds } = duplicatePages(siteTree, ["contact"], [manualRedirect]);
+
+        expect(findInTree(pages, copyIds[0])?.path).toBe("/contact-copy-2");
+    });
+
+    it("gives a copy a path below which no manual redirect leads away from a subpage's path", () => {
+        const manualRedirect = {
+            id: "manual",
+            source: "/about-us-copy/team",
+            target: "/team",
+            type: "manual" as const,
+            comment: "",
+            created: "Today",
+        };
+        const { pages, copyIds } = duplicatePages(siteTree, ["about"], [manualRedirect]);
+
+        expect(findInTree(pages, copyIds[0])?.path).toBe("/about-us-copy-2");
+    });
+});
+
+describe("pastePages", () => {
+    it("builds the paths of copies pasted below a link page from the nearest page above it with a local path", () => {
+        const { pages, copyIds } = pastePages(siteTree, ["contact"], "shop");
+
+        expect(findInTree(pages, copyIds[0])?.path).toBe("/contact-copy");
+    });
+});
+
+describe("redirectsAfterPathChanges", () => {
+    it("removes the automatic redirects from a path a new page has", () => {
+        const automaticRedirect = {
+            id: "automatic",
+            source: "/contact",
+            target: "/services/contact",
+            type: "automatic" as const,
+            comment: "",
+            created: "Today",
+        };
+
+        expect(redirectsAfterPathChanges([automaticRedirect], [], "", { pages: siteTree })).toEqual([]);
     });
 });
 

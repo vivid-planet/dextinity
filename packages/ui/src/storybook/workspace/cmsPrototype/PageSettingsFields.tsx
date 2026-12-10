@@ -42,23 +42,30 @@ export interface PageSettingsErrors {
     address?: string;
 }
 
-/** Empty fields count only once the form was submitted; a taken path shows right away. */
+/** Empty fields count only once the form was submitted; a taken or redirected path shows right away. */
 export function getPageSettingsErrors(
     form: PageSettingsForm,
-    { isSubmitted, isPathTaken, isHomePage = false }: { isSubmitted: boolean; isPathTaken: boolean; isHomePage?: boolean },
+    {
+        isSubmitted,
+        isPathTaken,
+        redirectedPaths = [],
+        isHomePage = false,
+    }: { isSubmitted: boolean; isPathTaken: boolean; redirectedPaths?: string[]; isHomePage?: boolean },
 ) {
     const errors: PageSettingsErrors = {};
     if (isSubmitted && form.name.trim() === "") {
         errors.name = "Enter a name.";
     }
-    if (form.documentType === "link") {
-        if (isSubmitted && !/^https?:\/\/\S+$/.test(form.linkTarget.trim())) {
-            errors.address = "Enter an address that starts with https://.";
-        }
-    } else if (isSubmitted && form.slug === "" && !isHomePage) {
+    const isLink = form.documentType === "link";
+    if (isLink && isSubmitted && !/^https?:\/\/\S+$/.test(form.linkTarget.trim())) {
+        errors.address = "Enter an address that starts with https://.";
+    } else if (!isLink && isSubmitted && form.slug === "" && !isHomePage) {
         errors.address = "Enter a slug.";
     } else if (isPathTaken) {
-        errors.address = "Another page already has this path.";
+        // A link has no path of its own; the paths of its subpages move up to the page above it
+        errors.address = isLink ? "A subpage would get a path that another page already has." : "Another page already has this path.";
+    } else if (redirectedPaths.length > 0) {
+        errors.address = `A redirect leads away from “${redirectedPaths[0]}”. Delete it under Redirects to use the path.`;
     }
     return errors;
 }

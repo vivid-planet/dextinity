@@ -47,6 +47,7 @@ import {
     changePageSettings,
     duplicatePages,
     findInTree,
+    findRedirectedPaths,
     findTrail,
     movePages,
     type PageSettings,
@@ -430,14 +431,13 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         undoToast.perform({
             run: () => {
                 setPages(nextPages);
-                if (redirectsFor != null) {
-                    setRedirects(
-                        redirectsAfterPathChanges(redirects, redirectsFor.pathChanges, `Created automatically when ${redirectsFor.reason}`, {
-                            pages: nextPages,
-                            linkTargetChanges: redirectsFor.linkTargetChanges,
-                        }),
-                    );
-                }
+                // Also without path changes: a copy can get a path an automatic redirect leads away from, which then goes away
+                setRedirects(
+                    redirectsAfterPathChanges(redirects, redirectsFor?.pathChanges ?? [], `Created automatically when ${redirectsFor?.reason}`, {
+                        pages: nextPages,
+                        linkTargetChanges: redirectsFor?.linkTargetChanges,
+                    }),
+                );
                 afterRun?.();
             },
             undo: () => {
@@ -501,7 +501,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     }
 
     function paste(target: SitePage) {
-        const { pages: nextPages, copyIds } = pastePages(pages, copiedIds, target.id);
+        const { pages: nextPages, copyIds } = pastePages(pages, copiedIds, target.id, redirects);
         change(nextPages, `${describePages(copyIds.length)} pasted under “${target.label}”, unpublished`, () =>
             setExpandedIds((ids) => (ids.includes(target.id) ? ids : [...ids, target.id])),
         );
@@ -544,6 +544,17 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             addToast({ message: `Not moved: ${takenPaths.map((path) => `“${path}”`).join(", ")} already exists`, color: "error" });
             return;
         }
+        const redirectedPaths = findRedirectedPaths(
+            redirects,
+            pathChanges.map((pathChange) => pathChange.to),
+        );
+        if (redirectedPaths.length > 0) {
+            addToast({
+                message: `Not moved: a redirect leads away from ${redirectedPaths.map((path) => `“${path}”`).join(", ")}`,
+                color: "error",
+            });
+            return;
+        }
         change(
             nextPages,
             `${nameOrCount(movedPages)} moved under “${parent?.label ?? "the top level"}”`,
@@ -570,7 +581,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         onAddSubpage: (page) => openNewPageDialog(page.id),
         onPreview: (page) => addToast({ message: `The preview of “${page.label}” opens in a new tab`, color: "info" }),
         onDuplicate: (page) => {
-            const { pages: nextPages, copyIds } = duplicatePages(pages, [page.id]);
+            const { pages: nextPages, copyIds } = duplicatePages(pages, [page.id], redirects);
             change(nextPages, `“${page.label}” duplicated, unpublished`, () => setSelectedId(copyIds[0]));
         },
         onCopy: (page) => copyToClipboard([page.id]),
@@ -664,7 +675,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         disabled={includesRoot}
                         disabledReason={rootIsUniqueReason}
                         onClick={() => {
-                            const { pages: nextPages, copyIds } = duplicatePages(pages, checkedIds);
+                            const { pages: nextPages, copyIds } = duplicatePages(pages, checkedIds, redirects);
                             change(nextPages, `${describePages(copyIds.length)} duplicated, unpublished`, () => setCheckedIds(copyIds));
                         }}
                     />
@@ -884,19 +895,19 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 onCreate={(newPage) => {
                     newPageCounter += 1;
                     const id = `new-page-${newPageCounter}`;
-                    setPages((current) =>
-                        addChild(current, newPage.parentId, {
-                            id,
-                            label: newPage.name,
-                            type: newPage.documentType === "link" ? "link" : "page",
-                            status: "unpublished",
-                            path: newPage.path,
-                            hiddenInMenu: newPage.hiddenInMenu,
-                            template: templateFor(newPage.documentType),
-                            editor: "Max Mustermann",
-                            edited: "Just now",
-                        }),
-                    );
+                    const nextPages = addChild(pages, newPage.parentId, {
+                        id,
+                        label: newPage.name,
+                        type: newPage.documentType === "link" ? "link" : "page",
+                        status: "unpublished",
+                        path: newPage.path,
+                        hiddenInMenu: newPage.hiddenInMenu,
+                        template: templateFor(newPage.documentType),
+                        editor: "Max Mustermann",
+                        edited: "Just now",
+                    });
+                    setPages(nextPages);
+                    setRedirects(redirectsAfterPathChanges(redirects, [], "", { pages: nextPages }));
                     if (newPage.parentId != null) {
                         setExpandedIds((ids) => (ids.includes(newPage.parentId ?? "") ? ids : [...ids, newPage.parentId ?? ""]));
                     }

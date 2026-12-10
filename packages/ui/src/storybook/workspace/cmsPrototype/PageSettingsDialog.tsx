@@ -4,6 +4,7 @@ import { Button } from "../../../components/button/Button";
 import { Dialog } from "../../../components/dialog/Dialog";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
+import { useCmsSite } from "./CmsSiteContext";
 import {
     getInitialPageSettingsForm,
     getPageSettingsErrors,
@@ -11,7 +12,7 @@ import {
     PageSettingsConsequences,
     PageSettingsFields,
 } from "./PageSettingsFields";
-import { changePageSettings, findTrail, localParentPath, type PageSettings } from "./pageTreeState";
+import { changePageSettings, findRedirectedPaths, findTrail, localParentPath, type PageSettings } from "./pageTreeState";
 
 /**
  * Changes what a page was created with, except its parent, which moving changes. Remounted for each opening, so it starts with the page's
@@ -35,12 +36,16 @@ export function PageSettingsDialog({
     const settings = { ...form, name: form.name.trim(), linkTarget: form.linkTarget.trim() };
     const settingsChange = changePageSettings(pages, page.id, settings);
     const { takenPaths } = settingsChange;
+    const { redirects } = useCmsSite();
+    const redirectedPaths = findRedirectedPaths(redirects, settingsChange.newPaths);
     const isHomePage = page.path === "/";
-    const errors = getPageSettingsErrors(form, { isSubmitted, isPathTaken: takenPaths.length > 0, isHomePage });
+    const errors = getPageSettingsErrors(form, { isSubmitted, isPathTaken: takenPaths.length > 0, redirectedPaths, isHomePage });
 
     function save() {
         setIsSubmitted(true);
-        if (hasPageSettingsErrors(getPageSettingsErrors(form, { isSubmitted: true, isPathTaken: takenPaths.length > 0, isHomePage }))) {
+        if (
+            hasPageSettingsErrors(getPageSettingsErrors(form, { isSubmitted: true, isPathTaken: takenPaths.length > 0, redirectedPaths, isHomePage }))
+        ) {
             return;
         }
         onSave(settings);

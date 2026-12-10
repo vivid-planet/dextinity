@@ -6,8 +6,9 @@ import { Field } from "../../../components/field/Field";
 import { Select } from "../../../components/select/Select";
 import { flattenPages, type SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
+import { useCmsSite } from "./CmsSiteContext";
 import { formPath, getPageSettingsErrors, hasPageSettingsErrors, PageSettingsFields, type PageSettingsForm } from "./PageSettingsFields";
-import { type DocumentType, findTrail, localParentPath } from "./pageTreeState";
+import { type DocumentType, findRedirectedPaths, findTrail, localParentPath } from "./pageTreeState";
 
 const topLevel = "top-level";
 
@@ -43,6 +44,7 @@ export function NewPageDialog({
     });
     const [parentId, setParentId] = useState(defaultParentId ?? topLevel);
     const [isSubmitted, setIsSubmitted] = useState(false);
+    const { redirects } = useCmsSite();
 
     const allPages = flattenPages(pages);
     const parentOptions = [{ value: topLevel, label: "Top level" }, ...allPages.map((page) => ({ value: page.id, label: page.label }))];
@@ -50,11 +52,12 @@ export function NewPageDialog({
     const parentPath = parent == null ? "" : localParentPath([...(findTrail(pages, parent.id) ?? []), parent]);
     const path = formPath(form, parentPath);
     const isPathTaken = form.documentType !== "link" && allPages.some((page) => page.path === path);
-    const errors = getPageSettingsErrors(form, { isSubmitted, isPathTaken });
+    const redirectedPaths = form.documentType !== "link" ? findRedirectedPaths(redirects, [path]) : [];
+    const errors = getPageSettingsErrors(form, { isSubmitted, isPathTaken, redirectedPaths });
 
     function create() {
         setIsSubmitted(true);
-        if (hasPageSettingsErrors(getPageSettingsErrors(form, { isSubmitted: true, isPathTaken }))) {
+        if (hasPageSettingsErrors(getPageSettingsErrors(form, { isSubmitted: true, isPathTaken, redirectedPaths }))) {
             return;
         }
         onCreate({

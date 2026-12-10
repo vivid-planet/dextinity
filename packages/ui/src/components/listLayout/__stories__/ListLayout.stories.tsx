@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ColumnFiltersState, createColumnHelper, type PaginationState, type RowSelectionState, type SortingState } from "@tanstack/react-table";
+import {
+    type ColumnFiltersState,
+    type ColumnVisibilityState,
+    createColumnHelper,
+    type PaginationState,
+    type RowSelectionState,
+    type SortingState,
+} from "@tanstack/react-table";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -10,6 +17,7 @@ import { themeDecorator } from "../../../storybook/themeDecorator";
 import { actionsColumn } from "../../../table/table/actionsColumn";
 import { selectionColumn } from "../../../table/table/selectionColumn";
 import { Table } from "../../../table/table/Table";
+import { TableColumnsButton } from "../../../table/table/TableColumnsButton";
 import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
 import { BulkActionBar } from "../../bulkActionBar/BulkActionBar";
 import { Button } from "../../button/Button";
@@ -77,6 +85,7 @@ const columns = columnHelper.columns([
     columnHelper.accessor("title", {
         header: "Title",
         minSize: 200,
+        enableHiding: false,
         cell: ({ row, getValue }) => (
             <TableRowLink href={`#${row.id}`} className={styles.title}>
                 {getValue()}
@@ -110,6 +119,8 @@ const columns = columnHelper.columns([
 function JobAdsPage() {
     const [globalFilter, setGlobalFilter] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
+    const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const [sorting, setSorting] = useState<SortingState>([{ id: "title", desc: false }]);
     const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
@@ -118,9 +129,10 @@ function JobAdsPage() {
         columns,
         data: jobs,
         getRowId: (job) => job.id,
-        state: { globalFilter, columnFilters, rowSelection, sorting, pagination },
+        state: { globalFilter, columnFilters, columnVisibility, rowSelection, sorting, pagination },
         onGlobalFilterChange: setGlobalFilter,
         onColumnFiltersChange: setColumnFilters,
+        onColumnVisibilityChange: setColumnVisibility,
         onRowSelectionChange: setRowSelection,
         onSortingChange: setSorting,
         onPaginationChange: setPagination,
@@ -145,7 +157,12 @@ function JobAdsPage() {
                 />
             }
             toolbar={
-                <FilterBar searchValue={globalFilter} onSearchChange={(value) => table.setGlobalFilter(value)} resultCount={table.getRowCount()}>
+                <FilterBar
+                    searchValue={globalFilter}
+                    onSearchChange={(value) => table.setGlobalFilter(value)}
+                    resultCount={table.getRowCount()}
+                    actions={<TableColumnsButton table={table} open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen} />}
+                >
                     {statusFilters.map((filter) => (
                         <FilterChip
                             key={filter.label}
@@ -201,7 +218,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, and more filters; the table with selection, sorting, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
+                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, more filters, and a menu of the columns; the table with selection, sorting, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
             },
             story: { inline: false, height: "960px" },
         },
@@ -286,7 +303,7 @@ export const Structure: Story = {
                     <PatternLegend
                         items={[
                             { title: "Page header", description: "Scope, count, primary action." },
-                            { title: "Toolbar", description: "Search (/), status filters, more filters, export." },
+                            { title: "Toolbar", description: "Search (/), status filters, more filters, columns, export." },
                             { title: "Table", description: "Selection, sorting, row menu. A row opens the edit page." },
                             { title: "Footer", description: "Per page, pages. The bulk action bar appears above it with a selection." },
                         ]}

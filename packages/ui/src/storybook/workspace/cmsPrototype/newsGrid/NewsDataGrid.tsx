@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { Checkbox } from "../../../../components/checkbox/Checkbox";
 import { Icon } from "../../../../components/icon/Icon";
@@ -16,6 +16,7 @@ import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
 import type { NewsArticle } from "../cmsData";
 import { findColumn, getNextSort, type NewsColumnId, type Sort } from "./newsColumns";
 import styles from "./newsGrid.module.scss";
+import { useClipAboveStickyHeader } from "./useClipAboveStickyHeader";
 
 function RowActions({ article }: { article: NewsArticle }) {
     const [open, setOpen] = useState(false);
@@ -51,9 +52,11 @@ export function NewsDataGrid({ rows, columnIds, sort, onSortChange, selectedIds,
     const rowIds = rows.map((article) => article.id);
     const selectedRowCount = rowIds.filter((id) => selectedIds.includes(id)).length;
     const allSelected = rows.length > 0 && selectedRowCount === rows.length;
+    const rootRef = useRef<HTMLDivElement>(null);
+    useClipAboveStickyHeader(rootRef);
 
     return (
-        <div className={styles.dataGrid}>
+        <div ref={rootRef} className={styles.dataGrid}>
             <TableRoot
                 aria-label="News"
                 toolbar={toolbar}

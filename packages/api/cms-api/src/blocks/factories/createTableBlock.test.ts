@@ -136,4 +136,13 @@ describe("createTableBlock", () => {
             expect.objectContaining({ blockname: "ImageBlock", dependencies: [{ targetEntityName: "DamFile", id: "file" }] }),
         );
     });
+
+    it("accepts the column width and the highlighting of rows and columns in an API request", async () => {
+        const input = ImageTableBlock.blockInputFactory({
+            columns: [{ id: "column", size: "large", highlighted: true }],
+            rows: [{ id: "row", highlighted: true, cellValues: [{ columnId: "column", value: { damFileId: "file" } }] }],
+        });
+
+        expect(await validate(input, { whitelist: true, forbidNonWhitelisted: true })).toHaveLength(0);
+    });
 });

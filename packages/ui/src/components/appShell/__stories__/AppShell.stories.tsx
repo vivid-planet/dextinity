@@ -15,7 +15,7 @@ import { SaveState } from "../../saveState/SaveState";
 import { sideNavGroups } from "../../sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav } from "../../sideNav/SideNav";
 import { SideNavHeader } from "../../sideNavHeader/SideNavHeader";
-import { StoryScopeSwitcher, StoryUserMenu } from "../../topBar/__stories__/topBarStoryParts";
+import { StoryInfoMenu, StoryScopeSwitcher, StoryUserMenu } from "../../topBar/__stories__/topBarStoryParts";
 import { TopBar } from "../../topBar/TopBar";
 import { AppShell } from "../AppShell";
 import styles from "./AppShell.stories.module.scss";
@@ -78,6 +78,7 @@ const meta = {
                             onSearchClick={() => setCommandPaletteOpen(true)}
                             scope={<StoryScopeSwitcher />}
                             assistantSwitch={args.assistant != null ? <AiAssistantSwitch /> : undefined}
+                            infoMenu={<StoryInfoMenu />}
                             userMenu={<StoryUserMenu />}
                         />
                     }

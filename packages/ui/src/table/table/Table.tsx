@@ -175,7 +175,10 @@ function columnWidthOf(columnDef: object, meta: TableColumnMeta): TableColumnWid
  * To show the rows page by page, with page controls below the table, keep `state.pagination` with a page size, e.g.
  * `{ pageIndex: 0, pageSize: 25 }`, with `onPaginationChange`. Without a page size, the table shows all rows. When the table pages the
  * rows itself, keep the same `data` array between renders, e.g. with `useMemo`: TanStack goes back to the first page when `data` is a
- * new array. When a server sorts and pages the rows, set `manualSorting`, `manualPagination`, and the number of all rows in `rowCount`.
+ * new array.
+ *
+ * When a server sorts, filters, and pages the rows, set `manualSorting`, `manualFiltering`, `manualPagination`, and the number of all
+ * rows in `rowCount`.
  *
  * For a ref, use `slotProps`, e.g. `slotProps={{ table: { ref } }}`.
  *

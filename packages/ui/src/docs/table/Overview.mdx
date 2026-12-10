@@ -51,7 +51,7 @@ TanStack's column definitions have a `meta` field for settings of your own. `Tab
 
 ## More TanStack features
 
-`useTable` adds only the TanStack features that `Table` reads. To use more, add them to `defaultTableFeatures` and pass the table from TanStack's `useTable`:
+`useTable` adds the TanStack features that `Table` reads, and the features for a search, filters per column, and the counts of a `FilterChip`. To use more, add them to `defaultTableFeatures` and pass the table from TanStack's `useTable`:
 
 ```tsx
 import { tableFeatures, useTable } from "@tanstack/react-table";
@@ -63,3 +63,5 @@ const table = useTable({ features, columns, data: jobAds });
 Don't add TanStack's own `columnSizingFeature`. It gives every column a `size` of 150 pixels again, so no column shares the remaining width.
 
 Don't add TanStack's own `rowPaginationFeature` either. It pages every table by 10 rows, while the table of `useTable` shows all rows until its pagination state has a page size.
+
+TanStack's `useTable` doesn't clear the selection when the search or a filter changes, and with `manualPagination` it doesn't go back to the first page. Do this in your `onGlobalFilterChange` and `onColumnFiltersChange`.

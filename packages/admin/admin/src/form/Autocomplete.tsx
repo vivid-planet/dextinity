@@ -150,13 +150,13 @@ export const FinalFormAutocomplete = <
             disabled={disabled}
             readOnly={readOnly}
             multiple={multiple as Multiple}
-            renderInput={({ slotProps: { input: inputProps, htmlInput: htmlInputProps }, ...params }: AutocompleteRenderInputParams) => {
+            renderInput={(params: AutocompleteRenderInputParams) => {
                 const endAdornment = (
                     <>
                         {loading && <CircularProgress color="inherit" size={16} />}
                         {clearable && hasValue && <ClearInputAdornment position="end" onClick={() => onChange(multiple ? [] : "")} />}
                         {loadingError && <Error color="error" />}
-                        {inputProps.endAdornment}
+                        {params.InputProps.endAdornment}
                     </>
                 );
 
@@ -165,8 +165,7 @@ export const FinalFormAutocomplete = <
                         <MultipleInputBase
                             {...restInput}
                             {...params}
-                            {...inputProps}
-                            slotProps={{ input: htmlInputProps }}
+                            {...params.InputProps}
                             // Disable HTML required for multiple select as the input stays empty (values are shown for example as chips) and the input is used for the autocomplete input
                             required={false}
                             endAdornmentWidth={endAdornmentWidth}
@@ -179,8 +178,7 @@ export const FinalFormAutocomplete = <
                     <InputBase
                         {...restInput}
                         {...params}
-                        {...inputProps}
-                        slotProps={{ input: htmlInputProps }}
+                        {...params.InputProps}
                         required={required}
                         endAdornment={<InputAdornment position="end">{endAdornment}</InputAdornment>}
                     />

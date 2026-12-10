@@ -43,22 +43,14 @@ export const SubmitErrors = {
 
         return (
             <FinalForm mode="edit" onSubmit={onSubmit} initialValues={initialValues} resolveSubmitErrors={resolveSubmitErrors}>
-                <Box
-                    sx={{
-                        marginBottom: 4,
-                    }}
-                >
+                <Box marginBottom={4}>
                     <Card variant="outlined">
                         <CardContent>
                             <Field label="Foo" name="foo" component={FinalFormInput} />
                         </CardContent>
                     </Card>
                 </Box>
-                <Box
-                    sx={{
-                        marginBottom: 4,
-                    }}
-                >
+                <Box marginBottom={4}>
                     <Card variant="outlined">
                         <CardContent>
                             <Field label="Bar" name="bar" component={FinalFormInput} />

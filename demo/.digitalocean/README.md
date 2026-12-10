@@ -35,7 +35,7 @@ The components are built with App Platform's Node.js buildpack. They build from 
 | `DEMO_BUILD_ASSETS_S3_ACCESS_KEY_ID`, `DEMO_BUILD_ASSETS_S3_SECRET_ACCESS_KEY`                                                 | secrets  | A Spaces access key for the bucket's build assets, used by the site build to upload them and by the running site to serve them          |
 | `DEMO_IMGPROXY_KEY`, `DEMO_IMGPROXY_SALT`                                                                                      | secrets  | `openssl rand -hex 32` each                                                                                                             |
 | `DEMO_API_BASIC_AUTH_SYSTEM_USER_PASSWORD`, `DEMO_DAM_SECRET`, `DEMO_FILE_UPLOADS_DOWNLOAD_SECRET`, `DEMO_SITE_PREVIEW_SECRET` | secrets  | At least 16 characters each, e.g. `openssl rand -hex 16`                                                                                |
-| `MUI_LICENSE_KEY_V9`                                                                                                           | secret   | MUI X v9 license key, without it the admin's data grids show a "MUI X Missing license key" watermark                                    |
+| `DEMO_MUI_LICENSE_KEY`                                                                                                         | secret   | MUI X license key, without it the admin's data grids show a "MUI X Missing license key" watermark                                       |
 
 ## Deploying
 

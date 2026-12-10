@@ -51,38 +51,22 @@ export const _ErrorHandlerProvider: Story = {
 
         return (
             <>
-                <Box
-                    sx={{
-                        marginBottom: 4,
-                    }}
-                >
+                <Box marginBottom={4}>
                     <Card variant="outlined">
                         <CardContent>
                             <Typography variant="h3" gutterBottom>
                                 ErrorHandlerProvider
                             </Typography>
                             <Alert severity="info">
-                                <Typography
-                                    sx={{
-                                        marginBottom: "16px",
-                                    }}
-                                >
+                                <Typography paragraph>
                                     <code>ErrorHandlerProvider</code> exposes a single <code>onError</code> callback to every descendant{" "}
                                     <code>ErrorBoundary</code>. The boundary still renders its visible Alert UI; the callback is invoked additively
                                     from <code>componentDidCatch</code> for centralized error reporting (e.g., Sentry).
                                 </Typography>
-                                <Typography
-                                    sx={{
-                                        marginBottom: "16px",
-                                    }}
-                                >
+                                <Typography paragraph>
                                     Toggle the knob to throw inside the boundary and watch the captured errors appear below.
                                 </Typography>
-                                <Typography
-                                    sx={{
-                                        marginBottom: "16px",
-                                    }}
-                                >
+                                <Typography paragraph>
                                     More info on Error Boundaries:{" "}
                                     <Link href="https://reactjs.org/docs/error-boundaries.html">https://reactjs.org/docs/error-boundaries.html</Link>
                                 </Typography>
@@ -90,11 +74,8 @@ export const _ErrorHandlerProvider: Story = {
                         </CardContent>
                     </Card>
                 </Box>
-                <Box
-                    sx={{
-                        marginBottom: 4,
-                    }}
-                >
+
+                <Box marginBottom={4}>
                     <Card variant="outlined">
                         <CardContent>
                             <Typography variant="h5" gutterBottom>
@@ -108,6 +89,7 @@ export const _ErrorHandlerProvider: Story = {
                         </CardContent>
                     </Card>
                 </Box>
+
                 <Card variant="outlined">
                     <CardContent>
                         <Typography variant="h5" gutterBottom>

@@ -63,7 +63,7 @@ type GridProps = {
     pinnedColumns: DataGridProProps["pinnedColumns"];
     onPinnedColumnsChange: DataGridProProps["onPinnedColumnsChange"];
 
-    onColumnWidthChange: DataGridProps["onColumnWidthChange"];
+    onColumnWidthChange: DataGridProProps["onColumnWidthChange"];
 
     onColumnOrderChange: DataGridProps["onColumnOrderChange"];
 

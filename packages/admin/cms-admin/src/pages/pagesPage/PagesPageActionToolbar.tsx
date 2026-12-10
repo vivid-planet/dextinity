@@ -123,7 +123,7 @@ export const PagesPageActionToolbar = ({
     return (
         <>
             {progressDialog}
-            <Root container sx={{ justifyContent: "space-between" }}>
+            <Root container justifyContent="space-between">
                 <Grid>
                     <SelectAllLabel
                         control={

@@ -18,12 +18,7 @@ type FormValues = {
 
 export const RequiredRteField = () => {
     return (
-        <Box
-            sx={{
-                maxWidth: 800,
-                p: 4,
-            }}
-        >
+        <Box maxWidth={800} p={4}>
             <FieldSet>
                 <Form<FormValues>
                     onSubmit={(values) => {

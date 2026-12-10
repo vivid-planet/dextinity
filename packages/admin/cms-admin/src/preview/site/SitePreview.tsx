@@ -148,24 +148,12 @@ function SitePreview({ resolvePath, logo = <DextinityIcon sx={{ fontSize: 32 }} 
         <Root>
             <IFrameViewer device={device} initialPageUrl={initialPageUrl} />
             <ActionsContainer>
-                <Grid
-                    container
-                    wrap="nowrap"
-                    sx={{
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                    }}
-                >
+                <Grid container justifyContent="space-between" alignItems="center" wrap="nowrap">
                     <Grid>
                         <SiteInformation>
                             <LogoWrapper>
                                 {logo}
-                                <Typography
-                                    color="white"
-                                    sx={{
-                                        textTransform: "uppercase",
-                                    }}
-                                >
+                                <Typography textTransform="uppercase" color="white">
                                     <FormattedMessage defaultMessage="Preview" id="dextinity.sitePreview.preview" />
                                 </Typography>
                             </LogoWrapper>

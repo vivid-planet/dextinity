@@ -155,8 +155,12 @@
 }
 
 .visibilityToggle {
-    &:not([data-shown]) {
-        color: var(--dextinity-color-text-disabled);
+    --dextinity-icon-button-foreground: var(--dextinity-color-text-disabled);
+    --dextinity-icon-button-foreground-hover: var(--dextinity-color-text-subtle);
+
+    &[data-shown] {
+        --dextinity-icon-button-foreground: var(--dextinity-color-accent-text);
+        --dextinity-icon-button-foreground-hover: var(--dextinity-color-accent-text);
     }
 }
 

@@ -35,7 +35,7 @@ export const newsColumns: NewsColumn[] = [
         render: (article) => (
             <span className={styles.titleCell}>
                 <img src={article.image} alt="" className={styles.thumbnail} />
-                <span className={styles.strong}>{article.title}</span>
+                <span className={`${styles.strong} ${styles.title}`}>{article.title}</span>
             </span>
         ),
         getSortValue: (article) => article.title.toLowerCase(),

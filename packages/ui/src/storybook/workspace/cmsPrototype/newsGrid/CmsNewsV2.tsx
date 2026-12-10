@@ -235,10 +235,10 @@ export function CmsNewsV2() {
                                             size="small"
                                             onClick={() => {
                                                 updateView(activeView.id, current);
-                                                addToast({ message: `View “${activeView.name}” saved` });
+                                                addToast({ message: `View “${activeView.name}” updated` });
                                             }}
                                         >
-                                            Save
+                                            Update
                                         </Button>
                                     )}
                                     <Button variant={mine ? "text" : "contained"} size="small" onClick={() => setSavingAsNew(true)}>

@@ -18,6 +18,7 @@ interface IRow {
 
 const meta: Meta = {
     title: "components/table/TableDndOrder",
+    tags: ["development", "!autodocs", "!manifest"],
     decorators: [DndDecorator],
 };
 

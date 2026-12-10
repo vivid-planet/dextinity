@@ -10,6 +10,7 @@ type Story = StoryObj<typeof Tooltip>;
 const config: Meta<typeof Tooltip> = {
     component: Tooltip,
     title: "components/common/Tooltip",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 export default config;

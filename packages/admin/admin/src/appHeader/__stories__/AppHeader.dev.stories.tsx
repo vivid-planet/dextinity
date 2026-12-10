@@ -84,6 +84,7 @@ function MasterHeader() {
 
 export default {
     title: "components/appHeader/AppHeader",
+    tags: ["development", "!autodocs", "!manifest"],
     excludeStories: ["Story"],
 };
 

@@ -137,6 +137,7 @@ function CustomMaximumFractionDigits() {
 
 export default {
     title: "components/helpers/PrettyBytes",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 export const _PrettyBytes = {

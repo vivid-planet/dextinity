@@ -6,6 +6,7 @@ import type { FileSelectItem } from "../../../form/file/fileSelectItemTypes";
 
 export default {
     title: "components/form/File",
+    tags: ["development", "!autodocs", "!manifest"],
     decorators: [
         (story, context) => (
             <Card sx={{ maxWidth: context.args.layout === "grid" ? 960 : 440 }}>

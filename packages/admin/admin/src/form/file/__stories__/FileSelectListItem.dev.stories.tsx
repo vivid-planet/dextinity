@@ -28,6 +28,7 @@ const downloadMethods = ["No download", "Download function", "Download URL"];
 
 export default {
     title: "components/form/File",
+    tags: ["development", "!autodocs", "!manifest"],
     decorators: [
         (story) => (
             <Card sx={{ maxWidth: 300 }}>

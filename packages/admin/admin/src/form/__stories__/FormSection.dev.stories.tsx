@@ -5,6 +5,7 @@ import { FormSection } from "../FormSection";
 
 export default {
     title: "components/form/FormSection",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 export const InfoTooltipExamples = {

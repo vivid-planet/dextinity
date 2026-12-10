@@ -8,6 +8,7 @@ import { useEditDialog } from "../EditDialog";
 
 export default {
     title: "components/edit-dialog",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 export const EditDialogStory = {

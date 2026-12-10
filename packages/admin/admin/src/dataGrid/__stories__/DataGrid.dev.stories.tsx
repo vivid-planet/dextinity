@@ -35,6 +35,7 @@ const exampleColumns: GridColDef[] = [
 
 export default {
     title: "components/dataGrid/DataGrid",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 type DefaultArgs = {

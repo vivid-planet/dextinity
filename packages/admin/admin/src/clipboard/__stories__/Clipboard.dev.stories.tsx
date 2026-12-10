@@ -8,6 +8,7 @@ import { writeClipboardText } from "../writeClipboardText";
 
 export default {
     title: "components/clipboard/Clipboard",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 export const ClipboardFallbackSizeLimit = function () {

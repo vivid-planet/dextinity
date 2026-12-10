@@ -5,6 +5,7 @@ import { Stack } from "../Stack";
 
 export default {
     title: "components/stack/Stack",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 export const _Stack = () => {

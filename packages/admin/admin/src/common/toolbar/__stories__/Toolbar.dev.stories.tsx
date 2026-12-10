@@ -57,6 +57,7 @@ function Story() {
 
 export default {
     title: "components/toolbar/Toolbar",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 export const _Toolbar = () => (

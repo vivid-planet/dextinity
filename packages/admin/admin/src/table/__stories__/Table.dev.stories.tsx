@@ -13,6 +13,7 @@ interface IExampleRow {
 
 const meta: Meta = {
     title: "components/table/Table",
+    tags: ["development", "!autodocs", "!manifest"],
 };
 
 export default meta;

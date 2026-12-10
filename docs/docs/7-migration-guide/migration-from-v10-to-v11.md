@@ -1133,6 +1133,17 @@ npm run console -- migrateBlocks
 
 Block data migrated this way isn't migrated again. When you add an optional field to an existing block from now on, add a block migration that sets the field to `null` in the existing data.
 
+`BlockDataMigrationVersion` takes an options object instead of positional version numbers, now that it also receives the core version. Skip this if your project doesn't call it directly:
+
+```sh
+grep -rn "BlockDataMigrationVersion(" src
+```
+
+```diff
+- @BlockDataMigrationVersion(migrate.version, migrateVendor.version)
++ @BlockDataMigrationVersion({ version: migrate.version, vendorVersion: migrateVendor.version })
+```
+
 ### Replace the `SpaceBlock` with `createSpaceBlock`
 
 The deprecated `SpaceBlock` is removed from `@dextinity/cms-api` and `@dextinity/cms-admin`. Check whether your API or Admin imports it:

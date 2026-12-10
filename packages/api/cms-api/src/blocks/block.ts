@@ -355,7 +355,11 @@ export function createBlock<BlockType extends BlockDataInterface, BlockInputType
     const migrateVendor = options.migrateVendor ?? inheritedMigrateVendor;
 
     // Overwrite the transformToSave of BlockDate to append the version numbers
-    BlockDataMigrationVersion(options.migrate?.version, migrateVendor?.version, CORE_MIGRATIONS_VERSION)(BlockData);
+    BlockDataMigrationVersion({
+        version: options.migrate?.version,
+        vendorVersion: migrateVendor?.version,
+        coreVersion: CORE_MIGRATIONS_VERSION,
+    })(BlockData);
 
     // The core migrations run after the block's own migrations, which wrap this factory
     const blockDataFactory: BlockDataFactory<BlockType> = (o) => {

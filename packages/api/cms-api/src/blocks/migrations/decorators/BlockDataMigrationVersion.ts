@@ -7,9 +7,15 @@ interface BlockDataConstructorInterface {
 
 // ClassDecorator for BlockData-Class
 // adds the current versions to the returned value in transformToSave
-export function BlockDataMigrationVersion(versionNumber = 0, vendorVersionNumber = 0, coreVersionNumber = 0) {
+interface BlockDataMigrationVersionOptions {
+    version?: number;
+    vendorVersion?: number;
+    coreVersion?: number;
+}
+
+export function BlockDataMigrationVersion({ version = 0, vendorVersion = 0, coreVersion = 0 }: BlockDataMigrationVersionOptions) {
     return function BlockDataMigrationVersionClassDecorator(constructor: BlockDataConstructorInterface): void {
-        if (versionNumber > 0 || vendorVersionNumber > 0 || coreVersionNumber > 0) {
+        if (version > 0 || vendorVersion > 0 || coreVersion > 0) {
             const originalTransformToSave = constructor.prototype.transformToSave;
 
             // Decorate original transformToSave
@@ -20,9 +26,9 @@ export function BlockDataMigrationVersion(versionNumber = 0, vendorVersionNumber
 
                 return {
                     ...result,
-                    ...(versionNumber > 0 ? { $$version: versionNumber } : {}),
-                    ...(vendorVersionNumber > 0 ? { $$vendorVersion: vendorVersionNumber } : {}),
-                    ...(coreVersionNumber > 0 ? { $$coreVersion: coreVersionNumber } : {}),
+                    ...(version > 0 ? { $$version: version } : {}),
+                    ...(vendorVersion > 0 ? { $$vendorVersion: vendorVersion } : {}),
+                    ...(coreVersion > 0 ? { $$coreVersion: coreVersion } : {}),
                 };
             };
 

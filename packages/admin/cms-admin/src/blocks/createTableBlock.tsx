@@ -10,11 +10,12 @@ import type { BlockContext } from "./context/BlockContext";
 import type { RichTextBlock } from "./createRichTextBlock";
 import { BlocksFinalForm } from "./form/BlocksFinalForm";
 import { createBlockSkeleton } from "./helpers/createBlockSkeleton";
+import { deduplicateBlockDependencies } from "./helpers/deduplicateBlockDependencies";
 import { SelectPreviewComponent } from "./iframebridge/SelectPreviewComponent";
 import { TableBlockContextProvider } from "./table/TableBlockContext";
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellRoute, parseCellHash } from "./table/utils/cellRoute";
-import { createTablePreviewText, getPlainTexts } from "./table/utils/createTablePreviewText";
+import { createTablePreviewText, getCellValuesRowByRow, getPlainTexts } from "./table/utils/createTablePreviewText";
 import {
     BlockCategory,
     type BlockInputApi,
@@ -24,6 +25,7 @@ import {
     type BlockState,
     type ReadOnlyBlockRenderInterface,
 } from "./types";
+import { parallelAsyncEvery } from "./utils/parallelAsyncEvery";
 
 type RichTextBlockInterface = BlockInterface & ReadOnlyBlockRenderInterface;
 
@@ -78,6 +80,15 @@ type TableBlock<RichText extends RichTextBlockInterface> = BlockInterface<
     TableBlockState<BlockState<RichText>>,
     TableBlockCells<BlockOutputApi<RichText>>
 >;
+
+const getCells = <CellState,>(state: TableBlockState<CellState>) => state.rows.flatMap((row) => row.cellValues);
+
+const getCellsWithColumn = <CellState,>(state: TableBlockState<CellState>) => {
+    const columnIds = new Set(state.columns.map((column) => column.id));
+    return getCells(state).filter((cell) => columnIds.has(cell.columnId));
+};
+
+const cellDependencyJsonPathPattern = /^rows\.(\d+)\.cellValues\.(\d+)\.value(?:\.|$)/;
 
 export const createTableBlock = <RichText extends RichTextBlockInterface = RichTextBlock>(
     { richText: RichTextBlock, name = "Table" }: TableBlockFactoryOptions<RichText>,
@@ -161,6 +172,21 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
             ),
         }),
 
+        translateContent: async (state, translate) => ({
+            ...state,
+            rows: await Promise.all(
+                state.rows.map(async (row) => ({
+                    ...row,
+                    cellValues: await Promise.all(
+                        row.cellValues.map(async (cell) => ({
+                            ...cell,
+                            value: RichTextBlock.translateContent ? await RichTextBlock.translateContent(cell.value, translate) : cell.value,
+                        })),
+                    ),
+                })),
+            ),
+        }),
+
         createPreviewState: (state: TableBlockState<CellState>, previewCtx: BlockPreviewContext & BlockContext) => ({
             columns: state.columns,
             rows: state.rows.map((row) => ({
@@ -176,10 +202,50 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
             adminMeta: { route: previewCtx.parentUrl },
         }),
 
+        isValid: (state) => parallelAsyncEvery(getCellsWithColumn(state), (cell) => RichTextBlock.isValid(cell.value)),
+
+        dependencies: (state) => {
+            const cellDependencies = getCells(state).flatMap((cell) => RichTextBlock.dependencies?.(cell.value) ?? []);
+
+            return deduplicateBlockDependencies(cellDependencies);
+        },
+
+        replaceDependenciesInOutput: (output, replacements) => ({
+            ...output,
+            rows: output.rows.map((row) => ({
+                ...row,
+                cellValues: row.cellValues.map((cell) => ({
+                    ...cell,
+                    value: RichTextBlock.replaceDependenciesInOutput(cell.value, replacements),
+                })),
+            })),
+        }),
+
+        resolveDependencyPath: (state, jsonPath) => {
+            const match = cellDependencyJsonPathPattern.exec(jsonPath);
+            if (!match) {
+                throw new Error("TableBlock: Invalid jsonPath");
+            }
+
+            const [, rowIndex, cellIndex] = match;
+            const row = state.rows[Number(rowIndex)];
+            const cell = row.cellValues[Number(cellIndex)];
+
+            // The table reads only a cell key from the hash, so the path inside the cell is not added.
+            return createCellRoute("", { columnId: cell.columnId, rowId: row.id });
+        },
+
         previewContent: (state: TableBlockState<CellState>, context: BlockContext) => {
             const previewText = createTablePreviewText(state, (cellState) => getPlainTexts(RichTextBlock.previewContent(cellState, context)));
 
             return previewText.length > 0 ? [{ type: "text", content: previewText }] : [];
+        },
+
+        extractTextContents: (state, options) => {
+            const cellValues = options.includeInvisibleContent
+                ? state.rows.flatMap((row) => row.cellValues.map((cellValue) => cellValue.value))
+                : getCellValuesRowByRow(state);
+            return cellValues.flatMap((cellValue) => RichTextBlock.extractTextContents?.(cellValue, options) ?? []);
         },
 
         AdminComponent: ({ state, updateState }) => {

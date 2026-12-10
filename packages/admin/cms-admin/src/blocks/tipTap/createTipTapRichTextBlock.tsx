@@ -676,6 +676,9 @@ export const TipTapEditor = ({
     // state would keep content the API rejects until the next edit.
     useEffect(() => {
         if (editor && !isEqual(normalizeContent(state.tipTapContent, listLevelMax), state.tipTapContent)) {
+            // Content passed at creation skips the plugins, so they couldn't correct it yet, e.g. the style of an item moved into another list.
+            const { state: editorState } = editor;
+            editor.view.dispatch(editorState.tr.replaceWith(0, editorState.doc.content.size, editorState.doc.content).setMeta("addToHistory", false));
             emitContent(editor);
         }
         // Only at creation: later values are normalized when they're synced into the editor below.

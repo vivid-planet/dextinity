@@ -402,6 +402,33 @@ describe("createTipTapRichTextBlock", () => {
             expect(list.content.every((item: JSONContent) => item.content?.length === 1)).toBe(true);
         });
 
+        it("should correct the style of loaded items that move into a list without that style", async () => {
+            const orderedOnlyStyle = { name: "ordered-only", label: "Ordered only", element: (props: object) => <p {...props} /> };
+            const block = createTipTapRichTextBlock({ listLevelMax: 1, orderedList: { styles: [orderedOnlyStyle] }, unorderedList: { styles: [] } });
+            const updateState = vi.fn();
+            const styledItem: JSONContent = {
+                type: "listItem",
+                content: [
+                    { type: "textBlock", attrs: { textBlock: "paragraph", textBlockStyle: "ordered-only" }, content: [{ type: "text", text: "B" }] },
+                ],
+            };
+            const mixedList: JSONContent = {
+                type: "doc",
+                content: [
+                    {
+                        type: "bulletList",
+                        content: [{ type: "listItem", content: [textBlock("A"), { type: "orderedList", content: [styledItem] }] }],
+                    },
+                ],
+            };
+            render(<block.AdminComponent state={{ tipTapContent: mixedList }} updateState={updateState} />);
+
+            await waitFor(() => expect(updateState).toHaveBeenCalled());
+            const items = updateState.mock.lastCall?.[0].tipTapContent.content[0].content;
+            expect(items[1].content[0].content[0].text).toBe("B");
+            expect(items[1].content[0].attrs.textBlockStyle ?? null).toBeNull();
+        });
+
         it("should not change loaded content within listLevelMax", async () => {
             const block = createTipTapRichTextBlock({ listLevelMax: 2 });
             const updateState = vi.fn();

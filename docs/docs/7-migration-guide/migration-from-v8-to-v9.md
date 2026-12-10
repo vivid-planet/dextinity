@@ -463,6 +463,7 @@ The `DependencyList` component has been replaced by two focused components:
 
 The admin packages now ship ESM-only builds.
 This should not require any significant changes if you're already using Vite.
+See the [Demo admin in v9.0.0](https://github.com/vivid-planet/dextinity/tree/v9.0.0/demo/admin) for an example of a Vite-based admin setup.
 
 The only required change is to update your TSConfig's `module` and `moduleResolution` options:
 

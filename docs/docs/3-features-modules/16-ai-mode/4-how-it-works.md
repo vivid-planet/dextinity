@@ -72,6 +72,8 @@ The API then serves the AI Hub proxy at `/api/ai-hub` and the MCP server at `/ap
 
 Demo's own tools are the page tools of the MCP server (`demo/api/src/mcp/page.tools.ts`) and of the page editor (`demo/admin/src/aiMode/pageTools.ts`).
 
+The footer and the welcome email (`demo/admin/src/footer/EditFooterPage.tsx` and `demo/admin/src/welcomeEmail/EditWelcomeEmailPage.tsx`) are editors that hold a block state of their own and save it with their own mutation. Their toolsets show how such an editor offers its blocks to the agent with `createAiModeEditBlocksTool`.
+
 ### Testing without the AI Hub
 
 The host tools can be tested without the AI Hub, e.g. in Playwright, by serving a stub of the web component: set `AI_HUB_WIDGET_ID` to any value, so that the switch shows, and route the script of the web component to a module that defines `ai-hub-chat` with a `bridge` that keeps what it is given:
@@ -99,4 +101,4 @@ Then open a page, turn on the switch, and call a tool's handler from the page, e
 
 - `pnpm --filter @dextinity/cms-admin run test:unit` for the chat and the toolsets
 - `pnpm --filter @dextinity/cms-api run test` for the AI Hub proxy and the MCP server
-- `pnpm --filter dextinity-demo-admin run test:unit` and `pnpm --filter dextinity-demo-api run test` for Demo's page tools
+- `pnpm --filter dextinity-demo-admin run test:unit` and `pnpm --filter dextinity-demo-api run test` for Demo's page tools and the toolsets of the footer and the welcome email

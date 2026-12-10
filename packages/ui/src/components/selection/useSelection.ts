@@ -42,7 +42,6 @@ function isEditable(target: EventTarget) {
 
 /**
  * Multiple selection for a list, table or tree: toggle single items, Shift for ranges, ⌘A for all visible items, Escape to clear.
- * The selection stays controlled.
  */
 export function useSelection({ ids, selectedIds, onSelectionChange }: SelectionOptions): Selection {
     const anchorRef = useRef<string | null>(null);

@@ -20,9 +20,9 @@ export interface SelectionColumnOptions<TFeatures extends TableFeatures, TData e
 }
 
 /**
- * The options of a column with a checkbox that selects its row, and a checkbox in the header row that selects all rows of the current
- * page, or clears them. `Table` shows a selected row as selected. The table needs TanStack's `rowSelectionFeature`, which
- * `useTable` has, and the page holds the selection in `state.rowSelection` with `onRowSelectionChange`:
+ * Returns the column definition of a checkbox column. Each row gets a checkbox that selects the row. The header row gets a checkbox that
+ * selects or clears all rows of the page. The table needs TanStack's `rowSelectionFeature`, which `useTable` has, and the page holds
+ * the selection in `state.rowSelection` with `onRowSelectionChange`:
  *
  * ```tsx
  * const columns = columnHelper.columns([

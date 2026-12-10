@@ -61,24 +61,9 @@ In the later steps and the reference files, example paths written as `site/…` 
 
 Use this instead of Steps 3–5 when modifying an existing block.
 
-### Classify each change
-
-| Change type                  | Description                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------- |
-| **Add field/child block**    | A new property on the block.                                                      |
-| **Remove field/child block** | An existing property is deleted.                                                  |
-| **Change field type**        | One type replaces another (e.g., string → RichText).                              |
-| **Change enum values**       | Options added to or removed from a select field.                                  |
-| **Rename field**             | Property keeps its type but gets a new name.                                      |
-| **Change purpose**           | What the block does, which data it loads, or how it differs from a similar block. |
-
-A single request may involve multiple change types — classify each independently.
-
 ### Determine if a migration is needed
 
-Ask the user before creating a migration if they haven't mentioned it. Explain the old vs new data shape and confirm.
-
-Before you add, change, rename or remove a field, read the [decision matrix](references/migration.md#decision-matrix).
+Before you add, change, rename or remove a field, read the [decision matrix](references/migration.md#decision-matrix). Check each change on its own. If a change needs a migration and the user has not mentioned one, explain the old and the new data shape and ask before you create the migration.
 
 ### Apply changes in order
 

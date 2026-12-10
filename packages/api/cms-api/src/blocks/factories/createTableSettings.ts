@@ -50,6 +50,14 @@ export const highlightSetting = createTableSettings({
     highlighted: { type: "checkbox", defaultValue: false },
 });
 
+/**
+ * Lets the editor hide a row or column. Not part of the default settings.
+ * The API outputs a hidden row or column, and the cells in it, only with `includeInvisibleContent`, e.g. for the preview in the admin.
+ */
+export const visibilitySetting = createTableSettings({
+    visible: { type: "checkbox", defaultValue: true },
+});
+
 const isValidTableSettingValue = (setting: TableSetting, value: unknown): boolean => {
     if (setting.type === "checkbox") {
         return typeof value === "boolean";
@@ -66,6 +74,11 @@ export function assertValidTableSettings(settings: TableSettingsDeclaration): vo
 
         if (!isValidTableSettingValue(setting, setting.defaultValue)) {
             throw new Error(`The default value of the table setting "${key}" must be one of its options`);
+        }
+
+        // Any setting under this key hides content from the public site, so only the exported setting is allowed, not a look-alike
+        if (key === "visible" && setting !== visibilitySetting.visible) {
+            throw new Error('The table setting "visible" is reserved for `visibilitySetting`. Spread `visibilitySetting` or use another key');
         }
     }
 }

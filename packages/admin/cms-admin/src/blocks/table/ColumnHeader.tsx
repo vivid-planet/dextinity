@@ -19,7 +19,9 @@ import { v4 as uuid } from "uuid";
 
 import { useBlockContext } from "../context/useBlockContext";
 import type { TableBlockColumnState, TableBlockState } from "../createTableBlock";
+import { isHidden } from "./defaultTableSettings";
 import { FailedToPasteSnackbar } from "./FailedToPasteSnackbar";
+import { HiddenIndicator } from "./HiddenIndicator";
 import { useTableBlockContext } from "./TableBlockContext";
 import { TableSettingsMenuItems } from "./TableSettingsMenuItems";
 import {
@@ -146,6 +148,7 @@ export const ColumnHeader = ({ column, state, updateState, columnIndex, isDragga
                     <DragIndicator />
                 </DraggableColumnReorderingButton>
             )}
+            {isHidden(column) && <HiddenIndicator />}
             <RowActionsMenu>
                 <RowActionsMenu
                     componentsProps={{

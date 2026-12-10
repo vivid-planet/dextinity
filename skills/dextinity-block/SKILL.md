@@ -32,7 +32,7 @@ Extract from the user's request:
     - **Image** — choose `DamImageBlock`, `PixelImageBlock`, `SvgImageBlock`, or a project-specific `MediaBlock`. See [image.md](references/image.md).
     - **Child block** — any other existing block used as a property.
     - **List** — multiple instances of a child block; requires a list block + item block pair. See [block-types.md](references/block-types.md).
-    - **Table** — rows and columns of cells, created with `createTableBlock`. For cells with content other than rich text, such as images or prices, see [table-cells.md](references/table-cells.md). For settings of rows and columns, such as thick borders, and for changing the default column width and highlighting, see [table-settings.md](references/table-settings.md).
+    - **Table** — rows and columns of cells, created with `createTableBlock`. For cells with content other than rich text, such as images or prices, see [table-cells.md](references/table-cells.md). For settings of rows and columns, such as thick borders, for hiding rows and columns, and for changing the default column width and highlighting, see [table-settings.md](references/table-settings.md).
 3. **Registration target** — where the block is added. Default: `PageContentBlock` (and `ContentGroupBlock` if it exists). Ask if unclear.
 4. **Ambiguities** — if "image" is mentioned without specifics, or a referenced block may not exist, ask before proceeding.
 

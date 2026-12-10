@@ -1,7 +1,18 @@
 import { plainToInstance, Transform, Type } from "class-transformer";
 import { IsArray, IsString, ValidateNested } from "class-validator";
 
-import { Block, BlockData, BlockDataInterface, BlockInput, BlockInputInterface, blockInputToData, ChildBlockInfo, createBlock } from "../block";
+import {
+    Block,
+    BlockContext,
+    BlockData,
+    BlockDataInterface,
+    BlockInput,
+    BlockInputInterface,
+    blockInputToData,
+    ChildBlockInfo,
+    createBlock,
+    TraversableTransformBlockResponse,
+} from "../block";
 import { ChildBlock } from "../decorators/child-block";
 import { ChildBlockInput } from "../decorators/child-block-input";
 import { BlockField } from "../decorators/field";
@@ -35,6 +46,8 @@ type CreateTableBlockOptions = (
 };
 
 const defaultColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
+
+const isHidden = (rowOrColumn: object): boolean => "visible" in rowOrColumn && rowOrColumn.visible === false;
 
 export function createTableBlock(
     { rowSettings = highlightSetting, columnSettings = defaultColumnSettings, ...options }: CreateTableBlockOptions,
@@ -137,12 +150,27 @@ export function createTableBlock(
         @Type(() => TableBlockRowData)
         rows: TableBlockRowData[] = [];
 
+        async transformToPlain({ includeInvisibleContent }: BlockContext): Promise<TraversableTransformBlockResponse> {
+            if (includeInvisibleContent) {
+                return { columns: this.columns, rows: this.rows };
+            }
+
+            const hiddenColumnIds = new Set(this.columns.filter(isHidden).map((column) => column.id));
+            const isInVisibleColumn = ({ columnId }: { columnId: string }) => !hiddenColumnIds.has(columnId);
+
+            return {
+                columns: this.columns.filter((column) => !isHidden(column)),
+                rows: this.rows.filter((row) => !isHidden(row)).map((row) => ({ ...row, cellValues: row.cellValues.filter(isInVisibleColumn) })),
+            };
+        }
+
         childBlocksInfo(): ChildBlockInfo[] {
             const existingColumnIds = new Set(this.columns.map((column) => column.id));
+            const hiddenColumnIds = new Set(this.columns.filter(isHidden).map((column) => column.id));
 
             return this.rows.flatMap((row, rowIndex) =>
                 row.cellValues.map((cellValue, cellValueIndex) => ({
-                    visible: existingColumnIds.has(cellValue.columnId),
+                    visible: existingColumnIds.has(cellValue.columnId) && !hiddenColumnIds.has(cellValue.columnId) && !isHidden(row),
                     relJsonPath: ["rows", rowIndex, "cellValues", cellValueIndex, "value"],
                     block: cellValue.value,
                     name: CellBlock.name,

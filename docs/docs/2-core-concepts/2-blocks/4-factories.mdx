@@ -1341,6 +1341,43 @@ A table that leaves out a default setting ignores its stored field when loading,
 To keep the editors' choices, add a [block migration](./5-migrations.mdx) like the one in [Switching an existing table to other cell blocks](#switching-an-existing-table-to-other-cell-blocks) that maps the old field to the new setting, e.g. `highlighted: true` to `highlight: "subtle"`.
 Also update the site, which reads the field from the generated block data, and the fixtures of the table.
 
+### Hiding rows and columns
+
+With `visibilitySetting`, editors can hide a row or column, e.g. to prepare content that is not public yet.
+It stores the field `visible`, which is `true` by default.
+It is not a default setting: spread it into the settings of each table that needs it, in the API and in the admin.
+
+```ts title="table.block.ts"
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting, visibilitySetting } from "@dextinity/cms-api";
+
+import { RichTextBlock } from "./rich-text.block";
+
+export const TableBlock = createTableBlock({
+    cellBlock: RichTextBlock,
+    rowSettings: createTableSettings({ ...highlightSetting, ...visibilitySetting }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...visibilitySetting }),
+});
+```
+
+In the admin, spread the `visibilitySetting` of `@dextinity/cms-admin` in the same way.
+The menu of a row or column then shows "Hide row" or "Hide column".
+The grid shows the cells of a hidden row or column with stripes and less contrast, and an icon in the row actions or in the column header.
+
+The API outputs a hidden row or column, and the cells in it, only with `includeInvisibleContent`, as it does for the hidden blocks of a [BlocksBlock](#blocksblock).
+So the site does not have to filter anything: it renders the rows and columns that it gets.
+If the site uses the first row or column as the header, this is the first visible row or column.
+The search texts of the block index and the texts that the admin extracts, e.g. for SEO, leave out the cells of a hidden row or column.
+
+The library finds the setting by its key `visible`, so `createTableBlock` throws an error if a setting under this key is not the exported `visibilitySetting`.
+
+Limits:
+
+- The hidden content stays in the database and in the admin. All users who can edit the page can see it.
+- A file from the DAM in a hidden cell is still a file in the DAM, and a person who knows its URL can open it.
+- The translation of a page also translates the hidden content.
+- A copied row has empty cells for the hidden columns, and a copied column has empty cells for the hidden rows, so that a paste cannot put hidden content into a visible cell.
+- When you remove `visibilitySetting` from a table, the API drops the stored `visible` when it loads the table, and it outputs all rows and columns that editors hid. Before you remove the setting, delete the hidden rows and columns, or write a block migration that deletes them.
+
 ## TextImageBlock
 
 The TextImageBlock factory can be used to combine a text and an image block.

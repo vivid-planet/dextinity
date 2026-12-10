@@ -1,4 +1,4 @@
-import { Add, DensityStandard, Remove } from "@dextinity/admin-icons";
+import { Add, DensityStandard, Invisible, Remove, Visible } from "@dextinity/admin-icons";
 import { FormattedMessage } from "react-intl";
 
 import { createTableSettings, isValidTableSettingValue, type TableSettingsDeclaration, type TableSettingsValuesRecord } from "./createTableSettings";
@@ -46,6 +46,32 @@ export const highlightSetting = createTableSettings({
     },
 });
 
+/**
+ * Lets the editor hide a row or column. Not part of the default settings.
+ */
+export const visibilitySetting = createTableSettings({
+    visible: {
+        type: "checkbox",
+        label: ({ isChecked, target }) => {
+            if (target === "row") {
+                return isChecked ? (
+                    <FormattedMessage id="dextinity.tableBlock.hideRow" defaultMessage="Hide row" />
+                ) : (
+                    <FormattedMessage id="dextinity.tableBlock.showRow" defaultMessage="Show row" />
+                );
+            }
+
+            return isChecked ? (
+                <FormattedMessage id="dextinity.tableBlock.hideColumn" defaultMessage="Hide column" />
+            ) : (
+                <FormattedMessage id="dextinity.tableBlock.showColumn" defaultMessage="Show column" />
+            );
+        },
+        icon: ({ isChecked }) => (isChecked ? <Invisible /> : <Visible />),
+        defaultValue: true,
+    },
+});
+
 export const defaultTableColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting });
 
 const reservedTableSettingKeys: readonly string[] = ["id", "cellValues"];
@@ -62,10 +88,17 @@ export function assertValidTableSettings(settings: TableSettingsDeclaration): vo
         if (!isValidTableSettingValue(setting, setting.defaultValue)) {
             throw new Error(`The default value of the table setting "${key}" must be one of its options`);
         }
+
+        // Any setting under this key hides content from the public site, so a look-alike with another label is not allowed
+        if (key === "visible" && setting !== visibilitySetting.visible) {
+            throw new Error('The table setting "visible" is reserved for `visibilitySetting`. Spread `visibilitySetting` or use another key');
+        }
     }
 }
 
 export const isHighlighted = (values: TableSettingsValuesRecord | undefined) => values?.highlighted === true;
+
+export const isHidden = (values: TableSettingsValuesRecord | undefined) => values?.visible === false;
 
 type ColumnSize = (typeof columnWidthSetting.size.options)[number]["value"];
 

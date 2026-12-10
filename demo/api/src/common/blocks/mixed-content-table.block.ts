@@ -1,4 +1,4 @@
-import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting } from "@dextinity/cms-api";
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting, visibilitySetting } from "@dextinity/cms-api";
 
 import { createResponsiveTableBlock } from "./table/create-responsive-table-block";
 import { MixedContentTableCellBlock } from "./table/mixed-content-table-cell.block";
@@ -7,9 +7,14 @@ const thickBordersSetting = createTableSettings({
     thickBorders: { type: "checkbox", defaultValue: false },
 });
 
-export const mixedContentTableRowSettings = createTableSettings({ ...highlightSetting, ...thickBordersSetting });
+export const mixedContentTableRowSettings = createTableSettings({ ...highlightSetting, ...thickBordersSetting, ...visibilitySetting });
 
-export const mixedContentTableColumnSettings = createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSetting });
+export const mixedContentTableColumnSettings = createTableSettings({
+    ...columnWidthSetting,
+    ...highlightSetting,
+    ...thickBordersSetting,
+    ...visibilitySetting,
+});
 
 const MixedContentTableContentBlock = createTableBlock(
     {

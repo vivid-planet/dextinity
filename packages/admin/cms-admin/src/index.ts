@@ -83,7 +83,7 @@ export { PixelImageBlock } from "./blocks/PixelImageBlock";
 export { SpaceBlock } from "./blocks/SpaceBlock";
 export { SvgImageBlock } from "./blocks/SvgImageBlock";
 export { createTableSettings, type TableSettingsDeclaration, type TableSettingsValues } from "./blocks/table/createTableSettings";
-export { columnWidthSetting, highlightSetting } from "./blocks/table/defaultTableSettings";
+export { columnWidthSetting, highlightSetting, visibilitySetting } from "./blocks/table/defaultTableSettings";
 export type {
     TipTapInlineStyle,
     TipTapListOptions,

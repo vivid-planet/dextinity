@@ -23,6 +23,7 @@ import { type TableBlockConfig, TableBlockContextProvider } from "./table/TableB
 import { TableBlockGrid } from "./table/TableBlockGrid";
 import { createCellRoute, parseCellHash } from "./table/utils/cellRoute";
 import { createTablePreviewText, getCellValuesRowByRow, getPlainTexts } from "./table/utils/createTablePreviewText";
+import { removeHiddenRowsAndColumns } from "./table/utils/removeHiddenRowsAndColumns";
 import { BlockCategory, type BlockInputApi, type BlockInterface, type BlockOutputApi, type BlockPreviewContext, type BlockState } from "./types";
 import { parallelAsyncEvery } from "./utils/parallelAsyncEvery";
 
@@ -41,7 +42,8 @@ type TableSettingsOptions<RowSettings extends TableSettingsDeclaration, ColumnSe
     columnSettings?: ColumnSettings;
     /**
      * Styles a cell in the grid by the settings of its row and column, e.g. with a border.
-     * The style is applied on top of the background that `highlightSetting` gives a highlighted row or column.
+     * The style is applied on top of the background that `highlightSetting` gives a highlighted row or column,
+     * and of the stripes that `visibilitySetting` gives a hidden row or column.
      */
     getCellStyle?: (cell: { row: TableSettingsValues<RowSettings>; column: TableSettingsValues<ColumnSettings> }) => SxProps<Theme> | undefined;
 };
@@ -234,24 +236,28 @@ export const createTableBlock = <
             ),
         }),
 
-        createPreviewState: (state: TableBlockState<CellState>, previewCtx: BlockPreviewContext & BlockContext) => ({
-            columns: state.columns,
-            rows: state.rows.map((row) => ({
-                ...row,
-                cellValues: row.cellValues.map((cell) => {
-                    const cellRoute = createCellRoute(previewCtx.parentUrl, { columnId: cell.columnId, rowId: row.id });
+        createPreviewState: (state: TableBlockState<CellState>, previewCtx: BlockPreviewContext & BlockContext) => {
+            const previewedState = previewCtx.showVisibleOnly ? removeHiddenRowsAndColumns(state) : state;
 
-                    return {
-                        ...cell,
-                        value: {
-                            ...CellBlock.createPreviewState(cell.value, { ...previewCtx, parentUrl: cellRoute, parentUrlSubRoute: undefined }),
-                            adminMeta: { route: cellRoute },
-                        },
-                    };
-                }),
-            })),
-            adminMeta: { route: previewCtx.parentUrl },
-        }),
+            return {
+                columns: previewedState.columns,
+                rows: previewedState.rows.map((row) => ({
+                    ...row,
+                    cellValues: row.cellValues.map((cell) => {
+                        const cellRoute = createCellRoute(previewCtx.parentUrl, { columnId: cell.columnId, rowId: row.id });
+
+                        return {
+                            ...cell,
+                            value: {
+                                ...CellBlock.createPreviewState(cell.value, { ...previewCtx, parentUrl: cellRoute, parentUrlSubRoute: undefined }),
+                                adminMeta: { route: cellRoute },
+                            },
+                        };
+                    }),
+                })),
+                adminMeta: { route: previewCtx.parentUrl },
+            };
+        },
 
         isValid: (state) => parallelAsyncEvery(getCellsWithColumn(state), (cell) => CellBlock.isValid(cell.value)),
 
@@ -295,7 +301,7 @@ export const createTableBlock = <
         extractTextContents: (state, options) => {
             const cellValues = options.includeInvisibleContent
                 ? state.rows.flatMap((row) => row.cellValues.map((cellValue) => cellValue.value))
-                : getCellValuesRowByRow(state);
+                : getCellValuesRowByRow(removeHiddenRowsAndColumns(state));
             return cellValues.flatMap((cellValue) => CellBlock.extractTextContents?.(cellValue, options) ?? []);
         },
 

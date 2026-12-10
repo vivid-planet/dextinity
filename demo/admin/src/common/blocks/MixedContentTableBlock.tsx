@@ -1,4 +1,4 @@
-import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting } from "@dextinity/cms-admin";
+import { columnWidthSetting, createTableBlock, createTableSettings, highlightSetting, visibilitySetting } from "@dextinity/cms-admin";
 import type { Theme } from "@mui/material/styles";
 import { FormattedMessage } from "react-intl";
 
@@ -18,8 +18,8 @@ const getThickBorder = (theme: Theme) => `2px solid ${theme.palette.grey[900]}`;
 const MixedContentTableContentBlock = createTableBlock({
     cellBlock: MixedContentTableCellBlock,
     name: "MixedContentTableContent",
-    rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSetting }),
-    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSetting }),
+    rowSettings: createTableSettings({ ...highlightSetting, ...thickBordersSetting, ...visibilitySetting }),
+    columnSettings: createTableSettings({ ...columnWidthSetting, ...highlightSetting, ...thickBordersSetting, ...visibilitySetting }),
     getCellStyle: ({ row, column }) => ({
         boxSizing: "border-box",
         ...(row.thickBorders && { borderTop: getThickBorder, borderBottom: getThickBorder }),

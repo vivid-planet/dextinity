@@ -8,10 +8,6 @@
     font-family: var(--dextinity-font-family-text);
 }
 
-.sections {
-    align-self: stretch;
-}
-
 .groups {
     display: flex;
     flex-direction: column;
@@ -252,4 +248,9 @@
         color: var(--dextinity-color-text);
         font-weight: var(--dextinity-font-weight-medium);
     }
+}
+
+.renameForm {
+    flex: 1;
+    min-inline-size: 0;
 }

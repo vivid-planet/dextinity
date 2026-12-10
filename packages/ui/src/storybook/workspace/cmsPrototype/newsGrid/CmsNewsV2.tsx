@@ -13,6 +13,7 @@ import { Pagination } from "../../../../components/pagination/Pagination";
 import { Select } from "../../../../components/select/Select";
 import { ToastViewport } from "../../../../components/toast/ToastViewport";
 import { useToasts } from "../../../../components/toast/useToasts";
+import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { ScenarioContent } from "../../../scenario";
 import { FilterField } from "./FilterField";
@@ -34,7 +35,7 @@ import {
     visibilityLabels,
 } from "./newsViews";
 import { useNewsArticles } from "./useNewsArticles";
-import { ViewsPanel, type ViewsPanelSection } from "./ViewsPanel";
+import { ViewEditor, ViewManager, type ViewsPanelKind, viewsPanelTitles } from "./ViewsPanel";
 import { ViewTabs } from "./ViewTabs";
 
 let nextViewNumber = 1;
@@ -51,14 +52,14 @@ export function CmsNewsV2() {
     const [activeViewId, setActiveViewId] = useState("all");
     const activeView = views.find((view) => view.id === activeViewId) ?? views[0];
     const [current, setCurrent] = useState<ViewState>(() => getViewState(activeView));
-    const [panelOpen, setPanelOpen] = useState(false);
-    const [panelSection, setPanelSection] = useState<ViewsPanelSection>("views");
+    const [panel, setPanel] = useState<ViewsPanelKind | null>(null);
     const [savingAsNew, setSavingAsNew] = useState(false);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize, setPageSize] = useState(50);
     const { toasts, add: addToast, dismiss } = useToasts();
     const wide = useMediaQuery("(min-width: 1280px)");
+    const labelledPanelButtons = useMediaQuery("(min-width: 768px)");
 
     const saved = getViewState(activeView);
     const dirty = !isSameViewState(saved, current);
@@ -99,56 +100,81 @@ export function CmsNewsV2() {
     const tabViews = tabIds.flatMap((id) => views.filter((view) => view.id === id));
     const shownTabs = tabIds.includes(activeView.id) ? tabViews : [...tabViews, activeView];
 
-    const panel = (
-        <ViewsPanel
-            section={panelSection}
-            onSectionChange={setPanelSection}
-            views={views}
-            tabIds={tabIds}
-            defaultViewId={defaultViewId}
-            activeView={activeView}
-            current={current}
-            onCurrentChange={changeCurrent}
-            countFor={countFor}
-            onSelect={selectView}
-            onTogglePin={(viewId) => {
-                const name = views.find((view) => view.id === viewId)?.name;
-                const pinned = tabIds.includes(viewId);
-                setTabIds(pinned ? tabIds.filter((id) => id !== viewId) : [...tabIds, viewId]);
-                addToast({ message: pinned ? `“${name}” removed from the tabs` : `“${name}” added to the tabs`, color: "info" });
-            }}
-            onReorderTabs={setTabIds}
-            onUpdateView={updateView}
-            onDuplicate={(viewId) => {
-                const original = views.find((view) => view.id === viewId);
-                if (original != null) {
-                    const copy: NewsView = {
-                        ...original,
-                        id: `view-${nextViewNumber++}`,
-                        name: `${original.name} (copy)`,
-                        owner: currentUser,
-                        visibility: "private",
-                    };
-                    setViews((existing) => [...existing, copy]);
-                    setActiveViewId(copy.id);
-                    setCurrent(getViewState(copy));
-                    setPanelSection("current");
-                }
-            }}
-            onDelete={(viewId) => {
-                const name = views.find((view) => view.id === viewId)?.name;
-                setViews(views.filter((view) => view.id !== viewId));
-                setTabIds(tabIds.filter((id) => id !== viewId));
-                if (viewId === activeViewId) {
-                    selectView(defaultViewId === viewId ? "all" : defaultViewId);
-                }
-                if (viewId === defaultViewId) {
-                    setDefaultViewId("all");
-                }
-                addToast({ message: `View “${name}” deleted` });
-            }}
-            onSetDefault={setDefaultViewId}
-        />
+    function togglePanel(kind: ViewsPanelKind) {
+        setPanel(panel === kind ? null : kind);
+    }
+
+    const panelContent =
+        panel === "manager" ? (
+            <ViewManager
+                views={views}
+                tabIds={tabIds}
+                defaultViewId={defaultViewId}
+                activeView={activeView}
+                countFor={countFor}
+                onSelect={selectView}
+                onTogglePin={(viewId) => {
+                    const name = views.find((view) => view.id === viewId)?.name;
+                    const pinned = tabIds.includes(viewId);
+                    setTabIds(pinned ? tabIds.filter((id) => id !== viewId) : [...tabIds, viewId]);
+                    addToast({ message: pinned ? `“${name}” removed from the tabs` : `“${name}” added to the tabs`, color: "info" });
+                }}
+                onReorderTabs={setTabIds}
+                onUpdateView={updateView}
+                onCustomize={(viewId) => {
+                    selectView(viewId);
+                    setPanel("editor");
+                }}
+                onDuplicate={(viewId) => {
+                    const original = views.find((view) => view.id === viewId);
+                    if (original != null) {
+                        const copy: NewsView = {
+                            ...original,
+                            id: `view-${nextViewNumber++}`,
+                            name: `${original.name} (copy)`,
+                            owner: currentUser,
+                            visibility: "private",
+                        };
+                        setViews((existing) => [...existing, copy]);
+                        setActiveViewId(copy.id);
+                        setCurrent(getViewState(copy));
+                        addToast({ message: `“${copy.name}” created` });
+                    }
+                }}
+                onDelete={(viewId) => {
+                    const name = views.find((view) => view.id === viewId)?.name;
+                    setViews(views.filter((view) => view.id !== viewId));
+                    setTabIds(tabIds.filter((id) => id !== viewId));
+                    if (viewId === activeViewId) {
+                        selectView(defaultViewId === viewId ? "all" : defaultViewId);
+                    }
+                    if (viewId === defaultViewId) {
+                        setDefaultViewId("all");
+                    }
+                    addToast({ message: `View “${name}” deleted` });
+                }}
+            />
+        ) : (
+            <ViewEditor
+                activeView={activeView}
+                current={current}
+                onCurrentChange={changeCurrent}
+                defaultViewId={defaultViewId}
+                onSetDefault={setDefaultViewId}
+            />
+        );
+
+    const panelButtons = (
+        <div className={styles.panelButtons}>
+            <PanelButton
+                kind="manager"
+                icon="layers"
+                open={panel === "manager"}
+                showLabel={labelledPanelButtons}
+                onClick={() => togglePanel("manager")}
+            />
+            <PanelButton kind="editor" icon="tune" open={panel === "editor"} showLabel={labelledPanelButtons} onClick={() => togglePanel("editor")} />
+        </div>
     );
 
     return (
@@ -164,7 +190,7 @@ export function CmsNewsV2() {
                     />
                 }
             >
-                <div className={styles.workspace} data-panel={panelOpen && wide ? "" : undefined}>
+                <div className={styles.workspace} data-panel={panel != null && wide ? "" : undefined}>
                     <div className={styles.main}>
                         <div className={styles.viewBar}>
                             <ViewTabs
@@ -173,29 +199,19 @@ export function CmsNewsV2() {
                                 onSelect={selectView}
                                 countFor={countFor}
                                 changed={dirty}
-                                onShowAllViews={() => {
-                                    setPanelSection("views");
-                                    setPanelOpen(true);
-                                }}
+                                onShowAllViews={() => setPanel("manager")}
                             />
-                            <Button
-                                variant={panelOpen ? "outlined" : "text"}
-                                color="secondary"
-                                size="small"
-                                startIcon={<Icon name={panelOpen ? "sidebar-close" : "sidebar-open"} />}
-                                aria-expanded={panelOpen}
-                                onClick={() => setPanelOpen(!panelOpen)}
-                            >
-                                Views
-                            </Button>
+                            {panelButtons}
                         </div>
                         <FilterField
                             filters={current.filters}
                             onFiltersChange={(filters) => changeCurrent({ ...current, filters })}
                             search={current.search}
                             onSearchChange={(search) => changeCurrent({ ...current, search })}
-                            resultCount={results.length}
                         />
+                        <span className={styles.visuallyHidden} role="status">
+                            {results.length === 1 ? "1 result" : `${results.length} results`}
+                        </span>
                         {dirty &&
                             (savingAsNew ? (
                                 <SaveAsNewForm
@@ -264,34 +280,62 @@ export function CmsNewsV2() {
                             </div>
                         </ScenarioContent>
                     </div>
-                    {wide && panelOpen && (
+                    {wide && panel != null && (
                         <aside className={styles.panel} aria-labelledby="news-views-title">
                             <div className={styles.panelHeader}>
                                 <h2 id="news-views-title" className={styles.panelTitle}>
-                                    Views
+                                    {viewsPanelTitles[panel]}
                                 </h2>
-                                <IconButton
-                                    size="small"
-                                    variant="text"
-                                    color="secondary"
-                                    aria-label="Close views"
-                                    onClick={() => setPanelOpen(false)}
-                                >
+                                <IconButton size="small" variant="text" color="secondary" aria-label="Close" onClick={() => setPanel(null)}>
                                     <Icon name="close" />
                                 </IconButton>
                             </div>
-                            {panel}
+                            {panelContent}
                         </aside>
                     )}
                 </div>
             </ListLayout>
             {!wide && (
-                <Drawer open={panelOpen} onOpenChange={setPanelOpen} title="Views">
-                    {panel}
+                <Drawer open={panel != null} onOpenChange={(open) => !open && setPanel(null)} title={viewsPanelTitles[panel ?? "manager"]}>
+                    {panelContent}
                 </Drawer>
             )}
             <ToastViewport toasts={toasts} onDismiss={dismiss} />
         </PageTypeShell>
+    );
+}
+
+function PanelButton({
+    kind,
+    icon,
+    open,
+    showLabel,
+    onClick,
+}: {
+    kind: ViewsPanelKind;
+    icon: "layers" | "tune";
+    open: boolean;
+    showLabel: boolean;
+    onClick: () => void;
+}) {
+    const label = viewsPanelTitles[kind];
+    return showLabel ? (
+        <Button
+            variant={open ? "outlined" : "text"}
+            color="secondary"
+            size="small"
+            startIcon={<Icon name={icon} />}
+            aria-pressed={open}
+            onClick={onClick}
+        >
+            {label}
+        </Button>
+    ) : (
+        <Tooltip content={label}>
+            <IconButton variant={open ? "outlined" : "text"} color="secondary" size="small" aria-label={label} aria-pressed={open} onClick={onClick}>
+                <Icon name={icon} />
+            </IconButton>
+        </Tooltip>
     );
 }
 

@@ -19,7 +19,8 @@ export interface FilterFieldProps {
     onFiltersChange: (filters: FilterCondition[]) => void;
     search: string;
     onSearchChange: (search: string) => void;
-    resultCount: number;
+    /** Shown at the end of the field. Leave it out when the count is visible elsewhere, e.g. in the tabs of the views. */
+    resultCount?: number;
 }
 
 function toggleValue(filters: FilterCondition[], fieldId: FilterFieldId, value: string) {
@@ -241,9 +242,11 @@ export function FilterField({ filters, onFiltersChange, search, onSearchChange, 
                     </button>
                 )}
             </div>
-            <span className={styles.count} role="status">
-                {resultCount === 1 ? "1 result" : `${resultCount} results`}
-            </span>
+            {resultCount != null && (
+                <span className={styles.count} role="status">
+                    {resultCount === 1 ? "1 result" : `${resultCount} results`}
+                </span>
+            )}
             <div className={styles.popup} hidden={!open}>
                 <div className={styles.popupTitle} id={`${listId}-title`}>
                     {mode.kind === "values"

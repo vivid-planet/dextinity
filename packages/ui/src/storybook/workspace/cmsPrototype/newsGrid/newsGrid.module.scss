@@ -23,9 +23,52 @@
     }
 
     tbody tr:not(:last-child) > td {
-        box-shadow: inset 0 calc(-1 * var(--dextinity-line-width)) 0 var(--dextinity-color-line);
+        --_row-line: inset 0 calc(-1 * var(--dextinity-line-width)) 0 var(--dextinity-color-line);
+
+        box-shadow: var(--_row-line);
 
         @include forced-colors.separator(block-end);
+    }
+
+    // The selection and the row menu stay in view while the table scrolls sideways. Over the surface, the row's own fill keeps its
+    // tint, and a line marks where the other columns pass below.
+    :is(th, td):is(:first-child, :last-child) {
+        position: sticky;
+        z-index: 2;
+    }
+
+    th {
+        z-index: 3;
+    }
+
+    th:is(:first-child, :last-child) {
+        z-index: 4;
+    }
+
+    :is(th, td):first-child {
+        inset-inline-start: 0;
+    }
+
+    :is(th, td):last-child {
+        inset-inline-end: 0;
+    }
+
+    td:is(:first-child, :last-child) {
+        background: linear-gradient(var(--_row-fill), var(--_row-fill)), var(--dextinity-color-surface);
+    }
+
+    [data-overflowing] {
+        td:first-child {
+            box-shadow:
+                var(--_row-line, 0 0 transparent),
+                inset calc(-1 * var(--dextinity-line-width)) 0 0 var(--dextinity-color-line);
+        }
+
+        td:last-child {
+            box-shadow:
+                var(--_row-line, 0 0 transparent),
+                inset var(--dextinity-line-width) 0 0 var(--dextinity-color-line);
+        }
     }
 }
 
@@ -90,10 +133,24 @@
     min-inline-size: 0;
 }
 
+// The line below the tabs runs on below the buttons of the panels
 .viewBar {
     display: flex;
     gap: var(--dextinity-space-3);
     align-items: center;
+    box-shadow: inset 0 calc(-1 * var(--dextinity-line-width)) 0 var(--dextinity-tabs-line);
+
+    @include forced-colors.separator(block-end);
+
+    &:has(.viewPicker) {
+        padding-block-end: var(--dextinity-space-2);
+    }
+}
+
+.panelButtons {
+    display: flex;
+    flex: none;
+    gap: var(--dextinity-space-1);
 }
 
 .viewTabs {
@@ -115,7 +172,6 @@
     display: flex;
     gap: var(--dextinity-space-1);
     align-items: center;
-    box-shadow: inset 0 calc(-1 * var(--dextinity-line-width)) 0 var(--dextinity-color-line);
 }
 
 .tabs {
@@ -123,9 +179,43 @@
     min-inline-size: 0;
 }
 
-.pickerCount {
-    color: var(--dextinity-color-text-subtle);
+.viewPicker {
+    display: flex;
+}
+
+// Same as the count of a tab
+@mixin count-badge {
+    padding-inline: 5px;
+    border-radius: var(--dextinity-tabs-count-radius);
+    background: var(--dextinity-tabs-count-background);
+    box-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-tabs-count-line);
+    color: var(--dextinity-tabs-count-foreground);
+    font-family: var(--dextinity-font-family-mono);
+    font-size: var(--dextinity-tabs-count-font-size);
+    font-weight: var(--dextinity-font-weight-regular);
+    line-height: 1.5;
     font-variant-numeric: tabular-nums;
+
+    @include forced-colors.edge;
+}
+
+.pickerCount {
+    @include count-badge;
+}
+
+// A menu item's label takes only text, so the count comes from the item's `--count`
+.menuCountLabel {
+    display: inline-flex;
+    flex: 1;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    justify-content: space-between;
+
+    &::after {
+        content: var(--count);
+
+        @include count-badge;
+    }
 }
 
 .tabLabel {

@@ -10,6 +10,7 @@ import { resolveScopesToSql } from "../entity-info/resolve-scopes-to-sql.js";
 import { PageTreeFullTextService } from "../page-tree/fullText/page-tree-full-text.service.js";
 import { REQUIRED_PERMISSION_METADATA_KEY, type RequiredPermissionMetadata } from "../user-permissions/decorators/required-permission.decorator.js";
 import { SCOPED_ENTITY_METADATA_KEY, type ScopedEntityMeta } from "../user-permissions/decorators/scoped-entity.decorator.js";
+import type { FullTextSearchType } from "./dto/full-text-search-type.object.js";
 
 type FullTextSource =
     | { kind: "pageTree"; metadata: EntityMetadata }
@@ -78,6 +79,29 @@ export class FullTextSearchService {
 
     async dropEntityInfoFullTextView(): Promise<void> {
         await this.entityManager.getConnection().execute(`DROP VIEW IF EXISTS "EntityInfoFullText"`);
+    }
+
+    /**
+     * Returns the types of the "EntityInfoFullText" view for which one of the `permissions` is a required permission:
+     * the page tree document types in the order of their registration first, then the entities.
+     */
+    getFullTextSearchTypes(permissions: string[]): FullTextSearchType[] {
+        const pageTreeTypes: FullTextSearchType[] = [];
+        const entityTypes: FullTextSearchType[] = [];
+
+        for (const source of this.discoverFullTextSources()) {
+            if (source.kind === "pageTree") {
+                if (permissions.includes(CorePermission.pageTree)) {
+                    pageTreeTypes.push(
+                        ...(this.pageTreeFullTextService?.getDocumentTypes() ?? []).map((type) => ({ type, entityName: "PageTreeNode" })),
+                    );
+                }
+            } else if (source.requiredPermission.some((permission) => permissions.includes(permission))) {
+                entityTypes.push({ type: source.entityName, entityName: source.entityName });
+            }
+        }
+
+        return [...pageTreeTypes, ...entityTypes.sort((a, b) => a.type.localeCompare(b.type, "en"))];
     }
 
     private discoverFullTextSources(): FullTextSource[] {

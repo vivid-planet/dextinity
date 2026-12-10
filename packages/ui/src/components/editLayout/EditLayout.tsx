@@ -67,7 +67,7 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
     header: ReactNode;
     /** The preview, e.g. a `DevicePreview`. Shown in all variants but `form`; it fills the viewport's height and stays in view. */
     preview?: ReactNode;
-    /** The side column of a `form`, e.g. status and the danger zone. Stays in view while the form scrolls. */
+    /** The side column of a `form`, e.g. status and the danger zone, as panels stacked with a gap. Stays in view while the form scrolls. */
     aside?: ReactNode;
     /** The accessible name of the side column. */
     asideLabel?: string;
@@ -93,7 +93,7 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
      * @defaultValue `true`
      */
     stickyHeader?: boolean;
-    /** The editor: the panel with the blocks, or the fields in sections. */
+    /** The editor: the panel with the blocks, or the fields in sections. Several panels stack with a gap between them. */
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;

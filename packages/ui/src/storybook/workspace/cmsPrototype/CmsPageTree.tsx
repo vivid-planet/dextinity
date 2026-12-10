@@ -94,19 +94,22 @@ interface PageActions {
     onStatusChange: (page: SitePage, status: ContentStatus) => void;
     onDelete: (page: SitePage) => void;
     copiedCount: number;
+    /** The home page stays at the top of the site: it can't be moved, archived or deleted. */
+    homePageId: string | undefined;
 }
 
 function PageActionsMenu({ page, actions, trigger }: { page: SitePage; actions: PageActions; trigger: ReactElement }) {
     const [open, setOpen] = useState(false);
     const status = statusOf(page);
+    const isHomePage = page.id === actions.homePageId;
     return (
         <Menu open={open} onOpenChange={setOpen} placement="bottom-end" trigger={trigger}>
             <MenuGroup label={page.label}>
                 <MenuLinkItem label="Edit" icon={<Icon name="edit" />} href={`#page-tree/${page.id}`} />
                 <MenuItem label="Preview" icon={<Icon name="eye" />} onClick={() => actions.onPreview(page)} />
                 <MenuItem label="Add subpage" icon={<Icon name="plus" />} onClick={() => actions.onAddSubpage(page)} />
-                <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={() => actions.onDuplicate(page)} />
-                <MenuItem label="Copy" icon={<Icon name="copy" />} keyboardShortcut="mod+c" onClick={() => actions.onCopy(page)} />
+                {!isHomePage && <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={() => actions.onDuplicate(page)} />}
+                {!isHomePage && <MenuItem label="Copy" icon={<Icon name="copy" />} keyboardShortcut="mod+c" onClick={() => actions.onCopy(page)} />}
                 {actions.copiedCount > 0 && (
                     <MenuItem
                         label={`Paste (${actions.copiedCount})`}
@@ -115,7 +118,7 @@ function PageActionsMenu({ page, actions, trigger }: { page: SitePage; actions: 
                         onClick={() => actions.onPaste(page)}
                     />
                 )}
-                <MenuItem label="Move…" icon={<Icon name="page-move" />} onClick={() => actions.onMove(page)} />
+                {!isHomePage && <MenuItem label="Move…" icon={<Icon name="page-move" />} onClick={() => actions.onMove(page)} />}
             </MenuGroup>
             <MenuSeparator />
             {status === "published" && (
@@ -127,17 +130,18 @@ function PageActionsMenu({ page, actions, trigger }: { page: SitePage; actions: 
             {status === "archived" ? (
                 <MenuItem label="Restore" icon={<Icon name="restore" />} onClick={() => actions.onStatusChange(page, "unpublished")} />
             ) : (
-                <MenuItem label="Archive" icon={<Icon name="archive" />} onClick={() => actions.onStatusChange(page, "archived")} />
+                !isHomePage && <MenuItem label="Archive" icon={<Icon name="archive" />} onClick={() => actions.onStatusChange(page, "archived")} />
             )}
-            <MenuItem label="Delete" icon={<Icon name="trash" />} color="error" onClick={() => actions.onDelete(page)} />
+            {!isHomePage && <MenuItem label="Delete" icon={<Icon name="trash" />} color="error" onClick={() => actions.onDelete(page)} />}
         </Menu>
     );
 }
 
 /** The status at the end of a tree row, with a menu to change it right there. */
-function PageStatusMenu({ page, onChange }: { page: SitePage; onChange: (status: ContentStatus) => void }) {
+function PageStatusMenu({ page, isHomePage, onChange }: { page: SitePage; isHomePage: boolean; onChange: (status: ContentStatus) => void }) {
     const [open, setOpen] = useState(false);
     const status = statusOf(page);
+    const statuses = (Object.keys(statusLabels) as ContentStatus[]).filter((value) => !isHomePage || value !== "archived" || status === "archived");
     return (
         <Menu
             open={open}
@@ -155,7 +159,7 @@ function PageStatusMenu({ page, onChange }: { page: SitePage; onChange: (status:
         >
             <MenuGroup label="Status">
                 <MenuRadioGroup value={status} onChange={(value) => onChange(value as ContentStatus)}>
-                    {(Object.keys(statusLabels) as ContentStatus[]).map((value) => (
+                    {statuses.map((value) => (
                         <MenuRadioItem key={value} value={value} label={statusLabels[value]} icon={<StatusIndicator status={value} decorative />} />
                     ))}
                 </MenuRadioGroup>
@@ -402,6 +406,10 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         change(setStatus(pages, [page.id], status), `“${page.label}” ${verb}`);
     }
 
+    const includesRoot = pages.length > 0 && checkedIds.includes(pages[0].id);
+    const rootStaysReason = includesRoot ? `“${pages[0].label}” stays at the top` : undefined;
+    const rootIsUniqueReason = includesRoot ? `There can only be one “${pages[0].label}”` : undefined;
+
     /**
      * An item of the bulk bar's status menu. Publishing and unpublishing leave archived pages alone; they have to be restored first.
      */
@@ -409,13 +417,17 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         const eligible = checkedPages.filter((page) => statusOf(page) !== status && (status === "archived" || statusOf(page) !== "archived"));
         const skipped = status === "archived" ? 0 : checkedPages.filter((page) => statusOf(page) === "archived").length;
         const verb = status === "published" ? "live" : status;
+        const homePageReason = status === "archived" ? rootStaysReason : undefined;
         return (
             <MenuItem
                 key={status}
                 label={label}
                 icon={<Icon name={icon} />}
-                disabled={eligible.length === 0}
-                disabledReason={eligible.length === 0 ? `The selected pages are already ${status}${skipped > 0 ? " or archived" : ""}` : undefined}
+                disabled={eligible.length === 0 || homePageReason != null}
+                disabledReason={
+                    homePageReason ??
+                    (eligible.length === 0 ? `The selected pages are already ${status}${skipped > 0 ? " or archived" : ""}` : undefined)
+                }
                 onClick={() =>
                     change(
                         setStatus(
@@ -432,6 +444,10 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     }
 
     function copyToClipboard(ids: string[]) {
+        if (pages.length > 0 && ids.includes(pages[0].id)) {
+            addToast({ message: `There can only be one “${pages[0].label}”, so it can’t be copied`, color: "info" });
+            return;
+        }
         setCopiedIds(ids);
         const copied = allPages.filter((page) => ids.includes(page.id));
         addToast({ message: `${nameOrCount(copied)} copied – paste from a page's menu`, color: "info" });
@@ -455,6 +471,10 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         setNewPageDialog((dialog) => ({ key: dialog.key + 1, open: true, parentId }));
     }
 
+    function openMoveDialog(ids: string[]) {
+        setMoveDialog((dialog) => ({ key: dialog.key + 1, open: true, ids }));
+    }
+
     /** A page dragged out of the multi-selection takes the other selected pages along. */
     const movingIdsFor = (id: string) => (checkedIds.includes(id) ? checkedIds : [id]);
 
@@ -469,7 +489,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     }
 
     /** Moves the pages, builds their paths anew, and creates a redirect from every old path, all undone together. */
-    function moveTo(ids: string[], targetId: string, position: TreeViewMove["position"]) {
+    function moveTo(ids: string[], targetId: string, position: TreeViewMove["position"], afterRun?: () => void) {
         const movedPages = allPages.filter((page) => ids.includes(page.id));
         const { pages: nextPages, parent, pathChanges, takenPaths } = movePages(pages, ids, targetId, position);
         // An address must lead to one page, as when creating a page
@@ -505,6 +525,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 if (parent != null) {
                     setExpandedIds((expanded) => (expanded.includes(parent.id) ? expanded : [...expanded, parent.id]));
                 }
+                afterRun?.();
             },
             undo: () => {
                 setPages(previousPages);
@@ -525,10 +546,11 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         },
         onCopy: (page) => copyToClipboard([page.id]),
         onPaste: paste,
-        onMove: (page) => setMoveDialog((dialog) => ({ key: dialog.key + 1, open: true, ids: [page.id] })),
+        onMove: (page) => openMoveDialog([page.id]),
         onStatusChange: changeStatus,
         onDelete: (page) => deletePages([page.id]),
         copiedCount: copiedIds.filter((id) => findInTree(pages, id) != null).length,
+        homePageId: pages[0]?.id,
     };
 
     const hiddenCount = checkedPages.filter((page) => page.hiddenInMenu === true).length;
@@ -594,6 +616,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         label="Copy"
                         icon={<Icon name="copy" />}
                         keyboardShortcut="mod+c"
+                        disabled={includesRoot}
+                        disabledReason={rootIsUniqueReason}
                         onClick={() => {
                             copyToClipboard(checkedIds);
                             setCheckedIds([]);
@@ -602,6 +626,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     <MenuItem
                         label="Duplicate"
                         icon={<Icon name="duplicate" />}
+                        disabled={includesRoot}
+                        disabledReason={rootIsUniqueReason}
                         onClick={() => {
                             const { pages: nextPages, copyIds } = duplicatePages(pages, checkedIds);
                             change(nextPages, `${describePages(copyIds.length)} duplicated, unpublished`, () => setCheckedIds(copyIds));
@@ -622,7 +648,21 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 </>
             ),
         },
-        { label: "Delete", icon: <Icon name="trash" />, color: "error", onClick: () => deletePages(checkedIds) },
+        {
+            label: "Move…",
+            icon: <Icon name="page-move" />,
+            disabled: includesRoot,
+            disabledReason: rootStaysReason,
+            onClick: () => openMoveDialog(checkedIds),
+        },
+        {
+            label: "Delete",
+            icon: <Icon name="trash" />,
+            color: "error",
+            disabled: includesRoot,
+            disabledReason: rootStaysReason,
+            onClick: () => deletePages(checkedIds),
+        },
     ];
 
     const emptyTitle =
@@ -766,7 +806,11 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                 }
                                 return (
                                     <>
-                                        <PageStatusMenu page={page} onChange={(status) => changeStatus(page, status)} />
+                                        <PageStatusMenu
+                                            page={page}
+                                            isHomePage={page.id === pageActions.homePageId}
+                                            onChange={(status) => changeStatus(page, status)}
+                                        />
                                         <span className={styles.rowButtons}>
                                             <IconButton
                                                 aria-label="Add subpage"
@@ -831,7 +875,9 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 onOpenChange={(open) => setMoveDialog((dialog) => ({ ...dialog, open }))}
                 pages={pages}
                 movingIds={moveDialog.ids}
-                onMove={(targetId) => moveTo(moveDialog.ids, targetId, "inside")}
+                onMove={(targetId) =>
+                    moveTo(moveDialog.ids, targetId, "inside", () => setCheckedIds((current) => current.filter((id) => !moveDialog.ids.includes(id))))
+                }
             />
             <ToastViewport toasts={toasts} onDismiss={dismiss} />
         </PageTypeShell>

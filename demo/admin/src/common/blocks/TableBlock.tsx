@@ -4,7 +4,7 @@ import { FormattedMessage } from "react-intl";
 import { RichTextBlock } from "./RichTextBlock";
 import { createResponsiveTableBlock } from "./table/createResponsiveTableBlock";
 
-const TableContentBlock = createTableBlock({ richText: RichTextBlock, name: "TableContent" });
+const TableContentBlock = createTableBlock({ cellBlock: RichTextBlock, name: "TableContent" });
 
 export const TableBlock = createResponsiveTableBlock({
     name: "Table",

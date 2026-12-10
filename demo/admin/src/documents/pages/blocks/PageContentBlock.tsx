@@ -3,6 +3,7 @@ import { AccordionBlock } from "@src/common/blocks/AccordionBlock";
 import { ContactFormBlock } from "@src/common/blocks/ContactFormBlock";
 import { LayoutBlock } from "@src/common/blocks/LayoutBlock";
 import { MediaGalleryBlock } from "@src/common/blocks/MediaGalleryBlock";
+import { MixedContentTableBlock } from "@src/common/blocks/MixedContentTableBlock";
 import { PageTreeIndexBlock } from "@src/common/blocks/PageTreeIndexBlock";
 import { SpaceBlock } from "@src/common/blocks/SpaceBlock";
 import { StandaloneCallToActionListBlock } from "@src/common/blocks/StandaloneCallToActionListBlock";
@@ -53,6 +54,7 @@ export const PageContentBlock = createBlocksBlock({
         fullWidthImage: FullWidthImageBlock,
         table: TableBlock,
         tipTapTable: TipTapTableBlock,
+        mixedContentTable: MixedContentTableBlock,
         tipTapRichText: TipTapRichTextBlock,
         pageTreeIndex: PageTreeIndexBlock,
         contactForm: ContactFormBlock,

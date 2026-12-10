@@ -2,6 +2,7 @@ import { AnchorBlock, BaseBlocksBlockItemData, BaseBlocksBlockItemInput, BlockFi
 import { AccordionBlock } from "@src/common/blocks/accordion.block";
 import { ContactFormBlock } from "@src/common/blocks/contact-form.block";
 import { MediaGalleryBlock } from "@src/common/blocks/media-gallery.block";
+import { MixedContentTableBlock } from "@src/common/blocks/mixed-content-table.block";
 import { PageTreeIndexBlock } from "@src/common/blocks/page-tree-index.block";
 import { SpaceBlock } from "@src/common/blocks/space.block";
 import { StandaloneCallToActionListBlock } from "@src/common/blocks/standalone-call-to-action-list.block";
@@ -50,6 +51,7 @@ const supportedBlocks = {
     fullWidthImage: FullWidthImageBlock,
     table: TableBlock,
     tipTapTable: TipTapTableBlock,
+    mixedContentTable: MixedContentTableBlock,
     tipTapRichText: TipTapRichTextBlock,
     pageTreeIndex: PageTreeIndexBlock,
     contactForm: ContactFormBlock,

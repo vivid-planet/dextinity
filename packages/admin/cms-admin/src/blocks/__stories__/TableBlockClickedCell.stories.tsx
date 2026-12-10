@@ -11,7 +11,7 @@ import { createTableBlock } from "../createTableBlock";
 import { ExternalLinkBlock } from "../ExternalLinkBlock";
 
 const RichTextBlock = createRichTextBlock({ link: ExternalLinkBlock });
-const TableBlock = createTableBlock({ richText: RichTextBlock });
+const TableBlock = createTableBlock({ cellBlock: RichTextBlock });
 
 const columnNames = ["A", "B", "C", "D", "E", "F", "G", "H"];
 const rowNumbers = Array.from({ length: 30 }, (_, index) => index + 1);

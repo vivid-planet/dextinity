@@ -152,6 +152,20 @@ describe("edit_<entity>_form_blocks", () => {
         expect(description).toContain("The routes start with 'content', the 'NewsContent' block.");
     });
 
+    it("names the block types whose name in block-meta differs from their type", () => {
+        const { ContentBlock } = createTestBlocks();
+        const tools = createFormTools({
+            entityName: "news",
+            entityLabel: "news article",
+            fields: [{ name: "content", label: "Content", type: "block", block: ContentBlock, schemaBlockName: "NewsContent" }],
+            form: createForm<Record<string, unknown>>({ onSubmit: vi.fn() }),
+            blockContext: {} as BlockContext,
+            schemaNameExamples: "'image' is the 'DamImage' block",
+        });
+
+        expect(findTool(tools, "edit_news_form_blocks").description).toContain("the right one: 'image' is the 'DamImage' block.");
+    });
+
     it("reports the routes of the blocks in the form's state", () => {
         const { tools } = createBlocksTools();
 

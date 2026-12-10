@@ -14,6 +14,11 @@ type AiModeFormToolsetProps = {
     /** The ID of the entity being edited; none for the form that creates one. */
     id?: string;
     fields: AiModeFormField[];
+    /**
+     * Block types in the `block` fields whose name in block-meta differs from their type, for the agent's schema lookup, e.g.
+     * "'image' is the 'DamImage' block".
+     */
+    schemaNameExamples?: string;
 };
 
 /**
@@ -22,7 +27,7 @@ type AiModeFormToolsetProps = {
  *
  * @experimental
  */
-export function AiModeFormToolset({ entityName, entityLabel, id, fields }: AiModeFormToolsetProps) {
+export function AiModeFormToolset({ entityName, entityLabel, id, fields, schemaNameExamples }: AiModeFormToolsetProps) {
     const form = useForm<Record<string, unknown>>();
     const { dirty } = useFormState({ subscription: { dirty: true } });
     const blockContext = useBlockContext();
@@ -43,6 +48,7 @@ export function AiModeFormToolset({ entityName, entityLabel, id, fields }: AiMod
             blockContext,
             // As the admin's own block picker, which offers fewer blocks in some content scopes.
             isBlockInsertable: isBlockSupported ? (block) => isBlockSupported(block, scope) : undefined,
+            schemaNameExamples,
         }),
     });
 

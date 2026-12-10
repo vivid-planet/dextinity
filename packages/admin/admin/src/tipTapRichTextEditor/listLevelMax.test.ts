@@ -1,8 +1,9 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { buildTipTapExtensions, resolveTipTapOptions } from "./createTipTapRichTextBlock";
+import { buildTipTapExtensions } from "./buildExtensions";
 import { limitListNesting } from "./listLevelMax";
+import { resolveTipTapOptions } from "./options";
 
 // Stands in for pasted HTML.
 const nestedListHtml = "<ul><li><p>A</p><ul><li><p>A.1</p><ol><li><p>A.1.1</p></li></ol></li></ul></li><li><p>B</p></li></ul>";
@@ -17,18 +18,13 @@ describe("listLevelMax", () => {
     });
 
     function createEditor(listLevelMax: number, content = "") {
-        editor = new Editor({
-            extensions: buildTipTapExtensions({
-                resolvedOptions: resolveTipTapOptions({ listLevelMax }),
-                inlineStyles: [],
-                placeholders: [],
-                childBlocks: {},
-                listLevelMax,
-            }),
-            content,
-        });
+        editor = new Editor({ extensions: buildTipTapExtensions(resolveTipTapOptions({ listLevelMax })), content });
         return editor;
     }
+
+    it("should reject a listLevelMax below 1", () => {
+        expect(() => resolveTipTapOptions({ listLevelMax: 0 })).toThrow();
+    });
 
     it("should move items nested too deep up to follow their parent item, keeping their text", () => {
         const list = {

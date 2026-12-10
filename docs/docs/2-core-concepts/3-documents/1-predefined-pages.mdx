@@ -176,7 +176,7 @@ We use a combination of a redirect and a rewrite in the middleware to ensure tha
 
 For example, consider a Dextinity website that is available in English and German.
 For the German site, the news page should be located at `https://example.com/de/aktuelles`.
-However, in code, the news page is located at `/app/[language]/news`, resulting in `https://example.com/de/news`.
+However, in code, the news page is located at `app/[visibility]/[domain]/[language]/news`, resulting in `https://example.com/de/news`.
 To ensure that the page can be viewed at the expected location, we need the following redirect and rewrite:
 
 - A **rewrite** from `/de/aktuelles` to `/de/news` (to ensure that the page can be viewed at the expected location)
@@ -185,14 +185,6 @@ To ensure that the page can be viewed at the expected location, we need the foll
 Perform the following changes in the middleware:
 
 1.  Copy the predefined pages [middleware](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/middleware/predefinedPages.ts) from the Demo project
-
-    :::warning
-
-    Support for filtering by document type in the `paginatedPageTreeNodes` query has been added in version 7.4.0.
-    Make sure your project uses Dextinity 7.4.0 or later.
-
-    :::
-
 2.  Add `withPredefinedPagesMiddleware` to the middleware chain, before `withDomainRewriteMiddleware`.
     The predefined pages middleware doesn't rewrite the request itself. It changes the pathname, and the domain rewrite middleware rewrites the request to it.
 

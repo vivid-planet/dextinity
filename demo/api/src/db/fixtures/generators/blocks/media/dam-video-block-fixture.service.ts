@@ -20,6 +20,7 @@ export class DamVideoBlockFixtureService {
             autoplay,
             loop: faker.datatype.boolean(),
             showControls: !autoplay,
+            isDecorative: autoplay && faker.datatype.boolean(),
             damFileId,
             previewImage: await this.pixelImageBlockFixtureService.generateBlockInput(),
         };

@@ -128,7 +128,7 @@ This ensures site visitors only see visible news items while authenticated admin
 
 Block factories like `createBlocksBlock`, `createListBlock`, and `createOneOfBlock` check the `includeInvisibleContent` flag in the block context during transformation:
 
-- **`createBlocksBlock`**: Each block in the list has a `visible` property. When `includeInvisibleContent` is `false`, invisible blocks return empty props, effectively hiding their content.
+- **`createBlocksBlock`**: Each block in the list has a `visible` property. When `includeInvisibleContent` is `false`, invisible blocks are removed from the output.
 - **`createOneOfBlock`**: Inactive (non-selected) attached blocks are only included when `includeInvisibleContent` is `true`.
 - **`createListBlock`** and **`createOptionalBlock`**: Follow the same pattern, filtering invisible items from the output.
 

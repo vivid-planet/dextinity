@@ -17,7 +17,7 @@ const previewImageDamFile = {
     fileUrl: "https://example.com/preview.png",
 };
 
-const videoSettings = { autoplay: null, loop: null, showControls: null };
+const videoSettings = { autoplay: null, loop: null, showControls: null, isDecorative: null };
 
 describe("VimeoVideoBlock", () => {
     describe("dependencies", () => {

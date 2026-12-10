@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { transformToBlockSave } from "../block.js";
 import { YouTubeVideoBlock } from "./you-tube-video.block.js";
 
-const emptyVideoSettings = { autoplay: null, showControls: null, loop: null };
+const emptyVideoSettings = { autoplay: null, showControls: null, loop: null, isDecorative: null };
 const emptyPreviewImage = { damFileId: null, cropArea: null, $$coreVersion: 1 };
 
 describe("YouTubeVideoBlock migrations", () => {

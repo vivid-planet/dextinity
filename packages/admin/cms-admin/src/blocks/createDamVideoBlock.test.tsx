@@ -32,7 +32,7 @@ const previewImageDamFile = {
     fileUrl: "https://example.com/preview.png",
 };
 
-const videoSettings = { autoplay: null, loop: null, showControls: null };
+const videoSettings = { autoplay: null, loop: null, showControls: null, isDecorative: null };
 
 const createState = (state: Partial<DamVideoBlockState> = {}): DamVideoBlockState => ({
     damFile: null,
@@ -132,7 +132,7 @@ describe("createDamVideoBlock", () => {
     });
 
     describe("state2Output", () => {
-        const state = createState({ damFile: videoDamFile, autoplay: true, loop: false, showControls: true });
+        const state = createState({ damFile: videoDamFile, autoplay: true, loop: false, showControls: false, isDecorative: true });
 
         it("should send all options by default", () => {
             expect(createDamVideoBlock().state2Output(state)).toEqual({
@@ -140,7 +140,8 @@ describe("createDamVideoBlock", () => {
                 previewImage: { damFileId: null, cropArea: null },
                 autoplay: true,
                 loop: false,
-                showControls: true,
+                showControls: false,
+                isDecorative: true,
             });
         });
 
@@ -153,7 +154,8 @@ describe("createDamVideoBlock", () => {
                 damFileId: "video-1",
                 autoplay: true,
                 loop: false,
-                showControls: true,
+                showControls: false,
+                isDecorative: true,
             });
         });
     });

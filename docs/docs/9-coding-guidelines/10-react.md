@@ -289,33 +289,7 @@ import Icon from "../assets/icon.svg"
 ## Common Bugs
 
 :::info
-These are common pitfalls, not strict rules that must always be followed. The exception is the array index as `key`, which you must never use.
-:::
-
-### Never use the array index as `key`
-
-Use a unique identifier as the key, such as the item's `id`.
-
-Explanation: [Index as a key is considered an anti-pattern](https://robinpokorny.medium.com/index-as-a-key-is-an-anti-pattern-e0349aece318)
-
-:::warning Bad
-
-```tsx
-{
-    todos.map((todo, index) => <Todo {...todo} key={index} />);
-}
-```
-
-:::
-
-:::tip Good
-
-```tsx
-{
-    todos.map((todo) => <Todo {...todo} key={todo.id} />);
-}
-```
-
+These are common pitfalls, not strict rules that must always be followed.
 :::
 
 ### Conditional rendering

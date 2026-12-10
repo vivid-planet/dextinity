@@ -90,3 +90,46 @@ test("StackLink with an external switchApi follows URL changes of its StackSwitc
     expect(await rendered.findByText("edit page")).toBeInTheDocument();
     expect(getPathname()).toBe("/categories/hats/5/edit");
 });
+
+test("StackLink with switchApi from useStackSwitch links to the target page", () => {
+    const consoleError = vi.spyOn(console, "error");
+
+    function Story() {
+        const [StackSwitch, switchApi] = useStackSwitch();
+        return (
+            <>
+                <StackLink pageName="page2" payload="foo" switchApi={switchApi}>
+                    link to page2
+                </StackLink>
+                <Stack topLevelTitle="Stack">
+                    <StackSwitch>
+                        <StackPage name="page1">page1</StackPage>
+                        <StackPage name="page2">page2</StackPage>
+                    </StackSwitch>
+                </Stack>
+            </>
+        );
+    }
+
+    const rendered = render(<Story />, { initialEntries: ["/foo"] });
+
+    expect(rendered.getByText("link to page2").getAttribute("href")).toBe("/foo/page2");
+    expect(consoleError).not.toHaveBeenCalledWith("apiRef is not attached to a StackSwitch component");
+});
+
+test("StackLink with switchApi that is never attached to a StackSwitch logs an error", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    function Story() {
+        const [, switchApi] = useStackSwitch();
+        return (
+            <StackLink pageName="page2" payload="foo" switchApi={switchApi}>
+                link to page2
+            </StackLink>
+        );
+    }
+
+    render(<Story />, { initialEntries: ["/foo"] });
+
+    expect(consoleError).toHaveBeenCalledWith("apiRef is not attached to a StackSwitch component");
+});

@@ -144,7 +144,14 @@ export function createImageMedia(options?: Parameters<typeof createPixelImage>[0
 }
 
 export function createYouTubeMedia(youtubeIdentifier = "M7lc1UVf-VE"): MediaBlockData {
-    const props = { youtubeIdentifier, autoplay: null, showControls: true, loop: null, previewImage: createPixelImage({ seed: "youtube" }) };
+    const props = {
+        youtubeIdentifier,
+        autoplay: null,
+        showControls: true,
+        loop: null,
+        isDecorative: null,
+        previewImage: createPixelImage({ seed: "youtube" }),
+    };
     return { attachedBlocks: [{ type: "youTubeVideo", props }], activeType: "youTubeVideo", block: { type: "youTubeVideo", props } };
 }
 

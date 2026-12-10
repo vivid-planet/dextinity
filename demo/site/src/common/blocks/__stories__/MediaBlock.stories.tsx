@@ -2,7 +2,14 @@ import { MediaBlock } from "@src/common/blocks/MediaBlock";
 import { createImageMedia, createPixelImage, createYouTubeMedia, emptyMedia } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-const vimeoProps = { vimeoIdentifier: "76979871", autoplay: null, showControls: true, loop: null, previewImage: createPixelImage({ seed: "vimeo" }) };
+const vimeoProps = {
+    vimeoIdentifier: "76979871",
+    autoplay: null,
+    showControls: true,
+    loop: null,
+    isDecorative: null,
+    previewImage: createPixelImage({ seed: "vimeo" }),
+};
 
 const meta: Meta<typeof MediaBlock> = {
     title: "Blocks/Common/MediaBlock",

@@ -47,6 +47,7 @@ export const YouTubeVideoBlock: BlockInterface<YouTubeVideoBlockData, State, You
         autoplay: null,
         loop: null,
         showControls: true,
+        isDecorative: null,
         previewImage: PixelImageBlock.defaultValues(),
     }),
 

@@ -33,7 +33,7 @@ interface DamVideoBlockProps extends PropsWithData<DamVideoBlockData> {
 
 export const DamVideoBlock = withPreview(
     ({
-        data: { damFile, autoplay, loop, showControls, previewImage },
+        data: { damFile, autoplay, loop, showControls, isDecorative, previewImage },
         aspectRatio = "16x9",
         previewImageSizes,
         renderPreviewImage,
@@ -56,6 +56,7 @@ export const DamVideoBlock = withPreview(
             prefixLabels: aiContentAltTextPrefixLabels,
         });
 
+        const isHiddenFromAssistiveTechnology = isDecorative && !showControls;
         const [showPreviewImage, setShowPreviewImage] = useState(true);
         const [isPlaying, setIsPlaying] = useState(autoplay ?? false);
         const [isHandledManually, setIsHandledManually] = useState(false);
@@ -133,6 +134,7 @@ export const DamVideoBlock = withPreview(
                             muted={!!autoplay && !hasPreviewImageBeenHidden}
                             ref={videoRef}
                             aria-label={damFile.aiContentType ? ariaLabel : undefined}
+                            aria-hidden={isHiddenFromAssistiveTechnology || undefined}
                             className={clsx(styles.video, fill && styles.fill)}
                             style={!fill ? { "--aspect-ratio": aspectRatio.replace("x", " / ") } : undefined}
                         >

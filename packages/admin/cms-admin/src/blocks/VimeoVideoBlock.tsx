@@ -47,6 +47,7 @@ export const VimeoVideoBlock: BlockInterface<VimeoVideoBlockData, State, VimeoVi
         autoplay: null,
         loop: null,
         showControls: true,
+        isDecorative: null,
         previewImage: PixelImageBlock.defaultValues(),
     }),
 

@@ -10,7 +10,7 @@ import { densitySetting } from "../density";
 import { scenarioSetting } from "../scenario";
 import { readWrittenText, textLengthSetting } from "../textLength";
 import { describeNoteElement, getFrameNoteEditResult, getNoteNumber } from "./designerNotes";
-import { findElementByPath, type FrameRect, getElementPath, getFrameRect, getFrameStoryId } from "./frameElements";
+import { findElementByPath, type FrameRect, getElementPath, getFrameRect, getFrameStoryId, toElement } from "./frameElements";
 import styles from "./FrameTools.module.scss";
 import { hotspotList } from "./hotspots";
 import {
@@ -31,11 +31,6 @@ export interface NotePage {
     pageIds: string[];
     getPageLabel: (page: string) => string;
     onOpenPage: (page: string) => void;
-}
-
-// The frame's elements come from another window, so `instanceof Element` of this one doesn't recognize them
-function asElement(target: EventTarget | null): Element | null {
-    return target != null && (target as Node).nodeType === Node.ELEMENT_NODE ? (target as Element) : null;
 }
 
 function getOwnTextNodes(element: Element) {
@@ -242,7 +237,7 @@ export function NoteLayer({
     });
 
     useBlockedClicks(frameDocument, (event) => {
-        const element = asElement(event.target);
+        const element = toElement(event.target);
         if (!element) {
             return;
         }
@@ -386,7 +381,7 @@ export function TextLayer({
     useBlockedClicks(
         frameDocument,
         (event) => {
-            const element = asElement(event.target);
+            const element = toElement(event.target);
             if (!element || !holdsOnlyOwnText(element) || (element as HTMLElement).isContentEditable) {
                 return;
             }
@@ -558,7 +553,7 @@ export function HotspotLayer({ frameDocument, scale, notePage }: { frameDocument
     const pageHotspots = prototypeHotspots.filter((hotspot) => isOnPage(hotspot, notePage.prototypeId, notePage.page));
 
     useBlockedClicks(frameDocument, (event) => {
-        const element = asElement(event.target);
+        const element = toElement(event.target);
         // The page's background would take every click of the page
         if (!element || element === frameDocument.body || element === frameDocument.documentElement) {
             return;

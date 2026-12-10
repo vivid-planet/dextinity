@@ -2,10 +2,13 @@ import { Alert, FinalForm } from "@dextinity/admin";
 import { TimeRangeField } from "@dextinity/admin-date-time";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { storyRouterDecorator } from "../../story-router.decorator";
+
 type Story = StoryObj<typeof TimeRangeField>;
 const config: Meta<typeof TimeRangeField> = {
     component: TimeRangeField,
     title: "@dextinity/admin-date-time/timeRangePicker/TimeRangeField",
+    decorators: [storyRouterDecorator()],
     tags: ["deprecated"],
 };
 export default config;

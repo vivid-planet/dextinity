@@ -2432,6 +2432,54 @@ The options of `useTableQuery` and `useSaveConflictQuery` are based on the Apoll
 
 `ITableQueryHookResult` is a type alias now, so you can't extend it with declaration merging.
 
+### Return every content scope dimension the full-text search needs from `getContentScopesForUser`
+
+`myFullTextSearch` only finds entities in the content scopes the user has the required permission for.
+Before, a permission in any content scope was enough.
+The search checks the content scopes returned by `getContentScopesForUser` and `getPermissionsForUser`, and doesn't call `isAllowed`.
+If your access control service overrides `isAllowed` to check a dimension that `getContentScopesForUser` leaves out, the search doesn't find the entities that have this dimension.
+
+Find an override of `isAllowed`:
+
+```sh
+grep -rn "isAllowed(" src --include=*.ts
+```
+
+If it checks a dimension that `getContentScopesForUser` leaves out, return this dimension, with the wildcard `"*"` if the user may access every value:
+
+```diff
+ getContentScopesForUser(user: User): ContentScopesForUser {
+-    return [{ domain: "main" }];
++    return [{ domain: "main", language: "*" }];
+ }
+```
+
+### Update the queries of `myFullTextSearch`
+
+`myFullTextSearch` returns `FullTextSearchResults` instead of `PaginatedEntityInfo`.
+Its results are of type `FullTextSearchResult` instead of `EntityInfo`, and `limit` is at most 50.
+`SearchHeaderItem` is already updated, so only your own queries are affected.
+
+Find them:
+
+```sh
+grep -rn "myFullTextSearch" src
+```
+
+Selections such as `nodes { id entityName name secondaryInformation } totalCount` keep working.
+Change fragments on `EntityInfo` that are spread into the results to `FullTextSearchResult`:
+
+```diff
+- fragment SearchResult on EntityInfo {
++ fragment SearchResult on FullTextSearchResult {
+      id
+      entityName
+      name
+  }
+```
+
+Lower a `limit` above 50 to 50.
+
 ### Import the color picker from `@dextinity/admin`
 
 The `@dextinity/admin-color-picker` package has been merged into `@dextinity/admin`. Remove the package:

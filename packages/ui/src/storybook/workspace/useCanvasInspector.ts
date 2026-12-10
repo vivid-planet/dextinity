@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { type ComponentLevel, findComponentChain, getLevelAfterMove } from "./componentStories";
-import { getRenderedFrameRect } from "./frameElements";
+import { getRenderedFrameRect, toElement } from "./frameElements";
 import { toolAttribute } from "./hotspots";
 
 export interface InspectedComponent {
@@ -47,13 +47,8 @@ const blockedEvents = [
 ] as const;
 
 function isTyping(target: EventTarget | null) {
-    const element = asElement(target);
+    const element = toElement(target);
     return element?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])") != null;
-}
-
-// The frame's elements come from another window, so `instanceof Element` of this one doesn't recognize them
-function asElement(target: EventTarget | null): Element | null {
-    return target != null && (target as Node).nodeType === Node.ELEMENT_NODE ? (target as Element) : null;
 }
 
 /**
@@ -134,7 +129,7 @@ export function useCanvasInspector({
 
         function inspect(target: EventTarget | null) {
             // An element without a box and without contents that have one, e.g. an empty wrapper, can't be highlighted
-            const nextChain = findComponentChain(asElement(target), componentStoryIds).filter(({ element }) => getRenderedFrameRect(element) != null);
+            const nextChain = findComponentChain(toElement(target), componentStoryIds).filter(({ element }) => getRenderedFrameRect(element) != null);
             level = getLevelAfterMove(chain, level, nextChain);
             chain = nextChain;
             return showLevel();
@@ -191,7 +186,7 @@ export function useCanvasInspector({
 
         // The page's own fields can't take the focus while picking, so only a field of the workspace keeps its arrow keys
         function handleLevelKey(event: KeyboardEvent) {
-            const isTypingInWorkspace = isTyping(event.target) && asElement(event.target)?.ownerDocument !== inspectedDocument;
+            const isTypingInWorkspace = isTyping(event.target) && toElement(event.target)?.ownerDocument !== inspectedDocument;
             if (pointer == null || chain.length === 0 || event.metaKey || event.ctrlKey || event.altKey || isTypingInWorkspace) {
                 return;
             }
@@ -226,7 +221,7 @@ export function useCanvasInspector({
 
         frameRoot.setAttribute(toolAttribute, "pick");
         // A focused field of the page would keep the arrow keys for itself, and clicks can't focus another element while picking
-        const focused = asElement(frameDocument.activeElement);
+        const focused = toElement(frameDocument.activeElement);
         if (focused && "blur" in focused && typeof focused.blur === "function") {
             focused.blur();
         }

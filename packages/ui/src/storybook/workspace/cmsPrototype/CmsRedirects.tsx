@@ -7,8 +7,10 @@ import { FilterBar } from "../../../components/filterBar/FilterBar";
 import { FilterChip } from "../../../components/filterChip/FilterChip";
 import { Icon } from "../../../components/icon/Icon";
 import { ListLayout } from "../../../components/listLayout/ListLayout";
+import { MenuItem } from "../../../components/menu/MenuItem";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
+import { TableActionsCell } from "../../../components/table/TableActionsCell";
 import { TableBody } from "../../../components/table/TableBody";
 import { TableCell } from "../../../components/table/TableCell";
 import { TableHeader } from "../../../components/table/TableHeader";
@@ -21,11 +23,27 @@ import { type Redirect, useCmsSite } from "./CmsSiteContext";
 
 const typeLabels: Record<Redirect["type"], string> = { automatic: "Automatic", manual: "Manual" };
 
-const columnWidths: TableColumnWidth[] = [{ minWidth: 160 }, { minWidth: 160 }, { width: 136 }, { minWidth: 160 }, { width: 136 }];
+const columnWidths: TableColumnWidth[] = [
+    { minWidth: 160 },
+    { minWidth: 160 },
+    { width: 136 },
+    { minWidth: 160 },
+    { width: 136 },
+    { width: "var(--dextinity-table-root-actions-column-width)" },
+];
+
+function RedirectActionsCell({ redirect, onDelete }: { redirect: Redirect; onDelete: () => void }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <TableActionsCell label={`Actions for the redirect from “${redirect.source}”`} open={open} onOpenChange={setOpen}>
+            <MenuItem label="Delete" icon={<Icon name="trash" />} color="error" onClick={onDelete} />
+        </TableActionsCell>
+    );
+}
 
 /** The redirects of the scope, with the ones the page tree creates when pages move. */
 export function CmsRedirects() {
-    const { redirects } = useCmsSite();
+    const { redirects, setRedirects } = useCmsSite();
     const [search, setSearch] = useState("");
     const [type, setType] = useState<Redirect["type"] | "all">("all");
     const matches = (redirect: Redirect) =>
@@ -72,6 +90,7 @@ export function CmsRedirects() {
                                 <TableHeaderCell>Type</TableHeaderCell>
                                 <TableHeaderCell>Comment</TableHeaderCell>
                                 <TableHeaderCell>Created</TableHeaderCell>
+                                <TableHeaderCell aria-label="Actions">{null}</TableHeaderCell>
                             </TableHeader>
                             <TableBody>
                                 {rows.map((redirect) => (
@@ -85,6 +104,10 @@ export function CmsRedirects() {
                                         </TableCell>
                                         <TableCell>{redirect.comment}</TableCell>
                                         <TableCell>{redirect.created}</TableCell>
+                                        <RedirectActionsCell
+                                            redirect={redirect}
+                                            onDelete={() => setRedirects((current) => current.filter((other) => other.id !== redirect.id))}
+                                        />
                                     </TableRow>
                                 ))}
                             </TableBody>

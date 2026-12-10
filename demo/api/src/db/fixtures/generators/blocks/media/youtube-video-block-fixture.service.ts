@@ -16,6 +16,7 @@ export class YouTubeVideoBlockFixtureService {
             autoplay,
             loop: faker.datatype.boolean(),
             showControls: !autoplay,
+            isDecorative: autoplay && faker.datatype.boolean(),
             youtubeIdentifier: faker.helpers.arrayElement(identifier),
             previewImage: await this.pixelImageBlockFixtureService.generateBlockInput(),
         };

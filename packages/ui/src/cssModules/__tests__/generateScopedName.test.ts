@@ -13,6 +13,10 @@ describe("generateScopedName", () => {
         expect(generateScopedName("startIcon", buttonModuleFilename)).toBe("dextinityButton__startIcon");
     });
 
+    it("maps `root` in a component module of the table entry point to the component's root class", () => {
+        expect(generateScopedName("root", "/project/packages/ui/src/table/dataTable/DataTable.module.scss")).toBe("dextinityDataTable");
+    });
+
     it("maps a non-contract module deterministically", () => {
         const storyModuleFilename = "/project/packages/ui/src/components/button/__stories__/customization.dev.module.scss";
 

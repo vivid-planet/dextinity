@@ -11,6 +11,7 @@ const meta: Meta<typeof CookieSafeYouTubeVideoBlock> = {
             autoplay: null,
             showControls: true,
             loop: null,
+            isDecorative: null,
             previewImage: createPixelImage({ seed: "youtube" }),
         },
     },

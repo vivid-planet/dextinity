@@ -1288,6 +1288,10 @@ This section highlights the necessary changes to convert a nestjs-console comman
 
 The passport dependencies were removed before the install. The following steps must be done manually:
 
+:::info
+If you're unsure about how to structure the AuthModule, look at the [Demo's AuthModule in v8.0.0](https://github.com/vivid-planet/dextinity/blob/v8.0.0/demo/api/src/auth/auth.module.ts).
+:::
+
 1. Rename the `strategy`-factories and wrap them in `...createAuthGuardProviders()`:
 
     ```diff title=api/src/auth/auth.module.ts

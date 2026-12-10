@@ -23,6 +23,10 @@ There are two Storybook instances relevant to admin packages:
 Located in `admin/.storybook/`. Contains stories specific to the core admin package.
 
 - Stories are located in `admin/src/**/__stories__/*.stories.tsx` and `admin/src/**/*.mdx`
+- A story lives in a `__stories__` folder next to its component: `<Name>.stories.tsx` for the consumer docs (titled `Docs/...`), with an optional `<Name>.mdx` page beside it
+- Development, testing and debugging stories go into `<Name>.dev.stories.tsx` with `tags: ["development", "!autodocs", "!manifest"]`. The sidebar hides them by default (select the `development` tag in the tag filter to show them) and marks them with a "Dev" badge
+- Guides that cover more than one component live in `admin/src/docs/`
+- The preview applies the theme, router (with an optional `stack` parameter), intl and Apollo (mocked with MSW, see `.storybook/mocks/`) globally, so stories don't add their own
 - Runs on port **26646**
 
 ```bash
@@ -35,7 +39,7 @@ pnpm run build-storybook
 
 ### Root Storybook (repo-level)
 
-Located in `storybook/` at the repo root. Aggregates stories across multiple Dextinity packages and references the `@dextinity/admin` Storybook.
+Located in `storybook/` at the repo root. Composes the package storybooks (`@dextinity/admin`, `@dextinity/cms-admin`, `@dextinity/mail-react`, `@dextinity/ui`) and hosts the stories of `@dextinity/admin-rte`, `@dextinity/admin-date-time` and `@dextinity/admin-icons`, which have no storybook of their own. Stories of `@dextinity/admin` belong in the package storybook, not here.
 
 - Runs on port **26638**
 

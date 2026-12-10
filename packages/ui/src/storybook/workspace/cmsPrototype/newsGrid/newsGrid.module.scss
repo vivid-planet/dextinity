@@ -7,18 +7,16 @@
 }
 
 // A solid surface with a line between the rows, close to the edge
-// It scrolls itself once it is taller than the window, so the sticky header stays inside it rather than leaving the rest of the
-// table above it
 .dataGrid {
     --dextinity-table-root-row-radius: 0px;
-    --dextinity-table-root-sticky-offset: 0px;
     --dextinity-table-root-sticky-background: var(--dextinity-color-surface);
     --dextinity-table-root-sticky-blur: 0px;
     --dextinity-table-root-header-separator-color: var(--dextinity-color-line);
 
-    max-block-size: calc(100dvh - var(--dextinity-layout-sticky-offset) - var(--dextinity-space-6));
-    overflow: hidden auto;
+    overflow: clip;
     border-radius: var(--dextinity-radius-panel);
+    // Set by `useClipAboveStickyHeader` while the header sticks
+    clip-path: inset(var(--_clip-top, 0px) 0 0 round var(--dextinity-radius-panel));
     background: var(--dextinity-color-surface);
 
     @include forced-colors.edge;

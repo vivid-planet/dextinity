@@ -1,12 +1,9 @@
 @use "../../theme/forcedColors" as forced-colors;
-@use "../../theme/textStyles" as text-styles;
 @use "heldFill";
 
 .root {
     --_held: 0;
     --_backdrop-filter: none;
-
-    @include text-styles.label;
 
     color: var(--dextinity-table-root-header-foreground);
     font-size: var(--dextinity-table-root-header-font-size);

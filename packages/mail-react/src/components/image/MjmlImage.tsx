@@ -15,7 +15,7 @@ export type MjmlImageProps = Omit<IMjmlImageProps, "borderRadius"> & {
 };
 
 /**
- * Renders an MJML image that adapts to the viewport width below the default breakpoint.
+ * Renders an MJML image that shrinks to the width of its column and keeps its aspect ratio.
  *
  * Must be placed within an `MjmlColumn`. For raw HTML context (e.g. inside `MjmlRaw`),
  * use `HtmlImage` instead.
@@ -73,13 +73,12 @@ export function MjmlImage({
     );
 }
 
-// MJML inlines a fixed `height` on the inner <img>; !important overrides it for responsive scaling.
-registerStyles(
-    (theme) => css`
-        ${theme.breakpoints.default.belowMediaQuery} {
-            .mjmlImage img {
-                height: auto !important;
-            }
+// `@media screen` instead of a breakpoint: Outlook.com checks breakpoints against the window, not the reading pane.
+// Classic Outlook ignores `@media` and keeps MJML's inline pixel height.
+registerStyles(css`
+    @media screen {
+        .mjmlImage img {
+            height: auto !important;
         }
-    `,
-);
+    }
+`);

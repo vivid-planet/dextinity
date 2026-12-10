@@ -368,6 +368,141 @@ describe("createTipTapRichTextBlock", () => {
         });
     });
 
+    describe("listLevelMax", () => {
+        afterEach(cleanup);
+
+        const textBlock = (text: string): JSONContent => ({
+            type: "textBlock",
+            attrs: { textBlock: "paragraph" },
+            content: [{ type: "text", text }],
+        });
+        const nestedList: JSONContent = {
+            type: "doc",
+            content: [
+                {
+                    type: "bulletList",
+                    content: [
+                        {
+                            type: "listItem",
+                            content: [textBlock("A"), { type: "bulletList", content: [{ type: "listItem", content: [textBlock("B")] }] }],
+                        },
+                    ],
+                },
+            ],
+        };
+
+        it("should store loaded content nested deeper than listLevelMax the way the editor shows it", async () => {
+            const block = createTipTapRichTextBlock({ listLevelMax: 1 });
+            const updateState = vi.fn();
+            render(<block.AdminComponent state={{ tipTapContent: nestedList }} updateState={updateState} />);
+
+            await waitFor(() => expect(updateState).toHaveBeenCalled());
+            const list = updateState.mock.lastCall?.[0].tipTapContent.content[0];
+            expect(list.content.map((item: JSONContent) => item.content?.[0].content?.[0].text)).toEqual(["A", "B"]);
+            expect(list.content.every((item: JSONContent) => item.content?.length === 1)).toBe(true);
+        });
+
+        it("should correct the style of loaded items that move into a list without that style", async () => {
+            const orderedOnlyStyle = { name: "ordered-only", label: "Ordered only", element: (props: object) => <p {...props} /> };
+            const block = createTipTapRichTextBlock({ listLevelMax: 1, orderedList: { styles: [orderedOnlyStyle] }, unorderedList: { styles: [] } });
+            const updateState = vi.fn();
+            const styledItem: JSONContent = {
+                type: "listItem",
+                content: [
+                    { type: "textBlock", attrs: { textBlock: "paragraph", textBlockStyle: "ordered-only" }, content: [{ type: "text", text: "B" }] },
+                ],
+            };
+            const mixedList: JSONContent = {
+                type: "doc",
+                content: [
+                    {
+                        type: "bulletList",
+                        content: [{ type: "listItem", content: [textBlock("A"), { type: "orderedList", content: [styledItem] }] }],
+                    },
+                ],
+            };
+            render(<block.AdminComponent state={{ tipTapContent: mixedList }} updateState={updateState} />);
+
+            await waitFor(() => expect(updateState).toHaveBeenCalled());
+            const items = updateState.mock.lastCall?.[0].tipTapContent.content[0].content;
+            expect(items[1].content[0].content[0].text).toBe("B");
+            expect(items[1].content[0].attrs.textBlockStyle ?? null).toBeNull();
+        });
+
+        it("should not change loaded content within listLevelMax", async () => {
+            const block = createTipTapRichTextBlock({ listLevelMax: 2 });
+            const updateState = vi.fn();
+            render(<block.AdminComponent state={{ tipTapContent: nestedList }} updateState={updateState} />);
+
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(updateState).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("toolbar accessibility", () => {
+        afterEach(cleanup);
+
+        it("should name the toolbar's buttons and selects", () => {
+            const block = createTipTapRichTextBlock({
+                textBlocks: [
+                    {
+                        name: "paragraph",
+                        label: "Paragraph",
+                        tag: "p",
+                        styles: [{ name: "small", label: "Small", element: (props, Tag) => <Tag {...props} /> }],
+                    },
+                    { name: "heading-2", label: "Heading 2", tag: "h2" },
+                ],
+            });
+            const { getByRole } = render(<block.AdminComponent state={block.defaultValues()} updateState={vi.fn()} />);
+
+            expect(getByRole("button", { name: "Bold" })).toBeTruthy();
+            expect(getByRole("button", { name: "Undo" })).toBeTruthy();
+            expect(getByRole("combobox", { name: "Text type" })).toBeTruthy();
+            expect(getByRole("combobox", { name: "Text style" })).toBeTruthy();
+        });
+
+        it("should toggle a toolbar button with the keyboard and tell whether it is pressed", async () => {
+            const block = createTipTapRichTextBlock();
+            const { getByRole } = render(<block.AdminComponent state={block.defaultValues()} updateState={vi.fn()} />);
+            const boldButton = getByRole("button", { name: "Bold" });
+
+            expect(boldButton.getAttribute("aria-pressed")).toBe("false");
+
+            // A click from the keyboard, e.g. Enter on the focused button, has no detail.
+            fireEvent.click(boldButton, { detail: 0 });
+
+            await waitFor(() => expect(boldButton.getAttribute("aria-pressed")).toBe("true"));
+        });
+
+        it("should insert a placeholder chosen with the keyboard once", async () => {
+            const block = createTipTapRichTextBlock({ placeholders: [{ name: "firstName", label: "First Name" }] });
+            const updateState = vi.fn();
+            const { getByRole, findByRole } = render(
+                <block.AdminComponent
+                    state={{
+                        tipTapContent: {
+                            type: "doc",
+                            content: [{ type: "textBlock", attrs: { textBlock: "paragraph" }, content: [{ type: "text", text: "Hello" }] }],
+                        },
+                    }}
+                    updateState={updateState}
+                />,
+            );
+
+            // A click from the keyboard, e.g. Enter on the focused button or menu item, has no detail.
+            fireEvent.click(getByRole("button", { name: "Insert placeholder" }), { detail: 0 });
+            fireEvent.click(await findByRole("menuitem", { name: "First Name" }), { detail: 0 });
+
+            await waitFor(() => expect(updateState).toHaveBeenCalled());
+            const paragraph = updateState.mock.lastCall?.[0].tipTapContent.content[0];
+            expect(paragraph.content.filter((node: JSONContent) => node.type === "placeholder")).toEqual([
+                { type: "placeholder", attrs: { name: "firstName" } },
+            ]);
+            expect(paragraph.content).toContainEqual({ type: "text", text: "Hello" });
+        });
+    });
+
     describe("maxTextBlocks", () => {
         const paragraph = (text: string): JSONContent => ({
             type: "textBlock",

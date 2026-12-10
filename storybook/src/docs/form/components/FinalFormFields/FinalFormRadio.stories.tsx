@@ -1,8 +1,11 @@
 import { Button, Field, FieldContainer, FinalForm, FinalFormRadio } from "@dextinity/admin";
 import { FormControlLabel } from "@mui/material";
 
+import { storyRouterDecorator } from "../../../../story-router.decorator";
+
 export default {
     title: "Docs/Form/Components/FinalForm Fields/FinalForm Radio",
+    decorators: [storyRouterDecorator()],
 };
 
 export const Default = {

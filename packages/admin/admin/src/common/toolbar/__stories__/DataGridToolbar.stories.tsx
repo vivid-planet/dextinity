@@ -63,6 +63,7 @@ export const _DataGridToolbar = {
                 autoHeight
                 columns={columns}
                 rows={data}
+                rowCount={data.length}
                 slots={{
                     toolbar: ToolbarSlot,
                 }}

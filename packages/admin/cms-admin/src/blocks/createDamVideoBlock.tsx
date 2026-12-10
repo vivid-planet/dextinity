@@ -34,8 +34,9 @@ interface DamVideoBlockFactoryOptions {
      */
     name?: string;
     /**
-     * The playback options autoplay, loop and show controls. Bundled because autoplay and show controls
-     * depend on each other (a video with neither can't be played), so they're all offered or none.
+     * The playback options autoplay, loop, show controls and decorative. Bundled because they depend on each other
+     * (a video with neither autoplay nor controls can't be played, a video with controls can't be decorative), so
+     * they're all offered or none.
      * @default true
      */
     controls?: boolean;
@@ -78,7 +79,9 @@ export const createDamVideoBlock = (
             const output = {
                 damFileId: state.damFile?.id,
                 ...(supportsPreviewImage && state.previewImage ? { previewImage: PixelImageBlock.state2Output(state.previewImage) } : {}),
-                ...(supportsControls ? { autoplay: state.autoplay, loop: state.loop, showControls: state.showControls } : {}),
+                ...(supportsControls
+                    ? { autoplay: state.autoplay, loop: state.loop, showControls: state.showControls, isDecorative: state.isDecorative }
+                    : {}),
             };
 
             // DamVideoBlockInput is generated from the exported DamVideoBlock, which always has a preview image
@@ -91,6 +94,7 @@ export const createDamVideoBlock = (
                     autoplay: output.autoplay,
                     loop: output.loop,
                     showControls: output.showControls,
+                    isDecorative: output.isDecorative,
                     ...(supportsPreviewImage ? { previewImage: await PixelImageBlock.output2State(output.previewImage, context) } : {}),
                 };
             }
@@ -123,6 +127,7 @@ export const createDamVideoBlock = (
                 autoplay: output.autoplay,
                 loop: output.loop,
                 showControls: output.showControls,
+                isDecorative: output.isDecorative,
                 ...(supportsPreviewImage ? { previewImage: await PixelImageBlock.output2State(output.previewImage, context) } : {}),
             };
         },

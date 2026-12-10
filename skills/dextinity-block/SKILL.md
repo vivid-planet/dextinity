@@ -78,20 +78,7 @@ A single request may involve multiple change types — classify each independent
 
 Ask the user before creating a migration if they haven't mentioned it. Explain the old vs new data shape and confirm.
 
-**Migration IS needed:**
-
-- Adding a **required** field (existing data lacks it).
-- **Changing** a field's type (old data has the old shape).
-- **Removing** a field (recommended to keep data clean).
-- **Renaming** a field (old data uses the old name).
-
-**Migration is NOT needed:**
-
-- Adding an **optional/nullable** field (`@IsUndefinable()` + `@BlockField({ nullable: true })`).
-- Adding a new supported block to a `BlocksBlock` or `OneOfBlock`.
-- Adding new enum values (existing data unaffected).
-
-When in doubt, create a migration — it is always the safer choice. See [migration.md](references/migration.md) for the full decision matrix, class template, and annotated examples.
+Before you add, change, rename or remove a field, read the [decision matrix](references/migration.md#decision-matrix).
 
 ### Apply changes in order
 
@@ -161,19 +148,7 @@ For a block that renders in a mail with `@dextinity/mail-react`, follow the `dex
 
 ## Step 6 — Register the block
 
-Add the new block to the registration target in **all three layers** using **identical camelCase key names**.
-
-**Default target:** `PageContentBlock`. If `ContentGroupBlock` exists and mirrors `PageContentBlock` supported blocks, also register there.
-
-```ts
-// API & Admin: supportedBlocks object inside createBlocksBlock
-myBlock: MyBlock,
-
-// Site: supportedBlocks object
-myBlock: (props) => <MyBlock data={props} />,
-```
-
-For the target hierarchy, multiple targets, and edge cases, see [registration.md](references/registration.md).
+Add the new block to the registration target from Step 1 in **all three layers** using **identical camelCase key names**. For the code in each layer (the Site uses a render function) and for other targets, see [registration.md](references/registration.md).
 
 ---
 

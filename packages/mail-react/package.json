@@ -34,7 +34,7 @@
         "lint:fix:prettier": "pnpm run lint:prettier --write",
         "lint:prettier": "pnpm exec prettier --check '*.{ts,js,json,md,yml,yaml}'",
         "lint:tsc": "tsc",
-        "lint:type-tests": "tsc -p type-tests/optional-custom-key && tsc -p type-tests/required-custom-key",
+        "lint:type-tests": "tsc -p type-tests/optional-custom-key && tsc -p type-tests/required-custom-key && tsc -p type-tests/outlook-css-properties",
         "storybook": "storybook dev -p 6066 --no-open",
         "test": "pnpm run test:unit && pnpm run test:storybook",
         "test:storybook": "vitest --run --project storybook --outputFile.junit=./junit-storybook.xml",
@@ -75,7 +75,7 @@
         "rimraf": "^6.1.4",
         "storybook": "^10.6.10",
         "typescript": "^6.0.3",
-        "vite": "^8.4.0",
+        "vite": "^8.4.1",
         "vitest": "^5.1.2"
     },
     "peerDependencies": {

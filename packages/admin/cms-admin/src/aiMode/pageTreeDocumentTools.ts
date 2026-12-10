@@ -15,7 +15,7 @@ export type AiModePageTreeDocumentState = {
 export const getDocumentTypeLabel = (documentType: string) => documentType.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
 
 /** The tools are named after the document type, e.g. `get_link_state` and `edit_link_blocks` in the editor of a link. */
-export const getPageTreeDocumentToolNames = (documentType: string) => {
+const getPageTreeDocumentToolNames = (documentType: string) => {
     const name = getDocumentTypeLabel(documentType).replace(/ /g, "_");
     return { stateToolName: `get_${name}_state`, editBlocksToolName: `edit_${name}_blocks` };
 };

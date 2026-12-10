@@ -1,17 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { createColumnHelper, type RowData, type TableFeatures } from "@tanstack/react-table";
+import { createColumnHelper, type RowData, type RowSelectionState, type TableFeatures } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
+import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
 import { EmptyState } from "../../../components/emptyState/EmptyState";
 import { Icon } from "../../../components/icon/Icon";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { Panel } from "../../../components/panel/Panel";
 import { TableActionsCell } from "../../../components/table/TableActionsCell";
+import { appShellDecorator } from "../../../storybook/appShellDecorator";
 import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { actionsColumn } from "../actionsColumn";
+import { selectionColumn } from "../selectionColumn";
 import { Table, type TableProps } from "../Table";
 import { type DefaultTableFeatures, useTable } from "../useTable";
 
@@ -154,5 +157,68 @@ export const RowMenu: Story = {
                 <Table {...args} table={table} />
             </Panel>
         );
+    },
+};
+
+/**
+ * `selectionColumn` adds a checkbox to each row, and one to the header row that selects all rows of the page or clears them. The page
+ * holds the selection in `rowSelection` and shows a `BulkActionBar` while rows are selected.
+ */
+export const Selection: Story = {
+    decorators: [appShellDecorator],
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            location: string;
+        }
+        const [jobAds] = useState<JobAd[]>([
+            { id: "1", title: "Senior UX Designer", location: "Vienna" },
+            { id: "2", title: "Frontend Developer", location: "Graz" },
+            { id: "3", title: "Product Owner CMS", location: "Linz" },
+        ]);
+        const [rowSelection, setRowSelection] = useState<RowSelectionState>({ "2": true });
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` })),
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("location", { header: "Location", size: 140 }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            state: { rowSelection },
+            onRowSelectionChange: setRowSelection,
+        });
+
+        return (
+            <>
+                <Panel>
+                    <Table {...args} table={table} />
+                </Panel>
+                <BulkActionBar
+                    count={Object.keys(rowSelection).length}
+                    onClear={() => setRowSelection({})}
+                    actions={[
+                        { label: "Publish", icon: <Icon name="check" />, onClick: () => setRowSelection({}) },
+                        { label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) },
+                    ]}
+                />
+            </>
+        );
+    },
+    play: async ({ canvas }) => {
+        const selectAll = canvas.getByRole("checkbox", { name: "Select all rows on this page" });
+        await expect(selectAll).toBePartiallyChecked();
+
+        await userEvent.click(selectAll);
+        await waitFor(() => expect(canvas.getByText("3 selected")).toBeVisible());
+        await expect(selectAll).toBeChecked();
+
+        await userEvent.click(selectAll);
+        await expect(canvas.getByRole("checkbox", { name: "Select Frontend Developer" })).not.toBeChecked();
     },
 };

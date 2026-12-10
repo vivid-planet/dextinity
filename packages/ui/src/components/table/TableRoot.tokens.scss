@@ -82,6 +82,8 @@
     // Space above and below the content of a cell
     --dextinity-table-root-cell-padding-block: var(--dextinity-space-2);
 
+    // Width of the column of the checkboxes that select the rows
+    --dextinity-table-root-selection-column-width: calc(var(--dextinity-checkbox-size) + 2 * var(--dextinity-table-root-cell-padding-inline));
     // Width of the column of a `TableActionsCell`
     --dextinity-table-root-actions-column-width: calc(
         var(--dextinity-icon-button-size-small) + 2 * var(--dextinity-table-root-cell-padding-inline)

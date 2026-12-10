@@ -1,10 +1,11 @@
-import { createColumnHelper } from "@tanstack/react-table";
+import { createColumnHelper, type RowSelectionState } from "@tanstack/react-table";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { TableActionsCell } from "../../../components/table/TableActionsCell";
 import { actionsColumn } from "../actionsColumn";
+import { selectionColumn } from "../selectionColumn";
 import { Table, type TableProps } from "../Table";
 import { type DefaultTableFeatures, useTable } from "../useTable";
 
@@ -30,8 +31,12 @@ const columns = columnHelper.columns([
     }),
 ]);
 
-function JobAdsTable({ jobAds, ...props }: { jobAds: JobAd[] } & Omit<TableProps<DefaultTableFeatures, JobAd>, "table">) {
-    const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id });
+function JobAdsTable({
+    jobAds,
+    rowSelection = {},
+    ...props
+}: { jobAds: JobAd[]; rowSelection?: RowSelectionState } & Omit<TableProps<DefaultTableFeatures, JobAd>, "table">) {
+    const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id, state: { rowSelection } });
     return <Table table={table} aria-label="Job ads" {...props} />;
 }
 
@@ -90,5 +95,38 @@ describe("Table", () => {
         expect(row).toHaveAttribute("aria-current", "true");
         expect(row).toHaveAttribute("data-id", "2");
         expect(screen.getByRole("row", { name: /Senior UX Designer/ })).not.toHaveAttribute("aria-current");
+    });
+
+    it("disables the select-all checkbox while no row on the page can be selected", () => {
+        function SelectableJobAdsTable() {
+            const table = useTable({
+                columns: columnHelper.columns([columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` }))]),
+                data: [{ id: "1", title: "Senior UX Designer", applicants: 12 }],
+                enableRowSelection: false,
+                state: { rowSelection: {} },
+            });
+            return <Table table={table} aria-label="Job ads" />;
+        }
+        render(<SelectableJobAdsTable />);
+
+        expect(screen.getByRole("checkbox", { name: "Select all rows on this page" })).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("shows a row as selected while it is open or in rowSelection", () => {
+        render(
+            <JobAdsTable
+                jobAds={[
+                    { id: "1", title: "Senior UX Designer", applicants: 12 },
+                    { id: "2", title: "Frontend Developer", applicants: 4 },
+                    { id: "3", title: "Product Owner CMS", applicants: 7 },
+                ]}
+                rowSelection={{ "2": true }}
+                getRowProps={(row) => ({ selected: row.id === "1" })}
+            />,
+        );
+
+        expect(screen.getByRole("row", { name: /Senior UX Designer/ })).toHaveAttribute("data-selected", "");
+        expect(screen.getByRole("row", { name: /Frontend Developer/ })).toHaveAttribute("data-selected", "");
+        expect(screen.getByRole("row", { name: /Product Owner CMS/ })).not.toHaveAttribute("data-selected");
     });
 });

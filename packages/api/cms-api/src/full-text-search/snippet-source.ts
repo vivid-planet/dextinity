@@ -58,12 +58,7 @@ export async function entitySourceText({
 }
 
 function cleanSourceText(texts: string[]): string {
-    const text = stripControlCharacters(
-        texts
-            .map((text) => text.trim())
-            .filter(Boolean)
-            .join(" "),
-    );
+    const text = stripControlCharacters(texts.join(" ")).replace(/\s+/g, " ").trim();
     if (text.length <= maxSourceTextLength) {
         return text;
     }

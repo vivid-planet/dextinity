@@ -73,10 +73,10 @@ describe("snippet source", () => {
         });
     }
 
-    it("joins the texts of the root blocks of a document and replaces control characters", () => {
-        const document = Object.assign(new Document(), { content: cBlockData("Fake \u0002highlight\u0003"), seo: cBlockData("SEO text") });
+    it("joins the texts of the root blocks of a document and replaces control characters and repeated whitespace with a single space", () => {
+        const document = Object.assign(new Document(), { content: cBlockData("Fake \u0002highlight\u0003"), seo: cBlockData("SEO \n\n text") });
 
-        expect(documentSourceText(document, orm.getMetadata().get(Document))).toBe("Fake  highlight  SEO text");
+        expect(documentSourceText(document, orm.getMetadata().get(Document))).toBe("Fake highlight SEO text");
     });
 
     it("joins the weighted texts of the full-text callback from A to D, without the texts shown in the result", async () => {

@@ -18,7 +18,8 @@ import { MailImage, MailImageFetchError } from "./mail-image";
 import { MailImageLimits } from "./mail-images.config";
 
 interface DamImageUrlParams {
-    hash: string;
+    /** Missing for a preview URL, which is only accepted together with `isDamFileAllowed`. */
+    hash?: string;
     contentHash?: string;
     fileId: string;
     focalPoint: FocalPoint;
@@ -30,6 +31,9 @@ interface DamImageUrlParams {
     resizeHeight: number;
     filename: string;
 }
+
+/** Decides whether a DAM file may be shown, e.g. whether it's in a scope the current user has access to. */
+export type IsDamFileAllowed = (file: FileInterface) => boolean;
 
 const CONTENT_TYPE_BY_EXTENSION: Partial<Record<Extension, string>> = {
     [Extension.JPG]: "image/jpeg",
@@ -59,18 +63,29 @@ export class DamMailImageFetcherService {
     }
 
     /**
+     * With `isDamFileAllowed`, for content that a client sent, e.g. a preview: only a file it allows is fetched, and preview URLs
+     * without a hash are accepted, like in the preview route, which also serves files with an invalid license.
+     *
      * `null` when the URL names no image the route would serve, or the image is over `limits.maxBytesPerImage`: the next mail would get
      * the same answer. A failure that may be gone for the next mail throws `MailImageFetchError`.
      */
-    async fetchImage(path: string, limits: MailImageLimits): Promise<MailImage | null> {
+    async fetchImage(
+        path: string,
+        limits: MailImageLimits,
+        { isDamFileAllowed }: { isDamFileAllowed?: IsDamFileAllowed } = {},
+    ): Promise<MailImage | null> {
         const params = this.parsePath(path);
-        if (!params || !this.isValidHash(params) || !this.damConfig.allowedImageSizes.includes(params.resizeWidth)) {
+        const isValidUrl = params && (params.hash !== undefined ? this.isValidHash(params) : isDamFileAllowed !== undefined);
+        if (!params || !isValidUrl || !this.damConfig.allowedImageSizes.includes(params.resizeWidth)) {
             this.logger.warn(`${path} is not a valid DAM image URL.`);
             return null;
         }
 
         const file = await this.filesService.findOneById(params.fileId);
-        if (!file?.image || (params.contentHash && file.contentHash !== params.contentHash) || this.filesService.hasInvalidLicense(file)) {
+        if (!file?.image || (params.contentHash && file.contentHash !== params.contentHash)) {
+            return null;
+        }
+        if (isDamFileAllowed ? !isDamFileAllowed(file) : this.filesService.hasInvalidLicense(file)) {
             return null;
         }
 
@@ -172,7 +187,7 @@ export class DamMailImageFetcherService {
         }
         const match = path
             .slice(this.imagesPath.length)
-            .match(/^([0-9a-f]{40})(?:\/([0-9a-f]{32}))?\/([0-9a-f-]{36})\/crop:([^/]+)\/resize:(\d+):(\d+)\/([^/?#]+)$/);
+            .match(/^(?:preview|([0-9a-f]{40}))(?:\/([0-9a-f]{32}))?\/([0-9a-f-]{36})\/crop:([^/]+)\/resize:(\d+):(\d+)\/([^/?#]+)$/);
         if (!match) {
             return undefined;
         }

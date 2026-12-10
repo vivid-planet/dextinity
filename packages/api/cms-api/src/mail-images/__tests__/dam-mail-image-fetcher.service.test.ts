@@ -43,7 +43,11 @@ function createFetcher({
     file = createFile(),
     hasInvalidLicense = false,
     cached,
-}: { file?: FileInterface | null; hasInvalidLicense?: boolean; cached?: FileCache } = {}) {
+}: {
+    file?: FileInterface | null;
+    hasInvalidLicense?: boolean;
+    cached?: FileCache;
+} = {}) {
     const filesService = {
         findOneById: vi.fn().mockResolvedValue(file),
         hasInvalidLicense: vi.fn().mockReturnValue(hasInvalidLicense),
@@ -189,5 +193,45 @@ describe("DamMailImageFetcherService.fetchImage", () => {
         const { fetcher, imagesService } = createFetcher();
 
         await expect(fetcher.fetchImage(createPath(imagesService), limits)).rejects.toThrow(MailImageFetchError);
+    });
+
+    describe("with isDamFileAllowed, for content a client sent", () => {
+        const fileInScope = { ...createFile(), scope: { domain: "main" } } as unknown as FileInterface;
+
+        function createPreviewPath(imagesService: ImagesService) {
+            return imagesService
+                .createUrlTemplate({ file: fileInScope, cropArea: { focalPoint: FocalPoint.SMART } as ImageCropArea }, { previewDamUrls: true })
+                .replace("$resizeWidth", "640")
+                .replace("$resizeHeight", "320");
+        }
+
+        it("fetches a preview URL of a file it allows", async () => {
+            mockFetch(imgproxyResponse());
+            const { fetcher, imagesService } = createFetcher({ file: fileInScope });
+            const isDamFileAllowed = vi.fn().mockReturnValue(true);
+
+            await expect(fetcher.fetchImage(createPreviewPath(imagesService), limits, { isDamFileAllowed })).resolves.toMatchObject({
+                filename: "photo.jpg",
+            });
+            expect(isDamFileAllowed).toHaveBeenCalledWith(fileInScope);
+        });
+
+        it("returns null for a preview URL without isDamFileAllowed", async () => {
+            const fetchMock = mockFetch();
+            const { fetcher, imagesService } = createFetcher({ file: fileInScope });
+
+            await expect(fetcher.fetchImage(createPreviewPath(imagesService), limits)).resolves.toBeNull();
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+
+        it("returns null for a file it doesn't allow, also with a hashed URL", async () => {
+            const fetchMock = mockFetch();
+            const { fetcher, imagesService } = createFetcher({ file: fileInScope });
+            const isDamFileAllowed = () => false;
+
+            await expect(fetcher.fetchImage(createPreviewPath(imagesService), limits, { isDamFileAllowed })).resolves.toBeNull();
+            await expect(fetcher.fetchImage(createPath(imagesService, { file: fileInScope }), limits, { isDamFileAllowed })).resolves.toBeNull();
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
     });
 });

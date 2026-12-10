@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
-import { DamMailImageFetcherService } from "./dam-mail-image-fetcher.service";
+import { DamMailImageFetcherService, IsDamFileAllowed } from "./dam-mail-image-fetcher.service";
 import { MailAttachment } from "./mail-attachment";
 import { MailImageCache, MailImageCacheOptions } from "./mail-image-cache";
 import { MailImageCollector } from "./mail-image-collector";
@@ -65,6 +65,27 @@ export class MailImagesService {
     }
 
     /**
+     * Renders a mail for a browser, e.g. a preview in the admin, which can't load `cid:` attachments: a first render collects the images,
+     * and a second one renders them as `data:` URIs, with `isImageFetched` returning `false` for the ones that couldn't be fetched.
+     *
+     * The content of a preview comes from the client, so a DAM image is only shown when `isDamFileAllowed` allows its file. Decide that
+     * where the request is authorized, e.g. in the resolver with the application's `AccessControlService`:
+     *
+     * ```ts
+     * isDamFileAllowed: (file) => file.scope === undefined || this.accessControlService.isAllowed(user, "dam", file.scope)
+     * ```
+     */
+    async renderPreviewWithImages<Rendered extends { html: string }>({
+        render,
+        isDamFileAllowed,
+    }: Pick<RenderWithImagesOptions<Rendered>, "render"> & { isDamFileAllowed: IsDamFileAllowed }): Promise<Rendered> {
+        const collector = this.createCollector(this.createCache(), { isDamFileAllowed });
+        render({ rewriteImageSrc: collector.rewriteImageSrc, isImageFetched: () => true });
+        const rewriteImageSrc = await collector.resolveDataUris();
+        return render({ rewriteImageSrc, isImageFetched: collector.isImageFetched });
+    }
+
+    /**
      * A cache for the mails of one run, e.g. a newsletter sent to each recipient separately. Pass it to each `renderWithImages` of the run
      * and drop it afterwards: it holds its images until then.
      */
@@ -72,7 +93,7 @@ export class MailImagesService {
         return new MailImageCache(options);
     }
 
-    private createCollector(cache: MailImageCache): MailImageCollector {
+    private createCollector(cache: MailImageCache, { isDamFileAllowed }: { isDamFileAllowed?: IsDamFileAllowed } = {}): MailImageCollector {
         const { staticFilesDirectory } = this.config;
         return new MailImageCollector({
             baseUrl: this.config.baseUrl,
@@ -82,7 +103,7 @@ export class MailImagesService {
             cache,
             fetchImage: async (source) => {
                 if (source.type === "dam") {
-                    return this.damMailImageFetcher.fetchImage(source.path, this.limits);
+                    return this.damMailImageFetcher.fetchImage(source.path, this.limits, { isDamFileAllowed });
                 }
                 return staticFilesDirectory !== undefined ? fetchStaticMailImage(staticFilesDirectory, source.path) : null;
             },

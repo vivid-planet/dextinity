@@ -70,6 +70,22 @@ export class MailImageCollector {
         return attachments;
     }
 
+    /**
+     * For a preview, which a browser shows and which therefore can't load `cid:` attachments: a `rewriteImageSrc` for a second render of
+     * the mail that hands out `data:` URIs instead. An image that couldn't be fetched gets an empty `src`.
+     */
+    async resolveDataUris(): Promise<(image: { src: string }) => string> {
+        const imagesBySrc = await this.fetchWithinLimits();
+
+        return ({ src }) => {
+            const image = imagesBySrc.get(src);
+            if (image) {
+                return `data:${image.contentType};base64,${image.buffer.toString("base64")}`;
+            }
+            return this.getSource(src) ? "" : src;
+        };
+    }
+
     /** Whether an image the mail renders couldn't be fetched or didn't fit into the limits. */
     get hasUnfetchedImages(): boolean {
         return this.unfetchedSrcs.size > 0;

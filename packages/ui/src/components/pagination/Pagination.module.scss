@@ -55,6 +55,7 @@
 
 .pages {
     display: flex;
+    margin-inline-start: auto;
     align-items: center;
     gap: var(--dextinity-space-0-5);
 }

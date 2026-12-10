@@ -41,15 +41,23 @@ import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
 import { MovePageDialog } from "./MovePageDialog";
 import { NewPageDialog } from "./NewPageDialog";
+import { PageSettingsDialog } from "./PageSettingsDialog";
 import {
     addChild,
+    changePageSettings,
     duplicatePages,
     findInTree,
+    findRedirectedPaths,
     findTrail,
     movePages,
+    type PageSettings,
     pastePages,
+    type PathChange,
+    redirectingPathChanges,
+    redirectsAfterPathChanges,
     removePages,
     setStatus,
+    templateFor,
     updatePages,
     withDescendantIds,
 } from "./pageTreeState";
@@ -81,6 +89,11 @@ function nameOrCount(pages: SitePage[]) {
     return pages.length === 1 ? `“${pages[0].label}”` : describePages(pages.length);
 }
 
+function withRedirectCount(message: string, pathChanges: PathChange[]) {
+    const count = pathChanges.length;
+    return count > 0 ? `${message}, ${count === 1 ? "1 redirect" : `${count} redirects`} created` : message;
+}
+
 let newPageCounter = 0;
 
 /** The actions on one page, in its row's menu and in the detail card's menu. */
@@ -91,7 +104,9 @@ interface PageActions {
     onCopy: (page: SitePage) => void;
     onPaste: (page: SitePage) => void;
     onMove: (page: SitePage) => void;
+    onSettings: (page: SitePage) => void;
     onStatusChange: (page: SitePage, status: ContentStatus) => void;
+    onMenuVisibilityChange: (page: SitePage, hiddenInMenu: boolean) => void;
     onDelete: (page: SitePage) => void;
     copiedCount: number;
     /** The home page stays at the top of the site: it can't be moved, archived or deleted. */
@@ -106,6 +121,7 @@ function PageActionsMenu({ page, actions, trigger }: { page: SitePage; actions: 
         <Menu open={open} onOpenChange={setOpen} placement="bottom-end" trigger={trigger}>
             <MenuGroup label={page.label}>
                 <MenuLinkItem label="Edit" icon={<Icon name="edit" />} href={`#page-tree/${page.id}`} />
+                <MenuItem label="Settings…" icon={<Icon name="gear" />} onClick={() => actions.onSettings(page)} />
                 <MenuItem label="Preview" icon={<Icon name="eye" />} onClick={() => actions.onPreview(page)} />
                 <MenuItem label="Add subpage" icon={<Icon name="plus" />} onClick={() => actions.onAddSubpage(page)} />
                 {!isHomePage && <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={() => actions.onDuplicate(page)} />}
@@ -201,6 +217,9 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                     <Button variant="outlined" color="secondary" startIcon={<Icon name="eye" />} onClick={() => actions.onPreview(page)}>
                         Preview
                     </Button>
+                    <Button variant="outlined" color="secondary" startIcon={<Icon name="gear" />} onClick={() => actions.onSettings(page)}>
+                        Settings
+                    </Button>
                 </div>
                 <Switch
                     checked={status === "published"}
@@ -215,6 +234,13 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                     }
                 >
                     Published
+                </Switch>
+                <Switch
+                    checked={page.hiddenInMenu !== true}
+                    onChange={(shown) => actions.onMenuVisibilityChange(page, !shown)}
+                    description={page.hiddenInMenu === true ? "Reachable only by its address." : "Listed in the main navigation."}
+                >
+                    Show in menu
                 </Switch>
                 {status === "archived" && (
                     <Button
@@ -357,6 +383,7 @@ export function CmsPageTree() {
 function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const { pages, setPages, redirects, setRedirects } = useCmsSite();
     const [moveDialog, setMoveDialog] = useState({ key: 0, open: false, ids: [] as string[] });
+    const [settingsDialog, setSettingsDialog] = useState({ key: 0, open: false, id: null as string | null });
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<ContentStatus | "all">("all");
     const [expandedIds, setExpandedIds] = useState(["home", "products"]);
@@ -372,6 +399,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
 
     const allPages = flattenPages(pages);
     const selected = allPages.find((page) => page.id === selectedId) ?? allPages[0];
+    const settingsPage = allPages.find((page) => page.id === settingsDialog.id);
     const checkedPages = allPages.filter((page) => checkedIds.includes(page.id));
     const expandableIds = getExpandableTreeNodeIds(pages);
     const matchesSearch = (page: TreeNode) => page.label.toLowerCase().includes(search.trim().toLowerCase());
@@ -388,16 +416,35 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const visibleIds = collectVisibleIds(pages, expandedIds, matchesFilter);
     const checkedVisibleCount = visibleIds.filter((id) => checkedIds.includes(id)).length;
 
-    /** Changes the tree, with Undo in the toast that reports it. */
-    function change(nextPages: SitePage[], message: string, afterRun?: () => void) {
+    /**
+     * Changes the tree, with Undo in the toast that reports it. Pages whose path changed get a redirect from their old path, undone
+     * together with the change.
+     */
+    function change(
+        nextPages: SitePage[],
+        message: string,
+        afterRun?: () => void,
+        redirectsFor?: { pathChanges: PathChange[]; linkTargetChanges?: PathChange[]; reason: string },
+    ) {
         const previousPages = pages;
+        const previousRedirects = redirects;
         undoToast.perform({
             run: () => {
                 setPages(nextPages);
+                // Also without path changes: a copy can get a path an automatic redirect leads away from, which then goes away
+                setRedirects(
+                    redirectsAfterPathChanges(redirects, redirectsFor?.pathChanges ?? [], `Created automatically when ${redirectsFor?.reason}`, {
+                        pages: nextPages,
+                        linkTargetChanges: redirectsFor?.linkTargetChanges,
+                    }),
+                );
                 afterRun?.();
             },
-            undo: () => setPages(previousPages),
-            message,
+            undo: () => {
+                setPages(previousPages);
+                setRedirects(previousRedirects);
+            },
+            message: redirectsFor != null ? withRedirectCount(message, redirectingPathChanges(redirectsFor.pathChanges, nextPages)) : message,
         });
     }
 
@@ -454,7 +501,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     }
 
     function paste(target: SitePage) {
-        const { pages: nextPages, copyIds } = pastePages(pages, copiedIds, target.id);
+        const { pages: nextPages, copyIds } = pastePages(pages, copiedIds, target.id, redirects);
         change(nextPages, `${describePages(copyIds.length)} pasted under “${target.label}”, unpublished`, () =>
             setExpandedIds((ids) => (ids.includes(target.id) ? ids : [...ids, target.id])),
         );
@@ -497,43 +544,36 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             addToast({ message: `Not moved: ${takenPaths.map((path) => `“${path}”`).join(", ")} already exists`, color: "error" });
             return;
         }
-        const createdRedirects = pathChanges.map((pathChange) => ({
-            id: `redirect-${pathChange.pageId}-${Date.now()}`,
-            source: pathChange.from,
-            target: pathChange.to,
-            type: "automatic" as const,
-            comment: "Created automatically when moving",
-            created: "Today",
-        }));
-        const newPathOf = new Map(pathChanges.map((pathChange) => [pathChange.from, pathChange.to]));
-        const newPaths = new Set(pathChanges.map((pathChange) => pathChange.to));
-        // Automatic redirects from an earlier move lead to the new address, and those from an address the pages have again go away
-        const updatedRedirects = redirects
-            .filter((redirect) => !(redirect.type === "automatic" && newPaths.has(redirect.source)))
-            .map((redirect) =>
-                redirect.type === "automatic" && newPathOf.has(redirect.target)
-                    ? { ...redirect, target: newPathOf.get(redirect.target) ?? redirect.target }
-                    : redirect,
-            );
-        const previousPages = pages;
-        const previousRedirects = redirects;
-        const redirectCount = createdRedirects.length;
-        undoToast.perform({
-            run: () => {
-                setPages(nextPages);
-                setRedirects([...createdRedirects, ...updatedRedirects]);
+        const redirectedPaths = findRedirectedPaths(
+            redirects,
+            pathChanges.map((pathChange) => pathChange.to),
+        );
+        if (redirectedPaths.length > 0) {
+            addToast({
+                message: `Not moved: a redirect leads away from ${redirectedPaths.map((path) => `“${path}”`).join(", ")}`,
+                color: "error",
+            });
+            return;
+        }
+        change(
+            nextPages,
+            `${nameOrCount(movedPages)} moved under “${parent?.label ?? "the top level"}”`,
+            () => {
                 if (parent != null) {
                     setExpandedIds((expanded) => (expanded.includes(parent.id) ? expanded : [...expanded, parent.id]));
                 }
                 afterRun?.();
             },
-            undo: () => {
-                setPages(previousPages);
-                setRedirects(previousRedirects);
-            },
-            message: `${nameOrCount(movedPages)} moved under “${parent?.label ?? "the top level"}”${
-                redirectCount > 0 ? `, ${redirectCount === 1 ? "1 redirect" : `${redirectCount} redirects`} created` : ""
-            }`,
+            { pathChanges, reason: "moving" },
+        );
+    }
+
+    function saveSettings(page: SitePage, settings: PageSettings) {
+        const { pages: nextPages, pathChanges, linkTargetChanges } = changePageSettings(pages, page.id, settings);
+        change(nextPages, `Settings of “${settings.name}” saved`, undefined, {
+            pathChanges,
+            linkTargetChanges,
+            reason: "changing the page settings",
         });
     }
 
@@ -541,13 +581,19 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         onAddSubpage: (page) => openNewPageDialog(page.id),
         onPreview: (page) => addToast({ message: `The preview of “${page.label}” opens in a new tab`, color: "info" }),
         onDuplicate: (page) => {
-            const { pages: nextPages, copyIds } = duplicatePages(pages, [page.id]);
+            const { pages: nextPages, copyIds } = duplicatePages(pages, [page.id], redirects);
             change(nextPages, `“${page.label}” duplicated, unpublished`, () => setSelectedId(copyIds[0]));
         },
         onCopy: (page) => copyToClipboard([page.id]),
         onPaste: paste,
         onMove: (page) => openMoveDialog([page.id]),
+        onSettings: (page) => setSettingsDialog((dialog) => ({ key: dialog.key + 1, open: true, id: page.id })),
         onStatusChange: changeStatus,
+        onMenuVisibilityChange: (page, hiddenInMenu) =>
+            change(
+                updatePages(pages, [page.id], (current) => ({ ...current, hiddenInMenu })),
+                `“${page.label}” ${hiddenInMenu ? "hidden in" : "shown in"} the menu`,
+            ),
         onDelete: (page) => deletePages([page.id]),
         copiedCount: copiedIds.filter((id) => findInTree(pages, id) != null).length,
         homePageId: pages[0]?.id,
@@ -629,7 +675,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         disabled={includesRoot}
                         disabledReason={rootIsUniqueReason}
                         onClick={() => {
-                            const { pages: nextPages, copyIds } = duplicatePages(pages, checkedIds);
+                            const { pages: nextPages, copyIds } = duplicatePages(pages, checkedIds, redirects);
                             change(nextPages, `${describePages(copyIds.length)} duplicated, unpublished`, () => setCheckedIds(copyIds));
                         }}
                     />
@@ -849,19 +895,19 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 onCreate={(newPage) => {
                     newPageCounter += 1;
                     const id = `new-page-${newPageCounter}`;
-                    setPages((current) =>
-                        addChild(current, newPage.parentId, {
-                            id,
-                            label: newPage.name,
-                            type: newPage.documentType === "link" ? "link" : "page",
-                            status: "unpublished",
-                            path: newPage.path,
-                            hiddenInMenu: newPage.hiddenInMenu,
-                            template: newPage.documentType === "predefined" ? "Predefined page" : "Content page",
-                            editor: "Max Mustermann",
-                            edited: "Just now",
-                        }),
-                    );
+                    const nextPages = addChild(pages, newPage.parentId, {
+                        id,
+                        label: newPage.name,
+                        type: newPage.documentType === "link" ? "link" : "page",
+                        status: "unpublished",
+                        path: newPage.path,
+                        hiddenInMenu: newPage.hiddenInMenu,
+                        template: templateFor(newPage.documentType),
+                        editor: "Max Mustermann",
+                        edited: "Just now",
+                    });
+                    setPages(nextPages);
+                    setRedirects(redirectsAfterPathChanges(redirects, [], "", { pages: nextPages }));
                     if (newPage.parentId != null) {
                         setExpandedIds((ids) => (ids.includes(newPage.parentId ?? "") ? ids : [...ids, newPage.parentId ?? ""]));
                     }
@@ -879,6 +925,16 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     moveTo(moveDialog.ids, targetId, "inside", () => setCheckedIds((current) => current.filter((id) => !moveDialog.ids.includes(id))))
                 }
             />
+            {settingsPage != null && (
+                <PageSettingsDialog
+                    key={settingsDialog.key}
+                    open={settingsDialog.open}
+                    onOpenChange={(open) => setSettingsDialog((dialog) => ({ ...dialog, open }))}
+                    pages={pages}
+                    page={settingsPage}
+                    onSave={(settings) => saveSettings(settingsPage, settings)}
+                />
+            )}
             <ToastViewport toasts={toasts} onDismiss={dismiss} />
         </PageTypeShell>
     );

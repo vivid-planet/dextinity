@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 
+import { Banner } from "../../../components/banner/Banner";
 import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
 import { EditLayout, type EditLayoutProps } from "../../../components/editLayout/EditLayout";
@@ -12,13 +13,32 @@ import { SaveState, type SaveStateValue } from "../../../components/saveState/Sa
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../components/select/Select";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
-import { Switch } from "../../../components/switch/Switch";
 import { Tabs } from "../../../components/tabs/Tabs";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { landscapeImage } from "../../sampleImages";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
+import { useCmsSite } from "./CmsSiteContext";
+import {
+    getInitialPageSettingsForm,
+    getPageSettingsErrors,
+    hasPageSettingsErrors,
+    PageSettingsConsequences,
+    type PageSettingsErrors,
+    PageSettingsFields,
+    type PageSettingsForm,
+} from "./PageSettingsFields";
+import {
+    changePageSettings,
+    findInTree,
+    findRedirectedPaths,
+    findTrail,
+    localParentPath,
+    type PathChange,
+    redirectsAfterPathChanges,
+    templateFor,
+} from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
@@ -138,26 +158,49 @@ function SeoFields({ page }: { page: SitePage }) {
     );
 }
 
-function SettingsFields({ page }: { page: SitePage }) {
-    const [slug, setSlug] = useState(page.path?.split("/").pop() ?? "");
-    const [template, setTemplate] = useState<string | null>(page.template ?? "Content page");
-    const [hiddenInMenu, setHiddenInMenu] = useState(page.hiddenInMenu ?? false);
+const templates = ["Home", "Overview", "Content page", "News list", "Form"];
+
+function SettingsFields({
+    page,
+    parentPath,
+    form,
+    onChange,
+    errors,
+    pathChanges,
+    pages,
+    isInPageTree,
+}: {
+    page: SitePage;
+    parentPath: string;
+    form: PageSettingsForm;
+    onChange: (form: PageSettingsForm) => void;
+    errors: PageSettingsErrors;
+    pathChanges: PathChange[];
+    /** The pages after saving. */
+    pages: SitePage[];
+    isInPageTree: boolean;
+}) {
+    if (!isInPageTree) {
+        return (
+            <div className={styles.tabFields}>
+                <Banner color="info">This scenario’s page tree doesn’t have this page, so its settings can’t be changed here.</Banner>
+            </div>
+        );
+    }
     return (
         <div className={styles.tabFields}>
-            <Field label="URL path" prefix={`example.com${page.path?.split("/").slice(0, -1).join("/") ?? ""}/`}>
-                <Input name="slug" value={slug} onChange={(event) => setSlug(event.target.value)} />
-            </Field>
-            <Field label="Template">
-                <Select
-                    name="template"
-                    value={template}
-                    onChange={setTemplate}
-                    options={["Home", "Overview", "Content page", "News list", "Form"].map((value) => ({ value, label: value }))}
-                />
-            </Field>
-            <Switch checked={hiddenInMenu} onChange={setHiddenInMenu} description="The page stays reachable by its address.">
-                Hide in the main navigation
-            </Switch>
+            <PageSettingsFields form={form} onChange={onChange} parentPath={parentPath} errors={errors} isHomePage={page.path === "/"} />
+            {form.documentType === "page" && (
+                <Field label="Template">
+                    <Select
+                        name="template"
+                        value={templateFor("page", form.template)}
+                        onChange={(template) => onChange({ ...form, template: template ?? undefined })}
+                        options={templates.map((value) => ({ value, label: value }))}
+                    />
+                </Field>
+            )}
+            <PageSettingsConsequences page={page} form={form} pathChanges={pathChanges} pages={pages} />
         </div>
     );
 }
@@ -169,6 +212,45 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [selectedId, setSelectedId] = useState<string | null>(blocks[0].id);
     const [hiddenIds, setHiddenIds] = useState<string[]>([]);
     const [saveState, setSaveState] = useState<SaveStateValue>("saved");
+    const { pages, setPages, redirects, setRedirects } = useCmsSite();
+    const [settingsForm, setSettingsForm] = useState(() => getInitialPageSettingsForm(page));
+    const [hasSettingsChanges, setHasSettingsChanges] = useState(false);
+    const [isSettingsSubmitted, setIsSettingsSubmitted] = useState(false);
+    const isHomePage = page.path === "/";
+    const settings = { ...settingsForm, name: settingsForm.name.trim(), linkTarget: settingsForm.linkTarget.trim() };
+    // A page of the sample data that the scenario leaves out opens, but isn't in the page tree to save its settings into
+    const isInPageTree = findInTree(pages, page.id) != null;
+    const settingsChange = changePageSettings(pages, page.id, settings);
+    const isPathTaken = settingsChange.takenPaths.length > 0;
+    const redirectedPaths = findRedirectedPaths(redirects, settingsChange.newPaths);
+    const settingsErrors = getPageSettingsErrors(settingsForm, { isSubmitted: isSettingsSubmitted, isPathTaken, redirectedPaths, isHomePage });
+
+    function changeSettings(form: PageSettingsForm) {
+        setSettingsForm(form);
+        setHasSettingsChanges(true);
+        setSaveState("dirty");
+    }
+
+    // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state
+    function save() {
+        if (hasSettingsChanges) {
+            if (hasPageSettingsErrors(getPageSettingsErrors(settingsForm, { isSubmitted: true, isPathTaken, redirectedPaths, isHomePage }))) {
+                setIsSettingsSubmitted(true);
+                setTab("settings");
+                return;
+            }
+            setPages(settingsChange.pages);
+            setRedirects(
+                redirectsAfterPathChanges(redirects, settingsChange.pathChanges, "Created automatically when changing the page settings", {
+                    pages: settingsChange.pages,
+                    linkTargetChanges: settingsChange.linkTargetChanges,
+                }),
+            );
+            setHasSettingsChanges(false);
+        }
+        setSaveState("saving");
+        window.setTimeout(() => setSaveState("saved"), 800);
+    }
 
     function updateBlock(updated: PageBlock) {
         setBlocks((current) => current.map((block) => (block.id === updated.id ? updated : block)));
@@ -204,14 +286,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                             { label: "Move …", icon: <Icon name="folder" /> },
                             { label: "Delete …", icon: <Icon name="trash" />, color: "error", separatorBefore: true },
                         ]}
-                        primaryAction={{
-                            label: "Save",
-                            icon: <Icon name="check" />,
-                            onClick: () => {
-                                setSaveState("saving");
-                                window.setTimeout(() => setSaveState("saved"), 800);
-                            },
-                        }}
+                        primaryAction={{ label: "Save", icon: <Icon name="check" />, onClick: save }}
                     />
                 }
                 preview={
@@ -288,7 +363,22 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 ),
                             },
                             { value: "seo", label: "SEO", panel: <SeoFields page={page} /> },
-                            { value: "settings", label: "Settings", panel: <SettingsFields page={page} /> },
+                            {
+                                value: "settings",
+                                label: "Settings",
+                                panel: (
+                                    <SettingsFields
+                                        page={page}
+                                        parentPath={localParentPath(findTrail(pages, page.id) ?? trail)}
+                                        form={settingsForm}
+                                        onChange={changeSettings}
+                                        errors={settingsErrors}
+                                        pathChanges={settingsChange.pathChanges}
+                                        pages={settingsChange.pages}
+                                        isInPageTree={isInPageTree}
+                                    />
+                                ),
+                            },
                         ]}
                     />
                 </Panel>

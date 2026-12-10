@@ -1,11 +1,23 @@
+$fields-gap: 20px;
+
 .formWrapper {
     grid-column: 2 / -2;
 }
 
-.form {
+.fields {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: $fields-gap;
+}
+
+.submit {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Keep the status regions in the DOM even when empty, because screen readers only announce text added to an existing region */
+.message:not(:empty) {
+    margin-top: $fields-gap;
 }
 
 /* Hide the reCAPTCHA badge – adding a disclaimer text to reCAPTCHA implementations is required by Google instead */

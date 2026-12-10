@@ -166,7 +166,7 @@ UiElement
 :::warning Bad
 
 ```ts
-async function getFileName(fileId: string): string | undefined {
+async function getFileName(fileId: string): Promise<string | undefined> {
     try {
         const file = await fileService.findFileOrFail(fileId);
         return file.name;
@@ -183,7 +183,7 @@ async function getFileName(fileId: string): string | undefined {
 :::tip Good
 
 ```ts
-async function getFileName(fileId: string): string | undefined {
+async function getFileName(fileId: string): Promise<string | undefined> {
     if (!(await fileService.checkIfFileExists(fileId))) {
         return undefined;
     }

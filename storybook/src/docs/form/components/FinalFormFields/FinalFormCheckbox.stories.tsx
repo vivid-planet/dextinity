@@ -1,7 +1,10 @@
 import { Button, CheckboxField, FinalForm } from "@dextinity/admin";
 
+import { storyRouterDecorator } from "../../../../story-router.decorator";
+
 export default {
     title: "Docs/Form/Components/FinalForm Fields/FinalForm Checkbox",
+    decorators: [storyRouterDecorator()],
 };
 
 export const Default = {

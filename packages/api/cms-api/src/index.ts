@@ -35,6 +35,7 @@ export {
     BlockMetaTipTapStyledNode,
     BlockTransformerServiceInterface,
     BlockWarning,
+    BlockWarningsServiceInterface,
     ChildBlockInfo,
     createBlock,
     ExtractBlockData,
@@ -323,5 +324,6 @@ export {
     UserPermissionsUserServiceInterface,
     Users,
 } from "./user-permissions/user-permissions.types";
-export { CreateWarnings } from "./warnings/decorators/create-warnings.decorator";
+export { CreateWarnings, CreateWarningsServiceInterface } from "./warnings/decorators/create-warnings.decorator";
+export { WarningData } from "./warnings/dto/warning-data";
 export { WarningsModule } from "./warnings/warning.module";

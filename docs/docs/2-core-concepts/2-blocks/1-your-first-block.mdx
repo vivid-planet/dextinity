@@ -145,7 +145,7 @@ export enum HeadlineLevel {
     HeaderSix = "header-six",
 }\n
 export class HeadlineBlockData extends BlockData {
-    @BlockField()
+    @BlockField({ nullable: true })
     eyebrow?: string;\n
     @ChildBlock(RichTextBlock)
     headline: BlockDataInterface;\n
@@ -155,7 +155,7 @@ export class HeadlineBlockData extends BlockData {
 export class HeadlineBlockInput extends BlockInput {
     @IsUndefinable()
     @IsString()
-    @BlockField()
+    @BlockField({ nullable: true })
     eyebrow?: string;\n
     @ChildBlockInput(RichTextBlock)
     headline: ExtractBlockInput<typeof RichTextBlock>;\n
@@ -322,9 +322,9 @@ The complete code for our Headline admin block (including all necessary imports)
     <summary>HeadlineBlock.tsx</summary>
     <div>
         <CodeBlock language="ts">
-            {`import { Field, FinalFormInput, FinalFormSelect } from "@dextinity/admin";
+            {`import { SelectField, TextField } from "@dextinity/admin";
 import { BlockCategory, BlocksFinalForm, createCompositeBlock, createCompositeBlockField, createRichTextBlock } from "@dextinity/cms-admin";
-import { MenuItem } from "@material-ui/core";
+import { MenuItem } from "@mui/material";
 import { HeadlineBlockData } from "@src/blocks.generated";
 import { LinkBlock } from "@src/common/blocks/LinkBlock";\n
 const RichTextBlock = createRichTextBlock({

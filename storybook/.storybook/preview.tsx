@@ -54,7 +54,7 @@ export const globalTypes: GlobalTypes = {
     },
 };
 
-const workerStarted = worker.start({ onUnhandledFrame: "bypass" });
+const workerStarted = worker.start({ onUnhandledFrame: "bypass", quiet: "__vitest_browser__" in globalThis });
 
 const preview: Preview = {
     tags: ["autodocs"],

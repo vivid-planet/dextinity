@@ -740,7 +740,7 @@ type FullTextSearchResult {
   snippet: FullTextSearchSnippet
 
   """The search terms in the name"""
-  titleHighlights: [FullTextSearchHighlight!]!
+  nameHighlights: [FullTextSearchHighlight!]!
 
   """
   The document type for page tree nodes (e.g. Page, Link), the entity name otherwise

@@ -282,7 +282,7 @@ type FullTextSearchResult {
   name: String!
 
   """The search terms in the name"""
-  titleHighlights: [FullTextSearchHighlight!]!
+  nameHighlights: [FullTextSearchHighlight!]!
   secondaryInformation: String
   visible: Boolean!
 

@@ -11,7 +11,7 @@ export const fullTextSearchResultItemFragment = gql`
         entityName
         type
         name
-        titleHighlights {
+        nameHighlights {
             start
             end
         }
@@ -35,14 +35,14 @@ interface FullTextSearchResultItemProps {
 }
 
 export function FullTextSearchResultItem({ result, linkable, onClick }: FullTextSearchResultItemProps) {
-    const { name, titleHighlights, secondaryInformation, snippet } = result;
+    const { name, nameHighlights, secondaryInformation, snippet } = result;
 
     return (
         <Root aria-disabled={!linkable} onClick={linkable ? onClick : undefined}>
             <Stack spacing={1} sx={{ minWidth: 0 }}>
                 <div>
                     <Title variant="body1">
-                        <MarkedMatches text={name} matches={toTextMatches(titleHighlights)} />
+                        <MarkedMatches text={name} matches={toTextMatches(nameHighlights)} />
                     </Title>
                     {secondaryInformation && (
                         <Typography variant="body2" sx={{ color: "text.secondary" }} noWrap>

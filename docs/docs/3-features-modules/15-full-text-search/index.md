@@ -124,7 +124,7 @@ query MySearch($search: String!, $scope: JSONObject) {
             entityName
             type
             name
-            titleHighlights {
+            nameHighlights {
                 start
                 end
             }
@@ -143,7 +143,7 @@ query MySearch($search: String!, $scope: JSONObject) {
 }
 ```
 
-The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. Results whose name matches the search come first. `titleHighlights` and `snippet` mark the search terms in the name and in the best matching part of the content. Render the texts as text, not as HTML. `types` returns the number of results per type. The optional `scope` parameter restricts results to a specific content scope; entities without a scope are part of every scope.
+The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. Results whose name matches the search come first. `nameHighlights` and `snippet` mark the search terms in the name and in the best matching part of the content. Render the texts as text, not as HTML. `types` returns the number of results per type. The optional `scope` parameter restricts results to a specific content scope; entities without a scope are part of every scope.
 
 Ids are only unique per entity. With Apollo Client, use `fetchPolicy: "no-cache"` or `keyFields: ["entityName", "id"]` for `FullTextSearchResult`.
 

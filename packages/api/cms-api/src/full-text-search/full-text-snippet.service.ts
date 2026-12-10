@@ -7,7 +7,7 @@ import { FullTextSearchResult } from "./dto/full-text-search-result.object.js";
 import { markedTextsQuery, parseMarkedText, stripControlCharacters, toSnippet } from "./full-text-highlights.js";
 import { documentSourceText, entitySourceText } from "./snippet-source.js";
 
-export type FullTextSearchRow = Omit<FullTextSearchResult, "titleHighlights" | "snippet">;
+export type FullTextSearchRow = Omit<FullTextSearchResult, "nameHighlights" | "snippet">;
 
 @Injectable()
 export class FullTextSnippetService {
@@ -31,7 +31,7 @@ export class FullTextSnippetService {
 
         return rows.map((row, index) => ({
             ...row,
-            titleHighlights: parseMarkedText(markedTexts[index].markedName).highlights,
+            nameHighlights: parseMarkedText(markedTexts[index].markedName).highlights,
             snippet: toSnippet(markedTexts[index].markedText, texts[index]),
         }));
     }

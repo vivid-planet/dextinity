@@ -151,7 +151,7 @@ describe("FullTextSearchResolver", () => {
     it("marks any of the terms in the names", async () => {
         const result = await search("video blocks");
 
-        expect(result.nodes.map(({ name, titleHighlights }) => titleHighlights.map(({ start, end }) => name.slice(start, end)))).toEqual([
+        expect(result.nodes.map(({ name, nameHighlights }) => nameHighlights.map(({ start, end }) => name.slice(start, end)))).toEqual([
             ["Video", "blocks"],
             ["Video", "blocks"],
             ["Video"],

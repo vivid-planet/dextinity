@@ -39,7 +39,7 @@ export class FullTextSearchResult {
     name: string;
 
     @Field(() => [FullTextSearchHighlight], { description: "The search terms in the name" })
-    titleHighlights: FullTextSearchHighlight[];
+    nameHighlights: FullTextSearchHighlight[];
 
     @Field({ nullable: true })
     secondaryInformation?: string;

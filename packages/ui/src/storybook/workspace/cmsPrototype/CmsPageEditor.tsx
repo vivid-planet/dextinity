@@ -17,7 +17,7 @@ import { Tabs } from "../../../components/tabs/Tabs";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { landscapeImage } from "../../sampleImages";
-import { findPageTrail, type SitePage } from "./cmsData";
+import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { SampleSite } from "./SampleSite";
 
@@ -162,14 +162,13 @@ function SettingsFields({ page }: { page: SitePage }) {
     );
 }
 
-export function CmsPageEditor({ page }: { page: SitePage }) {
+export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
     const [blocks, setBlocks] = useState(() => initialBlocks(page));
     const [selectedId, setSelectedId] = useState<string | null>(blocks[0].id);
     const [hiddenIds, setHiddenIds] = useState<string[]>([]);
     const [saveState, setSaveState] = useState<SaveStateValue>("saved");
-    const trail = findPageTrail(page.id) ?? [];
 
     function updateBlock(updated: PageBlock) {
         setBlocks((current) => current.map((block) => (block.id === updated.id ? updated : block)));

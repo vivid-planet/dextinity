@@ -118,20 +118,6 @@ export function findPage(id: string) {
     return allSitePages.find((page) => page.id === getOriginalId(id));
 }
 
-/** The pages above a page, from the root. */
-export function findPageTrail(id: string, pages: SitePage[] = siteTree): SitePage[] | undefined {
-    for (const page of pages) {
-        if (page.id === id) {
-            return [];
-        }
-        const trail = findPageTrail(id, page.children ?? []);
-        if (trail != null) {
-            return [page, ...trail];
-        }
-    }
-    return undefined;
-}
-
 export interface NewsArticle {
     id: string;
     title: string;

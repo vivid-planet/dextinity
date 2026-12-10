@@ -11,24 +11,41 @@ import { AssetDetail } from "./assetLibrary/AssetDetail";
 import { AssetLibrary } from "./assetLibrary/AssetLibrary";
 import { AssetLibraryProvider } from "./assetLibrary/AssetLibraryContext";
 import { CmsDashboard } from "./CmsDashboard";
-import { cmsNavGroups, findArticle, findPage } from "./cmsData";
+import { cmsNavGroups, findArticle, findPage, getCmsPageLabel, type SitePage, siteTree } from "./cmsData";
 import { CmsNews } from "./CmsNews";
 import { CmsNewsEditor } from "./CmsNewsEditor";
 import { CmsPageEditor } from "./CmsPageEditor";
 import { CmsPageTree } from "./CmsPageTree";
 import { CmsRedirects } from "./CmsRedirects";
-import { CmsSiteProvider } from "./CmsSiteContext";
+import { CmsSiteProvider, useCmsSite } from "./CmsSiteContext";
+import { findInTree, findTrail } from "./pageTreeState";
 import { CmsUserDetail } from "./users/CmsUserDetail";
 import { CmsUsers } from "./users/CmsUsers";
 import { CmsUsersProvider, useCmsUsers } from "./users/CmsUsersContext";
 import { getScopeSites, scopeDimensions, sites } from "./users/contentScope";
 import { can, type CmsUser, getRoleLabels } from "./users/usersData";
 
-function renderPage(pageId: string) {
+function findTreePage(pages: SitePage[], pageId: string) {
     const [section, id] = pageId.split("/");
-    const page = section === "page-tree" && id != null ? findPage(id) : undefined;
-    if (page) {
-        return <CmsPageEditor page={page} />;
+    return section === "page-tree" && id != null ? findInTree(pages, id) : undefined;
+}
+
+// A link to a page the scenario leaves out, e.g. the newsroom with few entries, opens the page of the sample data; a page deleted in the
+// tree doesn't open
+function findOmittedSamplePage(initialPages: SitePage[], pageId: string) {
+    const [section, id] = pageId.split("/");
+    return section === "page-tree" && id != null && findInTree(initialPages, id) == null ? findPage(id) : undefined;
+}
+
+function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string) {
+    const [section, id] = pageId.split("/");
+    const treePage = findTreePage(pages, pageId);
+    if (treePage) {
+        return <CmsPageEditor page={treePage} trail={findTrail(pages, treePage.id) ?? []} />;
+    }
+    const samplePage = findOmittedSamplePage(initialPages, pageId);
+    if (samplePage) {
+        return <CmsPageEditor page={samplePage} trail={findTrail(siteTree, samplePage.id) ?? []} />;
     }
     if (section === "assets" && id != null) {
         return <AssetDetail assetId={id} />;
@@ -111,7 +128,9 @@ function ImpersonationBanner({ user }: { user: CmsUser }) {
     );
 }
 
+// The page tree changes while the prototype runs, so its pages, e.g. one just added, open from the tree's current state
 function CmsApp() {
+    const { pages, initialPages } = useCmsSite();
     const { currentUser, impersonatedUser } = useCmsUsers();
     const user = impersonatedUser ?? currentUser;
     const session: PrototypeSession = {
@@ -122,7 +141,16 @@ function CmsApp() {
     };
     return (
         <PrototypeSessionContext.Provider value={session}>
-            <PrototypeApp prototype={cmsPrototype} navGroups={getNavGroups(user)} renderPage={renderPage} />
+            <PrototypeApp
+                prototype={cmsPrototype}
+                navGroups={getNavGroups(user)}
+                renderPage={(pageId) => renderPage(pages, initialPages, pageId)}
+                getPageLabel={(pageId) =>
+                    pageId.startsWith("page-tree/")
+                        ? (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label
+                        : getCmsPageLabel(pageId)
+                }
+            />
         </PrototypeSessionContext.Provider>
     );
 }

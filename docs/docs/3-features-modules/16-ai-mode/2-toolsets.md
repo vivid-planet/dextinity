@@ -195,7 +195,7 @@ The redirects of `@dextinity/cms-admin` offer their grid and form this way. The 
 
 ## Page tree documents
 
-`useAiModePageTreeDocumentToolset` gives the editor of a page tree document, e.g. a page, the tools `get_page_state` and `edit_blocks`. Call it in the editor with what `usePage` returns and the root blocks passed to `createUsePage`, each named by its key in the document:
+`useAiModePageTreeDocumentToolset` gives the editor of a page tree document tools named after its document type, e.g. `get_page_state` and `edit_page_blocks` for a page, or `get_link_state` and `edit_link_blocks` for a link. Call it in the editor with what `usePage` returns and the root blocks passed to `createUsePage`, each named by its key in the document:
 
 ```tsx
 const { pageState, setPageState, hasChanges } = usePage({ pageId: id });
@@ -214,8 +214,8 @@ useAiModePageTreeDocumentToolset({
 });
 ```
 
-- `get_page_state` summarizes every root block with `summarizeBlockStateForAiMode`.
-- `edit_blocks` changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope. `schemaNameExamples` names block types whose name in block-meta differs from their type.
+- The state tool, e.g. `get_page_state`, summarizes every root block with `summarizeBlockStateForAiMode`.
+- The block editing tool, e.g. `edit_page_blocks`, changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope. `schemaNameExamples` names block types whose name in block-meta differs from their type.
 - `defaultTab` is the tab that is open when the URL names none, for an editor whose root blocks are in tabs. The agent gets the open tab and the route of the open block, so it knows what the user is looking at.
 - The query of `usePage` should fetch the node's `path`, which the agent gets with the state.
 

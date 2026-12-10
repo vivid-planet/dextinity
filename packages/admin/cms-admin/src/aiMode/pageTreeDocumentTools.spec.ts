@@ -98,15 +98,26 @@ describe("get_page_state", () => {
     });
 });
 
-describe("edit_blocks", () => {
+it("names the tools and the content after the document type", () => {
+    const tools = createPageTreeDocumentTools({
+        state: { ...state, documentType: "PredefinedPage" },
+        getDocumentSummary: () => ({}),
+        editableBlocks: createEditableBlocks().editableBlocks,
+    });
+
+    expect(tools.map(({ name }) => name)).toEqual(["get_predefined_page_state", "edit_predefined_page_blocks"]);
+    expect(tools[1].description).toContain("Change any block of the predefined page currently open in the editor");
+});
+
+describe("edit_page_blocks", () => {
     it("is not read-only, so the chat asks the user to approve every call", () => {
-        const { tool } = getPageTool("edit_blocks");
+        const { tool } = getPageTool("edit_page_blocks");
 
         expect(tool.readOnlyHint).toBe(false);
     });
 
     it("tells the agent where the schema lookup starts for each root", () => {
-        const { tool } = getPageTool("edit_blocks");
+        const { tool } = getPageTool("edit_page_blocks");
 
         expect(tool.description).toContain("The routes start with 'content', the 'PageContent' block, 'seo', the 'Seo' block.");
         expect(tool.description).toContain("'media' is the 'StandaloneMedia' block");
@@ -114,7 +125,7 @@ describe("edit_blocks", () => {
 
     it("applies the operations to the page's root blocks in one update and counts the changes", async () => {
         const { editableBlocks, getKeys, getStates } = createEditableBlocks([contentBlock("a"), contentBlock("b", "heading")]);
-        const { call } = getPageTool("edit_blocks", { editableBlocks });
+        const { call } = getPageTool("edit_page_blocks", { editableBlocks });
 
         const result = await call({
             operations: [
@@ -132,7 +143,7 @@ describe("edit_blocks", () => {
 
     it("forgets the selected text once the change is applied, because the agent replaced it", async () => {
         const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
-        const { call, clearTextSelection } = getPageTool("edit_blocks", { editableBlocks });
+        const { call, clearTextSelection } = getPageTool("edit_page_blocks", { editableBlocks });
 
         await call({ operations: [{ operation: "hide", route: "content/a" }] });
 
@@ -141,7 +152,7 @@ describe("edit_blocks", () => {
 
     it("keeps the selected text when nothing changed", async () => {
         const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
-        const { call, clearTextSelection } = getPageTool("edit_blocks", { editableBlocks });
+        const { call, clearTextSelection } = getPageTool("edit_page_blocks", { editableBlocks });
 
         await call({ operations: [{ operation: "move", route: "content/a", index: 0 }] });
 
@@ -151,7 +162,7 @@ describe("edit_blocks", () => {
 
     it("refuses an operation that lacks what it needs, before the page is changed", async () => {
         const { editableBlocks } = createEditableBlocks([contentBlock("a")]);
-        const { call } = getPageTool("edit_blocks", { editableBlocks });
+        const { call } = getPageTool("edit_page_blocks", { editableBlocks });
 
         await expect(async () => call({ operations: [{ operation: "update", props: {} }] })).rejects.toThrow(
             'Operation 1 ("update") needs a "route", the route of the block to act on, as get_page_state reports it.',

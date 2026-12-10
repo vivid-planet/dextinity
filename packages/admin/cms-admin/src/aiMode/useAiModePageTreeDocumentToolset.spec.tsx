@@ -102,7 +102,7 @@ describe("useAiModePageTreeDocumentToolset", () => {
         renderEditPage("/pages/node-id/edit");
 
         await act(async () => {
-            await callTool("edit_blocks", { operations: [{ operation: "hide", route: "content/a" }] });
+            await callTool("edit_page_blocks", { operations: [{ operation: "hide", route: "content/a" }] });
         });
 
         expect(latestPageState?.document?.content.blocks).toEqual([{ ...textItem("a"), visible: false }]);

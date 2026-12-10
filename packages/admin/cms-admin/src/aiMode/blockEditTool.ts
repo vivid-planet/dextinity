@@ -252,7 +252,7 @@ export function createAiModeEditBlocksTool({
     schemaNameExamples,
     ...editableBlocks
 }: AiModeEditableBlocks & {
-    /** The tool's name, e.g. "edit_blocks". */
+    /** The tool's name, e.g. "edit_page_blocks". */
     name: string;
     /** The start of the tool's description: what the tool changes, and which requests it is for. */
     description: string;

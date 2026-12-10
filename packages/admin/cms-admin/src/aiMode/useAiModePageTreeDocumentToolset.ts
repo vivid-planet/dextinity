@@ -8,7 +8,7 @@ import { useContentScope } from "../contentScope/Provider";
 import { useAiModeToolset } from "./AiModeToolsets";
 import type { AiModeBlockRoot } from "./blockRoutes";
 import { summarizeBlockStateForAiMode } from "./blockStateSummary";
-import { type AiModePageTreeDocumentState, createPageTreeDocumentTools } from "./pageTreeDocumentTools";
+import { type AiModePageTreeDocumentState, createPageTreeDocumentTools, getDocumentTypeLabel } from "./pageTreeDocumentTools";
 
 type PageTreeDocumentPageState = {
     path?: string;
@@ -16,8 +16,9 @@ type PageTreeDocumentPageState = {
 };
 
 /**
- * Lets the AI Mode read the document of a page tree node open in its editor, and edit any of its blocks. Call it in the editor
- * with what `usePage` returns and the root blocks passed to `createUsePage`, named by their keys in the document.
+ * Lets the AI Mode read the document of a page tree node open in its editor, and edit any of its blocks, with tools named after
+ * the document type, e.g. `get_page_state` and `edit_page_blocks`. Call it in the editor with what `usePage` returns and the
+ * root blocks passed to `createUsePage`, named by their keys in the document.
  *
  * @experimental
  */
@@ -77,9 +78,8 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     useAiModeToolset(
         state && document
             ? {
-                  id: "page",
-                  description:
-                      "The editor of the page open in the page tree. It has the page's unsaved changes, which the MCP server's get_page doesn't.",
+                  id: "pageTreeDocument",
+                  description: `The editor of the ${getDocumentTypeLabel(state.documentType)} open in the page tree. It has its unsaved changes, which the tools of the MCP server don't.`,
                   context: state,
                   tools: createPageTreeDocumentTools({
                       state,

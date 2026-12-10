@@ -4,7 +4,7 @@
 
 Add `useAiModePageTreeDocumentToolset`, which gives the editor of a page tree document the AI Mode tools to read the document and edit its blocks
 
-The editor calls it with what `usePage` returns and the root blocks passed to `createUsePage`. The agent gets `get_page_state`, which summarizes every root block, including unsaved changes, and `edit_blocks`, which changes any block of them.
+The editor calls it with what `usePage` returns and the root blocks passed to `createUsePage`. The agent gets tools named after the document type, e.g. `get_page_state`, which summarizes every root block, including unsaved changes, and `edit_page_blocks`, which changes any block of them.
 
 **Example**
 

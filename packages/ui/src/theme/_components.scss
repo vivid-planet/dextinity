@@ -1,4 +1,4 @@
-// Component tokens. Each component declares a `tokens` mixin in `src/components/<feature>/<ComponentName>.tokens.scss`.
+// Component tokens. Each component declares a `tokens` mixin in `src/components/<feature>/<ComponentName>.tokens.scss` or `src/table/<feature>/<ComponentName>.tokens.scss`.
 @use "scope";
 @use "../components/aiAssistantSwitch/AiAssistantSwitch.tokens" as aiAssistantSwitch;
 @use "../components/appShell/AppShell.tokens" as appShell;

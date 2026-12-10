@@ -12,10 +12,21 @@
     align-self: stretch;
 }
 
+.groups {
+    display: flex;
+    flex-direction: column;
+}
+
 .group {
     display: flex;
     flex-direction: column;
     gap: var(--dextinity-space-1);
+
+    .groups > & + & {
+        margin-block-start: var(--dextinity-space-3);
+        padding-block-start: var(--dextinity-space-3);
+        border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    }
 }
 
 .groupTitle {
@@ -34,8 +45,7 @@
     color: var(--dextinity-color-text-disabled);
 }
 
-.viewList,
-.columnList {
+.viewList {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -44,13 +54,40 @@
     list-style: none;
 }
 
-.viewItem {
+.viewItem,
+.columnItem {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
     gap: var(--dextinity-space-1);
     align-items: center;
     padding-inline-end: var(--dextinity-space-1);
     border-radius: var(--dextinity-radius-field);
+
+    &[data-dragging] {
+        opacity: 0.4;
+    }
+
+    // The line where a dragged item lands
+    &[data-drop]::before {
+        content: "";
+        position: absolute;
+        inset-inline: var(--dextinity-space-1);
+        block-size: 2px;
+        border-radius: 1px;
+        background: var(--dextinity-color-accent);
+    }
+
+    &[data-drop="before"]::before {
+        inset-block-start: -2px;
+    }
+
+    &[data-drop="after"]::before {
+        inset-block-end: -2px;
+    }
+}
+
+.viewItem {
+    grid-template-columns: 24px minmax(0, 1fr) auto auto auto;
 
     &:hover {
         background: color-mix(in oklch, var(--dextinity-color-text) 4%, transparent);
@@ -121,49 +158,74 @@
     text-align: end;
 }
 
-.pin {
-    opacity: 0.45;
-
-    &[data-pinned] {
-        color: var(--dextinity-color-accent-text);
-        opacity: 1;
-    }
-
-    .viewItem:hover &,
-    &:focus-visible {
-        opacity: 1;
+.visibilityToggle {
+    &:not([data-shown]) {
+        color: var(--dextinity-color-text-disabled);
     }
 }
 
+.handle {
+    --dextinity-icon-size: var(--dextinity-icon-size-small);
+
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-radius-small);
+    background: none;
+    color: var(--dextinity-color-text-disabled);
+    cursor: grab;
+
+    &:hover {
+        color: var(--dextinity-color-text-subtle);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        color: var(--dextinity-color-text);
+
+        @include forced-colors.focus-ring;
+    }
+}
+
+.handleSpace {
+    inline-size: 24px;
+}
+
 .columnItem {
-    display: flex;
-    gap: var(--dextinity-space-2);
-    align-items: center;
-    justify-content: space-between;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
     min-block-size: 36px;
-    padding-inline: var(--dextinity-space-2) var(--dextinity-space-1);
-    border-radius: var(--dextinity-radius-field);
 
     &:hover {
         background: color-mix(in oklch, var(--dextinity-color-text) 4%, transparent);
     }
-}
 
-.columnMove {
-    display: flex;
-}
-
-.sortRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dextinity-space-2);
-    align-items: center;
-    padding-inline: var(--dextinity-space-2);
-
-    > :first-child {
-        flex: 1;
-        min-inline-size: 140px;
+    &[data-hidden] .columnName {
+        color: var(--dextinity-color-text-subtle);
     }
+}
+
+.columnName {
+    font-size: var(--dextinity-typography-ui-size);
+}
+
+.sortFields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+    padding-inline: var(--dextinity-space-2);
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .hint {

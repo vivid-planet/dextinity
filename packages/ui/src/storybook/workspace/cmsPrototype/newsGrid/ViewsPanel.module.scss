@@ -1,0 +1,193 @@
+@use "../../../../theme/forcedColors" as forced-colors;
+@use "../../../../theme/textStyles" as text-styles;
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-4);
+    font-family: var(--dextinity-font-family-text);
+}
+
+.sections {
+    align-self: stretch;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+}
+
+.groupTitle {
+    @include text-styles.label;
+
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: baseline;
+    margin: 0;
+    padding-inline: var(--dextinity-space-2);
+    color: var(--dextinity-color-text-subtle);
+    font-weight: var(--dextinity-font-weight-medium);
+}
+
+.groupCount {
+    color: var(--dextinity-color-text-disabled);
+}
+
+.viewList,
+.columnList {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.viewItem {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    padding-inline-end: var(--dextinity-space-1);
+    border-radius: var(--dextinity-radius-field);
+
+    &:hover {
+        background: color-mix(in oklch, var(--dextinity-color-text) 4%, transparent);
+    }
+
+    &[data-active] {
+        background: var(--dextinity-color-accent-soft);
+
+        @include forced-colors.selected;
+    }
+}
+
+.viewButton {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+    padding: var(--dextinity-space-2);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: var(--dextinity-color-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+    }
+}
+
+.viewName {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    font-size: var(--dextinity-typography-ui-size);
+    font-weight: var(--dextinity-font-weight-medium);
+}
+
+.defaultMark {
+    padding: 1px 6px;
+    border-radius: var(--dextinity-radius-small);
+    box-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-caption-size);
+    font-weight: var(--dextinity-font-weight-regular);
+}
+
+.viewMeta {
+    --dextinity-icon-size: var(--dextinity-icon-size-xxsmall);
+
+    display: flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    overflow: hidden;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.viewCount {
+    min-inline-size: 2ch;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.pin {
+    opacity: 0.45;
+
+    &[data-pinned] {
+        color: var(--dextinity-color-accent-text);
+        opacity: 1;
+    }
+
+    .viewItem:hover &,
+    &:focus-visible {
+        opacity: 1;
+    }
+}
+
+.columnItem {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: 36px;
+    padding-inline: var(--dextinity-space-2) var(--dextinity-space-1);
+    border-radius: var(--dextinity-radius-field);
+
+    &:hover {
+        background: color-mix(in oklch, var(--dextinity-color-text) 4%, transparent);
+    }
+}
+
+.columnMove {
+    display: flex;
+}
+
+.sortRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    padding-inline: var(--dextinity-space-2);
+
+    > :first-child {
+        flex: 1;
+        min-inline-size: 140px;
+    }
+}
+
+.hint {
+    margin: 0;
+    padding-inline: var(--dextinity-space-2);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.notice {
+    --dextinity-icon-size: var(--dextinity-icon-size-small);
+
+    display: flex;
+    gap: var(--dextinity-space-2-5);
+    margin: 0;
+    padding: var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-field);
+    background: color-mix(in oklch, var(--dextinity-color-text) 4%, transparent);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-ui-size);
+    line-height: var(--dextinity-typography-body-line-height);
+
+    strong {
+        color: var(--dextinity-color-text);
+        font-weight: var(--dextinity-font-weight-medium);
+    }
+}

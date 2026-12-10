@@ -106,6 +106,8 @@ export const cmsPrototype: WorkspacePrototype = {
         "page-tree/home",
         "news",
         "news/article-1",
+        "news-v1",
+        "news-v2",
         "assets",
         "redirects",
         "users",

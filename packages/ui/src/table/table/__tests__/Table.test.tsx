@@ -34,19 +34,26 @@ const columns = columnHelper.columns([
 function JobAdsTable({
     jobAds,
     rowSelection = {},
+    pageSize,
     ...props
-}: { jobAds: JobAd[]; rowSelection?: RowSelectionState } & Omit<TableProps<DefaultTableFeatures, JobAd>, "table">) {
-    const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id, state: { rowSelection } });
+}: { jobAds: JobAd[]; rowSelection?: RowSelectionState; pageSize?: number } & Omit<TableProps<DefaultTableFeatures, JobAd>, "table">) {
+    const table = useTable({
+        columns,
+        data: jobAds,
+        getRowId: (jobAd) => jobAd.id,
+        state: { rowSelection, ...(pageSize != null && { pagination: { pageIndex: 0, pageSize } }) },
+    });
     return <Table table={table} aria-label="Job ads" {...props} />;
 }
 
 describe("Table", () => {
     it("renders the contract classes", () => {
-        render(<JobAdsTable jobAds={[]} emptyState="No job ads" />);
+        render(<JobAdsTable jobAds={[]} emptyState="No job ads" pageSize={10} />);
 
         expect(screen.getByRole("table").closest(".dextinityTableRoot")).toHaveClass("dextinityTable");
         expect(screen.getByRole("cell", { name: "No job ads" })).toHaveClass("dextinityTable__emptyState");
         expect(screen.getByText("Actions")).toHaveClass("dextinityTable__hiddenTitle");
+        expect(screen.getByRole("navigation")).toHaveClass("dextinityTable__pagination");
     });
 
     it("renders the contract of the loading state only while it loads", () => {
@@ -158,6 +165,20 @@ describe("Table", () => {
         render(<JobAdsTable jobAds={[]} emptyState="No job ads" loading />);
 
         expect(screen.queryByText("No job ads")).not.toBeInTheDocument();
+    });
+
+    it("shows no page controls while it loads its first rows", () => {
+        render(<JobAdsTable jobAds={[]} pageSize={10} loading />);
+
+        expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    });
+
+    it("shows all rows and no page controls while the table has no page size", () => {
+        const jobAds = Array.from({ length: 11 }, (_, index) => ({ id: String(index + 1), title: `Job ad ${index + 1}`, applicants: index }));
+        render(<JobAdsTable jobAds={jobAds} />);
+
+        expect(screen.getAllByRole("row")).toHaveLength(12);
+        expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
     });
 
     it("keeps the rows while it loads them again", () => {

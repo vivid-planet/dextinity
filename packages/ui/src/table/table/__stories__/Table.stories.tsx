@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { createColumnHelper, type RowData, type RowSelectionState, type TableFeatures } from "@tanstack/react-table";
+import {
+    createColumnHelper,
+    type PaginationState,
+    type RowData,
+    type RowSelectionState,
+    type SortingState,
+    type TableFeatures,
+} from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
@@ -152,6 +159,109 @@ export const Loading: Story = {
  */
 export const Reloading: Story = {
     args: { loading: true },
+};
+
+/**
+ * The rows start sorted by applicants, from the highest. A click on the title of another column sorts the rows by it: text from A to Z,
+ * numbers from the highest first. The next clicks reverse the order and then go back to the order of `data`. `enableSorting: false`
+ * keeps the location column from being sorted.
+ */
+export const Sorting: Story = {
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            location: string;
+            applicants: number;
+        }
+        const [jobAds] = useState<JobAd[]>([
+            { id: "1", title: "Senior UX Designer", location: "Vienna", applicants: 12 },
+            { id: "2", title: "Frontend Developer", location: "Graz", applicants: 31 },
+            { id: "3", title: "Product Owner CMS", location: "Linz", applicants: 4 },
+        ]);
+        const [sorting, setSorting] = useState<SortingState>([{ id: "applicants", desc: true }]);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("location", { header: "Location", size: 140, enableSorting: false }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            state: { sorting },
+            onSortingChange: setSorting,
+        });
+
+        return (
+            <Panel>
+                <Table {...args} table={table} />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Title" }));
+
+        await expect(canvas.getByRole("columnheader", { name: "Title" })).toHaveAttribute("aria-sort", "ascending");
+        await expect(canvas.getByRole("columnheader", { name: "Applicants" })).not.toHaveAttribute("aria-sort");
+        await expect(canvas.getAllByRole("row")[3]).toHaveAccessibleName(/^Senior UX Designer/);
+        await expect(canvas.queryByRole("button", { name: "Location" })).not.toBeInTheDocument();
+    },
+};
+
+/**
+ * With a page size in `state.pagination`, the table shows the rows page by page, with page controls below them. The checkbox in the
+ * header row selects the rows of the current page only.
+ */
+export const Paging: Story = {
+    parameters: { popupRoom: { side: "above" } },
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            applicants: number;
+        }
+        const [jobAds] = useState<JobAd[]>(() =>
+            Array.from({ length: 47 }, (_, index) => ({ id: String(index + 1), title: `Job ad ${index + 1}`, applicants: (index * 7) % 40 })),
+        );
+        const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+        const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` })),
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            state: { pagination, rowSelection },
+            onPaginationChange: setPagination,
+            onRowSelectionChange: setRowSelection,
+        });
+
+        return (
+            <Panel>
+                <Table {...args} table={table} />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("checkbox", { name: "Select all rows on this page" }));
+        await expect(canvas.getByRole("checkbox", { name: "Select all rows on this page" })).toBeChecked();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Page 2" }));
+
+        await expect(canvas.getByRole("row", { name: /Job ad 11\b/ })).toBeVisible();
+        await expect(canvas.queryByRole("row", { name: /Job ad 10\b/ })).not.toBeInTheDocument();
+        await expect(canvas.getByRole("checkbox", { name: "Select Job ad 11" })).not.toBeChecked();
+    },
 };
 
 /**

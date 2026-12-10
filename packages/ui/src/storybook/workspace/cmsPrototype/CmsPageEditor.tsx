@@ -29,7 +29,16 @@ import {
     PageSettingsFields,
     type PageSettingsForm,
 } from "./PageSettingsFields";
-import { changePageSettings, findInTree, findTrail, localParentPath, type PathChange, redirectsAfterPathChanges, templateFor } from "./pageTreeState";
+import {
+    changePageSettings,
+    findInTree,
+    findRedirectedPaths,
+    findTrail,
+    localParentPath,
+    type PathChange,
+    redirectsAfterPathChanges,
+    templateFor,
+} from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
@@ -213,7 +222,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const isInPageTree = findInTree(pages, page.id) != null;
     const settingsChange = changePageSettings(pages, page.id, settings);
     const isPathTaken = settingsChange.takenPaths.length > 0;
-    const settingsErrors = getPageSettingsErrors(settingsForm, { isSubmitted: isSettingsSubmitted, isPathTaken, isHomePage });
+    const redirectedPaths = findRedirectedPaths(redirects, settingsChange.newPaths);
+    const settingsErrors = getPageSettingsErrors(settingsForm, { isSubmitted: isSettingsSubmitted, isPathTaken, redirectedPaths, isHomePage });
 
     function changeSettings(form: PageSettingsForm) {
         setSettingsForm(form);
@@ -224,7 +234,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state
     function save() {
         if (hasSettingsChanges) {
-            if (hasPageSettingsErrors(getPageSettingsErrors(settingsForm, { isSubmitted: true, isPathTaken, isHomePage }))) {
+            if (hasPageSettingsErrors(getPageSettingsErrors(settingsForm, { isSubmitted: true, isPathTaken, redirectedPaths, isHomePage }))) {
                 setIsSettingsSubmitted(true);
                 setTab("settings");
                 return;

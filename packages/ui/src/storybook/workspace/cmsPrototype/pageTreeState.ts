@@ -89,12 +89,25 @@ function copyTree(page: SitePage, path: string | undefined): SitePage {
     };
 }
 
+/** The paths of the pages below the page, relative to its path, as copyTree builds them. */
+function subpagePathSuffixes(page: SitePage): string[] {
+    return (page.children ?? []).flatMap((child) => {
+        if (child.type === "link") {
+            return [];
+        }
+        const suffix = `/${child.path?.split("/").pop() ?? "page"}`;
+        return [suffix, ...subpagePathSuffixes(child).map((childSuffix) => `${suffix}${childSuffix}`)];
+    });
+}
+
 function getUnusedPath(page: SitePage, path: string | undefined, usedPaths: Set<string | undefined>) {
     if (page.type === "link" || path == null) {
         return path;
     }
+    const suffixes = subpagePathSuffixes(page);
+    const isUsed = (candidate: string) => usedPaths.has(candidate) || suffixes.some((suffix) => usedPaths.has(`${candidate}${suffix}`));
     let unusedPath = path;
-    for (let number = 1; usedPaths.has(unusedPath); number++) {
+    for (let number = 1; isUsed(unusedPath); number++) {
         unusedPath = number === 1 ? `${path}-copy` : `${path}-copy-${number}`;
     }
     usedPaths.add(unusedPath);
@@ -105,9 +118,9 @@ function getUnusedPath(page: SitePage, path: string | undefined, usedPaths: Set<
  * Puts a copy of each page, with the pages below it, right after the page. A page below another chosen page is copied with that one.
  * Copies start unpublished.
  */
-export function duplicatePages(pages: SitePage[], ids: string[]): { pages: SitePage[]; copyIds: string[] } {
+export function duplicatePages(pages: SitePage[], ids: string[], redirects: Redirect[] = []): { pages: SitePage[]; copyIds: string[] } {
     const copyIds: string[] = [];
-    const usedPaths = new Set(flattenPages(pages).map((page) => page.path));
+    const usedPaths = new Set([...flattenPages(pages).map((page) => page.path), ...manualRedirectSources(redirects)]);
     const duplicate = (siblings: SitePage[]): SitePage[] =>
         siblings.flatMap((page) => {
             if (ids.includes(page.id)) {
@@ -138,14 +151,14 @@ export function findTrail(pages: SitePage[], id: string): SitePage[] | undefined
  * Inserts copies of the pages, with the pages below them, as the last children of the target. A page below another copied page comes
  * along with that one. Copies start unpublished; their paths follow the target's.
  */
-export function pastePages(pages: SitePage[], ids: string[], targetId: string): { pages: SitePage[]; copyIds: string[] } {
+export function pastePages(pages: SitePage[], ids: string[], targetId: string, redirects: Redirect[] = []): { pages: SitePage[]; copyIds: string[] } {
     const target = findInTree(pages, targetId);
     if (target == null) {
         return { pages, copyIds: [] };
     }
     const topLevelIds = ids.filter((id) => !(findTrail(pages, id) ?? []).some((ancestor) => ids.includes(ancestor.id)));
-    const targetPath = target.path == null || target.path === "/" ? "" : target.path;
-    const usedPaths = new Set(flattenPages(pages).map((page) => page.path));
+    const targetPath = localParentPath([...(findTrail(pages, targetId) ?? []), target]);
+    const usedPaths = new Set([...flattenPages(pages).map((page) => page.path), ...manualRedirectSources(redirects)]);
     const copies = topLevelIds.flatMap((id) => {
         const page = findInTree(pages, id);
         if (page == null) {
@@ -258,16 +271,17 @@ export function templateFor(documentType: DocumentType, template?: string) {
 /**
  * Applies the settings to the page. A new slug or document type builds the paths of the page and the pages below it anew, like moving
  * does. Returns the old and new path of every page whose path changed, for the redirects, the change of a link page's URL, for the
- * redirects that lead to it, and the new paths that other pages already have, in which case the change must not happen.
+ * redirects that lead to it, the new paths that other pages already have, in which case the change must not happen, and all new local
+ * paths.
  */
 export function changePageSettings(
     pages: SitePage[],
     id: string,
     settings: PageSettings,
-): { pages: SitePage[]; pathChanges: PathChange[]; linkTargetChanges: PathChange[]; takenPaths: string[] } {
+): { pages: SitePage[]; pathChanges: PathChange[]; linkTargetChanges: PathChange[]; takenPaths: string[]; newPaths: string[] } {
     const page = findInTree(pages, id);
     if (page == null) {
-        return { pages, pathChanges: [], linkTargetChanges: [], takenPaths: [] };
+        return { pages, pathChanges: [], linkTargetChanges: [], takenPaths: [], newPaths: [] };
     }
     const isLink = settings.documentType === "link";
     const updated: SitePage = {
@@ -296,6 +310,10 @@ export function changePageSettings(
         pathChanges,
         linkTargetChanges,
         takenPaths: findTakenPaths(removePages(pages, [id]), [rebased]),
+        // Also the path of a link page that becomes a page again, which has no old local path to change from
+        newPaths: flattenPages([rebased]).flatMap((changed) =>
+            changed.type !== "link" && changed.path != null && changed.path !== findInTree(pages, changed.id)?.path ? [changed.path] : [],
+        ),
     };
 }
 
@@ -348,4 +366,17 @@ export function redirectsAfterPathChanges(
             return change == null ? redirect : { ...redirect, target: change.to, pageId: change.pageId };
         });
     return [...createdRedirects, ...updatedRedirects];
+}
+
+function manualRedirectSources(redirects: Redirect[]) {
+    return redirects.filter((redirect) => redirect.type === "manual").map((redirect) => redirect.source);
+}
+
+/**
+ * The paths that a manual redirect leads away from. A page there would never be reached, so a page can't get one of these paths until the
+ * redirect is deleted. Automatic redirects go away by themselves when a page gets their path.
+ */
+export function findRedirectedPaths(redirects: Redirect[], paths: Array<string | undefined>) {
+    const sources = new Set(manualRedirectSources(redirects));
+    return paths.filter((path): path is string => path != null && sources.has(path));
 }

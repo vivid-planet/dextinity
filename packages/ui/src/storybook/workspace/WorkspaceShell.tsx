@@ -1,4 +1,5 @@
 import {
+    Fragment,
     type KeyboardEvent as ReactKeyboardEvent,
     type PointerEvent as ReactPointerEvent,
     type ReactNode,
@@ -27,23 +28,26 @@ import { densitySetting } from "../density";
 import { scenarioSetting } from "../scenario";
 import { textLengthSetting } from "../textLength";
 import { CompareCanvas } from "./CompareCanvas";
-import { getComponentStoryIds, type IndexedStory } from "./componentStories";
+import { getComponentStoryIds, getLevelHint, getSlotLabel, type IndexedStory } from "./componentStories";
+import type { DescribeNotePlace, PrototypePage } from "./designerNotes";
 import { flowEdgeList } from "./flowEdges";
 import { FlowMap } from "./FlowMap";
-import { getElementPath } from "./frameElements";
-import type { NotePage } from "./FrameNotes";
+import { getLabelOffset } from "./frameElements";
+import type { NoteFocusRequest, NotePage } from "./FrameNotes";
 import { type FrameTool, FrameTools } from "./FrameTools";
 import { hotspotList } from "./hotspots";
 import { customPageList, customPagePrefix, type PageTemplate, pageTemplates } from "./pageTemplates";
 import { buildPageTree, getPrototypePageNodeId } from "./prototypePageTree";
-import { workspacePrototypes } from "./prototypes";
-import { type InspectedComponent, useCanvasInspector } from "./useCanvasInspector";
+import { humanizePageId, noPageAncestors, workspacePrototypes } from "./prototypes";
+import { NotesSidebar, TextChangesSidebar } from "./ReviewSidebar";
+import { getReviewSidebarLayout } from "./reviewSidebarLayout";
+import { type InspectedChain, type InspectedComponent, useCanvasInspector } from "./useCanvasInspector";
 import { useFramePage } from "./useFramePage";
 import { usePopupOpen } from "./usePopupOpen";
 import { ViewMenu } from "./ViewMenu";
 import { WorkspaceGuide } from "./WorkspaceGuide";
 import { workspaceLogo } from "./workspaceLogo";
-import { commentList, textChangeList } from "./workspaceNotes";
+import { designerNoteList, textChangeList } from "./workspaceNotes";
 import styles from "./WorkspaceShell.module.scss";
 import {
     defaultWorkspaceState,
@@ -63,6 +67,8 @@ const minPanelWidth = 260;
 const maxPanelWidth = 520;
 const panelKeyboardStep = 20;
 const inspectLabelHeight = 18;
+// Matches the border of the highlight in the stylesheet
+const inspectBoxBorder = 2;
 const prototypesTitle = "Workbench/Prototypes";
 const compareOptions: Array<{ value: WorkspaceCompare; icon: ReactNode; "aria-label": string; shortLabel: string }> = [
     { value: "off", icon: <Icon name="window" />, "aria-label": "One frame", shortLabel: "Off" },
@@ -88,7 +94,13 @@ const intentKeys: Record<string, WorkspaceIntent> = { "1": "prototype", "2": "in
 const intentToolButtons: Record<WorkspaceIntent, Array<{ tool: WorkspaceTool; label: string; icon: IconName; description: string; key: string }>> = {
     prototype: [],
     inspect: [
-        { tool: "component", label: "Component", icon: "select", description: "Click a component in the page to open its story", key: "I" },
+        {
+            tool: "component",
+            label: "Component",
+            icon: "select",
+            description: "Click a component in the page to open its story; ↑ and ↓ move to the enclosing component and back",
+            key: "I",
+        },
         {
             tool: "measure",
             label: "Measure",
@@ -99,8 +111,8 @@ const intentToolButtons: Record<WorkspaceIntent, Array<{ tool: WorkspaceTool; la
         { tool: "accessibility", label: "Accessibility", icon: "contrast", description: "Tab order, small targets, and contrast", key: "A" },
     ],
     review: [
-        { tool: "comment", label: "Comments", icon: "chat-add", description: "Pin comments to the page", key: "C" },
-        { tool: "text", label: "Edit texts", icon: "pencil-line", description: "Click a text to change it", key: "E" },
+        { tool: "comment", label: "Designer Notes", icon: "chat-add", description: "Pin notes to the page; the sidebar lists them", key: "N" },
+        { tool: "text", label: "Edit texts", icon: "pencil-line", description: "Click a text to change it; the sidebar lists the changes", key: "E" },
     ],
     flow: [
         { tool: "map", label: "Flow map", icon: "tune-logic", description: "All pages and the links between them", key: "F" },
@@ -232,6 +244,46 @@ function trackPointerDrag(event: ReactPointerEvent, { onMove, onEnd }: { onMove:
 }
 
 /**
+ * The components with a story under the pointer, outermost first with the highlighted one emphasized, and how to move the highlight.
+ * It sits above the highlight's box, or inside it at the frame's top edge, and moves sideways to stay inside the frame, where it
+ * shortens the hint when the frame is narrow.
+ */
+function InspectLabel({ chain, scale }: { chain: InspectedChain; scale: number }) {
+    const labelRef = useRef<HTMLSpanElement>(null);
+    const isInside = chain.component.rect.top * scale < inspectLabelHeight;
+    const frameWidth = chain.frameWidth * scale;
+    const anchorLeft = chain.component.rect.left * scale + inspectBoxBorder;
+
+    useLayoutEffect(() => {
+        const label = labelRef.current;
+        if (!label) {
+            return;
+        }
+        label.style.maxInlineSize = `${frameWidth}px`;
+        const offset = getLabelOffset({ preferredOffset: isInside ? 0 : -inspectBoxBorder, anchorLeft, labelWidth: label.offsetWidth, frameWidth });
+        label.style.insetInlineStart = `${offset}px`;
+    });
+
+    return (
+        <span ref={labelRef} className={styles.inspectLabel} data-inside={isInside || undefined}>
+            {chain.levels.map((level, index) => (
+                <Fragment key={level.key}>
+                    {index > 0 && <span className={styles.inspectSeparator}>›</span>}
+                    <span
+                        className={styles.inspectLevel}
+                        data-highlighted={index === chain.level || undefined}
+                        data-slot={level.slotName != null || undefined}
+                    >
+                        {level.slotName != null ? getSlotLabel(level.slotName) : level.componentName}
+                    </span>
+                </Fragment>
+            ))}
+            <span className={styles.inspectHint}>{getLevelHint(chain.levels, chain.level)}</span>
+        </span>
+    );
+}
+
+/**
  * A design workspace: clickable prototypes in a frame that behaves like a browser window, with the theme, color scheme, density,
  * and viewport size switchable around it, next to Storybook's own UI. The shell itself always keeps the same look.
  */
@@ -245,8 +297,6 @@ export function WorkspaceShell() {
     const [frameLoadCount, setFrameLoadCount] = useState(0);
     // Shows only the prototype, without the workspace around it, e.g. to walk stakeholders through it
     const [presenting, setPresenting] = useState(false);
-    // An element to measure right away, chosen with a double click while clicking through
-    const [measuredPath, setMeasuredPath] = useState<number[] | null>(null);
     // The stories opened before the current one, most recent last, to go back to the page a component was picked on
     const [storyHistory, setStoryHistory] = useState<HistoryEntry[]>([]);
     // The prototype's page to open the frame on; the prototype keeps the page it navigates to in the frame's hash
@@ -256,22 +306,13 @@ export function WorkspaceShell() {
     const storybookFrameRef = useRef<HTMLIFrameElement>(null);
     const storybookPage = useStorybookPage();
     const framePage = useFramePage(frameRef, frameLoadCount);
-    // The element's path belongs to the page it was double clicked on
-    useEffect(() => setMeasuredPath(null), [framePage.hash]);
     const canvasSize = useElementSize(canvasElement);
     const narrow = useMediaQuery(narrowQuery);
     const compactTools = useMediaQuery(compactToolsQuery);
-    // On a narrow screen, the prototypes cover the canvas, so they start closed and close again once a page is picked
+    const [bodyElement, setBodyElement] = useState<HTMLDivElement | null>(null);
+    const bodySize = useElementSize(bodyElement);
+    // Where the prototypes cover the canvas, they start closed and close again once a page is picked
     const [overlayPanelOpen, setOverlayPanelOpen] = useState(false);
-    const panelVisible = narrow ? overlayPanelOpen : state.panelOpen;
-
-    function togglePanel() {
-        if (narrow) {
-            setOverlayPanelOpen(!overlayPanelOpen);
-        } else {
-            updateState({ panelOpen: !state.panelOpen });
-        }
-    }
 
     useEffect(() => {
         async function loadStories() {
@@ -296,7 +337,6 @@ export function WorkspaceShell() {
         isPrototypeMode && !isComparing && activeTool && activeTool !== "component" && activeTool !== "map" ? activeTool : null;
 
     function setTool(tool: WorkspaceTool | null) {
-        setMeasuredPath(null);
         // The flow map takes the single frame's place; the frame opens again on the page it was left on
         if (tool === "map" && isSingleFrame) {
             setPrototypeStartPage(framePage.hash);
@@ -307,7 +347,6 @@ export function WorkspaceShell() {
     }
 
     function changeIntent(next: WorkspaceIntent) {
-        setMeasuredPath(null);
         // Only the single frame knows its page; the flow map, comparing, and Library keep it in the start page already
         if (isSingleFrame) {
             setPrototypeStartPage(framePage.hash);
@@ -381,7 +420,9 @@ export function WorkspaceShell() {
     }
     const prototypeCustomPages = customPages.filter((page) => page.prototypeId === prototypeId);
     const getPageLabel = (page: string) =>
-        prototypeCustomPages.find((customPage) => customPage.id === page)?.title ?? currentWorkspacePrototype?.getPageLabel(page) ?? page;
+        prototypeCustomPages.find((customPage) => customPage.id === page)?.title ??
+        currentWorkspacePrototype?.getPageLabel(page) ??
+        humanizePageId(page);
     const currentCustomPage = prototypeCustomPages.find((page) => page.id === currentPrototypePageId);
 
     function addPage(template: PageTemplate) {
@@ -406,10 +447,10 @@ export function WorkspaceShell() {
     function removeCurrentPage() {
         if (currentCustomPage && prototypeId) {
             customPageList.update((pages) => pages.filter((page) => page !== currentCustomPage));
-            // Its comments and text changes would otherwise stay in the lists, pointing to a page that's gone
+            // Its notes and text changes would otherwise stay in the lists, pointing to a page that's gone
             const isOnRemovedPage = (note: { prototypeId: string; page: string }) =>
                 note.prototypeId === prototypeId && note.page === currentCustomPage.id;
-            commentList.update((comments) => comments.filter((comment) => !isOnRemovedPage(comment)));
+            designerNoteList.update((notes) => notes.filter((note) => !isOnRemovedPage(note)));
             textChangeList.update((changes) => changes.filter((change) => !isOnRemovedPage(change)));
             const removedId = currentCustomPage.id;
             hotspotList.update((hotspots) =>
@@ -434,6 +475,60 @@ export function WorkspaceShell() {
             }
         },
     };
+    const describePlace: DescribeNotePlace = (anchor) => {
+        const customPage = customPages.find((page) => page.prototypeId === anchor.prototypeId && page.id === anchor.page);
+        return {
+            prototypeName: prototypes.find((story) => story.id === anchor.prototypeId)?.name ?? anchor.prototypeId,
+            pageLabel: customPage?.title ?? workspacePrototypes.get(anchor.prototypeId)?.getPageLabel(anchor.page) ?? anchor.page,
+        };
+    };
+    const sidebarTool = frameTool === "comment" || frameTool === "text" ? frameTool : null;
+    const sidebarLayout = getReviewSidebarLayout({ bodyWidth: bodySize.width, panelWidth: state.panelWidth });
+    // Closing the sidebar lasts until its tool closes; the tool opens with its sidebar again
+    const [sidebarClosedFor, setSidebarClosedFor] = useState<FrameTool | null>(null);
+    if (sidebarClosedFor !== null && sidebarClosedFor !== sidebarTool) {
+        setSidebarClosedFor(null);
+    }
+    // A sidebar that covers the frame starts closed, like the prototypes, so that a click on the page pins a note right away
+    const [overlaySidebarOpenFor, setOverlaySidebarOpenFor] = useState<FrameTool | null>(null);
+    if (overlaySidebarOpenFor !== null && overlaySidebarOpenFor !== sidebarTool) {
+        setOverlaySidebarOpenFor(null);
+    }
+    const sidebarOpen =
+        sidebarTool !== null && (sidebarLayout.sidebarOverlay ? overlaySidebarOpenFor === sidebarTool : sidebarClosedFor !== sidebarTool);
+    const panelOverlay = narrow || (sidebarOpen && sidebarLayout.panelOverlay);
+    const panelVisible = panelOverlay ? overlayPanelOpen : state.panelOpen;
+    const [noteFocusRequest, setNoteFocusRequest] = useState<NoteFocusRequest | null>(null);
+    const [shownNoteId, setShownNoteId] = useState<string | null>(null);
+
+    function togglePanel() {
+        if (panelOverlay) {
+            setOverlayPanelOpen(!overlayPanelOpen);
+            setOverlaySidebarOpenFor(null);
+        } else {
+            updateState({ panelOpen: !state.panelOpen });
+        }
+    }
+
+    function setSidebarOpen(open: boolean) {
+        if (sidebarLayout.sidebarOverlay) {
+            setOverlaySidebarOpenFor(open ? sidebarTool : null);
+            setOverlayPanelOpen(false);
+        } else {
+            setSidebarClosedFor(open ? null : sidebarTool);
+        }
+    }
+
+    function showNote(note: PrototypePage & { id: string }) {
+        // A sidebar that covers the frame would hide the element it shows
+        setOverlaySidebarOpenFor(null);
+        setShownNoteId(note.id);
+        setNoteFocusRequest({ id: note.id, requestedAt: Date.now() });
+        if (note.prototypeId !== prototypeId || note.page !== currentPrototypePageId) {
+            selectPrototypeNode(getPrototypePageNodeId(note.prototypeId, note.page));
+        }
+    }
+
     const storiesById = useMemo(() => new Map(componentStories.map((story) => [story.id, story])), [componentStories]);
 
     function rememberCurrentStory() {
@@ -465,7 +560,6 @@ export function WorkspaceShell() {
             return;
         }
         setOverlayPanelOpen(false);
-        setMeasuredPath(null);
         // A page picked in the list opens in the frame, also from the flow map
         if (showingFlow) {
             setTool(null);
@@ -538,7 +632,6 @@ export function WorkspaceShell() {
             setTool(activeTool === tool ? null : tool);
             return;
         }
-        setMeasuredPath(null);
         // Only the single frame knows its page; the next mode's view opens on it
         if (isSingleFrame) {
             setPrototypeStartPage(framePage.hash);
@@ -593,27 +686,6 @@ export function WorkspaceShell() {
         );
         documents.forEach((target) => target.addEventListener("keydown", handleKey));
         return () => documents.forEach((target) => target.removeEventListener("keydown", handleKey));
-    });
-
-    // A double click on an element while clicking through opens it in Inspect, measured
-    useEffect(() => {
-        const frameDocument = frameRef.current?.contentDocument;
-        if (!isPrototypeMode || intent !== "prototype" || presenting || !frameDocument) {
-            return;
-        }
-        const handleDoubleClick = (event: MouseEvent) => {
-            const target = event.target as Element | null;
-            // A double click in a field selects a word, one on a control uses it twice; neither asks to inspect
-            if (target?.nodeType !== Node.ELEMENT_NODE || isTyping(target) || target.closest('a, button, [role="button"], [role="link"], label')) {
-                return;
-            }
-            setMeasuredPath(getElementPath(target));
-            setPrototypeStartPage(framePage.hash);
-            // Measured in the single frame, also when comparing was on in Inspect before
-            updateState({ intent: "inspect", compare: "off", intentTools: { ...state.intentTools, inspect: "measure" } });
-        };
-        frameDocument.addEventListener("dblclick", handleDoubleClick);
-        return () => frameDocument.removeEventListener("dblclick", handleDoubleClick);
     });
 
     function goBack() {
@@ -944,6 +1016,18 @@ export function WorkspaceShell() {
                                             </Button>
                                         );
                                     })}
+                                {sidebarTool && (
+                                    <IconButton
+                                        variant="text"
+                                        color="secondary"
+                                        size="small"
+                                        aria-label={`${sidebarOpen ? "Hide" : "Show"} the ${sidebarTool === "comment" ? "notes" : "text changes"}`}
+                                        aria-expanded={sidebarOpen}
+                                        onClick={() => setSidebarOpen(!sidebarOpen)}
+                                    >
+                                        <Icon name={sidebarOpen ? "sidebar-close" : "sidebar-open"} />
+                                    </IconButton>
+                                )}
                             </div>
                         )}
                     </div>
@@ -963,7 +1047,7 @@ export function WorkspaceShell() {
                 </div>
 
                 {isPrototypeMode && (
-                    <div className={styles.body}>
+                    <div ref={setBodyElement} className={styles.body}>
                         {presenting && (
                             <Button
                                 className={styles.presentExit}
@@ -976,14 +1060,16 @@ export function WorkspaceShell() {
                                 Exit presentation · Esc
                             </Button>
                         )}
-                        {panelVisible && !presenting && narrow && <div className={styles.panelBackdrop} onClick={() => setOverlayPanelOpen(false)} />}
+                        {panelVisible && !presenting && panelOverlay && (
+                            <div className={styles.panelBackdrop} onClick={() => setOverlayPanelOpen(false)} />
+                        )}
                         {panelVisible && !presenting && (
                             <nav
                                 className={styles.panel}
                                 aria-label="Prototypes"
-                                data-overlay={narrow || undefined}
-                                style={{ inlineSize: narrow ? undefined : state.panelWidth }}
-                                onKeyDown={(event) => narrow && event.key === "Escape" && setOverlayPanelOpen(false)}
+                                data-overlay={panelOverlay || undefined}
+                                style={{ inlineSize: panelOverlay ? undefined : state.panelWidth }}
+                                onKeyDown={(event) => panelOverlay && event.key === "Escape" && setOverlayPanelOpen(false)}
                             >
                                 <div className={styles.panelList} data-prototypes>
                                     <TreeView
@@ -1019,7 +1105,7 @@ export function WorkspaceShell() {
                                 </div>
                             </nav>
                         )}
-                        {panelVisible && !presenting && !narrow && (
+                        {panelVisible && !presenting && !panelOverlay && (
                             <div
                                 role="separator"
                                 aria-orientation="vertical"
@@ -1042,6 +1128,7 @@ export function WorkspaceShell() {
                                 startPageId={currentWorkspacePrototype?.startPageId ?? ""}
                                 pageIds={[...(currentWorkspacePrototype?.designedPageIds ?? []), ...prototypeCustomPages.map((page) => page.id)]}
                                 getPageLabel={getPageLabel}
+                                getPageAncestors={currentWorkspacePrototype?.getPageAncestors ?? noPageAncestors}
                                 onOpenPage={(page) => {
                                     setPrototypeStartPage(page);
                                     setTool(null);
@@ -1096,16 +1183,14 @@ export function WorkspaceShell() {
                                         <div className={styles.inspectLayer}>
                                             <div
                                                 className={styles.inspectBox}
-                                                // At the frame's top edge, the label goes inside the box, where the frame doesn't cut it off
-                                                data-label-inside={inspected.rect.top * scale < inspectLabelHeight || undefined}
                                                 style={{
-                                                    top: inspected.rect.top * scale,
-                                                    left: inspected.rect.left * scale,
-                                                    width: inspected.rect.width * scale,
-                                                    height: inspected.rect.height * scale,
+                                                    top: inspected.component.rect.top * scale,
+                                                    left: inspected.component.rect.left * scale,
+                                                    width: inspected.component.rect.width * scale,
+                                                    height: inspected.component.rect.height * scale,
                                                 }}
                                             >
-                                                <span className={styles.inspectLabel}>{inspected.componentName}</span>
+                                                <InspectLabel chain={inspected} scale={scale} />
                                             </div>
                                         </div>
                                     )}
@@ -1116,7 +1201,8 @@ export function WorkspaceShell() {
                                             frameLoadCount={frameLoadCount}
                                             scale={scale}
                                             notePage={notePage}
-                                            measuredPath={measuredPath ?? undefined}
+                                            focusRequest={noteFocusRequest}
+                                            onFocusHandled={() => setNoteFocusRequest(null)}
                                             onExit={() => setTool(null)}
                                         />
                                     )}
@@ -1130,6 +1216,30 @@ export function WorkspaceShell() {
                                 </div>
                             </div>
                         )}
+                        {sidebarOpen && prototypeId && sidebarLayout.sidebarOverlay && (
+                            <div className={styles.panelBackdrop} onClick={() => setSidebarOpen(false)} />
+                        )}
+                        {sidebarOpen &&
+                            prototypeId &&
+                            (sidebarTool === "comment" ? (
+                                <NotesSidebar
+                                    current={{ prototypeId, page: currentPrototypePageId ?? "" }}
+                                    describePlace={describePlace}
+                                    onShow={showNote}
+                                    shownId={shownNoteId}
+                                    overlay={sidebarLayout.sidebarOverlay}
+                                    onClose={() => setSidebarOpen(false)}
+                                />
+                            ) : (
+                                <TextChangesSidebar
+                                    current={{ prototypeId, page: currentPrototypePageId ?? "" }}
+                                    describePlace={describePlace}
+                                    onShow={showNote}
+                                    shownId={shownNoteId}
+                                    overlay={sidebarLayout.sidebarOverlay}
+                                    onClose={() => setSidebarOpen(false)}
+                                />
+                            ))}
                     </div>
                 )}
             </div>

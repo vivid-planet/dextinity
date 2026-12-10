@@ -22,7 +22,7 @@ Use PascalCase for React components and camelCase for instances.
 :::warning Bad
 
 ```tsx
-import carCard from "./CarCard";
+import { carCard } from "./CarCard";
 const CarItem = <CarCard />;
 ```
 
@@ -31,7 +31,7 @@ const CarItem = <CarCard />;
 :::tip Good
 
 ```tsx
-import CarCard from "./CarCard";
+import { CarCard } from "./CarCard";
 const carItem = <CarCard />;
 ```
 
@@ -292,32 +292,6 @@ import Icon from "../assets/icon.svg"
 These are common pitfalls, not strict rules that must always be followed.
 :::
 
-### Avoid array index as `key`
-
-Use a unique identifier as the key, such as the item's `id`.
-
-Explanation: [Index as a key is considered an anti-pattern](https://robinpokorny.medium.com/index-as-a-key-is-an-anti-pattern-e0349aece318)
-
-:::warning Bad
-
-```tsx
-{
-    todos.map((todo, index) => <Todo {...todo} key={index} />);
-}
-```
-
-:::
-
-:::tip Good
-
-```tsx
-{
-    todos.map((todo) => <Todo {...todo} key={todo.id} />);
-}
-```
-
-:::
-
 ### Conditional rendering
 
 Don't use the `&&` syntax when rendering, depending on a number. The value `0` will be rendered by React.
@@ -405,10 +379,12 @@ Use a fragment to define the required data of a component (see [Colocating Fragm
 :::warning Bad
 
 ```tsx title="DisplayName.tsx"
-function DisplayName({
-    user: { firstName, lastName }: GQLUserDetailQuery,
-}) {
-    return <>{firstName} {lastName}</>
+function DisplayName({ user: { firstName, lastName } }: { user: GQLUserDetailQuery["user"] }) {
+    return (
+        <>
+            {firstName} {lastName}
+        </>
+    );
 }
 ```
 
@@ -447,9 +423,15 @@ export const displayNameFragment = gql`
 `;
 
 function DisplayName({
-    user: { firstName, lastName }: { user: GQLDisplayNameFragment },
+    user: { firstName, lastName },
+}: {
+    user: GQLDisplayNameFragment;
 }): JSX.Element {
-    return <>{firstName} {lastName}</>;
+    return (
+        <>
+            {firstName} {lastName}
+        </>
+    );
 }
 ```
 

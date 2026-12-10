@@ -817,7 +817,7 @@ Now it's time to run npm install:
 4. `npm install`
 
     :::warning ‼️ It's likely that the install fails ‼️
-    The upgrade scripts only updates the packages we have in the starter.
+    The upgrade scripts only update the packages that every project has.
     You probably have more packages that rely on NestJS or MikroORM in your project.
     **Update them by hand based on the errors you are getting and rerun the install!**
     :::
@@ -1287,10 +1287,6 @@ This section highlights the necessary changes to convert a nestjs-console comman
 ### Remove passport
 
 The passport dependencies were removed before the install. The following steps must be done manually:
-
-:::info
-If you're unsure about how to structure the AuthModule, look at the [COMET Starter version](https://github.com/vivid-planet/comet-starter/blob/main/api/src/auth/auth.module.ts).
-:::
 
 1. Rename the `strategy`-factories and wrap them in `...createAuthGuardProviders()`:
 
@@ -1880,7 +1876,7 @@ Now it's time to run npm install:
 4. `npm install`
 
     :::warning ‼️ It's likely that the install fails ‼️
-    The upgrade scripts only updates the packages we have in the starter.
+    The upgrade scripts only update the packages that every project has.
     You probably have more packages that rely on MUI or React in your project.
     **Update them by hand based on the errors you are getting and rerun the install!**
     :::
@@ -2966,5 +2962,5 @@ If your project uses the COMET brevo module for newsletter integration, check ou
 1. Start the site with `dpm start site`
 2. Check the logs with `dpm logs site`
 3. Fix occurring errors
-4. Execute a local prod build: `./build-and-run-site.sh` (if you don't have the script yet, get it from the [COMET Starter](https://github.com/vivid-planet/comet-starter/blob/main/build-and-run-site.sh))
+4. Build the site for production and start it, e.g. with `./build-and-run-site.sh` if your project has this script
 5. Once the site runs without problems: Commit **without** `--no-verify`

@@ -1,5 +1,4 @@
 import { clsx } from "clsx";
-import type { CSSProperties } from "react";
 
 import { contrastGrade, contrastRatio, parseColor } from "./contrast";
 import { DocsDemo } from "./DocsDemo";
@@ -57,12 +56,10 @@ export function ColorSwatches({ swatches }: ColorSwatchesProps) {
                             <div
                                 className={clsx(styles.swatchSample, kind === "glass" && styles.onLightField)}
                                 data-kind={kind}
-                                style={
-                                    {
-                                        "--swatch-color": `var(${token})`,
-                                        "--swatch-background": `var(${contrast[0]?.background ?? canvasToken})`,
-                                    } as CSSProperties
-                                }
+                                style={{
+                                    "--swatch-color": `var(${token})`,
+                                    "--swatch-background": `var(${contrast[0]?.background ?? canvasToken})`,
+                                }}
                             >
                                 {kind === "text" && <span>Aa</span>}
                             </div>

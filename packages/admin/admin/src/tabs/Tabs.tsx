@@ -126,7 +126,7 @@ export function Tabs(inProps: TabsProps) {
                         return null;
                     }
 
-                    const { children, label, ...restTabProps } = child.props;
+                    const { children, label, forceRender, ...restTabProps } = child.props;
                     return <TabComponent label={label} {...restTabProps} />;
                 })}
             </StyledTabs>

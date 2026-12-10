@@ -20,7 +20,7 @@ export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, 
         return (
             <TableLayout>
                 <div className={styles.tableContainer}>
-                    <TableGrid columns={columns} rows={rows} renderCell={renderCell} />
+                    <TableGrid columns={columns} rows={rows} renderCell={renderCell} hasCellContent={hasCellContent} />
                 </div>
             </TableLayout>
         );
@@ -29,7 +29,7 @@ export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, 
     if (responsiveBehavior === "scrollSideways") {
         return (
             <TableLayout>
-                <ScrollableTableGrid columns={columns} rows={rows} renderCell={renderCell} />
+                <ScrollableTableGrid columns={columns} rows={rows} renderCell={renderCell} hasCellContent={hasCellContent} />
             </TableLayout>
         );
     }
@@ -40,7 +40,13 @@ export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, 
     if (!hasRecords) {
         return (
             <TableLayout>
-                <ScrollableTableGrid columns={columns} rows={rows} renderCell={renderCell} headerPosition={headerPosition} />
+                <ScrollableTableGrid
+                    columns={columns}
+                    rows={rows}
+                    renderCell={renderCell}
+                    hasCellContent={hasCellContent}
+                    headerPosition={headerPosition}
+                />
             </TableLayout>
         );
     }
@@ -48,7 +54,13 @@ export function ResponsiveTable<CellValue>({ columns, rows, responsiveBehavior, 
     return (
         <TableLayout>
             <div className={styles.grid}>
-                <ScrollableTableGrid columns={columns} rows={rows} renderCell={renderCell} headerPosition={headerPosition} />
+                <ScrollableTableGrid
+                    columns={columns}
+                    rows={rows}
+                    renderCell={renderCell}
+                    hasCellContent={hasCellContent}
+                    headerPosition={headerPosition}
+                />
             </div>
             <div className={clsx(styles.tableContainer, styles.recordList)}>
                 <TableRecordList

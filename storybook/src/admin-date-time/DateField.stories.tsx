@@ -2,10 +2,13 @@ import { Alert, FinalForm } from "@dextinity/admin";
 import { DateField } from "@dextinity/admin-date-time";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { storyRouterDecorator } from "../story-router.decorator";
+
 type Story = StoryObj<typeof DateField>;
 const config: Meta<typeof DateField> = {
     component: DateField,
     title: "@dextinity/admin-date-time/DateField",
+    decorators: [storyRouterDecorator()],
     tags: ["deprecated"],
 };
 export default config;

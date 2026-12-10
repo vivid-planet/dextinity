@@ -129,6 +129,9 @@ export { Icon, type IconOwnerState, type IconProps } from "./components/icon/Ico
 export type { DefaultIconName, DefaultIconRegistry, DeprecatedIconAlias, IconName, IconRegistry } from "./components/icon/iconRegistry";
 export { IconButton, type IconButtonOwnerState, type IconButtonProps } from "./components/iconButton/IconButton";
 export { type IconButtonSlotProps, type IconButtonSlots } from "./components/iconButton/IconButton";
+export { InfoMenu, type InfoMenuContact, type InfoMenuLabels, type InfoMenuOwnerState, type InfoMenuProps } from "./components/infoMenu/InfoMenu";
+export { type InfoMenuRelease, type InfoMenuReleaseChange, type InfoMenuReleaseChangeType } from "./components/infoMenu/InfoMenu";
+export { type InfoMenuSlotProps, type InfoMenuStatusColor } from "./components/infoMenu/InfoMenu";
 export { Input, type InputOwnerState, type InputProps } from "./components/input/Input";
 export {
     describeKeyboardShortcut,
@@ -238,6 +241,8 @@ export { type Selection, type SelectionOptions, type SelectionToggleOptions, use
 export { getSideNavAncestorIds, SideNav, type SideNavGroup, type SideNavItem } from "./components/sideNav/SideNav";
 export { type SideNavLabels, type SideNavOwnerState, type SideNavProps } from "./components/sideNav/SideNav";
 export { type SideNavSlotProps, type SideNavSlots } from "./components/sideNav/SideNav";
+export { SideNavHeader, type SideNavHeaderLabels, type SideNavHeaderOwnerState } from "./components/sideNavHeader/SideNavHeader";
+export { type SideNavHeaderProps, type SideNavHeaderSlotProps } from "./components/sideNavHeader/SideNavHeader";
 export { Skeleton, type SkeletonOwnerState, type SkeletonProps, type SkeletonSlotProps } from "./components/skeleton/Skeleton";
 export { Slider, type SliderOwnerState, type SliderProps, type SliderSlotProps } from "./components/slider/Slider";
 export { Spinner, type SpinnerOwnerState, type SpinnerProps } from "./components/spinner/Spinner";
@@ -248,6 +253,22 @@ export { defaultStatusIndicatorLabels, type StatusIndicatorStatus } from "./comp
 export { type StatusIndicatorLabels } from "./components/statusIndicator/StatusIndicator";
 export { type StatusIndicatorSlotProps, type StatusIndicatorSlots } from "./components/statusIndicator/StatusIndicator";
 export { Switch, type SwitchOwnerState, type SwitchProps, type SwitchSlotProps } from "./components/switch/Switch";
+export { TableActionsCell, type TableActionsCellOwnerState, type TableActionsCellProps } from "./components/table/TableActionsCell";
+export { type TableActionsCellSlotProps } from "./components/table/TableActionsCell";
+export { TableBody, type TableBodyOwnerState, type TableBodyProps } from "./components/table/TableBody";
+export { TableCell, type TableCellOwnerState, type TableCellProps } from "./components/table/TableCell";
+export { TableHeader, type TableHeaderOwnerState, type TableHeaderProps, type TableHeaderSlotProps } from "./components/table/TableHeader";
+export {
+    TableHeaderCell,
+    type TableHeaderCellOwnerState,
+    type TableHeaderCellProps,
+    type TableHeaderCellSlotProps,
+} from "./components/table/TableHeaderCell";
+export { TableRoot, type TableRootOwnerState, type TableRootProps, type TableRootSlotProps } from "./components/table/TableRoot";
+export { type TableColumnWidth, type TableRootLabels } from "./components/table/TableRoot";
+export { TableRow, type TableRowOwnerState, type TableRowProps } from "./components/table/TableRow";
+export { TableRowButton, type TableRowButtonOwnerState, type TableRowButtonProps } from "./components/table/TableRowButton";
+export { TableRowLink, type TableRowLinkOwnerState, type TableRowLinkProps } from "./components/table/TableRowLink";
 export { Tabs, type TabsItem, type TabsOwnerState, type TabsProps, type TabsSlotProps } from "./components/tabs/Tabs";
 export { type TabsLabels, type TabsSlots } from "./components/tabs/Tabs";
 export { Textarea, type TextareaOwnerState, type TextareaProps } from "./components/textarea/Textarea";

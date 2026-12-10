@@ -56,7 +56,7 @@ Build admin pages by composing navigation (Stack, StackSwitch), layout (StackToo
 
 ## Patterns Reference
 
-Visual demos of all patterns: [Storybook - Grid and Form Layouts](https://cms-storybook.dextinity.com/?path=/docs/docs-best-practices-grid-and-form-layouts--docs)
+Visual demos of all patterns: [Storybook - Grid and Form Layouts](https://cms-storybook.dextinity.com/?path=/docs/@dextinity/admin_docs-best-practices-grid-and-form-layouts--docs)
 
 Read the relevant pattern file from `references/` based on the use case:
 
@@ -82,9 +82,9 @@ When using the Dextinity `Dialog` component (from `@dextinity/admin`):
 ## Cross-Entity Navigation
 
 - **`StackLink`** only works within the same `StackSwitch` — it navigates between sibling `StackPage`s.
-- **For cross-entity links** (e.g., from a ProductCollection's products tab to the Product edit page), use `RouterLink` from `react-router-dom` with `contentScopeMatch.url` prefix:
+- **For cross-entity links** (e.g., from a ProductCollection's products tab to the Product edit page), use `RouterLink` from `react-router` with `contentScopeMatch.url` prefix:
     ```tsx
-    import { Link as RouterLink } from "react-router-dom";
+    import { Link as RouterLink } from "react-router";
     const { match: contentScopeMatch } = useContentScope();
     // ...
     <IconButton component={RouterLink} to={`${contentScopeMatch.url}/other-entity/${id}/edit`}>

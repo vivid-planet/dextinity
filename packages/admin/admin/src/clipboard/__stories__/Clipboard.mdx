@@ -1,0 +1,17 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import * as ClipboardStories from "./Clipboard.stories";
+
+<Meta of={ClipboardStories} />
+
+# Clipboard helpers
+
+Dextinity Admin contains small helpers to make the browser clipboard API easier to use.
+
+## writeClipboardText
+
+<Canvas of={ClipboardStories.Write} />
+
+## readClipboardText
+
+<Canvas of={ClipboardStories.Read} />

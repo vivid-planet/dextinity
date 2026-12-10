@@ -16,7 +16,7 @@ The `dextinity-admin-enum` skill generates React components for displaying and e
 
 - All components are fully typed against the generated GraphQL enum
 - Chip colors are configurable per enum value
-- Editable chips handle optimistic updates and error states
+- Editable chips handle loading and error states
 - Form fields integrate with Final Form and support validation
 
 ## Examples

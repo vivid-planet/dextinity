@@ -189,8 +189,8 @@ export function TableDndOrder<TRow extends IRow>(inProps: TableDndOrderProps<TRo
         );
     }, []);
     const renderTableRow = useCallback<NonNullable<ITableProps<TRow>["renderTableRow"]>>(
-        (ownProps) => {
-            return <DndOrderRow dragHandleIcon={dragHandleIcon} moveRow={moveRow} onDragEnd={onDragEnd} {...ownProps} />;
+        ({ key, ...ownProps }) => {
+            return <DndOrderRow key={key} dragHandleIcon={dragHandleIcon} moveRow={moveRow} onDragEnd={onDragEnd} {...ownProps} />;
         },
         [dragHandleIcon, moveRow, onDragEnd],
     );

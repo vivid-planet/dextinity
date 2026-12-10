@@ -1,73 +1,58 @@
 import { Card, CardContent, Stack } from "@mui/material";
 import type { Meta } from "@storybook/react-vite";
-import { useState } from "react";
 
-import { FileDropzone, type FileDropzoneProps } from "../../../form/file/FileDropzone";
-
-type FileRejections = Parameters<Required<FileDropzoneProps>["onDropRejected"]>[0];
+import { FileDropzone } from "../FileDropzone";
 
 export default {
-    title: "components/form/File",
+    title: "Docs/Components/FileDropzone",
     decorators: [
         (story) => (
-            <Card sx={{ maxWidth: 440 }}>
+            <Card>
                 <CardContent>
-                    <Stack spacing={4}>{story()}</Stack>
+                    <Stack
+                        direction="row"
+                        sx={{
+                            gap: 4,
+                        }}
+                    >
+                        {story()}
+                    </Stack>
                 </CardContent>
             </Card>
         ),
     ],
-    args: {
-        disabled: false,
-        multiple: false,
-        hasError: false,
-    },
-    argTypes: {
-        disabled: {
-            name: "Disabled",
-            control: "boolean",
-        },
-        multiple: {
-            name: "Multiple",
-            control: "boolean",
-        },
-        hasError: {
-            name: "Has errors",
-            control: "boolean",
-        },
-    },
 } as Meta<typeof FileDropzone>;
 
-type Args = {
-    disabled: boolean;
-    multiple: boolean;
-    hasError: boolean;
+export const Default = {
+    render: () => {
+        return (
+            <FileDropzone
+                onDrop={(acceptedFiles, fileRejections) => {
+                    // Handle what happens with the dropped files
+                }}
+            />
+        );
+    },
 };
 
-export const _FileDropzone = {
-    render: ({ disabled, multiple, hasError }: Args) => {
-        const [files, setFiles] = useState<File[]>([]);
-        const [rejectedFiles, setRejectedFiles] = useState<FileRejections>([]);
-
+export const DisabledAndErrorStates = {
+    render: () => {
         return (
             <>
                 <FileDropzone
-                    disabled={disabled}
-                    multiple={multiple}
-                    hasError={hasError}
-                    onDrop={(files) => {
-                        setFiles(files);
-                        setRejectedFiles([]);
-                    }}
-                    onDropRejected={(rejectedFiles) => {
-                        setFiles([]);
-                        setRejectedFiles(rejectedFiles);
+                    disabled
+                    onDrop={(acceptedFiles, fileRejections) => {
+                        // Handle what happens with the dropped files
                     }}
                 />
-                <pre>{JSON.stringify({ files, rejectedFiles }, null, 2)}</pre>
+                <FileDropzone
+                    hasError
+                    onDrop={(acceptedFiles, fileRejections) => {
+                        // Handle what happens with the dropped files
+                    }}
+                />
             </>
         );
     },
-
-    name: "FileDropzone",
+    name: "Disabled and error states",
 };

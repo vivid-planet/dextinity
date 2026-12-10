@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiAssistantSwitch } from "../../aiAssistantSwitch/AiAssistantSwitch";
 import { type KeyboardShortcutPlatform, KeyboardShortcutProvider } from "../../keyboardShortcut/keyboardShortcutPlatform";
 import { SideNav, type SideNavGroup } from "../../sideNav/SideNav";
+import { SideNavHeader } from "../../sideNavHeader/SideNavHeader";
 import { TopBar } from "../../topBar/TopBar";
 import { AppShell, type AppShellEnvironment } from "../AppShell";
 
@@ -41,7 +42,16 @@ function renderShell({
     return render(
         <KeyboardShortcutProvider platform={platform}>
             <AppShell
-                nav={<SideNav title="App" groups={groups} currentId="jobs" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />}
+                nav={
+                    <SideNav
+                        header={<SideNavHeader title="App" />}
+                        groups={groups}
+                        currentId="jobs"
+                        expandedIds={[]}
+                        onExpandedIdsChange={vi.fn()}
+                        onNavigate={vi.fn()}
+                    />
+                }
                 topBar={<TopBar assistantSwitch={withAssistant ? <AiAssistantSwitch /> : undefined} />}
                 navCollapsed={navCollapsed}
                 disableKeyboardShortcuts={disableKeyboardShortcuts}
@@ -141,6 +151,13 @@ describe("AppShell", () => {
         act(() => screen.getByLabelText("Open navigation").click());
         expect(screen.getByRole("dialog", { name: "Navigation" })).toBeTruthy();
         expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(false);
+    });
+
+    it("leaves out the top bar's menu button on narrow windows when there is no navigation to open", () => {
+        windowWidth = 600;
+        render(<AppShell topBar={<TopBar />}>Content</AppShell>);
+
+        expect(screen.queryByLabelText("Open navigation")).toBeNull();
     });
 
     it("gives the assistant a column of its own that is inert while hidden", () => {

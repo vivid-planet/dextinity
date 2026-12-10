@@ -4,7 +4,7 @@ import { Superscript } from "@tiptap/extension-superscript";
 import { Placeholder } from "@tiptap/extensions";
 import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
-import { type CSSProperties, forwardRef, Fragment, memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, Fragment, memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ControlFrame, type FrameControlProps, type PureControlProps } from "../field/ControlFrame";
 import type { FieldOwnerState } from "../field/Field";
@@ -947,7 +947,7 @@ export const RichTextEditor = forwardRef<HTMLDivElement, RichTextEditorProps>(fu
             style={style}
         >
             {(control) => (
-                <div ref={ref} className={styles.root} style={{ "--dextinity-rich-text-editor-min-rows": minRows } as CSSProperties}>
+                <div ref={ref} className={styles.root} style={{ "--dextinity-rich-text-editor-min-rows": minRows }}>
                     <RichTextEditorBody
                         control={control}
                         config={config}

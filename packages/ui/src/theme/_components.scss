@@ -1,4 +1,4 @@
-// Component tokens. Each component declares a `tokens` mixin in `src/components/<feature>/<ComponentName>.tokens.scss`.
+// Component tokens. Each component declares a `tokens` mixin in `src/components/<feature>/<ComponentName>.tokens.scss` or `src/table/<feature>/<ComponentName>.tokens.scss`.
 @use "scope";
 @use "../components/aiAssistantSwitch/AiAssistantSwitch.tokens" as aiAssistantSwitch;
 @use "../components/appShell/AppShell.tokens" as appShell;
@@ -38,6 +38,7 @@
 @use "../components/focalPointPicker/FocalPointPicker.tokens" as focalPointPicker;
 @use "../components/icon/Icon.tokens" as icon;
 @use "../components/iconButton/IconButton.tokens" as iconButton;
+@use "../components/infoMenu/InfoMenu.tokens" as infoMenu;
 @use "../components/input/Input.tokens" as input;
 @use "../components/keyboardShortcut/KeyboardShortcut.tokens" as keyboardShortcut;
 @use "../components/keyboardShortcutList/KeyboardShortcutList.tokens" as keyboardShortcutList;
@@ -67,12 +68,14 @@
 @use "../components/segmentedControl/SegmentedControl.tokens" as segmentedControl;
 @use "../components/select/Select.tokens" as select;
 @use "../components/sideNav/SideNav.tokens" as sideNav;
+@use "../components/sideNavHeader/SideNavHeader.tokens" as sideNavHeader;
 @use "../components/skeleton/Skeleton.tokens" as skeleton;
 @use "../components/slider/Slider.tokens" as slider;
 @use "../components/spinner/Spinner.tokens" as spinner;
 @use "../components/statTile/StatTile.tokens" as statTile;
 @use "../components/statusIndicator/StatusIndicator.tokens" as statusIndicator;
 @use "../components/switch/Switch.tokens" as switch;
+@use "../components/table/TableRoot.tokens" as tableRoot;
 @use "../components/tabs/Tabs.tokens" as tabs;
 @use "../components/textarea/Textarea.tokens" as textarea;
 @use "../components/toast/Toast.tokens" as toast;
@@ -123,6 +126,7 @@
     @include focalPointPicker.tokens;
     @include icon.tokens;
     @include iconButton.tokens;
+    @include infoMenu.tokens;
     @include input.tokens;
     @include keyboardShortcut.tokens;
     @include keyboardShortcutList.tokens;
@@ -152,12 +156,14 @@
     @include segmentedControl.tokens;
     @include select.tokens;
     @include sideNav.tokens;
+    @include sideNavHeader.tokens;
     @include skeleton.tokens;
     @include slider.tokens;
     @include spinner.tokens;
     @include statTile.tokens;
     @include statusIndicator.tokens;
     @include switch.tokens;
+    @include tableRoot.tokens;
     @include tabs.tokens;
     @include textarea.tokens;
     @include toast.tokens;
@@ -199,6 +205,7 @@
     @include slider.high-contrast-tokens;
     @include statusIndicator.high-contrast-tokens;
     @include switch.high-contrast-tokens;
+    @include tableRoot.high-contrast-tokens;
     @include tabs.high-contrast-tokens;
     @include toolbar.high-contrast-tokens;
     @include treeView.high-contrast-tokens;

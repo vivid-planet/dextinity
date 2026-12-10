@@ -164,7 +164,7 @@ export const MyBlock = createBlock(MyBlockData, MyBlockInput, "My");
 
 // After (first migration added)
 import { typeSafeBlockMigrationPipe } from "@dextinity/cms-api";
-import { AddSubtitleMigration } from "./migrations/1-add-subtitle.migration";
+import { AddSubtitleMigration } from "./migrations/1-add-subtitle.migration.js";
 
 export const MyBlock = createBlock(MyBlockData, MyBlockInput, {
     name: "My",
@@ -187,8 +187,8 @@ When a block **already has migrations**, three changes are needed:
 
 ```ts
 import { typeSafeBlockMigrationPipe } from "@dextinity/cms-api";
-import { AddSubtitleMigration } from "./migrations/1-add-subtitle.migration";
-import { ReplaceTextWithRichTextMigration } from "./migrations/2-replace-text-with-rich-text.migration";
+import { AddSubtitleMigration } from "./migrations/1-add-subtitle.migration.js";
+import { ReplaceTextWithRichTextMigration } from "./migrations/2-replace-text-with-rich-text.migration.js";
 
 export const MyBlock = createBlock(MyBlockData, MyBlockInput, {
     name: "My",
@@ -292,7 +292,7 @@ export class AddBackgroundOptionMigration extends BlockMigration<(from: From) =>
 
 ```ts
 import { typeSafeBlockMigrationPipe } from "@dextinity/cms-api";
-import { AddBackgroundOptionMigration } from "./migrations/1-add-background-option.migration";
+import { AddBackgroundOptionMigration } from "./migrations/1-add-background-option.migration.js";
 
 export const HeadlineBlock = createBlock(HeadlineBlockData, HeadlineBlockInput, {
     name: "Headline",
@@ -438,7 +438,7 @@ export class RemoveContactFormFromColumnsBlockMigration extends BlockMigration<(
 
 ```ts
 import { ColumnsBlockFactory, typeSafeBlockMigrationPipe } from "@dextinity/cms-api";
-import { RemoveContactFormFromColumnsBlockMigration } from "./migrations/1-remove-contact-form-from-columns-block.migration";
+import { RemoveContactFormFromColumnsBlockMigration } from "./migrations/1-remove-contact-form-from-columns-block.migration.js";
 
 export const ColumnsBlock = ColumnsBlockFactory.create(
     { contentBlock: ColumnsContentBlock, layouts: [{ name: "9-9" }, { name: "12-6" }] },

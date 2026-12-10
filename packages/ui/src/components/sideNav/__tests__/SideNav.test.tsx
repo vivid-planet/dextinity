@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShellContext } from "../../appShell/appShellContext";
+import { SideNavHeader } from "../../sideNavHeader/SideNavHeader";
 import { getSideNavAncestorIds, SideNav, type SideNavGroup } from "../SideNav";
 
 const groups: SideNavGroup[] = [
@@ -33,7 +34,7 @@ describe("SideNav render contract", () => {
     it("marks the level, the current entry, and its ancestors", () => {
         render(
             <SideNav
-                title="App"
+                header={<SideNavHeader title="App" />}
                 groups={groups}
                 currentId="jobs"
                 expandedIds={["website", "careers"]}
@@ -53,7 +54,16 @@ describe("SideNav render contract", () => {
     });
 
     it("keeps closed sub-entries out of the tab order", () => {
-        render(<SideNav title="App" groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />);
+        render(
+            <SideNav
+                header={<SideNavHeader title="App" />}
+                groups={groups}
+                currentId="dashboard"
+                expandedIds={[]}
+                onExpandedIdsChange={vi.fn()}
+                onNavigate={vi.fn()}
+            />,
+        );
 
         const website = screen.getByRole("button", { name: "Website" });
         expect(document.getElementById(website.getAttribute("aria-controls") ?? "")?.hasAttribute("inert")).toBe(true);
@@ -63,7 +73,14 @@ describe("SideNav render contract", () => {
         const onNavCollapsedChange = vi.fn();
         render(
             <AppShellContext.Provider value={{ navCollapsed: true, onNavCollapsedChange }}>
-                <SideNav title="App" groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />
+                <SideNav
+                    header={<SideNavHeader title="App" />}
+                    groups={groups}
+                    currentId="dashboard"
+                    expandedIds={[]}
+                    onExpandedIdsChange={vi.fn()}
+                    onNavigate={vi.fn()}
+                />
             </AppShellContext.Provider>,
         );
 
@@ -75,7 +92,14 @@ describe("SideNav render contract", () => {
     it("announces the AppShell's collapse shortcut on the collapse button", () => {
         render(
             <AppShellContext.Provider value={{ navCollapsed: false, onNavCollapsedChange: vi.fn(), navCollapseKeyboardShortcut: "mod+\\" }}>
-                <SideNav title="App" groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />
+                <SideNav
+                    header={<SideNavHeader title="App" />}
+                    groups={groups}
+                    currentId="dashboard"
+                    expandedIds={[]}
+                    onExpandedIdsChange={vi.fn()}
+                    onNavigate={vi.fn()}
+                />
             </AppShellContext.Provider>,
         );
 

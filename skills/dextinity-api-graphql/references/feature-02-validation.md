@@ -19,8 +19,8 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import { Field, ObjectType, registerEnumType } from "@nestjs/graphql";
 
-import { ProductVariant } from "./entities/product-variant.entity";
-import type { ProductVariantInput, ProductVariantUpdateInput } from "./dto/product-variant.input";
+import { ProductVariant } from "./entities/product-variant.entity.js";
+import type { ProductVariantInput, ProductVariantUpdateInput } from "./dto/product-variant.input.js";
 
 enum ProductVariantMutationErrorCode {
     skuAlreadyExists = "skuAlreadyExists",
@@ -125,8 +125,8 @@ Payload types are GraphQL ObjectTypes and belong in the resolver file:
 
 ```typescript
 import { Field, ObjectType } from "@nestjs/graphql";
-import { ProductVariantMutationError } from "./product-variant.service";
-import { ProductVariant } from "./entities/product-variant.entity";
+import { ProductVariantMutationError } from "./product-variant.service.js";
+import { ProductVariant } from "./entities/product-variant.entity.js";
 
 @ObjectType()
 class CreateProductVariantPayload {

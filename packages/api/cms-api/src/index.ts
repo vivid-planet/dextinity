@@ -35,6 +35,7 @@ export {
     type BlockMetaTipTapStyledNode,
     type BlockTransformerServiceInterface,
     type BlockWarning,
+    type BlockWarningsServiceInterface,
     type ChildBlockInfo,
     createBlock,
     type ExtractBlockData,
@@ -305,5 +306,6 @@ export {
     type UserPermissionsUserServiceInterface,
     type Users,
 } from "./user-permissions/user-permissions.types.js";
-export { CreateWarnings } from "./warnings/decorators/create-warnings.decorator.js";
+export { CreateWarnings, type CreateWarningsServiceInterface } from "./warnings/decorators/create-warnings.decorator.js";
+export type { WarningData } from "./warnings/dto/warning-data.js";
 export { WarningsModule } from "./warnings/warning.module.js";

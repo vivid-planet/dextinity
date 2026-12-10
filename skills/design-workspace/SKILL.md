@@ -43,6 +43,8 @@ The link shows one branch, usually `ui-design-workspace`: `next` with every bran
 
 Use a build directory in the scratchpad, and reuse it between updates, so that you can tell which files changed.
 
+The Workbench's designer notes post as comments on the link, or go to Claude, through `window.dextinityWorkbenchHost.comments`, which `launcher.html` provides as described in `src/storybook/workspace/workbenchHost.ts`. It needs the link's `comments` capability: publish with `capabilities: {comments: {}}` once, and leave `capabilities` out of later publishes so the link keeps it. Without it, the notes are copied to the clipboard instead.
+
 ### Building the static Storybook
 
 The link needs a build with few files and stable file names, so that an update sends only the files whose content changed. Storybook's own build splits the stories into hundreds of chunks with hashed names, so build it with a changed copy of its config:
@@ -99,5 +101,4 @@ Open a pull request only when the designer asks for one. A designer usually does
 
 - Branch from `next`. When the change builds on a branch whose pull request isn't merged yet, branch from that branch and open the pull request against it, so the diff shows only the new change. Once the pull request below is merged, change the base to `next`.
 - Open it as a draft and keep it a draft until the designer says to set it to ready for review. Greptile doesn't review drafts, so don't wait for its review before then. Once it reviews, fix its findings until it scores 5/5, and reply to its threads.
-- Add screenshots of every visual change, at the widths you checked it at. Upload them to the `pr-screenshots` branch, which has no shared history with the code, in a folder named after the pull request, and link them by commit, e.g. `https://raw.githubusercontent.com/vivid-planet/dextinity/<commit>/<pull request number>/<name>.png`, so a later push to the branch doesn't change the images.
 - Changes to the workspace and the prototypes are Storybook-only and need no changeset; a change to a component does.

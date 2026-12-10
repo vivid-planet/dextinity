@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-const componentModulePattern = /src\/components\/[^/]+\/([A-Z][A-Za-z0-9]+)\.module\.scss$/;
+const componentModulePattern = /src\/(?:components|table)\/[^/]+\/([A-Z][A-Za-z0-9]+)\.module\.scss$/;
 const classNamePrefix = "dextinity";
 
 /**
@@ -19,6 +19,6 @@ export function generateScopedName(name: string, filename: string): string {
         return `${classNamePrefix}${componentName}__${name}`;
     }
 
-    // No class-name contract for modules outside `src/components` — fall back to a deterministic, file-scoped name.
+    // No class-name contract for modules outside `src/components` and `src/table` — fall back to a deterministic, file-scoped name.
     return `${name}_${createHash("sha1").update(`${filename}::${name}`).digest("hex").slice(0, 5)}`;
 }

@@ -106,6 +106,7 @@
         "react-final-form": "^6.5.9",
         "react-intl": "^12.1.4",
         "react-router": "^8.5.1",
+        "remark-gfm": "^4.0.1",
         "rimraf": "^6.1.4",
         "rxjs": "^7.8.2",
         "storybook": "^11.0.2",

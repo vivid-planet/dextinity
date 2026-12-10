@@ -149,6 +149,8 @@ export function ProductCategoriesGrid() {
         ];
     }, [client, intl]);
 
+    // No AI Mode toolset: the query ignores the grid's filter, sorting and page, so changing the grid's view would change
+    // nothing the user sees.
     const { data, loading, error } = useQuery<GQLProductCategoriesGridQuery, GQLProductCategoriesGridQueryVariables>(productCategoriesQuery, {
         variables: {
             offset: 0,

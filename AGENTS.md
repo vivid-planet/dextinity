@@ -128,7 +128,7 @@ Storybook for the demo site components (Vite, `@storybook/nextjs-vite`)
 - run the story tests with `pnpm --filter dextinity-demo-site run test:storybook`
 
 **AI Mode:**
-The admin's AI Mode puts the chat of the Dextinity AI Hub next to the admin's pages. It is off unless `AI_HUB_API_KEY` (secret key of type Widget, for the API) and `AI_HUB_WIDGET_ID` (for the admin) are set in `.env.local`. The API then serves the AI Hub proxy (`AiHubProxyModule` of `@dextinity/cms-api`) at `/api/ai-hub` and the MCP server (`AiModeMcpModule` of `@dextinity/cms-api`) at `/api/mcp`. See [the AI Mode's README](demo/admin/src/aiMode/README.md) for its design decisions and how to test it.
+The admin's AI Mode puts the chat of the Dextinity AI Hub next to the admin's pages. It is off unless `AI_HUB_API_KEY` (secret key of type Widget, for the API) and `AI_HUB_WIDGET_ID` (for the admin) are set in `.env.local`. See [the docs](docs/docs/3-features-modules/16-ai-mode/index.md) for how it is set up and its design decisions, and [Testing](docs/docs/3-features-modules/16-ai-mode/4-how-it-works.md#testing) for how to run and test it in Demo.
 
 ### dev-pm
 

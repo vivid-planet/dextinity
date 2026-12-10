@@ -44,7 +44,7 @@ The field is shown for **image, video and audio assets only**, since a deep fake
 When a marked asset is rendered, `PixelImageBlock` (`@dextinity/site-nextjs`) and `DamVideoBlock` (`@dextinity/site-react`) automatically render:
 
 - the **official EU AI-content label** as a badge in the top-right corner, using the artwork from the [EU labelling icons](https://digital-strategy.ec.europa.eu/en/policies/eu-icons-labelling-ai-generated-content), and
-- a prefix on the media element's **accessible name** (e.g. _"AI-generated"_), so screen-reader users learn about the disclosure at first exposure.
+- a prefix on the media element's **accessible name** (by default _"[AI-generated]"_ or _"[AI-modified]"_), so screen-reader users learn about the disclosure at first exposure.
 
 :::warning You must disclose custom-rendered assets yourself
 

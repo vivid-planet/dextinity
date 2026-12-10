@@ -2207,11 +2207,27 @@ The options of `useTableQuery` and `useSaveConflictQuery` are based on the Apoll
 
 `ITableQueryHookResult` is a type alias now, so you can't extend it with declaration merging.
 
-### `myFullTextSearch` checks the content scopes of the permissions
+### Return every content scope dimension the full-text search needs from `getContentScopesForUser`
 
 `myFullTextSearch` only finds entities in the content scopes the user has the required permission for.
-Before, a permission in any content scope was enough, so users could find entities of content scopes they have no access to.
-Your queries don't need to change. If users miss results, grant them the required permission for these content scopes.
+Before, a permission in any content scope was enough.
+The search checks the content scopes returned by `getContentScopesForUser` and `getPermissionsForUser`, and doesn't call `isAllowed`.
+If your access control service overrides `isAllowed` to check a dimension that `getContentScopesForUser` leaves out, the search doesn't find the entities that have this dimension.
+
+Find an override of `isAllowed`:
+
+```sh
+grep -rn "isAllowed(" src --include=*.ts
+```
+
+If it checks a dimension that `getContentScopesForUser` leaves out, return this dimension, with the wildcard `"*"` if the user may access every value:
+
+```diff
+ getContentScopesForUser(user: User): ContentScopesForUser {
+-    return [{ domain: "main" }];
++    return [{ domain: "main", language: "*" }];
+ }
+```
 
 ### Update the queries of `myFullTextSearch`
 

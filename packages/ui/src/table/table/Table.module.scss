@@ -1,6 +1,24 @@
 @use "../../components/table/cell";
 
 .root {
+    tbody > tr:not(.placeholderRow) {
+        transition: opacity var(--dextinity-motion-duration-short);
+    }
+
+    &[data-loading] tbody > tr:not(.placeholderRow) {
+        opacity: var(--dextinity-table-loading-row-opacity);
+    }
+
+    .placeholderRow {
+        > [data-align="center"] > * {
+            margin-inline: auto;
+        }
+
+        > [data-align="end"] > * {
+            margin-inline-start: auto;
+        }
+    }
+
     .emptyState {
         @include cell.cell;
     }

@@ -86,6 +86,7 @@
 @use "../components/treeView/TreeView.tokens" as treeView;
 @use "../components/treeViewExpandButtons/TreeViewExpandButtons.tokens" as treeViewExpandButtons;
 @use "../components/userMenu/UserMenu.tokens" as userMenu;
+@use "../table/table/Table.tokens" as table;
 
 @include scope.component-tokens {
     @include aiAssistantSwitch.tokens;
@@ -163,6 +164,7 @@
     @include statTile.tokens;
     @include statusIndicator.tokens;
     @include switch.tokens;
+    @include table.tokens;
     @include tableRoot.tokens;
     @include tabs.tokens;
     @include textarea.tokens;

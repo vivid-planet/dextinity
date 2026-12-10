@@ -63,7 +63,7 @@ The link needs a build with few files and stable file names, so that an update s
     output: { inlineDynamicImports: true, entryFileNames: "assets/[name].js", chunkFileNames: "assets/[name].js", assetFileNames: "assets/[name][extname]" },
     ```
 
-    In its `features`, add `docgenServer: false`. Storybook then reads the docs client-side instead of writing a JSON file per component and MDX page into `services/`; with them the build has about 680 files, more than the 512 one version of the link can hold.
+    In its `features`, add `docgenServer: false`. Storybook then reads the docs client-side instead of writing a JSON file per component and MDX page into `services/`; with them the build has about 680 files, more than the 512 one version of the link can hold. Without server-side docgen, Storybook needs `react-docgen`, which the package doesn't install: for the build, link the one in `node_modules/.pnpm` into `packages/ui/node_modules` and next to the resolved `@storybook/react-vite`, and remove the links afterwards.
 
     Check that each option ended up in the config: if `main.ts` changed and an option went missing, the build still succeeds, but with hashed names and hundreds of files.
 

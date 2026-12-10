@@ -58,6 +58,8 @@ const config: StorybookConfig = {
                     "Menus & messages",
                     "Modals & overlays",
                 ],
+                "Table",
+                ["Overview", "Table"],
                 "Shell",
                 ["App frame", "Navigation", "Top bar & scope", "Search & commands"],
                 "Patterns",

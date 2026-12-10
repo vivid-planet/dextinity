@@ -943,6 +943,11 @@
                 "nullable": true
             },
             {
+                "name": "isDecorative",
+                "kind": "Boolean",
+                "nullable": true
+            },
+            {
                 "name": "previewImage",
                 "kind": "Block",
                 "block": "PixelImage",
@@ -1054,6 +1059,11 @@
             },
             {
                 "name": "loop",
+                "kind": "Boolean",
+                "nullable": true
+            },
+            {
+                "name": "isDecorative",
                 "kind": "Boolean",
                 "nullable": true
             },
@@ -5166,6 +5176,11 @@
                 "nullable": true
             },
             {
+                "name": "isDecorative",
+                "kind": "Boolean",
+                "nullable": true
+            },
+            {
                 "name": "previewImage",
                 "kind": "Block",
                 "block": "PixelImage",
@@ -5190,6 +5205,11 @@
             },
             {
                 "name": "loop",
+                "kind": "Boolean",
+                "nullable": true
+            },
+            {
+                "name": "isDecorative",
                 "kind": "Boolean",
                 "nullable": true
             },
@@ -5309,6 +5329,11 @@
                 "nullable": true
             },
             {
+                "name": "isDecorative",
+                "kind": "Boolean",
+                "nullable": true
+            },
+            {
                 "name": "previewImage",
                 "kind": "Block",
                 "block": "PixelImage",
@@ -5333,6 +5358,11 @@
             },
             {
                 "name": "loop",
+                "kind": "Boolean",
+                "nullable": true
+            },
+            {
+                "name": "isDecorative",
                 "kind": "Boolean",
                 "nullable": true
             },

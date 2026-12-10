@@ -16,7 +16,7 @@ Generate translatable enum components, chips, editable chips, and form field com
 
 ## Prerequisites
 
-1. **Find enum values** — look up the enum in the API's `schema.gql` (typically `api/schema.gql` in a Dextinity starter) or the generated types file.
+1. **Find enum values** — look up the enum in the API's `schema.gql` (typically `api/schema.gql` in a Dextinity project) or the generated types file.
 2. **Check if file already exists** — before creating, search for an existing component. If it exists, reuse it.
 3. **Confirm output path** with the user if the domain is unclear.
 

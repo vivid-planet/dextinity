@@ -1,10 +1,11 @@
 import { Button, TableDndOrder, TableLocalChanges } from "@dextinity/admin";
 
 import { dndProviderDecorator } from "../../../dnd.decorator";
+import { storyRouterDecorator } from "../../../story-router.decorator";
 
 export default {
     title: "Docs/Components/Table/TableDndOrder",
-    decorators: [dndProviderDecorator()],
+    decorators: [storyRouterDecorator(), dndProviderDecorator()],
 };
 
 export const _TableDndOrder = {

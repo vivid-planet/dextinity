@@ -42,7 +42,7 @@
     "dependencies": {
         "commander": "^15.1.0",
         "jiti": "^2.7.0",
-        "js-yaml": "^5.5.0",
+        "js-yaml": "^5.5.1",
         "prettier": "^3.10.2"
     },
     "devDependencies": {

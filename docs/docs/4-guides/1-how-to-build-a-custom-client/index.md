@@ -749,6 +749,6 @@ More information on how to integrate and work with Dextinity's block preview can
 
 ## Further Reading / Information
 
-- [Dextinity Starter - Next Site - Blueprint for new Dextinity Projects](https://github.com/vivid-planet/dextinity-starter/tree/main/site)
-- [Dextinity Starter - Page Tree Node Query](https://github.com/vivid-planet/dextinity-starter/blob/main/site/src/documents/pages/Page.tsx)
-- [Dextinity Starter - Rendering blocks with Blocks Block](https://github.com/vivid-planet/dextinity-starter/blob/main/site/src/documents/pages/blocks/PageContentBlock.tsx)
+- [Demo - Next.js Site](https://github.com/vivid-planet/dextinity/tree/main/demo/site)
+- [Demo - Page Tree Node Query](https://github.com/vivid-planet/dextinity/blob/main/demo/site/src/documents/pages/Page.tsx)
+- [Demo - Rendering blocks with Blocks Block](https://github.com/vivid-planet/dextinity/blob/main/demo/site/src/documents/pages/blocks/PageContentBlock.tsx)

@@ -69,6 +69,18 @@ describe("AI Mode toolsets", () => {
         expect(store.getToolsets()).toHaveLength(0);
     });
 
+    it("tells whether the toolset that has a tool is still mounted, also in StrictMode", () => {
+        const toolset = { id: "page", description: "Page", tools: [createTool("a")] };
+        const { rerender } = renderToolsets(<RegisteredToolset toolset={toolset} />, { isStrictMode: true });
+        const registration = store.getToolRegistration("a");
+        expect(registration?.isMounted()).toBe(true);
+
+        rerender(<RegisteredToolset key="reopened" toolset={toolset} />);
+
+        expect(registration?.isMounted()).toBe(false);
+        expect(store.getToolRegistration("a")?.isMounted()).toBe(true);
+    });
+
     it("notifies only of a change the agent sees, not of new handlers", () => {
         const { rerender } = renderToolsets(
             <RegisteredToolset toolset={{ id: "page", description: "Page", context: { hasChanges: false }, tools: [createTool("a")] }} />,

@@ -66,6 +66,46 @@ function Page({ title }: { title: string }) {
     return null;
 }
 
+let finishSlowTools: () => void = () => undefined;
+
+// Waits like the conversions of a block edit, which can query the API.
+const waitForFinish = () =>
+    new Promise<void>((resolve) => {
+        finishSlowTools = resolve;
+    });
+
+function SlowPage() {
+    const [isOpen, setIsOpen] = useState(true);
+
+    return (
+        <>
+            {isOpen && <SlowPageToolset />}
+            <button onClick={() => setIsOpen(false)}>Close slow page</button>
+        </>
+    );
+}
+
+function SlowPageToolset() {
+    useAiModeToolset({
+        id: "slowPage",
+        description: "A slow page",
+        tools: [
+            createTool("edit_slow_page", async () => {
+                await waitForFinish();
+                return "Applied 1 change";
+            }),
+            {
+                ...createTool("open_slow_page_form", async () => {
+                    await waitForFinish();
+                    return "Opened the form";
+                }),
+                readOnlyHint: true,
+            },
+        ],
+    });
+    return null;
+}
+
 // Registers its toolset in the commit that navigates to the top menu, like a page whose data is cached.
 function TopMenuToolset() {
     const { pathname } = useLocation();
@@ -202,6 +242,38 @@ describe("AiModeSidePanel", () => {
         fireEvent.click(screen.getByRole("button", { name: "Toggle page" }));
 
         expect(await editPage?.handler({})).toBe("edit_page isn't available on the page that is open in the admin anymore.");
+    });
+
+    it("reports the changes of a tool as lost when its page closes while the call runs", async () => {
+        renderSidePanel({ beforeSidePanel: <SlowPage /> });
+        const editSlowPage = getRegisteredTools().find(({ name }) => name === "edit_slow_page");
+
+        const result = editSlowPage?.handler({});
+        fireEvent.click(screen.getByRole("button", { name: "Close slow page" }));
+        finishSlowTools();
+
+        expect(await result).toMatch(/^The page of edit_slow_page was closed while the call ran/);
+    });
+
+    it("returns the result of a read-only tool whose page closes while the call runs", async () => {
+        renderSidePanel({ beforeSidePanel: <SlowPage /> });
+        const openSlowPageForm = getRegisteredTools().find(({ name }) => name === "open_slow_page_form");
+
+        const result = openSlowPageForm?.handler({});
+        fireEvent.click(screen.getByRole("button", { name: "Close slow page" }));
+        finishSlowTools();
+
+        expect(await result).toBe("Opened the form");
+    });
+
+    it("returns the result of a tool whose page stays open", async () => {
+        renderSidePanel({ beforeSidePanel: <SlowPage /> });
+        const editSlowPage = getRegisteredTools().find(({ name }) => name === "edit_slow_page");
+
+        const result = editSlowPage?.handler({});
+        finishSlowTools();
+
+        expect(await result).toBe("Applied 1 change");
     });
 
     it("pushes the mounted toolsets with their context and the names of their tools", () => {

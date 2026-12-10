@@ -56,6 +56,11 @@ export type AiModeToolsetsStore = {
     getTools: () => AiModeTool[];
     /** The tool of a mounted toolset, with the handler of the latest render. */
     getTool: (name: string) => AiModeTool | undefined;
+    /**
+     * Like `getTool`, with whether the toolset that has the tool is still mounted, e.g. after an async handler: a page
+     * that closes while one of its tools runs takes the changes the tool made to its state with it.
+     */
+    getToolRegistration: (name: string) => { tool: AiModeTool; isMounted: () => boolean } | undefined;
     register: (token: symbol, depth: number, toolset: AiModeToolsetOptions) => void;
     unregister: (token: symbol) => void;
     /** Notifies when a toolset mounts or unmounts, or its description, context, or tool definitions change. */
@@ -76,12 +81,15 @@ function createAiModeToolsetsStore(): AiModeToolsetsStore {
     const listeners = new Set<() => void>();
     let nextOrder = 0;
     let toolsets: AiModeToolsetOptions[] = [];
+    let tokensByToolset = new Map<AiModeToolsetOptions, symbol>();
     let tools: AiModeTool[] = [];
 
     const updateToolsets = () => {
-        toolsets = [...registrations.values()]
-            .sort((first, second) => first.depth - second.depth || first.order - second.order)
-            .map(({ toolset }) => toolset);
+        const sortedRegistrations = [...registrations.entries()].sort(
+            ([, first], [, second]) => first.depth - second.depth || first.order - second.order,
+        );
+        toolsets = sortedRegistrations.map(([, { toolset }]) => toolset);
+        tokensByToolset = new Map(sortedRegistrations.map(([token, { toolset }]) => [toolset, token]));
     };
 
     const updateTools = () => {
@@ -101,6 +109,17 @@ function createAiModeToolsetsStore(): AiModeToolsetsStore {
         tools = [...toolsByName.values()];
     };
 
+    const getToolRegistration = (name: string) => {
+        for (const toolset of toolsets) {
+            const tool = toolset.tools?.find((candidate) => candidate.name === name);
+            if (tool) {
+                const token = tokensByToolset.get(toolset);
+                return { tool, isMounted: () => token !== undefined && registrations.has(token) };
+            }
+        }
+        return undefined;
+    };
+
     const notify = () => {
         updateTools();
         for (const listener of listeners) {
@@ -111,15 +130,8 @@ function createAiModeToolsetsStore(): AiModeToolsetsStore {
     return {
         getToolsets: () => toolsets,
         getTools: () => tools,
-        getTool: (name) => {
-            for (const toolset of toolsets) {
-                const tool = toolset.tools?.find((candidate) => candidate.name === name);
-                if (tool) {
-                    return tool;
-                }
-            }
-            return undefined;
-        },
+        getTool: (name) => getToolRegistration(name)?.tool,
+        getToolRegistration: (name) => getToolRegistration(name),
         register: (token, depth, toolset) => {
             const previous = registrations.get(token);
             const signature = getSignature(depth, toolset);

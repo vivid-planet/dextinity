@@ -96,12 +96,17 @@ function AiModeChatSidePanel({
         bridge.registerHostTools(
             definitions.map((definition) => ({
                 ...definition,
-                handler: (args) => {
-                    const tool = toolsetsStore.getTool(definition.name);
-                    if (!tool) {
+                handler: async (args) => {
+                    const registration = toolsetsStore.getToolRegistration(definition.name);
+                    if (!registration) {
                         return `${definition.name} isn't available on the page that is open in the admin anymore.`;
                     }
-                    return tool.handler(args, { clearTextSelection: textSelectionStore.clear });
+                    const result = await registration.tool.handler(args, { clearTextSelection: textSelectionStore.clear });
+                    // A read-only tool may close its page on purpose, e.g. one that opens a form, and its result stays true.
+                    if (!registration.tool.readOnlyHint && !registration.isMounted()) {
+                        return `The page of ${definition.name} was closed while the call ran, so the unsaved changes it made were lost with the page. Check which page is open in the admin and read its state again before you retry.`;
+                    }
+                    return result;
                 },
             })),
         );

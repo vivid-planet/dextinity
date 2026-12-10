@@ -27,7 +27,7 @@ useAiModeToolset({
 ```
 
 - The context is sent to the agent whenever it changes, so keep it small. Return larger state from a tool, which the agent calls when it needs it (see [Context](#context)).
-- The tools are available to the agent only while the toolset is mounted, so the agent sees only the tools of the page that is open. A call that arrives for a tool whose page is gone gets an answer that says so.
+- The tools are available to the agent only while the toolset is mounted, so the agent sees only the tools of the page that is open. A call that arrives for a tool whose page is gone gets an answer that says so. So does a call of a tool that isn't read-only whose page closes while the call runs, e.g. while a block edit loads a DAM file: the changes it made to the page's state are lost with the page, although the handler succeeded. A read-only tool's result is returned as it is, because such a tool may close its page on purpose, e.g. to open a form.
 - A tool's name must be unique among the mounted toolsets, and must not be the name of a tool of the MCP server either: the chat gives a tool whose name another tool already has a suffix (`_2`), which no description mentions. The AI Mode leaves out a tool whose name an outer toolset already has, and logs an error.
 - The toolset is registered again on every render, so that the handlers are always those of the latest render. Only a change of the description, the context, or the tools' definitions reaches the agent, so the toolset needn't be memoized.
 - A handler gets the arguments of the call and, as its second argument, helpers for what the chat owns rather than the page: `clearTextSelection` clears the [selected text](#selected-text), e.g. after a tool changed the content it was selected in.

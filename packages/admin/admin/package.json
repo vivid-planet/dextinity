@@ -44,6 +44,13 @@
     },
     "dependencies": {
         "@mui/utils": "^9.5.0",
+        "@tiptap/core": "^3.35.1",
+        "@tiptap/extension-subscript": "^3.35.1",
+        "@tiptap/extension-superscript": "^3.35.1",
+        "@tiptap/extensions": "^3.35.1",
+        "@tiptap/pm": "^3.35.1",
+        "@tiptap/react": "^3.35.1",
+        "@tiptap/starter-kit": "^3.35.1",
         "date-fns": "^4.4.0",
         "exceljs": "^4.4.0",
         "fast-equals": "^5.4.0",

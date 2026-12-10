@@ -36,3 +36,13 @@ alwaysApply: false
 ## Branches
 
 - Use the `feature/` prefix only for a long-lived branch that collects several PRs for one feature. Such a branch is protected, so changes reach it through normal branches and PRs that target it. Never use the prefix for any other branch.
+
+## Stacked pull requests
+
+A stacked PR targets the branch of another open PR (its parent) instead of `main` or a `feature/` branch.
+
+- When the parent PR merges, rebase the stacked branch onto the parent's target branch. Because the parent was squash-merged, its original commits are still in the stacked branch. Drop them with `git rebase --onto origin/<target> <last commit of the parent branch>`, so only the stacked PR's own commits remain. Merging the target into the stacked branch instead brings the parent's changes in twice and causes conflicts.
+- Push the rebased branch with `git push --force-with-lease`. This is the one case where force-pushing a branch with an open PR is expected.
+- Set the stacked PR's base to the parent's target branch if GitHub didn't change it when the parent branch was deleted.
+- Rebase a stacked branch only if you created it. If someone else did, tell them the parent merged instead of rebasing it.
+- Never rebase a `feature/` or `merge-…` branch. These are merged without squashing, so their history must stay as it is.

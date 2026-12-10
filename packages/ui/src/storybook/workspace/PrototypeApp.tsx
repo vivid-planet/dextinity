@@ -15,8 +15,7 @@ import { customPageList, customPagePrefix, renderCustomPage } from "./pageTempla
 import type { WorkspacePrototype } from "./prototypes";
 import { getOverrideCss, tokenOverrideList } from "./tokenPlayground";
 
-function PageNotInPrototype({ prototype, pageId }: { prototype: WorkspacePrototype; pageId: string }) {
-    const { getPageLabel, designedPageIds } = prototype;
+function PageNotInPrototype({ getPageLabel, designedPageIds, pageId }: { getPageLabel: PageLabelGetter; designedPageIds: string[]; pageId: string }) {
     return (
         <PageTypeShell currentId={pageId}>
             <EmptyState
@@ -34,13 +33,17 @@ interface PrototypeAppProps {
     navGroups?: SideNavGroup[];
     /** The page for an id the prototype knows, e.g. `news` or `news/spring-campaign`; `undefined` for an entry without a design. */
     renderPage: (pageId: string) => ReactNode;
+    /** The label of a page, for pages that change while the prototype runs, e.g. pages added in it; without it, the prototype's. */
+    getPageLabel?: PageLabelGetter;
 }
+
+type PageLabelGetter = (pageId: string) => string | undefined;
 
 const clickToHashChange = 1000;
 
 // The page is the location's hash, so a reload keeps it and the browser's back button goes to the page before
 // A page the designer added may arrive before the storage event that lists it, so its prefix is enough
-function readPageId({ getPageLabel, startPageId }: WorkspacePrototype) {
+function readPageId({ startPageId }: WorkspacePrototype, getPageLabel: PageLabelGetter) {
     const id = decodeURIComponent(window.location.hash.slice(1));
     return getPageLabel(id) != null || id.startsWith(customPagePrefix) ? id : startPageId;
 }
@@ -48,8 +51,10 @@ function readPageId({ getPageLabel, startPageId }: WorkspacePrototype) {
 /**
  * A clickable prototype of an app: its navigation and links open the pages, which are kept in the location's hash.
  */
-export function PrototypeApp({ prototype, navGroups, renderPage }: PrototypeAppProps) {
-    const [pageId, setPageId] = useState(() => readPageId(prototype));
+export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel }: PrototypeAppProps) {
+    const [pageId, setPageId] = useState(() => readPageId(prototype, getPageLabel));
+    const getPageLabelRef = useRef(getPageLabel);
+    getPageLabelRef.current = getPageLabel;
     const [navCollapsed, setNavCollapsed] = useState(false);
     const [assistantOpen, setAssistantOpen] = useState(false);
     const density = densitySetting.useValue();
@@ -75,7 +80,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage }: PrototypeAppP
 
     useEffect(() => {
         const handleHashChange = () => {
-            const nextPageId = readPageId(prototype);
+            const nextPageId = readPageId(prototype, getPageLabelRef.current);
             const intent = nextIntentRef.current?.to === nextPageId ? nextIntentRef.current : null;
             nextIntentRef.current = null;
             // A change without a click on the page came from outside, e.g. the workspace's page list, which isn't a way through the app
@@ -165,9 +170,10 @@ export function PrototypeApp({ prototype, navGroups, renderPage }: PrototypeAppP
         document.documentElement.dataset.dextinityDensity = density;
     }, [density]);
 
+    const pageLabel = customPage?.title ?? getPageLabel(pageId);
     useEffect(() => {
-        document.title = `${customPage?.title ?? prototype.getPageLabel(pageId)} · ${prototype.appName}`;
-    }, [prototype, pageId, customPage?.title]);
+        document.title = `${pageLabel} · ${prototype.appName}`;
+    }, [prototype, pageLabel]);
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -196,7 +202,9 @@ export function PrototypeApp({ prototype, navGroups, renderPage }: PrototypeAppP
                 },
             }}
         >
-            <Fragment key={pageId}>{page ?? <PageNotInPrototype prototype={prototype} pageId={pageId} />}</Fragment>
+            <Fragment key={pageId}>
+                {page ?? <PageNotInPrototype getPageLabel={getPageLabel} designedPageIds={prototype.designedPageIds} pageId={pageId} />}
+            </Fragment>
         </PrototypeNavigationContext.Provider>
     );
 }

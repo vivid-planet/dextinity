@@ -52,10 +52,10 @@
     "devDependencies": {
         "@dextinity/cli": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
-        "@storybook/addon-docs": "^10.6.10",
-        "@storybook/addon-mcp": "10.6.10",
-        "@storybook/addon-vitest": "10.6.10",
-        "@storybook/react-vite": "^10.6.10",
+        "@storybook/addon-docs": "^11.0.2",
+        "@storybook/addon-mcp": "11.0.2",
+        "@storybook/addon-vitest": "11.0.2",
+        "@storybook/react-vite": "^11.0.2",
         "@types/csso": "^5.0.5",
         "@types/mjml": "^5.0.0",
         "@types/mjml-browser": "^5.0.0",
@@ -73,7 +73,7 @@
         "react-dom": "^19.3.1",
         "remark-gfm": "^4.0.1",
         "rimraf": "^6.1.4",
-        "storybook": "^10.6.10",
+        "storybook": "^11.0.2",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
         "vitest": "^5.1.2"

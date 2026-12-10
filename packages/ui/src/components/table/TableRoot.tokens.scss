@@ -9,6 +9,8 @@
     --dextinity-table-root-focus-ring: var(--dextinity-focus-ring-inset);
     // Space between the toolbar and the table
     --dextinity-table-root-toolbar-spacing: var(--dextinity-space-3);
+    // Space between the table and the footer
+    --dextinity-table-root-footer-spacing: var(--dextinity-space-3);
 
     // Fill of the skip link while it has focus
     --dextinity-table-root-skip-link-background: var(--dextinity-color-surface);

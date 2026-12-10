@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
     type ColumnFiltersState,
+    type ColumnVisibilityState,
     createColumnHelper,
     type PaginationState,
     type RowData,
@@ -9,7 +10,7 @@ import {
     type TableFeatures,
 } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
 import { EmptyState } from "../../../components/emptyState/EmptyState";
@@ -26,6 +27,7 @@ import { themeDecorator } from "../../../storybook/themeDecorator";
 import { actionsColumn } from "../actionsColumn";
 import { selectionColumn } from "../selectionColumn";
 import { Table, type TableProps } from "../Table";
+import { TableColumnsButton } from "../TableColumnsButton";
 import { type DefaultTableFeatures, useTable } from "../useTable";
 
 type TableStoryArgs = Omit<TableProps<TableFeatures, RowData>, "table" | "getRowProps">;
@@ -357,6 +359,84 @@ export const Filtering: Story = {
         await userEvent.click(canvas.getByRole("button", { name: /^Vienna/ }));
 
         await expect(canvas.getByRole("checkbox", { name: "Select Job ad 1" })).not.toBeChecked();
+    },
+};
+
+export const ColumnVisibility: Story = {
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            location: string;
+            applicants: number;
+        }
+        const [jobAds] = useState<JobAd[]>([
+            { id: "1", title: "Senior UX Designer", location: "Vienna", applicants: 12 },
+            { id: "2", title: "Frontend Developer", location: "Graz", applicants: 31 },
+            { id: "3", title: "Product Owner CMS", location: "Linz", applicants: 4 },
+        ]);
+        const [globalFilter, setGlobalFilter] = useState("");
+        const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({ applicants: false });
+        const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+        const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` })),
+                columnHelper.accessor("title", { header: "Title", minSize: 200, enableHiding: false }),
+                columnHelper.accessor("location", { header: "Location", size: 140 }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+                columnHelper.display({
+                    ...actionsColumn(),
+                    cell: function JobAdActionsCell({ row }) {
+                        const [open, setOpen] = useState(false);
+                        return (
+                            <TableActionsCell label={`Actions for ${row.original.title}`} open={open} onOpenChange={setOpen}>
+                                <MenuItem label="Edit" icon={<Icon name="edit" />} onClick={fn()} />
+                            </TableActionsCell>
+                        );
+                    },
+                }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            state: { globalFilter, columnVisibility, rowSelection },
+            onGlobalFilterChange: setGlobalFilter,
+            onColumnVisibilityChange: setColumnVisibility,
+            onRowSelectionChange: setRowSelection,
+        });
+
+        return (
+            <Panel>
+                <Table
+                    {...args}
+                    table={table}
+                    toolbar={
+                        <FilterBar
+                            searchValue={globalFilter}
+                            onSearchChange={(value) => table.setGlobalFilter(value)}
+                            actions={<TableColumnsButton table={table} open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen} />}
+                        />
+                    }
+                />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+
+        const items = await screen.findAllByRole("menuitemcheckbox");
+        await expect(items.map((item) => item.textContent)).toStrictEqual(["Location", "Applicants"]);
+
+        await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Applicants" }));
+        await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Location" }));
+
+        await expect(canvas.getByRole("columnheader", { name: "Applicants" })).toBeVisible();
+        await expect(canvas.queryByRole("columnheader", { name: "Location" })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole("cell", { name: "Vienna" })).not.toBeInTheDocument();
     },
 };
 

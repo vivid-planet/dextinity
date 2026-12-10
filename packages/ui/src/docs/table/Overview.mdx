@@ -43,9 +43,10 @@ return <Table table={table} aria-label="Job ads" />;
 
 ## Column settings in `meta`
 
-TanStack's column definitions have a `meta` field for settings of your own. `Table` reads these settings from it, with the type `TableColumnMeta`:
+TanStack's column definitions have a `meta` field for settings of your own. `Table` and `TableColumnsButton` read these settings from it, with the type `TableColumnMeta`:
 
 - `align`: the alignment of the column's title and cells, e.g. `"end"` for numbers.
+- `label`: the name of the column in the menu of [`TableColumnsButton`](?path=/docs/table-tablecolumnsbutton--docs), e.g. when its `header` isn't a string.
 - `width`: the width of the column in any CSS unit, see above.
 - `rendersOwnCell`: `cell` returns the whole table cell, e.g. a `TableActionsCell`. Without it, `cell` returns only what goes into the cell.
 

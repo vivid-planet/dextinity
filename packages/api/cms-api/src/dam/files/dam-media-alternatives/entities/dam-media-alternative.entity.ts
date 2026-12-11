@@ -4,6 +4,7 @@ import { Field, ID, ObjectType, registerEnumType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
 import { ActionLogs } from "../../../../action-logs/action-logs.decorator.js";
+import { EntityInfo } from "../../../../entity-info/entity-info.decorator.js";
 import { RequiredPermission } from "../../../../user-permissions/decorators/required-permission.decorator.js";
 import { ScopedEntity } from "../../../../user-permissions/decorators/scoped-entity.decorator.js";
 import type { FileInterface } from "../../entities/file.entity.js";
@@ -14,6 +15,7 @@ export enum DamMediaAlternativeType {
 }
 registerEnumType(DamMediaAlternativeType, { name: "DamMediaAlternativeType" });
 
+@EntityInfo<DamMediaAlternative>({ name: "language", secondaryInformation: "type" })
 @Entity()
 @ObjectType()
 @RequiredPermission("dam")

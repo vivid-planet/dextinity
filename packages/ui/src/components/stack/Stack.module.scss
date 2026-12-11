@@ -1,0 +1,21 @@
+@use "../../theme/layoutSpace";
+
+.root {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    margin: 0;
+    @include layoutSpace.from-attribute("gap", "row-gap");
+
+    &[data-align="start"] {
+        align-items: flex-start;
+    }
+
+    &[data-align="center"] {
+        align-items: center;
+    }
+
+    &[data-align="end"] {
+        align-items: flex-end;
+    }
+}

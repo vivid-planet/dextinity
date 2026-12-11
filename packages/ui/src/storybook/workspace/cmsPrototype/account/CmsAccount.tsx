@@ -1,36 +1,29 @@
 import { Avatar } from "../../../../components/avatar/Avatar";
-import { Icon } from "../../../../components/icon/Icon";
 import { KeyboardShortcutList } from "../../../../components/keyboardShortcutList/KeyboardShortcutList";
 import { KeyValueList } from "../../../../components/keyValueList/KeyValueList";
 import { Link } from "../../../../components/link/Link";
 import { PageHeader } from "../../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../../components/panel/Panel";
-import { RadioGroup } from "../../../../components/radioGroup/RadioGroup";
-import { Select } from "../../../../components/select/Select";
 import { Tabs } from "../../../../components/tabs/Tabs";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
-import {
-    appearanceOptions,
-    appVersion,
-    colorSchemeSetting,
-    densityOptions,
-    densitySetting,
-    documentationHref,
-    identityProvider,
-    interfaceLanguageSetting,
-    keyboardShortcutGroups,
-} from "../../../pageTypes/userSettings";
+import { appVersion, documentationHref, identityProvider, keyboardShortcutGroups } from "../../../pageTypes/userSettings";
 import { UserRoleChips } from "../users/CmsUsers";
 import { useCmsUsers } from "../users/CmsUsersContext";
 import { currentUserId } from "../users/usersData";
 import styles from "./account.module.scss";
+import { AccountActivity } from "./AccountActivity";
 import { openSourceLicenses } from "./accountData";
+import { AccountNotifications } from "./AccountNotifications";
+import { AccountPreferences } from "./AccountPreferences";
 import { McpConnections } from "./McpConnections";
+import { SignInSessions } from "./SignInSessions";
 
 export const accountSections = [
     { value: "profile", label: "Profile" },
     { value: "preferences", label: "Preferences" },
+    { value: "notifications", label: "Notifications" },
+    { value: "activity", label: "Activity" },
     { value: "connections", label: "Connections" },
     { value: "shortcuts", label: "Keyboard shortcuts" },
     { value: "about", label: "About" },
@@ -38,106 +31,39 @@ export const accountSections = [
 
 export type AccountSection = (typeof accountSections)[number]["value"];
 
-const appearanceDescriptions: Record<string, string> = {
-    light: "Bright surfaces for daylight.",
-    dark: "Easy on the eyes in dim light.",
-    "high-contrast": "Strong lines and text.",
-    system: "Follows your device: dark at night.",
-};
-
-const densityDescriptions: Record<string, string> = {
-    comfortable: "More room, larger targets for touch.",
-    standard: "Balanced for most work.",
-    compact: "More rows on the screen.",
-};
-
 function Profile() {
     const { users, impersonatedUser } = useCmsUsers();
     const user = impersonatedUser ?? users.find((candidate) => candidate.id === currentUserId) ?? users[0];
     return (
-        <div className={styles.columns}>
-            <Panel
-                title="Profile"
-                description={`Comes from ${identityProvider.label}, where you change it.`}
-                actions={
-                    <Link href={identityProvider.href} target="_blank" rel="noreferrer">
-                        Edit at {identityProvider.label}
-                    </Link>
-                }
-            >
-                <div className={styles.profile}>
-                    <Avatar name={user.name} size="large" />
-                    <KeyValueList
-                        className={styles.grow}
-                        items={[
-                            { key: "Name", value: user.name },
-                            { key: "E-mail", value: user.email },
-                            { key: "Sign-in", value: user.source === "entra" ? "Single sign-on with Microsoft" : "Password and passkey" },
-                            { key: "Last sign-in", value: user.lastSignIn ?? "Never" },
-                        ]}
-                    />
-                </div>
-            </Panel>
-            <Panel title="Your roles" description="Set by an administrator. They decide what you can see and change.">
-                <UserRoleChips user={user} />
-            </Panel>
-        </div>
-    );
-}
-
-function Preferences() {
-    const appearance = colorSchemeSetting.useValue();
-    const density = densitySetting.useValue();
-    const language = interfaceLanguageSetting.useValue();
-    return (
         <div className={styles.sections}>
-            <Panel title="Appearance" description="Applies right away, also in the user menu.">
-                <RadioGroup
-                    name="appearance"
-                    variant="card"
-                    orientation="horizontal"
-                    value={appearance}
-                    onChange={(value) => colorSchemeSetting.storeForFrame(value)}
-                    options={appearanceOptions.map((option) => ({
-                        value: option.value,
-                        label: (
-                            <span className={styles.optionLabel}>
-                                <Icon name={option.icon} /> {option.label}
-                            </span>
-                        ),
-                        description: appearanceDescriptions[option.value],
-                    }))}
-                />
-            </Panel>
-            <Panel title="Density" description="How much fits on the screen.">
-                <RadioGroup
-                    name="density"
-                    variant="card"
-                    orientation="horizontal"
-                    value={density}
-                    onChange={(value) => densitySetting.storeForFrame(value)}
-                    options={densityOptions.map((option) => ({
-                        value: option.value,
-                        label: (
-                            <span className={styles.optionLabel}>
-                                <Icon name={option.icon} /> {option.label}
-                            </span>
-                        ),
-                        description: densityDescriptions[option.value],
-                    }))}
-                />
-            </Panel>
-            <Panel title="Language" description="The language of the CMS itself. The language of the content is set by the scope.">
-                <div className={styles.narrow}>
-                    <Select
-                        name="interface-language"
-                        aria-label="Language of the CMS"
-                        value={language}
-                        onChange={(value) => interfaceLanguageSetting.store(value)}
-                        options={interfaceLanguageSetting.options.map((option) => ({ value: option.value, label: option.title }))}
-                    />
-                </div>
-            </Panel>
+            <div className={styles.columns}>
+                <Panel
+                    title="Profile"
+                    description={`Comes from ${identityProvider.label}, where you change it.`}
+                    actions={
+                        <Link href={identityProvider.href} target="_blank" rel="noreferrer">
+                            Edit at {identityProvider.label}
+                        </Link>
+                    }
+                >
+                    <div className={styles.profile}>
+                        <Avatar name={user.name} size="large" />
+                        <KeyValueList
+                            className={styles.grow}
+                            items={[
+                                { key: "Name", value: user.name },
+                                { key: "E-mail", value: user.email },
+                                { key: "Sign-in", value: user.source === "entra" ? "Single sign-on with Microsoft" : "Password and passkey" },
+                                { key: "Last sign-in", value: user.lastSignIn ?? "Never" },
+                            ]}
+                        />
+                    </div>
+                </Panel>
+                <Panel title="Your roles" description="Set by an administrator. They decide what you can see and change.">
+                    <UserRoleChips user={user} />
+                </Panel>
+            </div>
+            <SignInSessions />
         </div>
     );
 }
@@ -184,7 +110,9 @@ function About() {
 
 const sectionContent: Record<AccountSection, () => React.JSX.Element> = {
     profile: Profile,
-    preferences: Preferences,
+    preferences: AccountPreferences,
+    notifications: AccountNotifications,
+    activity: AccountActivity,
     connections: McpConnections,
     shortcuts: Shortcuts,
     about: About,

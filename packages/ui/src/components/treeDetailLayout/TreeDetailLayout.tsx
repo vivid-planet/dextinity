@@ -1,6 +1,19 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    type RefObject,
+    useEffect,
+    useRef,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
@@ -38,24 +51,95 @@ export type TreeDetailLayoutOwnerState = {
 
 type TreeDetailLayoutSurface = "glass" | "solid" | "none";
 
-export interface TreeDetailLayoutSlotProps {
-    /** Props for the `header` slot. */
-    header?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `body` slot, which holds the tree column and the detail. */
-    body?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `main` slot, the card with the toolbar and the tree. */
-    main?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `toolbar` slot. */
-    toolbar?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `tree` slot. */
-    tree?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `detail` slot. */
-    detail?: SlotPropsValue<TreeDetailLayoutOwnerState, "aside">;
-    /** Props for the `sheet` slot, the bottom sheet that holds the detail in narrow layouts. */
-    sheet?: SlotPropsValue<TreeDetailLayoutOwnerState, typeof BaseDialog.Popup>;
+type TreeDetailLayoutSheetElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Popup>>;
+
+export interface TreeDetailLayoutSlots<
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+    Sheet extends TreeDetailLayoutSheetElement = typeof BaseDialog.Popup,
+> {
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `div`
+     */
+    header?: Header;
+    /**
+     * Element for the `body` slot.
+     *
+     * @defaultValue `div`
+     */
+    body?: Body;
+    /**
+     * Element for the `main` slot.
+     *
+     * @defaultValue `div`
+     */
+    main?: Main;
+    /**
+     * Element for the `toolbar` slot.
+     *
+     * @defaultValue `div`
+     */
+    toolbar?: Toolbar;
+    /**
+     * Element for the `tree` slot.
+     *
+     * @defaultValue `div`
+     */
+    tree?: Tree;
+    /**
+     * Element for the `detail` slot.
+     *
+     * @defaultValue `aside`
+     */
+    detail?: Detail;
+    /**
+     * Element for the `sheet` slot.
+     *
+     * @defaultValue base-ui `Dialog.Popup`
+     */
+    sheet?: Sheet;
 }
 
-export interface TreeDetailLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface TreeDetailLayoutSlotProps<
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+    Sheet extends TreeDetailLayoutSheetElement = typeof BaseDialog.Popup,
+> {
+    /** Props for the `header` slot. */
+    header?: SlotPropsValue<TreeDetailLayoutOwnerState, Header>;
+    /** Props for the `body` slot, which holds the tree column and the detail. */
+    body?: SlotPropsValue<TreeDetailLayoutOwnerState, Body>;
+    /** Props for the `main` slot, the card with the toolbar and the tree. */
+    main?: SlotPropsValue<TreeDetailLayoutOwnerState, Main>;
+    /** Props for the `toolbar` slot. */
+    toolbar?: SlotPropsValue<TreeDetailLayoutOwnerState, Toolbar>;
+    /** Props for the `tree` slot. */
+    tree?: SlotPropsValue<TreeDetailLayoutOwnerState, Tree>;
+    /** Props for the `detail` slot. */
+    detail?: SlotPropsValue<TreeDetailLayoutOwnerState, Detail>;
+    /** Props for the `sheet` slot, the bottom sheet that holds the detail in narrow layouts. */
+    sheet?: SlotPropsValue<TreeDetailLayoutOwnerState, Sheet>;
+}
+
+export interface TreeDetailLayoutProps<
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+    Sheet extends TreeDetailLayoutSheetElement = typeof BaseDialog.Popup,
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The page header with the scope, the count, and the primary action, e.g. a `PageHeader`. */
     header: ReactNode;
     /** At the top of the tree's card: select all, search, status filter, expand and collapse all, e.g. a `FilterBar`. */
@@ -90,15 +174,35 @@ export interface TreeDetailLayoutProps extends Omit<HTMLAttributes<HTMLDivElemen
     labels?: Partial<TreeDetailLayoutLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: TreeDetailLayoutSlots<Header, Body, Main, Toolbar, Tree, Detail, Sheet>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TreeDetailLayoutSlotProps;
+    slotProps?: TreeDetailLayoutSlotProps<Header, Body, Main, Toolbar, Tree, Detail, Sheet>;
 }
 
 /**
  * The layout of a tree page, e.g. the page tree: the page header, and a card with a toolbar and the tree, with the detail of the selected
  * node next to it. In narrow layouts the detail moves into a bottom sheet with `onDetailOpenChange`, else below the tree.
  */
-export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps>(function TreeDetailLayout(
+export const TreeDetailLayout: <
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+    Sheet extends TreeDetailLayoutSheetElement = typeof BaseDialog.Popup,
+>(
+    props: TreeDetailLayoutProps<Header, Body, Main, Toolbar, Tree, Detail, Sheet> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function TreeDetailLayout<
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+    Sheet extends TreeDetailLayoutSheetElement = typeof BaseDialog.Popup,
+>(
     {
         header,
         toolbar,
@@ -110,10 +214,11 @@ export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps
         onDetailOpenChange,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: TreeDetailLayoutProps<Header, Body, Main, Toolbar, Tree, Detail, Sheet>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const rootRef = useRef<HTMLDivElement>(null);
@@ -122,38 +227,46 @@ export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps
     const narrow = useNarrowLayout(rootRef);
     const ownerState: TreeDetailLayoutOwnerState = { toolbar: toolbar != null, surface, detailInSheet: narrow && onDetailOpenChange != null };
 
-    const headerProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const HeaderSlot: ElementType = slots?.header ?? "div";
+    const BodySlot: ElementType = slots?.body ?? "div";
+    const MainSlot: ElementType = slots?.main ?? "div";
+    const ToolbarSlot: ElementType = slots?.toolbar ?? "div";
+    const TreeSlot: ElementType = slots?.tree ?? "div";
+    const DetailSlot: ElementType = slots?.detail ?? "aside";
+    const SheetSlot: ElementType = slots?.sheet ?? BaseDialog.Popup;
+
+    const headerProps = resolveSlotProps<TreeDetailLayoutOwnerState, Header, "div">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
     });
-    const bodyProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const bodyProps = resolveSlotProps<TreeDetailLayoutOwnerState, Body, "div">({
         ownProps: { className: styles.body },
         slotProps: slotProps?.body,
         ownerState,
     });
-    const mainProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const mainProps = resolveSlotProps<TreeDetailLayoutOwnerState, Main, "div">({
         ownProps: { className: styles.main },
         slotProps: slotProps?.main,
         ownerState,
     });
-    const toolbarProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const toolbarProps = resolveSlotProps<TreeDetailLayoutOwnerState, Toolbar, "div">({
         ownProps: { className: styles.toolbar },
         slotProps: slotProps?.toolbar,
         ownerState,
     });
-    const treeProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const treeProps = resolveSlotProps<TreeDetailLayoutOwnerState, Tree, "div">({
         ownProps: { className: styles.tree },
         slotProps: slotProps?.tree,
         ownerState,
     });
-    const detailProps = resolveSlotProps<TreeDetailLayoutOwnerState, "aside", "aside">({
+    const detailProps = resolveSlotProps<TreeDetailLayoutOwnerState, Detail, "aside">({
         ownProps: { className: styles.detail, "aria-label": detailLabel },
         slotProps: slotProps?.detail,
         ownerState,
     });
 
-    const sheetProps = resolveSlotProps<TreeDetailLayoutOwnerState, typeof BaseDialog.Popup, typeof BaseDialog.Popup>({
+    const sheetProps = resolveSlotProps<TreeDetailLayoutOwnerState, Sheet, typeof BaseDialog.Popup>({
         ownProps: { className: styles.sheet, "aria-label": detailLabel ?? labels.detail },
         slotProps: slotProps?.sheet,
         ownerState,
@@ -169,19 +282,19 @@ export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps
             className={clsx(styles.root, className)}
         >
             <span ref={anchorRef} hidden />
-            <div {...headerProps}>{header}</div>
-            <div {...bodyProps}>
-                <div {...mainProps}>
-                    {toolbar != null && <div {...toolbarProps}>{toolbar}</div>}
-                    <div {...treeProps}>{children}</div>
-                </div>
-                {!ownerState.detailInSheet && <aside {...detailProps}>{detail}</aside>}
-            </div>
+            <HeaderSlot {...headerProps}>{header}</HeaderSlot>
+            <BodySlot {...bodyProps}>
+                <MainSlot {...mainProps}>
+                    {toolbar != null && <ToolbarSlot {...toolbarProps}>{toolbar}</ToolbarSlot>}
+                    <TreeSlot {...treeProps}>{children}</TreeSlot>
+                </MainSlot>
+                {!ownerState.detailInSheet && <DetailSlot {...detailProps}>{detail}</DetailSlot>}
+            </BodySlot>
             {ownerState.detailInSheet && (
                 <BaseDialog.Root open={detailOpen} onOpenChange={(nextOpen) => onDetailOpenChange?.(nextOpen)}>
                     <BaseDialog.Portal container={container}>
                         <BaseDialog.Backdrop className={styles.sheetBackdrop} />
-                        <BaseDialog.Popup {...sheetProps}>
+                        <SheetSlot {...sheetProps}>
                             <div className={styles.sheetHeader}>
                                 <BaseDialog.Close
                                     render={
@@ -192,7 +305,7 @@ export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps
                                 />
                             </div>
                             <div className={styles.sheetBody}>{detail}</div>
-                        </BaseDialog.Popup>
+                        </SheetSlot>
                     </BaseDialog.Portal>
                 </BaseDialog.Root>
             )}

@@ -133,6 +133,8 @@ The exported components share one set of override props; each offers the ones th
 
 A slot accepts any element only while the component injects nothing element-specific into it — a universal prop like `className` is fine, `href` is not. When the component injects an element-specific prop, the slot narrows to the elements that accept it — a minimum prop contract any intrinsic element or custom component can satisfy. A part limited for semantic reasons instead — a heading restricted to `h1`–`h6` — takes a fixed set of allowed elements.
 
+When the default of a slot is a component with type parameters, such as `Button`, the slot's type parameter defaults to `JSXElementConstructor<ButtonProps>`, not to `typeof Button`. With `typeof Button`, the `slotProps` of the slot don't get the defaults of `Button`'s type parameters.
+
 ### Styling contract
 
 Every component emits a stable, predictable contract for consumer styling: a consumer writes plain CSS against it, with no React API involvement required. It is part of the public API — renaming an emitted class or `data-*` attribute is a breaking change.

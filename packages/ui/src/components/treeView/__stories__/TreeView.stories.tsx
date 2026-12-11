@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { expect, fireEvent, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Icon } from "../../icon/Icon";
 import { IconButton } from "../../iconButton/IconButton";
-import { type TreeNode, TreeView, type TreeViewMove, type TreeViewProps } from "../TreeView";
+import { type TreeNode, TreeView, type TreeViewMove } from "../TreeView";
 import styles from "./TreeView.stories.module.scss";
 
 const pageTree: TreeNode[] = [
@@ -84,7 +85,7 @@ function applyMove(nodes: TreeNode[], { id, targetId, position }: TreeViewMove) 
 }
 
 /** Binds expansion, selection, marking, and moves to the story's args. */
-function TreeViewWithArgs({ storyId, ...args }: TreeViewProps & { storyId: string }) {
+function TreeViewWithArgs({ storyId, ...args }: ComponentProps<typeof TreeView> & { storyId: string }) {
     const context = { id: storyId };
     const [nodes, setNodes] = useControlledArg(args, "nodes", context);
     const [expandedIds, setExpandedIds] = useControlledArg(args, "expandedIds", context);

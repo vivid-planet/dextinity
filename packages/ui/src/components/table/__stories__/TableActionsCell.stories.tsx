@@ -84,7 +84,7 @@ const meta = {
             </Panel>
         );
     },
-} satisfies Meta<typeof TableActionsCell>;
+} satisfies Meta<TableActionsCellProps>;
 
 export default meta;
 

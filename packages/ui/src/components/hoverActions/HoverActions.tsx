@@ -1,6 +1,6 @@
 import { useRender } from "@base-ui/react/use-render";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import styles from "./HoverActions.module.scss";
@@ -14,12 +14,21 @@ export type HoverActionsOwnerState = {
     placement: HoverActionsPlacement;
 };
 
-export interface HoverActionsSlotProps {
-    /** Props for the `actions` slot, the group that holds the actions. */
-    actions?: SlotPropsValue<HoverActionsOwnerState, "div">;
+export interface HoverActionsSlots<Actions extends ElementType = "div"> {
+    /**
+     * Element for the `actions` slot.
+     *
+     * @defaultValue `div`
+     */
+    actions?: Actions;
 }
 
-export interface HoverActionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface HoverActionsSlotProps<Actions extends ElementType = "div"> {
+    /** Props for the `actions` slot, the group that holds the actions. */
+    actions?: SlotPropsValue<HoverActionsOwnerState, Actions>;
+}
+
+export interface HoverActionsProps<Actions extends ElementType = "div"> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The actions, usually small `IconButton`s with the `text` variant, e.g. edit and delete. */
     actions: ReactNode;
     /** The content the actions belong to, e.g. a list item, a card, or an image. */
@@ -33,8 +42,10 @@ export interface HoverActionsProps extends Omit<HTMLAttributes<HTMLDivElement>, 
     placement?: HoverActionsPlacement;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: HoverActionsSlots<Actions>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: HoverActionsSlotProps;
+    slotProps?: HoverActionsSlotProps<Actions>;
     /**
      * Render a custom root element, e.g. the list item that should be the area that shows the actions on hover.
      *
@@ -50,32 +61,35 @@ export interface HoverActionsProps extends Omit<HTMLAttributes<HTMLDivElement>, 
  * Shows actions over content while the pointer is over it or the focus is inside it, e.g. edit and delete on an entry of a list.
  * The actions stay in the tab order, and on devices without hover they are always visible.
  */
-export const HoverActions = forwardRef<HTMLDivElement, HoverActionsProps>(function HoverActions(
-    { actions, children, placement = "end", className, slotProps, render, ...restProps },
-    ref,
-) {
-    const ownerState: HoverActionsOwnerState = { placement };
+export const HoverActions: <Actions extends ElementType = "div">(props: HoverActionsProps<Actions> & RefAttributes<HTMLDivElement>) => ReactNode =
+    forwardRef(function HoverActions<Actions extends ElementType = "div">(
+        { actions, children, placement = "end", className, slots, slotProps, render, ...restProps }: HoverActionsProps<Actions>,
+        ref: ForwardedRef<HTMLDivElement>,
+    ) {
+        const ownerState: HoverActionsOwnerState = { placement };
 
-    const actionsProps = resolveSlotProps<HoverActionsOwnerState, "div", "div">({
-        ownProps: { className: styles.actions },
-        slotProps: slotProps?.actions,
-        ownerState,
-    });
+        const ActionsSlot: ElementType = slots?.actions ?? "div";
 
-    return useRender({
-        ref,
-        render,
-        state: ownerState,
-        defaultTagName: "div",
-        props: {
-            ...restProps,
-            className: clsx(styles.root, className),
-            children: (
-                <>
-                    {children}
-                    <div {...actionsProps}>{actions}</div>
-                </>
-            ),
-        },
+        const actionsProps = resolveSlotProps<HoverActionsOwnerState, Actions, "div">({
+            ownProps: { className: styles.actions },
+            slotProps: slotProps?.actions,
+            ownerState,
+        });
+
+        return useRender({
+            ref,
+            render,
+            state: ownerState,
+            defaultTagName: "div",
+            props: {
+                ...restProps,
+                className: clsx(styles.root, className),
+                children: (
+                    <>
+                        {children}
+                        <ActionsSlot {...actionsProps}>{actions}</ActionsSlot>
+                    </>
+                ),
+            },
+        });
     });
-});

@@ -2,10 +2,13 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { clsx } from "clsx";
 import {
+    type ComponentPropsWithRef,
+    type ElementType,
     type ForwardedRef,
     forwardRef,
     type ForwardRefExoticComponent,
     type HTMLAttributes,
+    type JSXElementConstructor,
     type ReactNode,
     type RefAttributes,
     useId,
@@ -26,9 +29,15 @@ import styles from "./SegmentedControl.module.scss";
 
 type SegmentedControlSize = "default" | "small";
 
-type GroupSlot = ForwardRefExoticComponent<Omit<RadioGroup.Props, "value" | "defaultValue" | "onValueChange"> & RefAttributes<HTMLDivElement>>;
+type DefaultGroup = ForwardRefExoticComponent<Omit<RadioGroup.Props, "value" | "defaultValue" | "onValueChange"> & RefAttributes<HTMLDivElement>>;
 
-type OptionSlot = ForwardRefExoticComponent<Omit<Radio.Root.Props, "value"> & RefAttributes<HTMLSpanElement>>;
+type DefaultOption = ForwardRefExoticComponent<Omit<Radio.Root.Props, "value"> & RefAttributes<HTMLSpanElement>>;
+
+type GroupElement = JSXElementConstructor<ComponentPropsWithRef<typeof RadioGroup>>;
+
+type RadioElement = JSXElementConstructor<ComponentPropsWithRef<typeof Radio.Root>>;
+
+type MenuTriggerElement = ElementType<{ type?: "button"; disabled?: boolean }>;
 
 type SegmentedControlOverflow = "menu" | "wrap";
 
@@ -60,18 +69,61 @@ export type SegmentedControlOwnerState = {
     collapsed: boolean;
 };
 
-export interface SegmentedControlSlotProps {
-    /** Props for the `group` slot, the track that holds the options and the radio group's role. */
-    group?: SlotPropsValue<SegmentedControlOwnerState, GroupSlot>;
-    /** Props for the `option` slot, each option's radio. */
-    option?: SlotPropsValue<SegmentedControlOwnerState, OptionSlot>;
-    /** Props for the `optionIcon` slot. */
-    optionIcon?: SlotPropsValue<SegmentedControlOwnerState, "span">;
-    /** Props for the `menuTrigger` slot, the button that opens the menu of options when they don't fit. */
-    menuTrigger?: SlotPropsValue<SegmentedControlOwnerState, "button">;
+export interface SegmentedControlSlots<
+    Group extends GroupElement,
+    OptionElement extends RadioElement,
+    OptionIcon extends ElementType,
+    MenuTrigger extends MenuTriggerElement,
+> {
+    /**
+     * Element for the `group` slot.
+     *
+     * @defaultValue base-ui `RadioGroup`
+     */
+    group?: Group;
+    /**
+     * Element for the `option` slot.
+     *
+     * @defaultValue base-ui `Radio.Root`
+     */
+    option?: OptionElement;
+    /**
+     * Element for the `optionIcon` slot.
+     *
+     * @defaultValue `span`
+     */
+    optionIcon?: OptionIcon;
+    /**
+     * Element for the `menuTrigger` slot.
+     *
+     * @defaultValue `button`
+     */
+    menuTrigger?: MenuTrigger;
 }
 
-export interface SegmentedControlProps<Value extends string = string>
+export interface SegmentedControlSlotProps<
+    Group extends GroupElement = DefaultGroup,
+    OptionElement extends RadioElement = DefaultOption,
+    OptionIcon extends ElementType = "span",
+    MenuTrigger extends MenuTriggerElement = "button",
+> {
+    /** Props for the `group` slot, the track that holds the options and the radio group's role. */
+    group?: SlotPropsValue<SegmentedControlOwnerState, Group>;
+    /** Props for the `option` slot, each option's radio. */
+    option?: SlotPropsValue<SegmentedControlOwnerState, OptionElement>;
+    /** Props for the `optionIcon` slot. */
+    optionIcon?: SlotPropsValue<SegmentedControlOwnerState, OptionIcon>;
+    /** Props for the `menuTrigger` slot, the button that opens the menu of options when they don't fit. */
+    menuTrigger?: SlotPropsValue<SegmentedControlOwnerState, MenuTrigger>;
+}
+
+export interface SegmentedControlProps<
+    Value extends string = string,
+    Group extends GroupElement = DefaultGroup,
+    OptionElement extends RadioElement = DefaultOption,
+    OptionIcon extends ElementType = "span",
+    MenuTrigger extends MenuTriggerElement = "button",
+>
     extends ControlAriaProps, Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onChange" | "defaultValue" | keyof ControlAriaProps> {
     /** Two to four mutually exclusive options. For more, use a `Select`. */
     options: ReadonlyArray<SegmentedControlOption<Value>>;
@@ -106,8 +158,10 @@ export interface SegmentedControlProps<Value extends string = string>
     readOnly?: boolean;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: SegmentedControlSlots<Group, OptionElement, OptionIcon, MenuTrigger>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: SegmentedControlSlotProps;
+    slotProps?: SegmentedControlSlotProps<Group, OptionElement, OptionIcon, MenuTrigger>;
 }
 
 function optionText(option: SegmentedControlOption<string>): string {
@@ -150,7 +204,13 @@ function useOptionsOverflow(enabled: boolean) {
  * Chooses one of two to four mutually exclusive options, e.g. a view or a device. When the options don't fit, a menu shows them instead.
  * On its own, e.g. in a toolbar, name it with `aria-label`; in a form, put it in a `Field` with `layout="group"`, whose label names it.
  */
-export const SegmentedControl = forwardRef(function SegmentedControl<Value extends string = string>(
+export const SegmentedControl = forwardRef(function SegmentedControl<
+    Value extends string = string,
+    Group extends GroupElement = DefaultGroup,
+    OptionElement extends RadioElement = DefaultOption,
+    OptionIcon extends ElementType = "span",
+    MenuTrigger extends MenuTriggerElement = "button",
+>(
     {
         options,
         value,
@@ -164,9 +224,10 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
         "aria-describedby": ariaDescribedBy,
         "aria-invalid": ariaInvalid,
         className,
+        slots,
         slotProps,
         ...restProps
-    }: SegmentedControlProps<Value>,
+    }: SegmentedControlProps<Value, Group, OptionElement, OptionIcon, MenuTrigger>,
     ref: ForwardedRef<HTMLDivElement>,
 ) {
     const { overflows, rootRef, groupRef } = useOptionsOverflow(overflow === "menu");
@@ -191,7 +252,12 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
 
     const setRootRef = useMergedRef(rootRef, ref);
 
-    const groupProps = resolveSlotProps<SegmentedControlOwnerState, GroupSlot, GroupSlot>({
+    const GroupSlot: ElementType = slots?.group ?? RadioGroup;
+    const OptionSlot: ElementType = slots?.option ?? Radio.Root;
+    const OptionIconSlot: ElementType = slots?.optionIcon ?? "span";
+    const MenuTriggerSlot: ElementType = slots?.menuTrigger ?? "button";
+
+    const groupProps = resolveSlotProps<SegmentedControlOwnerState, Group, DefaultGroup>({
         ownProps: {
             className: styles.group,
             "aria-label": control["aria-label"],
@@ -203,12 +269,12 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
         slotProps: slotProps?.group,
         ownerState,
     });
-    const iconProps = resolveSlotProps<SegmentedControlOwnerState, "span", "span">({
+    const iconProps = resolveSlotProps<SegmentedControlOwnerState, OptionIcon, "span">({
         ownProps: { className: styles.optionIcon },
         slotProps: slotProps?.optionIcon,
         ownerState,
     });
-    const menuTriggerProps = resolveSlotProps<SegmentedControlOwnerState, "button", "button">({
+    const menuTriggerProps = resolveSlotProps<SegmentedControlOwnerState, MenuTrigger, "button">({
         ownProps: {
             type: "button",
             className: styles.menuTrigger,
@@ -243,13 +309,13 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
                         onOpenChange={setMenuOpen}
                         disabled={ownerState.disabled}
                         trigger={
-                            <button {...menuTriggerProps}>
+                            <MenuTriggerSlot {...menuTriggerProps}>
                                 <span id={valueId} className={styles.menuTriggerValue}>
-                                    {chosenOption?.icon != null && <span {...iconProps}>{chosenOption.icon}</span>}
+                                    {chosenOption?.icon != null && <OptionIconSlot {...iconProps}>{chosenOption.icon}</OptionIconSlot>}
                                     {chosenOption != null && (chosenOption.label ?? chosenOption["aria-label"])}
                                 </span>
                                 <Icon name="chevron-down" className={styles.menuTriggerChevron} />
-                            </button>
+                            </MenuTriggerSlot>
                         }
                     >
                         <MenuRadioGroup value={value} onChange={(next) => !ownerState.readOnly && next !== value && onChange(next as Value)}>
@@ -266,11 +332,11 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
                     </Menu>
                 </>
             )}
-            <RadioGroup<Value>
+            <GroupSlot
                 {...groupProps}
                 ref={groupRef}
                 value={value}
-                onValueChange={(next) => {
+                onValueChange={(next: Value) => {
                     if (next !== value) {
                         onChange(next);
                     }
@@ -281,7 +347,7 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
             >
                 {options.map((option) => {
                     const isIconOnly = option.label == null;
-                    const optionProps = resolveSlotProps<SegmentedControlOwnerState, OptionSlot, OptionSlot>({
+                    const optionProps = resolveSlotProps<SegmentedControlOwnerState, OptionElement, DefaultOption>({
                         ownProps: {
                             className: styles.option,
                             disabled: option.disabled,
@@ -291,10 +357,10 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
                         ownerState,
                     });
                     const radio = (
-                        <Radio.Root key={option.value} {...optionProps} value={option.value}>
-                            {option.icon != null && <span {...iconProps}>{option.icon}</span>}
+                        <OptionSlot key={option.value} {...optionProps} value={option.value}>
+                            {option.icon != null && <OptionIconSlot {...iconProps}>{option.icon}</OptionIconSlot>}
                             {option.label}
-                        </Radio.Root>
+                        </OptionSlot>
                     );
                     return isIconOnly && option["aria-label"] != null ? (
                         <Tooltip key={option.value} content={option["aria-label"]}>
@@ -304,7 +370,15 @@ export const SegmentedControl = forwardRef(function SegmentedControl<Value exten
                         radio
                     );
                 })}
-            </RadioGroup>
+            </GroupSlot>
         </div>
     );
-}) as <Value extends string = string>(props: SegmentedControlProps<Value> & RefAttributes<HTMLDivElement>) => ReactNode;
+}) as <
+    Value extends string = string,
+    Group extends GroupElement = DefaultGroup,
+    OptionElement extends RadioElement = DefaultOption,
+    OptionIcon extends ElementType = "span",
+    MenuTrigger extends MenuTriggerElement = "button",
+>(
+    props: SegmentedControlProps<Value, Group, OptionElement, OptionIcon, MenuTrigger> & RefAttributes<HTMLDivElement>,
+) => ReactNode;

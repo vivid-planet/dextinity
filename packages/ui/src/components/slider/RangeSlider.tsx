@@ -1,9 +1,20 @@
+import type { Slider as BaseSlider } from "@base-ui/react/slider";
 import { clsx } from "clsx";
-import { forwardRef, useId } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type ReactNode, type RefAttributes, useId } from "react";
 
 import { type ControlAriaProps, useGroupControl } from "../field/ControlFrame";
 import styles from "./RangeSlider.module.scss";
-import { type SliderBaseProps, SliderFrame, type SliderOwnerState, type SliderSlotProps } from "./SliderFrame";
+import {
+    type SliderBaseProps,
+    type SliderControlElement,
+    SliderFrame,
+    type SliderIndicatorElement,
+    type SliderOwnerState,
+    type SliderSlotProps,
+    type SliderSlots,
+    type SliderThumbElement,
+    type SliderTrackElement,
+} from "./SliderFrame";
 
 /**
  * A range between two numbers, both ends inclusive.
@@ -38,9 +49,33 @@ const defaultLabels: RangeSliderLabels = { start: "From", end: "To" };
  */
 export type RangeSliderOwnerState = SliderOwnerState;
 
-export type RangeSliderSlotProps = SliderSlotProps;
+export type RangeSliderSlots<
+    StartIcon extends ElementType,
+    EndIcon extends ElementType,
+    Control extends SliderControlElement,
+    Track extends SliderTrackElement,
+    Indicator extends SliderIndicatorElement,
+    Thumb extends SliderThumbElement,
+> = SliderSlots<StartIcon, EndIcon, Control, Track, Indicator, Thumb>;
 
-export interface RangeSliderProps extends ControlAriaProps, Omit<SliderBaseProps, keyof ControlAriaProps> {
+export type RangeSliderSlotProps<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends SliderControlElement = typeof BaseSlider.Control,
+    Track extends SliderTrackElement = typeof BaseSlider.Track,
+    Indicator extends SliderIndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends SliderThumbElement = typeof BaseSlider.Thumb,
+> = SliderSlotProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb>;
+
+export interface RangeSliderProps<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends SliderControlElement = typeof BaseSlider.Control,
+    Track extends SliderTrackElement = typeof BaseSlider.Track,
+    Indicator extends SliderIndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends SliderThumbElement = typeof BaseSlider.Thumb,
+>
+    extends ControlAriaProps, Omit<SliderBaseProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb>, keyof ControlAriaProps> {
     /** The current range. */
     value: SliderRange;
     /** Called with the new range while a thumb moves. The start never passes the end. */
@@ -66,7 +101,23 @@ export interface RangeSliderProps extends ControlAriaProps, Omit<SliderBaseProps
  * Picks a range between two values with two thumbs, e.g. a price range in a filter. For a visible label, description, or a validation
  * message, put it in a `Field` with `layout="group"`; on its own, name it with `aria-label`. To type the ends, use `RangeInput`.
  */
-export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(function RangeSlider(
+export const RangeSlider: <
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends SliderControlElement = typeof BaseSlider.Control,
+    Track extends SliderTrackElement = typeof BaseSlider.Track,
+    Indicator extends SliderIndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends SliderThumbElement = typeof BaseSlider.Thumb,
+>(
+    props: RangeSliderProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function RangeSlider<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends SliderControlElement = typeof BaseSlider.Control,
+    Track extends SliderTrackElement = typeof BaseSlider.Track,
+    Indicator extends SliderIndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends SliderThumbElement = typeof BaseSlider.Thumb,
+>(
     {
         value,
         onChange,
@@ -78,8 +129,8 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(function
         readOnly,
         labels: labelsProp,
         ...restProps
-    },
-    ref,
+    }: RangeSliderProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const generatedId = useId();

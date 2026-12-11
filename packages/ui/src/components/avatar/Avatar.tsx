@@ -1,12 +1,23 @@
 import { Avatar as BaseAvatar } from "@base-ui/react/avatar";
 import { clsx } from "clsx";
-import { type ComponentPropsWithRef, forwardRef, type HTMLAttributes } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Tooltip } from "../tooltip/Tooltip";
 import styles from "./Avatar.module.scss";
 
 type AvatarSize = "default" | "small" | "large";
+type AvatarImageElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseAvatar.Image>>;
+type AvatarFallbackElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseAvatar.Fallback>>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -15,14 +26,38 @@ export type AvatarOwnerState = {
     size: AvatarSize;
 };
 
-export interface AvatarSlotProps {
-    /** Props for the `image` slot. */
-    image?: SlotPropsValue<AvatarOwnerState, typeof BaseAvatar.Image>;
-    /** Props for the `fallback` slot, which shows the initials. */
-    fallback?: SlotPropsValue<AvatarOwnerState, typeof BaseAvatar.Fallback>;
+export interface AvatarSlots<
+    Image extends AvatarImageElement = typeof BaseAvatar.Image,
+    Fallback extends AvatarFallbackElement = typeof BaseAvatar.Fallback,
+> {
+    /**
+     * Element for the `image` slot.
+     *
+     * @defaultValue base-ui `Avatar.Image`
+     */
+    image?: Image;
+    /**
+     * Element for the `fallback` slot.
+     *
+     * @defaultValue base-ui `Avatar.Fallback`
+     */
+    fallback?: Fallback;
 }
 
-export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, "className" | "children"> {
+export interface AvatarSlotProps<
+    Image extends AvatarImageElement = typeof BaseAvatar.Image,
+    Fallback extends AvatarFallbackElement = typeof BaseAvatar.Fallback,
+> {
+    /** Props for the `image` slot. */
+    image?: SlotPropsValue<AvatarOwnerState, Image>;
+    /** Props for the `fallback` slot, which shows the initials. */
+    fallback?: SlotPropsValue<AvatarOwnerState, Fallback>;
+}
+
+export interface AvatarProps<
+    Image extends AvatarImageElement = typeof BaseAvatar.Image,
+    Fallback extends AvatarFallbackElement = typeof BaseAvatar.Fallback,
+> extends Omit<HTMLAttributes<HTMLSpanElement>, "className" | "children"> {
     /** The person's full name: the accessible name, the tooltip, and the source of the initials. */
     name: string;
     /** URL of a picture. Without one, or while it loads or if it fails, the initials are shown. */
@@ -41,8 +76,10 @@ export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, "clas
     tooltip?: boolean;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: AvatarSlots<Image, Fallback>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: AvatarSlotProps;
+    slotProps?: AvatarSlotProps<Image, Fallback>;
 }
 
 /** The initials of the first and the last word of a name, e.g. "MM" for "Maria Muster". */
@@ -59,18 +96,29 @@ export function getInitials(name: string) {
 /**
  * A person as a picture or initials.
  */
-export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
-    { name, src, size = "default", tooltip = true, className, slotProps, ...restProps },
-    ref,
+export const Avatar: <
+    Image extends AvatarImageElement = typeof BaseAvatar.Image,
+    Fallback extends AvatarFallbackElement = typeof BaseAvatar.Fallback,
+>(
+    props: AvatarProps<Image, Fallback> & RefAttributes<HTMLSpanElement>,
+) => ReactNode = forwardRef(function Avatar<
+    Image extends AvatarImageElement = typeof BaseAvatar.Image,
+    Fallback extends AvatarFallbackElement = typeof BaseAvatar.Fallback,
+>(
+    { name, src, size = "default", tooltip = true, className, slots, slotProps, ...restProps }: AvatarProps<Image, Fallback>,
+    ref: ForwardedRef<HTMLSpanElement>,
 ) {
     const ownerState: AvatarOwnerState = { size };
 
-    const imageProps = resolveSlotProps<AvatarOwnerState, typeof BaseAvatar.Image, typeof BaseAvatar.Image>({
+    const ImageSlot: ElementType = slots?.image ?? BaseAvatar.Image;
+    const FallbackSlot: ElementType = slots?.fallback ?? BaseAvatar.Fallback;
+
+    const imageProps = resolveSlotProps<AvatarOwnerState, Image, typeof BaseAvatar.Image>({
         ownProps: { src, alt: "", className: styles.image },
         slotProps: slotProps?.image,
         ownerState,
     });
-    const fallbackProps = resolveSlotProps<AvatarOwnerState, typeof BaseAvatar.Fallback, typeof BaseAvatar.Fallback>({
+    const fallbackProps = resolveSlotProps<AvatarOwnerState, Fallback, typeof BaseAvatar.Fallback>({
         ownProps: { className: styles.fallback, "aria-hidden": true } as ComponentPropsWithRef<typeof BaseAvatar.Fallback>,
         slotProps: slotProps?.fallback,
         ownerState,
@@ -78,8 +126,8 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
 
     const avatar = (
         <BaseAvatar.Root role="img" aria-label={name} {...restProps} ref={ref} data-size={ownerState.size} className={clsx(styles.root, className)}>
-            {src != null && <BaseAvatar.Image {...imageProps} />}
-            <BaseAvatar.Fallback {...fallbackProps}>{getInitials(name)}</BaseAvatar.Fallback>
+            {src != null && <ImageSlot {...imageProps} />}
+            <FallbackSlot {...fallbackProps}>{getInitials(name)}</FallbackSlot>
         </BaseAvatar.Root>
     );
 

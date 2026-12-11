@@ -1,12 +1,17 @@
 import { clsx } from "clsx";
 import {
+    type ComponentPropsWithRef,
     type DragEvent,
+    type ElementType,
+    type ForwardedRef,
     forwardRef,
     type HTMLAttributes,
+    type JSXElementConstructor,
     type KeyboardEvent,
     type MouseEvent,
     type PointerEvent,
     type ReactNode,
+    type RefAttributes,
     useEffect,
     useId,
     useRef,
@@ -22,6 +27,8 @@ import { matchesKeyboardShortcut } from "../keyboardShortcut/useKeyboardShortcut
 import { StatusIndicator, type StatusIndicatorStatus } from "../statusIndicator/StatusIndicator";
 import { readTooltipDelay, Tooltip } from "../tooltip/Tooltip";
 import styles from "./TreeView.module.scss";
+
+type TreeViewRowElement = "div" | JSXElementConstructor<ComponentPropsWithRef<"div">>;
 
 /** A node of a `TreeView`. */
 export interface TreeNode {
@@ -85,12 +92,24 @@ export const defaultTreeViewLabels: TreeViewLabels = {
     count: (count) => (count === 1 ? "1 item inside" : `${count} items inside`),
 };
 
-export interface TreeViewSlotProps {
-    /** Props for each `row` slot, the visible line of a node. */
-    row?: SlotPropsValue<TreeViewOwnerState, "div">;
+export interface TreeViewSlots<Row extends TreeViewRowElement = "div"> {
+    /**
+     * Element for the `row` slot.
+     *
+     * @defaultValue `div`
+     */
+    row?: Row;
 }
 
-export interface TreeViewProps extends Omit<HTMLAttributes<HTMLUListElement>, "className" | "children" | "onSelect"> {
+export interface TreeViewSlotProps<Row extends TreeViewRowElement = "div"> {
+    /** Props for each `row` slot, the visible line of a node. */
+    row?: SlotPropsValue<TreeViewOwnerState, Row>;
+}
+
+export interface TreeViewProps<Row extends TreeViewRowElement = "div"> extends Omit<
+    HTMLAttributes<HTMLUListElement>,
+    "className" | "children" | "onSelect"
+> {
     /** The root nodes. */
     nodes: TreeNode[];
     /** The accessible name of the tree. */
@@ -150,8 +169,10 @@ export interface TreeViewProps extends Omit<HTMLAttributes<HTMLUListElement>, "c
     labels?: Partial<TreeViewLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: TreeViewSlots<Row>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TreeViewSlotProps;
+    slotProps?: TreeViewSlotProps<Row>;
 }
 
 interface VisibleNode {
@@ -265,543 +286,549 @@ function updateActionsTabOrder(actions: HTMLElement, isTabStop: boolean) {
  * A hierarchy such as the page tree: expand, select, mark several nodes, and move them by dragging. Follows the WAI-ARIA tree
  * pattern for keyboard use.
  */
-export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function TreeView(
-    {
-        nodes,
-        "aria-label": ariaLabel,
-        expandedIds,
-        onExpandedChange,
-        selectedId,
-        onSelect,
-        onOpen,
-        checkable = false,
-        checkedIds = [],
-        onCheckedChange,
-        filter,
-        draggable = false,
-        onMove,
-        canDrop,
-        guideLines = true,
-        renderActions,
-        labels: labelsProp,
-        className,
-        slotProps,
-        onKeyDown,
-        ...restProps
-    },
-    ref,
-) {
-    const labels = { ...defaultTreeViewLabels, ...labelsProp };
-    const ownerState: TreeViewOwnerState = { checkable, draggable, filtered: filter != null, guideLines };
-    const baseId = useId();
-    const rootRef = useRef<HTMLUListElement>(null);
-    const setRootRef = useMergedRef(rootRef, ref);
-    const itemRefs = useRef(new Map<string, HTMLLIElement>());
-    const [focusedId, setFocusedId] = useState<string>();
-    const [draggedId, setDraggedId] = useState<string>();
-    const [dropTarget, setDropTarget] = useState<Omit<TreeViewMove, "id">>();
-    const [cutId, setCutId] = useState<string>();
-    const apple = useKeyboardShortcutPlatform() === "apple";
-    const labelRefs = useRef(new Map<string, HTMLSpanElement>());
-    const [fullLabelId, setFullLabelId] = useState<string>();
-    const fullLabelTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
-    const [expansion, setExpansion] = useState<Expansion>({ expandedIds, closingIds: [], openingIds: [] });
-    if (expansion.expandedIds !== expandedIds && !haveSameIds(expansion.expandedIds, expandedIds)) {
-        const previous = new Set(expansion.expandedIds);
-        const current = new Set(expandedIds);
-        setExpansion({
+export const TreeView: <Row extends TreeViewRowElement = "div">(props: TreeViewProps<Row> & RefAttributes<HTMLUListElement>) => ReactNode =
+    forwardRef(function TreeView<Row extends TreeViewRowElement = "div">(
+        {
+            nodes,
+            "aria-label": ariaLabel,
             expandedIds,
-            closingIds: [...expansion.closingIds.filter((id) => !current.has(id)), ...expansion.expandedIds.filter((id) => !current.has(id))],
-            openingIds: [...expansion.openingIds.filter((id) => current.has(id)), ...expandedIds.filter((id) => !previous.has(id))],
+            onExpandedChange,
+            selectedId,
+            onSelect,
+            onOpen,
+            checkable = false,
+            checkedIds = [],
+            onCheckedChange,
+            filter,
+            draggable = false,
+            onMove,
+            canDrop,
+            guideLines = true,
+            renderActions,
+            labels: labelsProp,
+            className,
+            slots,
+            slotProps,
+            onKeyDown,
+            ...restProps
+        }: TreeViewProps<Row>,
+        ref: ForwardedRef<HTMLUListElement>,
+    ) {
+        const RowSlot: ElementType = slots?.row ?? "div";
+        const labels = { ...defaultTreeViewLabels, ...labelsProp };
+        const ownerState: TreeViewOwnerState = { checkable, draggable, filtered: filter != null, guideLines };
+        const baseId = useId();
+        const rootRef = useRef<HTMLUListElement>(null);
+        const setRootRef = useMergedRef(rootRef, ref);
+        const itemRefs = useRef(new Map<string, HTMLLIElement>());
+        const [focusedId, setFocusedId] = useState<string>();
+        const [draggedId, setDraggedId] = useState<string>();
+        const [dropTarget, setDropTarget] = useState<Omit<TreeViewMove, "id">>();
+        const [cutId, setCutId] = useState<string>();
+        const apple = useKeyboardShortcutPlatform() === "apple";
+        const labelRefs = useRef(new Map<string, HTMLSpanElement>());
+        const [fullLabelId, setFullLabelId] = useState<string>();
+        const fullLabelTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+        const [expansion, setExpansion] = useState<Expansion>({ expandedIds, closingIds: [], openingIds: [] });
+        if (expansion.expandedIds !== expandedIds && !haveSameIds(expansion.expandedIds, expandedIds)) {
+            const previous = new Set(expansion.expandedIds);
+            const current = new Set(expandedIds);
+            setExpansion({
+                expandedIds,
+                closingIds: [...expansion.closingIds.filter((id) => !current.has(id)), ...expansion.expandedIds.filter((id) => !current.has(id))],
+                openingIds: [...expansion.openingIds.filter((id) => current.has(id)), ...expandedIds.filter((id) => !previous.has(id))],
+            });
+        }
+        const closing = new Set(expansion.closingIds);
+        const opening = new Set(expansion.openingIds);
+
+        const expanded = new Set(expandedIds);
+        const checked = new Set(checkedIds);
+        const included = new Set<string>();
+        const matching = new Set<string>();
+        if (filter != null) {
+            collectIncluded(nodes, filter, included, matching);
+        }
+        const parents = collectParents(nodes, undefined, new Map());
+
+        const visibleNodes: VisibleNode[] = [];
+        // Also holds the children of collapsing nodes, which are rendered but can't be reached
+        const renderedById = new Map<string, VisibleNode>();
+        const collectVisible = (levelNodes: TreeNode[], parentId: string | undefined, level: number, collapsing: boolean) => {
+            for (const node of levelNodes) {
+                if (filter != null && !included.has(node.id)) {
+                    continue;
+                }
+                const children = node.children?.filter((child) => filter == null || included.has(child.id)) ?? [];
+                const isExpanded = children.length > 0 && (expanded.has(node.id) || (filter != null && !matching.has(node.id)));
+                const isClosing = !collapsing && !isExpanded && children.length > 0 && closing.has(node.id);
+                const visibleNode = { node, parentId, level, hasChildren: children.length > 0, expanded: isExpanded, closing: isClosing };
+                renderedById.set(node.id, visibleNode);
+                if (!collapsing) {
+                    visibleNodes.push(visibleNode);
+                }
+                if (isExpanded || isClosing) {
+                    collectVisible(children, node.id, level + 1, collapsing || isClosing);
+                }
+            }
+        };
+        collectVisible(nodes, undefined, 1, false);
+
+        const visibleIds = visibleNodes.map((visibleNode) => visibleNode.node.id);
+        const tabStopId =
+            focusedId != null && visibleIds.includes(focusedId)
+                ? focusedId
+                : selectedId != null && visibleIds.includes(selectedId)
+                  ? selectedId
+                  : visibleIds[0];
+
+        useEffect(() => {
+            for (const actions of rootRef.current?.querySelectorAll<HTMLElement>("[data-actions-for]") ?? []) {
+                updateActionsTabOrder(actions, actions.dataset.actionsFor === tabStopId);
+            }
         });
-    }
-    const closing = new Set(expansion.closingIds);
-    const opening = new Set(expansion.openingIds);
 
-    const expanded = new Set(expandedIds);
-    const checked = new Set(checkedIds);
-    const included = new Set<string>();
-    const matching = new Set<string>();
-    if (filter != null) {
-        collectIncluded(nodes, filter, included, matching);
-    }
-    const parents = collectParents(nodes, undefined, new Map());
+        useEffect(() => () => clearTimeout(fullLabelTimeout.current), []);
 
-    const visibleNodes: VisibleNode[] = [];
-    // Also holds the children of collapsing nodes, which are rendered but can't be reached
-    const renderedById = new Map<string, VisibleNode>();
-    const collectVisible = (levelNodes: TreeNode[], parentId: string | undefined, level: number, collapsing: boolean) => {
-        for (const node of levelNodes) {
-            if (filter != null && !included.has(node.id)) {
-                continue;
+        const hasExpansionAnimation = expansion.closingIds.length > 0 || expansion.openingIds.length > 0;
+        useEffect(() => {
+            if (!hasExpansionAnimation) {
+                return;
             }
-            const children = node.children?.filter((child) => filter == null || included.has(child.id)) ?? [];
-            const isExpanded = children.length > 0 && (expanded.has(node.id) || (filter != null && !matching.has(node.id)));
-            const isClosing = !collapsing && !isExpanded && children.length > 0 && closing.has(node.id);
-            const visibleNode = { node, parentId, level, hasChildren: children.length > 0, expanded: isExpanded, closing: isClosing };
-            renderedById.set(node.id, visibleNode);
-            if (!collapsing) {
-                visibleNodes.push(visibleNode);
-            }
-            if (isExpanded || isClosing) {
-                collectVisible(children, node.id, level + 1, collapsing || isClosing);
-            }
-        }
-    };
-    collectVisible(nodes, undefined, 1, false);
+            const timeout = setTimeout(
+                () => setExpansion((previous) => ({ ...previous, closingIds: [], openingIds: [] })),
+                expansionAnimationTimeout,
+            );
+            return () => clearTimeout(timeout);
+        }, [hasExpansionAnimation, expansion]);
 
-    const visibleIds = visibleNodes.map((visibleNode) => visibleNode.node.id);
-    const tabStopId =
-        focusedId != null && visibleIds.includes(focusedId)
-            ? focusedId
-            : selectedId != null && visibleIds.includes(selectedId)
-              ? selectedId
-              : visibleIds[0];
-
-    useEffect(() => {
-        for (const actions of rootRef.current?.querySelectorAll<HTMLElement>("[data-actions-for]") ?? []) {
-            updateActionsTabOrder(actions, actions.dataset.actionsFor === tabStopId);
-        }
-    });
-
-    useEffect(() => () => clearTimeout(fullLabelTimeout.current), []);
-
-    const hasExpansionAnimation = expansion.closingIds.length > 0 || expansion.openingIds.length > 0;
-    useEffect(() => {
-        if (!hasExpansionAnimation) {
-            return;
-        }
-        const timeout = setTimeout(() => setExpansion((previous) => ({ ...previous, closingIds: [], openingIds: [] })), expansionAnimationTimeout);
-        return () => clearTimeout(timeout);
-    }, [hasExpansionAnimation, expansion]);
-
-    const endExpansionAnimation = (id: string) => {
-        setExpansion((previous) => ({
-            ...previous,
-            // Nodes collapsed inside it ended with it
-            closingIds: previous.closingIds.filter((closingId) => !isDescendantOrSelf(parents, closingId, id)),
-            openingIds: previous.openingIds.filter((openingId) => openingId !== id),
-        }));
-    };
-
-    const isLabelTruncated = (id: string) => {
-        const label = labelRefs.current.get(id);
-        return label != null && label.scrollWidth > label.clientWidth;
-    };
-    const showFullLabel = (id: string, delay = 0) => {
-        clearTimeout(fullLabelTimeout.current);
-        if (!isLabelTruncated(id)) {
-            setFullLabelId(undefined);
-            return;
-        }
-        if (delay === 0) {
-            setFullLabelId(id);
-        } else {
-            fullLabelTimeout.current = setTimeout(() => setFullLabelId(id), delay);
-        }
-    };
-    const hideFullLabel = (id?: string) => {
-        clearTimeout(fullLabelTimeout.current);
-        setFullLabelId((previous) => (id == null || previous === id ? undefined : previous));
-    };
-
-    const focusNode = (id: string) => {
-        setFocusedId(id);
-        itemRefs.current.get(id)?.focus();
-    };
-    const setExpanded = (id: string, isExpanded: boolean) => {
-        onExpandedChange(isExpanded ? [...expandedIds, id] : expandedIds.filter((expandedId) => expandedId !== id));
-    };
-    const setChecked = (ids: string[], isChecked: boolean) => {
-        const changed = new Set(ids);
-        const others = checkedIds.filter((checkedId) => !changed.has(checkedId));
-        onCheckedChange?.(isChecked ? [...others, ...ids] : others);
-    };
-
-    const isDropAllowed = (move: TreeViewMove) => !isDescendantOrSelf(parents, move.targetId, move.id) && (canDrop == null || canDrop(move));
-
-    const handleKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
-        onKeyDown?.(event);
-        const target = event.target as HTMLElement;
-        if (event.defaultPrevented || target.getAttribute("role") !== "treeitem") {
-            return;
-        }
-        const id = target.dataset.id;
-        const index = visibleNodes.findIndex((visibleNode) => visibleNode.node.id === id);
-        if (id == null || index === -1) {
-            return;
-        }
-        const current = visibleNodes[index];
-        const moveTo = (nextIndex: number) => {
-            const next = visibleNodes[Math.max(0, Math.min(visibleNodes.length - 1, nextIndex))];
-            if (event.shiftKey && checkable) {
-                setChecked([id, next.node.id], true);
-            }
-            focusNode(next.node.id);
+        const endExpansionAnimation = (id: string) => {
+            setExpansion((previous) => ({
+                ...previous,
+                // Nodes collapsed inside it ended with it
+                closingIds: previous.closingIds.filter((closingId) => !isDescendantOrSelf(parents, closingId, id)),
+                openingIds: previous.openingIds.filter((openingId) => openingId !== id),
+            }));
         };
 
-        if (draggable) {
-            if (matchesKeyboardShortcut(event, "mod+x", apple)) {
-                event.preventDefault();
-                setCutId(id);
+        const isLabelTruncated = (id: string) => {
+            const label = labelRefs.current.get(id);
+            return label != null && label.scrollWidth > label.clientWidth;
+        };
+        const showFullLabel = (id: string, delay = 0) => {
+            clearTimeout(fullLabelTimeout.current);
+            if (!isLabelTruncated(id)) {
+                setFullLabelId(undefined);
                 return;
             }
-            const pastesAfter = matchesKeyboardShortcut(event, "shift+mod+v", apple);
-            if (cutId != null && (pastesAfter || matchesKeyboardShortcut(event, "mod+v", apple))) {
-                event.preventDefault();
-                const move: TreeViewMove = { id: cutId, targetId: id, position: pastesAfter ? "after" : "inside" };
-                if (isDropAllowed(move)) {
-                    onMove?.(move);
-                    setCutId(undefined);
-                }
-                return;
+            if (delay === 0) {
+                setFullLabelId(id);
+            } else {
+                fullLabelTimeout.current = setTimeout(() => setFullLabelId(id), delay);
             }
-        }
+        };
+        const hideFullLabel = (id?: string) => {
+            clearTimeout(fullLabelTimeout.current);
+            setFullLabelId((previous) => (id == null || previous === id ? undefined : previous));
+        };
 
-        let handled = true;
-        switch (event.key) {
-            case "ArrowDown":
-                moveTo(index + 1);
-                break;
-            case "ArrowUp":
-                moveTo(index - 1);
-                break;
-            case "Home":
-                moveTo(0);
-                break;
-            case "End":
-                moveTo(visibleNodes.length - 1);
-                break;
-            case "ArrowRight":
-                if (current.hasChildren && !current.expanded) {
-                    setExpanded(id, true);
-                } else if (current.expanded) {
-                    moveTo(index + 1);
-                }
-                break;
-            case "ArrowLeft":
-                if (current.expanded && (filter == null || matching.has(id))) {
-                    setExpanded(id, false);
-                } else if (current.parentId != null) {
-                    focusNode(current.parentId);
-                }
-                break;
-            case "Enter":
-                onSelect?.(id);
-                onOpen?.(id);
-                break;
-            case " ":
-                if (checkable) {
-                    setChecked([id], !checked.has(id));
-                } else {
-                    onSelect?.(id);
-                }
-                break;
-            case "Escape":
-                hideFullLabel();
-                if (cutId != null) {
-                    setCutId(undefined);
-                } else if (fullLabelId == null) {
-                    handled = false;
-                }
-                if (handled) {
-                    // Escape only ends the cut or hides the full name; it must not also close a dialog the tree sits in
-                    event.stopPropagation();
-                }
-                break;
-            case "*": {
-                const siblingIds = visibleNodes
-                    .filter((visibleNode) => visibleNode.parentId === current.parentId && visibleNode.hasChildren && !visibleNode.expanded)
-                    .map((visibleNode) => visibleNode.node.id);
-                onExpandedChange([...expandedIds, ...siblingIds]);
-                break;
+        const focusNode = (id: string) => {
+            setFocusedId(id);
+            itemRefs.current.get(id)?.focus();
+        };
+        const setExpanded = (id: string, isExpanded: boolean) => {
+            onExpandedChange(isExpanded ? [...expandedIds, id] : expandedIds.filter((expandedId) => expandedId !== id));
+        };
+        const setChecked = (ids: string[], isChecked: boolean) => {
+            const changed = new Set(ids);
+            const others = checkedIds.filter((checkedId) => !changed.has(checkedId));
+            onCheckedChange?.(isChecked ? [...others, ...ids] : others);
+        };
+
+        const isDropAllowed = (move: TreeViewMove) => !isDescendantOrSelf(parents, move.targetId, move.id) && (canDrop == null || canDrop(move));
+
+        const handleKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+            onKeyDown?.(event);
+            const target = event.target as HTMLElement;
+            if (event.defaultPrevented || target.getAttribute("role") !== "treeitem") {
+                return;
             }
-            default:
-                handled = false;
-                if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-                    const character = event.key.toLowerCase();
-                    const ordered = [...visibleNodes.slice(index + 1), ...visibleNodes.slice(0, index)];
-                    const match = ordered.find((visibleNode) => visibleNode.node.label.toLowerCase().startsWith(character));
-                    if (match != null) {
-                        focusNode(match.node.id);
-                        handled = true;
+            const id = target.dataset.id;
+            const index = visibleNodes.findIndex((visibleNode) => visibleNode.node.id === id);
+            if (id == null || index === -1) {
+                return;
+            }
+            const current = visibleNodes[index];
+            const moveTo = (nextIndex: number) => {
+                const next = visibleNodes[Math.max(0, Math.min(visibleNodes.length - 1, nextIndex))];
+                if (event.shiftKey && checkable) {
+                    setChecked([id, next.node.id], true);
+                }
+                focusNode(next.node.id);
+            };
+
+            if (draggable) {
+                if (matchesKeyboardShortcut(event, "mod+x", apple)) {
+                    event.preventDefault();
+                    setCutId(id);
+                    return;
+                }
+                const pastesAfter = matchesKeyboardShortcut(event, "shift+mod+v", apple);
+                if (cutId != null && (pastesAfter || matchesKeyboardShortcut(event, "mod+v", apple))) {
+                    event.preventDefault();
+                    const move: TreeViewMove = { id: cutId, targetId: id, position: pastesAfter ? "after" : "inside" };
+                    if (isDropAllowed(move)) {
+                        onMove?.(move);
+                        setCutId(undefined);
                     }
+                    return;
                 }
-        }
-        if (handled) {
-            event.preventDefault();
-        }
-    };
-
-    const renderNodes = (levelNodes: TreeNode[], level: number): ReactNode =>
-        levelNodes.map((node) => {
-            const visibleNode = renderedById.get(node.id);
-            if (visibleNode == null) {
-                return null;
             }
-            const { hasChildren, expanded: isExpanded, closing: isClosing } = visibleNode;
-            const isSelected = node.id === selectedId;
-            const isChecked = checked.has(node.id);
-            const isContext = filter != null && !matching.has(node.id);
-            const drop = dropTarget?.targetId === node.id ? dropTarget.position : undefined;
-            const childNodes = isExpanded || isClosing ? node.children : undefined;
-            const isOpening = isExpanded && opening.has(node.id);
-            const partId = (part: string) => `${baseId}-${encodeURIComponent(node.id)}-${part}`;
-            const describedBy = [node.status != null ? partId("status") : undefined, node.count != null ? partId("count") : undefined]
-                .filter((id) => id != null)
-                .join(" ");
 
-            const rowProps = resolveSlotProps<TreeViewOwnerState, "div", "div">({
-                ownProps: {
-                    className: styles.row,
-                    style: { "--dextinity-tree-view-node-level": level - 1 },
-                    draggable: draggable || undefined,
-                    onClick: () => {
-                        focusNode(node.id);
-                        onSelect?.(node.id);
-                    },
-                    onDoubleClick: onOpen ? () => onOpen(node.id) : undefined,
-                    onPointerEnter: (event: PointerEvent<HTMLDivElement>) => {
-                        if (event.pointerType === "mouse") {
-                            showFullLabel(node.id, readTooltipDelay(event.currentTarget));
+            let handled = true;
+            switch (event.key) {
+                case "ArrowDown":
+                    moveTo(index + 1);
+                    break;
+                case "ArrowUp":
+                    moveTo(index - 1);
+                    break;
+                case "Home":
+                    moveTo(0);
+                    break;
+                case "End":
+                    moveTo(visibleNodes.length - 1);
+                    break;
+                case "ArrowRight":
+                    if (current.hasChildren && !current.expanded) {
+                        setExpanded(id, true);
+                    } else if (current.expanded) {
+                        moveTo(index + 1);
+                    }
+                    break;
+                case "ArrowLeft":
+                    if (current.expanded && (filter == null || matching.has(id))) {
+                        setExpanded(id, false);
+                    } else if (current.parentId != null) {
+                        focusNode(current.parentId);
+                    }
+                    break;
+                case "Enter":
+                    onSelect?.(id);
+                    onOpen?.(id);
+                    break;
+                case " ":
+                    if (checkable) {
+                        setChecked([id], !checked.has(id));
+                    } else {
+                        onSelect?.(id);
+                    }
+                    break;
+                case "Escape":
+                    hideFullLabel();
+                    if (cutId != null) {
+                        setCutId(undefined);
+                    } else if (fullLabelId == null) {
+                        handled = false;
+                    }
+                    if (handled) {
+                        // Escape only ends the cut or hides the full name; it must not also close a dialog the tree sits in
+                        event.stopPropagation();
+                    }
+                    break;
+                case "*": {
+                    const siblingIds = visibleNodes
+                        .filter((visibleNode) => visibleNode.parentId === current.parentId && visibleNode.hasChildren && !visibleNode.expanded)
+                        .map((visibleNode) => visibleNode.node.id);
+                    onExpandedChange([...expandedIds, ...siblingIds]);
+                    break;
+                }
+                default:
+                    handled = false;
+                    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                        const character = event.key.toLowerCase();
+                        const ordered = [...visibleNodes.slice(index + 1), ...visibleNodes.slice(0, index)];
+                        const match = ordered.find((visibleNode) => visibleNode.node.label.toLowerCase().startsWith(character));
+                        if (match != null) {
+                            focusNode(match.node.id);
+                            handled = true;
                         }
-                    },
-                    onPointerLeave: () => hideFullLabel(node.id),
-                    onDragStart: draggable
-                        ? (event: DragEvent<HTMLDivElement>) => {
-                              event.dataTransfer.effectAllowed = "move";
-                              event.dataTransfer.setData("text/plain", node.id);
-                              setDraggedId(node.id);
-                          }
-                        : undefined,
-                    onDragOver: draggable
-                        ? (event: DragEvent<HTMLDivElement>) => {
-                              if (draggedId == null) {
-                                  return;
+                    }
+            }
+            if (handled) {
+                event.preventDefault();
+            }
+        };
+
+        const renderNodes = (levelNodes: TreeNode[], level: number): ReactNode =>
+            levelNodes.map((node) => {
+                const visibleNode = renderedById.get(node.id);
+                if (visibleNode == null) {
+                    return null;
+                }
+                const { hasChildren, expanded: isExpanded, closing: isClosing } = visibleNode;
+                const isSelected = node.id === selectedId;
+                const isChecked = checked.has(node.id);
+                const isContext = filter != null && !matching.has(node.id);
+                const drop = dropTarget?.targetId === node.id ? dropTarget.position : undefined;
+                const childNodes = isExpanded || isClosing ? node.children : undefined;
+                const isOpening = isExpanded && opening.has(node.id);
+                const partId = (part: string) => `${baseId}-${encodeURIComponent(node.id)}-${part}`;
+                const describedBy = [node.status != null ? partId("status") : undefined, node.count != null ? partId("count") : undefined]
+                    .filter((id) => id != null)
+                    .join(" ");
+
+                const rowProps = resolveSlotProps<TreeViewOwnerState, Row, "div">({
+                    ownProps: {
+                        className: styles.row,
+                        style: { "--dextinity-tree-view-node-level": level - 1 },
+                        draggable: draggable || undefined,
+                        onClick: () => {
+                            focusNode(node.id);
+                            onSelect?.(node.id);
+                        },
+                        onDoubleClick: onOpen ? () => onOpen(node.id) : undefined,
+                        onPointerEnter: (event: PointerEvent<HTMLDivElement>) => {
+                            if (event.pointerType === "mouse") {
+                                showFullLabel(node.id, readTooltipDelay(event.currentTarget));
+                            }
+                        },
+                        onPointerLeave: () => hideFullLabel(node.id),
+                        onDragStart: draggable
+                            ? (event: DragEvent<HTMLDivElement>) => {
+                                  event.dataTransfer.effectAllowed = "move";
+                                  event.dataTransfer.setData("text/plain", node.id);
+                                  setDraggedId(node.id);
                               }
-                              const position = getDropPosition(event, true);
-                              const move = { id: draggedId, targetId: node.id, position };
-                              if (!isDropAllowed(move)) {
+                            : undefined,
+                        onDragOver: draggable
+                            ? (event: DragEvent<HTMLDivElement>) => {
+                                  if (draggedId == null) {
+                                      return;
+                                  }
+                                  const position = getDropPosition(event, true);
+                                  const move = { id: draggedId, targetId: node.id, position };
+                                  if (!isDropAllowed(move)) {
+                                      setDropTarget(undefined);
+                                      return;
+                                  }
+                                  event.preventDefault();
+                                  event.dataTransfer.dropEffect = "move";
+                                  if (dropTarget?.targetId !== node.id || dropTarget.position !== position) {
+                                      setDropTarget({ targetId: node.id, position });
+                                  }
+                              }
+                            : undefined,
+                        onDragLeave: draggable
+                            ? (event: DragEvent<HTMLDivElement>) => {
+                                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                                      setDropTarget((previous) => (previous?.targetId === node.id ? undefined : previous));
+                                  }
+                              }
+                            : undefined,
+                        onDrop: draggable
+                            ? (event: DragEvent<HTMLDivElement>) => {
+                                  event.preventDefault();
+                                  if (draggedId != null && dropTarget != null) {
+                                      onMove?.({ id: draggedId, ...dropTarget });
+                                  }
+                                  setDraggedId(undefined);
                                   setDropTarget(undefined);
-                                  return;
                               }
-                              event.preventDefault();
-                              event.dataTransfer.dropEffect = "move";
-                              if (dropTarget?.targetId !== node.id || dropTarget.position !== position) {
-                                  setDropTarget({ targetId: node.id, position });
+                            : undefined,
+                        onDragEnd: draggable
+                            ? () => {
+                                  setDraggedId(undefined);
+                                  setDropTarget(undefined);
                               }
-                          }
-                        : undefined,
-                    onDragLeave: draggable
-                        ? (event: DragEvent<HTMLDivElement>) => {
-                              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                                  setDropTarget((previous) => (previous?.targetId === node.id ? undefined : previous));
-                              }
-                          }
-                        : undefined,
-                    onDrop: draggable
-                        ? (event: DragEvent<HTMLDivElement>) => {
-                              event.preventDefault();
-                              if (draggedId != null && dropTarget != null) {
-                                  onMove?.({ id: draggedId, ...dropTarget });
-                              }
-                              setDraggedId(undefined);
-                              setDropTarget(undefined);
-                          }
-                        : undefined,
-                    onDragEnd: draggable
-                        ? () => {
-                              setDraggedId(undefined);
-                              setDropTarget(undefined);
-                          }
-                        : undefined,
-                },
-                slotProps: slotProps?.row,
-                ownerState,
+                            : undefined,
+                    },
+                    slotProps: slotProps?.row,
+                    ownerState,
+                });
+
+                const label = (
+                    <span
+                        ref={(element) => {
+                            if (element != null) {
+                                labelRefs.current.set(node.id, element);
+                            } else {
+                                labelRefs.current.delete(node.id);
+                            }
+                        }}
+                        id={partId("label")}
+                        className={styles.label}
+                    >
+                        {node.label}
+                    </span>
+                );
+
+                return (
+                    <li
+                        key={node.id}
+                        ref={(element) => {
+                            if (element != null) {
+                                itemRefs.current.set(node.id, element);
+                            } else {
+                                itemRefs.current.delete(node.id);
+                            }
+                        }}
+                        role="treeitem"
+                        className={styles.item}
+                        style={{ "--dextinity-tree-view-node-level": level - 1 }}
+                        data-id={node.id}
+                        data-drop={drop === "before" || drop === "after" ? drop : undefined}
+                        aria-labelledby={node.hiddenInMenu ? `${partId("label")} ${partId("hidden")}` : partId("label")}
+                        aria-describedby={describedBy !== "" ? describedBy : undefined}
+                        aria-level={level}
+                        aria-expanded={hasChildren ? isExpanded : undefined}
+                        aria-selected={isSelected}
+                        aria-checked={checkable ? isChecked : undefined}
+                        tabIndex={node.id === tabStopId ? 0 : -1}
+                        onFocus={(event) => {
+                            if (event.target === event.currentTarget) {
+                                setFocusedId(node.id);
+                                if (event.currentTarget.matches(":focus-visible")) {
+                                    showFullLabel(node.id);
+                                }
+                            }
+                        }}
+                        onBlur={(event) => {
+                            if (event.target === event.currentTarget) {
+                                hideFullLabel(node.id);
+                            }
+                        }}
+                    >
+                        <RowSlot
+                            {...rowProps}
+                            data-selected={isSelected ? "" : undefined}
+                            data-checked={isChecked ? "" : undefined}
+                            data-context={isContext ? "" : undefined}
+                            data-dragging={draggedId === node.id ? "" : undefined}
+                            data-cut={cutId === node.id ? "" : undefined}
+                            data-drop={drop}
+                        >
+                            {draggable && (
+                                <span className={styles.dragHandle} aria-hidden>
+                                    <Icon name="grip" />
+                                </span>
+                            )}
+                            <span
+                                className={styles.toggle}
+                                data-hidden={hasChildren ? undefined : ""}
+                                aria-hidden
+                                onDoubleClick={stopPropagation}
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    focusNode(node.id);
+                                    if (hasChildren) {
+                                        setExpanded(node.id, !isExpanded);
+                                    }
+                                }}
+                            >
+                                <Icon name="chevron-right" />
+                            </span>
+                            {checkable && (
+                                <span
+                                    className={styles.checkbox}
+                                    aria-hidden
+                                    onClick={stopPropagation}
+                                    onDoubleClick={stopPropagation}
+                                    onMouseDown={(event) => event.preventDefault()}
+                                >
+                                    <Checkbox
+                                        checked={isChecked}
+                                        onChange={(nextChecked) => {
+                                            setChecked([node.id], nextChecked);
+                                            focusNode(node.id);
+                                        }}
+                                        slotProps={{ control: { tabIndex: -1 } }}
+                                    />
+                                </span>
+                            )}
+                            <span className={styles.icon} aria-hidden>
+                                {node.icon ?? (
+                                    <Icon name={typeIcons[node.type ?? (node.children != null && node.children.length > 0 ? "folder" : "page")]} />
+                                )}
+                            </span>
+                            {fullLabelId === node.id ? (
+                                <Tooltip
+                                    content={node.label}
+                                    placement="right"
+                                    open
+                                    onOpenChange={(open) => !open && hideFullLabel(node.id)}
+                                    slotProps={{ positioner: { anchor: () => labelRefs.current.get(node.id)?.parentElement ?? null } }}
+                                >
+                                    {label}
+                                </Tooltip>
+                            ) : (
+                                label
+                            )}
+                            {node.hiddenInMenu && (
+                                <span id={partId("hidden")} className={styles.hiddenInMenu} role="img" aria-label={labels.hiddenInMenu}>
+                                    <Icon name="eye-off" />
+                                </span>
+                            )}
+                            {node.count != null && (
+                                <span className={styles.count}>
+                                    <span aria-hidden>{node.count}</span>
+                                    <span id={partId("count")} hidden>
+                                        {labels.count(node.count)}
+                                    </span>
+                                </span>
+                            )}
+                            <span className={styles.path} aria-hidden>
+                                {node.path}
+                            </span>
+                            {renderActions != null && (
+                                <span
+                                    className={styles.actions}
+                                    data-actions-for={node.id}
+                                    onClick={stopPropagation}
+                                    onDoubleClick={stopPropagation}
+                                    onKeyDown={stopPropagation}
+                                >
+                                    {renderActions(node)}
+                                </span>
+                            )}
+                            {node.status != null && <StatusIndicator id={partId("status")} className={styles.status} status={node.status} dotOnly />}
+                        </RowSlot>
+                        {childNodes != null && (
+                            <div
+                                className={styles.groupFrame}
+                                data-opening={isOpening ? "" : undefined}
+                                data-closing={isClosing ? "" : undefined}
+                                aria-hidden={isClosing || undefined}
+                                inert={isClosing}
+                                onAnimationEnd={(event) => {
+                                    if (event.target === event.currentTarget) {
+                                        endExpansionAnimation(node.id);
+                                    }
+                                }}
+                            >
+                                <ul role="group" className={styles.group}>
+                                    {renderNodes(childNodes, level + 1)}
+                                </ul>
+                            </div>
+                        )}
+                    </li>
+                );
             });
 
-            const label = (
-                <span
-                    ref={(element) => {
-                        if (element != null) {
-                            labelRefs.current.set(node.id, element);
-                        } else {
-                            labelRefs.current.delete(node.id);
-                        }
-                    }}
-                    id={partId("label")}
-                    className={styles.label}
-                >
-                    {node.label}
-                </span>
-            );
-
-            return (
-                <li
-                    key={node.id}
-                    ref={(element) => {
-                        if (element != null) {
-                            itemRefs.current.set(node.id, element);
-                        } else {
-                            itemRefs.current.delete(node.id);
-                        }
-                    }}
-                    role="treeitem"
-                    className={styles.item}
-                    style={{ "--dextinity-tree-view-node-level": level - 1 }}
-                    data-id={node.id}
-                    data-drop={drop === "before" || drop === "after" ? drop : undefined}
-                    aria-labelledby={node.hiddenInMenu ? `${partId("label")} ${partId("hidden")}` : partId("label")}
-                    aria-describedby={describedBy !== "" ? describedBy : undefined}
-                    aria-level={level}
-                    aria-expanded={hasChildren ? isExpanded : undefined}
-                    aria-selected={isSelected}
-                    aria-checked={checkable ? isChecked : undefined}
-                    tabIndex={node.id === tabStopId ? 0 : -1}
-                    onFocus={(event) => {
-                        if (event.target === event.currentTarget) {
-                            setFocusedId(node.id);
-                            if (event.currentTarget.matches(":focus-visible")) {
-                                showFullLabel(node.id);
-                            }
-                        }
-                    }}
-                    onBlur={(event) => {
-                        if (event.target === event.currentTarget) {
-                            hideFullLabel(node.id);
-                        }
-                    }}
-                >
-                    <div
-                        {...rowProps}
-                        data-selected={isSelected ? "" : undefined}
-                        data-checked={isChecked ? "" : undefined}
-                        data-context={isContext ? "" : undefined}
-                        data-dragging={draggedId === node.id ? "" : undefined}
-                        data-cut={cutId === node.id ? "" : undefined}
-                        data-drop={drop}
-                    >
-                        {draggable && (
-                            <span className={styles.dragHandle} aria-hidden>
-                                <Icon name="grip" />
-                            </span>
-                        )}
-                        <span
-                            className={styles.toggle}
-                            data-hidden={hasChildren ? undefined : ""}
-                            aria-hidden
-                            onDoubleClick={stopPropagation}
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                focusNode(node.id);
-                                if (hasChildren) {
-                                    setExpanded(node.id, !isExpanded);
-                                }
-                            }}
-                        >
-                            <Icon name="chevron-right" />
-                        </span>
-                        {checkable && (
-                            <span
-                                className={styles.checkbox}
-                                aria-hidden
-                                onClick={stopPropagation}
-                                onDoubleClick={stopPropagation}
-                                onMouseDown={(event) => event.preventDefault()}
-                            >
-                                <Checkbox
-                                    checked={isChecked}
-                                    onChange={(nextChecked) => {
-                                        setChecked([node.id], nextChecked);
-                                        focusNode(node.id);
-                                    }}
-                                    slotProps={{ control: { tabIndex: -1 } }}
-                                />
-                            </span>
-                        )}
-                        <span className={styles.icon} aria-hidden>
-                            {node.icon ?? (
-                                <Icon name={typeIcons[node.type ?? (node.children != null && node.children.length > 0 ? "folder" : "page")]} />
-                            )}
-                        </span>
-                        {fullLabelId === node.id ? (
-                            <Tooltip
-                                content={node.label}
-                                placement="right"
-                                open
-                                onOpenChange={(open) => !open && hideFullLabel(node.id)}
-                                slotProps={{ positioner: { anchor: () => labelRefs.current.get(node.id)?.parentElement ?? null } }}
-                            >
-                                {label}
-                            </Tooltip>
-                        ) : (
-                            label
-                        )}
-                        {node.hiddenInMenu && (
-                            <span id={partId("hidden")} className={styles.hiddenInMenu} role="img" aria-label={labels.hiddenInMenu}>
-                                <Icon name="eye-off" />
-                            </span>
-                        )}
-                        {node.count != null && (
-                            <span className={styles.count}>
-                                <span aria-hidden>{node.count}</span>
-                                <span id={partId("count")} hidden>
-                                    {labels.count(node.count)}
-                                </span>
-                            </span>
-                        )}
-                        <span className={styles.path} aria-hidden>
-                            {node.path}
-                        </span>
-                        {renderActions != null && (
-                            <span
-                                className={styles.actions}
-                                data-actions-for={node.id}
-                                onClick={stopPropagation}
-                                onDoubleClick={stopPropagation}
-                                onKeyDown={stopPropagation}
-                            >
-                                {renderActions(node)}
-                            </span>
-                        )}
-                        {node.status != null && <StatusIndicator id={partId("status")} className={styles.status} status={node.status} dotOnly />}
-                    </div>
-                    {childNodes != null && (
-                        <div
-                            className={styles.groupFrame}
-                            data-opening={isOpening ? "" : undefined}
-                            data-closing={isClosing ? "" : undefined}
-                            aria-hidden={isClosing || undefined}
-                            inert={isClosing}
-                            onAnimationEnd={(event) => {
-                                if (event.target === event.currentTarget) {
-                                    endExpansionAnimation(node.id);
-                                }
-                            }}
-                        >
-                            <ul role="group" className={styles.group}>
-                                {renderNodes(childNodes, level + 1)}
-                            </ul>
-                        </div>
-                    )}
-                </li>
-            );
-        });
-
-    return (
-        <ul
-            {...restProps}
-            ref={setRootRef}
-            role="tree"
-            aria-label={ariaLabel}
-            data-checkable={ownerState.checkable ? "" : undefined}
-            data-draggable={ownerState.draggable ? "" : undefined}
-            data-filtered={ownerState.filtered ? "" : undefined}
-            data-guide-lines={ownerState.guideLines ? "" : undefined}
-            className={clsx(styles.root, className)}
-            onKeyDown={handleKeyDown}
-        >
-            {renderNodes(nodes, 1)}
-        </ul>
-    );
-});
+        return (
+            <ul
+                {...restProps}
+                ref={setRootRef}
+                role="tree"
+                aria-label={ariaLabel}
+                data-checkable={ownerState.checkable ? "" : undefined}
+                data-draggable={ownerState.draggable ? "" : undefined}
+                data-filtered={ownerState.filtered ? "" : undefined}
+                data-guide-lines={ownerState.guideLines ? "" : undefined}
+                className={clsx(styles.root, className)}
+                onKeyDown={handleKeyDown}
+            >
+                {renderNodes(nodes, 1)}
+            </ul>
+        );
+    });

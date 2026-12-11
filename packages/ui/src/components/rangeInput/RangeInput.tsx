@@ -1,5 +1,14 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type ReactNode, useId } from "react";
+import {
+    type CSSProperties,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    useId,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { type ControlAriaProps, useGroupControl } from "../field/ControlFrame";
@@ -47,16 +56,53 @@ export type RangeInputOwnerState = {
     slider: boolean;
 };
 
-export interface RangeInputSlotProps {
-    /** Props for the `startInput` slot, the `NumberInput` of the start. */
-    startInput?: SlotPropsValue<RangeInputOwnerState, typeof NumberInput>;
-    /** Props for the `endInput` slot, the `NumberInput` of the end. */
-    endInput?: SlotPropsValue<RangeInputOwnerState, typeof NumberInput>;
-    /** Props for the `slider` slot, the `RangeSlider` below the inputs. */
-    slider?: SlotPropsValue<RangeInputOwnerState, typeof RangeSlider>;
+type RangeInputNumberInputElement = ElementType<Pick<NumberInputProps, "value" | "onChange">>;
+type RangeInputSliderElement = ElementType<Pick<RangeSliderProps, "value" | "onChange">>;
+
+export interface RangeInputSlots<
+    StartInput extends RangeInputNumberInputElement = typeof NumberInput,
+    EndInput extends RangeInputNumberInputElement = typeof NumberInput,
+    Slider extends RangeInputSliderElement = JSXElementConstructor<RangeSliderProps>,
+> {
+    /**
+     * Element for the `startInput` slot.
+     *
+     * @defaultValue `NumberInput`
+     */
+    startInput?: StartInput;
+    /**
+     * Element for the `endInput` slot.
+     *
+     * @defaultValue `NumberInput`
+     */
+    endInput?: EndInput;
+    /**
+     * Element for the `slider` slot.
+     *
+     * @defaultValue `RangeSlider`
+     */
+    slider?: Slider;
 }
 
-export interface RangeInputProps extends ControlAriaProps, Pick<NumberInputProps, "step" | "largeStep" | "decimals" | "format" | "locale"> {
+export interface RangeInputSlotProps<
+    StartInput extends RangeInputNumberInputElement = typeof NumberInput,
+    EndInput extends RangeInputNumberInputElement = typeof NumberInput,
+    Slider extends RangeInputSliderElement = JSXElementConstructor<RangeSliderProps>,
+> {
+    /** Props for the `startInput` slot, the `NumberInput` of the start. */
+    startInput?: SlotPropsValue<RangeInputOwnerState, StartInput>;
+    /** Props for the `endInput` slot, the `NumberInput` of the end. */
+    endInput?: SlotPropsValue<RangeInputOwnerState, EndInput>;
+    /** Props for the `slider` slot, the `RangeSlider` below the inputs. */
+    slider?: SlotPropsValue<RangeInputOwnerState, Slider>;
+}
+
+export interface RangeInputProps<
+    StartInput extends RangeInputNumberInputElement = typeof NumberInput,
+    EndInput extends RangeInputNumberInputElement = typeof NumberInput,
+    Slider extends RangeInputSliderElement = JSXElementConstructor<RangeSliderProps>,
+>
+    extends ControlAriaProps, Pick<NumberInputProps, "step" | "largeStep" | "decimals" | "format" | "locale"> {
     /** Identifies the field when a form is submitted: the ends are submitted as `<name>.start` and `<name>.end`. */
     name?: string;
     /** The range, or `null` for none. Always controlled. */
@@ -98,8 +144,10 @@ export interface RangeInputProps extends ControlAriaProps, Pick<NumberInputProps
     className?: string;
     /** Inline styles for the root. */
     style?: CSSProperties;
+    /** Sets which element a named inner part renders as. */
+    slots?: RangeInputSlots<StartInput, EndInput, Slider>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: RangeInputSlotProps;
+    slotProps?: RangeInputSlotProps<StartInput, EndInput, Slider>;
 }
 
 function clamp(value: number, lower: number, upper: number) {
@@ -118,7 +166,17 @@ function tighterBound(bound: number | undefined, endpoint: number | null, pick: 
  * them. For a visible label, description, or a validation message, put it in a `Field` with `layout="group"`, whose label names the
  * group; on its own, name it with `aria-label`.
  */
-export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function RangeInput(
+export const RangeInput: <
+    StartInput extends RangeInputNumberInputElement = typeof NumberInput,
+    EndInput extends RangeInputNumberInputElement = typeof NumberInput,
+    Slider extends RangeInputSliderElement = JSXElementConstructor<RangeSliderProps>,
+>(
+    props: RangeInputProps<StartInput, EndInput, Slider> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function RangeInput<
+    StartInput extends RangeInputNumberInputElement = typeof NumberInput,
+    EndInput extends RangeInputNumberInputElement = typeof NumberInput,
+    Slider extends RangeInputSliderElement = JSXElementConstructor<RangeSliderProps>,
+>(
     {
         name,
         value,
@@ -142,10 +200,14 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
         "aria-invalid": ariaInvalid,
         className,
         style,
+        slots,
         slotProps,
-    },
-    ref,
+    }: RangeInputProps<StartInput, EndInput, Slider>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
+    const StartInputSlot: ElementType = slots?.startInput ?? NumberInput;
+    const EndInputSlot: ElementType = slots?.endInput ?? NumberInput;
+    const SliderSlot: ElementType = slots?.slider ?? RangeSlider;
     const labels = { ...defaultLabels, ...labelsProp };
     const generatedId = useId();
     const startLabelId = `${generatedId}start`;
@@ -175,7 +237,7 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
     };
 
     const sharedInputProps = { step, largeStep, decimals, format, locale, "aria-describedby": control["aria-describedby"] };
-    const startInputProps = resolveSlotProps<RangeInputOwnerState, typeof NumberInput, typeof NumberInput>({
+    const startInputProps = resolveSlotProps<RangeInputOwnerState, StartInput, typeof NumberInput>({
         ownProps: {
             ...sharedInputProps,
             name: name == null ? undefined : `${name}.start`,
@@ -188,7 +250,7 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
         slotProps: slotProps?.startInput,
         ownerState,
     });
-    const endInputProps = resolveSlotProps<RangeInputOwnerState, typeof NumberInput, typeof NumberInput>({
+    const endInputProps = resolveSlotProps<RangeInputOwnerState, EndInput, typeof NumberInput>({
         ownProps: {
             ...sharedInputProps,
             name: name == null ? undefined : `${name}.end`,
@@ -205,7 +267,7 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
     const sliderMin = min ?? 0;
     const sliderMax = max ?? 100;
     const sliderStart = clamp(start ?? sliderMin, sliderMin, sliderMax);
-    const sliderProps = resolveSlotProps<RangeInputOwnerState, typeof RangeSlider, typeof RangeSlider>({
+    const sliderProps = resolveSlotProps<RangeInputOwnerState, Slider, JSXElementConstructor<RangeSliderProps>>({
         ownProps: {
             className: styles.slider,
             value: { start: sliderStart, end: clamp(end ?? sliderMax, sliderStart, sliderMax) },
@@ -223,7 +285,7 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
         },
         slotProps: slotProps?.slider,
         ownerState,
-    }) as RangeSliderProps;
+    });
 
     const innerFieldProps = {
         size: fieldSize,
@@ -250,13 +312,13 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
             {hiddenLabel}
             <div className={styles.inputs}>
                 <Field {...innerFieldProps} label={labels.start} slotProps={{ label: { id: startLabelId } }}>
-                    <NumberInput {...startInputProps} />
+                    <StartInputSlot {...startInputProps} />
                 </Field>
                 <Field {...innerFieldProps} label={labels.end} slotProps={{ label: { id: endLabelId } }}>
-                    <NumberInput {...endInputProps} />
+                    <EndInputSlot {...endInputProps} />
                 </Field>
             </div>
-            {slider && <RangeSlider {...sliderProps} />}
+            {slider && <SliderSlot {...sliderProps} />}
         </div>
     );
 });

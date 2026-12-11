@@ -1,5 +1,16 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type KeyboardEvent, type ReactNode, useId, useRef } from "react";
+import {
+    type ChangeEventHandler,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type KeyboardEvent,
+    type ReactNode,
+    type RefAttributes,
+    useId,
+    useRef,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { FilterChip } from "../filterChip/FilterChip";
@@ -63,18 +74,63 @@ export type BlockPickerOwnerState = {
     empty: boolean;
 };
 
-export interface BlockPickerSlotProps {
-    /** Props for the `search` slot, the search field. */
-    search?: SlotPropsValue<BlockPickerOwnerState, "input">;
-    /** Props for the `categories` slot, the row of category filters. */
-    categories?: SlotPropsValue<BlockPickerOwnerState, "div">;
-    /** Props for the `results` slot, which holds the sections of block types. */
-    results?: SlotPropsValue<BlockPickerOwnerState, "div">;
-    /** Props for each `item` slot, the button of a block type. */
-    item?: SlotPropsValue<BlockPickerOwnerState, "button">;
+type BlockPickerSearchElement = ElementType<{ type?: "search"; value?: string; onChange?: ChangeEventHandler<HTMLInputElement> }>;
+type BlockPickerItemElement = ElementType<{ type?: "button" }>;
+
+export interface BlockPickerSlots<
+    Search extends BlockPickerSearchElement = "input",
+    Categories extends ElementType = "div",
+    Results extends ElementType = "div",
+    Item extends BlockPickerItemElement = "button",
+> {
+    /**
+     * Element for the `search` slot.
+     *
+     * @defaultValue `input`
+     */
+    search?: Search;
+    /**
+     * Element for the `categories` slot.
+     *
+     * @defaultValue `div`
+     */
+    categories?: Categories;
+    /**
+     * Element for the `results` slot.
+     *
+     * @defaultValue `div`
+     */
+    results?: Results;
+    /**
+     * Element for the `item` slot.
+     *
+     * @defaultValue `button`
+     */
+    item?: Item;
 }
 
-export interface BlockPickerProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onSelect"> {
+export interface BlockPickerSlotProps<
+    Search extends BlockPickerSearchElement = "input",
+    Categories extends ElementType = "div",
+    Results extends ElementType = "div",
+    Item extends BlockPickerItemElement = "button",
+> {
+    /** Props for the `search` slot, the search field. */
+    search?: SlotPropsValue<BlockPickerOwnerState, Search>;
+    /** Props for the `categories` slot, the row of category filters. */
+    categories?: SlotPropsValue<BlockPickerOwnerState, Categories>;
+    /** Props for the `results` slot, which holds the sections of block types. */
+    results?: SlotPropsValue<BlockPickerOwnerState, Results>;
+    /** Props for each `item` slot, the button of a block type. */
+    item?: SlotPropsValue<BlockPickerOwnerState, Item>;
+}
+
+export interface BlockPickerProps<
+    Search extends BlockPickerSearchElement = "input",
+    Categories extends ElementType = "div",
+    Results extends ElementType = "div",
+    Item extends BlockPickerItemElement = "button",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onSelect"> {
     /** The block types that can be added here. */
     items: BlockPickerItem[];
     /** Called with the `value` of the chosen block type. */
@@ -97,8 +153,10 @@ export interface BlockPickerProps extends Omit<HTMLAttributes<HTMLDivElement>, "
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: BlockPickerSlots<Search, Categories, Results, Item>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: BlockPickerSlotProps;
+    slotProps?: BlockPickerSlotProps<Search, Categories, Results, Item>;
 }
 
 interface BlockPickerSection {
@@ -117,7 +175,19 @@ function matches(item: BlockPickerItem, query: string) {
  * Chooses the type of a new block: search by name, filter by category, or take one of the recently used. Show it in a `Drawer` or
  * `Popover` opened from the add buttons of a `BlockList`. Enter in the search field adds the first match.
  */
-export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function BlockPicker(
+export const BlockPicker: <
+    Search extends BlockPickerSearchElement = "input",
+    Categories extends ElementType = "div",
+    Results extends ElementType = "div",
+    Item extends BlockPickerItemElement = "button",
+>(
+    props: BlockPickerProps<Search, Categories, Results, Item> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function BlockPicker<
+    Search extends BlockPickerSearchElement = "input",
+    Categories extends ElementType = "div",
+    Results extends ElementType = "div",
+    Item extends BlockPickerItemElement = "button",
+>(
     {
         items,
         onSelect,
@@ -129,11 +199,12 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
         recent,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         children,
         ...restProps
-    },
-    ref,
+    }: BlockPickerProps<Search, Categories, Results, Item>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultBlockPickerLabels, ...labelsProp };
     const resultsRef = useRef<HTMLDivElement>(null);
@@ -177,7 +248,12 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
         buttons[nextIndex]?.focus();
     };
 
-    const searchProps = resolveSlotProps<BlockPickerOwnerState, "input", "input">({
+    const SearchSlot: ElementType = slots?.search ?? "input";
+    const CategoriesSlot: ElementType = slots?.categories ?? "div";
+    const ResultsSlot: ElementType = slots?.results ?? "div";
+    const ItemSlot: ElementType = slots?.item ?? "button";
+
+    const searchProps = resolveSlotProps<BlockPickerOwnerState, Search, "input">({
         ownProps: {
             className: styles.search,
             type: "search",
@@ -199,12 +275,12 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
         slotProps: slotProps?.search,
         ownerState,
     });
-    const categoriesProps = resolveSlotProps<BlockPickerOwnerState, "div", "div">({
+    const categoriesProps = resolveSlotProps<BlockPickerOwnerState, Categories, "div">({
         ownProps: { className: styles.categories, role: "group", "aria-label": labels.categories },
         slotProps: slotProps?.categories,
         ownerState,
     });
-    const resultsProps = resolveSlotProps<BlockPickerOwnerState, "div", "div">({
+    const resultsProps = resolveSlotProps<BlockPickerOwnerState, Results, "div">({
         ownProps: {
             className: styles.results,
             onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
@@ -231,11 +307,11 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
         >
             <div className={styles.searchBox}>
                 <Icon name="search" className={styles.searchIcon} />
-                <input {...searchProps} />
+                <SearchSlot {...searchProps} />
             </div>
             {children}
             {categories != null && categories.length > 0 && onCategoryChange != null && (
-                <div {...categoriesProps}>
+                <CategoriesSlot {...categoriesProps}>
                     <FilterChip selected={category == null} onClick={() => onCategoryChange(null)}>
                         {labels.all}
                     </FilterChip>
@@ -244,9 +320,9 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
                             {label}
                         </FilterChip>
                     ))}
-                </div>
+                </CategoriesSlot>
             )}
-            <div {...resultsProps} ref={resultsRef}>
+            <ResultsSlot {...resultsProps} ref={resultsRef}>
                 {sections.map((section, sectionIndex) => (
                     <section
                         key={section.key}
@@ -260,7 +336,7 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
                         )}
                         <ul className={styles.list}>
                             {section.items.map((item) => {
-                                const itemProps = resolveSlotProps<BlockPickerOwnerState, "button", "button">({
+                                const itemProps = resolveSlotProps<BlockPickerOwnerState, Item, "button">({
                                     ownProps: {
                                         className: styles.item,
                                         type: "button",
@@ -271,7 +347,7 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
                                 });
                                 return (
                                     <li key={item.value}>
-                                        <button
+                                        <ItemSlot
                                             {...itemProps}
                                             data-value={item.value}
                                             data-highlighted={item === firstMatch && section.key !== "recent" ? "" : undefined}
@@ -282,7 +358,7 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
                                                 {item.description != null && <span className={styles.itemDescription}>{item.description}</span>}
                                             </span>
                                             <Icon name="plus" className={styles.itemAddIcon} />
-                                        </button>
+                                        </ItemSlot>
                                     </li>
                                 );
                             })}
@@ -292,7 +368,7 @@ export const BlockPicker = forwardRef<HTMLDivElement, BlockPickerProps>(function
                 <p className={styles.empty} role="status">
                     {ownerState.empty ? labels.empty : null}
                 </p>
-            </div>
+            </ResultsSlot>
         </div>
     );
 });

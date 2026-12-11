@@ -89,7 +89,8 @@ function scrolledAwayHeight(element: HTMLElement, isShrunk: (scroller: HTMLEleme
 /**
  * The part of an anchored popup that is scrolled away because the popup was shrunk to `--available-height`, the room its
  * positioner found: a part of it that scrolls, in an element held at that height, e.g. the option list in a select's popup. A
- * popup that scrolls because of its own max height, e.g. a long option list, isn't counted.
+ * popup that scrolls because of its own max height, e.g. a long option list, isn't counted, also not when it is shrunk below that
+ * max height: then only the part up to its max height counts. Lifts `--available-height` for a moment, which changes its `style`.
  */
 export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     const availableHeight = parseFloat(getComputedStyle(positioner).getPropertyValue("--available-height"));
@@ -98,7 +99,7 @@ export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     }
     const isHeldAtAvailableHeight = (element: HTMLElement) =>
         Math.abs(parseFloat(getComputedStyle(element).maxHeight) - availableHeight) <= 1 && element.offsetHeight >= availableHeight - 1;
-    return scrolledAwayHeight(positioner, (scroller) => {
+    const shrunkHeight = scrolledAwayHeight(positioner, (scroller) => {
         for (let element: HTMLElement | null = scroller; element !== null; element = element.parentElement) {
             if (isHeldAtAvailableHeight(element)) {
                 return true;
@@ -109,6 +110,21 @@ export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
         }
         return false;
     });
+    if (shrunkHeight === 0) {
+        return 0;
+    }
+    const { style } = positioner;
+    const inlineAvailableHeight = style.getPropertyValue("--available-height");
+    const inlinePriority = style.getPropertyPriority("--available-height");
+    const shownHeight = positioner.offsetHeight;
+    style.setProperty("--available-height", "100000px");
+    const unshrunkHeight = positioner.offsetHeight;
+    if (inlineAvailableHeight === "") {
+        style.removeProperty("--available-height");
+    } else {
+        style.setProperty("--available-height", inlineAvailableHeight, inlinePriority);
+    }
+    return Math.min(shrunkHeight, Math.max(0, unshrunkHeight - shownHeight));
 }
 
 /**
@@ -224,7 +240,9 @@ function measureNeededRoom(room: HTMLElement, current: ExtraRoom, preferredSide:
         if (fits) {
             continue;
         }
-        if (anchorTop >= 0 && anchorTop + anchorHeight <= window.innerHeight) {
+        // Also while the anchor sticks out of the window a little, e.g. a field box around a trigger that the reader scrolled to the
+        // window's edge
+        if (anchorTop < window.innerHeight && anchorTop + anchorHeight > 0) {
             // The anchor and the popup on the side the story asks for, with room for the offset on both ends of the anchor
             needed.reveal.set(
                 positioner,

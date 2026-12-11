@@ -1,8 +1,10 @@
 import { Entity, PrimaryKey } from "@mikro-orm/decorators/legacy";
 import type { EntityManager, MikroORM, QueryBuilder } from "@mikro-orm/postgresql";
 import { Logger } from "@nestjs/common";
+import { fileURLToPath } from "url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { FileUploadInput } from "../../file-utils/file-upload.input.js";
 import { FocalPoint } from "../../file-utils/focal-point.enum.js";
 import type { DamConfig } from "../dam.config.js";
 import type { ImageCropArea } from "../images/entities/image-crop-area.entity.js";
@@ -294,5 +296,32 @@ describe("FilesService — invalid licenses", () => {
         const { service } = createService({ settings });
 
         await expect(service.findImageToDeliver(imageWithInvalidLicense, {})).resolves.toBeNull();
+    });
+});
+
+describe("FilesService.getFileMetadataForUpload", () => {
+    const service = new FilesService(
+        null as never, // blobStorageBackendService
+        null as never, // foldersService
+        { maxSrcResolution: 100 } as DamConfig,
+        null as never, // orm
+        null as never, // entityManager
+    );
+
+    function getFileMetadata({ fixture, mimetype }: { fixture: string; mimetype: string }) {
+        const path = fileURLToPath(new URL(`./__fixtures__/${fixture}`, import.meta.url));
+        return service["getFileMetadataForUpload"]({ path, mimetype } as FileUploadInput);
+    }
+
+    it("stores the description of each EXIF tag of a JPEG", async () => {
+        const { exifData } = await getFileMetadata({ fixture: "exif.jpg", mimetype: "image/jpeg" });
+
+        expect(exifData).toMatchObject({ Make: "Dextinity", DateTimeOriginal: "2026:05:01 10:20:30", ExposureTime: "1/250" });
+    });
+
+    it("stores the tags of a PNG", async () => {
+        const { exifData } = await getFileMetadata({ fixture: "text.png", mimetype: "image/png" });
+
+        expect(exifData).toMatchObject({ Title: "Dextinity", "Image Width": "8px" });
     });
 });

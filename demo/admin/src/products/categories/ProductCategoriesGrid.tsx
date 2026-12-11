@@ -14,6 +14,7 @@ import {
 import { Add as AddIcon, Edit as EditIcon } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
 import { DataGridPro, type GridRowOrderChangeParams, type GridSlotsComponent } from "@mui/x-data-grid-pro";
+import { ActionLogPageMoreActionsMenu } from "@src/common/actionLog/ActionLogPageMoreActionsMenu";
 import { useMemo } from "react";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
@@ -68,6 +69,7 @@ function ProductCategoriesGridToolbar() {
     return (
         <DataGridToolbar>
             <FillSpace />
+            <ActionLogPageMoreActionsMenu />
             <Button responsive startIcon={<AddIcon />} component={StackLink} nativeButton={false} pageName="add" payload="add">
                 <FormattedMessage id="productCategory.productCategoriesGrid.newEntry" defaultMessage="New Product Category" />
             </Button>

@@ -31,6 +31,7 @@ import {
 } from "@dextinity/cms-admin";
 import { Snackbar } from "@mui/material";
 import type { WelcomeEmailContentBlockInput } from "@src/blocks.generated";
+import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
 import { deepEqual } from "fast-equals";
 import { type JSX, useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
@@ -190,6 +191,7 @@ export function EditWelcomeEmailPage(): JSX.Element | null {
                 </ToolbarTitleItem>
                 <FillSpace />
                 <ToolbarActions>
+                    {data?.welcomeEmail && <ActionLogMoreActionsMenu entityId={data.welcomeEmail.id} entity="WelcomeEmail" />}
                     <Tooltip title={hasChanges ? lastSavedVersionHint : ""}>
                         <Button variant="outlined" startIcon={<OpenNewTabAlternative />} disabled={!hasSavedEmail} onClick={handleOpenInSite}>
                             <FormattedMessage id="welcomeEmail.edit.openInSite" defaultMessage="Open in site" />

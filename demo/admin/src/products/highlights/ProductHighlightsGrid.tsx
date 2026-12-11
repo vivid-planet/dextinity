@@ -13,6 +13,7 @@ import {
 import { Add as AddIcon, Edit as EditIcon } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
 import { DataGridPro, type GridSlotsComponent } from "@mui/x-data-grid-pro";
+import { ActionLogPageMoreActionsMenu } from "@src/common/actionLog/ActionLogPageMoreActionsMenu";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -46,6 +47,7 @@ function ProductHighlightsGridToolbar() {
     return (
         <DataGridToolbar>
             <FillSpace />
+            <ActionLogPageMoreActionsMenu />
             <Button responsive startIcon={<AddIcon />} component={StackLink} nativeButton={false} pageName="add" payload="add">
                 <FormattedMessage id="productHighlight.productHighlightsForm.newEntry" defaultMessage="New Product Highlight" />
             </Button>

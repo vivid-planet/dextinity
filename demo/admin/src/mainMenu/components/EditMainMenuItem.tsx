@@ -30,6 +30,7 @@ import {
     useSiteConfig,
 } from "@dextinity/cms-admin";
 import { Box } from "@mui/material";
+import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
 import { RichTextBlock } from "@src/common/blocks/RichTextBlock";
 import { deepEqual } from "fast-equals";
 import { useEffect, useState } from "react";
@@ -151,6 +152,7 @@ const EditMainMenuItem = ({ item }: EditMainMenuItemProps) => {
                     >
                         <FormattedMessage id="pages.pages.page.edit.preview" defaultMessage="Site preview" />
                     </Button>
+                    <ActionLogMoreActionsMenu entityId={item.id} entity="MainMenuItem" name={item.node.name} />
                     <SaveButton disabled={!hasChanges} loading={saving} hasErrors={saveError != null} onClick={handleSaveClick} />
                 </ToolbarActions>
             </Toolbar>

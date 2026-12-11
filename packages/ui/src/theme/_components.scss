@@ -36,6 +36,7 @@
 @use "../components/filterChip/FilterChip.tokens" as filterChip;
 @use "../components/finderLayout/FinderLayout.tokens" as finderLayout;
 @use "../components/focalPointPicker/FocalPointPicker.tokens" as focalPointPicker;
+@use "../components/hoverActions/HoverActions.tokens" as hoverActions;
 @use "../components/icon/Icon.tokens" as icon;
 @use "../components/iconButton/IconButton.tokens" as iconButton;
 @use "../components/infoMenu/InfoMenu.tokens" as infoMenu;
@@ -125,6 +126,7 @@
     @include filterChip.tokens;
     @include finderLayout.tokens;
     @include focalPointPicker.tokens;
+    @include hoverActions.tokens;
     @include icon.tokens;
     @include iconButton.tokens;
     @include infoMenu.tokens;
@@ -197,6 +199,7 @@
     @include dropzone.high-contrast-tokens;
     @include field.high-contrast-tokens;
     @include focalPointPicker.high-contrast-tokens;
+    @include hoverActions.high-contrast-tokens;
     @include logViewer.high-contrast-tokens;
     @include menu.high-contrast-tokens;
     @include progressBar.high-contrast-tokens;

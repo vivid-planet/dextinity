@@ -598,8 +598,9 @@ export const RowMenu: Story = {
 };
 
 /**
- * `selectionColumn` adds a checkbox to each row, and one to the header row that selects all rows of the page or clears them. The page
- * holds the selection in `rowSelection` and shows a `BulkActionBar` while rows are selected.
+ * `selectionColumn` adds a checkbox to each row, and one to the header row that selects all rows of the page or clears them. Shift+click
+ * or Shift+Space selects a range of rows. The page holds the selection in `rowSelection` and shows a `BulkActionBar` while rows are
+ * selected.
  */
 export const Selection: Story = {
     decorators: [appShellDecorator],
@@ -613,6 +614,9 @@ export const Selection: Story = {
             { id: "1", title: "Senior UX Designer", location: "Vienna" },
             { id: "2", title: "Frontend Developer", location: "Graz" },
             { id: "3", title: "Product Owner CMS", location: "Linz" },
+            { id: "4", title: "Content Strategist", location: "Salzburg" },
+            { id: "5", title: "DevOps Engineer", location: "Remote" },
+            { id: "6", title: "QA Engineer", location: "Vienna" },
         ]);
         const [rowSelection, setRowSelection] = useState<RowSelectionState>({ "2": true });
         const columns = useMemo(() => {
@@ -652,10 +656,29 @@ export const Selection: Story = {
         await expect(selectAll).toBePartiallyChecked();
 
         await userEvent.click(selectAll);
-        await waitFor(() => expect(canvas.getByText("3 selected")).toBeVisible());
+        await waitFor(() => expect(canvas.getByText("6 selected")).toBeVisible());
         await expect(selectAll).toBeChecked();
 
         await userEvent.click(selectAll);
         await expect(canvas.getByRole("checkbox", { name: "Select Frontend Developer" })).not.toBeChecked();
+
+        const user = userEvent.setup();
+        await user.click(canvas.getByRole("checkbox", { name: "Select Frontend Developer" }));
+        await user.keyboard("{Shift>}");
+        await user.click(canvas.getByRole("checkbox", { name: "Select DevOps Engineer" }));
+        await user.keyboard("{/Shift}");
+
+        await waitFor(() => expect(canvas.getByText("4 selected")).toBeVisible());
+        await expect(canvas.getByRole("checkbox", { name: "Select Product Owner CMS" })).toBeChecked();
+
+        await user.click(canvas.getByRole("button", { name: "Clear selection" }));
+        canvas.getByRole("checkbox", { name: "Select Senior UX Designer" }).focus();
+        await user.keyboard("[Space]");
+        await user.tab();
+        await user.tab();
+        await user.keyboard("{Shift>}[Space]{/Shift}");
+
+        await waitFor(() => expect(canvas.getByText("3 selected")).toBeVisible());
+        await expect(canvas.getByRole("checkbox", { name: "Select Frontend Developer" })).toBeChecked();
     },
 };

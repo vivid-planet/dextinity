@@ -264,6 +264,14 @@ export {
     type TableHeaderCellProps,
     type TableHeaderCellSlotProps,
 } from "./components/table/TableHeaderCell";
+export {
+    TableInlineEdit,
+    type TableInlineEditEditorProps,
+    type TableInlineEditLabels,
+    type TableInlineEditOwnerState,
+    type TableInlineEditProps,
+    type TableInlineEditSlotProps,
+} from "./components/table/TableInlineEdit";
 export { TableRoot, type TableRootOwnerState, type TableRootProps, type TableRootSlotProps } from "./components/table/TableRoot";
 export { type TableColumnWidth, type TableRootLabels } from "./components/table/TableRoot";
 export { TableRow, type TableRowOwnerState, type TableRowProps } from "./components/table/TableRow";

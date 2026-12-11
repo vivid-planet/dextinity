@@ -9,9 +9,8 @@ import { MenuRadioGroup } from "../../../../components/menu/MenuRadioGroup";
 import { MenuRadioItem } from "../../../../components/menu/MenuRadioItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { MenuSubmenu } from "../../../../components/menu/MenuSubmenu";
-import { Select } from "../../../../components/select/Select";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
-import { defaultSort, findColumn, type NewsColumnId, newsColumns } from "./newsColumns";
+import { findColumn, type NewsColumnId, newsColumns } from "./newsColumns";
 import { currentUser, type NewsView, type ViewState, type ViewVisibility, visibilityLabels } from "./newsViews";
 import { useSortable } from "./useSortable";
 import styles from "./ViewsPanel.module.scss";
@@ -55,7 +54,7 @@ export function ViewManager(props: ViewManagerProps) {
     );
 }
 
-/** The settings of the view shown: its columns and its sorting. Changes show in the table right away. */
+/** The columns of the view shown. Changes show in the table right away; the sorting is at the end of the omnibar. */
 export function ViewEditor(props: ViewEditorProps) {
     return (
         <div className={styles.root}>
@@ -316,14 +315,12 @@ function ViewMenu({
 function CurrentView({ activeView, current, onCurrentChange }: ViewEditorProps) {
     const mine = activeView.owner === currentUser;
     const { columnIds } = current;
-    const sort = current.sort ?? defaultSort;
     const sortable = useSortable({
         ids: columnIds,
         onReorder: (ids) => onCurrentChange({ ...current, columnIds: ids }),
         getLabel: (id) => findColumn(id).label,
     });
     const hiddenColumns = newsColumns.filter((column) => !columnIds.includes(column.id));
-    const ascending = sort.direction === "ascending";
 
     function setShown(columnId: NewsColumnId, shown: boolean) {
         onCurrentChange({ ...current, columnIds: shown ? [...columnIds, columnId] : columnIds.filter((id) => id !== columnId) });
@@ -375,30 +372,6 @@ function CurrentView({ activeView, current, onCurrentChange }: ViewEditorProps) 
                         </ul>
                     </section>
                 )}
-                <section className={styles.group} aria-labelledby="news-view-sorting">
-                    <h3 className={styles.groupTitle} id="news-view-sorting">
-                        Sort by
-                    </h3>
-                    <div className={styles.sortFields}>
-                        <Select<false, NewsColumnId>
-                            name="sort"
-                            aria-labelledby="news-view-sorting"
-                            value={sort.columnId}
-                            onChange={(columnId) => columnId != null && onCurrentChange({ ...current, sort: { ...sort, columnId } })}
-                            options={newsColumns.map((column) => ({ value: column.id, label: column.label }))}
-                        />
-                        <Tooltip content={ascending ? "Ascending" : "Descending"}>
-                            <IconButton
-                                variant="outlined"
-                                color="secondary"
-                                aria-label={ascending ? "Ascending, switch to descending" : "Descending, switch to ascending"}
-                                onClick={() => onCurrentChange({ ...current, sort: { ...sort, direction: ascending ? "descending" : "ascending" } })}
-                            >
-                                <Icon name={ascending ? "arrow-up" : "arrow-down"} />
-                            </IconButton>
-                        </Tooltip>
-                    </div>
-                </section>
             </div>
         </>
     );

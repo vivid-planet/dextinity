@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 
 import { Icon } from "../../../../components/icon/Icon";
 import { KeyboardShortcut } from "../../../../components/keyboardShortcut/KeyboardShortcut";
@@ -21,6 +21,8 @@ export interface FilterFieldProps {
     onSearchChange: (search: string) => void;
     /** Shown at the end of the field. Leave it out when the count is visible elsewhere, e.g. in the tabs of the views. */
     resultCount?: number;
+    /** Controls at the end of the field, e.g. the sorting. */
+    endActions?: ReactNode;
 }
 
 function toggleValue(filters: FilterCondition[], fieldId: FilterFieldId, value: string) {
@@ -38,7 +40,7 @@ function toggleValue(filters: FilterCondition[], fieldId: FilterFieldId, value: 
  * A search field that also filters: it suggests the fields to filter by and, as soon as something is typed, the matching values of
  * all fields, so "press" leads straight to "Category is Press". Each condition becomes a token in the field.
  */
-export function FilterField({ filters, onFiltersChange, search, onSearchChange, resultCount }: FilterFieldProps) {
+export function FilterField({ filters, onFiltersChange, search, onSearchChange, resultCount, endActions }: FilterFieldProps) {
     const id = useId();
     const inputRef = useRef<HTMLInputElement>(null);
     const [open, setOpen] = useState(false);
@@ -240,6 +242,12 @@ export function FilterField({ filters, onFiltersChange, search, onSearchChange, 
                     >
                         Clear
                     </button>
+                )}
+                {endActions != null && (
+                    // Clicks in the menus of the actions bubble through their portals and would focus the input
+                    <div className={styles.endActions} onClick={(event) => event.stopPropagation()}>
+                        {endActions}
+                    </div>
                 )}
             </div>
             {resultCount != null && (

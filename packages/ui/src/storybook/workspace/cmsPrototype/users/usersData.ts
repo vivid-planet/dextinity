@@ -2,10 +2,10 @@ import type { IconName } from "../../../../components/icon/iconRegistry";
 import { allSites, type ContentScope, formatCaslCondition, formatScope, layers, pickedSites } from "./contentScope";
 
 /** A CASL subject, as the API checks it. */
-export type PermissionSubject = "Page" | "News" | "Asset" | "Redirect" | "MainNavigation" | "Translation" | "User" | "Settings";
+type PermissionSubject = "Page" | "News" | "Asset" | "Redirect" | "MainNavigation" | "Translation" | "User" | "Settings";
 
 /** A CASL action. */
-export type PermissionAction = "read" | "update" | "publish" | "delete" | "manage" | "impersonate";
+type PermissionAction = "read" | "update" | "publish" | "delete" | "manage" | "impersonate";
 
 export interface Permission {
     /** `<subject>.<action>`, e.g. `Page.publish`. */
@@ -73,7 +73,7 @@ export const permissionAreas: PermissionArea[] = [
     area("Settings", "Settings", "gear", [["manage", "Change", "Change the project's settings"]]),
 ];
 
-export const allPermissions = permissionAreas.flatMap((permissionArea) => permissionArea.permissions);
+const allPermissions = permissionAreas.flatMap((permissionArea) => permissionArea.permissions);
 
 export function findPermission(id: string) {
     return allPermissions.find((permission) => permission.id === id);
@@ -174,7 +174,7 @@ export type UserSource = "zitadel" | "entra";
 
 export const sourceLabels: Record<UserSource, string> = { zitadel: "Dextinity", entra: "Microsoft Entra ID" };
 
-export type UserStatus = "active" | "invited" | "deactivated";
+type UserStatus = "active" | "invited" | "deactivated";
 
 export interface CmsUser {
     id: string;

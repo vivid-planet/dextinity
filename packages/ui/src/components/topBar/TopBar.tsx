@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, useRef } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { useMergedRef } from "../../utils/useMergedRef";
 import { useAppShellContext } from "../appShell/appShellContext";
@@ -92,10 +92,12 @@ export const TopBar = forwardRef<HTMLElement, TopBarProps>(function TopBar(
     const searchKeyShortcuts = useAriaKeyShortcuts(searchKeyboardShortcut);
     const barRef = useRef<HTMLElement>(null);
     const mergedRef = useMergedRef(barRef, ref);
+    const [bar, setBar] = useState<HTMLElement | null>(null);
+    useLayoutEffect(() => setBar(barRef.current), []);
 
     return (
         <header {...restProps} ref={mergedRef} className={clsx(styles.root, className)}>
-            <TopBarProvider barRef={barRef}>
+            <TopBarProvider bar={bar}>
                 {onMenuClick != null && (
                     <IconButton variant="text" color="secondary" aria-label={labels.menu} onClick={onMenuClick} className={styles.menuButton}>
                         <Icon name="menu" />

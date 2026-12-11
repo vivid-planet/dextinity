@@ -1,4 +1,4 @@
-import { createContext, type PropsWithChildren, type RefObject, useContext, useLayoutEffect, useState } from "react";
+import { createContext, type PropsWithChildren, useContext, useLayoutEffect, useState } from "react";
 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 
@@ -10,7 +10,7 @@ interface BarEdges {
 }
 
 interface TopBarContextValue {
-    barRef: RefObject<HTMLElement | null>;
+    bar: HTMLElement;
     barEdges: BarEdges | undefined;
 }
 
@@ -21,12 +21,12 @@ function readBarEdges(bar: HTMLElement): BarEdges {
     return { left: barRect.left, right: document.documentElement.clientWidth - barRect.right };
 }
 
-export function TopBarProvider({ barRef, children }: PropsWithChildren<{ barRef: RefObject<HTMLElement | null> }>) {
+/** Takes the bar element itself rather than a ref: the bar wraps the provider, so its ref isn't set yet when the provider's effects run. */
+export function TopBarProvider({ bar, children }: PropsWithChildren<{ bar: HTMLElement | null }>) {
     const [barEdges, setBarEdges] = useState<BarEdges>();
 
     // The bar moves without rerendering its popups, e.g. when the window crosses a breakpoint of the navigation
     useLayoutEffect(() => {
-        const bar = barRef.current;
         if (bar == null) {
             return;
         }
@@ -36,16 +36,16 @@ export function TopBarProvider({ barRef, children }: PropsWithChildren<{ barRef:
                 return current?.left === next.left && current.right === next.right ? current : next;
             });
         updateBarEdges();
-        const observer = new ResizeObserver(updateBarEdges);
-        observer.observe(bar);
+        const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(updateBarEdges);
+        observer?.observe(bar);
         window.addEventListener("resize", updateBarEdges);
         return () => {
-            observer.disconnect();
+            observer?.disconnect();
             window.removeEventListener("resize", updateBarEdges);
         };
-    }, [barRef]);
+    }, [bar]);
 
-    return <TopBarContext.Provider value={{ barRef, barEdges }}>{children}</TopBarContext.Provider>;
+    return <TopBarContext.Provider value={bar == null ? null : { bar, barEdges }}>{children}</TopBarContext.Provider>;
 }
 
 /** Keeps the content of a popup from being placed against the top bar, e.g. a select inside a popover of the bar. */
@@ -62,13 +62,13 @@ export function useTopBarPopupPositioning(trigger: Element | null, side: "top" |
     if (topBar == null || trigger == null || side !== "bottom") {
         return undefined;
     }
-    const { barRef, barEdges } = topBar;
+    const { bar, barEdges } = topBar;
     return {
         anchor: {
             contextElement: trigger,
             getBoundingClientRect: () => {
                 const triggerRect = trigger.getBoundingClientRect();
-                const barRect = barRef.current?.getBoundingClientRect() ?? triggerRect;
+                const barRect = bar.getBoundingClientRect();
                 return new DOMRect(triggerRect.x, barRect.y, triggerRect.width, barRect.height);
             },
         },

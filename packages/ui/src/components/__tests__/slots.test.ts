@@ -27,10 +27,7 @@ function slotProblemsOf(file: string) {
         const slotsMembers = slotsDeclaration ? membersOf(slotsDeclaration) : [];
         for (const slotProps of membersOf(slotPropsDeclaration)) {
             const slotName = slotProps.name.getText();
-            if (slotName === "root") {
-                continue;
-            }
-            const slot = slotsMembers.find((member) => member.name.getText() === slotName);
+            const slot = slotName === "root" ? slotProps : slotsMembers.find((member) => member.name.getText() === slotName);
             if (slot === undefined) {
                 problems.push(`${componentName}: \`${slotName}\` has no \`slots\` entry`);
             } else if (!ts.getJSDocTags(slot).some((tag) => tag.tagName.text === "defaultValue")) {
@@ -41,7 +38,7 @@ function slotProblemsOf(file: string) {
     return problems;
 }
 
-it("gives every slot a `slots` entry with a `@defaultValue`", () => {
+it("gives every slot a `slots` entry with a `@defaultValue`, and the root a `@defaultValue` in `slotProps`", () => {
     const componentFiles = readdirSync(componentsDirectory, { recursive: true, encoding: "utf-8" })
         .filter((file) => file.endsWith(".tsx") && !file.includes("__"))
         .map((file) => join(componentsDirectory, file));

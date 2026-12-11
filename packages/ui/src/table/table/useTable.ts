@@ -11,6 +11,7 @@ import {
     filterFns,
     functionalUpdate,
     globalFilteringFeature,
+    makeStateUpdater,
     metaHelper,
     type OnChangeFn,
     type ReactTable,
@@ -97,12 +98,13 @@ export function useTable<TData extends RowData>(
 
     const table: ReactTable<DefaultTableFeatures, TData> = useTanStackTable<DefaultTableFeatures, TData>({
         ...options,
-        ...(onGlobalFilterChange != null && {
-            onGlobalFilterChange: resetOnChange(onGlobalFilterChange, (): unknown => table.atoms.globalFilter.get()),
-        }),
-        ...(onColumnFiltersChange != null && {
-            onColumnFiltersChange: resetOnChange(onColumnFiltersChange, (): ColumnFiltersState => table.atoms.columnFilters.get()),
-        }),
+        onGlobalFilterChange: resetOnChange(onGlobalFilterChange ?? ((updater) => makeStateUpdater("globalFilter", table)(updater)), (): unknown =>
+            table.atoms.globalFilter.get(),
+        ),
+        onColumnFiltersChange: resetOnChange(
+            onColumnFiltersChange ?? ((updater) => makeStateUpdater("columnFilters", table)(updater)),
+            (): ColumnFiltersState => table.atoms.columnFilters.get(),
+        ),
         features: defaultTableFeatures,
     });
     return table;

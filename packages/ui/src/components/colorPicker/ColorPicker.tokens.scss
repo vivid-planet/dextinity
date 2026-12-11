@@ -1,0 +1,55 @@
+// The frame (label, box, message) comes from the Field tokens.
+@mixin tokens {
+    // Text color of the placeholder in the field
+    --dextinity-color-picker-placeholder-color: var(--dextinity-field-placeholder);
+    // Width and height of the swatch in the field that opens the picker
+    --dextinity-color-picker-swatch-size: 22px;
+    // Corner radius of the swatches in the field and the presets
+    --dextinity-color-picker-swatch-radius: calc(6px * var(--dextinity-brand-radius-factor));
+    // Outline of a swatch, so a color close to the background stays visible
+    --dextinity-color-picker-swatch-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong);
+    // Color of the diagonal line on a swatch without a color
+    --dextinity-color-picker-empty-line-color: var(--dextinity-color-danger);
+    // Fill of a swatch without a color
+    --dextinity-color-picker-empty-background: var(--dextinity-color-surface);
+
+    // Fill of the picker popup
+    --dextinity-color-picker-popup-background: var(--dextinity-color-surface);
+    // Corner radius of the picker popup
+    --dextinity-color-picker-popup-radius: var(--dextinity-radius-field);
+    // Outline and shadow of the picker popup
+    --dextinity-color-picker-popup-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong), var(--dextinity-shadow-3);
+    // Padding inside the picker popup
+    --dextinity-color-picker-popup-padding: var(--dextinity-space-3);
+    // Width of the picker popup's content
+    --dextinity-color-picker-popup-width: 240px;
+    // Gap between the area, the hue slider, and the presets
+    --dextinity-color-picker-popup-gap: var(--dextinity-space-3);
+
+    // Height of the saturation and brightness area
+    --dextinity-color-picker-area-height: 148px;
+    // Corner radius of the area and the hue slider
+    --dextinity-color-picker-area-radius: calc(8px * var(--dextinity-brand-radius-factor));
+    // Height of the hue slider
+    --dextinity-color-picker-hue-height: 12px;
+    // Width and height of the thumbs of the area and the hue slider
+    --dextinity-color-picker-thumb-size: 16px;
+    // Ring of a thumb; white so it stands out on any color
+    --dextinity-color-picker-thumb-border: 2px solid oklch(1 0 0);
+    // Shadow that sets a thumb off from the colors
+    --dextinity-color-picker-thumb-shadow: 0 0 0 1px oklch(0 0 0 / 0.3), 0 1px 4px oklch(0 0 0 / 0.3);
+
+    // Width and height of a preset swatch
+    --dextinity-color-picker-preset-size: 24px;
+    // Gap between the preset swatches
+    --dextinity-color-picker-preset-gap: var(--dextinity-space-1-5);
+    // Ring around the preset of the current color
+    --dextinity-color-picker-preset-shadow-selected:
+        0 0 0 2px var(--dextinity-color-surface), 0 0 0 calc(2px + var(--dextinity-line-width) * 2) var(--dextinity-color-text);
+}
+
+@mixin high-contrast-tokens {
+    // A solid outline around the white ring
+    --dextinity-color-picker-thumb-shadow: 0 0 0 2px oklch(0 0 0);
+    --dextinity-color-picker-swatch-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-text);
+}

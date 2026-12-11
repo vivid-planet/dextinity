@@ -76,8 +76,17 @@ export const Split = forwardRef<HTMLDivElement, SplitProps>(function Split(
         ownerState,
     });
 
-    const main = <div {...mainProps}>{children}</div>;
-    const asideElement = <div {...asideProps}>{aside}</div>;
+    // Keyed, so that switching the side moves both columns with their state instead of swapping their content
+    const main = (
+        <div key="main" {...mainProps}>
+            {children}
+        </div>
+    );
+    const asideElement = (
+        <div key="aside" {...asideProps}>
+            {aside}
+        </div>
+    );
 
     return (
         <div
@@ -88,17 +97,7 @@ export const Split = forwardRef<HTMLDivElement, SplitProps>(function Split(
             data-gap={ownerState.gap}
             className={clsx(styles.root, className)}
         >
-            {asidePosition === "start" ? (
-                <>
-                    {asideElement}
-                    {main}
-                </>
-            ) : (
-                <>
-                    {main}
-                    {asideElement}
-                </>
-            )}
+            {asidePosition === "start" ? [asideElement, main] : [main, asideElement]}
         </div>
     );
 });

@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Split } from "../Split";
@@ -34,5 +34,23 @@ describe("Split", () => {
 
         const root = container.firstElementChild as HTMLElement;
         expect(Array.from(root.children).map((child) => child.textContent)).toStrictEqual(["Aside", "Main"]);
+    });
+
+    it("keeps what the user entered in a column when the aside changes sides", () => {
+        const { rerender } = render(
+            <Split aside={<input aria-label="Aside" />}>
+                <input aria-label="Main" />
+            </Split>,
+        );
+        fireEvent.change(screen.getByRole("textbox", { name: "Main" }), { target: { value: "Edited" } });
+
+        rerender(
+            <Split aside={<input aria-label="Aside" />} asidePosition="start">
+                <input aria-label="Main" />
+            </Split>,
+        );
+
+        expect(screen.getByRole("textbox", { name: "Main" })).toHaveProperty("value", "Edited");
+        expect(screen.getByRole("textbox", { name: "Aside" })).toHaveProperty("value", "");
     });
 });

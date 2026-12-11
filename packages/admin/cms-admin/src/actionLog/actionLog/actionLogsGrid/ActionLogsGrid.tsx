@@ -40,45 +40,13 @@ export type ActionLogsGridProps = {
      */
     scope?: ContentScope;
     /**
-     * Returns the name shown for an entry's entity, or `undefined` to show only its ID.
-     * Receives the entry's snapshot, or the previous version's snapshot when the entity was deleted.
-     *
-     * Defaults to the first non-empty of the fields `name`, `title`, `label`, `slug` and `description`.
-     */
-    getDisplayName?: (snapshot: Record<string, unknown>) => string | undefined;
-    /**
      * Renders the second line of an entry's entity, for instance to name a related entity that the snapshot only holds
-     * the ID of. Receives the entry's snapshot, or the previous version's snapshot when the entity was deleted.
+     * the ID of. Receives the entry's snapshot.
      *
-     * Defaults to the entity's ID when a display name is shown.
+     * Defaults to the entity's ID when the entry has a display name.
      */
     renderEntitySecondaryText?: (snapshot: Record<string, unknown>, entityId: string) => ReactNode;
 };
-
-const displayNameFields = ["name", "title", "label", "slug", "description"] as const;
-
-function getDefaultDisplayName(snapshot: Record<string, unknown>): string | undefined {
-    for (const field of displayNameFields) {
-        const value = snapshot[field];
-        if (typeof value === "string" && value.length > 0) {
-            return value;
-        }
-    }
-    return undefined;
-}
-
-function getRowSnapshot(row: GQLActionLogsGridFragment): Record<string, unknown> | undefined {
-    return (row.snapshot ?? row.previousVersion?.snapshot ?? undefined) as Record<string, unknown> | undefined;
-}
-
-function getRowDisplayName(
-    row: GQLActionLogsGridFragment,
-    getDisplayName: (snapshot: Record<string, unknown>) => string | undefined,
-): string | undefined {
-    const snapshot = row.snapshot as Record<string, unknown> | null | undefined;
-    const previousSnapshot = row.previousVersion?.snapshot as Record<string, unknown> | null | undefined;
-    return (snapshot ? getDisplayName(snapshot) : undefined) || (previousSnapshot ? getDisplayName(previousSnapshot) : undefined) || undefined;
-}
 
 function ActionLogsGridToolbar() {
     return (
@@ -90,12 +58,7 @@ function ActionLogsGridToolbar() {
     );
 }
 
-export function ActionLogsGrid({
-    entity,
-    scope: entityScope,
-    getDisplayName = getDefaultDisplayName,
-    renderEntitySecondaryText,
-}: ActionLogsGridProps) {
+export function ActionLogsGrid({ entity, scope: entityScope, renderEntitySecondaryText }: ActionLogsGridProps) {
     const intl = useIntl();
     const actionLogTypeValueOptions = useActionLogTypeValueOptions();
     const { scope: contentScope } = useContentScope();
@@ -133,15 +96,14 @@ export function ActionLogsGrid({
                 sortable: false,
                 filterable: false,
                 renderCell: ({ row }) => {
-                    const displayName = getRowDisplayName(row, getDisplayName);
-                    const snapshot = getRowSnapshot(row);
+                    const snapshot = row.snapshot as Record<string, unknown> | null | undefined;
                     const secondaryText =
                         renderEntitySecondaryText && snapshot
                             ? renderEntitySecondaryText(snapshot, row.entityId)
-                            : displayName
+                            : row.displayName
                               ? row.entityId
                               : undefined;
-                    return <GridCellContent primaryText={displayName ?? row.entityId} secondaryText={secondaryText} />;
+                    return <GridCellContent primaryText={row.displayName ?? row.entityId} secondaryText={secondaryText} />;
                 },
             },
             {
@@ -184,7 +146,7 @@ export function ActionLogsGrid({
                             <IconButton
                                 onClick={(event) => {
                                     event.stopPropagation();
-                                    setOpenEntity({ id: row.entityId, name: getRowDisplayName(row, getDisplayName) });
+                                    setOpenEntity({ id: row.entityId, name: row.displayName ?? undefined });
                                 }}
                             >
                                 <Time />
@@ -194,7 +156,7 @@ export function ActionLogsGrid({
                 ),
             },
         ],
-        [intl, getDisplayName, renderEntitySecondaryText, actionLogTypeValueOptions],
+        [intl, renderEntitySecondaryText, actionLogTypeValueOptions],
     );
 
     const { filter: gqlFilter } = muiGridFilterToGql(columns, dataGridProps.filterModel);

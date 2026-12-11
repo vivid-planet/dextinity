@@ -16,8 +16,8 @@ export default meta;
 
 export const Default: Story = {};
 
-export const CustomDisplayName: Story = {
+export const CustomSecondaryText: Story = {
     args: {
-        getDisplayName: ({ title, slug }) => (title && slug ? `${title} (${slug})` : undefined),
+        renderEntitySecondaryText: ({ slug }, entityId) => (typeof slug === "string" ? slug : entityId),
     },
 };

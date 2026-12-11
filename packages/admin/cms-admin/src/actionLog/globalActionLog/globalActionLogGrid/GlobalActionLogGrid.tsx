@@ -2,6 +2,7 @@ import { useQuery } from "@apollo/client/react";
 import {
     dataGridDateTimeColumn,
     DataGridToolbar,
+    GridCellContent,
     type GridColDef,
     GridFilterButton,
     MainContent,
@@ -79,7 +80,7 @@ export function GlobalActionLogGrid() {
     const actionLogTypeValueOptions = useActionLogTypeValueOptions();
     const { values: scopeValues } = useContentScope();
     const [selectedRow, setSelectedRow] = useState<GQLGlobalActionLogGridFragment | null>(null);
-    const [openEntity, setOpenEntity] = useState<{ entityName: string; entityId: string } | null>(null);
+    const [openEntity, setOpenEntity] = useState<{ entityName: string; entityId: string; name?: string } | null>(null);
 
     const dataGridProps = {
         ...useDataGridRemote({ initialSort: [{ field: "createdAt", sort: "desc" }] }),
@@ -140,6 +141,9 @@ export function GlobalActionLogGrid() {
                 flex: 1,
                 sortable: false,
                 filterable: false,
+                renderCell: ({ row }) => (
+                    <GridCellContent primaryText={row.displayName ?? row.entityId} secondaryText={row.displayName ? row.entityId : undefined} />
+                ),
             },
             {
                 field: "user",
@@ -169,7 +173,7 @@ export function GlobalActionLogGrid() {
                         <IconButton
                             onClick={(event) => {
                                 event.stopPropagation();
-                                setOpenEntity({ entityName: row.entityName, entityId: row.entityId });
+                                setOpenEntity({ entityName: row.entityName, entityId: row.entityId, name: row.displayName ?? undefined });
                             }}
                         >
                             <Time />
@@ -216,6 +220,7 @@ export function GlobalActionLogGrid() {
                 <ActionLogDialog
                     entity={openEntity.entityName}
                     entityId={openEntity.entityId}
+                    name={openEntity.name}
                     showAllScopes
                     open
                     onClose={() => setOpenEntity(null)}

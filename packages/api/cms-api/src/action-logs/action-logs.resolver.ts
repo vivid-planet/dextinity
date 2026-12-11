@@ -26,6 +26,7 @@ import { MyActionLogsArgs } from "./dto/my-action-logs.args.js";
 import { PaginatedActionLogs } from "./dto/paginated-action-logs.js";
 import { ActionLog } from "./entities/action-log.entity.js";
 import { entityChecksScope } from "./entity-checks-scope.js";
+import { getActionLogDisplayName } from "./get-action-log-display-name.js";
 import { PreviousActionLogLoaderService } from "./previous-action-log-loader.service.js";
 
 @Resolver(() => ActionLog)
@@ -209,6 +210,16 @@ export class ActionLogsResolver {
         // Access to a row is checked against one of its own scopes. A previous version that lacks one of the
         // current row's scopes could hold content the user may not read, so it is not returned.
         return containsAllScopes(previous.scope, actionLog.scope) ? previous : null;
+    }
+
+    @ResolveField(() => String, {
+        nullable: true,
+        description:
+            "Name of the entry's entity, read from the entry's snapshot: the `name` of the entity's `@EntityInfo`, or else the `name` of its `@ActionLogs`. Null when neither can be read from the snapshot.",
+    })
+    displayName(@Parent() actionLog: ActionLog): string | null {
+        const entityClass = this.actionLogsService.getLoggedEntities().find(({ name }) => name === actionLog.entityName);
+        return entityClass ? getActionLogDisplayName(entityClass, actionLog.snapshot) : null;
     }
 
     @ResolveField(() => ActionLogsUser)

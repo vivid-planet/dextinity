@@ -87,6 +87,11 @@ type ActionLog {
   The most recent earlier action log entry for the same entity. Null when this is the first version, or when the earlier entry is scoped and lacks one of this entry's scopes.
   """
   previousVersion: ActionLog
+
+  """
+  Name of the entry's entity, read from the entry's snapshot: the `name` of the entity's `@EntityInfo`, or else the `name` of its `@ActionLogs`. Null when neither can be read from the snapshot.
+  """
+  displayName: String
   user: ActionLogsUser!
 }
 

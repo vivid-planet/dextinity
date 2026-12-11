@@ -10,6 +10,7 @@ const globalActionLogGridFragment = gql`
         type
         entityName
         entityId
+        displayName
         user {
             id
             name

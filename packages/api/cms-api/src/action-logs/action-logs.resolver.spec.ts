@@ -21,12 +21,14 @@ import { ActionLog } from "./entities/action-log.entity.js";
 import { PreviousActionLogLoaderService } from "./previous-action-log-loader.service.js";
 
 @Entity()
-@ActionLogs()
+@ActionLogs<LoggedEntity>({ name: "title" })
 @RequiredPermission("news" as Permission)
 @ScopedEntity(() => ({ domain: "main", language: "en" }))
 class LoggedEntity {
     @PrimaryKey()
     id: number;
+
+    title: string;
 }
 
 @Entity()
@@ -233,6 +235,16 @@ describe("ActionLogsResolver", () => {
             loadPreviousVersion.mockResolvedValue(previous);
 
             await expect(resolver.previousVersion(currentVersion(LoggedEntity.name))).resolves.toBe(previous);
+        });
+    });
+
+    describe("displayName", () => {
+        it("names the entity from the entry's snapshot", () => {
+            expect(resolver.displayName({ entityName: LoggedEntity.name, snapshot: { title: "Title" } } as unknown as ActionLog)).toBe("Title");
+        });
+
+        it("returns null for an entry of an entity that is no longer logged", () => {
+            expect(resolver.displayName({ entityName: "RemovedEntity", snapshot: { title: "Title" } } as unknown as ActionLog)).toBeNull();
         });
     });
 });

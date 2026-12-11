@@ -10,7 +10,7 @@ import {
     type TableFeatures,
 } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
 import { EmptyState } from "../../../components/emptyState/EmptyState";
@@ -214,6 +214,62 @@ export const Sorting: Story = {
         await expect(canvas.getByRole("columnheader", { name: "Applicants" })).not.toHaveAttribute("aria-sort");
         await expect(canvas.getAllByRole("row")[3]).toHaveAccessibleName(/^Senior UX Designer/);
         await expect(canvas.queryByRole("button", { name: "Location" })).not.toBeInTheDocument();
+    },
+};
+
+/**
+ * The rows start sorted by location. A click with Shift on Applicants sorts the job ads of each location by applicants.
+ */
+export const SortingByTwoColumns: Story = {
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            location: string;
+            applicants: number;
+        }
+        const [jobAds] = useState<JobAd[]>([
+            { id: "1", title: "Senior UX Designer", location: "Vienna", applicants: 12 },
+            { id: "2", title: "Frontend Developer", location: "Graz", applicants: 8 },
+            { id: "3", title: "Product Owner CMS", location: "Vienna", applicants: 4 },
+            { id: "4", title: "Backend Developer", location: "Graz", applicants: 31 },
+            { id: "5", title: "Content Strategist", location: "Vienna", applicants: 27 },
+        ]);
+        const [sorting, setSorting] = useState<SortingState>([{ id: "location", desc: false }]);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("location", { header: "Location", size: 140 }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 140, meta: { align: "end" } }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            state: { sorting },
+            onSortingChange: setSorting,
+        });
+
+        return (
+            <Panel>
+                <Table {...args} table={table} />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        const user = userEvent.setup();
+        await user.keyboard("{Shift>}");
+        await user.click(canvas.getByRole("button", { name: "Applicants" }));
+        await user.keyboard("{/Shift}");
+
+        const rows = canvas.getAllByRole("row");
+        await expect(rows[1]).toHaveAccessibleName(/^Backend Developer/);
+        await expect(rows[2]).toHaveAccessibleName(/^Frontend Developer/);
+        await expect(rows[3]).toHaveAccessibleName(/^Content Strategist/);
+        await expect(within(canvas.getByRole("columnheader", { name: /^Location/ })).getByText("1")).toBeVisible();
+        await expect(within(canvas.getByRole("columnheader", { name: /^Applicants/ })).getByText("2")).toBeVisible();
     },
 };
 
@@ -480,17 +536,18 @@ export const ServerSide: Story = {
                 }));
                 await new Promise((resolve) => setTimeout(resolve, 400));
                 const matchingJobAds = allJobAds.filter((jobAd) => jobAd.title.toLowerCase().includes(globalFilter.toLowerCase()));
-                const [sort] = sorting;
-                const sortedJobAds =
-                    sort == null
-                        ? matchingJobAds
-                        : matchingJobAds.toSorted((first, second) => {
-                              const difference =
-                                  sort.id === "title"
-                                      ? first.title.localeCompare(second.title, "en", { numeric: true })
-                                      : first.applicants - second.applicants;
-                              return sort.desc ? -difference : difference;
-                          });
+                const sortedJobAds = matchingJobAds.toSorted((first, second) => {
+                    for (const sort of sorting) {
+                        const difference =
+                            sort.id === "title"
+                                ? first.title.localeCompare(second.title, "en", { numeric: true })
+                                : first.applicants - second.applicants;
+                        if (difference !== 0) {
+                            return sort.desc ? -difference : difference;
+                        }
+                    }
+                    return 0;
+                });
                 const start = pagination.pageIndex * pagination.pageSize;
                 return {
                     globalFilter,

@@ -24,7 +24,7 @@ export const Header = ({ header }: Props) => {
                 <div className={styles.pageLayoutContent}>
                     <nav className={styles.root}>
                         <Link href="/" title={intl.formatMessage({ id: "header.logo.title", defaultMessage: "Dextinity Logo" })}>
-                            <SvgUse href="/assets/dextinity-logo.svg#root" className={styles.logo} />
+                            <SvgUse href="/assets/dextinity-logo.svg#root" />
                         </Link>
                         <DesktopMenu menu={header} />
                         <div className={styles.actions}>

@@ -1,8 +1,8 @@
 import ts from "typescript";
 
 import type { OwnerStateField, OwnerStateSource } from "../src/storybook/docs/ownerStateField";
-import type { SlotDefinition } from "../src/storybook/docs/slotDefinition";
-import { docsIdOf, importedFileOf, importedModuleOf, metaComponentOf, parseModule } from "./componentFile";
+import type { SlotDefinition, SlotElement } from "../src/storybook/docs/slotDefinition";
+import { docsIdOf, importedFileOf, importedModuleOf, importedNameOf, metaComponentOf, parseModule } from "./componentFile";
 
 export type ComponentOverrideApi = {
     slots: SlotDefinition[];
@@ -41,11 +41,16 @@ function slotsOf(componentFile: ts.SourceFile, componentName: string): SlotDefin
         const slotsMember = slotsMembers.get(name);
         return {
             name,
-            element: (slotsMember && defaultValueOf(slotsMember)) ?? elementOf(slotPropsMember?.type),
+            element: elementOfSlot(slotsMember, slotPropsMember),
             slotProps: slotPropsKindOf(slotPropsMember),
             description: slotDescriptionOf(slotPropsMember) ?? slotDescriptionOf(slotsMember),
         };
     });
+}
+
+function elementOfSlot(slotsMember: ts.PropertySignature | undefined, slotPropsMember: ts.PropertySignature | undefined) {
+    const defaultValue = slotsMember && defaultValueOf(slotsMember);
+    return defaultValue ? elementOfDefaultValue(defaultValue, slotsMember.getSourceFile()) : elementOf(slotPropsMember?.type);
 }
 
 /**
@@ -193,38 +198,113 @@ function docCommentOf(node: ts.Node) {
 }
 
 /**
- * The element of a slot that `slots` can't replace, in the notation of `@defaultValue`: from `SlotPropsValue<OwnerState, Element>`,
- * or the component whose props a slot takes, such as `Button` for `Partial<ButtonProps>`.
- * A Base UI part, such as `BaseDialog.Backdrop`, gives none: the docs leave out Base UI, and its name tells a reader nothing.
+ * The element of a slot from the `@defaultValue` of its `<Component>Slots` member, such as `` `span` `` or `` `Spinner` ``.
  */
-function elementOf(slotPropsType: ts.TypeNode | undefined): string | undefined {
-    if (slotPropsType === undefined || !ts.isTypeReferenceNode(slotPropsType)) {
+function elementOfDefaultValue(defaultValue: string, sourceFile: ts.SourceFile): SlotElement {
+    const baseUiName = /^base-ui `(\w+)`$/i.exec(defaultValue)?.[1];
+    const baseUiModule = baseUiName && baseUiModuleOf(sourceFile, baseUiName);
+    if (baseUiName && baseUiModule) {
+        return baseUiPartOf(baseUiName, [], baseUiModule);
+    }
+    const name = /^`(\w+)`$/.exec(defaultValue)?.[1];
+    if (name === undefined) {
+        return { kind: "text", markdown: defaultValue };
+    }
+    return /^[a-z]/.test(name) ? { kind: "htmlElement", name } : componentElementOf(name, sourceFile);
+}
+
+/**
+ * The element of a slot that `slots` can't replace: from `SlotPropsValue<OwnerState, Element>`, from the component whose props a slot
+ * takes, such as `Button` for `Partial<ButtonProps>`, or from a type in the same file that names one of those.
+ */
+function elementOf(type: ts.TypeNode | undefined): SlotElement | undefined {
+    if (type === undefined) {
         return undefined;
     }
-    const typeName = slotPropsType.typeName.getText();
-    const [firstTypeArgument, secondTypeArgument] = slotPropsType.typeArguments ?? [];
+    if (ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)) {
+        return { kind: "htmlElement", name: type.literal.text };
+    }
+    if (ts.isTypeQueryNode(type)) {
+        return entityElementOf(type.exprName);
+    }
+    if (ts.isIntersectionTypeNode(type)) {
+        return type.types.map(elementOf).find((element) => element !== undefined);
+    }
+    if (!ts.isTypeReferenceNode(type)) {
+        return undefined;
+    }
+    const typeName = type.typeName.getText();
+    const typeArguments = type.typeArguments ?? [];
     if (typeName === "SlotPropsValue") {
-        return secondTypeArgument && elementTypeNameOf(secondTypeArgument);
+        return elementOf(typeArguments[1]);
     }
-    if ((typeName === "Partial" || typeName === "Omit") && firstTypeArgument) {
-        return elementOf(firstTypeArgument);
+    if (["Partial", "Omit", "ForwardRefExoticComponent"].includes(typeName)) {
+        return elementOf(typeArguments[0]);
     }
-    return typeName.endsWith("Props") && !isFromBaseUi(slotPropsType.typeName) ? `\`${typeName.slice(0, -"Props".length)}\`` : undefined;
+    if (typeName.endsWith("Props")) {
+        return entityElementOf(type.typeName, "Props");
+    }
+    const localType = typeAliasOf(type.getSourceFile(), typeName);
+    return localType && elementOf(localType);
 }
 
-function elementTypeNameOf(elementType: ts.TypeNode) {
-    if (ts.isTypeQueryNode(elementType)) {
-        return isFromBaseUi(elementType.exprName) ? undefined : `\`${elementType.exprName.getText()}\``;
+/**
+ * The component or Base UI part that a name refers to, such as `IconButton`, `BaseDialog.Backdrop`, or `RadioGroup.Props` with the
+ * suffix `Props`.
+ */
+function entityElementOf(entityName: ts.EntityName, suffix = ""): SlotElement | undefined {
+    const sourceFile = entityName.getSourceFile();
+    const [localName, ...memberNames] = entityName.getText().split(".");
+    const importedModule = importedModuleOf(sourceFile, localName);
+    if (importedModule?.startsWith("@base-ui/")) {
+        const partNames = suffix && memberNames.at(-1) === suffix ? memberNames.slice(0, -1) : memberNames;
+        return baseUiPartOf(importedNameOf(sourceFile, localName) ?? localName, partNames, importedModule);
     }
-    if (ts.isLiteralTypeNode(elementType) && ts.isStringLiteral(elementType.literal)) {
-        return `\`${elementType.literal.text}\``;
-    }
-    return undefined;
+    const componentName = suffix && localName.endsWith(suffix) ? localName.slice(0, -suffix.length) : localName;
+    return memberNames.length === 0 && /^[A-Z]/.test(componentName) ? componentElementOf(componentName, sourceFile, localName) : undefined;
 }
 
-function isFromBaseUi(name: ts.EntityName) {
-    const rootName = ts.isQualifiedName(name) ? name.getText().split(".")[0] : name.text;
-    return importedModuleOf(name.getSourceFile(), rootName)?.startsWith("@base-ui/") ?? false;
+/**
+ * The Base UI module that a module imports a Base UI component from, by the component's name in Base UI, such as `Input`.
+ */
+function baseUiModuleOf(sourceFile: ts.SourceFile, baseUiName: string) {
+    return sourceFile.statements
+        .filter(ts.isImportDeclaration)
+        .map((statement) => statement.moduleSpecifier)
+        .filter(ts.isStringLiteral)
+        .map((specifier) => specifier.text)
+        .find((module) => module.startsWith("@base-ui/") && importedNamesFrom(sourceFile, module).includes(baseUiName));
+}
+
+function importedNamesFrom(sourceFile: ts.SourceFile, module: string) {
+    return sourceFile.statements
+        .filter(ts.isImportDeclaration)
+        .filter((statement) => ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === module)
+        .flatMap((statement) => {
+            const namedBindings = statement.importClause?.namedBindings;
+            return namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements.map((element) => (element.propertyName ?? element.name).getText()) : [];
+        });
+}
+
+function componentElementOf(componentName: string, sourceFile: ts.SourceFile, importedName = componentName): SlotElement {
+    const componentFile = importedFileOf(sourceFile, importedName);
+    return { kind: "component", name: componentName, docsId: componentFile && docsIdOf(componentFile, componentName) };
+}
+
+const baseUiPagesByModule = new Map([["radio", "radio-group"]]);
+
+/**
+ * A Base UI part with the link to its section on Base UI's docs page, such as `Dialog.Backdrop` from `@base-ui/react/dialog`.
+ */
+function baseUiPartOf(importedName: string, partNames: string[], importedModule: string): SlotElement {
+    const module = importedModule.split("/").at(-1) ?? "";
+    const page = baseUiPagesByModule.get(module) ?? module;
+    const partAnchor = partNames.length > 0 ? `#${partNames.join("").toLowerCase()}` : "";
+    return {
+        kind: "baseUiPart",
+        name: [importedName, ...partNames].join("."),
+        docsUrl: `https://base-ui.com/react/components/${page}${partAnchor}`,
+    };
 }
 
 function slotPropsKindOf(slotPropsMember: ts.PropertySignature | undefined): SlotDefinition["slotProps"] {

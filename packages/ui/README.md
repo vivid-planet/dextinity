@@ -80,6 +80,8 @@ export interface ButtonProps {
 
 An exported component that takes `children` declares the prop in its props interface with TSDoc, as `Button` does above, so the props table shows its description. The interface omits `children` from the props it extends and doesn't use `PropsWithChildren`, and the component comment doesn't describe `children`. The prop is required when the component shows nothing useful without it.
 
+The docs page of a component lists its slots: the TSDoc of a member of `<ComponentName>SlotProps` is the slot's description, and the `@defaultValue` of a member of `<ComponentName>Slots` is the slot's element. A slot without a `@defaultValue` shows the component or Base UI part that the type of its `slotProps` is for.
+
 A change that makes a comment inaccurate updates it in the same change.
 
 ### Controlled values
@@ -162,7 +164,7 @@ The contract has two parts: **structural class names** for a component's element
 
 ### Stories
 
-The Storybook sidebar mirrors the design system's areas — Foundations, Building blocks, Shell, Patterns, Page types — and each area's pages: a story title is `<Area>/<Page>/<Component>`, e.g. `Building blocks/Buttons/IconButton`. Each consumer-facing component has its own story file in an `__stories__/` directory next to its source; story-only helpers such as decorators live in [`src/storybook/`](src/storybook). The component's TSDoc and prop table (see [TSDoc](#tsdoc)) drive its autodocs page, so stories don't restate it. Below the prop table, the page lists the slots and the owner state of `meta.component` (see [Override props](#override-props)), which [`.storybook/componentOverrideApi.ts`](.storybook/componentOverrideApi.ts) reads from its `<ComponentName>Slots`, `<ComponentName>SlotProps`, and `<ComponentName>OwnerState` types. An owner state that combines another component's, such as `FieldOwnerState`, lists those fields too, with a link to that component's page. The description of a slot comes from its TSDoc in `<ComponentName>SlotProps`, so it says what the part is, e.g. "the bordered area around the control". The MCP server gives agents the same lists in the component's description. The page ends with a table of the tokens that `meta.component` reads, with their live values (see [Component tokens](#component-tokens)); a page without `meta.component` has no table.
+The Storybook sidebar mirrors the design system's areas — Foundations, Building blocks, Shell, Patterns, Page types — and each area's pages: a story title is `<Area>/<Page>/<Component>`, e.g. `Building blocks/Buttons/IconButton`. Each consumer-facing component has its own story file in an `__stories__/` directory next to its source; story-only helpers such as decorators live in [`src/storybook/`](src/storybook). The component's TSDoc and prop table (see [TSDoc](#tsdoc)) drive its autodocs page, so stories don't restate it. The page ends with a table of the tokens that `meta.component` reads, with their live values (see [Component tokens](#component-tokens)); a page without `meta.component` has no table.
 
 The docs show only the body of a story's `render` function, or `meta.component` when it has none, so everything the example needs goes inside it. A `render` function names its parameter `args`.
 

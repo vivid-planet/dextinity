@@ -1,7 +1,13 @@
+export type SlotElement =
+    | { kind: "htmlElement"; name: string }
+    | { kind: "component"; name: string; docsId: string | undefined }
+    | { kind: "baseUiPart"; name: string; docsUrl: string }
+    /** A `@defaultValue` that is more than a name, such as `` `Icon` named `info` ``, in Markdown. */
+    | { kind: "text"; markdown: string };
+
 export type SlotDefinition = {
     name: string;
-    /** In Markdown, e.g. `` `span` ``. */
-    element: string | undefined;
+    element: SlotElement | undefined;
     /** What the slot's `slotProps` can be. */
     slotProps: "objectOrFunction" | "object" | "none";
     /** In Markdown. */

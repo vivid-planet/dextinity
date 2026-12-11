@@ -1,5 +1,6 @@
 import { Markdown } from "@storybook/addon-docs/blocks";
 
+import { ComponentDocsLink } from "./ComponentDocsLink";
 import styles from "./DocsTable.module.scss";
 import type { OwnerStateField, OwnerStateSource } from "./ownerStateField";
 
@@ -45,15 +46,7 @@ export function OwnerStateTable({ fields }: OwnerStateTableProps) {
 function OwnerStateSourceNote({ source }: { source: OwnerStateSource }) {
     return (
         <p>
-            From{" "}
-            {source.docsId ? (
-                <a href={`/?path=/docs/${source.docsId}--docs`} target="_top">
-                    {source.component}
-                </a>
-            ) : (
-                <code>{source.component}</code>
-            )}
-            .
+            From <ComponentDocsLink component={source.component} docsId={source.docsId} />.
         </p>
     );
 }

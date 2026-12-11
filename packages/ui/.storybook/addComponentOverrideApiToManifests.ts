@@ -3,7 +3,7 @@ import path from "node:path";
 import type { ComponentManifest, Manifests } from "storybook/internal/types";
 
 import type { OwnerStateField } from "../src/storybook/docs/ownerStateField";
-import { type SlotDefinition, slotTextOf } from "../src/storybook/docs/slotDefinition";
+import { type SlotDefinition, type SlotElement, slotTextOf } from "../src/storybook/docs/slotDefinition";
 import { componentOverrideApiOf } from "./componentOverrideApi";
 
 /**
@@ -40,9 +40,22 @@ function withOverrideApiInDescription(component: ComponentManifest): ComponentMa
 }
 
 function slotListItem(slot: SlotDefinition) {
-    const nameWithFacts = slot.element ? `\`${slot.name}\` (element ${slot.element})` : `\`${slot.name}\``;
+    const nameWithFacts = slot.element ? `\`${slot.name}\` (${elementTextOf(slot.element)})` : `\`${slot.name}\``;
     const text = slotTextOf(slot);
     return text ? `- ${nameWithFacts}: ${text}` : `- ${nameWithFacts}`;
+}
+
+function elementTextOf(element: SlotElement) {
+    switch (element.kind) {
+        case "htmlElement":
+            return `element \`${element.name}\``;
+        case "component":
+            return element.docsId ? `component \`${element.name}\`, docs ID \`${element.docsId}\`` : `component \`${element.name}\``;
+        case "baseUiPart":
+            return `Base UI part \`${element.name}\`, ${element.docsUrl}`;
+        case "text":
+            return `element ${element.markdown}`;
+    }
 }
 
 function ownerStateListItem({ name, type, description, from }: OwnerStateField) {

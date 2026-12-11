@@ -1,0 +1,48 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+.root {
+    display: grid;
+    place-items: center;
+    inline-size: var(--dextinity-table-reorder-handle-width);
+    block-size: var(--dextinity-table-reorder-handle-height);
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-table-reorder-handle-radius);
+    background: transparent;
+    color: var(--dextinity-table-reorder-handle-foreground);
+    opacity: var(--dextinity-table-reorder-handle-idle-opacity);
+    cursor: grab;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    --dextinity-icon-size: var(--dextinity-icon-size-small);
+
+    tr:hover &,
+    tr:focus-within &,
+    &[data-pickedup] {
+        opacity: 1;
+    }
+
+    &[data-pickedup] {
+        background: var(--dextinity-table-reorder-handle-background-picked-up);
+        color: var(--dextinity-table-reorder-handle-foreground-picked-up);
+
+        @include forced-colors.selected;
+    }
+
+    &[aria-disabled="true"] {
+        cursor: not-allowed;
+        opacity: var(--dextinity-opacity-disabled);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        opacity: 1;
+
+        @include forced-colors.focus-ring;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
+}

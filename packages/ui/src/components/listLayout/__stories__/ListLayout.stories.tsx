@@ -258,9 +258,9 @@ type Story = StoryObj<typeof meta>;
  * - Don't: edit in the row; show more than seven columns.
  */
 export const Default: Story = {
-    render: () => (
+    render: ({ stickyHeader }) => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage />
+            <JobAdsPage stickyHeader={stickyHeader} />
         </PageTypeShell>
     ),
 };
@@ -270,9 +270,10 @@ export const Default: Story = {
  * Scroll the page to see both stay in view.
  */
 export const StickyHeader: Story = {
-    render: () => (
+    args: { stickyHeader: true },
+    render: ({ stickyHeader }) => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage stickyHeader pageSize={50} />
+            <JobAdsPage stickyHeader={stickyHeader} pageSize={50} />
         </PageTypeShell>
     ),
 };

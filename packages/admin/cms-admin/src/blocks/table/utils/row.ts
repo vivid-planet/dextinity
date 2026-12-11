@@ -6,10 +6,6 @@ import type { BlockInterface } from "../../types";
 import { getNewColumn } from "./column";
 import { rteSchema } from "./rteSchema";
 
-const getNewRow = (cellValues: TableBlockRowState["cellValues"], newRowId: string = uuid()): TableBlockRowState => {
-    return { id: newRowId, highlighted: false, cellValues };
-};
-
 export const rowInsertSchema = z.object({
     highlighted: z.boolean(),
     cellValues: z.array(rteSchema),
@@ -44,12 +40,13 @@ export const insertRowDataAtIndex = (
         cellValuesToInsert.push(RichTextBlock.defaultValues());
     });
 
-    const newRow = getNewRow(
-        cellValuesToInsert.map((value, index) => {
+    const newRow: TableBlockRowState = {
+        id: newRowId,
+        highlighted: insertData.highlighted,
+        cellValues: cellValuesToInsert.map((value, index) => {
             return { columnId: updatedColumns[index].id, value };
         }),
-        newRowId,
-    );
+    };
 
     let rowsBeforeTargetIndex = state.rows.slice(0, index);
     let rowsAfterTargetIndex = state.rows.slice(index);

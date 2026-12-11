@@ -24,6 +24,23 @@
     }
 }
 
+.group[data-drop-target] {
+    border-radius: var(--dextinity-radius-field);
+    outline: calc(var(--dextinity-line-width) * 2) dashed var(--dextinity-color-accent);
+    outline-offset: 2px;
+    background: var(--dextinity-color-accent-soft);
+}
+
+.dropHint {
+    margin: 0;
+    padding: var(--dextinity-space-2);
+    border: var(--dextinity-line-width) dashed var(--dextinity-color-line-strong);
+    border-radius: var(--dextinity-radius-field);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+    text-align: center;
+}
+
 .groupTitle {
     margin: 0;
     padding-inline: var(--dextinity-space-2);

@@ -10,6 +10,11 @@
     // Padding around the panel's content
     --dextinity-panel-body-padding: var(--dextinity-space-0-5) var(--dextinity-space-3) var(--dextinity-space-3);
 
+    // Corner radius of the focus ring around the header of a collapsible panel
+    --dextinity-panel-trigger-radius: var(--dextinity-radius-item);
+    // Color of the chevron of a collapsible panel
+    --dextinity-panel-expand-icon-color: var(--dextinity-color-text-subtle);
+
     // Fill of a glass panel
     --dextinity-panel-glass-background: var(--dextinity-material-glass);
     // Blur of the backdrop behind a glass panel

@@ -35,6 +35,8 @@ export interface TableRootSlotProps {
     root?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `toolbar` slot, the area above the table. */
     toolbar?: SlotPropsValue<TableRootOwnerState, "div">;
+    /** Props for the `footer` slot, the area below the table. */
+    footer?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `scrollerFrame` slot, which draws the focus ring of the scrolling area. */
     scrollerFrame?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `scroller` slot, the area that scrolls the table horizontally. */
@@ -89,6 +91,8 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
      * header (see `stickyToolbar`).
      */
     toolbar?: ReactNode;
+    /** Content below the table, e.g. a `Pagination`. */
+    footer?: ReactNode;
     /**
      * Lets the header row scroll with the page. Without it, the header row stays in view below the top bar of the `AppShell` while the
      * page scrolls past the table, except in windows lower than 30rem. In a scroll container, e.g. the body of a `Drawer`, it sticks to
@@ -131,6 +135,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         columnWidths,
         children,
         toolbar,
+        footer,
         disableStickyHeader,
         stickyToolbar,
         hideSkipLink,
@@ -164,6 +169,11 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
     const toolbarProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
         ownProps: { className: styles.toolbar },
         slotProps: slotProps?.toolbar,
+        ownerState,
+    });
+    const footerProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+        ownProps: { className: styles.footer },
+        slotProps: slotProps?.footer,
         ownerState,
     });
     const scrollerFrameProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
@@ -263,6 +273,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
                 </div>
             </div>
             {!hideSkipLink && <span {...skipTargetProps} ref={setSkipTargetRef} />}
+            {hasRenderableContent(footer) && <div {...footerProps}>{footer}</div>}
         </div>
     );
 });

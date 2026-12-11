@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { createColumnHelper, type PaginationState, type RowSelectionState, type SortingState } from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
 import { Button } from "../../../components/button/Button";
@@ -6,18 +7,20 @@ import { EmptyState } from "../../../components/emptyState/EmptyState";
 import { FilterBar } from "../../../components/filterBar/FilterBar";
 import { FilterChip } from "../../../components/filterChip/FilterChip";
 import { Icon } from "../../../components/icon/Icon";
-import { IconButton } from "../../../components/iconButton/IconButton";
 import { ListLayout } from "../../../components/listLayout/ListLayout";
-import { Menu } from "../../../components/menu/Menu";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
-import { Pagination } from "../../../components/pagination/Pagination";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
+import { TableActionsCell } from "../../../components/table/TableActionsCell";
+import { TableRowLink } from "../../../components/table/TableRowLink";
+import { actionsColumn } from "../../../table/table/actionsColumn";
+import { selectionColumn } from "../../../table/table/selectionColumn";
+import { Table } from "../../../table/table/Table";
+import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { applyScenario, getCopyId, lengthen, ScenarioContent, useScenario } from "../../scenario";
-import { StoryTable, type StoryTableColumn } from "../../StoryTable";
 import { type ContentStatus, type NewsArticle, newsArticles, newsCategories } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 
@@ -32,71 +35,95 @@ export function formatArticleDate(isoDate: string) {
     return new Date(isoDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-const columns: StoryTableColumn<NewsArticle>[] = [
-    {
-        key: "title",
-        header: "Title",
-        render: (article) => (
-            <span className={styles.articleCell}>
-                <img src={article.image} alt="" className={styles.articleThumbnail} />
-                <span className={styles.strong}>{article.title}</span>
-            </span>
-        ),
-    },
-    { key: "category", header: "Category", render: (article) => <span className={styles.muted}>{article.category}</span> },
-    { key: "author", header: "Author", render: (article) => <span className={styles.muted}>{article.author}</span> },
-    { key: "date", header: "Date", render: (article) => <span className={styles.muted}>{formatArticleDate(article.date)}</span> },
-    { key: "status", header: "Status", render: (article) => <StatusIndicator status={article.status} /> },
-];
-
-function RowMenu({ article }: { article: NewsArticle }) {
+function ArticleActionsCell({ article }: { article: NewsArticle }) {
     const [open, setOpen] = useState(false);
     const prototype = usePrototypeNavigation();
     return (
-        <Menu
-            open={open}
-            onOpenChange={setOpen}
-            placement="bottom-end"
-            trigger={
-                <IconButton color="secondary" aria-label={`Actions for ${article.title}`} size="small" variant="text">
-                    <Icon name="more-horizontal" />
-                </IconButton>
-            }
-        >
+        <TableActionsCell label={`Actions for ${article.title}`} open={open} onOpenChange={setOpen}>
             <MenuItem label="Edit" icon={<Icon name="edit" />} onClick={() => prototype?.navigate(`news/${article.id}`)} />
             <MenuItem label="Duplicate" icon={<Icon name="copy" />} />
             <MenuSeparator />
             <MenuItem label="Archive" icon={<Icon name="archive" />} />
-        </Menu>
+        </TableActionsCell>
     );
 }
 
+const columnHelper = createColumnHelper<DefaultTableFeatures, NewsArticle>();
+const columns = columnHelper.columns([
+    columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` })),
+    columnHelper.accessor("title", {
+        header: "Title",
+        minSize: 240,
+        cell: ({ row }) => (
+            <span className={styles.articleCell}>
+                <img src={row.original.image} alt="" className={styles.articleThumbnail} />
+                <TableRowLink href={`#news/${row.original.id}`} className={styles.strong}>
+                    {row.original.title}
+                </TableRowLink>
+            </span>
+        ),
+    }),
+    columnHelper.accessor("category", { header: "Category", size: 120, cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span> }),
+    columnHelper.accessor("author", { header: "Author", size: 160, cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span> }),
+    columnHelper.accessor("date", {
+        header: "Date",
+        size: 130,
+        sortDescFirst: true,
+        cell: ({ getValue }) => <span className={styles.muted}>{formatArticleDate(getValue())}</span>,
+    }),
+    columnHelper.accessor("status", { header: "Status", size: 140, cell: ({ getValue }) => <StatusIndicator status={getValue()} /> }),
+    columnHelper.display({ ...actionsColumn(), cell: ({ row }) => <ArticleActionsCell article={row.original} /> }),
+]);
+
 export function CmsNews() {
-    const prototype = usePrototypeNavigation();
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState<ContentStatus | "all">("all");
     const [category, setCategory] = useState<string | null>(null);
-    const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+    const [sorting, setSorting] = useState<SortingState>([{ id: "date", desc: true }]);
+    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
     const scenario = useScenario();
-    const articles = applyScenario(newsArticles, scenario, {
-        copy: (article, round) => ({ ...article, id: getCopyId(article.id, round), title: `${article.title} (${round + 1})` }),
-        stretch: (article) => ({ ...article, title: lengthen(article.title), author: lengthen(article.author) }),
-    });
+    // TanStack goes back to the first page whenever `data` is a new array
+    const articles = useMemo(
+        () =>
+            applyScenario(newsArticles, scenario, {
+                copy: (article, round) => ({ ...article, id: getCopyId(article.id, round), title: `${article.title} (${round + 1})` }),
+                stretch: (article) => ({ ...article, title: lengthen(article.title), author: lengthen(article.author) }),
+            }),
+        [scenario],
+    );
 
-    const matches = articles.filter(
-        (article) => article.title.toLowerCase().includes(search.toLowerCase()) && (category == null || article.category === category),
+    const matches = useMemo(
+        () =>
+            articles.filter(
+                (article) => article.title.toLowerCase().includes(search.toLowerCase()) && (category == null || article.category === category),
+            ),
+        [articles, search, category],
     );
     const countFor = (value: ContentStatus | "all") => matches.filter((article) => value === "all" || article.status === value).length;
-    const results = matches.filter((article) => status === "all" || article.status === status).sort((a, b) => b.date.localeCompare(a.date));
-    const pageRows = results.slice((page - 1) * pageSize, page * pageSize);
+    const results = useMemo(() => matches.filter((article) => status === "all" || article.status === status), [matches, status]);
+    const table = useTable({
+        columns,
+        data: results,
+        getRowId: (article) => article.id,
+        state: { rowSelection, sorting, pagination },
+        onRowSelectionChange: setRowSelection,
+        onSortingChange: setSorting,
+        onPaginationChange: setPagination,
+    });
+
+    function changeFilters(change: () => void) {
+        change();
+        setPagination((current) => ({ ...current, pageIndex: 0 }));
+        setRowSelection({});
+    }
 
     function resetFilters() {
-        setSearch("");
-        setStatus("all");
-        setCategory(null);
-        setPage(1);
+        changeFilters(() => {
+            setSearch("");
+            setStatus("all");
+            setCategory(null);
+        });
     }
 
     return (
@@ -112,22 +139,12 @@ export function CmsNews() {
                     />
                 }
                 toolbar={
-                    <FilterBar
-                        searchValue={search}
-                        onSearchChange={(value) => {
-                            setSearch(value);
-                            setPage(1);
-                        }}
-                        resultCount={results.length}
-                    >
+                    <FilterBar searchValue={search} onSearchChange={(value) => changeFilters(() => setSearch(value))} resultCount={results.length}>
                         {statusFilters.map((filter) => (
                             <FilterChip
                                 key={filter.value}
                                 selected={status === filter.value}
-                                onClick={() => {
-                                    setStatus(filter.value);
-                                    setPage(1);
-                                }}
+                                onClick={() => changeFilters(() => setStatus(filter.value))}
                                 count={countFor(filter.value)}
                                 startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
                             >
@@ -138,10 +155,7 @@ export function CmsNews() {
                             <FilterChip
                                 key={value}
                                 selected={category === value}
-                                onClick={() => {
-                                    setCategory(category === value ? null : value);
-                                    setPage(1);
-                                }}
+                                onClick={() => changeFilters(() => setCategory(category === value ? null : value))}
                             >
                                 {value}
                             </FilterChip>
@@ -149,18 +163,14 @@ export function CmsNews() {
                     </FilterBar>
                 }
             >
-                <ScenarioContent scenario={scenario}>
-                    <div className={styles.list}>
-                        <StoryTable
+                {scenario === "error" ? (
+                    <ScenarioContent scenario={scenario} />
+                ) : (
+                    <>
+                        <Table
                             aria-label="News"
-                            columns={columns}
-                            rows={pageRows}
-                            getRowId={(article) => article.id}
-                            getRowLabel={(article) => article.title}
-                            selectedIds={selectedIds}
-                            onSelectionChange={setSelectedIds}
-                            onRowClick={(article) => prototype?.navigate(`news/${article.id}`)}
-                            rowActions={(article) => <RowMenu article={article} />}
+                            table={table}
+                            loading={scenario === "loading"}
                             emptyState={
                                 articles.length === 0 ? (
                                     <EmptyState
@@ -187,28 +197,16 @@ export function CmsNews() {
                                 )
                             }
                         />
-                        {selectedIds.length > 0 && (
-                            <BulkActionBar
-                                count={selectedIds.length}
-                                onClear={() => setSelectedIds([])}
-                                actions={[
-                                    { label: "Publish", icon: <Icon name="check" />, onClick: () => setSelectedIds([]) },
-                                    { label: "Archive", icon: <Icon name="archive" />, onClick: () => setSelectedIds([]) },
-                                ]}
-                            />
-                        )}
-                        <Pagination
-                            page={page}
-                            pageSize={pageSize}
-                            total={results.length}
-                            onPageChange={setPage}
-                            onPageSizeChange={(nextPageSize) => {
-                                setPageSize(nextPageSize);
-                                setPage(1);
-                            }}
+                        <BulkActionBar
+                            count={Object.keys(rowSelection).length}
+                            onClear={() => setRowSelection({})}
+                            actions={[
+                                { label: "Publish", icon: <Icon name="check" />, onClick: () => setRowSelection({}) },
+                                { label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) },
+                            ]}
                         />
-                    </div>
-                </ScenarioContent>
+                    </>
+                )}
             </ListLayout>
         </PageTypeShell>
     );

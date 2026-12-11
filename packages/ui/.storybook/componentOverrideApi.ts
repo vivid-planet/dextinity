@@ -2,7 +2,7 @@ import ts from "typescript";
 
 import type { OwnerStateField, OwnerStateSource } from "../src/storybook/docs/ownerStateField";
 import type { SlotDefinition, SlotElement } from "../src/storybook/docs/slotDefinition";
-import { docsIdOf, importedFileOf, importedModuleOf, importedNameOf, metaComponentOf, parseModule } from "./componentFile";
+import { docsIdOf, importedFileOf, metaComponentOf, parseModule } from "./componentFile";
 
 export type ComponentOverrideApi = {
     slots: SlotDefinition[];
@@ -43,8 +43,9 @@ function slotsOf(componentFile: ts.SourceFile, componentName: string): SlotDefin
 }
 
 function elementOfSlot(slotsMember?: ts.PropertySignature, slotPropsMember?: ts.PropertySignature) {
-    const defaultValue = slotsMember && defaultValueOf(slotsMember);
-    return defaultValue ? elementOfDefaultValue(defaultValue, slotsMember.getSourceFile()) : elementOf(slotPropsMember?.type);
+    const member = slotsMember ?? slotPropsMember;
+    const defaultValue = member && defaultValueOf(member);
+    return defaultValue ? elementOfDefaultValue(defaultValue, member.getSourceFile()) : undefined;
 }
 
 function ownerStateOf(componentFile: ts.SourceFile, componentName: string) {
@@ -201,49 +202,6 @@ function elementOfDefaultValue(defaultValue: string, sourceFile: ts.SourceFile):
         return { kind: "text", markdown: defaultValue };
     }
     return /^[a-z]/.test(name) ? { kind: "htmlElement", name } : componentElementOf(name, sourceFile);
-}
-
-function elementOf(type?: ts.TypeNode): SlotElement | undefined {
-    if (type === undefined) {
-        return undefined;
-    }
-    if (ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)) {
-        return { kind: "htmlElement", name: type.literal.text };
-    }
-    if (ts.isTypeQueryNode(type)) {
-        return entityElementOf(type.exprName);
-    }
-    if (ts.isIntersectionTypeNode(type)) {
-        return type.types.map(elementOf).find((element) => element !== undefined);
-    }
-    if (!ts.isTypeReferenceNode(type)) {
-        return undefined;
-    }
-    const typeName = type.typeName.getText();
-    const typeArguments = type.typeArguments ?? [];
-    if (typeName === "SlotPropsValue") {
-        return elementOf(typeArguments[1]);
-    }
-    if (["Partial", "Omit", "ForwardRefExoticComponent"].includes(typeName)) {
-        return elementOf(typeArguments[0]);
-    }
-    if (typeName.endsWith("Props")) {
-        return entityElementOf(type.typeName, "Props");
-    }
-    const localType = typeAliasOf(type.getSourceFile(), typeName);
-    return localType && elementOf(localType);
-}
-
-function entityElementOf(entityName: ts.EntityName, suffix = ""): SlotElement | undefined {
-    const sourceFile = entityName.getSourceFile();
-    const [localName, ...memberNames] = entityName.getText().split(".");
-    const importedModule = importedModuleOf(sourceFile, localName);
-    if (importedModule?.startsWith("@base-ui/")) {
-        const partNames = suffix && memberNames.at(-1) === suffix ? memberNames.slice(0, -1) : memberNames;
-        return baseUiPartOf(importedNameOf(sourceFile, localName) ?? localName, partNames, importedModule);
-    }
-    const componentName = suffix && localName.endsWith(suffix) ? localName.slice(0, -suffix.length) : localName;
-    return memberNames.length === 0 && /^[A-Z]/.test(componentName) ? componentElementOf(componentName, sourceFile, localName) : undefined;
 }
 
 function baseUiModuleOf(sourceFile: ts.SourceFile, baseUiName: string) {

@@ -74,7 +74,11 @@ interface FieldLabelSlotProps<
     InfoIcon extends ElementType,
     InfoButtonElement extends InfoButtonSlotElement,
 > {
-    /** Props for the element around the label, other than `className` and `style`. */
+    /**
+     * Props for the element around the label, other than `className` and `style`.
+     *
+     * @defaultValue `span`
+     */
     root?: SlotPropsValue<FieldLabelOwnerState, "span">;
     /** Props for the `label` slot. */
     label?: SlotPropsValue<FieldLabelOwnerState, Label>;

@@ -79,18 +79,20 @@ function ViewList({
 }: ViewManagerProps) {
     const [query, setQuery] = useState("");
     const [renamingId, setRenamingId] = useState<string | null>(null);
-    const sortable = useSortable({
-        ids: tabIds,
-        onReorder: onReorderTabs,
-        getLabel: (id) => views.find((view) => view.id === id)?.name ?? id,
-    });
+    const searching = query.trim() !== "";
     const matches = views.filter((view) => view.name.toLowerCase().includes(query.trim().toLowerCase()));
     const tabs = tabIds.flatMap((id) => matches.filter((view) => view.id === id));
     const others = matches.filter((view) => !tabIds.includes(view.id));
+    const sortable = useSortable({
+        ids: tabIds,
+        hiddenIds: others.map((view) => view.id),
+        onReorder: onReorderTabs,
+        getLabel: (id) => views.find((view) => view.id === id)?.name ?? id,
+    });
     const groups = [
-        { label: "Tabs", views: tabs, sortable: query.trim() === "" },
-        { label: "More views", views: others, sortable: false },
-    ].filter((group) => group.views.length > 0);
+        { list: "shown" as const, label: "Tabs", views: tabs, empty: "Drag views here to show them as tabs." },
+        { list: "hidden" as const, label: "More views", views: others, empty: "Drag tabs here to keep them only in this list." },
+    ].filter((group) => !searching || group.views.length > 0);
 
     return (
         <>
@@ -104,8 +106,14 @@ function ViewList({
             />
             <div className={styles.groups}>
                 {groups.map((group) => (
-                    <section key={group.label} className={styles.group} aria-label={group.label}>
+                    <section
+                        key={group.label}
+                        className={styles.group}
+                        aria-label={group.label}
+                        {...(searching ? {} : sortable.getListProps(group.list))}
+                    >
                         <h3 className={styles.groupTitle}>{group.label}</h3>
+                        {group.views.length === 0 && <p className={styles.dropHint}>{group.empty}</p>}
                         <ul className={styles.viewList}>
                             {group.views.map((view) => {
                                 const pinned = tabIds.includes(view.id);
@@ -114,9 +122,9 @@ function ViewList({
                                         key={view.id}
                                         className={styles.viewItem}
                                         data-active={view.id === activeView.id ? "" : undefined}
-                                        {...(group.sortable ? sortable.getItemProps(view.id) : {})}
+                                        {...(searching ? {} : sortable.getItemProps(view.id))}
                                     >
-                                        {group.sortable ? (
+                                        {!searching ? (
                                             <button type="button" className={styles.handle} {...sortable.getHandleProps(view.id)}>
                                                 <Icon name="drag-indicator" />
                                             </button>
@@ -315,12 +323,14 @@ function ViewMenu({
 function CurrentView({ activeView, current, onCurrentChange }: ViewEditorProps) {
     const mine = activeView.owner === currentUser;
     const { columnIds } = current;
+    const hiddenColumns = newsColumns.filter((column) => !columnIds.includes(column.id));
     const sortable = useSortable({
         ids: columnIds,
+        hiddenIds: hiddenColumns.map((column) => column.id),
         onReorder: (ids) => onCurrentChange({ ...current, columnIds: ids }),
         getLabel: (id) => findColumn(id).label,
+        canHide: () => columnIds.length > 1,
     });
-    const hiddenColumns = newsColumns.filter((column) => !columnIds.includes(column.id));
 
     function setShown(columnId: NewsColumnId, shown: boolean) {
         onCurrentChange({ ...current, columnIds: shown ? [...columnIds, columnId] : columnIds.filter((id) => id !== columnId) });
@@ -334,7 +344,7 @@ function CurrentView({ activeView, current, onCurrentChange }: ViewEditorProps) 
                 </p>
             )}
             <div className={styles.groups}>
-                <section className={styles.group} aria-labelledby="news-view-columns">
+                <section className={styles.group} aria-labelledby="news-view-columns" {...sortable.getListProps("shown")}>
                     <h3 className={styles.groupTitle} id="news-view-columns">
                         Columns
                     </h3>
@@ -356,22 +366,23 @@ function CurrentView({ activeView, current, onCurrentChange }: ViewEditorProps) 
                         {sortable.announcement}
                     </span>
                 </section>
-                {hiddenColumns.length > 0 && (
-                    <section className={styles.group} aria-labelledby="news-view-hidden-columns">
-                        <h3 className={styles.groupTitle} id="news-view-hidden-columns">
-                            Hidden
-                        </h3>
-                        <ul className={styles.viewList}>
-                            {hiddenColumns.map((column) => (
-                                <li key={column.id} className={styles.columnItem} data-hidden="">
-                                    <span className={styles.handleSpace} />
-                                    <span className={styles.columnName}>{column.label}</span>
-                                    <ColumnToggle label={column.label} shown={false} onChange={setShown} id={column.id} />
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
+                <section className={styles.group} aria-labelledby="news-view-hidden-columns" {...sortable.getListProps("hidden")}>
+                    <h3 className={styles.groupTitle} id="news-view-hidden-columns">
+                        Hidden
+                    </h3>
+                    {hiddenColumns.length === 0 && <p className={styles.dropHint}>Drag columns here to hide them.</p>}
+                    <ul className={styles.viewList}>
+                        {hiddenColumns.map((column) => (
+                            <li key={column.id} className={styles.columnItem} data-hidden="" {...sortable.getItemProps(column.id)}>
+                                <button type="button" className={styles.handle} {...sortable.getHandleProps(column.id)}>
+                                    <Icon name="drag-indicator" />
+                                </button>
+                                <span className={styles.columnName}>{column.label}</span>
+                                <ColumnToggle label={column.label} shown={false} onChange={setShown} id={column.id} />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             </div>
         </>
     );

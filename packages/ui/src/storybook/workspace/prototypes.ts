@@ -113,6 +113,11 @@ export const cmsPrototype: WorkspacePrototype = {
         "assets",
         "redirects",
         "users",
+        "account",
+        "account/preferences",
+        "account/connections",
+        "account/shortcuts",
+        "account/about",
         "users/anna-klein",
         "users/eva-steiner",
         // The asset detail page in every format, from the library's demo folder

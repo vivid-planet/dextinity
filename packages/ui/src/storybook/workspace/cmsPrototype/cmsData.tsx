@@ -337,8 +337,18 @@ function findNavItem(items: SideNavItem[], id: string): SideNavItem | undefined 
 }
 
 /** The label of a page of the prototype: an entry of the navigation, a page of the page tree (`page-tree/<id>`), or an article (`news/<id>`). */
+const accountSectionLabels: Record<string, string> = {
+    preferences: "Preferences",
+    connections: "Connections",
+    shortcuts: "Keyboard shortcuts",
+    about: "About",
+};
+
 export function getCmsPageLabel(pageId: string): string | undefined {
     const [section, id] = pageId.split("/");
+    if (section === "account") {
+        return id == null ? "Your account" : accountSectionLabels[id];
+    }
     if (id == null) {
         return findNavItem(
             cmsNavGroups.flatMap((group) => group.items),

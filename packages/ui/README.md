@@ -32,6 +32,8 @@ Changesets and migration guide entries are not created for changes within this p
 
 ## Component conventions
 
+The Storybook's [Components](https://next--6adb09e1f667e1e0e9a4a772.chromatic.com/?path=/docs/foundations-components--docs) page tells consumers what these conventions mean for them. A change to a convention that consumers see also updates that page.
+
 ### Exports
 
 - Props are exported as an interface named `<ComponentName>Props`, never a type alias. Only when variants take different props is `<ComponentName>Props` a union of exported interfaces, one per group of variants with the same props.

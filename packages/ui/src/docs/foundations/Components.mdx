@@ -1,0 +1,59 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Foundations/Components" />
+
+# Components
+
+These rules apply to every component.
+
+## Props of the primary element
+
+Each component has a primary element: the native element that does its job, such as the `<button>` of `Button` or the `<input>` of `Input`. The component passes the props that it doesn't use itself to this element, so you can set any attribute or event handler that the element accepts. The props table doesn't list these props.
+
+## Controlled values
+
+A component doesn't keep its own value. Give it the value and a handler that sets the value: `value` and `onChange`, `checked` and `onChange`, or `open` and `onOpenChange`.
+
+## Text
+
+A component shows only the text that you give it in its props. When it needs text of its own, such as "Close", it takes a `labels` prop with English defaults. Set `labels` to translate this text.
+
+## Styles
+
+Each component has stable class names that you can use in your CSS:
+
+- The root has the class `dextinity<Component>`, for example `dextinityButton`.
+- Each inner part has the class `dextinity<Component>__<part>`, for example `dextinityButton__startIcon`.
+
+The **owner state** is the resolved configuration of a component, such as its `variant` or `disabled`. The docs page of a component lists its owner state. Each field is also a `data-*` attribute on the root, named after the field in lowercase. A boolean field's attribute is there only when it is `true`.
+
+```css
+.saveButton[data-variant="outlined"] {
+    border-width: 2px;
+}
+
+.saveButton[data-disabled] {
+    opacity: 0.5;
+}
+```
+
+`className` adds your classes to the root. It keeps the component's own classes.
+
+For the values in your styles, see [Use tokens in your styles](?path=/docs/foundations-theme-overview--docs#use-tokens-in-your-styles).
+
+## Inner parts
+
+The docs page of a component lists its inner parts, called slots.
+
+- `slotProps` sets the props of a slot. It takes an object, or a function that receives the owner state and returns the props. The component merges these props with its own props, so it keeps its classes and handlers.
+- `slots` sets the element or component that a slot renders, where the component has a `slots` prop.
+
+```tsx
+<Button
+    size="small"
+    startIcon={<Icon name="spark" />}
+    slotProps={{ startIcon: ({ size }) => ({ className: size === "small" ? styles.smallIcon : styles.icon }) }}
+>
+    Generate
+</Button>
+```

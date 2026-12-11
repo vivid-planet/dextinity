@@ -41,6 +41,7 @@ const config: StorybookConfig = {
                     "Motion",
                     "Theme",
                     ["Overview", "Customize brand", "Theme"],
+                    "Components",
                 ],
                 "Building blocks",
                 [

@@ -1,4 +1,5 @@
 @use "../../theme/forcedColors" as forced-colors;
+@use "../../theme/stickyStack" as sticky-stack;
 
 .root {
     container-type: inline-size;
@@ -59,7 +60,7 @@
 
 .detail {
     position: sticky;
-    inset-block-start: var(--dextinity-tree-detail-layout-sticky-offset);
+    inset-block-start: sticky-stack.top(var(--dextinity-tree-detail-layout-sticky-offset));
     min-inline-size: 0;
 }
 

@@ -99,12 +99,17 @@ const columns = columnHelper.columns([
     columnHelper.display({ ...actionsColumn(), cell: ({ row }) => <JobAdActionsCell job={row.original} /> }),
 ]);
 
-function JobAdsPage() {
+interface JobAdsPageProps {
+    stickyHeader?: boolean;
+    pageSize?: number;
+}
+
+function JobAdsPage({ stickyHeader, pageSize = 10 }: JobAdsPageProps) {
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState<JobStatus | "all">("all");
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const [sorting, setSorting] = useState<SortingState>([{ id: "title", desc: false }]);
-    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
 
     const matches = useMemo(() => jobs.filter((job) => `${job.title} ${job.location}`.toLowerCase().includes(search.toLowerCase())), [search]);
     const countFor = (value: JobStatus | "all") => matches.filter((job) => value === "all" || job.status === value).length;
@@ -138,6 +143,7 @@ function JobAdsPage() {
 
     return (
         <ListLayout
+            stickyHeader={stickyHeader}
             header={
                 <PageHeader
                     eyebrow="Content · Careers"
@@ -211,6 +217,7 @@ const meta = {
     },
     argTypes: {
         header: { control: false },
+        stickyHeader: { control: "boolean" },
         toolbar: { control: false },
         children: { control: false },
         className: { control: false },
@@ -236,6 +243,18 @@ export const Default: Story = {
     render: () => (
         <PageTypeShell currentId="job-ads">
             <JobAdsPage />
+        </PageTypeShell>
+    ),
+};
+
+/**
+ * `stickyHeader` keeps the page header with the primary action in view on long lists. The table's header row sticks below it.
+ * Scroll the page to see both stay in view.
+ */
+export const StickyHeader: Story = {
+    render: () => (
+        <PageTypeShell currentId="job-ads">
+            <JobAdsPage stickyHeader pageSize={50} />
         </PageTypeShell>
     ),
 };

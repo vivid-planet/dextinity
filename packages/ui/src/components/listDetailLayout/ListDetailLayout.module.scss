@@ -1,3 +1,5 @@
+@use "../../theme/stickyStack" as sticky-stack;
+
 .root {
     container-type: inline-size;
     display: flex;
@@ -32,7 +34,7 @@
 
 .sidePanel {
     position: sticky;
-    inset-block-start: var(--dextinity-list-detail-layout-sticky-offset);
+    inset-block-start: sticky-stack.top(var(--dextinity-list-detail-layout-sticky-offset));
     min-inline-size: 0;
 }
 

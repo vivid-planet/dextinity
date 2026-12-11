@@ -20,7 +20,9 @@
         --dextinity-layout-space-block: var(--dextinity-layout-gap);
         // Layout spacing between the sections of a page or a form
         --dextinity-layout-space-section: var(--dextinity-density-space-section);
-        // Distance from the viewport top at which sticky panels stop, below the app shell's top bar
+        // Distance from the viewport top at which sticky panels stop, below the app shell's top bar. Sticky content adds
+        // `--dextinity-layout-sticky-stack`, the height of the sticky headers above it, which a layout with a sticky header sets for
+        // its content and which is not declared here, so a nested `Theme` keeps it
         --dextinity-layout-sticky-offset: 84px;
     }
 }

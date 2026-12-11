@@ -40,3 +40,38 @@ They nest: a page is a `Stack` with `gap="section"` of `Section`s, a section's c
         "Add margins to the items to space them; the layout component's gap does that.",
     ]}
 />
+
+## Scrolling and sticky content
+
+The page scrolls as a whole. Only panes that have their own height scroll on their own, e.g. the body of a `Dialog` or a `Drawer`, a `LogViewer`, or the side panel of a `ListDetailLayout` on wide screens.
+
+What stays in view while the page scrolls, from the top:
+
+1. The top bar of the `AppShell`.
+2. The page header, with `stickyHeader` on `ListLayout` or `EditLayout`. While held, a `PageHeader` turns compact.
+3. The toolbar of a `Table`, with `stickyToolbar`.
+4. The header row of a `Table`, unless `disableStickyHeader` is set.
+5. Side panes, e.g. the preview and the side column of an `EditLayout`, or the side panel of a `ListDetailLayout`.
+
+Each stops below the ones above it. A layout with a sticky header sets `--dextinity-layout-sticky-stack` for its content to the height of the header, and the sticky parts of the components add it to their distance from the top. Custom sticky content does the same:
+
+```scss
+.summary {
+    position: sticky;
+    inset-block-start: calc(var(--dextinity-layout-sticky-offset) + var(--dextinity-layout-sticky-stack, 0px));
+}
+```
+
+<DoDont
+    dos={[
+        "Make the page header sticky on long lists and forms whose primary action should stay at hand.",
+        "Add --dextinity-layout-sticky-stack to the top distance of custom sticky content.",
+        "Let the page scroll; give a pane its own scrolling only when it has a height of its own.",
+    ]}
+    donts={[
+        "Make the page header sticky on short pages; it takes room without need.",
+        "Stack more than the page header, the table toolbar, and the table header below the top bar.",
+        "Put the page into a scroll container of its own; the sticky parts would stick to it, not to the window.",
+    ]}
+/>
+

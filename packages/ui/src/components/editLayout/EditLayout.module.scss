@@ -15,6 +15,9 @@
     min-inline-size: 0;
 
     &[data-sticky-header] {
+        // The header gets smaller once it is held, and the layout makes up for it a frame later. Scroll anchoring would scroll the
+        // page by the difference in between, back to where the header isn't held, and so on.
+        overflow-anchor: none;
         --_pane-sticky-offset: calc(
             max(
                     var(--dextinity-edit-layout-sticky-offset),

@@ -2,7 +2,7 @@ import ts from "typescript";
 
 import type { OwnerStateField, OwnerStateSource } from "../src/storybook/docs/ownerStateField";
 import type { SlotDefinition } from "../src/storybook/docs/slotDefinition";
-import { docsIdOf, importedFileOf, metaComponentOf, parseModule } from "./componentFile";
+import { docsIdOf, importedFileOf, importedModuleOf, metaComponentOf, parseModule } from "./componentFile";
 
 export type ComponentOverrideApi = {
     slots: SlotDefinition[];
@@ -195,6 +195,7 @@ function docCommentOf(node: ts.Node) {
 /**
  * The element of a slot that `slots` can't replace, in the notation of `@defaultValue`: from `SlotPropsValue<OwnerState, Element>`,
  * or the component whose props a slot takes, such as `Button` for `Partial<ButtonProps>`.
+ * A Base UI part, such as `BaseDialog.Backdrop`, gives none: the docs leave out Base UI, and its name tells a reader nothing.
  */
 function elementOf(slotPropsType: ts.TypeNode | undefined): string | undefined {
     if (slotPropsType === undefined || !ts.isTypeReferenceNode(slotPropsType)) {
@@ -208,17 +209,22 @@ function elementOf(slotPropsType: ts.TypeNode | undefined): string | undefined {
     if ((typeName === "Partial" || typeName === "Omit") && firstTypeArgument) {
         return elementOf(firstTypeArgument);
     }
-    return typeName.endsWith("Props") ? `\`${typeName.slice(0, -"Props".length)}\`` : undefined;
+    return typeName.endsWith("Props") && !isFromBaseUi(slotPropsType.typeName) ? `\`${typeName.slice(0, -"Props".length)}\`` : undefined;
 }
 
 function elementTypeNameOf(elementType: ts.TypeNode) {
     if (ts.isTypeQueryNode(elementType)) {
-        return `\`${elementType.exprName.getText()}\``;
+        return isFromBaseUi(elementType.exprName) ? undefined : `\`${elementType.exprName.getText()}\``;
     }
     if (ts.isLiteralTypeNode(elementType) && ts.isStringLiteral(elementType.literal)) {
         return `\`${elementType.literal.text}\``;
     }
     return undefined;
+}
+
+function isFromBaseUi(name: ts.EntityName) {
+    const rootName = ts.isQualifiedName(name) ? name.getText().split(".")[0] : name.text;
+    return importedModuleOf(name.getSourceFile(), rootName)?.startsWith("@base-ui/") ?? false;
 }
 
 function slotPropsKindOf(slotPropsMember: ts.PropertySignature | undefined): SlotDefinition["slotProps"] {

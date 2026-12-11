@@ -23,12 +23,12 @@ it("lists the slots of `slots` with the default element of their `@defaultValue`
     });
 });
 
-it("lists the slots that only `slotProps` has, with the element or component that their props are for", () => {
+it("lists the slots that only `slotProps` has, with the element or component that their props are for, and none for a Base UI part", () => {
     const slots = slotsOf("dialog/__stories__/Dialog.stories.tsx");
 
     expect(slots).toContainEqual({
         name: "backdrop",
-        element: "`BaseDialog.Backdrop`",
+        element: undefined,
         slotProps: "objectOrFunction",
         description: "Props for the `backdrop` slot, which dims the page.",
     });

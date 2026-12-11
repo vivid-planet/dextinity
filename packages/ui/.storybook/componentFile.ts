@@ -28,8 +28,20 @@ function importedNamesOf(importDeclaration: ts.ImportDeclaration) {
  * The file that a module imports a name from, when it imports it from a relative path.
  */
 export function importedFileOf(sourceFile: ts.SourceFile, name: string) {
-    const importDeclaration = sourceFile.statements.filter(ts.isImportDeclaration).find((statement) => importedNamesOf(statement).includes(name));
+    const importDeclaration = importDeclarationOf(sourceFile, name);
     return importDeclaration && resolveImport(importDeclaration, sourceFile.fileName);
+}
+
+/**
+ * The module that a module imports a name from, as written in the import.
+ */
+export function importedModuleOf(sourceFile: ts.SourceFile, name: string) {
+    const specifier = importDeclarationOf(sourceFile, name)?.moduleSpecifier;
+    return specifier && ts.isStringLiteral(specifier) ? specifier.text : undefined;
+}
+
+function importDeclarationOf(sourceFile: ts.SourceFile, name: string) {
+    return sourceFile.statements.filter(ts.isImportDeclaration).find((statement) => importedNamesOf(statement).includes(name));
 }
 
 export function resolveImport(declaration: ts.ImportDeclaration | ts.ExportDeclaration, fromFile: string) {

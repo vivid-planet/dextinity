@@ -5,6 +5,7 @@ import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
 import { ActionLogs } from "../../../action-logs/action-logs.decorator.js";
+import { EntityInfo } from "../../../entity-info/entity-info.decorator.js";
 import { RequiredPermission } from "../../../user-permissions/decorators/required-permission.decorator.js";
 import type { DamScopeInterface } from "../../types.js";
 import type { FileInterface } from "./file.entity.js";
@@ -92,6 +93,7 @@ export function createFolderEntity({ Scope }: { Scope?: Type<DamScopeInterface> 
     }
 
     if (Scope) {
+        @EntityInfo<FolderInterface>({ name: "name" })
         @Entity({ tableName: FOLDER_TABLE_NAME })
         @ObjectType("DamFolder")
         @RequiredPermission("dam")
@@ -106,6 +108,7 @@ export function createFolderEntity({ Scope }: { Scope?: Type<DamScopeInterface> 
         }
         return DamFolder;
     } else {
+        @EntityInfo<FolderInterface>({ name: "name" })
         @Entity({ tableName: FOLDER_TABLE_NAME })
         @ObjectType("DamFolder")
         @RequiredPermission("dam", { skipScopeCheck: true })

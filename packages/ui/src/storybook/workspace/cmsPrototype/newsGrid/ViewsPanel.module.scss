@@ -202,14 +202,6 @@
     font-size: var(--dextinity-typography-ui-size);
 }
 
-.sortFields {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--dextinity-space-2);
-    align-items: center;
-    padding-inline: var(--dextinity-space-2);
-}
-
 .visuallyHidden {
     position: absolute;
     inline-size: 1px;

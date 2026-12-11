@@ -34,6 +34,7 @@ import {
     type ViewVisibility,
     visibilityLabels,
 } from "./newsViews";
+import { SortMenu } from "./SortMenu";
 import { useNewsArticles } from "./useNewsArticles";
 import { ViewEditor, ViewManager, type ViewsPanelKind, viewsPanelTitles } from "./ViewsPanel";
 import { ViewTabs } from "./ViewTabs";
@@ -205,6 +206,7 @@ export function CmsNewsV2() {
                             onFiltersChange={(filters) => changeCurrent({ ...current, filters })}
                             search={current.search}
                             onSearchChange={(search) => changeCurrent({ ...current, search })}
+                            endActions={<SortMenu sort={current.sort} onSortChange={(sort) => changeCurrent({ ...current, sort })} />}
                         />
                         <span className={styles.visuallyHidden} role="status">
                             {results.length === 1 ? "1 result" : `${results.length} results`}

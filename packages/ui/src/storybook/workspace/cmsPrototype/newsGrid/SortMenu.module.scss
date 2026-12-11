@@ -1,0 +1,45 @@
+@use "../../../../theme/forcedColors" as forced-colors;
+
+.trigger {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    display: inline-flex;
+    flex: none;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    block-size: 30px;
+    padding-inline: var(--dextinity-space-2) var(--dextinity-space-1-5);
+    border: 0;
+    border-inline-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    border-radius: 0 var(--dextinity-radius-small) var(--dextinity-radius-small) 0;
+    background: none;
+    color: var(--dextinity-color-text-subtle);
+    font: inherit;
+    font-size: var(--dextinity-typography-ui-size);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover,
+    &[data-popup-open] {
+        color: var(--dextinity-color-text);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+
+        @include forced-colors.focus-ring;
+    }
+}
+
+.directionIcon {
+    color: var(--dextinity-color-accent-text);
+}
+
+.label {
+    font-weight: var(--dextinity-font-weight-medium);
+}
+
+.chevron {
+    color: var(--dextinity-color-text-subtle);
+}

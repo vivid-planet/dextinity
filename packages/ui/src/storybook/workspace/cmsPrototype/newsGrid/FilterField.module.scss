@@ -166,6 +166,11 @@
     }
 }
 
+.endActions {
+    display: flex;
+    margin-inline-start: auto;
+}
+
 .count {
     color: var(--dextinity-color-text-subtle);
     font-size: var(--dextinity-typography-small-size);

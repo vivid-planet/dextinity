@@ -62,6 +62,7 @@
 @use "../components/progressBar/ProgressBar.tokens" as progressBar;
 @use "../components/quickLook/QuickLook.tokens" as quickLook;
 @use "../components/radioGroup/RadioGroup.tokens" as radioGroup;
+@use "../components/rangeInput/RangeInput.tokens" as rangeInput;
 @use "../components/richTextEditor/RichTextEditor.tokens" as richTextEditor;
 @use "../components/saveState/SaveState.tokens" as saveState;
 @use "../components/scopeSwitcher/ScopeSwitcher.tokens" as scopeSwitcher;
@@ -70,6 +71,7 @@
 @use "../components/sideNav/SideNav.tokens" as sideNav;
 @use "../components/sideNavHeader/SideNavHeader.tokens" as sideNavHeader;
 @use "../components/skeleton/Skeleton.tokens" as skeleton;
+@use "../components/slider/RangeSlider.tokens" as rangeSlider;
 @use "../components/slider/Slider.tokens" as slider;
 @use "../components/spinner/Spinner.tokens" as spinner;
 @use "../components/statTile/StatTile.tokens" as statTile;
@@ -151,6 +153,8 @@
     @include progressBar.tokens;
     @include quickLook.tokens;
     @include radioGroup.tokens;
+    @include rangeInput.tokens;
+    @include rangeSlider.tokens;
     @include richTextEditor.tokens;
     @include saveState.tokens;
     @include scopeSwitcher.tokens;

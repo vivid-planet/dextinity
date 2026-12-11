@@ -1,0 +1,9 @@
+// The inputs and the slider come from the Field, NumberInput, and RangeSlider tokens.
+@mixin tokens {
+    // Gap between the start and the end input
+    --dextinity-range-input-gap: var(--dextinity-space-3);
+    // Gap between the inputs and the slider below them
+    --dextinity-range-input-slider-gap: var(--dextinity-space-3);
+    // Space at the sides of the slider, so the thumbs at the ends line up inside the inputs
+    --dextinity-range-input-slider-inset: var(--dextinity-space-1-5);
+}

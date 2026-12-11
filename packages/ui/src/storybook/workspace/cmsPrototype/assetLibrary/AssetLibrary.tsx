@@ -1,3 +1,4 @@
+import { functionalUpdate } from "@tanstack/react-table";
 import {
     type ChangeEvent,
     type DragEvent,
@@ -109,6 +110,24 @@ function useFillViewportHeight(ref: RefObject<HTMLElement | null>, enabled: bool
     return height;
 }
 
+function useToolbarHeight(toolbarRef: RefObject<HTMLElement | null>, frameRef: RefObject<HTMLElement | null>) {
+    useLayoutEffect(() => {
+        const toolbar = toolbarRef.current;
+        const frame = frameRef.current;
+        if (toolbar == null || frame == null) {
+            return;
+        }
+        const observer = new ResizeObserver(() => {
+            frame.style.setProperty("--toolbar-height", `${toolbar.getBoundingClientRect().height}px`);
+        });
+        observer.observe(toolbar);
+        return () => {
+            observer.disconnect();
+            frame.style.removeProperty("--toolbar-height");
+        };
+    }, [toolbarRef, frameRef]);
+}
+
 function quoteFolderNames(folders: LibraryFolder[], folderIds: string[]) {
     return [...new Set(folderIds)].map((folderId) => `“${getFolder(folders, folderId)?.name}”`).join(", ");
 }
@@ -131,11 +150,13 @@ export function AssetLibrary() {
     const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
     const uploadInputRef = useRef<HTMLInputElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
+    const toolbarRef = useRef<HTMLDivElement>(null);
     // Wide windows keep the card at the window's height and scroll inside it; smaller ones scroll the page, with the toolbar and the
     // footer sticking to the edges, so that the files get all the room
     const fillsWindow = useMediaQuery("(width >= 1024px)");
     const isPhone = useMediaQuery("(width < 768px)");
     const cardHeight = useFillViewportHeight(cardRef, fillsWindow);
+    useToolbarHeight(toolbarRef, cardRef);
     const [filterOpen, setFilterOpen] = useState(false);
     const activeFilterCount = countActiveFilters(location);
     const columnSort = getLibrarySort(location.sorting);
@@ -179,13 +200,6 @@ export function AssetLibrary() {
                 folderBeforeSmartFilter: location.smartFilter == null ? location.folderId : location.folderBeforeSmartFilter,
             });
         }
-    }
-
-    function sortBy(key: LibrarySortKey) {
-        setLocation((current) => {
-            const currentSort = getLibrarySort(current.sorting);
-            return { ...current, sorting: [{ id: key, desc: currentSort.id === key && !currentSort.desc }] };
-        });
     }
 
     function createFolder() {
@@ -564,7 +578,7 @@ export function AssetLibrary() {
                         }}
                     >
                         <LibraryItemContext.Provider value={handlers}>
-                            <div className={styles.toolbar}>
+                            <div ref={toolbarRef} className={styles.toolbar}>
                                 <FilterBar
                                     className={isPhone ? styles.phoneSearchRow : undefined}
                                     slotProps={
@@ -630,11 +644,7 @@ export function AssetLibrary() {
                                                         <MenuRadioGroup
                                                             value={columnSort.id}
                                                             onChange={(id) =>
-                                                                isLibrarySortKey(id) &&
-                                                                setLocation((current) => ({
-                                                                    ...current,
-                                                                    sorting: [{ id, desc: getLibrarySort(current.sorting).desc }],
-                                                                }))
+                                                                isLibrarySortKey(id) && go({ sorting: [{ id, desc: columnSort.desc }] })
                                                             }
                                                         >
                                                             {(Object.keys(sortLabels) as LibrarySortKey[]).map((key) => (
@@ -647,12 +657,7 @@ export function AssetLibrary() {
                                                         <MenuRadioGroup
                                                             value={columnSort.desc ? "descending" : "ascending"}
                                                             onChange={(direction) =>
-                                                                setLocation((current) => ({
-                                                                    ...current,
-                                                                    sorting: [
-                                                                        { id: getLibrarySort(current.sorting).id, desc: direction === "descending" },
-                                                                    ],
-                                                                }))
+                                                                go({ sorting: [{ id: columnSort.id, desc: direction === "descending" }] })
                                                             }
                                                         >
                                                             <MenuRadioItem value="ascending" label="Ascending" icon={<Icon name="arrow-up" />} />
@@ -779,7 +784,7 @@ export function AssetLibrary() {
                                         items={pageItems}
                                         folders={folders}
                                         sorting={location.sorting}
-                                        onSortChange={sortBy}
+                                        onSortingChange={(updater) => go({ sorting: functionalUpdate(updater, location.sorting) })}
                                         allSelected={selection.allSelected}
                                         someSelected={selection.someSelected}
                                         onSelectAll={(checked) => (checked ? selection.selectAll() : selection.clear())}

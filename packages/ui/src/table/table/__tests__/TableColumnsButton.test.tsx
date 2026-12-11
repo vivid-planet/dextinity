@@ -71,6 +71,36 @@ describe("TableColumnsButton", () => {
         expect(await screen.findByRole("menuitemcheckbox", { name: "Title" })).toHaveAttribute("aria-disabled", "true");
     });
 
+    it("goes back to the first page when it hides a sorted column", async () => {
+        function PagedJobAdsTable() {
+            const table = useTable({
+                columns,
+                data: [
+                    { id: "1", title: "Accountant", location: "Zurich" },
+                    { id: "2", title: "Baker", location: "Bern" },
+                ],
+                initialState: {
+                    sorting: [
+                        { id: "title", desc: false },
+                        { id: "location", desc: false },
+                    ],
+                    pagination: { pageIndex: 1, pageSize: 1 },
+                },
+            });
+            return (
+                <>
+                    <TableColumnsButton table={table} open onOpenChange={vi.fn()} />
+                    <Table table={table} aria-label="Job ads" />
+                </>
+            );
+        }
+        render(<PagedJobAdsTable />);
+
+        fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Title" }));
+
+        expect(screen.getByRole("cell", { name: "Bern" })).toBeInTheDocument();
+    });
+
     it("removes a column from the sort when it hides the column", async () => {
         function SortedJobAdsTable() {
             const table = useTable({

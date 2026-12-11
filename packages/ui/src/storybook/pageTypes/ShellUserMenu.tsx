@@ -36,7 +36,7 @@ function storeOption<Value extends string>(options: { value: Value }[], value: s
 }
 
 /** Every shortcut of the app in one dialog, opened from the user menu without leaving the page. */
-export function KeyboardShortcutsDialog({
+function KeyboardShortcutsDialog({
     open,
     onOpenChange,
     onShowAll,

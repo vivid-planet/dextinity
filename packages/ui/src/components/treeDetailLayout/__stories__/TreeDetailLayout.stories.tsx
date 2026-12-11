@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { PageTypeShell, StructureFrame, StructureRegion } from "../../../storybook/pageTypes/PageTypeShell";
 import { PatternLegend, PatternPage, PatternRules, PatternSection, PatternUses } from "../../../storybook/patterns/PatternPage";
@@ -145,6 +145,7 @@ function PageTreePage({ surface }: Pick<TreeDetailLayoutProps, "surface">) {
     const [status, setStatus] = useState<PageStatus | "all">("all");
     const [expandedIds, setExpandedIds] = useState(["home", "careers"]);
     const [selectedId, setSelectedId] = useState("jobs");
+    const [detailOpen, setDetailOpen] = useState(false);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const [unpublishedIds, setUnpublishedIds] = useState<string[]>(allNodes.filter((node) => node.status !== "published").map((node) => node.id));
 
@@ -226,6 +227,8 @@ function PageTreePage({ surface }: Pick<TreeDetailLayoutProps, "surface">) {
                     />
                 }
                 detailLabel={selected.label}
+                detailOpen={detailOpen}
+                onDetailOpenChange={setDetailOpen}
             >
                 <TreeView
                     aria-label="Pages"
@@ -233,7 +236,10 @@ function PageTreePage({ surface }: Pick<TreeDetailLayoutProps, "surface">) {
                     expandedIds={expandedIds}
                     onExpandedChange={setExpandedIds}
                     selectedId={selectedId}
-                    onSelect={setSelectedId}
+                    onSelect={(id) => {
+                        setSelectedId(id);
+                        setDetailOpen(true);
+                    }}
                     checkable
                     checkedIds={checkedIds}
                     onCheckedChange={setCheckedIds}
@@ -302,7 +308,9 @@ type Story = StoryObj<typeof meta>;
  * **Rules**
  *
  * - Do: show the detail on the right and edit only through its button; keep checking pages separate from the active page.
- * - Don't: show the detail as a dialog; offer a tree of more than 50 pages without a filter.
+ * - Do: open the detail's bottom sheet when a node is selected (`detailOpen`, `onDetailOpenChange`), so narrow layouts don't show it below a
+ *   long tree.
+ * - Don't: show the detail as a dialog on wide layouts; offer a tree of more than 50 pages without a filter.
  */
 export const Default: Story = {
     render: (args) => (
@@ -316,6 +324,25 @@ export const Default: Story = {
         await expect(within(detail).getByRole("switch", { name: /Published/ })).not.toBeChecked();
         await userEvent.click(within(detail).getByRole("switch", { name: /Published/ }));
         await waitFor(() => expect(within(detail).getByRole("switch", { name: /Published/ })).toBeChecked());
+    },
+};
+
+/**
+ * In a narrow layout, e.g. on a phone, the detail doesn't fit next to the tree. Selecting a node opens it in a bottom sheet instead of
+ * below the tree, where a long tree would push it out of reach.
+ */
+export const DetailInBottomSheet: Story = {
+    render: (args) => (
+        <div className={styles.narrowStage}>
+            <PageTreePage surface={args.surface} />
+        </div>
+    ),
+    play: async ({ canvas }) => {
+        await userEvent.click(within(canvas.getByRole("tree", { name: "Pages" })).getByText("Benefits"));
+        const sheet = await screen.findByRole("dialog", { name: "Benefits" });
+        await expect(within(sheet).getByRole("switch", { name: /Published/ })).toBeVisible();
+        await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Benefits" })).toBeNull());
     },
 };
 

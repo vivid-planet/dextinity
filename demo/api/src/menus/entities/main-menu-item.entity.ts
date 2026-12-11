@@ -1,6 +1,7 @@
 import {
     ActionLogs,
     type BlockDataInterface,
+    EntityInfo,
     RequiredPermission,
     RootBlock,
     RootBlockDataScalar,
@@ -20,6 +21,7 @@ import { randomUUID } from "crypto";
 @RootBlockEntity()
 @RequiredPermission("pageTree")
 @ScopedEntity("node.scope")
+@EntityInfo<MainMenuItem>({ name: "node.name" })
 @ActionLogs()
 export class MainMenuItem extends BaseEntity {
     [OptionalProps]?: "createdAt" | "updatedAt";

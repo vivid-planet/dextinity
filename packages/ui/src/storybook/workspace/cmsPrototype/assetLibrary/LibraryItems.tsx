@@ -58,7 +58,7 @@ interface MenuActions {
 
 export const LibraryItemContext = createContext<LibraryItemHandlers | null>(null);
 
-function useItemHandlers() {
+export function useItemHandlers() {
     const handlers = useContext(LibraryItemContext);
     if (handlers == null) {
         throw new Error("Library items need a LibraryItemContext");
@@ -66,7 +66,7 @@ function useItemHandlers() {
     return handlers;
 }
 
-function itemName(item: LibraryItem) {
+export function itemName(item: LibraryItem) {
     return item.type === "folder" ? item.folder.name : item.asset.name;
 }
 

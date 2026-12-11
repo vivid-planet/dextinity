@@ -1,4 +1,4 @@
-import type { LibraryLocation, LibrarySortKey } from "./AssetLibraryContext";
+import { getLibrarySort, type LibraryLocation, type LibrarySortKey } from "./AssetLibraryContext";
 import { type AssetKind, getDescendantFolderIds, getFolderTrail, type LibraryAsset, type LibraryFolder } from "./assetLibraryData";
 
 export type LibraryItem = { type: "folder"; id: string; folder: LibraryFolder } | { type: "file"; id: string; asset: LibraryAsset };
@@ -78,8 +78,9 @@ export function getLibraryContent(location: LibraryLocation, folders: LibraryFol
         }
     }
 
-    const direction = location.sort.direction === "ascending" ? 1 : -1;
-    const sort = (items: LibraryItem[]) => items.sort((a, b) => compare(a, b, location.sort.key, folders, assets) * direction);
+    const columnSort = getLibrarySort(location.sorting);
+    const direction = columnSort.desc ? -1 : 1;
+    const sort = (items: LibraryItem[]) => items.sort((a, b) => compare(a, b, columnSort.id, folders, assets) * direction);
     const fileItems = sort(files.map((asset) => ({ type: "file" as const, id: fileItemId(asset.id), asset })));
     // The flat view groups the files by folder, in the order of the folder tree
     if (mode === "flat") {

@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Icon } from "../../icon/Icon";
+import { ToastViewport } from "../../toast/ToastViewport";
+import { useToasts } from "../../toast/useToasts";
 import { Button } from "../Button";
 import styles from "./Button.stories.module.scss";
 
@@ -153,8 +156,133 @@ export const Loading: Story = {
         loading: true,
     },
     play: async ({ args, canvas }) => {
-        await userEvent.click(canvas.getByRole("button"));
+        const button = canvas.getByRole("button", { name: "Button" });
+        await expect(button).toHaveAttribute("aria-busy", "true");
+        await userEvent.click(button);
         await expect(args.onClick).not.toHaveBeenCalled();
+        await userEvent.tab({ shift: true });
+        await userEvent.tab();
+        await expect(button).toHaveFocus();
+        await userEvent.keyboard("{Enter}");
+        await userEvent.keyboard(" ");
+        await expect(args.onClick).not.toHaveBeenCalled();
+    },
+};
+
+type AsyncAction = "save" | "publish";
+
+function AsyncActionsDemo({ onSave, onPublish }: { onSave: () => void; onPublish: () => void }) {
+    const [pendingAction, setPendingAction] = useState<AsyncAction | null>(null);
+    const { toasts, add, dismiss } = useToasts();
+
+    const run = async (action: AsyncAction, task: () => Promise<void>, successMessage: string, errorMessage: string) => {
+        setPendingAction(action);
+        try {
+            await task();
+            add({ message: successMessage });
+        } catch {
+            add({ message: errorMessage, color: "error" });
+        } finally {
+            setPendingAction(null);
+        }
+    };
+
+    return (
+        <div className={styles.row}>
+            <Button
+                loading={pendingAction === "save"}
+                onClick={() =>
+                    run(
+                        "save",
+                        async () => {
+                            onSave();
+                            await new Promise((resolve) => setTimeout(resolve, 600));
+                        },
+                        "Saved – the change is live",
+                        "Not saved – please try again",
+                    )
+                }
+            >
+                Save
+            </Button>
+            <Button
+                variant="outlined"
+                color="secondary"
+                startIcon={<Icon name="cloud-upload" />}
+                loading={pendingAction === "publish"}
+                onClick={() =>
+                    run(
+                        "publish",
+                        async () => {
+                            onPublish();
+                            await new Promise((resolve) => setTimeout(resolve, 600));
+                            throw new globalThis.Error("Connection lost");
+                        },
+                        "Published",
+                        "Not published – the connection was lost",
+                    )
+                }
+            >
+                Publish
+            </Button>
+            <ToastViewport toasts={toasts} onDismiss={dismiss} />
+        </div>
+    );
+}
+
+const onSave = fn();
+const onPublish = fn();
+
+/**
+ * An action that takes a moment: `loading` while it runs, then a toast with the result – `color="error"` when it failed. The
+ * button returns to its idle state right away, so the result is read in one place and the button never changes its label.
+ *
+ * ```tsx
+ * const [saving, setSaving] = useState(false);
+ * const { toasts, add, dismiss } = useToasts();
+ *
+ * const save = async () => {
+ *     setSaving(true);
+ *     try {
+ *         await saveChanges();
+ *         add({ message: "Saved – the change is live" });
+ *     } catch {
+ *         add({ message: "Not saved – please try again", color: "error" });
+ *     } finally {
+ *         setSaving(false);
+ *     }
+ * };
+ *
+ * <Button loading={saving} onClick={save}>Save</Button>
+ * <ToastViewport toasts={toasts} onDismiss={dismiss} />
+ * ```
+ *
+ * **Rules**
+ *
+ * - Don't show the result inside the button or in a tooltip on it: the toast keeps the result readable and announces it.
+ * - For saving on an edit page, show the state in `SaveState` as well, see the "Save & status" pattern.
+ */
+export const LoadingThenResult: Story = {
+    parameters: { controls: { disable: true } },
+    render: () => <AsyncActionsDemo onSave={onSave} onPublish={onPublish} />,
+    play: async ({ canvas }) => {
+        onSave.mockClear();
+        onPublish.mockClear();
+        const save = canvas.getByRole("button", { name: "Save" });
+        await userEvent.click(save);
+        await expect(save).toHaveAttribute("aria-busy", "true");
+        await expect(save).toHaveFocus();
+        await userEvent.click(save);
+        await expect(onSave).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(canvas.getByRole("region", { name: "Notifications" })).toHaveTextContent("Saved – the change is live"));
+        await expect(save).not.toHaveAttribute("aria-busy");
+
+        const publish = canvas.getByRole("button", { name: "Publish" });
+        await userEvent.click(publish);
+        await expect(publish).toHaveAttribute("aria-busy", "true");
+        await waitFor(() => expect(canvas.getByRole("alert")).toHaveTextContent("Not published – the connection was lost"));
+        await expect(publish).not.toHaveAttribute("aria-busy");
+        await expect(onPublish).toHaveBeenCalledTimes(1);
     },
 };
 

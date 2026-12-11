@@ -4,3 +4,9 @@
     gap: var(--dextinity-space-3);
     justify-items: start;
 }
+
+.row {
+    display: flex;
+    gap: var(--dextinity-space-3);
+    align-items: center;
+}

@@ -36,7 +36,7 @@ const config: StorybookConfig = {
                     "Typography",
                     "Spacing, radii & material",
                     "Layout",
-                    ["Overview", "Stack", "Inline", "Grid"],
+                    ["Overview", "Stack", "Inline", "Grid", "Section", "Split"],
                     "Tokens",
                     "Icons",
                     ["Icon", "All icons", "Customize icons"],

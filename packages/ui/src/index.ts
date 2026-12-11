@@ -55,6 +55,13 @@ export { type CommandPaletteProps, type CommandPaletteSlotProps } from "./compon
 export { ConfirmDialog, type ConfirmDialogOwnerState, type ConfirmDialogProps } from "./components/confirmDialog/ConfirmDialog";
 export { type ConfirmDialogSlotProps } from "./components/confirmDialog/ConfirmDialog";
 export {
+    ContentOverflow,
+    type ContentOverflowLabels,
+    type ContentOverflowOwnerState,
+    type ContentOverflowProps,
+    type ContentOverflowSlotProps,
+} from "./components/contentOverflow/ContentOverflow";
+export {
     CopyField,
     type CopyFieldLabels,
     type CopyFieldOwnerState,

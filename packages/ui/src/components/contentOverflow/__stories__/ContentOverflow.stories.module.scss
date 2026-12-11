@@ -1,0 +1,11 @@
+.narrow {
+    max-inline-size: 240px;
+}
+
+.card {
+    max-inline-size: 360px;
+}
+
+.cardText {
+    padding: var(--dextinity-card-row-padding);
+}

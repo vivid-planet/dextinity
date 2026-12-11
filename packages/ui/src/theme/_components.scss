@@ -18,6 +18,7 @@
 @use "../components/colorPicker/ColorPicker.tokens" as colorPicker;
 @use "../components/commandPalette/CommandPalette.tokens" as commandPalette;
 @use "../components/confirmDialog/ConfirmDialog.tokens" as confirmDialog;
+@use "../components/contentOverflow/ContentOverflow.tokens" as contentOverflow;
 @use "../components/copyField/CopyField.tokens" as copyField;
 @use "../components/datePicker/DatePicker.tokens" as datePicker;
 @use "../components/devicePreview/DevicePreview.tokens" as devicePreview;
@@ -112,6 +113,7 @@
     @include colorPicker.tokens;
     @include commandPalette.tokens;
     @include confirmDialog.tokens;
+    @include contentOverflow.tokens;
     @include copyField.tokens;
     @include datePicker.tokens;
     @include devicePreview.tokens;

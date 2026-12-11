@@ -111,7 +111,6 @@ export function CmsNewsV2() {
                 tabIds={tabIds}
                 defaultViewId={defaultViewId}
                 activeView={activeView}
-                countFor={countFor}
                 onSelect={selectView}
                 onTogglePin={(viewId) => {
                     const name = views.find((view) => view.id === viewId)?.name;
@@ -120,6 +119,10 @@ export function CmsNewsV2() {
                     addToast({ message: pinned ? `“${name}” removed from the tabs` : `“${name}” added to the tabs`, color: "info" });
                 }}
                 onReorderTabs={setTabIds}
+                onSetDefault={(viewId) => {
+                    setDefaultViewId(viewId);
+                    addToast({ message: `The news now open with “${views.find((view) => view.id === viewId)?.name}”`, color: "info" });
+                }}
                 onUpdateView={updateView}
                 onCustomize={(viewId) => {
                     selectView(viewId);
@@ -155,13 +158,7 @@ export function CmsNewsV2() {
                 }}
             />
         ) : (
-            <ViewEditor
-                activeView={activeView}
-                current={current}
-                onCurrentChange={changeCurrent}
-                defaultViewId={defaultViewId}
-                onSetDefault={setDefaultViewId}
-            />
+            <ViewEditor activeView={activeView} current={current} onCurrentChange={changeCurrent} />
         );
 
     const panelButtons = (

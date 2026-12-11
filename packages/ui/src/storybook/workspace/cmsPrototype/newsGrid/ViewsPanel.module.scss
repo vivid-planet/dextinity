@@ -1,5 +1,4 @@
 @use "../../../../theme/forcedColors" as forced-colors;
-@use "../../../../theme/textStyles" as text-styles;
 
 .root {
     display: flex;
@@ -26,19 +25,11 @@
 }
 
 .groupTitle {
-    @include text-styles.label;
-
-    display: flex;
-    gap: var(--dextinity-space-2);
-    align-items: baseline;
     margin: 0;
     padding-inline: var(--dextinity-space-2);
     color: var(--dextinity-color-text-subtle);
-    font-weight: var(--dextinity-font-weight-medium);
-}
-
-.groupCount {
-    color: var(--dextinity-color-text-disabled);
+    font-size: var(--dextinity-typography-small-size);
+    font-weight: var(--dextinity-font-weight-semibold);
 }
 
 .viewList {
@@ -84,6 +75,7 @@
 
 .viewItem {
     grid-template-columns: 24px minmax(0, 1fr) auto auto auto;
+    min-block-size: 36px;
 
     &:hover {
         background: color-mix(in oklch, var(--dextinity-color-text) 4%, transparent);
@@ -98,10 +90,10 @@
 
 .viewButton {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    gap: var(--dextinity-space-2);
+    align-items: center;
     min-inline-size: 0;
-    padding: var(--dextinity-space-2);
+    padding: var(--dextinity-space-1-5) var(--dextinity-space-1);
     border: 0;
     border-radius: inherit;
     background: none;
@@ -117,14 +109,18 @@
 }
 
 .viewName {
-    display: flex;
-    gap: var(--dextinity-space-2);
-    align-items: center;
+    overflow: hidden;
     font-size: var(--dextinity-typography-ui-size);
-    font-weight: var(--dextinity-font-weight-medium);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    [aria-current] > & {
+        font-weight: var(--dextinity-font-weight-semibold);
+    }
 }
 
 .defaultMark {
+    flex: none;
     padding: 1px 6px;
     border-radius: var(--dextinity-radius-small);
     box-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong);
@@ -133,25 +129,19 @@
     font-weight: var(--dextinity-font-weight-regular);
 }
 
-.viewMeta {
-    --dextinity-icon-size: var(--dextinity-icon-size-xxsmall);
+.ownerMark {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
 
     display: flex;
-    gap: var(--dextinity-space-1);
+    gap: 2px;
     align-items: center;
-    overflow: hidden;
-    color: var(--dextinity-color-text-subtle);
-    font-size: var(--dextinity-typography-small-size);
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    color: var(--dextinity-color-text-disabled);
+    font-size: var(--dextinity-typography-caption-size);
+    font-weight: var(--dextinity-font-weight-medium);
 }
 
-.viewCount {
-    min-inline-size: 2ch;
-    color: var(--dextinity-color-text-subtle);
-    font-size: var(--dextinity-typography-small-size);
-    font-variant-numeric: tabular-nums;
-    text-align: end;
+.ownerInitials {
+    letter-spacing: 0.02em;
 }
 
 .visibilityToggle {
@@ -213,9 +203,10 @@
 }
 
 .sortFields {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--dextinity-space-2);
+    align-items: center;
     padding-inline: var(--dextinity-space-2);
 }
 
@@ -233,25 +224,6 @@
     padding-inline: var(--dextinity-space-2);
     color: var(--dextinity-color-text-subtle);
     font-size: var(--dextinity-typography-small-size);
-}
-
-.notice {
-    --dextinity-icon-size: var(--dextinity-icon-size-small);
-
-    display: flex;
-    gap: var(--dextinity-space-2-5);
-    margin: 0;
-    padding: var(--dextinity-space-3);
-    border-radius: var(--dextinity-radius-field);
-    background: color-mix(in oklch, var(--dextinity-color-text) 4%, transparent);
-    color: var(--dextinity-color-text-subtle);
-    font-size: var(--dextinity-typography-ui-size);
-    line-height: var(--dextinity-typography-body-line-height);
-
-    strong {
-        color: var(--dextinity-color-text);
-        font-weight: var(--dextinity-font-weight-medium);
-    }
 }
 
 .renameForm {

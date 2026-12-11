@@ -1,4 +1,4 @@
-import { ActionLogs, DocumentInterface, RequiredPermission, resolveEntityClass } from "@dextinity/cms-api";
+import { ActionLogs, DocumentInterface, EntityInfo, RequiredPermission, resolveEntityClass } from "@dextinity/cms-api";
 import { Embedded, Entity, ManyToMany, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
 import { Collection, OptionalProps } from "@mikro-orm/postgresql";
 import type { Type } from "@nestjs/common";
@@ -85,6 +85,7 @@ export function createTargetGroupEntity({
         campaigns = new Collection<EmailCampaignInterface>(this);
     }
     if (BrevoFilterAttributes) {
+        @EntityInfo<TargetGroupInterface>({ name: "title" })
         @Entity()
         @RequiredPermission("brevoNewsletter")
         @ActionLogs()
@@ -100,6 +101,7 @@ export function createTargetGroupEntity({
         return BrevoTargetGroup;
     }
 
+    @EntityInfo<TargetGroupInterface>({ name: "title" })
     @Entity()
     @RequiredPermission("brevoNewsletter")
     @ActionLogs()

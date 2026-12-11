@@ -104,7 +104,7 @@
         "rimraf": "^6.1.4",
         "storybook": "^10.6.10",
         "typescript": "^5.9.3",
-        "vite": "^8.4.1",
+        "vite": "^8.4.2",
         "vite-plugin-compression2": "^2.5.4",
         "vitest": "^5.1.2"
     }

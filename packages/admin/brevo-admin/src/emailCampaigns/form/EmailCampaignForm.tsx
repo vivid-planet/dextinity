@@ -1,5 +1,6 @@
 import { skipToken, useApolloClient, useQuery } from "@apollo/client/react";
 import {
+    CrudMoreActionsMenu,
     Field,
     Loading,
     MainContent,
@@ -13,8 +14,9 @@ import {
     useStackApi,
     useStackSwitchApi,
 } from "@dextinity/admin";
-import { ArrowLeft } from "@dextinity/admin-icons";
+import { ArrowLeft, Time } from "@dextinity/admin-icons";
 import {
+    ActionLogDialog,
     BlockAdminComponentRoot,
     BlockAdminTabLabel,
     type BlockInterface,
@@ -35,7 +37,7 @@ import {
 } from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { isBefore } from "date-fns";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { useBrevoConfig } from "../../common/BrevoConfigProvider";
@@ -77,6 +79,7 @@ export function EmailCampaignForm({ id, EmailCampaignContentBlock, scope }: Form
     const stackSwitchApi = useStackSwitchApi();
     const client = useApolloClient();
     const mode = id ? "edit" : "add";
+    const [isActionLogOpen, setIsActionLogOpen] = useState(false);
     const previewApi = useBlockPreview();
     const formApiRef = useFormApiRef<EmailCampaignState>();
     const blockContext = useBlockContext();
@@ -244,7 +247,30 @@ export function EmailCampaignForm({ id, EmailCampaignContentBlock, scope }: Form
                     <FormattedMessage id="dextinity.emailCampaigns.EmailCampaign" defaultMessage="Email Campaign" />
                 </ToolbarTitleItem>
                 <ToolbarFillSpace />
-                <ToolbarActions>{saveButton}</ToolbarActions>
+                <ToolbarActions>
+                    {id && (
+                        <>
+                            <CrudMoreActionsMenu
+                                overallActions={[
+                                    {
+                                        label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                                        icon: <Time />,
+                                        onClick: () => setIsActionLogOpen(true),
+                                    },
+                                ]}
+                            />
+                            <ActionLogDialog
+                                entity="BrevoEmailCampaign"
+                                entityId={id}
+                                name={state.title}
+                                scope={scope}
+                                open={isActionLogOpen}
+                                onClose={() => setIsActionLogOpen(false)}
+                            />
+                        </>
+                    )}
+                    {saveButton}
+                </ToolbarActions>
             </Toolbar>
             <MainContent disablePaddingBottom>
                 <BlockPreviewWithTabs previewUrl={previewUrl} previewState={previewState} previewApi={previewApi}>

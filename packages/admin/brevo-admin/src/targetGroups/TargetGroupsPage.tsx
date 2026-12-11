@@ -1,9 +1,20 @@
-import { Stack, StackPage, StackSwitch, Toolbar } from "@dextinity/admin";
-import { ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
+import {
+    FillSpace,
+    Stack,
+    StackPage,
+    StackSwitch,
+    StackToolbar,
+    Toolbar,
+    ToolbarActions,
+    ToolbarAutomaticTitleItem,
+    ToolbarBackButton,
+} from "@dextinity/admin";
+import { ActionLogsGrid, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
 import type { DocumentNode } from "graphql";
 import type { JSX, ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { ActionLogPageMoreActionsMenu } from "../common/ActionLogPageMoreActionsMenu";
 import { useBrevoConfig } from "../common/BrevoConfigProvider";
 import { ConfigVerification } from "../configVerification/ConfigVerification";
 import { type EditTargetGroupFinalFormValues, TargetGroupForm, type TargetGroupFormInput } from "./TargetGroupForm";
@@ -44,8 +55,23 @@ export function createTargetGroupsPage<
                 <Stack topLevelTitle={intl.formatMessage({ id: "dextinity.targetGroups.targetGroups", defaultMessage: "Target groups" })}>
                     <StackSwitch>
                         <StackPage name="grid">
-                            <Toolbar scopeIndicator={<ContentScopeIndicator scope={scope} />} />
+                            <Toolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
+                                <FillSpace />
+                                <ToolbarActions>
+                                    <ActionLogPageMoreActionsMenu />
+                                </ToolbarActions>
+                            </Toolbar>
                             <TargetGroupsGrid scope={scope} exportTargetGroupOptions={exportTargetGroupOptions} />
+                        </StackPage>
+                        <StackPage
+                            name="action-log"
+                            title={intl.formatMessage({ id: "dextinity.targetGroups.actionLog", defaultMessage: "Action Log" })}
+                        >
+                            <StackToolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
+                                <ToolbarBackButton />
+                                <ToolbarAutomaticTitleItem />
+                            </StackToolbar>
+                            <ActionLogsGrid entity="BrevoTargetGroup" scope={scope} />
                         </StackPage>
                         <StackPage
                             name="edit"

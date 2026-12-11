@@ -2,6 +2,7 @@ import { gql } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
     Alert,
+    CrudMoreActionsMenu,
     Field,
     FillSpace,
     FinalForm,
@@ -20,10 +21,10 @@ import {
     useFormApiRef,
     useStackSwitchApi,
 } from "@dextinity/admin";
-import { Info } from "@dextinity/admin-icons";
-import { type ContentScope, ContentScopeIndicator, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
+import { Info, Time } from "@dextinity/admin-icons";
+import { ActionLogDialog, type ContentScope, ContentScopeIndicator, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
 import type { FormApi } from "final-form";
-import { type ReactElement, type ReactNode, useMemo } from "react";
+import { type ReactElement, type ReactNode, useMemo, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import type { GQLBrevoConfig } from "../graphql.generated";
@@ -75,6 +76,7 @@ export function BrevoConfigForm({ scope }: FormProps): ReactElement {
     const client = useApolloClient();
     const formApiRef = useFormApiRef<FormValues>();
     const stackSwitchApi = useStackSwitchApi();
+    const [isActionLogOpen, setIsActionLogOpen] = useState(false);
 
     const { data, error, loading, refetch } = useQuery<GQLBrevoConfigFormQuery, GQLBrevoConfigFormQueryVariables>(brevoConfigFormQuery, {
         variables: { scope },
@@ -268,6 +270,26 @@ export function BrevoConfigForm({ scope }: FormProps): ReactElement {
                             </ToolbarTitleItem>
                             <FillSpace />
                             <ToolbarActions>
+                                {data?.brevoConfig && (
+                                    <>
+                                        <CrudMoreActionsMenu
+                                            overallActions={[
+                                                {
+                                                    label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                                                    icon: <Time />,
+                                                    onClick: () => setIsActionLogOpen(true),
+                                                },
+                                            ]}
+                                        />
+                                        <ActionLogDialog
+                                            entity="BrevoConfig"
+                                            entityId={data.brevoConfig.id}
+                                            scope={scope}
+                                            open={isActionLogOpen}
+                                            onClose={() => setIsActionLogOpen(false)}
+                                        />
+                                    </>
+                                )}
                                 <FinalFormSaveButton hasConflict={saveConflict.hasConflict} />
                             </ToolbarActions>
                         </Toolbar>

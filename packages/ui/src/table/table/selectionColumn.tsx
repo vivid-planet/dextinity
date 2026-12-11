@@ -2,6 +2,7 @@ import type { Row, Row_RowSelection, RowData, StockFeatures, Table_RowSelection,
 
 import { Checkbox } from "../../components/checkbox/Checkbox";
 import type { TableColumnMeta } from "./Table";
+import styles from "./Table.module.scss";
 
 export interface SelectionColumnLabels {
     /** Name of the checkbox in the header row, which selects all rows of the current page. */
@@ -53,6 +54,7 @@ export function selectionColumn<TFeatures extends TableFeatures & Pick<StockFeat
             const allSelected = table.getIsAllPageRowsSelected();
             return (
                 <Checkbox
+                    className={styles.selectionCheckbox}
                     aria-label={labels.selectAll}
                     checked={allSelected}
                     disabled={!table.getRowModel().rows.some((row) => row.getCanSelect())}
@@ -63,6 +65,7 @@ export function selectionColumn<TFeatures extends TableFeatures & Pick<StockFeat
         },
         cell: ({ row }: { row: Row<TFeatures, TData> & Row_RowSelection }) => (
             <Checkbox
+                className={styles.selectionCheckbox}
                 aria-label={getLabel(row)}
                 checked={row.getIsSelected()}
                 disabled={!row.getCanSelect()}

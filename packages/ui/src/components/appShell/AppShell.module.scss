@@ -250,10 +250,18 @@
     transition: transform var(--dextinity-motion-duration-long) var(--dextinity-motion-easing);
     inset-block: 0;
     inset-inline-start: 0;
-    inline-size: var(--dextinity-app-shell-drawer-width);
-    padding: var(--dextinity-space-2) 0 var(--dextinity-space-2) var(--dextinity-space-2);
+    inline-size: 100%;
+    padding: var(--dextinity-space-2);
+    // Over the dimmed page, glass shows the page through and weakens the contrast of the entries
+    --dextinity-side-nav-background: var(--dextinity-color-surface);
+    --dextinity-side-nav-header-background: var(--dextinity-color-surface);
 
-    > * {
+    @media (width >= 480px) {
+        inline-size: var(--dextinity-app-shell-drawer-width);
+        padding-inline-end: 0;
+    }
+
+    > :not(.navDrawerClose) {
         inline-size: 100%;
         box-shadow: var(--dextinity-app-shell-overlay-shadow);
     }
@@ -262,6 +270,17 @@
     &[data-ending-style] {
         transform: translateX(-102%);
     }
+}
+
+.navDrawerClose {
+    position: absolute;
+    // Centered on the logo in the navigation's header
+    inset-block-start: calc(
+        var(--dextinity-space-2) + var(--dextinity-line-width) + var(--dextinity-side-nav-header-padding) +
+            var(--dextinity-side-nav-header-logo-height) / 2
+    );
+    inset-inline-end: calc(var(--dextinity-space-2) + var(--dextinity-space-3));
+    transform: translateY(-50%);
 }
 
 @media (prefers-reduced-motion: reduce) {

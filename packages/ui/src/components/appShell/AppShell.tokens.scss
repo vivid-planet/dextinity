@@ -29,8 +29,8 @@
     --dextinity-app-shell-grain: var(--dextinity-material-grain);
     // Dims the page behind the open navigation drawer in narrow windows
     --dextinity-app-shell-backdrop: oklch(0 0 0 / 0.28);
-    // Width of the navigation drawer in narrow windows
-    --dextinity-app-shell-drawer-width: min(320px, 86vw);
+    // Width of the navigation drawer in narrow windows from 480px; below, it takes the whole width
+    --dextinity-app-shell-drawer-width: 320px;
     // Width of the assistant column, without the gap before it
     --dextinity-app-shell-assistant-width: 380px;
     // Height of the assistant sheet on narrow windows

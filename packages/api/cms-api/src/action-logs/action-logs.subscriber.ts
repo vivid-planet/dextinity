@@ -2,10 +2,13 @@ import {
     type AnyEntity,
     ChangeSet,
     ChangeSetType,
+    type Collection,
     type EntityClass,
     EntityManager,
+    type EntityMetadata,
     type EntityProperty,
     type EventSubscriber,
+    type FilterQuery,
     type FlushEventArgs,
     PostgreSqlDriver,
     raw,
@@ -24,7 +27,7 @@ import { getActionLogType } from "./get-action-log-type.js";
 import { getActionLogUserId, unknownUserId } from "./get-action-log-user-id.js";
 
 // The snapshot holds the primary key of a referenced entity instead of the entity itself, so that a change of the
-// reference is visible without copying the referenced entity. Collections are left out.
+// reference is visible without copying the referenced entity.
 function getReferencedPrimaryKeys(entity: AnyEntity, relations: EntityProperty[]): Record<string, unknown> {
     const referencedPrimaryKeys: Record<string, unknown> = {};
     for (const relation of relations) {
@@ -56,17 +59,31 @@ export class ActionLogsSubscriber implements EventSubscriber {
     }
 
     async onFlush(args: FlushEventArgs): Promise<void> {
-        const changeSets = args.uow.getChangeSets();
-        for (const changeSet of changeSets.filter((changeSet) =>
-            Reflect.hasOwnMetadata(ACTION_LOGS_METADATA_KEY, changeSet.entity.constructor.prototype),
-        )) {
-            const actionLog = await this.createLog(changeSet);
-            if (!actionLog) {
+        const loggedChangeSets = args.uow.getChangeSets().filter((changeSet) => isLogged(changeSet.entity));
+        for (const changeSet of loggedChangeSets) {
+            await this.addLog(args, changeSet);
+        }
+
+        // A change of a many-to-many selection is stored in the pivot table only, so its owner has no change set.
+        const loggedEntities = new Set(loggedChangeSets.map((changeSet) => changeSet.entity));
+        for (const collection of args.uow.getCollectionUpdates()) {
+            const owner = collection.owner;
+            if (!isOwnedManyToMany(collection.property) || !isLogged(owner) || loggedEntities.has(owner)) {
                 continue;
             }
-            args.uow.computeChangeSet(actionLog, ChangeSetType.CREATE);
-            args.uow.recomputeSingleChangeSet(actionLog);
+            loggedEntities.add(owner);
+            const metadata = this.entityManager.getMetadata(owner.constructor as EntityClass<AnyEntity>);
+            await this.addLog(args, new ChangeSet<AnyEntity>(owner, ChangeSetType.UPDATE, {}, metadata));
         }
+    }
+
+    private async addLog(args: FlushEventArgs, changeSet: ChangeSet<AnyEntity>): Promise<void> {
+        const actionLog = await this.createLog(changeSet);
+        if (!actionLog) {
+            return;
+        }
+        args.uow.computeChangeSet(actionLog, ChangeSetType.CREATE);
+        args.uow.recomputeSingleChangeSet(actionLog);
     }
 
     async createLog(changeSet: ChangeSet<AnyEntity>): Promise<ActionLog | null> {
@@ -101,6 +118,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
         const snapshot: AnyEntity = {
             ...wrap(changeSet.entity, true).toObject(ignoreFields),
             ...getReferencedPrimaryKeys(changeSet.entity, entityMetadata.relations),
+            ...(await this.getSelectedPrimaryKeys(changeSet.entity, entityMetadata)),
         };
 
         return this.entityManager.create(
@@ -126,4 +144,42 @@ export class ActionLogsSubscriber implements EventSubscriber {
             { persist: false },
         );
     }
+
+    // The snapshot holds the sorted primary keys of the entities selected in each owned many-to-many collection. A
+    // collection that isn't loaded can't have changed in this flush, so its stored selection is loaded instead. An
+    // entity that is only a reference has no collection at all.
+    private async getSelectedPrimaryKeys(entity: AnyEntity, entityMetadata: EntityMetadata<AnyEntity>): Promise<Record<string, unknown>> {
+        const relations = entityMetadata.relations.filter(isOwnedManyToMany);
+        const unloadedRelationNames = relations
+            .filter((relation) => {
+                const collection = entity[relation.name];
+                return !Utils.isCollection(collection) || !collection.isInitialized();
+            })
+            .map((relation) => relation.name);
+        const storedEntity =
+            unloadedRelationNames.length > 0
+                ? await this.entityManager.fork().findOne(entityMetadata.class, wrap(entity, true).getPrimaryKey() as FilterQuery<AnyEntity>, {
+                      populate: unloadedRelationNames as never,
+                  })
+                : null;
+
+        const selectedPrimaryKeys: Record<string, unknown> = {};
+        for (const relation of relations) {
+            const collection: Collection<AnyEntity> = unloadedRelationNames.includes(relation.name)
+                ? storedEntity?.[relation.name]
+                : entity[relation.name];
+            selectedPrimaryKeys[relation.name] = (collection?.getItems(false) ?? [])
+                .map((item) => String(wrap(item, true).getPrimaryKey(true)))
+                .sort();
+        }
+        return selectedPrimaryKeys;
+    }
+}
+
+function isLogged(entity: AnyEntity): boolean {
+    return Reflect.hasOwnMetadata(ACTION_LOGS_METADATA_KEY, entity.constructor.prototype);
+}
+
+function isOwnedManyToMany(relation: EntityProperty): boolean {
+    return relation.kind === ReferenceKind.MANY_TO_MANY && relation.owner;
 }

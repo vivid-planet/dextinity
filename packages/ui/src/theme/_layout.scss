@@ -8,6 +8,18 @@
         --dextinity-layout-header-spacing: 30px;
         // Gap between the panels of a page layout
         --dextinity-layout-gap: calc(var(--dextinity-density-panel-padding) + 2px);
+        // Layout spacing between the parts of one thing, e.g. a title and its meta
+        --dextinity-layout-space-related: var(--dextinity-density-space-related);
+        // Layout spacing between sibling items in a row, e.g. buttons or chips
+        --dextinity-layout-space-items: var(--dextinity-density-space-items);
+        // Layout spacing between the pieces of content in a group, e.g. the rows of a card
+        --dextinity-layout-space-group: var(--dextinity-density-space-group);
+        // Layout spacing between form fields
+        --dextinity-layout-space-fields: var(--dextinity-density-form-gap);
+        // Layout spacing between cards and panels
+        --dextinity-layout-space-block: var(--dextinity-layout-gap);
+        // Layout spacing between the sections of a page or a form
+        --dextinity-layout-space-section: var(--dextinity-density-space-section);
         // Distance from the viewport top at which sticky panels stop, below the app shell's top bar
         --dextinity-layout-sticky-offset: 84px;
     }

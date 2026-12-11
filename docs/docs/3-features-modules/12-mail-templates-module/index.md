@@ -40,7 +40,7 @@ If you plan to use React components in the mail template, update your `tsconfig.
 
 ## Create a mail template class
 
-Create class in the module the mail belongs to, e.g. `api/src/my-module/my-custom.mail.ts`.
+Create class in the module the mail belongs to, e.g. `api/src/my-module/my-custom.mail.tsx`.
 
 - `.mail` is just a convention, not required
 - Use `.tsx` if you want to use React components in the mail template
@@ -83,7 +83,7 @@ export class MyCustomMail implements MailTemplateInterface<MailProps> {
     }
 
     async getPreparedTestProps() {
-        // this is used for styling mail-templates and in admin for testing.
+        // this is used for styling mail-templates and by the `mail-template:test` console command.
         // it's also possible to access any imported service to generate test-data.
         return [
             {
@@ -123,7 +123,7 @@ providers: [
 ## Use MailTemplate
 
 ```ts title="/api/src/my-module/my-service.ts"
-import { MyCustomMail } from "@src/my-module/my-custom-mail/my-custom.mail.ts";
+import { MyCustomMail } from "@src/my-module/my-custom.mail.js";
 
 @Injectable()
 export class MyService {

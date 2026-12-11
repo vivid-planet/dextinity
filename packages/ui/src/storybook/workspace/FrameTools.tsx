@@ -1,18 +1,13 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
 import { composite, contrastRatio, getBackgroundBehind, toRgba } from "./frameColor";
-import { findElementByPath, type FrameRect, getFrameRect, useFrameDocument } from "./frameElements";
-import { CommentLayer, HotspotLayer, type NotePage, TextLayer } from "./FrameNotes";
+import { type FrameRect, getFrameRect, toElement, useFrameDocument } from "./frameElements";
+import { HotspotLayer, type NoteFocusRequest, NoteLayer, type NotePage, TextLayer } from "./FrameNotes";
 import { createTokenLookup } from "./frameTokens";
 import styles from "./FrameTools.module.scss";
 import { toolAttribute } from "./hotspots";
 
 export type FrameTool = "measure" | "accessibility" | "comment" | "text" | "hotspot";
-
-// The frame's elements come from another window, so `instanceof Element` of this one doesn't recognize them
-function asElement(target: EventTarget | null): Element | null {
-    return target != null && (target as Node).nodeType === Node.ELEMENT_NODE ? (target as Element) : null;
-}
 
 /** Changes whenever the frame's page may have moved: it scrolled, resized, or its content changed. */
 function useFrameTick(frameDocument: Document | null) {
@@ -193,20 +188,9 @@ const blockedEvents = ["click", "pointerdown", "mousedown", "pointerup", "mouseu
  * Measures the page in the frame: the element under the pointer shows its size, a click selects it and lists its spacing,
  * font, and colors with the matching theme tokens, and pointing at another element then shows the distances between both.
  */
-function MeasureLayer({
-    frameDocument,
-    scale,
-    initialPath,
-    onExit,
-}: {
-    frameDocument: Document;
-    scale: number;
-    /** An element to start with, e.g. the one double clicked while clicking through. */
-    initialPath?: number[];
-    onExit: () => void;
-}) {
+function MeasureLayer({ frameDocument, scale, onExit }: { frameDocument: Document; scale: number; onExit: () => void }) {
     const [hovered, setHovered] = useState<Element | null>(null);
-    const [selected, setSelected] = useState<Element | null>(() => (initialPath ? findElementByPath(frameDocument, initialPath) : null));
+    const [selected, setSelected] = useState<Element | null>(null);
     const exitRef = useRef(onExit);
     exitRef.current = onExit;
 
@@ -215,10 +199,10 @@ function MeasureLayer({
             event.preventDefault();
             event.stopPropagation();
         };
-        const handleMove = (event: MouseEvent) => setHovered(asElement(event.target));
+        const handleMove = (event: MouseEvent) => setHovered(toElement(event.target));
         const handleClick = (event: MouseEvent) => {
             block(event);
-            const element = asElement(event.target);
+            const element = toElement(event.target);
             setSelected((current) => (current === element ? null : element));
         };
         const handleKey = (event: KeyboardEvent) => {
@@ -541,12 +525,15 @@ export function FrameTools({
     frameLoadCount,
     scale,
     notePage,
-    measuredPath,
+    focusRequest,
+    onFocusHandled,
     onExit,
 }: {
     tool: FrameTool;
     notePage: NotePage;
-    measuredPath?: number[];
+    /** A note or text change the sidebar asked to show, for the `comment` and `text` tools. */
+    focusRequest: NoteFocusRequest | null;
+    onFocusHandled: () => void;
     frameRef: RefObject<HTMLIFrameElement | null>;
     frameLoadCount: number;
     scale: number;
@@ -563,13 +550,29 @@ export function FrameTools({
     }
     switch (tool) {
         case "measure":
-            return <MeasureLayer frameDocument={frameDocument} scale={scale} initialPath={measuredPath} onExit={onExit} />;
+            return <MeasureLayer frameDocument={frameDocument} scale={scale} onExit={onExit} />;
         case "accessibility":
             return <AccessibilityLayer frameDocument={frameDocument} scale={scale} tick={tick} />;
         case "comment":
-            return <CommentLayer frameDocument={frameDocument} scale={scale} notePage={notePage} />;
+            return (
+                <NoteLayer
+                    frameDocument={frameDocument}
+                    scale={scale}
+                    notePage={notePage}
+                    focusRequest={focusRequest}
+                    onFocusHandled={onFocusHandled}
+                />
+            );
         case "text":
-            return <TextLayer frameDocument={frameDocument} notePage={notePage} />;
+            return (
+                <TextLayer
+                    frameDocument={frameDocument}
+                    scale={scale}
+                    notePage={notePage}
+                    focusRequest={focusRequest}
+                    onFocusHandled={onFocusHandled}
+                />
+            );
         case "hotspot":
             return <HotspotLayer frameDocument={frameDocument} scale={scale} notePage={notePage} />;
     }

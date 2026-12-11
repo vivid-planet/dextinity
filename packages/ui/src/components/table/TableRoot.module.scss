@@ -61,6 +61,10 @@ $short-viewport: "(max-height: 30rem)";
     }
 }
 
+.footer {
+    padding-block-start: var(--dextinity-table-root-footer-spacing);
+}
+
 .scrollerFrame {
     position: relative;
     margin-inline: calc(-1 * var(--dextinity-table-root-scroll-outset));

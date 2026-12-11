@@ -330,7 +330,7 @@ The `PublicUploadModule` was renamed to `FileUploadsModule`.
 
 :::warning
 
-The public uploads module was unintentionally added to the Starter. If you don't use the feature in your application, remove the module instead.
+If you don't use the feature in your application, remove the module instead.
 
 :::
 

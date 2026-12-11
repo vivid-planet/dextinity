@@ -26,7 +26,7 @@ The module builds on two PostgreSQL views that are created by running the `creat
 
 - **`EntityInfo`** — always created by the core framework (not specific to `FullTextSearchModule`). It provides display data for every entity decorated with `@EntityInfo`: `name`, `secondaryInformation`, `visible`, `id`, `entityName`, and `requiredPermission`.
 
-- **`EntityInfoFullText`** — created only when `FullTextSearchModule` is imported. It is a `UNION ALL` of all entities that have a `fullText` column referenced in their `@EntityInfo` decorator. Each row contains `id`, `entityName`, the `tsvector` value, `requiredPermission`, and `scopes`. It joins back to the `EntityInfo` view to read display data such as `name` and `secondaryInformation`.
+- **`EntityInfoFullText`** — created only when `FullTextSearchModule` is imported. It is a `UNION ALL` of all entities that have a `fullText` column referenced in their `@EntityInfo` decorator. Each row contains `id`, `entityName`, `type` (the entity name, or the `documentType` for page tree nodes), the `tsvector` value, `requiredPermission`, and `scopes`. It joins back to the `EntityInfo` view to read display data such as `name` and `secondaryInformation`.
 
 Because both are standard PostgreSQL views (not materialized views), they always reflect the current state of the underlying tables — no manual refresh is needed when content changes.
 
@@ -88,6 +88,8 @@ The `entityToMikroOrmFullText` helper builds the weighted `tsvector` value. It a
 - A `WeightedFullTextValue` object mapping PostgreSQL weight letters (`A`–`D`) to plain-text strings. Weight `A` is the most relevant, `D` the least.
 - Zero or more block data objects (see below).
 
+The search calls the `onCreate` or `onUpdate` callback again to build the snippets of the results, so the callbacks must not have side effects.
+
 #### 3. Enable full text search on the page tree (optional)
 
 If your application uses `PageTreeModule`, pass `fullText: true` to its configuration to include page tree nodes and their documents in search results:
@@ -103,6 +105,8 @@ PageTreeModule.forRoot({
 
 The `myFullTextSearch` GraphQL query requires the `fullTextSearch` permission. Add it to the appropriate roles in your user permissions configuration.
 
+A user only finds entities in the content scopes they have the required permission for. Entities without a scope only need the permission. The `scope` argument only filters the results, so it can never return entities the user has no permission for. The search checks the content scopes returned by `getContentScopesForUser` and `getPermissionsForUser`, and doesn't call `isAllowed`, so a check in an overridden `isAllowed` doesn't apply to it.
+
 #### 5. The GraphQL query
 
 Once the module is set up, the following query is available:
@@ -110,18 +114,38 @@ Once the module is set up, the following query is available:
 ```graphql
 query MySearch($search: String!, $scope: JSONObject) {
     myFullTextSearch(search: $search, scope: $scope, limit: 10) {
+        totalCount
+        types {
+            type
+            count
+        }
         nodes {
             id
             entityName
+            type
             name
+            nameHighlights {
+                start
+                end
+            }
             secondaryInformation
+            snippet {
+                text
+                highlights {
+                    start
+                    end
+                }
+                truncatedStart
+                truncatedEnd
+            }
         }
-        totalCount
     }
 }
 ```
 
-The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. The optional `scope` parameter restricts results to a specific content scope.
+The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. Results whose name matches the search come first. `nameHighlights` and `snippet` mark the search terms in the name and in the best matching part of the content. Render the texts as text, not as HTML. `types` returns the number of results per type. The optional `scope` parameter restricts results to a specific content scope; entities without a scope are part of every scope.
+
+Ids are only unique per entity. With Apollo Client, use `fetchPolicy: "no-cache"` or `keyFields: ["entityName", "id"]` for `FullTextSearchResult`.
 
 ### How to index blocks
 
@@ -147,7 +171,7 @@ entityToMikroOrmFullText(
 Text extraction works by traversing the block tree depth-first and calling `searchText()` on each visible block. Built-in blocks such as `createRichTextBlock` already implement this method. For custom blocks, implement `searchText()` on the `BlockData` class to return the text that should be indexed:
 
 ```typescript title="teaser.block.ts"
-import { BlockData, BlockInput, SearchText, blockInputToData, createBlock } from "@dextinity/cms-api";
+import { BlockData, BlockField, type SearchText } from "@dextinity/cms-api";
 
 class TeaserBlockData extends BlockData {
     @BlockField()
@@ -186,6 +210,8 @@ const MasterHeader = () => {
     );
 };
 ```
+
+The search bar groups the results by type. It labels a group with the `displayName` of the type in [`entityMeta`](../../2-core-concepts/7-dependencies/index.md#entities) or in the document types of the page tree, and opens a result with the `resolvePath()` of its entity in `entityMeta`. Results of entities that aren't registered in `entityMeta` can't be opened.
 
 ### Site
 

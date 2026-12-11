@@ -1,6 +1,6 @@
 # @dextinity/ui
 
-An **experimental**, UI-only React component library. It contains no routing, forms, data fetching, or other non-UI logic, and it is not specific to the admin: any React application can use it.
+An **experimental** React component library. Its main entry contains only UI, and it is not specific to the admin: any React application can use it.
 
 It builds on an unstyled foundation rather than evolving the MUI-based components of `@dextinity/admin`; `@base-ui/react` is the chosen foundation.
 
@@ -14,11 +14,11 @@ When this README needs something that the Storybook already explains, it links t
 
 ## Experimental
 
-Changesets are not created for changes within this package.
+Changesets and migration guide entries are not created for changes within this package.
 
 ## Non-goals
 
-- **No non-UI logic.** Forms (`final-form`, `react-hook-form`), routing (`react-router`), data fetching (Apollo), and similar concerns stay out.
+- **Logic in the main entry.** Logic that is not UI goes into its own entry point, which the main entry never imports. Its libraries are optional peer dependencies.
 - **No dependency on `@mui/material`, `@mui/system`, Emotion, or any other part of the existing `@dextinity/admin` styling stack.** This package is a fresh foundation; cross-imports reintroduce the competing system it removes.
 
 ## Folder and file names
@@ -271,7 +271,8 @@ The Workbench, `Workbench/Shell`, shows clickable prototypes of whole apps (`Wor
 
 - The Prototypes tab lists the prototypes with their pages and opens a page in one click. The Storybook tab shows Storybook's own UI, unchanged, so the stories, docs, and controls are the same as in the Storybook.
 - The toolbar has one button with a menu each for the viewport, color scheme, brand, and density, and buttons to reload and to open in a new tab. Drag the frame's edges to resize it.
-- The pick button turns the prototype into a picker: a click on a component in it opens that component's story in the Storybook tab, and the back button returns to the prototype page it was picked on.
+- The Component tool of Inspect (key `I`) turns the prototype into a picker: it highlights the innermost component with a story under the pointer, or the part of it under the pointer, such as the input of a `FilterBar` (a slot, read from its `dextinity<Component>__<part>` class), and its label lists the components with a story around it and the interactive parts between, such as the item around the label of a `SideNav` item. `ArrowUp` or `[` moves the highlight to the enclosing part or component, `ArrowDown` or `]` back in, also while a field of the page had the focus. A click opens the highlighted component's story in the Storybook tab, for a part the story of its component, and the back button returns to the prototype page it was picked on. The picker blocks the page's pointer handlers, but its CSS hover styles still show.
+- In the Review mode, Designer Notes pins notes to elements of the page, and Edit texts changes the page's texts in place. Each opens a sidebar next to the frame that lists what it collected on all pages and opens a page and its element in one click. The frame keeps at least 480 pixels of width: next to the sidebar, the prototypes panel covers the frame instead of taking room, and in a window too small for that, the sidebar itself covers the frame, starts closed, and opens with the sidebar button next to the tools. The notes copy as Markdown, and each note posts as a comment or goes to Claude when the page around the Workbench provides `window.dextinityWorkbenchHost.comments` (see [`workbenchHost.ts`](src/storybook/workspace/workbenchHost.ts)), else it is copied to the clipboard. The text changes copy as a list, or the ones with "Create code request" on as a request to change the prototypes' code. Notes and text changes are kept in the browser's `localStorage` only: other people and other devices don't see them until they are posted or sent, and clearing the site data removes them.
 
 Work in progress goes into `Workbench/Canvas` ([`src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx`](src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx)). The `design-workspace` skill in [`skills/design-workspace/`](../../skills/design-workspace/SKILL.md) covers adding prototypes and keeping a shareable link to the Workbench up to date.
 
@@ -318,9 +319,9 @@ Every derived token is declared on each theme boundary (`[data-dextinity-color-s
 
 ### Component tokens
 
-Each component declares the decisions a theme may override — colors, radius, heights, paddings, shadows — in a `tokens` mixin in `src/components/<feature>/<ComponentName>.tokens.scss`, next to its `<ComponentName>.module.scss`, named `--dextinity-<component>-<property>`, and its module stylesheet reads only those plus generic tokens such as the focus ring and motion. [`src/theme/_components.scss`](src/theme/_components.scss) `@use`s each tokens file and includes its mixin in the `scope.component-tokens` block. A token is defined in the folder of the component its name starts with, and other components can read it: `IconButton` uses the `--dextinity-button-…` colors from `Button.tokens.scss`. A `//` comment directly above a token becomes its description in the docs.
+Each component declares the decisions a theme may override — colors, radius, heights, paddings, shadows — in a `tokens` mixin in `src/components/<feature>/<ComponentName>.tokens.scss` (or `src/table/<feature>/` for a component of the `@dextinity/ui/table` entry point), next to its `<ComponentName>.module.scss`, named `--dextinity-<component>-<property>`, and its module stylesheet reads only those plus generic tokens such as the focus ring and motion. [`src/theme/_components.scss`](src/theme/_components.scss) `@use`s each tokens file and includes its mixin in the `scope.component-tokens` block. A token is defined in the folder of the component its name starts with, and other components can read it: `IconButton` uses the `--dextinity-button-…` colors from `Button.tokens.scss`. A `//` comment directly above a token becomes its description in the docs.
 
-The docs page lists the tokens of the component's stylesheet and of the internal parts it imports, and the tokens that their values read. [`.storybook/componentTokens.ts`](.storybook/componentTokens.ts) reads them from the compiled stylesheets. It follows the component's imports of modules that [`src/index.ts`](src/index.ts) doesn't export a value from, such as `Calendar`, and stops at exported components, which list their tokens on their own page. The MCP server gives agents the same list in the component's description. A page whose tokens no component tokens file declares, such as the theme's font tokens on the Typography page, lists them in `parameters.tokens` instead. An internal part holds only what all its users need; an extra that only some components use is its own part, which only those components import.
+The docs page lists the tokens of the component's stylesheet and of the internal parts it imports, and the tokens that their values read. [`.storybook/componentTokens.ts`](.storybook/componentTokens.ts) reads them from the compiled stylesheets. It follows the component's imports of modules that no entry point ([`src/index.ts`](src/index.ts), [`src/table/index.ts`](src/table/index.ts)) exports a value from, such as `Calendar`, and stops at exported components, which list their tokens on their own page. The MCP server gives agents the same list in the component's description. A page whose tokens no component tokens file declares, such as the theme's font tokens on the Typography page, lists them in `parameters.tokens` instead. An internal part holds only what all its users need; an extra that only some components use is its own part, which only those components import.
 
 A component token whose value is a shared decision points at the semantic token instead of repeating its value, e.g. `var(--dextinity-opacity-disabled)`, `var(--dextinity-color-fill-hover)`, or `var(--dextinity-material-edge-shadow)`, so a theme that changes the decision changes it everywhere. Styles that several module stylesheets share are mixins: the eyebrow label in [`src/theme/_textStyles.scss`](src/theme/_textStyles.scss) and shared animations in [`src/theme/_keyframes.scss`](src/theme/_keyframes.scss).
 

@@ -187,14 +187,14 @@ A package that builds on another `@dextinity/*` package at runtime lists it in `
 | `@dextinity/eslint-plugin` | Custom ESLint rules for Dextinity projects                       |
 | `@dextinity/mail-react`    | Utilities for building HTML emails with React (MJML-based)       |
 | `@dextinity/oxlint-config` | Shared oxlint configurations, an alternative to `eslint-config`  |
-| `@dextinity/ui`            | UI-only React component library (Base UI, CSS Modules)           |
+| `@dextinity/ui`            | React component library (Base UI, CSS Modules)                   |
 
 ### Docs & Storybook
 
-| Package               | Description                                           |
-| --------------------- | ----------------------------------------------------- |
-| `dextinity-storybook` | Storybook for all Dextinity components (`storybook/`) |
-| `dextinity-docs`      | Docusaurus documentation site and blog (`docs/`)      |
+| Package               | Description                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `dextinity-storybook` | Storybook that composes the package storybooks and hosts the stories of packages without one (`storybook/`) |
+| `dextinity-docs`      | Docusaurus documentation site and blog (`docs/`)                                                            |
 
 ## Changesets and changelog
 
@@ -223,7 +223,7 @@ Fix description here
 
 ## Migration guide
 
-Every breaking change needs an entry in the migration guide of the upcoming major. See CONTRIBUTING.md#migration-guide for where and how to write it.
+Every breaking change needs an entry in the migration guide of the upcoming major, except in `@dextinity/ui`, as it is still experimental. See CONTRIBUTING.md#migration-guide for where and how to write it.
 
 ## Branches
 

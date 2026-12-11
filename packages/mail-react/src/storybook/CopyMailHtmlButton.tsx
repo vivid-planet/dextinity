@@ -36,7 +36,7 @@ export function CopyMailHtmlButton() {
     }, []);
 
     return (
-        <Button size="small" onClick={handleClick}>
+        <Button size="small" onClick={handleClick} ariaLabel={false}>
             {copied ? "Copied to clipboard!" : "Copy Mail HTML"}
         </Button>
     );

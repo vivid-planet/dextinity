@@ -1,4 +1,4 @@
-import { alpha, styled } from "@mui/material/styles";
+import { alpha, css, styled } from "@mui/material/styles";
 
 import { useTableBlockContext } from "./TableBlockContext";
 
@@ -47,24 +47,29 @@ const CellValueContainer = styled("div")<{ $highlighted: boolean; $isTemporarily
     }),
 );
 
-const RteContentWrapper = styled("div")(({ theme }) => ({
-    overflow: "hidden",
-    height: "100%",
-    display: "flex",
-    flexDirection: "column",
-    paddingTop: theme.spacing(1),
-    paddingBottom: theme.spacing(1),
-    // The data grid sets a line height as tall as the row, which cell content inherits.
-    lineHeight: "normal",
+// The admin isn't rendered on the server, so the selectors Emotion warns about for server-side rendering are safe.
+const RteContentWrapper = styled("div")(
+    ({ theme }) => css`
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding-top: ${theme.spacing(1)};
+        padding-bottom: ${theme.spacing(1)};
+        /* The data grid sets a line height as tall as the row, which cell content inherits. */
+        line-height: normal;
 
-    ".DextinityAdminRteBlockElement-root:first-child, .MuiTypography-root:first-child": {
-        marginTop: 0,
-    },
+        .DextinityAdminRteBlockElement-root:first-child /* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */,
+        .MuiTypography-root:first-child /* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */ {
+            margin-top: 0;
+        }
 
-    ".DextinityAdminRteBlockElement-root:last-child, .MuiTypography-root:last-child": {
-        marginBottom: 0,
-    },
-}));
+        .DextinityAdminRteBlockElement-root:last-child,
+        .MuiTypography-root:last-child {
+            margin-bottom: 0;
+        }
+    `,
+);
 
 const RteContent = styled("div")({
     marginTop: "auto",

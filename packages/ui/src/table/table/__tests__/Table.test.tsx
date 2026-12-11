@@ -1,0 +1,189 @@
+import { createColumnHelper, type RowSelectionState } from "@tanstack/react-table";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { MenuItem } from "../../../components/menu/MenuItem";
+import { TableActionsCell } from "../../../components/table/TableActionsCell";
+import { actionsColumn } from "../actionsColumn";
+import { selectionColumn } from "../selectionColumn";
+import { Table, type TableProps } from "../Table";
+import { type DefaultTableFeatures, useTable } from "../useTable";
+
+afterEach(cleanup);
+
+interface JobAd {
+    id: string;
+    title: string;
+    applicants: number;
+}
+
+const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+const columns = columnHelper.columns([
+    columnHelper.accessor("title", { header: "Title" }),
+    columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+    columnHelper.display({
+        ...actionsColumn(),
+        cell: ({ row }) => (
+            <TableActionsCell label={`Actions for ${row.original.title}`} open={false} onOpenChange={vi.fn()}>
+                <MenuItem label="Edit" />
+            </TableActionsCell>
+        ),
+    }),
+]);
+
+function JobAdsTable({
+    jobAds,
+    rowSelection = {},
+    pageSize,
+    ...props
+}: { jobAds: JobAd[]; rowSelection?: RowSelectionState; pageSize?: number } & Omit<TableProps<DefaultTableFeatures, JobAd>, "table">) {
+    const table = useTable({
+        columns,
+        data: jobAds,
+        getRowId: (jobAd) => jobAd.id,
+        state: { rowSelection, ...(pageSize != null && { pagination: { pageIndex: 0, pageSize } }) },
+    });
+    return <Table table={table} aria-label="Job ads" {...props} />;
+}
+
+describe("Table", () => {
+    it("renders the contract classes", () => {
+        render(<JobAdsTable jobAds={[]} emptyState="No job ads" pageSize={10} />);
+
+        expect(screen.getByRole("table").closest(".dextinityTableRoot")).toHaveClass("dextinityTable");
+        expect(screen.getByRole("cell", { name: "No job ads" })).toHaveClass("dextinityTable__emptyState");
+        expect(screen.getByText("Actions")).toHaveClass("dextinityTable__hiddenTitle");
+        expect(screen.getByRole("navigation")).toHaveClass("dextinityTable__pagination");
+    });
+
+    it("renders the contract of the loading state only while it loads", () => {
+        const { container, rerender } = render(<JobAdsTable jobAds={[]} loading />);
+
+        const root = screen.getByRole("table").closest(".dextinityTable");
+        expect(root).toHaveAttribute("data-loading", "");
+        expect(container.querySelector("tbody > tr")).toHaveClass("dextinityTable__placeholderRow");
+
+        rerender(<JobAdsTable jobAds={[]} />);
+
+        expect(root).not.toHaveAttribute("data-loading");
+    });
+
+    it("takes the column widths from size and meta.width, and leaves a column without size the remaining space", () => {
+        const { container } = render(<JobAdsTable jobAds={[]} />);
+
+        const [title, applicants, actions] = container.querySelectorAll("col");
+        expect(title.style.getPropertyValue("--_column-width")).toBe("");
+        expect(applicants.style.getPropertyValue("--_column-width")).toBe("120px");
+        expect(actions.style.getPropertyValue("--_column-width")).toBe("var(--dextinity-table-root-actions-column-width)");
+    });
+
+    it("aligns the title and the cells of a column by its meta", () => {
+        render(<JobAdsTable jobAds={[{ id: "1", title: "Senior UX Designer", applicants: 12 }]} />);
+
+        expect(screen.getByRole("columnheader", { name: "Applicants" })).toHaveAttribute("data-align", "end");
+        expect(screen.getByRole("cell", { name: "12" })).toHaveAttribute("data-align", "end");
+    });
+
+    it("renders the cell of a column with rendersOwnCell as the row's cell", () => {
+        render(<JobAdsTable jobAds={[{ id: "1", title: "Senior UX Designer", applicants: 12 }]} />);
+
+        const row = screen.getByRole("row", { name: /Senior UX Designer/ });
+        expect(within(row).getAllByRole("cell")).toHaveLength(3);
+        expect(within(row).getAllByRole("cell")[2]).toHaveClass("dextinityTableActionsCell");
+    });
+
+    it("shows the empty state in one cell across all columns", () => {
+        render(<JobAdsTable jobAds={[]} emptyState="No job ads" />);
+
+        expect(screen.getByRole("cell", { name: "No job ads" })).toHaveAttribute("colspan", "3");
+    });
+
+    it("passes the props of getRowProps to the row", () => {
+        render(
+            <JobAdsTable
+                jobAds={[
+                    { id: "1", title: "Senior UX Designer", applicants: 12 },
+                    { id: "2", title: "Frontend Developer", applicants: 4 },
+                ]}
+                getRowProps={(row) => (row.id === "2" ? { selected: true, "aria-current": true, "data-id": row.id } : {})}
+            />,
+        );
+
+        const row = screen.getByRole("row", { name: /Frontend Developer/ });
+        expect(row).toHaveAttribute("data-selected", "");
+        expect(row).toHaveAttribute("aria-current", "true");
+        expect(row).toHaveAttribute("data-id", "2");
+        expect(screen.getByRole("row", { name: /Senior UX Designer/ })).not.toHaveAttribute("aria-current");
+    });
+
+    it("disables the select-all checkbox while no row on the page can be selected", () => {
+        function SelectableJobAdsTable() {
+            const table = useTable({
+                columns: columnHelper.columns([columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` }))]),
+                data: [{ id: "1", title: "Senior UX Designer", applicants: 12 }],
+                enableRowSelection: false,
+                state: { rowSelection: {} },
+            });
+            return <Table table={table} aria-label="Job ads" />;
+        }
+        render(<SelectableJobAdsTable />);
+
+        expect(screen.getByRole("checkbox", { name: "Select all rows on this page" })).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("shows a row as selected while it is open or in rowSelection", () => {
+        render(
+            <JobAdsTable
+                jobAds={[
+                    { id: "1", title: "Senior UX Designer", applicants: 12 },
+                    { id: "2", title: "Frontend Developer", applicants: 4 },
+                    { id: "3", title: "Product Owner CMS", applicants: 7 },
+                ]}
+                rowSelection={{ "2": true }}
+                getRowProps={(row) => ({ selected: row.id === "1" })}
+            />,
+        );
+
+        expect(screen.getByRole("row", { name: /Senior UX Designer/ })).toHaveAttribute("data-selected", "");
+        expect(screen.getByRole("row", { name: /Frontend Developer/ })).toHaveAttribute("data-selected", "");
+        expect(screen.getByRole("row", { name: /Product Owner CMS/ })).not.toHaveAttribute("data-selected");
+    });
+
+    it("marks the table busy while it loads", () => {
+        render(<JobAdsTable jobAds={[]} loading />);
+
+        expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+    });
+
+    it("hides the placeholder rows from screen readers", () => {
+        render(<JobAdsTable jobAds={[]} loading />);
+
+        expect(screen.getAllByRole("row")).toHaveLength(1);
+    });
+
+    it("shows no empty state while the first rows load", () => {
+        render(<JobAdsTable jobAds={[]} emptyState="No job ads" loading />);
+
+        expect(screen.queryByText("No job ads")).not.toBeInTheDocument();
+    });
+
+    it("shows no page controls while it loads its first rows", () => {
+        render(<JobAdsTable jobAds={[]} pageSize={10} loading />);
+
+        expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    });
+
+    it("shows all rows and no page controls while the table has no page size", () => {
+        const jobAds = Array.from({ length: 11 }, (_, index) => ({ id: String(index + 1), title: `Job ad ${index + 1}`, applicants: index }));
+        render(<JobAdsTable jobAds={jobAds} />);
+
+        expect(screen.getAllByRole("row")).toHaveLength(12);
+        expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    });
+
+    it("keeps the rows while it loads them again", () => {
+        render(<JobAdsTable jobAds={[{ id: "1", title: "Senior UX Designer", applicants: 12 }]} loading />);
+
+        expect(screen.getByRole("row", { name: /Senior UX Designer/ })).toBeVisible();
+    });
+});

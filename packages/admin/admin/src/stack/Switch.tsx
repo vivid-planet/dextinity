@@ -9,6 +9,7 @@ import {
     type ReactNode,
     useCallback,
     useContext,
+    useEffect,
     useImperativeHandle,
     useMemo,
     useRef,
@@ -76,30 +77,44 @@ function StackSwitchPageRoute({
 }
 
 export function useStackSwitch(): [ComponentType<IProps>, IStackSwitchApi] {
-    const apiRef = useRef<IStackSwitchApi>(null);
+    const apiRef = useRef<IStackSwitchApi | null>(null);
     const id = useUuid();
-    const api: IStackSwitchApi = {
-        id,
-        activatePage: (pageName: string, payload: string, subUrl?: string) => {
-            apiRef.current?.activatePage(pageName, payload, subUrl);
-        },
-        getTargetUrl: (pageName: string, payload: string, subUrl?: string) => {
-            if (apiRef.current) {
-                return apiRef.current.getTargetUrl(pageName, payload, subUrl);
-            } else {
-                console.error("apiRef is not attached to a StackSwitch component");
+    // The StackSwitch attaches its api only when it commits, after consumers like StackLink have already called getTargetUrl
+    // during render. Tracking the attach state in state re-renders them once the api is available.
+    const [attachState, setAttachState] = useState<"pending" | "attached" | "detached">("pending");
+    const attachApi = useCallback((switchApi: IStackSwitchApi | null) => {
+        apiRef.current = switchApi;
+        setAttachState(switchApi ? "attached" : "detached");
+    }, []);
+    useEffect(() => {
+        setAttachState((state) => (state === "pending" ? "detached" : state));
+    }, []);
+    const api: IStackSwitchApi = useMemo(
+        () => ({
+            id,
+            activatePage: (pageName: string, payload: string, subUrl?: string) => {
+                apiRef.current?.activatePage(pageName, payload, subUrl);
+            },
+            getTargetUrl: (pageName: string, payload: string, subUrl?: string) => {
+                if (apiRef.current) {
+                    return apiRef.current.getTargetUrl(pageName, payload, subUrl);
+                }
+                if (attachState !== "pending") {
+                    console.error("apiRef is not attached to a StackSwitch component");
+                }
                 return "";
-            }
-        },
-        updatePageBreadcrumbTitle: (title?: ReactNode) => {
-            apiRef.current?.updatePageBreadcrumbTitle(title);
-        },
-    };
+            },
+            updatePageBreadcrumbTitle: (title?: ReactNode) => {
+                apiRef.current?.updatePageBreadcrumbTitle(title);
+            },
+        }),
+        [id, attachState],
+    );
     const StackSwitchWithHookProps = useMemo(() => {
         return (props: IProps) => {
-            return <StackSwitchWithRef {...props} id={id} ref={apiRef} />;
+            return <StackSwitchWithRef {...props} id={id} ref={attachApi} />;
         };
-    }, [id, apiRef]);
+    }, [id, attachApi]);
     return [StackSwitchWithHookProps, api];
 }
 
@@ -176,7 +191,7 @@ const StackSwitchInner: ForwardRefRenderFunction<IStackSwitchApi, IProps & IHook
             updatePageBreadcrumbTitle,
         };
     }, [activatePage, activePage, getTargetUrl, id, pageBreadcrumbTitle]);
-    useImperativeHandle(ref, () => api);
+    useImperativeHandle(ref, () => api, [api]);
 
     function renderRoute(page: ReactElement<IStackPageProps>, match: PathMatch) {
         activePage = page.props.name;
@@ -246,6 +261,6 @@ const StackSwitchInner: ForwardRefRenderFunction<IStackSwitchApi, IProps & IHook
 const StackSwitchWithRef = forwardRef(StackSwitchInner);
 
 export function StackSwitch(props: IProps) {
-    const [StackSwitchWithApi] = useStackSwitch();
-    return <StackSwitchWithApi {...props} />;
+    const id = useUuid();
+    return <StackSwitchWithRef {...props} id={id} />;
 }

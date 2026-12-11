@@ -9,11 +9,11 @@ We use [nest-commander](https://nest-commander.jaymcdoniel.dev/) to create conso
 ```ts title="Demo console command"
 import { CreateRequestContext } from "@mikro-orm/decorators/legacy";
 import { MikroORM } from "@mikro-orm/postgresql";
-import { Injectable, Logger } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { Command, CommandRunner } from "nest-commander";
 
 @Command({
-    command: "demo-command",
+    name: "demo-command",
     description: "Demo-Command for cronjob-deployment",
 })
 export class DemoCommand extends CommandRunner {

@@ -10,10 +10,10 @@ Cron Jobs are defined as [console commands](../console-commands). The preferred 
 
 ## Best Practices
 
-- Test your Cron Job locally with the specified memory resource request.
+- Test your Cron Job locally with the specified memory resource request. The `console` script of the API sets `NODE_OPTIONS='--max-old-space-size=256'` itself, which overrides a `NODE_OPTIONS` you set when calling it. Change the value in the script to match the memory request of your Cron Job, then run:
 
 ```bash
-NODE_OPTIONS='--max-old-space-size=256' npm run console demo-command
+npm run console demo-command
 ```
 
 - If you're using Kubernetes, avoid running a Cron Job every minute, as this will create a lot of overhead.

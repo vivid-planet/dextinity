@@ -26,6 +26,7 @@ function createFinalFormRte<T = any>(config: IConfig<T> = defaultConfig) {
         input: { value, onChange, ...restInput },
         meta,
         value: remove,
+        fullWidth,
         ...rest
     }) => {
         const ref = useRef<any>(undefined);

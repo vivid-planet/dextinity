@@ -1,4 +1,5 @@
 @use "../../components/table/cell";
+@use "../../theme/forcedColors" as forced-colors;
 
 .root {
     tbody > tr:not(.placeholderRow) {
@@ -32,7 +33,42 @@
         white-space: nowrap;
     }
 
+    // The handle keeps its full opacity, so its focus ring stays visible while its row is picked up
+    tbody > tr[data-dragging] > :not(:has(:global(.dextinityRowReorderHandle))) {
+        opacity: var(--dextinity-table-dragging-row-opacity);
+    }
+
+    // The line showing where a dragged row lands; each cell draws its part
+    tbody > tr[data-drop] > *::before {
+        position: absolute;
+        inset-inline: 0;
+        z-index: var(--dextinity-table-drop-indicator-layer);
+        block-size: var(--dextinity-indicator-width-strong);
+        background: var(--dextinity-table-drop-indicator);
+        content: "";
+        pointer-events: none;
+
+        @include forced-colors.fill(Highlight);
+    }
+
+    tbody > tr[data-drop="before"] > *::before {
+        inset-block-start: calc(var(--dextinity-indicator-width-strong) / -2);
+    }
+
+    tbody > tr[data-drop="after"] > *::before {
+        inset-block-end: calc(var(--dextinity-indicator-width-strong) / -2);
+    }
+
     .pagination {
         /* No styles of its own: the comment keeps Sass from dropping the rule, which holds the contract class */
     }
+}
+
+.announcement {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

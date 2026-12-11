@@ -154,6 +154,7 @@
 }
 
 .main {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--dextinity-space-3);
@@ -176,6 +177,22 @@
     &[data-switcher="chips"] {
         align-items: flex-start;
         box-shadow: none;
+    }
+
+    // The views stay on one line and scroll sideways, so a narrow page doesn't stack them
+    &[data-switcher="direct"] {
+        flex-wrap: wrap;
+        row-gap: var(--dextinity-space-2);
+        box-shadow: none;
+
+        .viewChips {
+            flex-wrap: nowrap;
+            // Room for the focus rings, which the scrolling would clip
+            margin: calc(-1 * var(--dextinity-space-1));
+            padding: var(--dextinity-space-1);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
     }
 }
 
@@ -344,6 +361,37 @@
     border-inline-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
 }
 
+.inlineChangesText {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+// Below the views where they and the changes don't fit on one line
+@container (max-width: 800px) {
+    .inlineChanges {
+        order: 1;
+        flex-basis: 100%;
+        padding-inline-start: 0;
+        border-inline-start: 0;
+    }
+
+    .inlineChangesText {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        margin-inline-end: auto;
+        overflow: hidden;
+        clip-path: none;
+        color: var(--dextinity-color-text-subtle);
+        font-size: var(--dextinity-typography-small-size);
+        text-overflow: ellipsis;
+    }
+}
+
 .panelHint {
     margin: 0;
     color: var(--dextinity-color-text-subtle);
@@ -352,7 +400,6 @@
 
 // Variant 4: columns arranged in the header
 .arrangeableHeaderCell {
-    position: relative;
     cursor: grab;
 
     &[data-dragging] {

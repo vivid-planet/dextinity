@@ -50,6 +50,8 @@ let nextViewNumber = 1;
  * News, variant 2: saved views as tabs, one field to search and filter, and a panel next to the table to manage the views and change
  * the columns of the one shown.
  */
+const listColumnIds: NewsColumnId[] = ["title", "status"];
+
 export function CmsNewsV2() {
     return <NewsWithViews pageId="news-v2" viewSwitcher="tabs" />;
 }
@@ -92,6 +94,8 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     const { toasts, add: addToast, dismiss } = useToasts();
     const wide = useMediaQuery("(min-width: 1280px)");
     const labelledPanelButtons = useMediaQuery("(min-width: 768px)");
+    // Beside the preview, which shows the other values of the article, the table narrows to a list to pick from
+    const listBesidePreview = direct && wide && panel === "article";
 
     const saved = getViewState(activeView);
     const dirty = !isSameViewState(saved, current);
@@ -297,7 +301,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                             )}
                             {direct && dirty && !savingAsNew && (
                                 <div className={styles.inlineChanges} role="status">
-                                    <span className={styles.visuallyHidden}>
+                                    <span className={styles.inlineChangesText}>
                                         Changed {describeChanges(saved, current)} of {activeView.name}
                                     </span>
                                     <Button variant="text" color="secondary" size="small" onClick={() => changeCurrent(saved)}>
@@ -368,7 +372,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                             <div className={styles.grid} data-dextinity-density={direct ? density : undefined}>
                                 <NewsDataGrid
                                     rows={pageRows}
-                                    columnIds={current.columnIds}
+                                    columnIds={listBesidePreview ? listColumnIds : current.columnIds}
                                     sort={current.sort}
                                     onSortChange={(sort) => changeCurrent({ ...current, sort })}
                                     selectedIds={selectedIds}
@@ -376,7 +380,9 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                     emptyState={<NewsEmptyState hasArticles={articles.length > 0} onReset={() => changeCurrent(saved)} />}
                                     {...(direct
                                         ? {
-                                              onColumnIdsChange: (columnIds: NewsColumnId[]) => changeCurrent({ ...current, columnIds }),
+                                              onColumnIdsChange: listBesidePreview
+                                                  ? undefined
+                                                  : (columnIds: NewsColumnId[]) => changeCurrent({ ...current, columnIds }),
                                               onFilterByValue: filterByValue,
                                               onOpenRow: openArticle,
                                               openRowId: panel === "article" ? (openArticleId ?? undefined) : undefined,

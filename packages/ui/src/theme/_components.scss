@@ -75,6 +75,7 @@
 @use "../components/statTile/StatTile.tokens" as statTile;
 @use "../components/statusIndicator/StatusIndicator.tokens" as statusIndicator;
 @use "../components/switch/Switch.tokens" as switch;
+@use "../components/table/TableInlineEdit.tokens" as tableInlineEdit;
 @use "../components/table/TableRoot.tokens" as tableRoot;
 @use "../components/tabs/Tabs.tokens" as tabs;
 @use "../components/textarea/Textarea.tokens" as textarea;
@@ -165,6 +166,7 @@
     @include statusIndicator.tokens;
     @include switch.tokens;
     @include table.tokens;
+    @include tableInlineEdit.tokens;
     @include tableRoot.tokens;
     @include tabs.tokens;
     @include textarea.tokens;

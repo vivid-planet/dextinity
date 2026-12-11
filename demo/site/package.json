@@ -43,7 +43,7 @@
         "@dextinity/mail-react": "workspace:*",
         "@dextinity/site-nextjs": "workspace:*",
         "@formatjs/cli": "^6.23.3",
-        "@google-cloud/recaptcha-enterprise": "^7.3.0",
+        "@google-cloud/recaptcha-enterprise": "^7.4.0",
         "@next/bundle-analyzer": "^16.5.1",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/auto-instrumentations-node": "^0.84.1",

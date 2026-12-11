@@ -252,13 +252,20 @@
     inset-inline-start: 0;
     inline-size: 100%;
     padding: var(--dextinity-space-2);
+    padding-inline-end: var(--_padding-inline-end);
     // Over the dimmed page, glass shows the page through and weakens the contrast of the entries
     --dextinity-side-nav-background: var(--dextinity-color-surface);
     --dextinity-side-nav-header-background: var(--dextinity-color-surface);
+    // Next to the close button, which would otherwise cover the label
+    --dextinity-side-nav-environment-inset-inline-end: calc(
+        var(--_close-inset-inline-end) - var(--dextinity-line-width) + var(--dextinity-icon-button-size) + var(--dextinity-space-2)
+    );
+    --_padding-inline-end: var(--dextinity-space-2);
+    --_close-inset-inline-end: var(--dextinity-space-3);
 
     @media (width >= 480px) {
         inline-size: var(--dextinity-app-shell-drawer-width);
-        padding-inline-end: 0;
+        --_padding-inline-end: 0px;
     }
 
     > :not(.navDrawerClose) {
@@ -279,7 +286,7 @@
         var(--dextinity-space-2) + var(--dextinity-line-width) + var(--dextinity-side-nav-header-padding) +
             var(--dextinity-side-nav-header-logo-height) / 2
     );
-    inset-inline-end: calc(var(--dextinity-space-2) + var(--dextinity-space-3));
+    inset-inline-end: calc(var(--_padding-inline-end) + var(--_close-inset-inline-end));
     transform: translateY(-50%);
 }
 

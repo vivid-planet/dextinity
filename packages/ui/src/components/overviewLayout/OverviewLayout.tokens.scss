@@ -1,6 +1,6 @@
 @mixin tokens {
     // Gap between the cards; follows the density
-    --dextinity-overview-layout-gap: var(--dextinity-layout-gap);
+    --dextinity-overview-layout-gap: var(--dextinity-layout-space-block);
     // Space above and below the greeting; it starts where the cards and the top bar do
     --dextinity-overview-layout-hero-padding: 20px 0 40px;
     // Color of the mono label above the greeting

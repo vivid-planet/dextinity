@@ -1,0 +1,20 @@
+@mixin tokens {
+    // Distance of the actions from the edges of the content
+    --dextinity-hover-actions-offset: var(--dextinity-space-2);
+    // Gap between the actions
+    --dextinity-hover-actions-gap: var(--dextinity-space-0-5);
+    // Space between the edge of the group and the actions
+    --dextinity-hover-actions-padding: var(--dextinity-space-0-5);
+    // Corner radius of the group
+    --dextinity-hover-actions-radius: var(--dextinity-radius-item);
+    // Fill of the group, which covers the content below it
+    --dextinity-hover-actions-background: var(--dextinity-color-surface);
+    // Edge and shadow that lift the group above the content
+    --dextinity-hover-actions-shadow: var(--dextinity-material-edge-shadow), var(--dextinity-shadow-1);
+    // Opacity of the actions until the content is hovered or has focus, or a menu of the actions is open
+    --dextinity-hover-actions-idle-opacity: 0;
+}
+
+@mixin high-contrast-tokens {
+    --dextinity-hover-actions-idle-opacity: 1;
+}

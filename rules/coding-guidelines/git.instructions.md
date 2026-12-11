@@ -41,7 +41,7 @@ alwaysApply: false
 
 A stacked PR targets the branch of another open PR (its parent) instead of `main` or a `feature/` branch.
 
-- When the parent PR merges, rebase the stacked branch onto the parent's target branch. Because the parent was squash-merged, its original commits are still in the stacked branch. Drop them with `git rebase --onto origin/<target> <last commit of the parent branch>`, so only the stacked PR's own commits remain. Merging the target into the stacked branch instead brings the parent's changes in twice and causes conflicts.
+- When the parent PR merges, rebase the stacked branch onto the parent's target branch. Because the parent was squash-merged, its original commits are still in the stacked branch, and merging the target into the stacked branch would bring the parent's changes in twice and cause conflicts. Drop them with `git rebase --onto origin/<target> <last parent commit>`, so only the stacked PR's own commits remain. The last parent commit is the commit in the stacked branch just before its own first commit. Don't use the parent's final commit, because the parent may have been amended or rebased after the stacked branch was created.
 - Push the rebased branch with `git push --force-with-lease`. This is the one case where force-pushing a branch with an open PR is expected.
 - Set the stacked PR's base to the parent's target branch if GitHub didn't change it when the parent branch was deleted.
 - Rebase a stacked branch only if you created it. If someone else did, tell them the parent merged instead of rebasing it.

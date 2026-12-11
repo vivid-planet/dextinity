@@ -76,9 +76,11 @@ When the parent is squash-merged, its original commits are still in the stacked 
 
 ```bash
 git fetch origin
-git rebase --onto origin/main <last commit of the parent branch>
+git rebase --onto origin/<target branch of the parent> <last parent commit in the stacked branch>
 git push --force-with-lease
 ```
+
+The last parent commit in the stacked branch is the commit just before your first own commit (see `git log`). It's only the same as the parent's final commit if the parent wasn't amended or rebased after you created the stacked branch.
 
 - Change the target branch of the stacked merge request to the parent's target branch if it didn't change automatically.
 - Only rebase stacked branches you created. If someone else created it, tell them the parent was merged.

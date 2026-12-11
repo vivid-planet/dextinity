@@ -13,6 +13,7 @@ import {
     monthWeeks,
     nearestSelectableDay,
     parseDate,
+    parseIsoTime,
     parseTime,
     splitDateTime,
     startOfWeek,
@@ -122,6 +123,17 @@ describe("parseTime", () => {
         expect(parseTime("9:60")).toBeNull();
         expect(parseTime("13 pm")).toBeNull();
         expect(parseTime("noon")).toBeNull();
+    });
+});
+
+describe("parseIsoTime", () => {
+    it("reads only HH:mm on the 24-hour clock", () => {
+        expect(parseIsoTime("08:30")).toStrictEqual({ hours: 8, minutes: 30 });
+        expect(parseIsoTime("23:59")).toStrictEqual({ hours: 23, minutes: 59 });
+        expect(parseIsoTime("8:30")).toBeNull();
+        expect(parseIsoTime("24:00")).toBeNull();
+        expect(parseIsoTime("08:30:00")).toBeNull();
+        expect(parseIsoTime(null)).toBeNull();
     });
 });
 

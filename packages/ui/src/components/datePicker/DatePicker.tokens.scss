@@ -52,11 +52,11 @@
     // Color of the mark below today's number
     --dextinity-date-picker-today-color: var(--dextinity-color-accent);
 
-    // Height of the DateTimePicker's list of times before it scrolls
+    // Height of the list of times of the DateTimePicker and the TimePicker before it scrolls
     --dextinity-date-picker-time-list-max-height: 264px;
-    // Minimum width of the DateTimePicker's list of times
+    // Minimum width of the list of times of the DateTimePicker and the TimePicker
     --dextinity-date-picker-time-list-min-width: 120px;
-    // Padding inside the DateTimePicker's list of times
+    // Padding inside the list of times of the DateTimePicker and the TimePicker
     --dextinity-date-picker-time-list-padding: var(--dextinity-space-1-5);
 
     // Opacity of a day that can't be selected

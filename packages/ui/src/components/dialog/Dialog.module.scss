@@ -20,6 +20,8 @@
     inset: 0;
     z-index: var(--dextinity-layer-dialog);
     display: grid;
+    // A track of its own content's width would let a long unbreakable value widen the dialog past the window
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
     box-sizing: border-box;
     padding: var(--dextinity-dialog-viewport-padding);

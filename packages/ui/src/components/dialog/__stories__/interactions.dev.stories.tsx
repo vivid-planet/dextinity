@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { expectPopupStaysOpen } from "../../../storybook/expectPopupStaysOpen";
+import { Field } from "../../field/Field";
+import { Input } from "../../input/Input";
 import { Dialog } from "../Dialog";
-import dialogMeta, { AlertDialog, CloseButton, InitialFocus, NotDismissible, OverBrightPage, WithFormActions } from "./Dialog.stories";
+import dialogMeta, { AlertDialog, CloseButton, InitialFocus, NotDismissible, OverBrightPage, WithForm, WithFormActions } from "./Dialog.stories";
 
 const meta = {
     component: Dialog,
@@ -84,5 +86,29 @@ export const WithFormActionsKeepsTheDialogOpenWhileSubmitting: Story = {
         await expectPopupStaysOpen(dialog);
         await expect(args.onOpenChange).not.toHaveBeenCalled();
         await waitFor(() => expect(args.onOpenChange).toHaveBeenLastCalledWith(false), { timeout: 3000 });
+    },
+};
+
+const longSlug = "a-very-long-slug-without-any-spaces-that-would-otherwise-widen-the-field-and-push-the-dialog-past-the-window-edge";
+
+export const LongFieldValuesStayWithinTheDialog: Story = {
+    ...WithForm,
+    globals: { viewport: { value: "mobile1" } },
+    args: {
+        ...WithForm.args,
+        title: "Page settings",
+        children: (
+            <Field label="Slug" prefix="/products/" description={`Complete path: example.com/products/${longSlug}`}>
+                <Input name="slug" defaultValue={longSlug} />
+            </Field>
+        ),
+    },
+    play: async () => {
+        const dialog = await screen.findByRole("dialog", { name: "Page settings" });
+        const dialogBox = dialog.getBoundingClientRect();
+        await expect(dialogBox.right).toBeLessThanOrEqual(document.documentElement.clientWidth - dialogBox.left);
+        for (const element of [dialog, screen.getByText(`Complete path: example.com/products/${longSlug}`)]) {
+            await expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
+        }
     },
 };

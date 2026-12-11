@@ -7,6 +7,7 @@ import { type PrototypeSession, PrototypeSessionContext } from "../../pageTypes/
 import { useScenario } from "../../scenario";
 import { PrototypeApp } from "../PrototypeApp";
 import { cmsPrototype } from "../prototypes";
+import { accountSections, CmsAccount } from "./account/CmsAccount";
 import { AssetDetail } from "./assetLibrary/AssetDetail";
 import { AssetLibrary } from "./assetLibrary/AssetLibrary";
 import { AssetLibraryProvider } from "./assetLibrary/AssetLibraryContext";
@@ -51,6 +52,10 @@ function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string)
     }
     if (section === "assets" && id != null) {
         return <AssetDetail assetId={id} />;
+    }
+    if (section === "account") {
+        const accountSection = accountSections.find((candidate) => candidate.value === (id ?? "profile"));
+        return accountSection != null ? <CmsAccount section={accountSection.value} /> : undefined;
     }
     if (section === "users" && id != null) {
         return <CmsUserDetail userId={id} />;
@@ -144,6 +149,8 @@ function CmsApp() {
         userRole: getRoleLabels(user),
         banner: impersonatedUser && <ImpersonationBanner user={impersonatedUser} />,
         scope: { dimensions: scopeDimensions, initialValue: Object.values(getFirstSite(user).values) },
+        accountPageId: "account",
+        userMenuLinks: [{ label: "MCP connections", icon: "hub", pageId: "account/connections" }],
     };
     return (
         <PrototypeSessionContext.Provider value={session}>

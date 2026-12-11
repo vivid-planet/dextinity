@@ -1,0 +1,96 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-4);
+}
+
+.tabPanel {
+    padding-block-start: var(--dextinity-space-4);
+}
+
+.grow {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-4);
+}
+
+.columns,
+.shortcutColumns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: var(--dextinity-space-4);
+    align-items: start;
+}
+
+.profile {
+    display: flex;
+    gap: var(--dextinity-space-4);
+    align-items: flex-start;
+}
+
+.optionLabel {
+    display: inline-flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+}
+
+.narrow {
+    max-inline-size: 320px;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-4);
+}
+
+.connections {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.connection {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2) var(--dextinity-space-3);
+    align-items: center;
+    padding-block: var(--dextinity-space-3);
+
+    & + & {
+        border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    }
+}
+
+.connectionIcon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+}
+
+.connectionText {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: var(--dextinity-space-0-5);
+    min-inline-size: 0;
+}
+
+.strong {
+    font-weight: var(--dextinity-font-weight-medium);
+}
+
+.muted {
+    color: var(--dextinity-color-text-subtle);
+}

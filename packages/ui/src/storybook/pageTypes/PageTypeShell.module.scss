@@ -54,3 +54,15 @@
 .sessionBanner {
     margin-block-end: var(--dextinity-space-4);
 }
+
+.shortcutGroups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-6);
+}
+
+.shortcutGroupLabel {
+    margin: 0 0 var(--dextinity-space-2);
+    font-size: var(--dextinity-typography-body-size);
+    font-weight: var(--dextinity-font-weight-semibold);
+}

@@ -4,6 +4,7 @@ import {
     EntityInfoFullTextObject,
     EntityInfoObject,
     PaginatedEntityInfo,
+    prefixFullTextCondition,
     RequestContext,
     type RequestContextInterface,
     RequiredPermission,
@@ -29,7 +30,7 @@ export class SiteFullTextSearchResolver {
         @RequestContext() { includeInvisiblePages }: RequestContextInterface,
     ): Promise<PaginatedEntityInfo> {
         const where: FilterQuery<EntityInfoFullTextObject> = {
-            fullText: { $fulltext: search },
+            ...prefixFullTextCondition(search),
             entityName: { $in: siteSearchableEntityNames },
             // GraphQL sends the scope object with a null prototype, which breaks MikroORM's internal hasOwnProperty calls.
             scopes: { $contains: [{ ...scope }] },

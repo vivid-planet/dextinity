@@ -232,6 +232,7 @@ export { getCenteredPosition, getMaxDimensionsFromArea, ImageDimensionsAndCoordi
 export { PaginatedEntityInfo } from "./full-text-search/dto/paginated-entity-info";
 export { EntityInfoFullTextObject } from "./full-text-search/entities/entity-info-full-text.object";
 export { FullTextSearchModule } from "./full-text-search/full-text-search.module";
+export { prefixFullTextCondition } from "./full-text-search/prefix-full-text-query";
 export { IMGPROXY_CONFIG } from "./imgproxy/imgproxy.constants";
 export { Extension, Gravity, ResizingType } from "./imgproxy/imgproxy.enum";
 export { ImgproxyModule } from "./imgproxy/imgproxy.module";

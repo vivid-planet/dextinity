@@ -1,8 +1,9 @@
 import { createColumnHelper, type TableOptions } from "@tanstack/react-table";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { selectionColumn } from "../selectionColumn";
+import { Table } from "../Table";
 import { TableColumnsButton } from "../TableColumnsButton";
 import { type DefaultTableFeatures, useTable } from "../useTable";
 
@@ -68,5 +69,33 @@ describe("TableColumnsButton", () => {
         render(<JobAdsColumnsButton open columns={selectableColumns} hiddenColumns={["location"]} />);
 
         expect(await screen.findByRole("menuitemcheckbox", { name: "Title" })).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("removes a column from the sort when it hides the column", async () => {
+        function SortedJobAdsTable() {
+            const table = useTable({
+                columns,
+                data: [],
+                initialState: {
+                    sorting: [
+                        { id: "title", desc: false },
+                        { id: "location", desc: false },
+                    ],
+                },
+            });
+            return (
+                <>
+                    <TableColumnsButton table={table} open onOpenChange={vi.fn()} />
+                    <Table table={table} aria-label="Job ads" />
+                </>
+            );
+        }
+        render(<SortedJobAdsTable />);
+
+        fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Title" }));
+
+        expect(screen.queryByRole("columnheader", { name: "Title" })).not.toBeInTheDocument();
+        expect(screen.getByRole("columnheader", { name: "Location" })).toHaveAttribute("aria-sort", "ascending");
+        expect(screen.getByRole("button", { name: "Location" })).not.toHaveAccessibleDescription();
     });
 });

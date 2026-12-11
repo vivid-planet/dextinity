@@ -1,5 +1,5 @@
-import { createColumnHelper, type RowSelectionState } from "@tanstack/react-table";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { createColumnHelper, type RowSelectionState, type SortingState } from "@tanstack/react-table";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MenuItem } from "../../../components/menu/MenuItem";
@@ -35,12 +35,17 @@ function JobAdsTable({
     jobAds,
     rowSelection = {},
     pageSize,
+    sorting = [],
     ...props
-}: { jobAds: JobAd[]; rowSelection?: RowSelectionState; pageSize?: number } & Omit<TableProps<DefaultTableFeatures, JobAd>, "table">) {
+}: { jobAds: JobAd[]; rowSelection?: RowSelectionState; pageSize?: number; sorting?: SortingState } & Omit<
+    TableProps<DefaultTableFeatures, JobAd>,
+    "table"
+>) {
     const table = useTable({
         columns,
         data: jobAds,
         getRowId: (jobAd) => jobAd.id,
+        initialState: { sorting },
         state: { rowSelection, ...(pageSize != null && { pagination: { pageIndex: 0, pageSize } }) },
     });
     return <Table table={table} aria-label="Job ads" {...props} />;
@@ -179,6 +184,57 @@ describe("Table", () => {
 
         expect(screen.getAllByRole("row")).toHaveLength(12);
         expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    });
+
+    it("gives aria-sort to the first of several sorted columns only, and the position and order of each to the description of its title", () => {
+        render(
+            <JobAdsTable
+                jobAds={[]}
+                sorting={[
+                    { id: "title", desc: false },
+                    { id: "applicants", desc: true },
+                ]}
+            />,
+        );
+
+        expect(screen.getByRole("columnheader", { name: "Title" })).toHaveAttribute("aria-sort", "ascending");
+        expect(screen.getByRole("columnheader", { name: "Applicants" })).not.toHaveAttribute("aria-sort");
+        expect(screen.getByRole("button", { name: "Title" })).toHaveAccessibleDescription("Sort level 1, ascending");
+        expect(screen.getByRole("button", { name: "Applicants" })).toHaveAccessibleDescription("Sort level 2, descending");
+    });
+
+    it("sorts by a column after the sorted ones on Ctrl+Enter", () => {
+        render(<JobAdsTable jobAds={[]} sorting={[{ id: "title", desc: false }]} />);
+
+        fireEvent.keyDown(screen.getByRole("button", { name: "Applicants" }), { key: "Enter", ctrlKey: true });
+
+        expect(screen.getByRole("button", { name: "Title" })).toHaveAccessibleDescription("Sort level 1, ascending");
+        expect(screen.getByRole("button", { name: "Applicants" })).toHaveAccessibleDescription("Sort level 2, descending");
+    });
+
+    it("shows how to sort by an unsorted column after the sorted ones, in their sort order, in the tooltip of its title", async () => {
+        function SortedJobAdsTable() {
+            const table = useTable({
+                columns: columnHelper.columns([
+                    columnHelper.accessor("title", { header: "Title" }),
+                    columnHelper.accessor("applicants", { header: "Applicants" }),
+                    columnHelper.accessor("id", { header: "ID" }),
+                ]),
+                data: [],
+                initialState: {
+                    sorting: [
+                        { id: "applicants", desc: true },
+                        { id: "title", desc: false },
+                    ],
+                },
+            });
+            return <Table table={table} aria-label="Job ads" />;
+        }
+        render(<SortedJobAdsTable />);
+
+        screen.getByRole("button", { name: "ID" }).focus();
+
+        expect(await screen.findByRole("tooltip")).toHaveTextContent(/^Shift\+click to sort by Applicants, Title, then ID$/);
     });
 
     it("keeps the rows while it loads them again", () => {

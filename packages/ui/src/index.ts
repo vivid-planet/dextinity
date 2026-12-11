@@ -260,6 +260,7 @@ export { TableCell, type TableCellOwnerState, type TableCellProps } from "./comp
 export { TableHeader, type TableHeaderOwnerState, type TableHeaderProps, type TableHeaderSlotProps } from "./components/table/TableHeader";
 export {
     TableHeaderCell,
+    type TableHeaderCellLabels,
     type TableHeaderCellOwnerState,
     type TableHeaderCellProps,
     type TableHeaderCellSlotProps,

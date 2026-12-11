@@ -57,6 +57,10 @@
     opacity: 0;
     transition: opacity var(--dextinity-motion-duration-short);
 
+    .root[data-align="end"] & {
+        order: 2;
+    }
+
     .root[data-sort="none"] & {
         color: var(--dextinity-table-root-sort-icon-hint-foreground);
 
@@ -73,5 +77,16 @@
 
     @media (hover: none) {
         opacity: 1;
+    }
+}
+
+.sortPosition {
+    margin-inline-start: calc(-1 * var(--dextinity-table-root-sort-icon-gap));
+    font-size: var(--dextinity-table-root-sort-position-font-size);
+    font-variant-numeric: tabular-nums;
+
+    // Keeps the number after the arrow in the reversed row of an end-aligned title
+    .root[data-align="end"] & {
+        order: 1;
     }
 }

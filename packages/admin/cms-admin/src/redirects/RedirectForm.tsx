@@ -2,6 +2,7 @@ import { gql } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
     Alert,
+    CrudMoreActionsMenu,
     Field,
     FillSpace,
     FinalForm,
@@ -16,12 +17,14 @@ import {
     ToolbarTitleItem,
     useStackSwitchApi,
 } from "@dextinity/admin";
+import { Time } from "@dextinity/admin-icons";
 import { Box, MenuItem } from "@mui/material";
 import { isFQDN } from "class-validator";
 import { deepEqual } from "fast-equals";
-import { type JSX, useMemo } from "react";
+import { type JSX, useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ActionLogDialog } from "../actionLog/actionLog/actionLogDialog/ActionLogDialog";
 import { createFinalFormBlock } from "../blocks/form/createFinalFormBlock";
 import type { BlockInterface, BlockState } from "../blocks/types";
 import { ContentScopeIndicator } from "../contentScope/ContentScopeIndicator";
@@ -95,6 +98,7 @@ export const RedirectForm = ({ mode, id, linkBlock, scope }: Props): JSX.Element
     const client = useApolloClient();
     const stackSwitchApi = useStackSwitchApi();
     const { enableRedirectType } = useRedirectsConfig();
+    const [isActionLogOpen, setIsActionLogOpen] = useState(false);
 
     const sourceTypeOptions = [
         {
@@ -225,6 +229,27 @@ export const RedirectForm = ({ mode, id, linkBlock, scope }: Props): JSX.Element
                         </ToolbarTitleItem>
                         <FillSpace />
                         <ToolbarActions>
+                            {mode === "edit" && id && (
+                                <>
+                                    <CrudMoreActionsMenu
+                                        overallActions={[
+                                            {
+                                                label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                                                icon: <Time />,
+                                                onClick: () => setIsActionLogOpen(true),
+                                            },
+                                        ]}
+                                    />
+                                    <ActionLogDialog
+                                        entity="Redirect"
+                                        entityId={id}
+                                        name={values.source}
+                                        scope={scope}
+                                        open={isActionLogOpen}
+                                        onClose={() => setIsActionLogOpen(false)}
+                                    />
+                                </>
+                            )}
                             <FinalFormSaveButton />
                         </ToolbarActions>
                     </Toolbar>

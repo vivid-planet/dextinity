@@ -19,8 +19,9 @@ import {
     useBufferedRowCount,
     useDataGridRemote,
     usePersistentColumnState,
+    useStackSwitchApi,
 } from "@dextinity/admin";
-import { Add as AddIcon, Delete as DeleteIcon, Edit } from "@dextinity/admin-icons";
+import { Add as AddIcon, Delete as DeleteIcon, Edit, Time } from "@dextinity/admin-icons";
 import { IconButton, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import {
@@ -58,6 +59,8 @@ interface RedirectsGridToolbarProps extends GridToolbarProps {
 }
 
 function RedirectsGridToolbar({ selectedIds = [], onDeleteSelected }: RedirectsGridToolbarProps) {
+    const stackSwitchApi = useStackSwitchApi();
+
     return (
         <DataGridToolbar>
             <GridToolbarQuickFilter />
@@ -65,6 +68,13 @@ function RedirectsGridToolbar({ selectedIds = [], onDeleteSelected }: RedirectsG
             <FillSpace />
             <CrudMoreActionsMenu
                 selectionSize={selectedIds.length}
+                overallActions={[
+                    {
+                        label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                        icon: <Time />,
+                        onClick: () => stackSwitchApi.activatePage("action-log", "action-log"),
+                    },
+                ]}
                 selectiveActions={[
                     {
                         label: <FormattedMessage id="dextinity.pages.redirects.deleteSelected" defaultMessage="Delete" />,

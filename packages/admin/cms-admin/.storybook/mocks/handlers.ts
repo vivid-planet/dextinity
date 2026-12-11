@@ -1,4 +1,6 @@
+import { actionLogsHandlers } from "./actionLogsHandlers";
 import { currentUserHandler } from "./currentUserHandler";
 import { fullTextSearchHandler } from "./fullTextSearchHandler";
+import { globalActionLogHandlers } from "./globalActionLogHandlers";
 
-export const handlers = [currentUserHandler, fullTextSearchHandler];
+export const handlers = [currentUserHandler, fullTextSearchHandler, ...actionLogsHandlers, ...globalActionLogHandlers];

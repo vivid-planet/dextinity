@@ -33,6 +33,7 @@ allowBuilds:
     "@swc/core": false
     core-js: false
     esbuild: false
+    exifreader: false
     msw: false
     protobufjs: false
     sharp: false

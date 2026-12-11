@@ -1,0 +1,27 @@
+@use "dateField";
+
+.input {
+    @include dateField.input;
+
+    min-inline-size: 4em;
+}
+
+.separator {
+    @include dateField.separator;
+
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+}
+
+.clear {
+    @include dateField.clear-button;
+}
+
+.trigger {
+    @include dateField.button;
+}
+
+.startTrigger {
+    @include dateField.button;
+
+    margin-inline-end: 0;
+}

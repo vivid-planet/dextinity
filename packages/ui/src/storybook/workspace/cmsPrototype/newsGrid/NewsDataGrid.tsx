@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Checkbox } from "../../../../components/checkbox/Checkbox";
 import { Icon } from "../../../../components/icon/Icon";
@@ -88,6 +88,15 @@ export function NewsDataGrid({
     const allSelected = rows.length > 0 && selectedRowCount === rows.length;
     const rootRef = useRef<HTMLDivElement>(null);
     useClipAboveStickyHeader(rootRef);
+
+    // Stepping through the articles with J and K moves the focus along, if it was on a row, so it doesn't stay on the one left
+    useEffect(() => {
+        const root = rootRef.current;
+        if (openRowId == null || root == null || !root.contains(document.activeElement)) {
+            return;
+        }
+        root.querySelector<HTMLElement>(`[data-row-id="${openRowId}"]`)?.focus();
+    }, [openRowId]);
 
     return (
         <div ref={rootRef} className={styles.dataGrid}>
@@ -184,6 +193,7 @@ export function NewsDataGrid({
                                                     <TableRowButton
                                                         aria-label={`Preview ${article.title}`}
                                                         aria-expanded={article.id === openRowId}
+                                                        data-row-id={article.id}
                                                         onClick={() => onOpenRow(article.id)}
                                                     >
                                                         {column.render(article)}

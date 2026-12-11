@@ -2313,8 +2313,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       jose:
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: ^6.3.1
+        version: 6.3.1
       jsdom:
         specifier: ^28.1.0
         version: 28.1.0(@noble/hashes@1.8.0)(supports-color@8.1.1)
@@ -2761,8 +2761,8 @@ importers:
         specifier: ^6.4.3
         version: 6.4.3
       jose:
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: ^6.3.1
+        version: 6.3.1
       mime:
         specifier: ^4.1.2
         version: 4.1.2
@@ -2858,8 +2858,8 @@ importers:
         specifier: ^6.4.3
         version: 6.4.3
       jose:
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: ^6.3.1
+        version: 6.3.1
       scroll-into-view-if-needed:
         specifier: ^3.2.1
         version: 3.2.1
@@ -13848,8 +13848,8 @@ packages:
   jose@5.10.0:
     resolution: {integrity: sha512-s+3Al/p9g32Iq+oqXxkW//7jk2Vig6FF1CFqzVXoTUXt2qz89YWbL+OwS17NFYEvxC35n0FKeGO2LGYSxeM2Gg==}
 
-  jose@6.3.0:
-    resolution: {integrity: sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg==}
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   joycon@3.1.1:
     resolution: {integrity: sha512-34wB/Y7MW7bzjKRjUKTa46I2Z7eV62Rkhva+KkopW7Qvv/OSWBqvkSY7vusOPrNuZcUG3tApvdVgNB8POj3SPw==}
@@ -31841,7 +31841,7 @@ snapshots:
 
   jose@5.10.0: {}
 
-  jose@6.3.0: {}
+  jose@6.3.1: {}
 
   joycon@3.1.1: {}
 
@@ -32009,7 +32009,7 @@ snapshots:
     dependencies:
       '@types/jsonwebtoken': 9.0.10
       debug: 4.4.3(supports-color@8.1.1)
-      jose: 6.3.0
+      jose: 6.3.1
       limiter: 1.1.5
       lru-cache: 11.5.4
       lru-memoizer: 3.0.0
@@ -33684,7 +33684,7 @@ snapshots:
   oidc-provider@9.16.0(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
-      jose: 6.3.0
+      jose: 6.3.1
       koa: 3.3.0
     transitivePeerDependencies:
       - supports-color
@@ -33751,7 +33751,7 @@ snapshots:
 
   openid-client@6.9.1:
     dependencies:
-      jose: 6.3.0
+      jose: 6.3.1
       oauth4webapi: 3.8.9
 
   optimism@0.18.1:

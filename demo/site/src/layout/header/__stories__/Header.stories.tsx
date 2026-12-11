@@ -49,6 +49,7 @@ export const Links: Story = {
 };
 
 export const OpenSearch: Story = {
+    globals: { viewport: { value: "desktop" } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         const searchToggle = canvas.getByRole("button", { name: "Open search" });
@@ -59,5 +60,17 @@ export const OpenSearch: Story = {
 
         await userEvent.keyboard("{Escape}");
         await expect(canvas.queryByRole("searchbox", { name: "Search" })).not.toBeInTheDocument();
+    },
+};
+
+export const SearchInMobileMenu: Story = {
+    globals: { viewport: { value: "mobile1" } },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        await expect(canvas.queryByRole("button", { name: "Open search" })).not.toBeInTheDocument();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Menu" }));
+        await expect(canvas.getByRole("searchbox", { name: "Search" })).toBeVisible();
     },
 };

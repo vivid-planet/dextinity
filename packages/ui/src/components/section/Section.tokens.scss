@@ -1,0 +1,20 @@
+@mixin tokens {
+    // Space between the header and the content
+    --dextinity-section-header-spacing: var(--dextinity-layout-space-group);
+    // Gap between the title and description and the actions
+    --dextinity-section-header-gap: var(--dextinity-layout-space-items);
+    // Space between the title and the description
+    --dextinity-section-description-spacing: var(--dextinity-space-1);
+    // Text color of the title
+    --dextinity-section-title-color: var(--dextinity-color-text);
+    // Text size of the title
+    --dextinity-section-title-font-size: var(--dextinity-typography-section-size);
+    // Text weight of the title
+    --dextinity-section-title-font-weight: var(--dextinity-typography-section-font-weight);
+    // Line height of the title
+    --dextinity-section-title-line-height: var(--dextinity-typography-section-line-height);
+    // Text color of the description below the title
+    --dextinity-section-description-color: var(--dextinity-color-text-subtle);
+    // Text size of the description below the title
+    --dextinity-section-description-font-size: var(--dextinity-typography-ui-size);
+}

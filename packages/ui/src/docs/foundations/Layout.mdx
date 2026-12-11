@@ -22,17 +22,20 @@ Six steps, from tight to loose. Pick the step by what the gap separates, not by 
 - [Stack](?path=/docs/foundations-layout-stack--docs) lays out content from top to bottom: the content of a card, the fields of a form, the sections of a page.
 - [Inline](?path=/docs/foundations-layout-inline--docs) lays out content in a row that wraps: buttons, chips, a title with its meta or its actions.
 - [Grid](?path=/docs/foundations-layout-grid--docs) lays out items of the same kind in columns that follow the available width: cards, tiles, thumbnails.
+- [Section](?path=/docs/foundations-layout-section--docs) is a titled part of a page or a form, without a surface: a heading with a description and actions, then the content.
+- [Split](?path=/docs/foundations-layout-split--docs) puts an aside of a fixed width beside the main content, e.g. properties beside a form, and moves it below in narrow containers.
 
-They nest: a page is a `Stack` with `gap="section"`, a section a `Stack` with a heading, its cards a `Grid`, a card's footer an `Inline`. Page layouts such as `ListLayout` or `EditLayout` set the frame around them.
+They nest: a page is a `Stack` with `gap="section"` of `Section`s, a section's cards a `Grid`, a card's footer an `Inline`. Page layouts such as `ListLayout` or `EditLayout` set the frame around them.
 
 <DoDont
     dos={[
-        "Use Stack, Inline, and Grid for every layout inside a page, card, or form.",
+        "Use Stack, Inline, Grid, Section, and Split for every layout inside a page, card, or form.",
         "Pick the gap by what it separates: fields between form fields, block between cards.",
         "Render the semantic element with render, e.g. a section or a ul.",
     ]}
     donts={[
         "Write display: flex or display: grid with a gap in a custom stylesheet.",
+        "Build a section heading from Typography and a Stack; Section names the region for assistive technology.",
         "Use pixel values or --dextinity-space-* tokens for gaps between components; they don't follow the density.",
         "Add margins to the items to space them; the layout component's gap does that.",
     ]}

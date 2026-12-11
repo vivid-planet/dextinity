@@ -218,7 +218,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, more filters, and a menu of the columns; the table with selection, sorting, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
+                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, more filters, and a menu of the columns; the table with selection, sorting by one or more columns, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
             },
             story: { inline: false, height: "960px" },
         },
@@ -243,7 +243,8 @@ type Story = StoryObj<typeof meta>;
 /**
  * The job ads of the career portal inside the app frame, in a `Table` with `selectionColumn`, a `TableRowLink` in the title cell,
  * and `actionsColumn`. `useTable` searches, filters, sorts, and pages the rows; the `FilterBar` and the `BulkActionBar` are page code. A
- * change of the search or a filter clears the selection and goes back to the first page.
+ * change of the search or a filter clears the selection and goes back to the first page. A click with Shift on a second column title,
+ * e.g. Status after Department, sorts the rows by both columns.
  *
  * **Rules**
  *
@@ -304,7 +305,7 @@ export const Structure: Story = {
                         items={[
                             { title: "Page header", description: "Scope, count, primary action." },
                             { title: "Toolbar", description: "Search (/), status filters, more filters, columns, export." },
-                            { title: "Table", description: "Selection, sorting, row menu. A row opens the edit page." },
+                            { title: "Table", description: "Selection, sorting by one or more columns, row menu. A row opens the edit page." },
                             { title: "Footer", description: "Per page, pages. The bulk action bar appears above it with a selection." },
                         ]}
                     />

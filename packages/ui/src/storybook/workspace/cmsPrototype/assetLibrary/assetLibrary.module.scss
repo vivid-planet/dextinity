@@ -25,15 +25,6 @@
     font-weight: 400;
 }
 
-.visuallyHidden {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 // The card
 
 .cardFrame {
@@ -41,29 +32,38 @@
 
     &[data-layout="fill"] {
         min-block-size: 480px;
+
+        // The content scrolls inside the card, so the header row of the list sticks to the content's top edge, over its top padding
+        .content {
+            --dextinity-table-root-sticky-offset: calc(-1 * var(--dextinity-space-2));
+        }
     }
 
     // Smaller windows scroll the page: the card grows with its content, and the toolbar and the footer stick to the window's edges
     &[data-layout="flow"] {
+        --_toolbar-top: var(--dextinity-layout-sticky-offset);
+
+        // The top bar sits closer to the window's edge in narrow windows
+        @media (width < 768px) {
+            --_toolbar-top: 58px;
+        }
+
         .card {
             overflow: visible;
         }
 
         .toolbar {
             position: sticky;
-            inset-block-start: calc(var(--dextinity-layout-sticky-offset) + var(--dextinity-layout-sticky-stack, 0px));
+            inset-block-start: calc(var(--_toolbar-top) + var(--dextinity-layout-sticky-stack, 0px));
             z-index: 2;
-
-            // The top bar sits closer to the window's edge in narrow windows
-            @media (width < 768px) {
-                inset-block-start: 58px;
-            }
             border-start-start-radius: var(--dextinity-panel-radius);
             border-start-end-radius: var(--dextinity-panel-radius);
             background: var(--dextinity-color-surface);
         }
 
+        // The header row of the list sticks below the toolbar, whose height `useToolbarHeight` measures
         .content {
+            --dextinity-table-root-sticky-offset: calc(var(--_toolbar-top) + var(--toolbar-height, 0px));
             overflow: visible;
         }
 
@@ -301,6 +301,16 @@
 
 .hintLink {
     font-weight: 600;
+}
+
+.folderLink {
+    max-inline-size: 100%;
+    white-space: nowrap;
+
+    > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }
 
 .content {
@@ -607,76 +617,49 @@ tr[data-selected] .rowMenu {
 
 // List
 
-.table {
-    inline-size: 100%;
-    border-collapse: collapse;
-    font-size: var(--dextinity-typography-body-size);
+// The cells draw the ring of a focused row or a drop target, because their fill would hide a ring on the row. The ring is a border,
+// because forced colors drop box shadows
+.row {
+    --_ring: var(--dextinity-focus-ring-width) solid var(--dextinity-color-focus);
 
-    th {
-        padding: var(--dextinity-space-2);
-        border-block-end: var(--dextinity-line-width) solid var(--dextinity-color-line);
-        color: var(--dextinity-color-text-subtle);
-        font-size: var(--dextinity-typography-small-size);
-        font-weight: 500;
-        text-align: start;
-        white-space: nowrap;
-    }
-
-    td {
-        padding: var(--dextinity-space-1-5) var(--dextinity-space-2);
-        border-block-end: var(--dextinity-line-width) solid var(--dextinity-color-line);
-        white-space: nowrap;
-    }
-
-    tbody tr {
-        cursor: pointer;
-
-        &:hover {
-            background: var(--dextinity-color-fill-hover);
-        }
-
-        &:focus-visible {
-            outline: none;
-            box-shadow: inset var(--dextinity-focus-ring);
-        }
-
-        &[data-selected] {
-            background: var(--dextinity-color-accent-soft);
-        }
-
-        &[data-dragging] {
-            opacity: 0.45;
-        }
-
-        &[data-drop-target] {
-            box-shadow: inset 0 0 0 2px var(--dextinity-color-accent);
-        }
-    }
-}
-
-.checkboxCell {
-    inline-size: 32px;
-}
-
-.actionsCell {
-    inline-size: 40px;
-    text-align: end;
-}
-
-.sortButton {
-    display: inline-flex;
-    gap: var(--dextinity-space-1);
-    align-items: center;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
     cursor: pointer;
 
     &:focus-visible {
         outline: none;
-        box-shadow: var(--dextinity-focus-ring);
+    }
+
+    &[data-drop-target] {
+        --_ring: var(--dextinity-focus-ring-width) solid var(--dextinity-color-accent);
+    }
+
+    &:focus-visible,
+    &[data-drop-target] {
+        > *::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-block: var(--_ring);
+            border-radius: inherit;
+            pointer-events: none;
+
+            // On the cells' `::before`, because the cells of a selected row swap the highlight color; on the row, `--_ring` would keep
+            // the color from before the swap
+            @media (forced-colors: active) {
+                --_ring: var(--dextinity-focus-ring-width) solid var(--dextinity-forced-colors-highlight, Highlight);
+            }
+        }
+
+        > :first-child::before {
+            border-inline-start: var(--_ring);
+        }
+
+        > :last-child::before {
+            border-inline-end: var(--_ring);
+        }
+    }
+
+    &[data-dragging] {
+        opacity: 0.45;
     }
 }
 
@@ -719,6 +702,7 @@ tr[data-selected] .rowMenu {
 
 .rowName {
     overflow: hidden;
+    white-space: nowrap;
     max-inline-size: 360px;
     text-overflow: ellipsis;
 }

@@ -1,4 +1,3 @@
-import { gridClasses } from "@mui/x-data-grid";
 // eslint-disable-next-line no-restricted-imports
 import { DataGridPro } from "@mui/x-data-grid-pro";
 import { type ComponentProps, useState } from "react";
@@ -49,14 +48,6 @@ export const clickButtonOfColumnAtIndex = (rendered: RenderResult, index: number
     fireEvent.click(button);
 };
 
-export const getBodyRowgroup = (rendered: RenderResult) => {
-    const bodyRowgroup = rendered.getAllByRole("rowgroup").find((rowgroup) => !rowgroup.classList.contains(gridClasses.columnHeaders));
-    if (!bodyRowgroup) {
-        throw new Error("The body rowgroup of the data grid was not found");
-    }
-    return bodyRowgroup;
-};
-
 export const waitForClipboardToHaveValue = async () => {
     await waitFor(async () => {
         await expect(navigator.clipboard.readText()).resolves.not.toBe("");
@@ -64,7 +55,7 @@ export const waitForClipboardToHaveValue = async () => {
 };
 
 export const getCellValuesPerColumn = (rendered: RenderResult) => {
-    const rowgroup = getBodyRowgroup(rendered);
+    const rowgroup = rendered.getByRole("rowgroup");
     const rows = within(rowgroup).getAllByRole("row");
 
     const rowCells = rows.map((row) => within(row).getAllByRole("gridcell"));

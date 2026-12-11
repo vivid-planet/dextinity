@@ -1,4 +1,4 @@
-import { createColumnHelper, type PaginationState, type RowSelectionState, type SortingState } from "@tanstack/react-table";
+import { type ColumnFiltersState, createColumnHelper, type PaginationState, type RowSelectionState, type SortingState } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
@@ -24,8 +24,8 @@ import { applyScenario, getCopyId, lengthen, ScenarioContent, useScenario } from
 import { type ContentStatus, type NewsArticle, newsArticles, newsCategories } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 
-const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
-    { value: "all", label: "All" },
+const statusFilters: { value: ContentStatus | undefined; label: string }[] = [
+    { value: undefined, label: "All" },
     { value: "published", label: "Published" },
     { value: "unpublished", label: "Unpublished" },
     { value: "archived", label: "Archived" },
@@ -63,22 +63,39 @@ const columns = columnHelper.columns([
             </span>
         ),
     }),
-    columnHelper.accessor("category", { header: "Category", size: 120, cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span> }),
-    columnHelper.accessor("author", { header: "Author", size: 160, cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span> }),
+    columnHelper.accessor("category", {
+        header: "Category",
+        size: 120,
+        enableGlobalFilter: false,
+        filterFn: "equals",
+        cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span>,
+    }),
+    columnHelper.accessor("author", {
+        header: "Author",
+        size: 160,
+        enableGlobalFilter: false,
+        cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span>,
+    }),
     columnHelper.accessor("date", {
         header: "Date",
         size: 130,
         sortDescFirst: true,
+        enableGlobalFilter: false,
         cell: ({ getValue }) => <span className={styles.muted}>{formatArticleDate(getValue())}</span>,
     }),
-    columnHelper.accessor("status", { header: "Status", size: 140, cell: ({ getValue }) => <StatusIndicator status={getValue()} /> }),
+    columnHelper.accessor("status", {
+        header: "Status",
+        size: 140,
+        enableGlobalFilter: false,
+        filterFn: "equals",
+        cell: ({ getValue }) => <StatusIndicator status={getValue()} />,
+    }),
     columnHelper.display({ ...actionsColumn(), cell: ({ row }) => <ArticleActionsCell article={row.original} /> }),
 ]);
 
 export function CmsNews() {
-    const [search, setSearch] = useState("");
-    const [status, setStatus] = useState<ContentStatus | "all">("all");
-    const [category, setCategory] = useState<string | null>(null);
+    const [globalFilter, setGlobalFilter] = useState("");
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const [sorting, setSorting] = useState<SortingState>([{ id: "date", desc: true }]);
     const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
@@ -93,37 +110,23 @@ export function CmsNews() {
         [scenario],
     );
 
-    const matches = useMemo(
-        () =>
-            articles.filter(
-                (article) => article.title.toLowerCase().includes(search.toLowerCase()) && (category == null || article.category === category),
-            ),
-        [articles, search, category],
-    );
-    const countFor = (value: ContentStatus | "all") => matches.filter((article) => value === "all" || article.status === value).length;
-    const results = useMemo(() => matches.filter((article) => status === "all" || article.status === status), [matches, status]);
     const table = useTable({
         columns,
-        data: results,
+        data: articles,
         getRowId: (article) => article.id,
-        state: { rowSelection, sorting, pagination },
+        state: { globalFilter, columnFilters, rowSelection, sorting, pagination },
+        onGlobalFilterChange: setGlobalFilter,
+        onColumnFiltersChange: setColumnFilters,
         onRowSelectionChange: setRowSelection,
         onSortingChange: setSorting,
         onPaginationChange: setPagination,
     });
-
-    function changeFilters(change: () => void) {
-        change();
-        setPagination((current) => ({ ...current, pageIndex: 0 }));
-        setRowSelection({});
-    }
+    const statusColumn = table.getColumn("status");
+    const categoryColumn = table.getColumn("category");
 
     function resetFilters() {
-        changeFilters(() => {
-            setSearch("");
-            setStatus("all");
-            setCategory(null);
-        });
+        table.setGlobalFilter("");
+        table.resetColumnFilters(true);
     }
 
     return (
@@ -139,27 +142,35 @@ export function CmsNews() {
                     />
                 }
                 toolbar={
-                    <FilterBar searchValue={search} onSearchChange={(value) => changeFilters(() => setSearch(value))} resultCount={results.length}>
+                    <FilterBar searchValue={globalFilter} onSearchChange={(value) => table.setGlobalFilter(value)} resultCount={table.getRowCount()}>
                         {statusFilters.map((filter) => (
                             <FilterChip
-                                key={filter.value}
-                                selected={status === filter.value}
-                                onClick={() => changeFilters(() => setStatus(filter.value))}
-                                count={countFor(filter.value)}
-                                startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
+                                key={filter.label}
+                                selected={statusColumn?.getFilterValue() === filter.value}
+                                onClick={() => statusColumn?.setFilterValue(filter.value)}
+                                count={
+                                    filter.value == null
+                                        ? statusColumn?.getFacetedRowModel().rows.length
+                                        : (statusColumn?.getFacetedUniqueValues().get(filter.value) ?? 0)
+                                }
+                                startAdornment={filter.value == null ? undefined : <StatusIndicator status={filter.value} decorative />}
                             >
                                 {filter.label}
                             </FilterChip>
                         ))}
-                        {newsCategories.map((value) => (
-                            <FilterChip
-                                key={value}
-                                selected={category === value}
-                                onClick={() => changeFilters(() => setCategory(category === value ? null : value))}
-                            >
-                                {value}
-                            </FilterChip>
-                        ))}
+                        {newsCategories.map((value) => {
+                            const selected = categoryColumn?.getFilterValue() === value;
+                            return (
+                                <FilterChip
+                                    key={value}
+                                    selected={selected}
+                                    onClick={() => categoryColumn?.setFilterValue(selected ? undefined : value)}
+                                    count={categoryColumn?.getFacetedUniqueValues().get(value) ?? 0}
+                                >
+                                    {value}
+                                </FilterChip>
+                            );
+                        })}
                     </FilterBar>
                 }
             >

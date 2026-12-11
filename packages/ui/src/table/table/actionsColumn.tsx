@@ -28,6 +28,7 @@ export function actionsColumn({ labels: labelsProp }: ActionsColumnOptions = {})
     const labels = { ...defaultLabels, ...labelsProp };
     return {
         id: "actions",
+        enableHiding: false,
         header: () => <span className={styles.hiddenTitle}>{labels.title}</span>,
         meta: { rendersOwnCell: true, width: "var(--dextinity-table-root-actions-column-width)" },
     };

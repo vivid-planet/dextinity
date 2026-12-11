@@ -31,8 +31,8 @@ import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import styles from "./Table.module.scss";
 
 /**
- * The `meta` of a column that `Table` reads. Register it with `columnMeta: metaHelper<TableColumnMeta>()` in the table's
- * features, or with a type that extends it; `defaultTableFeatures` does this.
+ * The `meta` of a column that `Table` and `TableColumnsButton` read. Register it with
+ * `columnMeta: metaHelper<TableColumnMeta>()` in the table's features, or with a type that extends it; `defaultTableFeatures` does this.
  */
 export interface TableColumnMeta {
     /**
@@ -41,6 +41,8 @@ export interface TableColumnMeta {
      * @defaultValue `"start"`
      */
     align?: "start" | "center" | "end";
+    /** The column's name in the menu of `TableColumnsButton`, e.g. when its `header` isn't a string. */
+    label?: string;
     /** The column's `cell` returns the whole cell, e.g. a `TableActionsCell`, instead of the content of a `TableCell`. */
     rendersOwnCell?: boolean;
     /** The column's width as a CSS length, e.g. a token, for a width that `size` in pixels can't give. Takes the place of `size`. */
@@ -175,7 +177,10 @@ function columnWidthOf(columnDef: object, meta: TableColumnMeta): TableColumnWid
  * To show the rows page by page, with page controls below the table, keep `state.pagination` with a page size, e.g.
  * `{ pageIndex: 0, pageSize: 25 }`, with `onPaginationChange`. Without a page size, the table shows all rows. When the table pages the
  * rows itself, keep the same `data` array between renders, e.g. with `useMemo`: TanStack goes back to the first page when `data` is a
- * new array. When a server sorts and pages the rows, set `manualSorting`, `manualPagination`, and the number of all rows in `rowCount`.
+ * new array.
+ *
+ * When a server sorts, filters, and pages the rows, set `manualSorting`, `manualFiltering`, `manualPagination`, and the number of all
+ * rows in `rowCount`.
  *
  * For a ref, use `slotProps`, e.g. `slotProps={{ table: { ref } }}`.
  *

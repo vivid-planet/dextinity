@@ -62,11 +62,7 @@ export const _CustomButtons = {
                             <Field label="Bar" name="bar" component={FinalFormInput} fullWidth />
                         </CardContent>
                     </Card>
-                    <Box
-                        sx={{
-                            paddingTop: 4,
-                        }}
-                    >
+                    <Box paddingTop={4}>
                         <CustomButtons />
                     </Box>
                 </FinalForm>

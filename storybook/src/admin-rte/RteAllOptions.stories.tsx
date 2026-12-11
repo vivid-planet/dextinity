@@ -117,11 +117,7 @@ export const RteAllOptions = {
 
         return (
             <>
-                <Box
-                    sx={{
-                        marginBottom: 4,
-                    }}
-                >
+                <Box marginBottom={4}>
                     <Card variant="outlined">
                         <CardContent>
                             <Rte value={editorState} onChange={setEditorState} ref={editorRef} options={rteOptions} />

@@ -40,11 +40,7 @@ export const EditPageNode = createEditPageNode({
     nodeFragment: additionalPageTreeNodeFieldsFragment,
     additionalFormFields: (
         <>
-            <Box
-                sx={{
-                    marginY: 6,
-                }}
-            >
+            <Box marginY={6}>
                 <Divider />
             </Box>
             <SelectField

@@ -223,7 +223,7 @@ export function TargetGroupsGrid<AdditionalContactAttributes extends object>({
                 }
                 return (
                     <>
-                        <IconButton component={StackLink} nativeButton={false} pageName="edit" payload={row.id}>
+                        <IconButton component={StackLink} pageName="edit" payload={row.id}>
                             <Edit color="primary" />
                         </IconButton>
                         <IconButton onClick={() => downloadTargetGroupContactsExportFile({ id: row.id, title: row.title })}>

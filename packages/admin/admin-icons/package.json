@@ -46,7 +46,7 @@
         "@babel/core": "^8.0.10",
         "@dextinity/admin-babel-preset": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
-        "@mui/material": "^9.5.0",
+        "@mui/material": "^7.3.11",
         "@types/cli-progress": "^3.11.6",
         "@types/node": "^24.19.4",
         "@types/react": "^19.3.3",
@@ -63,7 +63,7 @@
         "typescript": "^6.0.3"
     },
     "peerDependencies": {
-        "@mui/material": "^9.0.0",
+        "@mui/material": "^7.0.0",
         "react": "^17.0.0 || ^18.0.0 || ^19.0.0",
         "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0"
     },

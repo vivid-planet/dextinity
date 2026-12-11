@@ -32,13 +32,7 @@ export const DialogStory: Story = {
                     }}
                     title="Dialog"
                 >
-                    <Box
-                        sx={{
-                            padding: 4,
-                        }}
-                    >
-                        Content
-                    </Box>
+                    <Box padding={4}>Content</Box>
                 </Dialog>
             </div>
         );

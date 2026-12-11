@@ -20,11 +20,7 @@ export const DependentAsyncSelects = function () {
     const client = useApolloClient();
 
     return (
-        <Box
-            sx={{
-                maxWidth: 400,
-            }}
-        >
+        <Box maxWidth={400}>
             <FinalForm<FormValues>
                 mode="add"
                 onSubmit={() => {

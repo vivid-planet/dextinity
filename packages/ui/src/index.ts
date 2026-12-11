@@ -133,6 +133,12 @@ export {
     type FocalPointPickerProps,
     type FocalPointPickerSlotProps,
 } from "./components/focalPointPicker/FocalPointPicker";
+export {
+    HoverActions,
+    type HoverActionsOwnerState,
+    type HoverActionsProps,
+    type HoverActionsSlotProps,
+} from "./components/hoverActions/HoverActions";
 export { Icon, type IconOwnerState, type IconProps } from "./components/icon/Icon";
 export type { DefaultIconName, DefaultIconRegistry, DeprecatedIconAlias, IconName, IconRegistry } from "./components/icon/iconRegistry";
 export { IconButton, type IconButtonOwnerState, type IconButtonProps } from "./components/iconButton/IconButton";

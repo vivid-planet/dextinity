@@ -1,0 +1,24 @@
+.entry {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    max-inline-size: 420px;
+    min-block-size: 48px;
+    padding-inline: var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-row);
+    background: var(--dextinity-color-surface-raised);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    max-inline-size: 420px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.thumbnail {
+    inline-size: 220px;
+}

@@ -21,6 +21,10 @@
 }
 
 .root[data-stickyheader] {
+    // The header gets smaller once it is held, and the layout makes up for it a frame later. Scroll anchoring would scroll the page
+    // by the difference in between, back to where the header isn't held, and so on.
+    overflow-anchor: none;
+
     > .header {
         position: sticky;
         inset-block-start: calc(var(--dextinity-list-layout-header-sticky-offset) + var(--_outer-sticky-stack));

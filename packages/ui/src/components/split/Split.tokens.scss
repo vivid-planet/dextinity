@@ -1,0 +1,10 @@
+@mixin tokens {
+    // Width of the aside at `asideWidth="small"`, e.g. a list of filters
+    --dextinity-split-aside-width-small: 240px;
+    // Width of the aside at the default `asideWidth`, e.g. properties or a summary
+    --dextinity-split-aside-width: 320px;
+    // Width of the aside at `asideWidth="large"`, e.g. a preview
+    --dextinity-split-aside-width-large: 400px;
+    // Narrowest share of the width the main content takes beside the aside; below it, the aside moves below the main content
+    --dextinity-split-main-min-width: 55%;
+}

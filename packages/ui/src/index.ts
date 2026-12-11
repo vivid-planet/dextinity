@@ -235,6 +235,7 @@ export {
 export { type SaveStateValue } from "./components/saveState/SaveState";
 export { ScopeSwitcher, type ScopeSwitcherDimension, type ScopeSwitcherLabels } from "./components/scopeSwitcher/ScopeSwitcher";
 export { type ScopeSwitcherOption, type ScopeSwitcherOwnerState, type ScopeSwitcherProps } from "./components/scopeSwitcher/ScopeSwitcher";
+export { Section, type SectionOwnerState, type SectionProps, type SectionSlotProps, type SectionSlots } from "./components/section/Section";
 export { SegmentedControl, type SegmentedControlOption, type SegmentedControlOwnerState } from "./components/segmentedControl/SegmentedControl";
 export { type SegmentedControlProps, type SegmentedControlSlotProps } from "./components/segmentedControl/SegmentedControl";
 export { Select, type SelectLabels, type SelectOption, type SelectOwnerState, type SelectProps } from "./components/select/Select";
@@ -248,6 +249,7 @@ export { type SideNavHeaderProps, type SideNavHeaderSlotProps } from "./componen
 export { Skeleton, type SkeletonOwnerState, type SkeletonProps, type SkeletonSlotProps } from "./components/skeleton/Skeleton";
 export { Slider, type SliderOwnerState, type SliderProps, type SliderSlotProps } from "./components/slider/Slider";
 export { Spinner, type SpinnerOwnerState, type SpinnerProps } from "./components/spinner/Spinner";
+export { Split, type SplitOwnerState, type SplitProps, type SplitSlotProps } from "./components/split/Split";
 export { Stack, type StackOwnerState, type StackProps } from "./components/stack/Stack";
 export { StatTile, type StatTileLabels, type StatTileOwnerState, type StatTileProps, type StatTileSlotProps } from "./components/statTile/StatTile";
 export { type StatTileTrend } from "./components/statTile/StatTile";

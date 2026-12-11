@@ -3,9 +3,6 @@ export interface ComponentDocsLinkProps {
     docsId: string | undefined;
 }
 
-/**
- * The name of a component of this package, linked to its docs page when it has one.
- */
 export function ComponentDocsLink({ component, docsId }: ComponentDocsLinkProps) {
     if (docsId === undefined) {
         return <code>{component}</code>;

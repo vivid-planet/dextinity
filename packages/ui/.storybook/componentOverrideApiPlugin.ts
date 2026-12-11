@@ -3,10 +3,6 @@ import type { Plugin } from "vite";
 import { componentOverrideApiOf } from "./componentOverrideApi";
 import { metaNameOf, parseStoryFile } from "./storyFile";
 
-/**
- * Adds `parameters.componentSlots` and `parameters.componentOwnerState` to the meta of each story file whose `meta.component` has
- * slots or owner state, for the tables on its docs page.
- */
 export function componentOverrideApiPlugin(): Plugin {
     const storyFilesBySourceFile = new Map<string, Set<string>>();
     return {

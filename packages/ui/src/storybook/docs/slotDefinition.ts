@@ -8,7 +8,6 @@ export type SlotElement =
 export type SlotDefinition = {
     name: string;
     element: SlotElement | undefined;
-    /** What the slot's `slotProps` can be. */
     slotProps: "objectOrFunction" | "object" | "none";
     /** In Markdown. */
     description: string | undefined;
@@ -37,9 +36,6 @@ const slotPropsNotes = {
     none: "Has no `slotProps`.",
 } satisfies Record<SlotDefinition["slotProps"], string | undefined>;
 
-/**
- * The description of a slot, with a note when its `slotProps` can't be a function as usual.
- */
 export function slotTextOf({ description, slotProps }: SlotDefinition) {
     return [description, slotPropsNotes[slotProps]].filter(Boolean).join(" ");
 }

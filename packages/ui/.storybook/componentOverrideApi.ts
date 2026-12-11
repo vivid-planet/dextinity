@@ -7,17 +7,11 @@ import { docsIdOf, importedFileOf, importedModuleOf, importedNameOf, metaCompone
 export type ComponentOverrideApi = {
     slots: SlotDefinition[];
     ownerState: OwnerStateField[];
-    /** The files the override API was read from, to read it again when one of them changes. */
     sourceFiles: string[];
 };
 
 const boilerplateSlotDescription = /^(Props|Element) for the `\w+` slot\.$/;
 
-/**
- * Lists the slots and the owner state of a story file's `meta.component`, read from the `<Component>Slots`, `<Component>SlotProps`, and
- * `<Component>OwnerState` types in its file.
- * Returns `undefined` for a story file without `meta.component`.
- */
 export function componentOverrideApiOf(storyFilePath: string): ComponentOverrideApi | undefined {
     const component = metaComponentOf(storyFilePath);
     if (component === undefined) {
@@ -53,10 +47,6 @@ function elementOfSlot(slotsMember: ts.PropertySignature | undefined, slotPropsM
     return defaultValue ? elementOfDefaultValue(defaultValue, slotsMember.getSourceFile()) : elementOf(slotPropsMember?.type);
 }
 
-/**
- * The fields of `<Component>OwnerState`, including those of the owner state types that it combines, such as `FieldOwnerState`, and the
- * files that those come from.
- */
 function ownerStateOf(componentFile: ts.SourceFile, componentName: string) {
     const propNames = propNamesOf(componentFile, `${componentName}Props`);
     const fields: OwnerStateField[] = [];
@@ -96,9 +86,6 @@ function ownerStateOf(componentFile: ts.SourceFile, componentName: string) {
     return { fields, sourceFiles };
 }
 
-/**
- * The prop names of the props type and of the types in the same file that it extends, combines, or picks from.
- */
 function propNamesOf(sourceFile: ts.SourceFile, propsTypeName: string) {
     const propNames = new Set<string>();
     const visitedTypeNames = new Set<string>();
@@ -197,9 +184,6 @@ function docCommentOf(node: ts.Node) {
     return ts.getJSDocCommentsAndTags(node).filter(ts.isJSDoc).at(-1);
 }
 
-/**
- * The element of a slot from the `@defaultValue` of its `<Component>Slots` member, such as `` `span` `` or `` `Spinner` ``.
- */
 function elementOfDefaultValue(defaultValue: string, sourceFile: ts.SourceFile): SlotElement {
     const baseUiName = /^base-ui `(\w+)`$/i.exec(defaultValue)?.[1];
     const baseUiModule = baseUiName && baseUiModuleOf(sourceFile, baseUiName);
@@ -213,10 +197,6 @@ function elementOfDefaultValue(defaultValue: string, sourceFile: ts.SourceFile):
     return /^[a-z]/.test(name) ? { kind: "htmlElement", name } : componentElementOf(name, sourceFile);
 }
 
-/**
- * The element of a slot that `slots` can't replace: from `SlotPropsValue<OwnerState, Element>`, from the component whose props a slot
- * takes, such as `Button` for `Partial<ButtonProps>`, or from a type in the same file that names one of those.
- */
 function elementOf(type: ts.TypeNode | undefined): SlotElement | undefined {
     if (type === undefined) {
         return undefined;
@@ -248,10 +228,6 @@ function elementOf(type: ts.TypeNode | undefined): SlotElement | undefined {
     return localType && elementOf(localType);
 }
 
-/**
- * The component or Base UI part that a name refers to, such as `IconButton`, `BaseDialog.Backdrop`, or `RadioGroup.Props` with the
- * suffix `Props`.
- */
 function entityElementOf(entityName: ts.EntityName, suffix = ""): SlotElement | undefined {
     const sourceFile = entityName.getSourceFile();
     const [localName, ...memberNames] = entityName.getText().split(".");
@@ -264,9 +240,6 @@ function entityElementOf(entityName: ts.EntityName, suffix = ""): SlotElement | 
     return memberNames.length === 0 && /^[A-Z]/.test(componentName) ? componentElementOf(componentName, sourceFile, localName) : undefined;
 }
 
-/**
- * The Base UI module that a module imports a Base UI component from, by the component's name in Base UI, such as `Input`.
- */
 function baseUiModuleOf(sourceFile: ts.SourceFile, baseUiName: string) {
     return sourceFile.statements
         .filter(ts.isImportDeclaration)
@@ -293,9 +266,6 @@ function componentElementOf(componentName: string, sourceFile: ts.SourceFile, im
 
 const baseUiPagesByModule = new Map([["radio", "radio-group"]]);
 
-/**
- * A Base UI part with the link to its section on Base UI's docs page, such as `Dialog.Backdrop` from `@base-ui/react/dialog`.
- */
 function baseUiPartOf(importedName: string, partNames: string[], importedModule: string): SlotElement {
     const module = importedModule.split("/").at(-1) ?? "";
     const page = baseUiPagesByModule.get(module) ?? module;

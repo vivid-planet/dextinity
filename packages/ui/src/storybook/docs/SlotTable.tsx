@@ -8,9 +8,6 @@ export interface SlotTableProps {
     slots: SlotDefinition[];
 }
 
-/**
- * Lists the slots of a component: their element and what they are for.
- */
 export function SlotTable({ slots }: SlotTableProps) {
     return (
         <div className={styles.wrapper}>

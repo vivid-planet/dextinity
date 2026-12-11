@@ -8,9 +8,6 @@ export interface OwnerStateTableProps {
     fields: OwnerStateField[];
 }
 
-/**
- * Lists the fields of a component's owner state, which functions in `slotProps` receive.
- */
 export function OwnerStateTable({ fields }: OwnerStateTableProps) {
     return (
         <div className={styles.wrapper}>

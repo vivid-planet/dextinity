@@ -4,7 +4,6 @@ export type OwnerStateField = {
     type: string;
     /** In Markdown. */
     description: string | undefined;
-    /** The component whose owner state the field comes from, when it is another component's, such as `Field`. */
     from: OwnerStateSource | undefined;
 };
 

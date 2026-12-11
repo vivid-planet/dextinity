@@ -6,10 +6,6 @@ import type { OwnerStateField } from "../src/storybook/docs/ownerStateField";
 import { type SlotDefinition, type SlotElement, slotTextOf } from "../src/storybook/docs/slotDefinition";
 import { componentOverrideApiOf } from "./componentOverrideApi";
 
-/**
- * Adds the slots and the owner state that each component's docs page lists to its description in the components manifest. The MCP
- * server gives that description to agents.
- */
 export function addComponentOverrideApiToManifests(manifests: Manifests | undefined): Manifests | undefined {
     const componentsManifest = manifests?.components;
     if (!componentsManifest) {

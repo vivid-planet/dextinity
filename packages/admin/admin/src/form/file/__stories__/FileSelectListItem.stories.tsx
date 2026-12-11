@@ -1,99 +1,149 @@
-import { Card, CardContent, Stack } from "@mui/material";
+import { Box, Card, CardContent } from "@mui/material";
 import type { Meta } from "@storybook/react-vite";
 
-import type { FileSelectItem } from "../../../form/file/fileSelectItemTypes";
-import { FileSelectListItem } from "../../../form/file/FileSelectListItem";
-
-const fileSize = 1.8 * 1024 * 1024; // 1.8 MB
-
-const fileItems: Record<string, FileSelectItem> = {
-    "Valid File": { name: "Filename.xyz", size: fileSize },
-    "Long File Name": {
-        name: "This is a really long file name that should cause the text to be truncated and show a tooltip.png",
-        size: fileSize,
-    },
-    Loading: { name: "Filename.xyz", loading: true },
-    "Error (no details)": { name: "Filename.xyz", error: true },
-    "Error (with details)": { name: "Filename.xyz", error: "File too large" },
-    Skeleton: { loading: true },
-};
-
-const filePreviewOptions = {
-    None: undefined,
-    "Generic Preview": true,
-    "Image Preview": "https://picsum.photos/756/756",
-};
-
-const downloadMethods = ["No download", "Download function", "Download URL"];
+import { FileSelectListItem } from "../FileSelectListItem";
 
 export default {
-    title: "components/form/File",
+    title: "Docs/Components/FileSelectListItem",
     decorators: [
         (story) => (
-            <Card sx={{ maxWidth: 300 }}>
-                <CardContent>
-                    <Stack spacing={4}>{story()}</Stack>
-                </CardContent>
+            <Card>
+                <CardContent>{story()}</CardContent>
             </Card>
         ),
     ],
-    args: {
-        selectedFile: fileItems["Valid File"],
-        showFilePreview: filePreviewOptions["None"],
-        downloadMethod: downloadMethods[0],
-        canBeDeleted: true,
-        disabled: false,
-    },
-    argTypes: {
-        selectedFile: {
-            name: "File Item",
-            control: "select",
-            options: Object.keys(fileItems),
-            mapping: fileItems,
-        },
-        showFilePreview: {
-            name: "Field Preview",
-            control: "select",
-            options: Object.keys(filePreviewOptions),
-            mapping: filePreviewOptions,
-        },
-        downloadMethod: {
-            name: "Can be downloaded",
-            control: "select",
-            options: downloadMethods,
-        },
-        canBeDeleted: {
-            name: "Can Be Deleted",
-            control: "boolean",
-        },
-        disabled: {
-            name: "Disabled",
-            control: "boolean",
-        },
-    },
 } as Meta<typeof FileSelectListItem>;
 
-type Args = {
-    selectedFile: FileSelectItem;
-    showFilePreview?: boolean | string;
-    downloadMethod: string;
-    canBeDeleted: boolean;
-    disabled: boolean;
-};
-
-export const _FileSelectListItem = {
-    render: ({ selectedFile, showFilePreview, downloadMethod, canBeDeleted, disabled }: Args) => {
+export const Basic = {
+    render: () => {
         return (
-            <FileSelectListItem
-                file={selectedFile}
-                onClickDownload={downloadMethod === "Download function" ? () => alert("Downloading file") : undefined}
-                downloadUrl={downloadMethod === "Download URL" ? "https://example.com" : undefined}
-                onClickDelete={canBeDeleted ? () => alert("Delete") : undefined}
-                filePreview={showFilePreview}
-                disabled={disabled}
-            />
+            <>
+                {/* Data for this file has not been loaded yet */}
+                <FileSelectListItem
+                    file={{
+                        loading: true,
+                    }}
+                />
+
+                {/* All data is available and the file can be downloaded and deleted */}
+                <FileSelectListItem
+                    file={{
+                        name: "Filename.xyz",
+                        size: 4.3 * 1024 * 1024, // 4.3 MB
+                    }}
+                    onClickDownload={() => {
+                        console.log("Downloading file");
+                        // Handle download
+                    }}
+                    onClickDelete={() => {
+                        console.log("Deleting file");
+                        // Handle delete
+                    }}
+                />
+
+                {/* The file name is available but the remaining data is still loading or the file is currently being uploaded */}
+                <FileSelectListItem
+                    file={{
+                        name: "File that is uploading.jpg",
+                        loading: true,
+                    }}
+                />
+
+                {/* Something went wrong, it's not clear what */}
+                <FileSelectListItem
+                    file={{
+                        name: "Filename.xyz",
+                        error: true,
+                    }}
+                />
+
+                {/* A specific error ocurred, so the user can see an error message */}
+                <FileSelectListItem
+                    file={{
+                        name: "Filename.xyz",
+                        size: 200 * 1024 * 1024, // 200 MB
+                        error: "File too large",
+                    }}
+                    onClickDelete={() => {
+                        console.log("Deleting file");
+                        // Handle delete
+                    }}
+                />
+            </>
         );
     },
 
     name: "FileSelectListItem",
+};
+
+export const Preview = {
+    render: () => {
+        return (
+            <Box
+                sx={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, 1fr)",
+                    gap: 2,
+                }}
+            >
+                <FileSelectListItem
+                    file={{
+                        loading: true,
+                    }}
+                    filePreview
+                />
+                <FileSelectListItem
+                    file={{
+                        name: "Filename.zip",
+                        size: 4.3 * 1024 * 1024, // 4.3 MB
+                    }}
+                    onClickDownload={() => {
+                        // Handle download
+                    }}
+                    onClickDelete={() => {
+                        // Handle delete
+                    }}
+                    filePreview
+                />
+                <FileSelectListItem
+                    file={{
+                        name: "Filename.jpg",
+                        size: 4.3 * 1024 * 1024, // 4.3 MB
+                    }}
+                    onClickDownload={() => {
+                        // Handle download
+                    }}
+                    onClickDelete={() => {
+                        // Handle delete
+                    }}
+                    filePreview="https://picsum.photos/528/528"
+                />
+                <FileSelectListItem
+                    file={{
+                        name: "File that is uploading.jpg",
+                        loading: true,
+                    }}
+                    filePreview
+                />
+                <FileSelectListItem
+                    file={{
+                        name: "Filename.xyz",
+                        error: true,
+                    }}
+                    filePreview
+                />
+                <FileSelectListItem
+                    file={{
+                        name: "Filename.xyz",
+                        size: 200 * 1024 * 1024, // 200 MB
+                        error: "File too large",
+                    }}
+                    onClickDelete={() => {
+                        // Handle delete
+                    }}
+                    filePreview
+                />
+            </Box>
+        );
+    },
 };

@@ -4,11 +4,9 @@ import { LicenseInfo } from "@mui/x-license";
 import type { Preview } from "@storybook/react-vite";
 import type { GlobalTypes } from "storybook/internal/csf";
 
-import { DextinityConfigProviderDecorator } from "./decorators/DextinityConfigProvider.decorator";
 import { IntlDecorator, LocaleOption } from "./decorators/IntlProvider.decorator";
 import { LayoutDecorator, LayoutOption } from "./decorators/Layout.decorator";
 import { ThemeOption, ThemeProviderDecorator } from "./decorators/ThemeProvider.decorator";
-import { worker } from "./mocks/browser";
 
 if (import.meta.env.MUI_LICENSE_KEY) {
     LicenseInfo.setLicenseKey(import.meta.env.MUI_LICENSE_KEY);
@@ -54,17 +52,9 @@ export const globalTypes: GlobalTypes = {
     },
 };
 
-const workerStarted = worker.start({ onUnhandledFrame: "bypass", quiet: "__vitest_browser__" in globalThis });
-
 const preview: Preview = {
     tags: ["autodocs"],
-    decorators: [ThemeProviderDecorator, IntlDecorator, LayoutDecorator, DextinityConfigProviderDecorator],
-    loaders: [
-        async () => {
-            await workerStarted;
-            return {};
-        },
-    ],
+    decorators: [ThemeProviderDecorator, IntlDecorator, LayoutDecorator],
     parameters: {
         docs: {
             codePanel: true,

@@ -83,7 +83,7 @@ export class MyCustomMail implements MailTemplateInterface<MailProps> {
     }
 
     async getPreparedTestProps() {
-        // this is used for styling mail-templates and in admin for testing.
+        // this is used for styling mail-templates and by the `mail-template:test` console command.
         // it's also possible to access any imported service to generate test-data.
         return [
             {

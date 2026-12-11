@@ -1,7 +1,7 @@
 import { gql } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import { Search } from "@dextinity/admin-icons";
-import { Box, CircularProgress, ClickAwayListener, InputBase, List, ListItemButton, ListItemText, Paper, Popper, Typography } from "@mui/material";
+import { Box, CircularProgress, ClickAwayListener, InputBase, List, Paper, Popper, Typography } from "@mui/material";
 import { useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 import { useNavigate } from "react-router";
@@ -11,20 +11,24 @@ import { useContentScope } from "../contentScope/Provider";
 import { useEntityMetaConfig } from "../entities/entityMetaConfig";
 import type { EntityMeta } from "../entities/types";
 import { useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
+import { FullTextSearchResultGroup } from "./FullTextSearchResultGroup";
+import { FullTextSearchResultItem, fullTextSearchResultItemFragment } from "./FullTextSearchResultItem";
 import type { GQLSearchHeaderItemQuery, GQLSearchHeaderItemQueryVariables } from "./SearchHeaderItem.generated";
+import { useFullTextSearchTypeLabel } from "./useFullTextSearchTypeLabel";
 
 const searchQuery = gql`
     query SearchHeaderItem($search: String!, $scope: JSONObject) {
-        myFullTextSearch(search: $search, scope: $scope, limit: 10) {
+        myFullTextSearch(search: $search, scope: $scope, limit: 20) {
             nodes {
-                id
-                entityName
-                name
-                secondaryInformation
+                ...FullTextSearchResultItem
             }
-            totalCount
+            types {
+                type
+                count
+            }
         }
     }
+    ${fullTextSearchResultItemFragment}
 `;
 
 export function SearchHeaderItem() {
@@ -33,6 +37,7 @@ export function SearchHeaderItem() {
     const contentScope = useContentScope();
     const entityMetaConfig = useEntityMetaConfig();
     const isAllowed = useUserPermissionCheck();
+    const getTypeLabel = useFullTextSearchTypeLabel();
 
     const [search, setSearch] = useState("");
     const [open, setOpen] = useState(false);
@@ -40,9 +45,11 @@ export function SearchHeaderItem() {
 
     const [debouncedSearch] = useDebounce(search, 250);
 
-    const { data, loading } = useQuery<GQLSearchHeaderItemQuery, GQLSearchHeaderItemQueryVariables>(searchQuery, {
+    const { data, loading, error } = useQuery<GQLSearchHeaderItemQuery, GQLSearchHeaderItemQueryVariables>(searchQuery, {
         variables: { search: debouncedSearch, scope: contentScope.scope },
         skip: debouncedSearch.length === 0 || !isAllowed("fullTextSearch"),
+        // Each search returns its own highlights for the same entity, which the normalized cache would overwrite
+        fetchPolicy: "no-cache",
     });
 
     if (!isAllowed("fullTextSearch")) {
@@ -50,6 +57,8 @@ export function SearchHeaderItem() {
     }
 
     const results = data?.myFullTextSearch.nodes ?? [];
+    const resultGroups = groupByType(results);
+    const typeCounts = data?.myFullTextSearch.types ?? [];
 
     const navigateToResult = async (result: { id: string; entityName: string }) => {
         const entity = entityMetaConfig[result.entityName] as EntityMeta | undefined;
@@ -83,11 +92,15 @@ export function SearchHeaderItem() {
                     }}
                 />
                 <Popper open={open && search.length > 0} anchorEl={anchorRef.current} placement="bottom-end" sx={{ zIndex: "tooltip" }}>
-                    <Paper elevation={4} sx={{ mt: 1, width: 360, maxHeight: 400, overflowY: "auto" }}>
+                    <Paper elevation={4} sx={{ mt: 1, width: 560, maxHeight: 560, overflowY: "auto" }}>
                         {loading ? (
                             <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
                                 <CircularProgress size={20} />
                             </Box>
+                        ) : error ? (
+                            <Typography variant="body2" color="error" sx={{ p: 2 }}>
+                                <FormattedMessage id="dextinity.fullTextSearch.error" defaultMessage="The search failed. Please try again." />
+                            </Typography>
                         ) : results.length === 0 ? (
                             <Typography
                                 variant="body2"
@@ -99,24 +112,39 @@ export function SearchHeaderItem() {
                                 <FormattedMessage id="dextinity.fullTextSearch.noResults" defaultMessage="No results found" />
                             </Typography>
                         ) : (
-                            <List disablePadding>
-                                {results.map((result) => {
-                                    const isLinkable = entityMetaConfig[result.entityName] !== undefined;
-                                    return (
-                                        <ListItemButton
-                                            key={`${result.entityName}:${result.id}`}
-                                            disabled={!isLinkable}
-                                            onClick={() => navigateToResult(result)}
-                                        >
-                                            <ListItemText primary={result.name} secondary={result.secondaryInformation} />
-                                        </ListItemButton>
-                                    );
-                                })}
-                            </List>
+                            resultGroups.map(({ type, results }) => (
+                                <FullTextSearchResultGroup
+                                    key={type}
+                                    label={getTypeLabel({ type, entityName: results[0].entityName })}
+                                    count={typeCounts.find((typeCount) => typeCount.type === type)?.count ?? results.length}
+                                >
+                                    <List disablePadding>
+                                        {results.map((result) => (
+                                            <FullTextSearchResultItem
+                                                key={`${result.entityName}:${result.id}`}
+                                                result={result}
+                                                linkable={entityMetaConfig[result.entityName] !== undefined}
+                                                onClick={() => navigateToResult(result)}
+                                            />
+                                        ))}
+                                    </List>
+                                </FullTextSearchResultGroup>
+                            ))
                         )}
                     </Paper>
                 </Popper>
             </Box>
         </ClickAwayListener>
     );
+}
+
+type SearchResult = GQLSearchHeaderItemQuery["myFullTextSearch"]["nodes"][number];
+
+// Groups keep the order of their best result, so the best matches stay on top
+function groupByType(results: SearchResult[]): Array<{ type: string; results: SearchResult[] }> {
+    const groups = new Map<string, SearchResult[]>();
+    for (const result of results) {
+        groups.set(result.type, [...(groups.get(result.type) ?? []), result]);
+    }
+    return Array.from(groups, ([type, results]) => ({ type, results }));
 }

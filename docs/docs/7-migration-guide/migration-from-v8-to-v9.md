@@ -1219,6 +1219,83 @@ export function createGraphQLFetch() {
 }
 ```
 
+#### Set `expireTime` in the Next.js config file
+
+Since Next.js 15, the `stale-while-revalidate` value of the `Cache-Control` header for ISR pages is calculated from the `expireTime` option, which defaults to one year.
+With the default revalidate time of 7.5 minutes, the header changes as follows:
+
+```
+// Next.js 14
+max-age=14400, s-maxage=450, stale-while-revalidate
+
+// Next.js 16
+s-maxage=450, stale-while-revalidate=31535550
+```
+
+Without a value, `stale-while-revalidate` is invalid and gets ignored by CDNs.
+With Next.js 16, a CDN that honors `stale-while-revalidate` may serve an outdated page for up to a year, for instance, a page that has since been hidden or deleted.
+
+Set `expireTime` to twice the revalidate time to keep the effective cache duration at 15 minutes:
+
+```diff title="site/next.config.mjs"
+const nextConfig = {
++   expireTime: 900,
+    // ...
+};
+```
+
+This results in the following header:
+
+```
+s-maxage=450, stale-while-revalidate=450
+```
+
+#### Cache 404 responses for 5 minutes in `server.ts`
+
+When the CDN revalidates a page that has since been hidden or deleted, the origin answers with a 404.
+`server.ts` sends all error responses with `no-store`. Some CDNs, BunnyCDN for example and possibly Cloudflare, only replace a cached response with one that is itself cacheable, so they keep serving their cached copy of the page.
+Send 404 responses with `public, max-age=300` instead, so the CDN replaces the cached page with the 404.
+This also keeps requests for non-existing URLs, for instance, from bots, away from the origin.
+Keep `no-store` for 404 responses of the preview domain: it answers with a 404 until the preview session is set, and a cached 404 would block the preview for 5 minutes.
+
+Use the original `setHeader` in the `writeHead` override.
+For static files with a `maxAge`, `res.setHeader` is patched to ignore `Cache-Control`, so the error header would otherwise be dropped.
+
+```diff title="site/server.ts"
++           const originalSetHeader = res.setHeader;
++
+            if (maxAge) {
+                res.setHeader("Cache-Control", `public, max-age=${maxAge}`);
+
+-               const origSetHeader = res.setHeader;
+                res.setHeader = function (name: string, value: string | number | readonly string[]) {
+                    if (name === "cache-control" || name === "Cache-Control") {
+                        // ignore
+                        return this;
+                    }
+-                   return origSetHeader.call(this, name, value);
++                   return originalSetHeader.call(this, name, value);
+                };
+            }
+
+            // ...
+
++           // The preview domain responds with 404 until the preview session is set, so its 404s must not be cached
++           const isPreviewDomain = (req.headers["x-forwarded-host"] ?? req.headers.host) === process.env.PREVIEW_DOMAIN;
++
+            res.writeHead = function (statusCode: number, ...args: unknown[]) {
+                // since writeHead is a callback function, it's called after handle() -> we get the actual response statusCode
+-               if (statusCode >= 400 || rscParamMissing) {
++               if (rscParamMissing || (statusCode >= 400 && (statusCode !== 404 || isPreviewDomain))) {
+                    // prevent caching of error responses
+-                   res.setHeader("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
++                   originalSetHeader.call(res, "Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
++               } else if (statusCode === 404) {
++                   // cache 404s, so the CDN replaces its cached copy of a page that was unpublished in the meantime
++                   originalSetHeader.call(res, "Cache-Control", "public, max-age=300");
+                }
+```
+
 #### Store the wrapped cache value in the in-memory fallback in `cache-handler.ts`
 
 :::danger Very important — the site can crash in production if this is missing

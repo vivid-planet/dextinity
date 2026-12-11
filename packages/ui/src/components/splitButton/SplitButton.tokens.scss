@@ -1,0 +1,10 @@
+@mixin tokens {
+    // Space between the main button and the menu trigger of a contained split button, so the page shows through as a divider
+    --dextinity-split-button-divider-width: var(--dextinity-line-width);
+    // Horizontal padding of the menu trigger of a medium split button
+    --dextinity-split-button-trigger-padding: var(--dextinity-space-2);
+    // Horizontal padding of the menu trigger of a small split button
+    --dextinity-split-button-trigger-padding-small: var(--dextinity-space-1);
+    // Stacking of the hovered or focused button over its neighbor, so its edge and focus ring stay whole
+    --dextinity-split-button-raised-layer: 1;
+}

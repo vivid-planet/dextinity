@@ -246,6 +246,8 @@ export { type SideNavHeaderProps, type SideNavHeaderSlotProps } from "./componen
 export { Skeleton, type SkeletonOwnerState, type SkeletonProps, type SkeletonSlotProps } from "./components/skeleton/Skeleton";
 export { Slider, type SliderOwnerState, type SliderProps, type SliderSlotProps } from "./components/slider/Slider";
 export { Spinner, type SpinnerOwnerState, type SpinnerProps } from "./components/spinner/Spinner";
+export { defaultSplitButtonLabels, SplitButton, type SplitButtonAction, type SplitButtonLabels } from "./components/splitButton/SplitButton";
+export { type SplitButtonOwnerState, type SplitButtonProps, type SplitButtonSlotProps } from "./components/splitButton/SplitButton";
 export { StatTile, type StatTileLabels, type StatTileOwnerState, type StatTileProps, type StatTileSlotProps } from "./components/statTile/StatTile";
 export { type StatTileTrend } from "./components/statTile/StatTile";
 export { StatusIndicator, type StatusIndicatorOwnerState, type StatusIndicatorProps } from "./components/statusIndicator/StatusIndicator";

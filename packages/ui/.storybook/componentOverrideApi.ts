@@ -42,7 +42,7 @@ function slotsOf(componentFile: ts.SourceFile, componentName: string): SlotDefin
     });
 }
 
-function elementOfSlot(slotsMember: ts.PropertySignature | undefined, slotPropsMember: ts.PropertySignature | undefined) {
+function elementOfSlot(slotsMember?: ts.PropertySignature, slotPropsMember?: ts.PropertySignature) {
     const defaultValue = slotsMember && defaultValueOf(slotsMember);
     return defaultValue ? elementOfDefaultValue(defaultValue, slotsMember.getSourceFile()) : elementOf(slotPropsMember?.type);
 }
@@ -51,7 +51,7 @@ function ownerStateOf(componentFile: ts.SourceFile, componentName: string) {
     const propNames = propNamesOf(componentFile, `${componentName}Props`);
     const fields: OwnerStateField[] = [];
     const sourceFiles: string[] = [];
-    const addFieldsOf = (ownerStateType: ts.TypeNode | undefined, from: OwnerStateSource | undefined) => {
+    const addFieldsOf = (ownerStateType?: ts.TypeNode, from?: OwnerStateSource) => {
         if (ownerStateType === undefined) {
             return;
         }
@@ -99,7 +99,9 @@ function propNamesOf(sourceFile: ts.SourceFile, propsTypeName: string) {
                 addMembers(statement.members);
                 for (const heritageType of statement.heritageClauses?.flatMap((clause) => [...clause.types]) ?? []) {
                     visitTypeName(heritageType.expression.getText());
-                    heritageType.typeArguments?.forEach(visitType);
+                    for (const typeArgument of heritageType.typeArguments ?? []) {
+                        visitType(typeArgument);
+                    }
                 }
             } else if (ts.isTypeAliasDeclaration(statement) && statement.name.text === typeName) {
                 visitType(statement.type);
@@ -110,12 +112,16 @@ function propNamesOf(sourceFile: ts.SourceFile, propsTypeName: string) {
         if (ts.isTypeLiteralNode(type)) {
             addMembers(type.members);
         } else if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type)) {
-            type.types.forEach(visitType);
+            for (const memberType of type.types) {
+                visitType(memberType);
+            }
         } else if (ts.isParenthesizedTypeNode(type)) {
             visitType(type.type);
         } else if (ts.isTypeReferenceNode(type)) {
             visitTypeName(type.typeName.getText());
-            type.typeArguments?.forEach(visitType);
+            for (const typeArgument of type.typeArguments ?? []) {
+                visitType(typeArgument);
+            }
         }
     };
     const addMembers = (members: ts.NodeArray<ts.TypeElement>) => {
@@ -130,7 +136,7 @@ function propNamesOf(sourceFile: ts.SourceFile, propsTypeName: string) {
 /**
  * The type as written, with the values of a type in the same file that only lists values, such as `ButtonVariant`.
  */
-function typeTextOf(type: ts.TypeNode | undefined): string {
+function typeTextOf(type?: ts.TypeNode): string {
     if (type === undefined) {
         return "unknown";
     }
@@ -165,7 +171,7 @@ function propertiesOf(sourceFile: ts.SourceFile, typeName: string) {
     );
 }
 
-function slotDescriptionOf(member: ts.PropertySignature | undefined) {
+function slotDescriptionOf(member?: ts.PropertySignature) {
     const description = member && descriptionOf(member);
     return description === undefined || boilerplateSlotDescription.test(description) ? undefined : description;
 }
@@ -197,7 +203,7 @@ function elementOfDefaultValue(defaultValue: string, sourceFile: ts.SourceFile):
     return /^[a-z]/.test(name) ? { kind: "htmlElement", name } : componentElementOf(name, sourceFile);
 }
 
-function elementOf(type: ts.TypeNode | undefined): SlotElement | undefined {
+function elementOf(type?: ts.TypeNode): SlotElement | undefined {
     if (type === undefined) {
         return undefined;
     }
@@ -255,7 +261,9 @@ function importedNamesFrom(sourceFile: ts.SourceFile, module: string) {
         .filter((statement) => ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === module)
         .flatMap((statement) => {
             const namedBindings = statement.importClause?.namedBindings;
-            return namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements.map((element) => (element.propertyName ?? element.name).getText()) : [];
+            return namedBindings && ts.isNamedImports(namedBindings)
+                ? namedBindings.elements.map((element) => (element.propertyName ?? element.name).getText())
+                : [];
         });
 }
 
@@ -277,7 +285,7 @@ function baseUiPartOf(importedName: string, partNames: string[], importedModule:
     };
 }
 
-function slotPropsKindOf(slotPropsMember: ts.PropertySignature | undefined): SlotDefinition["slotProps"] {
+function slotPropsKindOf(slotPropsMember?: ts.PropertySignature): SlotDefinition["slotProps"] {
     const slotPropsType = slotPropsMember?.type;
     if (slotPropsType === undefined) {
         return "none";

@@ -1,17 +1,55 @@
-import { createContext, type ReactNode, type RefObject, useContext } from "react";
+import { createContext, type PropsWithChildren, type RefObject, useContext, useLayoutEffect, useState } from "react";
 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 
 const topBarPopupGap = 8;
 
-const TopBarContext = createContext<RefObject<HTMLElement | null> | null>(null);
+interface BarEdges {
+    left: number;
+    right: number;
+}
 
-export function TopBarProvider({ barRef, children }: { barRef: RefObject<HTMLElement | null>; children: ReactNode }) {
-    return <TopBarContext.Provider value={barRef}>{children}</TopBarContext.Provider>;
+interface TopBarContextValue {
+    barRef: RefObject<HTMLElement | null>;
+    barEdges: BarEdges | undefined;
+}
+
+const TopBarContext = createContext<TopBarContextValue | null>(null);
+
+function readBarEdges(bar: HTMLElement): BarEdges {
+    const barRect = bar.getBoundingClientRect();
+    return { left: barRect.left, right: document.documentElement.clientWidth - barRect.right };
+}
+
+export function TopBarProvider({ barRef, children }: PropsWithChildren<{ barRef: RefObject<HTMLElement | null> }>) {
+    const [barEdges, setBarEdges] = useState<BarEdges>();
+
+    // The bar moves without rerendering its popups, e.g. when the window crosses a breakpoint of the navigation
+    useLayoutEffect(() => {
+        const bar = barRef.current;
+        if (bar == null) {
+            return;
+        }
+        const updateBarEdges = () =>
+            setBarEdges((current) => {
+                const next = readBarEdges(bar);
+                return current?.left === next.left && current.right === next.right ? current : next;
+            });
+        updateBarEdges();
+        const observer = new ResizeObserver(updateBarEdges);
+        observer.observe(bar);
+        window.addEventListener("resize", updateBarEdges);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", updateBarEdges);
+        };
+    }, [barRef]);
+
+    return <TopBarContext.Provider value={{ barRef, barEdges }}>{children}</TopBarContext.Provider>;
 }
 
 /** Keeps the content of a popup from being placed against the top bar, e.g. a select inside a popover of the bar. */
-export function TopBarContextReset({ children }: { children: ReactNode }) {
+export function TopBarContextReset({ children }: PropsWithChildren) {
     return <TopBarContext.Provider value={null}>{children}</TopBarContext.Provider>;
 }
 
@@ -20,10 +58,11 @@ export function TopBarContextReset({ children }: { children: ReactNode }) {
  * each opens the same distance below the bar's edge rather than below its trigger, and stays within the bar's horizontal edges.
  */
 export function useTopBarPopupPositioning(trigger: Element | null, side: "top" | "bottom") {
-    const barRef = useContext(TopBarContext);
-    if (barRef == null || trigger == null || side !== "bottom") {
+    const topBar = useContext(TopBarContext);
+    if (topBar == null || trigger == null || side !== "bottom") {
         return undefined;
     }
+    const { barRef, barEdges } = topBar;
     return {
         anchor: {
             contextElement: trigger,
@@ -34,19 +73,14 @@ export function useTopBarPopupPositioning(trigger: Element | null, side: "top" |
             },
         },
         sideOffset: topBarPopupGap,
-        collisionPadding: getBarCollisionPadding(barRef.current),
-    };
-}
-
-function getBarCollisionPadding(bar: HTMLElement | null) {
-    if (bar == null) {
-        return popupCollisionPadding;
-    }
-    const barRect = bar.getBoundingClientRect();
-    return {
-        top: popupCollisionPadding,
-        bottom: popupCollisionPadding,
-        left: Math.max(barRect.left, popupCollisionPadding),
-        right: Math.max(document.documentElement.clientWidth - barRect.right, popupCollisionPadding),
+        collisionPadding:
+            barEdges == null
+                ? popupCollisionPadding
+                : {
+                      top: popupCollisionPadding,
+                      bottom: popupCollisionPadding,
+                      left: Math.max(barEdges.left, popupCollisionPadding),
+                      right: Math.max(barEdges.right, popupCollisionPadding),
+                  },
     };
 }

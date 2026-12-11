@@ -14,8 +14,8 @@ import {
 import { hasRenderableContent } from "../../utils/hasRenderableContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useMergedRef } from "../../utils/useMergedRef";
+import { useOverflowing } from "../../utils/useOverflowing";
 import styles from "./TableRoot.module.scss";
-import { useOverflowing } from "./useOverflowing";
 import { useStickyHeader } from "./useStickyHeader";
 
 /**

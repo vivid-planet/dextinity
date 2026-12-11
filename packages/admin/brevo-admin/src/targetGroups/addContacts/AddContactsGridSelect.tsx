@@ -283,7 +283,7 @@ export function AddContactsGridSelect({ id, scope, assignedContactsTargetGroupBr
                     return (
                         <RouterMemoryRouter>
                             <Dialog open={isDialogOpen} maxWidth="lg" onClose={() => setIsDialogOpen(false)}>
-                                <DialogTitle sx={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                                <DialogTitle display="flex" flexDirection="row" alignItems="center" justifyContent="space-between">
                                     <ToolbarFillSpace />
                                     <IconButton onClick={() => setIsDialogOpen(false)}>
                                         <Close htmlColor={theme.palette.common.white} />

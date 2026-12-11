@@ -76,14 +76,7 @@ export const FileDropzone = (inProps: FileDropzoneProps) => {
     const dropzoneState = useDropzone({ ...restDropzoneOptions, disabled, multiple });
 
     return (
-        <Box
-            onDragOver={() => setDragging(true)}
-            onDragLeave={() => setDragging(false)}
-            onDrop={() => setDragging(false)}
-            sx={{
-                display: "contents",
-            }}
-        >
+        <Box display="contents" onDragOver={() => setDragging(true)} onDragLeave={() => setDragging(false)} onDrop={() => setDragging(false)}>
             <Root
                 {...dropzoneState.getRootProps()}
                 tabIndex={disabled ? -1 : 0}

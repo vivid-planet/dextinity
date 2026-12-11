@@ -19,11 +19,7 @@ const SampleTable = () => {
 
     return (
         <>
-            <Box
-                sx={{
-                    marginBottom: 4,
-                }}
-            >
+            <Box marginBottom={4}>
                 <Toolbar>
                     <ToolbarBackButton />
                     <ToolbarItem>

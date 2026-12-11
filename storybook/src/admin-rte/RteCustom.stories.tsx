@@ -25,11 +25,7 @@ export const RteCustomized = {
 
         return (
             <>
-                <Box
-                    sx={{
-                        marginBottom: 4,
-                    }}
-                >
+                <Box marginBottom={4}>
                     <Card variant="outlined">
                         <CardContent>
                             <Typography gutterBottom>

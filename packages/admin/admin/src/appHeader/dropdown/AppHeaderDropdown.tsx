@@ -88,11 +88,9 @@ export function AppHeaderDropdown(inProps: AppHeaderDropdownProps) {
                 transformOrigin={{ vertical: "top", horizontal: "center" }}
                 onClose={() => _onOpenChange(false)}
                 marginThreshold={0}
-                slotProps={{
-                    paper: {
-                        sx: {
-                            minWidth: itemWidth,
-                        },
+                PaperProps={{
+                    sx: {
+                        minWidth: itemWidth,
                     },
                 }}
                 {...slotProps?.popover}

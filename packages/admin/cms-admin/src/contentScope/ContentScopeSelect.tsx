@@ -201,18 +201,16 @@ export function ContentScopeSelect({
                 popover: {
                     anchorOrigin: { vertical: "bottom", horizontal: "left" },
                     transformOrigin: { vertical: "top", horizontal: "left" },
-                    slotProps: {
-                        paper: {
-                            sx: (theme) => ({
-                                minWidth: "350px",
-                                maxHeight: "calc(100vh - 60px)",
-                                [theme.breakpoints.down("md")]: {
-                                    width: "100%",
-                                    maxWidth: "none",
-                                    bottom: 0,
-                                },
-                            }),
-                        },
+                    PaperProps: {
+                        sx: (theme) => ({
+                            minWidth: "350px",
+                            maxHeight: "calc(100vh - 60px)",
+                            [theme.breakpoints.down("md")]: {
+                                width: "100%",
+                                maxWidth: "none",
+                                bottom: 0,
+                            },
+                        }),
                     },
                 },
             }}

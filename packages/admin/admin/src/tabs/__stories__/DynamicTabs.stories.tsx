@@ -55,21 +55,13 @@ export const DynamicTabsAndRouterTabs = {
         return (
             <>
                 <Button onClick={() => setShowFourthTab((show) => !show)}>{showFourthTab ? "Hide" : "Show"} fourth tab</Button>
-                <Typography
-                    variant="h2"
-                    sx={{
-                        py: 4,
-                    }}
-                >
+
+                <Typography py={4} variant="h2">
                     Tabs:
                 </Typography>
                 <DynamicTabs showFourthTab={showFourthTab} />
-                <Typography
-                    variant="h2"
-                    sx={{
-                        py: 4,
-                    }}
-                >
+
+                <Typography py={4} variant="h2">
                     RouterTabs:
                 </Typography>
                 <DynamicRouterTabs showFourthTab={showFourthTab} />

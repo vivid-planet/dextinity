@@ -1,0 +1,45 @@
+.root {
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: middle;
+
+    &[data-variant="contained"] {
+        gap: var(--dextinity-split-button-divider-width);
+    }
+
+    > .mainButton {
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    > .menuTrigger {
+        padding-inline: var(--dextinity-split-button-trigger-padding);
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+    }
+
+    &[data-size="small"] > .menuTrigger {
+        padding-inline: var(--dextinity-split-button-trigger-padding-small);
+    }
+
+    // Overlaps the hairlines of the two outlined buttons, so they draw a single line between them
+    &[data-variant="outlined"] > .menuTrigger {
+        margin-inline-start: calc(-1 * var(--dextinity-line-width));
+    }
+
+    > .mainButton:is(:hover, :focus-visible),
+    > .menuTrigger:is(:hover, :focus-visible) {
+        z-index: var(--dextinity-split-button-raised-layer);
+    }
+
+    // Forced colors draw a border on each button; overlapping them keeps a single line between the two
+    @media (forced-colors: active) {
+        &[data-variant] {
+            gap: 0;
+        }
+
+        &[data-variant] > .menuTrigger {
+            margin-inline-start: -1px;
+        }
+    }
+}

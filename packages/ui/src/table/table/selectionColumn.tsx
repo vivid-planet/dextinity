@@ -22,7 +22,8 @@ export interface SelectionColumnOptions<TFeatures extends TableFeatures, TData e
 /**
  * Returns the column definition of a checkbox column. Each row gets a checkbox that selects the row. The header row gets a checkbox that
  * selects or clears all rows of the page. The table needs TanStack's `rowSelectionFeature`, which `useTable` has, and the page holds
- * the selection in `state.rowSelection` with `onRowSelectionChange`:
+ * the selection in `state.rowSelection` with `onRowSelectionChange`. Create the columns outside the component, or with `useMemo` when they
+ * depend on props: new columns on each render mount the checkboxes again, and the focused checkbox loses its focus.
  *
  * ```tsx
  * const columns = columnHelper.columns([
@@ -30,14 +31,17 @@ export interface SelectionColumnOptions<TFeatures extends TableFeatures, TData e
  *     columnHelper.accessor("title", { header: "Title" }),
  * ]);
  *
- * const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
- * const table = useTable({
- *     columns,
- *     data: jobAds,
- *     getRowId: (jobAd) => jobAd.id,
- *     state: { rowSelection },
- *     onRowSelectionChange: setRowSelection,
- * });
+ * function JobAdsTable({ jobAds }: { jobAds: JobAd[] }) {
+ *     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+ *     const table = useTable({
+ *         columns,
+ *         data: jobAds,
+ *         getRowId: (jobAd) => jobAd.id,
+ *         state: { rowSelection },
+ *         onRowSelectionChange: setRowSelection,
+ *     });
+ *     return <Table table={table} aria-label="Job ads" />;
+ * }
  * ```
  */
 export function selectionColumn<TFeatures extends TableFeatures & Pick<StockFeatures, "rowSelectionFeature">, TData extends RowData>({

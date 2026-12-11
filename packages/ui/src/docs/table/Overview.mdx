@@ -30,10 +30,16 @@ const columns = columnHelper.columns([
     columnHelper.accessor("title", { header: "Title", minSize: 200 }),
     columnHelper.accessor("location", { header: "Location", size: 140 }),
 ]);
-const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id });
 
-return <Table table={table} aria-label="Job ads" />;
+function JobAdsTable({ jobAds }: { jobAds: JobAd[] }) {
+    const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id });
+    return <Table table={table} aria-label="Job ads" />;
+}
 ```
+
+## Columns created once
+
+Create the columns once, outside the component, or with `useMemo` when they depend on props or translations. New columns on each render mount the cells of `selectionColumn` and other `cell` functions again, so a focused checkbox loses its focus.
 
 ## Column widths
 

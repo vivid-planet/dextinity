@@ -16,7 +16,7 @@ import { Skeleton } from "../../components/skeleton/Skeleton";
 import { TableBody } from "../../components/table/TableBody";
 import { TableCell } from "../../components/table/TableCell";
 import { TableHeader } from "../../components/table/TableHeader";
-import { TableHeaderCell } from "../../components/table/TableHeaderCell";
+import { TableHeaderCell, type TableHeaderCellLabels } from "../../components/table/TableHeaderCell";
 import {
     type TableColumnWidth,
     TableRoot,
@@ -28,6 +28,7 @@ import {
 import { TableRow, type TableRowProps } from "../../components/table/TableRow";
 import { hasRenderableContent } from "../../utils/hasRenderableContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { columnNameOf } from "./columnNameOf";
 import styles from "./Table.module.scss";
 
 /**
@@ -41,7 +42,7 @@ export interface TableColumnMeta {
      * @defaultValue `"start"`
      */
     align?: "start" | "center" | "end";
-    /** The column's name in the menu of `TableColumnsButton`, e.g. when its `header` isn't a string. */
+    /** The column's name in the menu of `TableColumnsButton` and in the sort tooltips of the column titles, e.g. when its `header` isn't a string. */
     label?: string;
     /** The column's `cell` returns the whole cell, e.g. a `TableActionsCell`, instead of the content of a `TableCell`. */
     rendersOwnCell?: boolean;
@@ -73,7 +74,14 @@ type TablePaginationProps = Omit<
     "page" | "pageSize" | "total" | "onPageChange" | "onPageSizeChange" | "labels"
 >;
 
-export interface TableLabels extends TableRootLabels, PaginationLabels {}
+export interface TableLabels extends TableRootLabels, PaginationLabels, TableHeaderCellLabels {
+    /** The tooltip on the title of an unsorted column while other columns are sorted, from their names in sort order and the column's name. */
+    addToSortTooltip: (sortedColumnNames: string[], columnName: string) => string;
+}
+
+const defaultLabels: Pick<TableLabels, "addToSortTooltip"> = {
+    addToSortTooltip: (sortedColumnNames, columnName) => `Shift+click to sort by ${sortedColumnNames.join(", ")}, then ${columnName}`,
+};
 
 export interface TableProps<TFeatures extends TableFeatures, TData extends RowData> extends Omit<
     TableRootProps,
@@ -117,7 +125,7 @@ function isRowSelected(row: object) {
     return "getIsSelected" in row && typeof row.getIsSelected === "function" && row.getIsSelected() === true;
 }
 
-type SortableColumn = Pick<Column_RowSorting<TableFeatures, RowData>, "getIsSorted" | "toggleSorting">;
+type SortableColumn = Pick<Column_RowSorting<TableFeatures, RowData>, "getCanMultiSort" | "getIsSorted" | "getSortIndex" | "toggleSorting">;
 
 function isSortableColumn(column: object): column is SortableColumn {
     return "getCanSort" in column && typeof column.getCanSort === "function" && column.getCanSort() === true;
@@ -135,6 +143,12 @@ type PagingTable = Pick<Table_RowPagination<TableFeatures, RowData>, "getRowCoun
 
 function isPagingTable(table: object): table is PagingTable {
     return "getRowCount" in table && typeof table.getRowCount === "function" && "setPagination" in table;
+}
+
+function sortedColumnIdsOf(table: object): string[] {
+    const atom = "atoms" in table && isRecord(table.atoms) ? table.atoms.sorting : undefined;
+    const sorting: unknown = isRecord(atom) && typeof atom.get === "function" ? atom.get() : undefined;
+    return Array.isArray(sorting) ? sorting.flatMap((sort: unknown) => (isRecord(sort) && typeof sort.id === "string" ? [sort.id] : [])) : [];
 }
 
 function paginationOf(table: object): PaginationState | undefined {
@@ -171,8 +185,9 @@ function columnWidthOf(columnDef: object, meta: TableColumnMeta): TableColumnWid
  * A column without `size` shares the remaining space with the other columns without `size`, down to its `minSize`.
  *
  * A click on the title of a column with an accessor sorts the rows by it and goes back to the first page; `enableSorting: false` turns
- * this off for a column. To start with an order, or when a server sorts the rows, keep the order in `state.sorting` with
- * `onSortingChange`.
+ * this off for a column. Shift+click sorts by the column after the columns that are sorted already; Ctrl and ⌘ work too. To start with
+ * an order, or when a server sorts the rows, keep the order in `state.sorting` with `onSortingChange`. A server sorts by every entry of
+ * `state.sorting`, in order; for a server that sorts by one column only, set `enableMultiSort: false`.
  *
  * To show the rows page by page, with page controls below the table, keep `state.pagination` with a page size, e.g.
  * `{ pageIndex: 0, pageSize: 25 }`, with `onPaginationChange`. Without a page size, the table shows all rows. When the table pages the
@@ -208,6 +223,7 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
     ...restProps
 }: TableProps<TFeatures, TData>) {
     const ownerState: TableOwnerState = { loading: loading === true };
+    const allLabels = { ...defaultLabels, ...labels };
     const columns = (table.getHeaderGroups().at(-1)?.headers ?? []).map((header) => {
         const meta = columnMetaOf(header.column.columnDef);
         return { header, meta, width: columnWidthOf(header.column.columnDef, meta) };
@@ -232,6 +248,12 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
     });
 
     const pagingTable = isPagingTable(table) ? table : undefined;
+    const sortedColumnIds = sortedColumnIdsOf(table);
+    const sortedColumnCount = sortedColumnIds.length;
+    const sortedColumnNames = sortedColumnIds.map((id) => {
+        const sortedColumn = columns.find(({ header }) => header.column.id === id)?.header.column;
+        return sortedColumn != null ? columnNameOf(sortedColumn) : id;
+    });
     const pagination = pagingTable != null ? paginationOf(pagingTable) : undefined;
     const paginationProps = typeof paginationSlotProps === "function" ? paginationSlotProps(ownerState) : paginationSlotProps;
 
@@ -314,19 +336,26 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
                 {columns.map(({ header, meta }) => {
                     const column = header.column;
                     const sortable = !header.isPlaceholder && isSortableColumn(column);
+                    const sortOrder = sortable ? sortOrderOf(column) : undefined;
+                    const showsAddToSortTooltip = sortable && sortOrder === "none" && sortedColumnCount > 0 && column.getCanMultiSort();
                     return (
                         <TableHeaderCell
                             key={header.id}
                             align={meta.align}
-                            sort={sortable ? sortOrderOf(column) : undefined}
+                            sort={sortOrder}
+                            sortPosition={sortable && sortOrder !== "none" && sortedColumnCount > 1 ? column.getSortIndex() + 1 : undefined}
                             onSort={
                                 sortable
-                                    ? () => {
-                                          column.toggleSorting(undefined, false);
+                                    ? ({ addToSort }) => {
+                                          column.toggleSorting(undefined, addToSort);
                                           pagingTable?.setPageIndex(0);
                                       }
                                     : undefined
                             }
+                            sortTooltip={
+                                showsAddToSortTooltip ? { content: allLabels.addToSortTooltip(sortedColumnNames, columnNameOf(column)) } : undefined
+                            }
+                            labels={labels}
                         >
                             {header.isPlaceholder ? null : <FlexRender header={header} />}
                         </TableHeaderCell>

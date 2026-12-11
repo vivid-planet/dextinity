@@ -1,4 +1,4 @@
-import type { Column_ColumnVisibility } from "@tanstack/react-table";
+import type { Column_ColumnVisibility, Column_RowSorting, RowData, TableFeatures } from "@tanstack/react-table";
 import { clsx } from "clsx";
 import { type ButtonHTMLAttributes, forwardRef } from "react";
 
@@ -6,6 +6,7 @@ import { Button } from "../../components/button/Button";
 import { Icon } from "../../components/icon/Icon";
 import { Menu, type MenuProps } from "../../components/menu/Menu";
 import { MenuCheckboxItem, type MenuCheckboxItemProps } from "../../components/menu/MenuCheckboxItem";
+import { columnNameOf } from "./columnNameOf";
 import styles from "./TableColumnsButton.module.scss";
 
 /**
@@ -39,13 +40,17 @@ interface HideableColumn extends Pick<Column_ColumnVisibility, "getCanHide" | "g
 interface ColumnVisibilityTable {
     getAllLeafColumns(): HideableColumn[];
     getVisibleLeafColumns(): Array<{ id: string; accessorFn?: unknown }>;
+    setPageIndex?(pageIndex: number): void;
 }
 
-function columnNameOf({ id, columnDef: { header, meta } }: HideableColumn) {
-    if (typeof meta === "object" && meta !== null && "label" in meta && typeof meta.label === "string") {
-        return meta.label;
-    }
-    return typeof header === "string" ? header : id;
+function isSortedColumn(column: object): column is Pick<Column_RowSorting<TableFeatures, RowData>, "clearSorting"> {
+    return (
+        "getIsSorted" in column &&
+        typeof column.getIsSorted === "function" &&
+        column.getIsSorted() !== false &&
+        "clearSorting" in column &&
+        typeof column.clearSorting === "function"
+    );
 }
 
 export interface TableColumnsButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "color" | "type"> {
@@ -66,7 +71,8 @@ export interface TableColumnsButtonProps extends Omit<ButtonHTMLAttributes<HTMLB
 /**
  * A button with a menu that shows and hides the columns of a `Table`, e.g. in the `actions` of its `FilterBar`. A column with
  * `enableHiding: false` isn't in the menu, e.g. the title; `selectionColumn` and `actionsColumn` set it. The last visible column with an
- * accessor can't be hidden. The page keeps the hidden columns in `state.columnVisibility`:
+ * accessor can't be hidden. Hiding a column also removes it from the sort, so that the order of the rows never depends on a column the
+ * user can't see, and then goes back to the first page, as sorting through a column title does. The page keeps the hidden columns in `state.columnVisibility`:
  *
  * ```tsx
  * const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
@@ -120,7 +126,13 @@ export const TableColumnsButton = forwardRef<HTMLButtonElement, TableColumnsButt
                             label={columnNameOf(column)}
                             checked={visible}
                             disabled={column.id === lastVisibleDataColumnId}
-                            onChange={(checked) => column.toggleVisibility(checked)}
+                            onChange={(checked) => {
+                                column.toggleVisibility(checked);
+                                if (!checked && isSortedColumn(column)) {
+                                    column.clearSorting();
+                                    table.setPageIndex?.(0);
+                                }
+                            }}
                         />
                     );
                 })}

@@ -161,6 +161,21 @@ export const createTableBlock = <RichText extends RichTextBlockInterface = RichT
             ),
         }),
 
+        translateContent: async (state, translate) => ({
+            ...state,
+            rows: await Promise.all(
+                state.rows.map(async (row) => ({
+                    ...row,
+                    cellValues: await Promise.all(
+                        row.cellValues.map(async (cell) => ({
+                            ...cell,
+                            value: RichTextBlock.translateContent ? await RichTextBlock.translateContent(cell.value, translate) : cell.value,
+                        })),
+                    ),
+                })),
+            ),
+        }),
+
         createPreviewState: (state: TableBlockState<CellState>, previewCtx: BlockPreviewContext & BlockContext) => ({
             columns: state.columns,
             rows: state.rows.map((row) => ({

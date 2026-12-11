@@ -21,7 +21,7 @@ export interface TimePickerLabels extends TimeInputErrorLabels {
     clear: string;
 }
 
-export const defaultTimePickerLabels: TimePickerLabels = {
+const defaultTimePickerLabels: TimePickerLabels = {
     ...defaultTimeInputErrorLabels,
     openTimeList: "Choose time",
     clear: "Clear",

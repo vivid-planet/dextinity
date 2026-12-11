@@ -172,8 +172,14 @@
     inset-block-start: calc(var(--dextinity-app-shell-gap) + var(--_environment-edge-height, 0px));
     z-index: var(--dextinity-app-shell-top-bar-layer);
 
+    // In narrow windows, the bar spans the whole width and docks to the top edge without corners; its content lines up with the page
     .root[data-layout="narrow"] & {
-        inset-block-start: calc(12px + var(--_environment-edge-height, 0px));
+        --dextinity-top-bar-radius: 0;
+        --dextinity-top-bar-padding-inline: var(--dextinity-app-shell-content-gutter-narrow);
+
+        inset-block-start: var(--_environment-edge-height, 0px);
+        margin-block-start: calc(-1 * var(--dextinity-app-shell-content-gutter-narrow));
+        margin-inline: calc(-1 * var(--dextinity-app-shell-content-gutter-narrow));
     }
 }
 

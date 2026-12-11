@@ -4,11 +4,23 @@
     :root,
     [data-dextinity-color-scheme],
     [data-dextinity-density] {
+        // Layout spacing between the parts of one thing, e.g. a title and its meta
+        --dextinity-layout-space-related: var(--dextinity-density-space-related);
+        // Layout spacing between sibling items in a row, e.g. buttons or chips
+        --dextinity-layout-space-items: var(--dextinity-density-space-items);
+        // Layout spacing between the pieces of content in a group, e.g. the rows of a card
+        --dextinity-layout-space-group: var(--dextinity-density-space-group);
+        // Layout spacing between form fields
+        --dextinity-layout-space-fields: var(--dextinity-density-form-gap);
+        // Layout spacing between cards and panels, also between the panes of a page layout
+        --dextinity-layout-space-block: calc(var(--dextinity-density-panel-padding) + 2px);
+        // Layout spacing between the sections of a page or a form
+        --dextinity-layout-space-section: var(--dextinity-density-space-section);
         // Space between a page header and the content below it
-        --dextinity-layout-header-spacing: 30px;
-        // Gap between the panels of a page layout
-        --dextinity-layout-gap: calc(var(--dextinity-density-panel-padding) + 2px);
-        // Distance from the viewport top at which sticky panels stop, below the app shell's top bar
+        --dextinity-layout-header-spacing: var(--dextinity-layout-space-section);
+        // Distance from the viewport top at which sticky panels stop, below the app shell's top bar. Sticky content adds
+        // `--dextinity-layout-sticky-stack`, the height of the sticky headers above it, which a layout with a sticky header sets for
+        // its content and which is not declared here, so a nested `Theme` keeps it
         --dextinity-layout-sticky-offset: 84px;
     }
 }

@@ -1,0 +1,219 @@
+import { useState } from "react";
+
+import { Avatar } from "../../../../components/avatar/Avatar";
+import { Banner } from "../../../../components/banner/Banner";
+import { Breadcrumbs } from "../../../../components/breadcrumbs/Breadcrumbs";
+import { Button } from "../../../../components/button/Button";
+import { Chip } from "../../../../components/chip/Chip";
+import { EmptyState } from "../../../../components/emptyState/EmptyState";
+import { Icon } from "../../../../components/icon/Icon";
+import { IconButton } from "../../../../components/iconButton/IconButton";
+import { KeyValueList } from "../../../../components/keyValueList/KeyValueList";
+import { PageHeader } from "../../../../components/pageHeader/PageHeader";
+import { Panel } from "../../../../components/panel/Panel";
+import { Tooltip } from "../../../../components/tooltip/Tooltip";
+import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
+import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
+import { UserSourceLabel, UserStatusChip } from "./CmsUsers";
+import { useCmsUser, useCmsUsers } from "./CmsUsersContext";
+import { formatScope } from "./contentScope";
+import { ImpersonateDialog } from "./ImpersonateDialog";
+import { RoleAssignmentDialog } from "./RoleAssignmentDialog";
+import { UserPermissions } from "./UserPermissions";
+import styles from "./users.module.scss";
+import { type CmsUser, findRole, getImpersonationBlocker, type RoleAssignment } from "./usersData";
+
+function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
+    const { setRoles } = useCmsUsers();
+    // A dialog closes before the next one opens, so its key changes with each opening and it starts afresh
+    const [dialog, setDialog] = useState<{ assignment?: RoleAssignment } | null>(null);
+    const openDialog = (assignment?: RoleAssignment) => setDialog({ assignment });
+    const name = user.name.split(" ")[0];
+    return (
+        <Panel
+            title="Roles"
+            description={readOnly ? "From the groups in Microsoft Entra ID." : `What ${name} works on. Each role bundles the rights for a task.`}
+            actions={
+                !readOnly && (
+                    <Button size="small" variant="outlined" color="secondary" startIcon={<Icon name="plus" />} onClick={() => openDialog()}>
+                        Add role
+                    </Button>
+                )
+            }
+        >
+            {user.roles.length > 0 ? (
+                <ul className={styles.roles}>
+                    {user.roles.map((assignment, index) => {
+                        const role = findRole(assignment.roleId);
+                        return (
+                            <li key={assignment.roleId} className={styles.roleRow}>
+                                <span className={styles.areaIcon}>
+                                    <Icon name={role.icon} />
+                                </span>
+                                <span className={styles.areaText}>
+                                    <span className={styles.strong}>
+                                        {role.label}{" "}
+                                        {readOnly ? (
+                                            <Chip size="small" variant="outlined" color="secondary" startIcon={<Icon name="globe" />}>
+                                                {formatScope(assignment.scope)}
+                                            </Chip>
+                                        ) : (
+                                            <Tooltip content={`Change where ${role.label} applies`}>
+                                                <Chip
+                                                    size="small"
+                                                    variant="outlined"
+                                                    color="secondary"
+                                                    startIcon={<Icon name="globe" />}
+                                                    endIcon={<Icon name="edit" />}
+                                                    render={<button type="button" onClick={() => openDialog(assignment)} />}
+                                                >
+                                                    {formatScope(assignment.scope)}
+                                                </Chip>
+                                            </Tooltip>
+                                        )}
+                                    </span>
+                                    <span className={styles.muted}>
+                                        {readOnly ? `Group “${user.groups?.[index] ?? role.externalGroup}” · ${role.summary}` : role.summary}
+                                    </span>
+                                </span>
+                                {!readOnly && (
+                                    <Tooltip content={`Remove ${role.label}`}>
+                                        <IconButton
+                                            size="small"
+                                            variant="text"
+                                            color="secondary"
+                                            aria-label={`Remove ${role.label}`}
+                                            onClick={() =>
+                                                setRoles(
+                                                    user.id,
+                                                    user.roles.filter((candidate) => candidate !== assignment),
+                                                )
+                                            }
+                                        >
+                                            <Icon name="close" />
+                                        </IconButton>
+                                    </Tooltip>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            ) : (
+                <EmptyState
+                    icon={<Icon name="key" />}
+                    title="No role yet"
+                    description={`${name} can sign in but sees nothing until a role is added.`}
+                />
+            )}
+            {!readOnly && (
+                <RoleAssignmentDialog
+                    key={dialog == null ? "closed" : "open"}
+                    open={dialog != null}
+                    onOpenChange={(open) => !open && setDialog(null)}
+                    assignment={dialog?.assignment}
+                    assignedRoleIds={user.roles.map((assignment) => assignment.roleId)}
+                    onSave={(saved) =>
+                        setRoles(
+                            user.id,
+                            dialog?.assignment != null
+                                ? user.roles.map((assignment) => (assignment === dialog.assignment ? saved : assignment))
+                                : [...user.roles, saved],
+                        )
+                    }
+                />
+            )}
+        </Panel>
+    );
+}
+
+/** A user's roles and rights, where they are managed, and viewing the CMS as them. */
+export function CmsUserDetail({ userId }: { userId: string }) {
+    const user = useCmsUser(userId);
+    const prototype = usePrototypeNavigation();
+    const [impersonating, setImpersonating] = useState(false);
+
+    if (user == null) {
+        return (
+            <PageTypeShell currentId="users">
+                <EmptyState icon={<Icon name="user" />} title="User not found" actions={<Button href="#users">Back to users</Button>} />
+            </PageTypeShell>
+        );
+    }
+
+    const isExternal = user.source === "entra";
+    const name = user.name.split(" ")[0];
+    const blocker = getImpersonationBlocker(user);
+
+    return (
+        <PageTypeShell currentId="users" overlay={<ImpersonateDialog user={impersonating ? user : null} onOpenChange={setImpersonating} />}>
+            <div className={styles.page}>
+                <PageHeader
+                    back={{ label: "Back to users", onClick: () => prototype?.navigate("users") }}
+                    breadcrumbs={
+                        <Breadcrumbs
+                            variant="label"
+                            separator="›"
+                            items={[{ label: "Users", href: "#users", onClick: () => prototype?.navigate("users") }, { label: user.name }]}
+                        />
+                    }
+                    title={user.name}
+                    status={<UserStatusChip user={user} />}
+                    subtitle={user.email}
+                    primaryAction={{
+                        label: `View as ${name}`,
+                        icon: <Icon name="impersonate" />,
+                        disabled: blocker != null,
+                        tooltip: blocker ?? `See the CMS exactly as ${name} sees it`,
+                        onClick: () => setImpersonating(true),
+                    }}
+                    secondaryActions={
+                        isExternal
+                            ? [{ label: "Open in Entra ID", icon: <Icon name="external-link" /> }]
+                            : [
+                                  { label: "Send password reset", icon: <Icon name="mail" /> },
+                                  user.status === "deactivated"
+                                      ? { label: "Activate", icon: <Icon name="check" /> }
+                                      : { label: "Deactivate …", icon: <Icon name="ban" />, color: "error", separatorBefore: true },
+                              ]
+                    }
+                />
+                {isExternal && (
+                    <Banner color="info" icon={<Icon name="globe-lock" />}>
+                        Roles and rights of {name} come from Microsoft Entra ID, which is leading. Change them there; Dextinity takes them over at the
+                        next sign-in.
+                    </Banner>
+                )}
+                <div className={styles.columns}>
+                    <div className={styles.main}>
+                        <RolesPanel user={user} readOnly={isExternal} />
+                        <UserPermissions user={user} readOnly={isExternal} />
+                    </div>
+                    <aside className={styles.aside}>
+                        <Panel title="Account">
+                            <div className={styles.account}>
+                                <Avatar name={user.name} size="large" />
+                                <KeyValueList
+                                    items={[
+                                        { key: "Managed in", value: <UserSourceLabel source={user.source} /> },
+                                        ...(isExternal ? [{ key: "Groups", value: user.groups?.join(", ") ?? "–" }] : []),
+                                        ...(user.lastSync != null ? [{ key: "Last synced", value: user.lastSync }] : []),
+                                        { key: "Last sign-in", value: user.lastSignIn ?? "Never" },
+                                        { key: "Created", value: user.created },
+                                        { key: "Sign-in", value: isExternal ? "Single sign-on" : "Password and passkey" },
+                                    ]}
+                                />
+                            </div>
+                        </Panel>
+                        <Panel title="Viewed as">
+                            <p className={styles.muted}>
+                                {user.id === "anna-klein"
+                                    ? "Max Mustermann viewed the CMS as Anna on 3 Dec 2026 for 12 minutes."
+                                    : `Nobody has viewed the CMS as ${name} yet.`}
+                            </p>
+                        </Panel>
+                    </aside>
+                </div>
+            </div>
+        </PageTypeShell>
+    );
+}

@@ -7,7 +7,7 @@
     gap: var(--dextinity-top-bar-gap);
     box-sizing: border-box;
     min-inline-size: 0;
-    padding: var(--dextinity-top-bar-padding);
+    padding: var(--dextinity-top-bar-padding-block) var(--dextinity-top-bar-padding-inline);
     border-radius: var(--dextinity-top-bar-radius);
     background: var(--dextinity-top-bar-background);
     backdrop-filter: blur(var(--dextinity-top-bar-blur)) saturate(var(--dextinity-material-saturation));

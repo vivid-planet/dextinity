@@ -1,0 +1,524 @@
+@use "../../../../theme/forcedColors" as forced-colors;
+
+.grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+// A solid surface with a line between the rows, close to the edge
+.dataGrid {
+    --dextinity-table-root-row-radius: 0px;
+    --dextinity-table-root-sticky-background: var(--dextinity-color-surface);
+    --dextinity-table-root-sticky-blur: 0px;
+    --dextinity-table-root-header-separator-color: var(--dextinity-color-line);
+
+    overflow: clip;
+    border-radius: var(--dextinity-radius-panel);
+    // Set by `useClipAboveStickyHeader` while the header sticks
+    clip-path: inset(var(--_clip-top, 0px) 0 0 round var(--dextinity-radius-panel));
+    background: var(--dextinity-color-surface);
+
+    @include forced-colors.edge;
+
+    :global([data-dextinity-density="compact"]) & {
+        --dextinity-table-root-cell-padding-block: var(--dextinity-space-1);
+        --_title-lines: 1;
+    }
+
+    th:first-child,
+    td:first-child {
+        padding-inline-start: var(--dextinity-space-4);
+
+        // Centers the checkbox on the row instead of on the text baseline
+        > :global(.dextinityCheckbox) {
+            display: flex;
+        }
+    }
+
+    tbody tr:not(:last-child) > td {
+        --_row-line: inset 0 calc(-1 * var(--dextinity-line-width)) 0 var(--dextinity-color-line);
+
+        box-shadow: var(--_row-line);
+
+        @include forced-colors.separator(block-end);
+    }
+
+    // The selection and the row menu stay in view while the table scrolls sideways. Over the surface, the row's own fill keeps its
+    // tint, and a line marks where the other columns pass below.
+    :is(th, td):is(:first-child, :last-child) {
+        position: sticky;
+        z-index: 2;
+    }
+
+    th {
+        z-index: 3;
+    }
+
+    th:is(:first-child, :last-child) {
+        z-index: 4;
+        background: var(--dextinity-color-surface);
+    }
+
+    :is(th, td):first-child {
+        inset-inline-start: 0;
+    }
+
+    :is(th, td):last-child {
+        inset-inline-end: 0;
+    }
+
+    td:is(:first-child, :last-child) {
+        background: linear-gradient(var(--_row-fill), var(--_row-fill)), var(--dextinity-color-surface);
+    }
+
+    [data-overflowing] {
+        td:first-child {
+            box-shadow:
+                var(--_row-line, 0 0 transparent),
+                inset calc(-1 * var(--dextinity-line-width)) 0 0 var(--dextinity-color-line);
+        }
+
+        td:last-child {
+            box-shadow:
+                var(--_row-line, 0 0 transparent),
+                inset var(--dextinity-line-width) 0 0 var(--dextinity-color-line);
+        }
+    }
+}
+
+.titleCell {
+    display: inline-flex;
+    vertical-align: middle;
+    gap: var(--dextinity-space-3);
+    align-items: center;
+}
+
+// Grows and shrinks with the density, filling the row height but its padding
+.thumbnail {
+    --_size: calc(var(--dextinity-density-table-row-height) - 2 * var(--dextinity-table-root-cell-padding-block) - 2px);
+
+    flex: none;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    border-radius: var(--dextinity-radius-item);
+    object-fit: cover;
+}
+
+.strong {
+    font-weight: var(--dextinity-font-weight-medium);
+}
+
+.title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--_title-lines, 2);
+    line-clamp: var(--_title-lines, 2);
+}
+
+.mono {
+    font-family: var(--dextinity-font-family-mono);
+    font-size: var(--dextinity-typography-mono-size);
+    letter-spacing: var(--dextinity-typography-mono-letter-spacing);
+}
+
+.clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+// News v2
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dextinity-space-4);
+    align-items: start;
+
+    &[data-panel] {
+        grid-template-columns: minmax(0, 1fr) 340px;
+    }
+}
+
+.main {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+    min-inline-size: 0;
+}
+
+// The line below the tabs runs on below the buttons of the panels
+.viewBar {
+    display: flex;
+    gap: var(--dextinity-space-3);
+    align-items: center;
+    box-shadow: inset 0 calc(-1 * var(--dextinity-line-width)) 0 var(--dextinity-tabs-line);
+
+    @include forced-colors.separator(block-end);
+
+    &:has(.viewPicker) {
+        padding-block-end: var(--dextinity-space-2);
+    }
+
+    &[data-switcher="chips"] {
+        align-items: flex-start;
+        box-shadow: none;
+    }
+
+    // The views stay on one line and scroll sideways, so a narrow page doesn't stack them
+    &[data-switcher="direct"] {
+        flex-wrap: wrap;
+        row-gap: var(--dextinity-space-2);
+        box-shadow: none;
+
+        .viewChips {
+            flex-wrap: nowrap;
+            // Room for the focus rings, which the scrolling would clip
+            margin: calc(-1 * var(--dextinity-space-1));
+            padding: var(--dextinity-space-1);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+    }
+}
+
+.viewChips {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    min-inline-size: 0;
+}
+
+.panelButtons {
+    display: flex;
+    flex: none;
+    gap: var(--dextinity-space-1);
+}
+
+.viewTabs {
+    position: relative;
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.tabsMeasure {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    visibility: hidden;
+    inline-size: max-content;
+    pointer-events: none;
+}
+
+.tabsRow {
+    display: flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+}
+
+.tabs {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.viewPicker {
+    display: flex;
+}
+
+// Same as the count of a tab
+@mixin count-badge {
+    padding-inline: 5px;
+    border-radius: var(--dextinity-tabs-count-radius);
+    background: var(--dextinity-tabs-count-background);
+    box-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-tabs-count-line);
+    color: var(--dextinity-tabs-count-foreground);
+    font-family: var(--dextinity-font-family-mono);
+    font-size: var(--dextinity-tabs-count-font-size);
+    font-weight: var(--dextinity-font-weight-regular);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+
+    @include forced-colors.edge;
+}
+
+.pickerCount {
+    @include count-badge;
+}
+
+// A menu item's label takes only text, so the count comes from the item's `--count`
+.menuCountLabel {
+    display: inline-flex;
+    flex: 1;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    justify-content: space-between;
+
+    &::after {
+        content: var(--count);
+
+        @include count-badge;
+    }
+}
+
+.tabLabel {
+    display: inline-flex;
+    gap: var(--dextinity-space-1-5);
+    align-items: center;
+}
+
+.changedDot {
+    flex: none;
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background: var(--dextinity-color-warning);
+
+    @media (forced-colors: active) {
+        background: CanvasText;
+    }
+}
+
+.changesBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    padding: var(--dextinity-space-2) var(--dextinity-space-2) var(--dextinity-space-2) var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-control);
+    background: var(--dextinity-color-warning-soft);
+    box-shadow: inset 0 0 0 var(--dextinity-line-width) color-mix(in oklch, var(--dextinity-color-warning) 30%, transparent);
+    font-family: var(--dextinity-font-family-text);
+    font-size: var(--dextinity-typography-ui-size);
+
+    strong {
+        font-weight: var(--dextinity-font-weight-semibold);
+    }
+}
+
+.changesText {
+    flex: 1;
+    min-inline-size: 180px;
+}
+
+.nameInput {
+    flex: 1;
+    min-inline-size: 200px;
+}
+
+.panel {
+    position: sticky;
+    inset-block-start: calc(var(--dextinity-table-root-sticky-offset, 72px) + var(--dextinity-space-2));
+    box-sizing: border-box;
+    max-block-size: calc(100dvh - var(--dextinity-table-root-sticky-offset, 72px) - var(--dextinity-space-6));
+    padding: var(--dextinity-space-4);
+    overflow-y: auto;
+    border-radius: var(--dextinity-radius-panel);
+    background: var(--dextinity-material-glass-strong);
+    box-shadow:
+        inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line),
+        var(--dextinity-shadow-2);
+    backdrop-filter: blur(var(--dextinity-material-blur));
+}
+
+.panelHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-end: var(--dextinity-space-3);
+}
+
+.panelTitle {
+    margin: 0;
+    font-family: var(--dextinity-font-family-text);
+    font-size: var(--dextinity-typography-title-size);
+    font-weight: var(--dextinity-typography-title-font-weight);
+    letter-spacing: var(--dextinity-typography-title-letter-spacing);
+}
+
+// Variant 4: saving a changed view right next to the views
+.inlineChanges {
+    display: flex;
+    flex: none;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    padding-inline-start: var(--dextinity-space-3);
+    border-inline-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+}
+
+.inlineChangesText {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+// Below the views where they and the changes don't fit on one line
+@container (max-width: 800px) {
+    .inlineChanges {
+        order: 1;
+        flex-basis: 100%;
+        padding-inline-start: 0;
+        border-inline-start: 0;
+    }
+
+    .inlineChangesText {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        margin-inline-end: auto;
+        overflow: hidden;
+        clip-path: none;
+        color: var(--dextinity-color-text-subtle);
+        font-size: var(--dextinity-typography-small-size);
+        text-overflow: ellipsis;
+    }
+}
+
+.panelHint {
+    margin: 0;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+// Variant 4: columns arranged in the header
+.arrangeableHeaderCell {
+    cursor: grab;
+
+    &[data-dragging] {
+        opacity: 0.4;
+    }
+
+    &[data-drop]::before {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        inset-block: var(--dextinity-space-2);
+        inline-size: 2px;
+        border-radius: 1px;
+        background: var(--dextinity-color-accent);
+    }
+
+    &[data-drop="before"]::before {
+        inset-inline-start: -1px;
+    }
+
+    &[data-drop="after"]::before {
+        inset-inline-end: -1px;
+    }
+}
+
+.columnHeader {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+    margin-inline-start: calc(-1 * var(--dextinity-space-3));
+    white-space: nowrap;
+}
+
+.columnGrip {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    color: var(--dextinity-color-text-disabled);
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .arrangeableHeaderCell:hover & {
+        opacity: 1;
+    }
+}
+
+.columnSortButton {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    display: inline-flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-radius-small);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+    }
+}
+
+.columnSortIcon {
+    color: var(--dextinity-color-accent-text);
+}
+
+.columnMenuButton {
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .arrangeableHeaderCell:is(:hover, :focus-within) &,
+    &[data-popup-open] {
+        opacity: 1;
+    }
+}
+
+// Variant 4: filtering by the value of a cell
+.filterableValue {
+    display: inline-flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+}
+
+.cellFilterButton {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-radius-small);
+    background: none;
+    color: var(--dextinity-color-text-subtle);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    tr:hover &,
+    &:focus-visible {
+        opacity: 1;
+    }
+
+    &:hover {
+        background: var(--dextinity-color-accent-soft);
+        color: var(--dextinity-color-accent-text);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+    }
+}
+
+// Variant 4: the row of the article in the preview
+.dataGrid tr[data-open] {
+    --_row-fill: var(--dextinity-color-accent-soft);
+}

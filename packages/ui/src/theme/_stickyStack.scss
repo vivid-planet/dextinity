@@ -1,0 +1,19 @@
+// The sticky stack: the height of the sticky headers of the layouts around an element, which sticky content adds to its distance
+// from the top, so it stops below them. A layout with a sticky header sets it for its content. It is never declared on a theme
+// boundary, so a nested `Theme` keeps it, and is 0 outside of such a layout.
+$height: var(--dextinity-layout-sticky-stack, 0px);
+
+// The distance from the top at which sticky content stops: its own offset, below the sticky headers around it
+@function top($offset) {
+    @return calc(#{$offset} + #{$height});
+}
+
+// On the root of a layout with a sticky header: keeps the stack from outside, which the header adds to its own offset
+@mixin keep-outer {
+    --_outer-sticky-stack: #{$height};
+}
+
+// On the content below the layout's sticky header: the stack from outside plus the header, measured into `--_header-block-size`
+@mixin add-header($spacing) {
+    --dextinity-layout-sticky-stack: calc(var(--_outer-sticky-stack) + var(--_header-block-size, 0px) + #{$spacing});
+}

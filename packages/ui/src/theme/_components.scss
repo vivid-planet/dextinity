@@ -36,6 +36,7 @@
 @use "../components/filterChip/FilterChip.tokens" as filterChip;
 @use "../components/finderLayout/FinderLayout.tokens" as finderLayout;
 @use "../components/focalPointPicker/FocalPointPicker.tokens" as focalPointPicker;
+@use "../components/grid/Grid.tokens" as grid;
 @use "../components/icon/Icon.tokens" as icon;
 @use "../components/iconButton/IconButton.tokens" as iconButton;
 @use "../components/infoMenu/InfoMenu.tokens" as infoMenu;
@@ -65,6 +66,7 @@
 @use "../components/richTextEditor/RichTextEditor.tokens" as richTextEditor;
 @use "../components/saveState/SaveState.tokens" as saveState;
 @use "../components/scopeSwitcher/ScopeSwitcher.tokens" as scopeSwitcher;
+@use "../components/section/Section.tokens" as section;
 @use "../components/segmentedControl/SegmentedControl.tokens" as segmentedControl;
 @use "../components/select/Select.tokens" as select;
 @use "../components/sideNav/SideNav.tokens" as sideNav;
@@ -72,6 +74,7 @@
 @use "../components/skeleton/Skeleton.tokens" as skeleton;
 @use "../components/slider/Slider.tokens" as slider;
 @use "../components/spinner/Spinner.tokens" as spinner;
+@use "../components/split/Split.tokens" as split;
 @use "../components/statTile/StatTile.tokens" as statTile;
 @use "../components/statusIndicator/StatusIndicator.tokens" as statusIndicator;
 @use "../components/switch/Switch.tokens" as switch;
@@ -125,6 +128,7 @@
     @include filterChip.tokens;
     @include finderLayout.tokens;
     @include focalPointPicker.tokens;
+    @include grid.tokens;
     @include icon.tokens;
     @include iconButton.tokens;
     @include infoMenu.tokens;
@@ -154,6 +158,7 @@
     @include richTextEditor.tokens;
     @include saveState.tokens;
     @include scopeSwitcher.tokens;
+    @include section.tokens;
     @include segmentedControl.tokens;
     @include select.tokens;
     @include sideNav.tokens;
@@ -161,6 +166,7 @@
     @include skeleton.tokens;
     @include slider.tokens;
     @include spinner.tokens;
+    @include split.tokens;
     @include statTile.tokens;
     @include statusIndicator.tokens;
     @include switch.tokens;

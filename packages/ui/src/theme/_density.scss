@@ -34,6 +34,8 @@
         --dextinity-density-list-row-height: 42px;
         // Height of a row in a table
         --dextinity-density-table-row-height: 58px;
+        // Height of the header row of a table
+        --dextinity-density-table-header-height: 48px;
         // Height of a row in a tree view
         --dextinity-density-tree-row-height: 44px;
         // Height of an item in the side or main navigation
@@ -44,6 +46,14 @@
         --dextinity-density-panel-padding: 16px;
         // Space around the content of a list item
         --dextinity-density-list-item-padding: 12px;
+        // Space between the parts of one thing, e.g. a title and its meta
+        --dextinity-density-space-related: 6px;
+        // Space between sibling items in a row, e.g. buttons or chips
+        --dextinity-density-space-items: 8px;
+        // Space between the pieces of content in a group, e.g. the rows of a card
+        --dextinity-density-space-group: 12px;
+        // Space between the sections of a page or a form
+        --dextinity-density-space-section: 32px;
     }
 
     [data-dextinity-density="comfortable"] {
@@ -79,6 +89,8 @@
         --dextinity-density-list-row-height: 42px;
         // Height of a row in a table
         --dextinity-density-table-row-height: 66px;
+        // Height of the header row of a table
+        --dextinity-density-table-header-height: 56px;
         // Height of a row in a tree view
         --dextinity-density-tree-row-height: 50px;
         // Height of an item in the side or main navigation
@@ -89,6 +101,14 @@
         --dextinity-density-panel-padding: 20px;
         // Space around the content of a list item
         --dextinity-density-list-item-padding: 16px;
+        // Space between the parts of one thing, e.g. a title and its meta
+        --dextinity-density-space-related: 8px;
+        // Space between sibling items in a row, e.g. buttons or chips
+        --dextinity-density-space-items: 12px;
+        // Space between the pieces of content in a group, e.g. the rows of a card
+        --dextinity-density-space-group: 16px;
+        // Space between the sections of a page or a form
+        --dextinity-density-space-section: 40px;
     }
 
     [data-dextinity-density="compact"] {
@@ -124,6 +144,8 @@
         --dextinity-density-list-row-height: 42px;
         // Height of a row in a table
         --dextinity-density-table-row-height: 44px;
+        // Height of the header row of a table
+        --dextinity-density-table-header-height: 40px;
         // Height of a row in a tree view
         --dextinity-density-tree-row-height: 34px;
         // Height of an item in the side or main navigation
@@ -134,5 +156,13 @@
         --dextinity-density-panel-padding: 12px;
         // Space around the content of a list item
         --dextinity-density-list-item-padding: 8px;
+        // Space between the parts of one thing, e.g. a title and its meta
+        --dextinity-density-space-related: 4px;
+        // Space between sibling items in a row, e.g. buttons or chips
+        --dextinity-density-space-items: 6px;
+        // Space between the pieces of content in a group, e.g. the rows of a card
+        --dextinity-density-space-group: 8px;
+        // Space between the sections of a page or a form
+        --dextinity-density-space-section: 24px;
     }
 }

@@ -5,6 +5,7 @@ import type { TreeNode } from "../../../components/treeView/TreeView";
 import { documentImage, interiorImage, landscapeImage, portraitImage } from "../../sampleImages";
 import { getOriginalId } from "../../scenario";
 import { getFolderTrail, libraryAssets, libraryFolders } from "./assetLibrary/assetLibraryData";
+import { cmsUsers } from "./users/usersData";
 
 export const cmsNavGroups: SideNavGroup[] = [
     {
@@ -18,6 +19,10 @@ export const cmsNavGroups: SideNavGroup[] = [
                 icon: <Icon name="braces" />,
                 children: [
                     { id: "news", label: "News", href: "#news" },
+                    { id: "news-v1", label: "News v1", href: "#news-v1" },
+                    { id: "news-v2", label: "News v2", href: "#news-v2" },
+                    { id: "news-v3", label: "News v3", href: "#news-v3" },
+                    { id: "news-v4", label: "News v4", href: "#news-v4" },
                     { id: "events", label: "Events", href: "#events" },
                     { id: "products", label: "Products", href: "#products" },
                 ],
@@ -148,13 +153,29 @@ const newsTitles: [string, string][] = [
     ["New partner for commerce integrations", "Shops connect in a few clicks, with stock and prices in sync."],
     ["Behind the scenes: how we test accessibility", "Every component is tested with a screen reader before it ships."],
     ["Webinar: structured content for editors", "One hour on content types, reuse, and translations."],
+    ["Five questions for our new head of design", "On calm interfaces, fewer settings, and why the details matter."],
+    ["Translations now sync with your agency", "Send pages to translation and get them back as drafts, ready to review."],
+    ["Customer story: a city portal in eight languages", "How a municipality publishes to every district from one admin."],
+    ["Scheduled publishing for every content type", "Pick a date, and the content goes live on its own, with a note to the team."],
+    ["Join our hackathon in June", "Two days, five teams, and a jury from three partner companies."],
+    ["Press release: record year for the platform", "More customers, more editors, and twice as many published pages."],
+    ["Image editing without leaving the admin", "Crop, set a focus point, and add alt text right next to the page."],
+    ["Our apprentices present their projects", "From a chatbot for the canteen to a new booking tool for meeting rooms."],
+    ["Security update for all hosted sites", "We rolled out the update overnight; nothing changes for editors."],
+    ["Recap: the editors' meetup in Salzburg", "Forty editors, a lot of coffee, and the wish list for next year."],
+    ["New: reusable blocks across sites", "Build a block once and use it on every site of the group."],
+    ["The office dog has her own page now", "Meet Luna, who sleeps through every release meeting."],
 ];
 
 const authors = ["Anna Klein", "Max Mustermann", "Lena Berger"];
 const statuses: ContentStatus[] = ["published", "published", "unpublished", "published", "archived", "published", "unpublished", "published"];
 const images = [landscapeImage, interiorImage, portraitImage];
 
-export const newsArticles: NewsArticle[] = Array.from({ length: 24 }, (_, index) => {
+// The newest article is from the end of November; the others follow every few days, going back about ten months
+const newestArticleDate = Date.UTC(2026, 10, 28);
+const dayInMilliseconds = 86_400_000;
+
+export const newsArticles: NewsArticle[] = Array.from({ length: 60 }, (_, index) => {
     const [title, teaser] = newsTitles[index % newsTitles.length];
     return {
         id: `article-${index + 1}`,
@@ -162,7 +183,7 @@ export const newsArticles: NewsArticle[] = Array.from({ length: 24 }, (_, index)
         teaser,
         category: newsCategories[index % newsCategories.length],
         author: authors[index % authors.length],
-        date: `2026-${String(11 - Math.floor(index / 3)).padStart(2, "0")}-${String(28 - ((index * 5) % 26)).padStart(2, "0")}`,
+        date: new Date(newestArticleDate - (index * 5 + (index % 3)) * dayInMilliseconds).toISOString().slice(0, 10),
         status: statuses[index % statuses.length],
         image: images[index % images.length],
     };
@@ -322,8 +343,20 @@ function findNavItem(items: SideNavItem[], id: string): SideNavItem | undefined 
 }
 
 /** The label of a page of the prototype: an entry of the navigation, a page of the page tree (`page-tree/<id>`), or an article (`news/<id>`). */
+const accountSectionLabels: Record<string, string> = {
+    preferences: "Preferences",
+    notifications: "Notifications",
+    activity: "Activity",
+    connections: "Connections",
+    shortcuts: "Keyboard shortcuts",
+    about: "About",
+};
+
 export function getCmsPageLabel(pageId: string): string | undefined {
     const [section, id] = pageId.split("/");
+    if (section === "account") {
+        return id == null ? "Your account" : accountSectionLabels[id];
+    }
     if (id == null) {
         return findNavItem(
             cmsNavGroups.flatMap((group) => group.items),
@@ -332,6 +365,9 @@ export function getCmsPageLabel(pageId: string): string | undefined {
     }
     if (section === "page-tree") {
         return findPage(id)?.label;
+    }
+    if (section === "users") {
+        return cmsUsers.find((user) => user.id === id)?.name;
     }
     if (section === "news") {
         return id === "new" ? "New article" : findArticle(id)?.title;

@@ -1,0 +1,361 @@
+.muted {
+    color: var(--dextinity-color-text-subtle);
+}
+
+.strong {
+    font-weight: 500;
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-4);
+}
+
+.columns {
+    display: grid;
+    gap: var(--dextinity-space-4);
+    align-items: start;
+
+    @container dextinity-app-shell-main (min-width: 960px) {
+        grid-template-columns: minmax(0, 1fr) 300px;
+    }
+}
+
+.main,
+.aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-4);
+    min-inline-size: 0;
+}
+
+.aside p {
+    margin: 0;
+}
+
+.account {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-density-form-gap);
+}
+
+.dialogList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+    margin: 0;
+    padding-inline-start: var(--dextinity-space-4);
+}
+
+/* Users list */
+
+.userCell {
+    display: flex;
+    gap: var(--dextinity-space-3);
+    align-items: center;
+    min-inline-size: 0;
+}
+
+.userText,
+.areaText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-0-5);
+    min-inline-size: 0;
+}
+
+.roleChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-1);
+}
+
+.source {
+    display: inline-flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    color: var(--dextinity-color-text-subtle);
+    white-space: nowrap;
+}
+
+/* Roles and rights of a user */
+
+.roles,
+.areas,
+.overrideList {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.roleRow,
+.area {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--dextinity-space-2) var(--dextinity-space-3);
+    align-items: center;
+    padding-block: var(--dextinity-space-3);
+
+    & + & {
+        border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    }
+}
+
+.area {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    @container (min-width: 620px) {
+        grid-template-columns: auto minmax(180px, 1fr) auto;
+    }
+}
+
+.areaIcon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-fill-subtle);
+    color: var(--dextinity-color-text-subtle);
+}
+
+.areaPermissions {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    gap: var(--dextinity-space-1);
+
+    @container (min-width: 620px) {
+        grid-column: 3;
+        justify-content: flex-end;
+    }
+}
+
+.permissionChip {
+    &[data-state="revoke"] {
+        text-decoration: line-through;
+    }
+}
+
+.tooltip {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    max-inline-size: 280px;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2) var(--dextinity-space-4);
+    padding-block-start: var(--dextinity-space-3);
+    border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+
+    span {
+        display: inline-flex;
+        gap: var(--dextinity-space-1);
+        align-items: center;
+    }
+}
+
+.overrides {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+    margin-block-start: var(--dextinity-space-4);
+    padding: var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+}
+
+.subheading {
+    margin: 0;
+    font-size: var(--dextinity-typography-label-size);
+    font-weight: 600;
+}
+
+.overrideRow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    padding-block: var(--dextinity-space-1);
+}
+
+.overrideText {
+    display: flex;
+    flex-direction: column;
+}
+
+.rules {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+
+    p {
+        margin: 0;
+    }
+}
+
+.code {
+    margin: 0;
+    padding: var(--dextinity-space-3);
+    overflow-x: auto;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+    font-family: var(--dextinity-font-family-mono);
+    font-size: var(--dextinity-typography-small-size);
+    line-height: 1.6;
+}
+
+/* Roles */
+
+.roleCards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: var(--dextinity-space-3);
+    margin: 0 0 var(--dextinity-space-4);
+    padding: 0;
+    list-style: none;
+}
+
+.roleCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+    padding: var(--dextinity-space-4);
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface);
+    box-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line);
+}
+
+.roleCardTitle {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+}
+
+// Keeps the table out of the min-content width of its container, so a dialog around it doesn't grow wider than the screen, and
+// contains the visually hidden texts, which would otherwise extend the dialog's scroll area
+.matrixScroller {
+    position: relative;
+    flex-shrink: 0;
+    inline-size: 0;
+    min-inline-size: 100%;
+    overflow-x: auto;
+}
+
+.matrix {
+    inline-size: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: var(--dextinity-space-2) var(--dextinity-space-3);
+        border-block-end: var(--dextinity-line-width) solid var(--dextinity-color-line);
+        text-align: start;
+        font-weight: 400;
+    }
+
+    thead th {
+        position: sticky;
+        inset-block-start: 0;
+        background: var(--dextinity-color-surface);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    thead th:not(:first-child),
+    td {
+        inline-size: 96px;
+        text-align: center;
+    }
+
+    tbody th {
+        min-inline-size: 220px;
+    }
+
+    td {
+        color: var(--dextinity-color-text-disabled);
+    }
+
+    td[data-allowed] {
+        color: var(--dextinity-color-success-text);
+    }
+}
+
+.matrixArea th {
+    background: var(--dextinity-color-surface-sunken);
+    font-weight: 600;
+
+    > span {
+        vertical-align: middle;
+    }
+}
+
+.scopeSummary {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: flex-start;
+    padding: var(--dextinity-space-2) var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+    color: var(--dextinity-color-text-subtle);
+
+    strong {
+        color: var(--dextinity-color-text);
+        font-weight: 500;
+    }
+}
+
+.scopeSummaryText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+}
+
+.scopeSites {
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.sitePicker {
+    max-block-size: 320px;
+    overflow-y: auto;
+    padding: var(--dextinity-space-2) var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-item);
+    box-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line);
+}
+
+.siteGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .siteGroup {
+        margin-block-start: var(--dextinity-space-1);
+        padding-inline-start: var(--dextinity-space-6);
+    }
+}

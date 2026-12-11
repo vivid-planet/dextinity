@@ -54,7 +54,7 @@
 
         .toolbar {
             position: sticky;
-            inset-block-start: var(--_toolbar-top);
+            inset-block-start: calc(var(--_toolbar-top) + var(--dextinity-layout-sticky-stack, 0px));
             z-index: 2;
             border-start-start-radius: var(--dextinity-panel-radius);
             border-start-end-radius: var(--dextinity-panel-radius);

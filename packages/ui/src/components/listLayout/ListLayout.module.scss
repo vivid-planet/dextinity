@@ -1,9 +1,14 @@
+@use "../../theme/forcedColors" as forced-colors;
+@use "../../theme/stickyStack" as sticky-stack;
+
 .root {
     container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--dextinity-list-layout-gap);
     min-inline-size: 0;
+
+    @include sticky-stack.keep-outer;
 }
 
 .header {
@@ -13,4 +18,50 @@
 .toolbar,
 .content {
     min-inline-size: 0;
+}
+
+.root[data-stickyheader] {
+    // The header gets smaller once it is held, and the layout makes up for it a frame later. Scroll anchoring would scroll the page
+    // by the difference in between, back to where the header isn't held, and so on.
+    overflow-anchor: none;
+
+    > .header {
+        position: sticky;
+        inset-block-start: calc(var(--dextinity-list-layout-header-sticky-offset) + var(--_outer-sticky-stack));
+        z-index: var(--dextinity-list-layout-header-sticky-layer);
+
+        // Drawn around the header instead of padding it, so holding it in place doesn't move its content
+        &::before {
+            content: "";
+            position: absolute;
+            inset: calc(-1 * var(--dextinity-list-layout-header-sticky-outset));
+            z-index: -1;
+            border-radius: var(--dextinity-list-layout-header-sticky-radius);
+            background: var(--dextinity-list-layout-header-sticky-background);
+            box-shadow: var(--dextinity-list-layout-header-sticky-shadow);
+            backdrop-filter: blur(var(--dextinity-list-layout-header-sticky-blur)) saturate(var(--dextinity-material-saturation));
+            opacity: 0;
+            transition: opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+            pointer-events: none;
+
+            @include forced-colors.edge;
+        }
+
+        &[data-stuck] {
+            // Keeps the room of a header that takes less while held, so the content doesn't move
+            margin-block-end: calc(
+                var(--dextinity-list-layout-header-spacing) - var(--dextinity-list-layout-gap) +
+                    max(0px, var(--_header-natural-block-size, 0px) - var(--_header-block-size, 0px))
+            );
+
+            &::before {
+                opacity: 1;
+            }
+        }
+    }
+
+    > .toolbar,
+    > .content {
+        @include sticky-stack.add-header(var(--dextinity-list-layout-header-sticky-outset));
+    }
 }

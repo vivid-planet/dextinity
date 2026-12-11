@@ -1,9 +1,10 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode, useRef } from "react";
 
 import { keysByContent } from "../../utils/keysByContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useMergedRef } from "../../utils/useMergedRef";
+import { StuckHeaderContext, useStuckHeader } from "../../utils/useStuckHeader";
 import { Panel } from "../panel/Panel";
 import { Skeleton } from "../skeleton/Skeleton";
 import styles from "./EditLayout.module.scss";
@@ -127,7 +128,8 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
     const showsAside = variant === "form" && aside != null;
     const rootRef = useRef<HTMLDivElement>(null);
     const setRootRef = useMergedRef(rootRef, ref);
-    const headerStuck = useStickyHeader(rootRef, stickyHeader);
+    const headerRef = useRef<HTMLDivElement>(null);
+    const headerStuck = useStuckHeader(rootRef, headerRef, stickyHeader);
     const ownerState: EditLayoutOwnerState = { variant, pane, preview: showsPreview, aside: showsAside, loading, stickyHeader, headerStuck };
 
     const headerProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
@@ -135,6 +137,7 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
         slotProps: slotProps?.header,
         ownerState,
     });
+    const setHeaderRef = useMergedRef(headerRef, headerProps.ref);
     const paneSwitchProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
         ownProps: { className: styles.paneSwitch },
         slotProps: slotProps?.paneSwitch,
@@ -173,8 +176,8 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
             data-sticky-header={ownerState.stickyHeader ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...headerProps} data-stuck={headerStuck ? "" : undefined}>
-                {header}
+            <div {...headerProps} ref={setHeaderRef} data-stuck={headerStuck ? "" : undefined}>
+                <StuckHeaderContext.Provider value={headerStuck}>{header}</StuckHeaderContext.Provider>
             </div>
             {showsPreview && paneSwitch != null && <div {...paneSwitchProps}>{paneSwitch}</div>}
             <div {...bodyProps}>
@@ -186,44 +189,6 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
         </div>
     );
 });
-
-/**
- * Tells whether the sticky header is held in place, i.e. pushed down from where it sits in the layout, and keeps the header's height
- * in `--_header-block-size` on the root, so the sticky panes stop below it. Listens to scrolling in any scroll container, so it also
- * works when the page scrolls in an element instead of the window.
- */
-function useStickyHeader(rootRef: RefObject<HTMLDivElement | null>, enabled: boolean) {
-    const [stuck, setStuck] = useState(false);
-    useEffect(() => {
-        const root = rootRef.current;
-        const header = root?.firstElementChild;
-        if (!enabled || root == null || !(header instanceof HTMLElement)) {
-            setStuck(false);
-            return;
-        }
-        const update = () => {
-            setStuck(header.getBoundingClientRect().top - root.getBoundingClientRect().top > 0.5);
-        };
-        const resizeObserver =
-            typeof ResizeObserver === "undefined"
-                ? undefined
-                : new ResizeObserver(() => {
-                      root.style.setProperty("--_header-block-size", `${header.offsetHeight}px`);
-                      update();
-                  });
-        resizeObserver?.observe(header);
-        update();
-        document.addEventListener("scroll", update, { capture: true, passive: true });
-        window.addEventListener("resize", update);
-        return () => {
-            resizeObserver?.disconnect();
-            root.style.removeProperty("--_header-block-size");
-            document.removeEventListener("scroll", update, { capture: true });
-            window.removeEventListener("resize", update);
-        };
-    }, [rootRef, enabled]);
-    return stuck;
-}
 
 function PreviewPlaceholder() {
     return (

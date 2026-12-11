@@ -3,4 +3,18 @@
     --dextinity-list-layout-header-spacing: var(--dextinity-layout-header-spacing);
     // Gap between the toolbar and the list; follows the density
     --dextinity-list-layout-gap: calc(var(--dextinity-density-panel-padding) - 2px);
+    // Distance of the sticky header from the top of the viewport, below the top bar
+    --dextinity-list-layout-header-sticky-offset: var(--dextinity-layout-sticky-offset);
+    // Background of the sticky header while it is held in place, so the content scrolls behind it unseen
+    --dextinity-list-layout-header-sticky-background: var(--dextinity-material-glass-strong);
+    // Blur of the content behind the held sticky header
+    --dextinity-list-layout-header-sticky-blur: var(--dextinity-material-blur);
+    // Edge and shadow of the held sticky header
+    --dextinity-list-layout-header-sticky-shadow: var(--dextinity-material-edge-shadow), var(--dextinity-shadow-1);
+    // Corner radius of the held sticky header's background
+    --dextinity-list-layout-header-sticky-radius: var(--dextinity-radius-panel);
+    // How far the held sticky header's background reaches beyond the header, without moving it
+    --dextinity-list-layout-header-sticky-outset: 12px;
+    // Stacking order of the sticky header, above the list's sticky toolbar and header and below the app shell's top bar
+    --dextinity-list-layout-header-sticky-layer: 5;
 }

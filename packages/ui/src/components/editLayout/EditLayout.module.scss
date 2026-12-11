@@ -1,9 +1,12 @@
 @use "../../theme/forcedColors" as forced-colors;
+@use "../../theme/stickyStack" as sticky-stack;
 
 .root {
     --_columns: minmax(0, 1fr);
     --_areas: "editor";
-    --_pane-sticky-offset: var(--dextinity-edit-layout-sticky-offset);
+    --_pane-sticky-offset: calc(var(--dextinity-edit-layout-sticky-offset) + var(--_outer-sticky-stack));
+
+    @include sticky-stack.keep-outer;
 
     container-type: inline-size;
     display: flex;
@@ -12,9 +15,14 @@
     min-inline-size: 0;
 
     &[data-sticky-header] {
-        --_pane-sticky-offset: max(
-            var(--dextinity-edit-layout-sticky-offset),
-            var(--dextinity-edit-layout-header-sticky-offset) + var(--_header-block-size, 0px) + var(--dextinity-edit-layout-header-spacing)
+        // The header gets smaller once it is held, and the layout makes up for it a frame later. Scroll anchoring would scroll the
+        // page by the difference in between, back to where the header isn't held, and so on.
+        overflow-anchor: none;
+        --_pane-sticky-offset: calc(
+            max(
+                    var(--dextinity-edit-layout-sticky-offset),
+                    var(--dextinity-edit-layout-header-sticky-offset) + var(--_header-block-size, 0px) + var(--dextinity-edit-layout-header-spacing)
+                ) + var(--_outer-sticky-stack)
         );
     }
 
@@ -53,7 +61,7 @@
 
 .root[data-sticky-header] .header {
     position: sticky;
-    inset-block-start: var(--dextinity-edit-layout-header-sticky-offset);
+    inset-block-start: calc(var(--dextinity-edit-layout-header-sticky-offset) + var(--_outer-sticky-stack));
     z-index: var(--dextinity-edit-layout-header-sticky-layer);
 
     // Drawn around the header instead of padding it, so holding it in place doesn't move its content
@@ -73,9 +81,18 @@
         @include forced-colors.edge;
     }
 
-    &[data-stuck]::before {
-        opacity: 1;
+    &[data-stuck] {
+        // Keeps the room of a header that takes less while held, so the content doesn't move
+        margin-block-end: max(0px, var(--_header-natural-block-size, 0px) - var(--_header-block-size, 0px));
+
+        &::before {
+            opacity: 1;
+        }
     }
+}
+
+.root[data-sticky-header] .body {
+    @include sticky-stack.add-header(var(--dextinity-edit-layout-header-sticky-outset));
 }
 
 .paneSwitch {

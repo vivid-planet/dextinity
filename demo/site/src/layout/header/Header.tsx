@@ -8,6 +8,7 @@ import { PageLayout } from "../PageLayout";
 import { DesktopMenu } from "./DesktopMenu";
 import type { GQLHeaderFragment } from "./Header.fragment.generated";
 import styles from "./Header.module.scss";
+import { HeaderSearch } from "./HeaderSearch";
 import { MobileMenu } from "./MobileMenu";
 
 interface Props {
@@ -18,15 +19,18 @@ export const Header = ({ header }: Props) => {
     const intl = useIntl();
 
     return (
-        <header>
+        <header className={styles.header}>
             <PageLayout grid>
                 <div className={styles.pageLayoutContent}>
                     <nav className={styles.root}>
                         <Link href="/" title={intl.formatMessage({ id: "header.logo.title", defaultMessage: "Dextinity Logo" })}>
-                            <SvgUse href="/assets/dextinity-logo.svg#root" />
+                            <SvgUse href="/assets/dextinity-logo.svg#root" className={styles.logo} />
                         </Link>
                         <DesktopMenu menu={header} />
-                        <MobileMenu menu={header} />
+                        <div className={styles.actions}>
+                            <HeaderSearch />
+                            <MobileMenu menu={header} />
+                        </div>
                     </nav>
                 </div>
             </PageLayout>

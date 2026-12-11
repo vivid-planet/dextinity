@@ -1,3 +1,9 @@
+@use "@src/styles/variables" as *;
+
+.header {
+    position: relative;
+}
+
 .pageLayoutContent {
     grid-column: 2 / -2;
 }
@@ -8,4 +14,21 @@
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid var(--brand-grey-200);
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s400);
+}
+
+.logo {
+    display: block;
+    width: 176px;
+    height: 40px;
+
+    @media (min-width: $breakpoint-md) {
+        width: 300px;
+        height: 68px;
+    }
 }

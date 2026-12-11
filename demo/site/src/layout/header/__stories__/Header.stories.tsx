@@ -47,3 +47,17 @@ export const Links: Story = {
         await expect(canvas.getAllByRole("link", { name: "Blog", hidden: true })[0]).toHaveAttribute("href", "https://www.dextinity.com");
     },
 };
+
+export const OpenSearch: Story = {
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const searchToggle = canvas.getByRole("button", { name: "Open search" });
+
+        await userEvent.click(searchToggle);
+        await expect(canvas.getByRole("button", { name: "Close search" })).toHaveAttribute("aria-expanded", "true");
+        await expect(canvas.getByRole("searchbox", { name: "Search" })).toHaveFocus();
+
+        await userEvent.keyboard("{Escape}");
+        await expect(canvas.queryByRole("searchbox", { name: "Search" })).not.toBeInTheDocument();
+    },
+};

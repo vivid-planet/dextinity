@@ -79,6 +79,7 @@ const mockLogs = [
 
 const mockNodes = mockLogs.map((log) => ({
     ...log,
+    displayName: log.snapshot?.title || null,
     previousVersion: mockLogs.find((previous) => previous.entityId === log.entityId && previous.version === log.version - 1) ?? null,
 }));
 

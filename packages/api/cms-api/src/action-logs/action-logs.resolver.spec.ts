@@ -5,6 +5,7 @@ import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DiscoverService } from "../dependencies/discover.service.js";
+import { EntityInfo } from "../entity-info/entity-info.decorator.js";
 import { AbstractAccessControlService } from "../user-permissions/access-control.service.js";
 import { DisablePermissionCheck, RequiredPermission } from "../user-permissions/decorators/required-permission.decorator.js";
 import { ScopedEntity } from "../user-permissions/decorators/scoped-entity.decorator.js";
@@ -21,12 +22,15 @@ import { ActionLog } from "./entities/action-log.entity.js";
 import { PreviousActionLogLoaderService } from "./previous-action-log-loader.service.js";
 
 @Entity()
+@EntityInfo<LoggedEntity>({ name: "title" })
 @ActionLogs()
 @RequiredPermission("news" as Permission)
 @ScopedEntity(() => ({ domain: "main", language: "en" }))
 class LoggedEntity {
     @PrimaryKey()
     id: number;
+
+    title: string;
 }
 
 @Entity()
@@ -233,6 +237,16 @@ describe("ActionLogsResolver", () => {
             loadPreviousVersion.mockResolvedValue(previous);
 
             await expect(resolver.previousVersion(currentVersion(LoggedEntity.name))).resolves.toBe(previous);
+        });
+    });
+
+    describe("displayName", () => {
+        it("names the entity from the entry's snapshot", () => {
+            expect(resolver.displayName({ entityName: LoggedEntity.name, snapshot: { title: "Title" } } as unknown as ActionLog)).toBe("Title");
+        });
+
+        it("returns null for an entry of an entity that is no longer logged", () => {
+            expect(resolver.displayName({ entityName: "RemovedEntity", snapshot: { title: "Title" } } as unknown as ActionLog)).toBeNull();
         });
     });
 });

@@ -1,8 +1,10 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 import { mergeConfig } from "vite";
 
+import { addComponentOverrideApiToManifests } from "./addComponentOverrideApiToManifests";
 import { addComponentTokensToManifests } from "./addComponentTokensToManifests";
 import { addStoryCodeToManifests } from "./addStoryCodeToManifests";
+import { componentOverrideApiPlugin } from "./componentOverrideApiPlugin";
 import { componentTokensPlugin } from "./componentTokensPlugin";
 import { storyCodePlugin } from "./storyCodePlugin";
 
@@ -15,10 +17,11 @@ const config: StorybookConfig = {
         development: { defaultFilterSelection: "exclude" },
     },
     features: { componentsManifest: true },
-    experimental_manifests: async (manifests, options) => addComponentTokensToManifests(await addStoryCodeToManifests(manifests, options)),
+    experimental_manifests: async (manifests, options) =>
+        addComponentTokensToManifests(addComponentOverrideApiToManifests(await addStoryCodeToManifests(manifests, options))),
     viteFinal: (viteConfig) =>
         mergeConfig(viteConfig, {
-            plugins: [storyCodePlugin(), componentTokensPlugin()],
+            plugins: [storyCodePlugin(), componentTokensPlugin(), componentOverrideApiPlugin()],
             build: {
                 // Base UI marks its modules with "use client", which has no meaning in the client-only Storybook bundle
                 rolldownOptions: { checks: { moduleLevelDirective: false } },

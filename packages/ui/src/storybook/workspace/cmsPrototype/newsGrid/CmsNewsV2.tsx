@@ -16,8 +16,11 @@ import { useToasts } from "../../../../components/toast/useToasts";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { ScenarioContent } from "../../../scenario";
+import type { ContentStatus } from "../cmsData";
+import { ArticlePeek } from "./ArticlePeek";
+import { DensityMenu, type TableDensity } from "./DensityMenu";
 import { FilterField } from "./FilterField";
-import { sortArticles } from "./newsColumns";
+import { type NewsColumnId, sortArticles } from "./newsColumns";
 import { NewsDataGrid } from "./NewsDataGrid";
 import { NewsEmptyState } from "./NewsEmptyState";
 import styles from "./newsGrid.module.scss";
@@ -25,6 +28,7 @@ import {
     currentUser,
     describeChanges,
     filterArticles,
+    type FilterFieldId,
     getViewState,
     initialTabIds,
     initialViews,
@@ -55,15 +59,32 @@ export function CmsNewsV3() {
     return <NewsWithViews pageId="news-v3" viewSwitcher="chips" />;
 }
 
-function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"; viewSwitcher: "tabs" | "chips" }) {
-    const { articles, scenario } = useNewsArticles();
+/**
+ * News, variant 4: everything happens at the data. The columns are arranged in the table's header, a cell filters by its value, a
+ * row opens the article in a preview to step through the news, and a changed view is saved right in the bar of the views.
+ */
+export function CmsNewsV4() {
+    return <NewsWithViews pageId="news-v4" viewSwitcher="direct" />;
+}
+
+type PanelKind = ViewsPanelKind | "article";
+
+const panelTitles: Record<PanelKind, string> = { ...viewsPanelTitles, article: "Article" };
+
+function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3" | "news-v4"; viewSwitcher: "tabs" | "chips" | "direct" }) {
+    const direct = viewSwitcher === "direct";
+    const { articles: scenarioArticles, scenario } = useNewsArticles();
+    const [statusChanges, setStatusChanges] = useState<Record<string, ContentStatus>>({});
+    const articles = scenarioArticles.map((article) => ({ ...article, status: statusChanges[article.id] ?? article.status }));
+    const [openArticleId, setOpenArticleId] = useState<string | null>(null);
+    const [density, setDensity] = useState<TableDensity>("standard");
     const [views, setViews] = useState(initialViews);
     const [tabIds, setTabIds] = useState(initialTabIds);
     const [defaultViewId, setDefaultViewId] = useState("all");
     const [activeViewId, setActiveViewId] = useState("all");
     const activeView = views.find((view) => view.id === activeViewId) ?? views[0];
     const [current, setCurrent] = useState<ViewState>(() => getViewState(activeView));
-    const [panel, setPanel] = useState<ViewsPanelKind | null>(null);
+    const [panel, setPanel] = useState<PanelKind | null>(null);
     const [savingAsNew, setSavingAsNew] = useState(false);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [page, setPage] = useState(1);
@@ -115,8 +136,54 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
         setPanel(panel === kind ? null : kind);
     }
 
+    const openArticleIndex = panel === "article" ? results.findIndex((article) => article.id === openArticleId) : -1;
+
+    function openArticle(articleId: string) {
+        if (panel === "article" && openArticleId === articleId) {
+            setPanel(null);
+            return;
+        }
+        setOpenArticleId(articleId);
+        setPanel("article");
+    }
+
+    function stepArticle(delta: -1 | 1) {
+        const next = results[openArticleIndex + delta];
+        if (openArticleIndex === -1 || next == null) {
+            return;
+        }
+        setOpenArticleId(next.id);
+        setPage(Math.floor((openArticleIndex + delta) / pageSize) + 1);
+    }
+
+    function filterByValue(fieldId: FilterFieldId, value: string) {
+        const others = current.filters.filter((condition) => condition.fieldId !== fieldId);
+        changeCurrent({ ...current, filters: [...others, { fieldId, values: [value] }] });
+    }
+
+    function saveChanges() {
+        updateView(activeView.id, current);
+        addToast({ message: `View “${activeView.name}” updated` });
+    }
+
     const panelContent =
-        panel === "manager" ? (
+        panel === "article" ? (
+            openArticleIndex === -1 ? (
+                <p className={styles.panelHint}>The article isn't in the list anymore.</p>
+            ) : (
+                <ArticlePeek
+                    article={results[openArticleIndex]}
+                    index={openArticleIndex}
+                    total={results.length}
+                    onStep={stepArticle}
+                    onPublishToggle={(article) => {
+                        const status = article.status === "published" ? "unpublished" : "published";
+                        setStatusChanges((existing) => ({ ...existing, [article.id]: status }));
+                        addToast({ message: `“${article.title}” ${status}` });
+                    }}
+                />
+            )
+        ) : panel === "manager" ? (
             <ViewManager
                 views={views}
                 tabIds={tabIds}
@@ -181,7 +248,15 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                 showLabel={labelledPanelButtons}
                 onClick={() => togglePanel("manager")}
             />
-            <PanelButton kind="editor" icon="tune" open={panel === "editor"} showLabel={labelledPanelButtons} onClick={() => togglePanel("editor")} />
+            {!direct && (
+                <PanelButton
+                    kind="editor"
+                    icon="tune"
+                    open={panel === "editor"}
+                    showLabel={labelledPanelButtons}
+                    onClick={() => togglePanel("editor")}
+                />
+            )}
         </div>
     );
 
@@ -220,6 +295,24 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                     onShowAllViews={() => setPanel("manager")}
                                 />
                             )}
+                            {direct && dirty && !savingAsNew && (
+                                <div className={styles.inlineChanges} role="status">
+                                    <span className={styles.visuallyHidden}>
+                                        Changed {describeChanges(saved, current)} of {activeView.name}
+                                    </span>
+                                    <Button variant="text" color="secondary" size="small" onClick={() => changeCurrent(saved)}>
+                                        Reset
+                                    </Button>
+                                    {mine && (
+                                        <Button variant="outlined" color="secondary" size="small" onClick={saveChanges}>
+                                            Update
+                                        </Button>
+                                    )}
+                                    <Button variant={mine ? "text" : "contained"} size="small" onClick={() => setSavingAsNew(true)}>
+                                        Save as new view
+                                    </Button>
+                                </div>
+                            )}
                             {panelButtons}
                         </div>
                         <FilterField
@@ -227,7 +320,12 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                             onFiltersChange={(filters) => changeCurrent({ ...current, filters })}
                             search={current.search}
                             onSearchChange={(search) => changeCurrent({ ...current, search })}
-                            endActions={<SortMenu sort={current.sort} onSortChange={(sort) => changeCurrent({ ...current, sort })} />}
+                            endActions={
+                                <>
+                                    {direct && <DensityMenu density={density} onDensityChange={setDensity} />}
+                                    <SortMenu sort={current.sort} onSortChange={(sort) => changeCurrent({ ...current, sort })} />
+                                </>
+                            }
                         />
                         <span className={styles.visuallyHidden} role="status">
                             {results.length === 1 ? "1 result" : `${results.length} results`}
@@ -239,7 +337,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                     onCancel={() => setSavingAsNew(false)}
                                     onSave={saveAsNew}
                                 />
-                            ) : (
+                            ) : direct ? null : (
                                 <div className={styles.changesBar} role="status">
                                     <span className={styles.changedDot} aria-hidden />
                                     <span className={styles.changesText}>
@@ -267,7 +365,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                 </div>
                             ))}
                         <ScenarioContent scenario={scenario}>
-                            <div className={styles.grid}>
+                            <div className={styles.grid} data-dextinity-density={direct ? density : undefined}>
                                 <NewsDataGrid
                                     rows={pageRows}
                                     columnIds={current.columnIds}
@@ -276,6 +374,14 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                     selectedIds={selectedIds}
                                     onSelectionChange={setSelectedIds}
                                     emptyState={<NewsEmptyState hasArticles={articles.length > 0} onReset={() => changeCurrent(saved)} />}
+                                    {...(direct
+                                        ? {
+                                              onColumnIdsChange: (columnIds: NewsColumnId[]) => changeCurrent({ ...current, columnIds }),
+                                              onFilterByValue: filterByValue,
+                                              onOpenRow: openArticle,
+                                              openRowId: panel === "article" ? (openArticleId ?? undefined) : undefined,
+                                          }
+                                        : {})}
                                 />
                                 {selectedIds.length > 0 && (
                                     <BulkActionBar
@@ -304,7 +410,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                         <aside className={styles.panel} aria-labelledby="news-views-title">
                             <div className={styles.panelHeader}>
                                 <h2 id="news-views-title" className={styles.panelTitle}>
-                                    {viewsPanelTitles[panel]}
+                                    {panelTitles[panel]}
                                 </h2>
                                 <IconButton size="small" variant="text" color="secondary" aria-label="Close" onClick={() => setPanel(null)}>
                                     <Icon name="close" />
@@ -316,7 +422,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                 </div>
             </ListLayout>
             {!wide && (
-                <Drawer open={panel != null} onOpenChange={(open) => !open && setPanel(null)} title={viewsPanelTitles[panel ?? "manager"]}>
+                <Drawer open={panel != null} onOpenChange={(open) => !open && setPanel(null)} title={panelTitles[panel ?? "manager"]}>
                     {panelContent}
                 </Drawer>
             )}

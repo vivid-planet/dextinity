@@ -57,6 +57,7 @@
 
     th:is(:first-child, :last-child) {
         z-index: 4;
+        background: var(--dextinity-color-surface);
     }
 
     :is(th, td):first-child {
@@ -331,4 +332,146 @@
     font-size: var(--dextinity-typography-title-size);
     font-weight: var(--dextinity-typography-title-font-weight);
     letter-spacing: var(--dextinity-typography-title-letter-spacing);
+}
+
+// Variant 4: saving a changed view right next to the views
+.inlineChanges {
+    display: flex;
+    flex: none;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    padding-inline-start: var(--dextinity-space-3);
+    border-inline-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+}
+
+.panelHint {
+    margin: 0;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+// Variant 4: columns arranged in the header
+.arrangeableHeaderCell {
+    position: relative;
+    cursor: grab;
+
+    &[data-dragging] {
+        opacity: 0.4;
+    }
+
+    &[data-drop]::before {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        inset-block: var(--dextinity-space-2);
+        inline-size: 2px;
+        border-radius: 1px;
+        background: var(--dextinity-color-accent);
+    }
+
+    &[data-drop="before"]::before {
+        inset-inline-start: -1px;
+    }
+
+    &[data-drop="after"]::before {
+        inset-inline-end: -1px;
+    }
+}
+
+.columnHeader {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+    margin-inline-start: calc(-1 * var(--dextinity-space-3));
+    white-space: nowrap;
+}
+
+.columnGrip {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    color: var(--dextinity-color-text-disabled);
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .arrangeableHeaderCell:hover & {
+        opacity: 1;
+    }
+}
+
+.columnSortButton {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    display: inline-flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-radius-small);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+    }
+}
+
+.columnSortIcon {
+    color: var(--dextinity-color-accent-text);
+}
+
+.columnMenuButton {
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .arrangeableHeaderCell:is(:hover, :focus-within) &,
+    &[data-popup-open] {
+        opacity: 1;
+    }
+}
+
+// Variant 4: filtering by the value of a cell
+.filterableValue {
+    display: inline-flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+}
+
+.cellFilterButton {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-radius-small);
+    background: none;
+    color: var(--dextinity-color-text-subtle);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    tr:hover &,
+    &:focus-visible {
+        opacity: 1;
+    }
+
+    &:hover {
+        background: var(--dextinity-color-accent-soft);
+        color: var(--dextinity-color-accent-text);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+    }
+}
+
+// Variant 4: the row of the article in the preview
+.dataGrid tr[data-open] {
+    --_row-fill: var(--dextinity-color-accent-soft);
 }

@@ -109,6 +109,7 @@ export const cmsPrototype: WorkspacePrototype = {
         "news-v1",
         "news-v2",
         "news-v3",
+        "news-v4",
         "assets",
         "redirects",
         // The asset detail page in every format, from the library's demo folder

@@ -5,6 +5,7 @@ import type { TableColumnWidth } from "../../../../components/table/TableRoot";
 import type { NewsArticle } from "../cmsData";
 import { formatArticleDate } from "../CmsNews";
 import styles from "./newsGrid.module.scss";
+import type { FilterFieldId } from "./newsViews";
 
 export type SortDirection = "ascending" | "descending";
 
@@ -23,6 +24,8 @@ export interface NewsColumn {
     /** Shows the cell's content; the first column puts it in the row's link. */
     render: (article: NewsArticle) => ReactNode;
     getSortValue: (article: NewsArticle) => string;
+    /** The filter whose value a cell of the column can set, e.g. "Category is Press". */
+    filter?: { fieldId: FilterFieldId; getValue: (article: NewsArticle) => string };
 }
 
 const statusOrder = { published: "0", unpublished: "1", archived: "2" };
@@ -40,8 +43,22 @@ export const newsColumns: NewsColumn[] = [
         ),
         getSortValue: (article) => article.title.toLowerCase(),
     },
-    { id: "category", label: "Category", width: { width: 140 }, render: (article) => article.category, getSortValue: (article) => article.category },
-    { id: "author", label: "Author", width: { width: 160 }, render: (article) => article.author, getSortValue: (article) => article.author },
+    {
+        id: "category",
+        label: "Category",
+        width: { width: 140 },
+        render: (article) => article.category,
+        getSortValue: (article) => article.category,
+        filter: { fieldId: "category", getValue: (article) => article.category },
+    },
+    {
+        id: "author",
+        label: "Author",
+        width: { width: 160 },
+        render: (article) => article.author,
+        getSortValue: (article) => article.author,
+        filter: { fieldId: "author", getValue: (article) => article.author },
+    },
     {
         id: "date",
         label: "Date",
@@ -55,6 +72,7 @@ export const newsColumns: NewsColumn[] = [
         width: { width: 140 },
         render: (article) => <StatusIndicator status={article.status} />,
         getSortValue: (article) => statusOrder[article.status],
+        filter: { fieldId: "status", getValue: (article) => article.status },
     },
     {
         id: "teaser",

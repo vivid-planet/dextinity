@@ -64,9 +64,25 @@ The squash commit will include the title and description of the merge request.
 - Squashing is the recommended default setting.
 - If a merge request has a messy commit history, it **must** be squashed.  
   :::caution
-  All dependent (stacked) MRs must then be rebased.
+  All dependent (stacked) MRs must then be rebased, see [Stacked Merge Requests](#stacked-merge-requests).
   :::
 - Even if the commit history is clean, squashing is still allowed.
+
+### Stacked Merge Requests
+
+A stacked merge request targets the branch of another open merge request (its parent) instead of `main` or a feature branch.
+
+When the parent is squash-merged, its original commits are still in the stacked branch. A plain `git rebase main` or merging `main` replays them on top of the squash commit and causes conflicts. Instead, rebase only the stacked branch's own commits onto the parent's target branch:
+
+```bash
+git fetch origin
+git rebase --onto origin/main <last commit of the parent branch>
+git push --force-with-lease
+```
+
+- Change the target branch of the stacked merge request to the parent's target branch if it didn't change automatically.
+- Only rebase stacked branches you created. If someone else created it, tell them the parent was merged.
+- Never rebase a feature branch, see [Feature Branches](#feature-branches).
 
 ### Selecting Reviewers
 

@@ -215,12 +215,12 @@ describe("redirectsAfterPathChanges", () => {
 });
 
 function applySteps(steps: Array<(pages: SitePage[]) => ReturnType<typeof changePageSettings>>) {
-    return steps.reduce(
+    return steps.reduce<{ pages: SitePage[]; redirects: Redirect[] }>(
         ({ pages, redirects }, step) => {
             const change = step(pages);
             return { pages: change.pages, redirects: redirectsAfterPathChanges(redirects, change.pathChanges, "", change) };
         },
-        { pages: siteTree, redirects: [] as Redirect[] },
+        { pages: siteTree, redirects: [] },
     );
 }
 

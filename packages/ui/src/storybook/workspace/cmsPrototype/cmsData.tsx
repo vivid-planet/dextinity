@@ -42,7 +42,13 @@ export const cmsNavGroups: SideNavGroup[] = [
     },
 ];
 
-export type ContentStatus = "published" | "unpublished" | "archived";
+export const contentStatuses = ["published", "unpublished", "archived"] as const;
+
+export type ContentStatus = (typeof contentStatuses)[number];
+
+export function isContentStatus(value: string): value is ContentStatus {
+    return contentStatuses.some((status) => status === value);
+}
 
 export interface SitePage extends TreeNode {
     template?: string;

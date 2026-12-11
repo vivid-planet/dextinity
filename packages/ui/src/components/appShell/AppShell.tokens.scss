@@ -11,8 +11,11 @@
     --dextinity-app-shell-content-padding: var(--dextinity-app-shell-gap) 26px var(--dextinity-app-shell-gap) 22px;
     // Space between the top bar and the page header
     --dextinity-app-shell-content-offset: 32px;
+    // Space between the window's edge and the page in narrow windows; the top bar spans it and docks to the top
+    --dextinity-app-shell-content-gutter-narrow: var(--dextinity-space-3);
     // Padding of the main area in narrow windows
-    --dextinity-app-shell-content-padding-narrow: var(--dextinity-space-3) var(--dextinity-space-3) var(--dextinity-space-12);
+    --dextinity-app-shell-content-padding-narrow: var(--dextinity-app-shell-content-gutter-narrow) var(--dextinity-app-shell-content-gutter-narrow)
+        var(--dextinity-space-12);
     // Space between the top bar and the page header in narrow windows
     --dextinity-app-shell-content-offset-narrow: 20px;
     // Color of the top-left light field behind the glass; off in high contrast

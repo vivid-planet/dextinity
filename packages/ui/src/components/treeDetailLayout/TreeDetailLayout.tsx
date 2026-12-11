@@ -15,10 +15,13 @@ const narrowLayoutWidth = 860;
 export interface TreeDetailLayoutLabels {
     /** Accessible name of the button that closes the detail's bottom sheet in narrow layouts. */
     closeDetail: string;
+    /** Accessible name of the detail's bottom sheet when `detailLabel` is left out. */
+    detail: string;
 }
 
 const defaultLabels: TreeDetailLayoutLabels = {
     closeDetail: "Close",
+    detail: "Details",
 };
 
 /**
@@ -66,7 +69,7 @@ export interface TreeDetailLayoutProps extends Omit<HTMLAttributes<HTMLDivElemen
     surface?: TreeDetailLayoutSurface;
     /** The detail of the selected node: path, edit button, published switch, properties. Stays in view while the tree scrolls. */
     detail: ReactNode;
-    /** The accessible name of the detail, e.g. the selected page's title. */
+    /** The accessible name of the detail, e.g. the selected page's title. Without it, the bottom sheet is named by `labels.detail`. */
     detailLabel?: string;
     /**
      * Whether the detail's bottom sheet is open in narrow layouts. Open it when the user selects a node. Wide layouts always show the
@@ -151,7 +154,7 @@ export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps
     });
 
     const sheetProps = resolveSlotProps<TreeDetailLayoutOwnerState, typeof BaseDialog.Popup, typeof BaseDialog.Popup>({
-        ownProps: { className: styles.sheet, "aria-label": detailLabel },
+        ownProps: { className: styles.sheet, "aria-label": detailLabel ?? labels.detail },
         slotProps: slotProps?.sheet,
         ownerState,
     });

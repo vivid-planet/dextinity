@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
+import { useMergedRef } from "../../utils/useMergedRef";
 import { useAppShellContext } from "../appShell/appShellContext";
 import { EnvironmentLabel } from "../environmentLabel/EnvironmentLabel";
 import { Icon } from "../icon/Icon";
@@ -8,6 +9,7 @@ import { IconButton } from "../iconButton/IconButton";
 import { useAriaKeyShortcuts } from "../keyboardShortcut/useAriaKeyShortcuts";
 import { Tooltip } from "../tooltip/Tooltip";
 import styles from "./TopBar.module.scss";
+import { TopBarProvider } from "./topBarPopupPositioning";
 
 export interface TopBarLabels {
     /** The search trigger's text and accessible name. */
@@ -88,47 +90,53 @@ export const TopBar = forwardRef<HTMLElement, TopBarProps>(function TopBar(
     const labels = { ...defaultLabels, ...labelsProp };
     const onMenuClick = onMenuClickProp ?? shell?.onNavDrawerOpen;
     const searchKeyShortcuts = useAriaKeyShortcuts(searchKeyboardShortcut);
+    const barRef = useRef<HTMLElement>(null);
+    const mergedRef = useMergedRef(barRef, ref);
+    const [bar, setBar] = useState<HTMLElement | null>(null);
+    useLayoutEffect(() => setBar(barRef.current), []);
 
     return (
-        <header {...restProps} ref={ref} className={clsx(styles.root, className)}>
-            {onMenuClick != null && (
-                <IconButton variant="text" color="secondary" aria-label={labels.menu} onClick={onMenuClick} className={styles.menuButton}>
-                    <Icon name="menu" />
-                </IconButton>
-            )}
-            {onSearchClick != null && (
-                <Tooltip content={labels.search} keyboardShortcut={searchKeyboardShortcut}>
-                    <button
-                        type="button"
-                        aria-label={labels.search}
-                        aria-keyshortcuts={searchKeyShortcuts}
-                        aria-haspopup="dialog"
-                        onClick={onSearchClick}
-                        className={styles.search}
-                    >
-                        <Icon name="search" />
-                        <span className={styles.searchText}>{labels.search}</span>
-                    </button>
-                </Tooltip>
-            )}
-            <div className={styles.actions}>
-                {environment != null && (
-                    <>
-                        <EnvironmentLabel label={environment.label} color={environment.color} className={styles.environment} />
-                        <EnvironmentLabel
-                            label={environment.label}
-                            color={environment.color}
-                            variant="compact"
-                            className={styles.environmentCompact}
-                        />
-                    </>
+        <header {...restProps} ref={mergedRef} className={clsx(styles.root, className)}>
+            <TopBarProvider bar={bar}>
+                {onMenuClick != null && (
+                    <IconButton variant="text" color="secondary" aria-label={labels.menu} onClick={onMenuClick} className={styles.menuButton}>
+                        <Icon name="menu" />
+                    </IconButton>
                 )}
-                {browseActions}
-                {scope}
-                {assistantSwitch}
-                {infoMenu}
-                {userMenu}
-            </div>
+                {onSearchClick != null && (
+                    <Tooltip content={labels.search} keyboardShortcut={searchKeyboardShortcut}>
+                        <button
+                            type="button"
+                            aria-label={labels.search}
+                            aria-keyshortcuts={searchKeyShortcuts}
+                            aria-haspopup="dialog"
+                            onClick={onSearchClick}
+                            className={styles.search}
+                        >
+                            <Icon name="search" />
+                            <span className={styles.searchText}>{labels.search}</span>
+                        </button>
+                    </Tooltip>
+                )}
+                <div className={styles.actions}>
+                    {environment != null && (
+                        <>
+                            <EnvironmentLabel label={environment.label} color={environment.color} className={styles.environment} />
+                            <EnvironmentLabel
+                                label={environment.label}
+                                color={environment.color}
+                                variant="compact"
+                                className={styles.environmentCompact}
+                            />
+                        </>
+                    )}
+                    {browseActions}
+                    {scope}
+                    {assistantSwitch}
+                    {infoMenu}
+                    {userMenu}
+                </div>
+            </TopBarProvider>
         </header>
     );
 });

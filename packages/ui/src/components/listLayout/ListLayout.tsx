@@ -65,6 +65,7 @@ export const ListLayout = forwardRef<HTMLDivElement, ListLayoutProps>(function L
         slotProps: slotProps?.header,
         ownerState,
     });
+    const setHeaderRef = useMergedRef(headerRef, headerProps.ref);
     const toolbarProps = resolveSlotProps<ListLayoutOwnerState, "div", "div">({
         ownProps: { className: styles.toolbar },
         slotProps: slotProps?.toolbar,
@@ -84,7 +85,7 @@ export const ListLayout = forwardRef<HTMLDivElement, ListLayoutProps>(function L
             data-stickyheader={ownerState.stickyHeader ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...headerProps} ref={headerRef} data-stuck={ownerState.headerStuck ? "" : undefined}>
+            <div {...headerProps} ref={setHeaderRef} data-stuck={ownerState.headerStuck ? "" : undefined}>
                 <StuckHeaderContext.Provider value={ownerState.headerStuck}>{header}</StuckHeaderContext.Provider>
             </div>
             {toolbar != null && <div {...toolbarProps}>{toolbar}</div>}

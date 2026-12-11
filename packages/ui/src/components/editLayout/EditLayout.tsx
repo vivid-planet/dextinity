@@ -137,6 +137,7 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
         slotProps: slotProps?.header,
         ownerState,
     });
+    const setHeaderRef = useMergedRef(headerRef, headerProps.ref);
     const paneSwitchProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
         ownProps: { className: styles.paneSwitch },
         slotProps: slotProps?.paneSwitch,
@@ -175,7 +176,7 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
             data-sticky-header={ownerState.stickyHeader ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...headerProps} ref={headerRef} data-stuck={headerStuck ? "" : undefined}>
+            <div {...headerProps} ref={setHeaderRef} data-stuck={headerStuck ? "" : undefined}>
                 <StuckHeaderContext.Provider value={headerStuck}>{header}</StuckHeaderContext.Provider>
             </div>
             {showsPreview && paneSwitch != null && <div {...paneSwitchProps}>{paneSwitch}</div>}

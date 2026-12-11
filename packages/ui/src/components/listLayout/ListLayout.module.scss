@@ -50,8 +50,8 @@
         &[data-stuck] {
             // Keeps the room of a header that takes less while held, so the content doesn't move
             margin-block-end: calc(
-                var(--dextinity-list-layout-header-spacing) - var(--dextinity-list-layout-gap) + var(--_header-natural-block-size, 0px) -
-                    var(--_header-block-size, 0px)
+                var(--dextinity-list-layout-header-spacing) - var(--dextinity-list-layout-gap) +
+                    max(0px, var(--_header-natural-block-size, 0px) - var(--_header-block-size, 0px))
             );
 
             &::before {

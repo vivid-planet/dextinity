@@ -31,7 +31,7 @@ export interface ColorPickerLabels {
     invalidColor: string;
 }
 
-export const defaultColorPickerLabels: ColorPickerLabels = {
+const defaultColorPickerLabels: ColorPickerLabels = {
     openPicker: "Choose color",
     colorArea: "Saturation and brightness",
     colorAreaValueText: ({ saturation, brightness }) => `Saturation ${Math.round(saturation)} %, brightness ${Math.round(brightness)} %`,

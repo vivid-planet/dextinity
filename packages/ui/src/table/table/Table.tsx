@@ -191,8 +191,10 @@ function columnWidthOf(columnDef: object, meta: TableColumnMeta): TableColumnWid
  *     columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
  * ]);
  *
- * const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id });
- * return <Table table={table} aria-label="Job ads" emptyState={<EmptyState title="No job ads" />} />;
+ * function JobAdsTable({ jobAds }: { jobAds: JobAd[] }) {
+ *     const table = useTable({ columns, data: jobAds, getRowId: (jobAd) => jobAd.id });
+ *     return <Table table={table} aria-label="Job ads" emptyState={<EmptyState title="No job ads" />} />;
+ * }
  * ```
  *
  * @import import { Table } from "@dextinity/ui/table";

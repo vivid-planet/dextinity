@@ -1,12 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-    type ColumnFiltersState,
-    type ColumnVisibilityState,
-    createColumnHelper,
-    type PaginationState,
-    type RowSelectionState,
-    type SortingState,
-} from "@tanstack/react-table";
+import { type ColumnFiltersState, createColumnHelper, type RowSelectionState, type SortingState } from "@tanstack/react-table";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -18,6 +11,7 @@ import { actionsColumn } from "../../../table/table/actionsColumn";
 import { selectionColumn } from "../../../table/table/selectionColumn";
 import { Table } from "../../../table/table/Table";
 import { TableColumnsButton } from "../../../table/table/TableColumnsButton";
+import { useStoredTableSettings } from "../../../table/table/useStoredTableSettings";
 import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
 import { BulkActionBar } from "../../bulkActionBar/BulkActionBar";
 import { Button } from "../../button/Button";
@@ -119,11 +113,12 @@ const columns = columnHelper.columns([
 function JobAdsPage() {
     const [globalFilter, setGlobalFilter] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-    const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
     const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const [sorting, setSorting] = useState<SortingState>([{ id: "title", desc: false }]);
-    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+    const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChange } = useStoredTableSettings("jobAdsTable", {
+        pageSize: 10,
+    });
 
     const table = useTable({
         columns,
@@ -132,10 +127,10 @@ function JobAdsPage() {
         state: { globalFilter, columnFilters, columnVisibility, rowSelection, sorting, pagination },
         onGlobalFilterChange: setGlobalFilter,
         onColumnFiltersChange: setColumnFilters,
-        onColumnVisibilityChange: setColumnVisibility,
+        onColumnVisibilityChange,
         onRowSelectionChange: setRowSelection,
         onSortingChange: setSorting,
-        onPaginationChange: setPagination,
+        onPaginationChange,
     });
 
     const statusColumn = table.getColumn("status");
@@ -243,7 +238,8 @@ type Story = StoryObj<typeof meta>;
 /**
  * The job ads of the career portal inside the app frame, in a `Table` with `selectionColumn`, a `TableRowLink` in the title cell,
  * and `actionsColumn`. `useTable` searches, filters, sorts, and pages the rows; the `FilterBar` and the `BulkActionBar` are page code. A
- * change of the search or a filter clears the selection and goes back to the first page.
+ * change of the search or a filter clears the selection and goes back to the first page. `useStoredTableSettings` keeps the page size and
+ * the hidden columns after a reload.
  *
  * **Rules**
  *

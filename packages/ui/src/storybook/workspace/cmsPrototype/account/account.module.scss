@@ -95,10 +95,46 @@
     color: var(--dextinity-color-text-subtle);
 }
 
-.switches {
+.settingList {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.settingRow {
+    display: flex;
+    gap: var(--dextinity-space-3);
+    align-items: center;
+    padding-block: var(--dextinity-space-3);
+
+    & + & {
+        border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    }
+
+    &:first-child {
+        padding-block-start: 0;
+    }
+
+    &:last-child {
+        padding-block-end: 0;
+    }
+}
+
+.settingIcon {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-    gap: var(--dextinity-space-4);
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+}
+
+.settingSwitch {
+    flex: 1;
+    min-inline-size: 0;
 }
 
 .formGrid {

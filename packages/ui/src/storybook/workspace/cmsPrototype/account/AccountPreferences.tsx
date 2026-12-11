@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 import { Field } from "../../../../components/field/Field";
 import { Icon } from "../../../../components/icon/Icon";
 import { Panel } from "../../../../components/panel/Panel";
@@ -40,13 +42,39 @@ function settingOptions(setting: { options: { value: string; title: string }[] }
     return setting.options.map((option) => ({ value: option.value, label: option.title }));
 }
 
-function AccessibilitySwitch({ option }: { option: (typeof accessibilityOptions)[number] }) {
+function useMediaQuery(query: string | undefined) {
+    return useSyncExternalStore(
+        (onChange) => {
+            if (query == null) {
+                return () => undefined;
+            }
+            const mediaQuery = window.matchMedia(query);
+            mediaQuery.addEventListener("change", onChange);
+            return () => mediaQuery.removeEventListener("change", onChange);
+        },
+        () => (query != null ? window.matchMedia(query).matches : false),
+    );
+}
+
+function AccessibilityRow({ option }: { option: (typeof accessibilityOptions)[number] }) {
     const setting = accessibilitySettings[option.key];
     const value = setting.useValue();
+    const isOnForDevice = useMediaQuery(option.deviceQuery?.query);
     return (
-        <Switch checked={value === "on"} onChange={(checked) => setting.store(checked ? "on" : "off")} description={option.description}>
-            {option.label}
-        </Switch>
+        <li className={styles.settingRow}>
+            <span className={styles.settingIcon}>
+                <Icon name={option.icon} />
+            </span>
+            <Switch
+                className={styles.settingSwitch}
+                checked={isOnForDevice || value === "on"}
+                disabled={isOnForDevice}
+                onChange={(checked) => setting.store(checked ? "on" : "off")}
+                description={isOnForDevice ? option.deviceQuery?.reason : option.description}
+            >
+                {option.label}
+            </Switch>
+        </li>
     );
 }
 
@@ -105,14 +133,14 @@ export function AccountPreferences() {
             </Panel>
             <Panel
                 title="Accessibility"
-                description="On top of your device's own settings."
+                description="Makes the CMS easier to read and use. Applies right away."
                 actions={<SettingReachControl setting="accessibility" label="accessibility settings" />}
             >
-                <div className={styles.switches}>
+                <ul className={styles.settingList}>
                     {accessibilityOptions.map((option) => (
-                        <AccessibilitySwitch key={option.key} option={option} />
+                        <AccessibilityRow key={option.key} option={option} />
                     ))}
-                </div>
+                </ul>
             </Panel>
             <Panel
                 title="Language and region"

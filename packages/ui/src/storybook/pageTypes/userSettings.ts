@@ -75,11 +75,29 @@ export const accessibilitySettings = {
     alwaysShowFocus: booleanSetting("dextinity-ui-prototype-always-show-focus"),
 };
 
-export const accessibilityOptions: { key: keyof typeof accessibilitySettings; label: string; description: string }[] = [
-    { key: "reduceMotion", label: "Reduce motion", description: "Panels and menus appear without animation." },
-    { key: "underlineLinks", label: "Underline links", description: "Links in texts are recognizable without color." },
-    { key: "largerText", label: "Larger text", description: "Everything is shown about 12% larger." },
-    { key: "alwaysShowFocus", label: "Always show focus", description: "Also shows the focus ring after a click, not only with the keyboard." },
+export const accessibilityOptions: {
+    key: keyof typeof accessibilitySettings;
+    label: string;
+    description: string;
+    icon: IconName;
+    /** The device's own setting that already asks for this; the option is then on and can't be turned off here. */
+    deviceQuery?: { query: string; reason: string };
+}[] = [
+    { key: "largerText", label: "Larger text", description: "Shows text and controls about 12% larger.", icon: "heading" },
+    { key: "underlineLinks", label: "Underline links", description: "Marks links in texts with a line, not only with color.", icon: "link" },
+    {
+        key: "alwaysShowFocus",
+        label: "Show focus after clicks",
+        description: "Keeps the frame around the active element also when you use the mouse, not only the keyboard.",
+        icon: "select",
+    },
+    {
+        key: "reduceMotion",
+        label: "Reduce motion",
+        description: "Opens menus, panels, and dialogs without animation.",
+        icon: "pause",
+        deviceQuery: { query: "(prefers-reduced-motion: reduce)", reason: "On, because your device asks for less motion." },
+    },
 ];
 
 export const startPageSetting = createToolbarSetting<"dashboard" | "page-tree" | "news" | "last">({

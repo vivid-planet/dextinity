@@ -1,5 +1,15 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, isValidElement, type MouseEvent, useState } from "react";
+import {
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    isValidElement,
+    type MouseEvent,
+    type ReactNode,
+    type RefAttributes,
+    useState,
+} from "react";
 
 import { keysByContent } from "../../utils/keysByContent";
 import { isModifiedClick } from "../../utils/modifiedClick";
@@ -40,17 +50,64 @@ export type BreadcrumbsOwnerState = {
     collapsed: boolean;
 };
 
-export interface BreadcrumbsSlotProps {
+type BreadcrumbsMoreButtonElement = ElementType<{ type?: "button" }>;
+
+export interface BreadcrumbsSlots<
+    List extends ElementType = "ol",
+    Item extends ElementType = "li",
+    Separator extends ElementType = "span",
+    Current extends ElementType = "span",
+    MoreButton extends BreadcrumbsMoreButtonElement = "button",
+> {
+    /**
+     * Element for the `list` slot.
+     *
+     * @defaultValue `ol`
+     */
+    list?: List;
+    /**
+     * Element for the `item` slot.
+     *
+     * @defaultValue `li`
+     */
+    item?: Item;
+    /**
+     * Element for the `separator` slot.
+     *
+     * @defaultValue `span`
+     */
+    separator?: Separator;
+    /**
+     * Element for the `current` slot.
+     *
+     * @defaultValue `span`
+     */
+    current?: Current;
+    /**
+     * Element for the `moreButton` slot.
+     *
+     * @defaultValue `button`
+     */
+    moreButton?: MoreButton;
+}
+
+export interface BreadcrumbsSlotProps<
+    List extends ElementType = "ol",
+    Item extends ElementType = "li",
+    Separator extends ElementType = "span",
+    Current extends ElementType = "span",
+    MoreButton extends BreadcrumbsMoreButtonElement = "button",
+> {
     /** Props for the `list` slot, the ordered list of levels. */
-    list?: SlotPropsValue<BreadcrumbsOwnerState, "ol">;
+    list?: SlotPropsValue<BreadcrumbsOwnerState, List>;
     /** Props for each `item` slot. */
-    item?: SlotPropsValue<BreadcrumbsOwnerState, "li">;
+    item?: SlotPropsValue<BreadcrumbsOwnerState, Item>;
     /** Props for each `separator` slot. */
-    separator?: SlotPropsValue<BreadcrumbsOwnerState, "span">;
+    separator?: SlotPropsValue<BreadcrumbsOwnerState, Separator>;
     /** Props for the `current` slot, the last level. */
-    current?: SlotPropsValue<BreadcrumbsOwnerState, "span">;
+    current?: SlotPropsValue<BreadcrumbsOwnerState, Current>;
     /** Props for the `moreButton` slot, the button that lists the collapsed levels. */
-    moreButton?: SlotPropsValue<BreadcrumbsOwnerState, "button">;
+    moreButton?: SlotPropsValue<BreadcrumbsOwnerState, MoreButton>;
 }
 
 export interface BreadcrumbsLabels {
@@ -65,7 +122,13 @@ const defaultLabels: BreadcrumbsLabels = {
     showCollapsed: "Show hidden levels",
 };
 
-export interface BreadcrumbsProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children"> {
+export interface BreadcrumbsProps<
+    List extends ElementType = "ol",
+    Item extends ElementType = "li",
+    Separator extends ElementType = "span",
+    Current extends ElementType = "span",
+    MoreButton extends BreadcrumbsMoreButtonElement = "button",
+> extends Omit<HTMLAttributes<HTMLElement>, "className" | "children"> {
     /** The path, top level first. The last item is the current page and is never a link. */
     items: readonly BreadcrumbsItem[];
     /**
@@ -90,8 +153,10 @@ export interface BreadcrumbsProps extends Omit<HTMLAttributes<HTMLElement>, "cla
     labels?: Partial<BreadcrumbsLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: BreadcrumbsSlots<List, Item, Separator, Current, MoreButton>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: BreadcrumbsSlotProps;
+    slotProps?: BreadcrumbsSlotProps<List, Item, Separator, Current, MoreButton>;
 }
 
 type VisibleEntry = { kind: "item"; item: BreadcrumbsItem; key: string } | { kind: "collapsed"; items: BreadcrumbsItem[] };
@@ -109,36 +174,66 @@ function getVisibleEntries(items: readonly BreadcrumbsItem[], maxItems: number):
 /**
  * Where am I: the path from the top level to the current page. Earlier levels are links, the current one is plain text.
  */
-export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Breadcrumbs(
-    { items, maxItems = 4, separator = "·", variant = "default", labels: labelsProp, className, slotProps, ...restProps },
-    ref,
+export const Breadcrumbs: <
+    List extends ElementType = "ol",
+    Item extends ElementType = "li",
+    Separator extends ElementType = "span",
+    Current extends ElementType = "span",
+    MoreButton extends BreadcrumbsMoreButtonElement = "button",
+>(
+    props: BreadcrumbsProps<List, Item, Separator, Current, MoreButton> & RefAttributes<HTMLElement>,
+) => ReactNode = forwardRef(function Breadcrumbs<
+    List extends ElementType = "ol",
+    Item extends ElementType = "li",
+    Separator extends ElementType = "span",
+    Current extends ElementType = "span",
+    MoreButton extends BreadcrumbsMoreButtonElement = "button",
+>(
+    {
+        items,
+        maxItems = 4,
+        separator = "·",
+        variant = "default",
+        labels: labelsProp,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: BreadcrumbsProps<List, Item, Separator, Current, MoreButton>,
+    ref: ForwardedRef<HTMLElement>,
 ) {
     const [collapsedMenuOpen, setCollapsedMenuOpen] = useState(false);
     const labels = { ...defaultLabels, ...labelsProp };
     const entries = getVisibleEntries(items, maxItems);
     const ownerState: BreadcrumbsOwnerState = { variant, collapsed: entries.some((entry) => entry.kind === "collapsed") };
 
-    const listProps = resolveSlotProps<BreadcrumbsOwnerState, "ol", "ol">({
+    const ListSlot: ElementType = slots?.list ?? "ol";
+    const ItemSlot: ElementType = slots?.item ?? "li";
+    const SeparatorSlot: ElementType = slots?.separator ?? "span";
+    const CurrentSlot: ElementType = slots?.current ?? "span";
+    const MoreButtonSlot: ElementType = slots?.moreButton ?? "button";
+
+    const listProps = resolveSlotProps<BreadcrumbsOwnerState, List, "ol">({
         ownProps: { className: styles.list },
         slotProps: slotProps?.list,
         ownerState,
     });
-    const itemProps = resolveSlotProps<BreadcrumbsOwnerState, "li", "li">({
+    const itemProps = resolveSlotProps<BreadcrumbsOwnerState, Item, "li">({
         ownProps: { className: styles.item },
         slotProps: slotProps?.item,
         ownerState,
     });
-    const separatorProps = resolveSlotProps<BreadcrumbsOwnerState, "span", "span">({
+    const separatorProps = resolveSlotProps<BreadcrumbsOwnerState, Separator, "span">({
         ownProps: { className: styles.separator, "aria-hidden": true },
         slotProps: slotProps?.separator,
         ownerState,
     });
-    const currentProps = resolveSlotProps<BreadcrumbsOwnerState, "span", "span">({
+    const currentProps = resolveSlotProps<BreadcrumbsOwnerState, Current, "span">({
         ownProps: { className: styles.current, "aria-current": "page" },
         slotProps: slotProps?.current,
         ownerState,
     });
-    const moreButtonProps = resolveSlotProps<BreadcrumbsOwnerState, "button", "button">({
+    const moreButtonProps = resolveSlotProps<BreadcrumbsOwnerState, MoreButton, "button">({
         ownProps: { className: styles.moreButton, type: "button", "aria-label": labels.showCollapsed },
         slotProps: slotProps?.moreButton,
         ownerState,
@@ -153,7 +248,7 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
             data-collapsed={ownerState.collapsed ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <ol {...listProps}>
+            <ListSlot {...listProps}>
                 {entries.map((entry, position) => {
                     const isLast = position === entries.length - 1;
                     let content;
@@ -164,9 +259,9 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
                                 open={collapsedMenuOpen}
                                 onOpenChange={setCollapsedMenuOpen}
                                 trigger={
-                                    <button {...moreButtonProps}>
+                                    <MoreButtonSlot {...moreButtonProps}>
                                         <Icon name="more-horizontal" />
-                                    </button>
+                                    </MoreButtonSlot>
                                 }
                             >
                                 {entry.items.map((item, index) =>
@@ -185,7 +280,7 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
                             </Menu>
                         );
                     } else if (isLast) {
-                        content = <span {...currentProps}>{entry.item.label}</span>;
+                        content = <CurrentSlot {...currentProps}>{entry.item.label}</CurrentSlot>;
                     } else {
                         const { item } = entry;
                         content = (
@@ -215,13 +310,13 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
                         );
                     }
                     return (
-                        <li key={entry.kind === "item" ? entry.key : "collapsed"} {...itemProps}>
+                        <ItemSlot key={entry.kind === "item" ? entry.key : "collapsed"} {...itemProps}>
                             {content}
-                            {!isLast && <span {...separatorProps}>{separator}</span>}
-                        </li>
+                            {!isLast && <SeparatorSlot {...separatorProps}>{separator}</SeparatorSlot>}
+                        </ItemSlot>
                     );
                 })}
-            </ol>
+            </ListSlot>
         </nav>
     );
 });

@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
-import { Tooltip, type TooltipProps } from "../Tooltip";
+import { Tooltip } from "../Tooltip";
 import styles from "./Tooltip.stories.module.scss";
 
 const meta = {
@@ -128,7 +128,7 @@ export const Controlled: Story = {
     },
 };
 
-function ClickToShowTooltip(props: TooltipProps) {
+function ClickToShowTooltip(props: ComponentProps<typeof Tooltip>) {
     const [open, setOpen] = useState(false);
     return (
         <Tooltip {...props} open={open} onOpenChange={setOpen} closeOnClick={false}>

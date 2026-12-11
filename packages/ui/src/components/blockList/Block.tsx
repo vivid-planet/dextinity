@@ -1,6 +1,18 @@
 import { Collapsible } from "@base-ui/react/collapsible";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, useEffect, useId, useRef } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    useEffect,
+    useId,
+    useRef,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Checkbox } from "../checkbox/Checkbox";
@@ -48,22 +60,90 @@ export type BlockOwnerState = {
     checked: boolean;
 };
 
-export interface BlockSlotProps {
-    /** Props for the `header` slot, the row with grip, icon, title, and actions. */
-    header?: SlotPropsValue<BlockOwnerState, "div">;
-    /** Props for the `main` slot, the button holding the icon, title, and summary. */
-    main?: SlotPropsValue<BlockOwnerState, "button">;
-    /** Props for the `icon` slot, the tile around the block type's icon. */
-    icon?: SlotPropsValue<BlockOwnerState, "span">;
-    /** Props for the `checkbox` slot, which selects the block for bulk actions. */
-    checkbox?: SlotPropsValue<BlockOwnerState, "div">;
-    /** Props for the `invalidMarker` slot, the warning icon on an invalid block. */
-    invalidMarker?: SlotPropsValue<BlockOwnerState, "span">;
-    /** Props for the `body` slot, which holds the fields. */
-    body?: SlotPropsValue<BlockOwnerState, typeof Collapsible.Panel>;
+type BlockMainElement = ElementType<{ type?: "button" }>;
+type BlockCheckboxElement = ElementType<{ checked: boolean; onChange: (checked: boolean) => void }>;
+type BlockBodyElement = JSXElementConstructor<ComponentPropsWithRef<typeof Collapsible.Panel>>;
+
+type BlockCheckboxProps<CheckboxElement extends BlockCheckboxElement> = Omit<ComponentPropsWithRef<CheckboxElement>, "checked" | "onChange"> & {
+    className?: string;
+};
+
+export interface BlockSlots<
+    Header extends ElementType = "div",
+    Main extends BlockMainElement = "button",
+    IconElement extends ElementType = "span",
+    CheckboxElement extends BlockCheckboxElement = typeof Checkbox,
+    InvalidMarker extends ElementType = "span",
+    Body extends BlockBodyElement = typeof Collapsible.Panel,
+> {
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `div`
+     */
+    header?: Header;
+    /**
+     * Element for the `main` slot.
+     *
+     * @defaultValue `button`
+     */
+    main?: Main;
+    /**
+     * Element for the `icon` slot.
+     *
+     * @defaultValue `span`
+     */
+    icon?: IconElement;
+    /**
+     * Element for the `checkbox` slot.
+     *
+     * @defaultValue `Checkbox`
+     */
+    checkbox?: CheckboxElement;
+    /**
+     * Element for the `invalidMarker` slot.
+     *
+     * @defaultValue `span`
+     */
+    invalidMarker?: InvalidMarker;
+    /**
+     * Element for the `body` slot.
+     *
+     * @defaultValue base-ui `Collapsible.Panel`
+     */
+    body?: Body;
 }
 
-export interface BlockProps extends Omit<HTMLAttributes<HTMLLIElement>, "className" | "children" | "title" | "onSelect"> {
+export interface BlockSlotProps<
+    Header extends ElementType = "div",
+    Main extends BlockMainElement = "button",
+    IconElement extends ElementType = "span",
+    CheckboxElement extends BlockCheckboxElement = typeof Checkbox,
+    InvalidMarker extends ElementType = "span",
+    Body extends BlockBodyElement = typeof Collapsible.Panel,
+> {
+    /** Props for the `header` slot, the row with grip, icon, title, and actions. */
+    header?: SlotPropsValue<BlockOwnerState, Header>;
+    /** Props for the `main` slot, the button holding the icon, title, and summary. */
+    main?: SlotPropsValue<BlockOwnerState, Main>;
+    /** Props for the `icon` slot, the tile around the block type's icon. */
+    icon?: SlotPropsValue<BlockOwnerState, IconElement>;
+    /** Props for the `checkbox` slot, which selects the block for bulk actions. */
+    checkbox?: BlockCheckboxProps<CheckboxElement> | ((ownerState: BlockOwnerState) => BlockCheckboxProps<CheckboxElement>);
+    /** Props for the `invalidMarker` slot, the warning icon on an invalid block. */
+    invalidMarker?: SlotPropsValue<BlockOwnerState, InvalidMarker>;
+    /** Props for the `body` slot, which holds the fields. */
+    body?: SlotPropsValue<BlockOwnerState, Body>;
+}
+
+export interface BlockProps<
+    Header extends ElementType = "div",
+    Main extends BlockMainElement = "button",
+    IconElement extends ElementType = "span",
+    CheckboxElement extends BlockCheckboxElement = typeof Checkbox,
+    InvalidMarker extends ElementType = "span",
+    Body extends BlockBodyElement = typeof Collapsible.Panel,
+> extends Omit<HTMLAttributes<HTMLLIElement>, "className" | "children" | "title" | "onSelect"> {
     /** The block's title, taken from its content (e.g. the first heading), not its type. */
     title: ReactNode;
     /** A short summary below the title, e.g. the block type or "3 teasers". */
@@ -109,8 +189,10 @@ export interface BlockProps extends Omit<HTMLAttributes<HTMLLIElement>, "classNa
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: BlockSlots<Header, Main, IconElement, CheckboxElement, InvalidMarker, Body>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: BlockSlotProps;
+    slotProps?: BlockSlotProps<Header, Main, IconElement, CheckboxElement, InvalidMarker, Body>;
 }
 
 /**
@@ -118,7 +200,23 @@ export interface BlockProps extends Omit<HTMLAttributes<HTMLLIElement>, "classNa
  * inside a `BlockList`. Its ref and attributes, e.g. `data-block-key`, go to the list item, so the editor can find the block to scroll it
  * into view when it's selected in the preview.
  */
-export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
+export const Block: <
+    Header extends ElementType = "div",
+    Main extends BlockMainElement = "button",
+    IconElement extends ElementType = "span",
+    CheckboxElement extends BlockCheckboxElement = typeof Checkbox,
+    InvalidMarker extends ElementType = "span",
+    Body extends BlockBodyElement = typeof Collapsible.Panel,
+>(
+    props: BlockProps<Header, Main, IconElement, CheckboxElement, InvalidMarker, Body> & RefAttributes<HTMLLIElement>,
+) => ReactNode = forwardRef(function Block<
+    Header extends ElementType = "div",
+    Main extends BlockMainElement = "button",
+    IconElement extends ElementType = "span",
+    CheckboxElement extends BlockCheckboxElement = typeof Checkbox,
+    InvalidMarker extends ElementType = "span",
+    Body extends BlockBodyElement = typeof Collapsible.Panel,
+>(
     {
         title,
         summary,
@@ -137,10 +235,11 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
         children,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: BlockProps<Header, Main, IconElement, CheckboxElement, InvalidMarker, Body>,
+    ref: ForwardedRef<HTMLLIElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const listItem = useBlockListItem();
@@ -167,12 +266,19 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
 
     const toggleExpanded = () => onExpandedChange?.(!ownerState.expanded);
 
-    const headerProps = resolveSlotProps<BlockOwnerState, "div", "div">({
+    const HeaderSlot: ElementType = slots?.header ?? "div";
+    const MainSlot: ElementType = slots?.main ?? "button";
+    const IconSlot: ElementType = slots?.icon ?? "span";
+    const CheckboxSlot: ElementType = slots?.checkbox ?? Checkbox;
+    const InvalidMarkerSlot: ElementType = slots?.invalidMarker ?? "span";
+    const BodySlot: ElementType = slots?.body ?? Collapsible.Panel;
+
+    const headerProps = resolveSlotProps<BlockOwnerState, Header, "div">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
     });
-    const mainProps = resolveSlotProps<BlockOwnerState, "button", "button">({
+    const mainProps = resolveSlotProps<BlockOwnerState, Main, "button">({
         ownProps: {
             className: styles.main,
             type: "button",
@@ -183,17 +289,14 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
         slotProps: slotProps?.main,
         ownerState,
     });
-    const iconProps = resolveSlotProps<BlockOwnerState, "span", "span">({
+    const iconProps = resolveSlotProps<BlockOwnerState, IconElement, "span">({
         ownProps: { className: styles.icon },
         slotProps: slotProps?.icon,
         ownerState,
     });
-    const checkboxProps = resolveSlotProps<BlockOwnerState, "div", "div">({
-        ownProps: { className: styles.checkbox },
-        slotProps: slotProps?.checkbox,
-        ownerState,
-    });
-    const invalidMarkerProps = resolveSlotProps<BlockOwnerState, "span", "span">({
+    const checkboxSlotProps = slotProps?.checkbox;
+    const checkboxProps = typeof checkboxSlotProps === "function" ? checkboxSlotProps(ownerState) : checkboxSlotProps;
+    const invalidMarkerProps = resolveSlotProps<BlockOwnerState, InvalidMarker, "span">({
         ownProps: {
             className: styles.invalidMarker,
             role: "img",
@@ -203,7 +306,7 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
         slotProps: slotProps?.invalidMarker,
         ownerState,
     });
-    const bodyProps = resolveSlotProps<BlockOwnerState, typeof Collapsible.Panel, typeof Collapsible.Panel>({
+    const bodyProps = resolveSlotProps<BlockOwnerState, Body, typeof Collapsible.Panel>({
         ownProps: { className: styles.body },
         slotProps: slotProps?.body,
         ownerState,
@@ -232,12 +335,13 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
                 />
             }
         >
-            <div {...headerProps}>
+            <HeaderSlot {...headerProps}>
                 {ownerState.checkable && (
-                    <Checkbox
+                    <CheckboxSlot
                         {...checkboxProps}
+                        className={clsx(styles.checkbox, checkboxProps?.className)}
                         checked={ownerState.checked}
-                        onChange={(nextChecked) => onCheckedChange?.(nextChecked)}
+                        onChange={(nextChecked: boolean) => onCheckedChange?.(nextChecked)}
                         aria-label={labels.select}
                         aria-describedby={titleId}
                     />
@@ -260,20 +364,20 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
                         </button>
                     </Tooltip>
                 )}
-                <button {...mainProps}>
-                    {icon != null && <span {...iconProps}>{icon}</span>}
+                <MainSlot {...mainProps}>
+                    {icon != null && <IconSlot {...iconProps}>{icon}</IconSlot>}
                     <span className={styles.text}>
                         <span id={titleId} className={styles.title}>
                             {title}
                         </span>
                         {summary != null && <span className={styles.summary}>{summary}</span>}
                     </span>
-                </button>
+                </MainSlot>
                 {ownerState.invalid && (
                     <Tooltip content={invalidReason ?? labels.invalid}>
-                        <span {...invalidMarkerProps}>
+                        <InvalidMarkerSlot {...invalidMarkerProps}>
                             <Icon name="warning-triangle" />
-                        </span>
+                        </InvalidMarkerSlot>
                     </Tooltip>
                 )}
                 {!ownerState.visible && <span className={styles.hiddenTag}>{labels.hidden}</span>}
@@ -301,14 +405,14 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
                         }
                     />
                 )}
-            </div>
+            </HeaderSlot>
             {ownerState.expandable && (
-                <Collapsible.Panel {...bodyProps}>
+                <BodySlot {...bodyProps}>
                     <div className={styles.fields}>
                         {/* A block in the fields belongs to a nested list, never to the list of this block */}
                         <BlockListItemContext.Provider value={undefined}>{children}</BlockListItemContext.Provider>
                     </div>
-                </Collapsible.Panel>
+                </BodySlot>
             )}
         </Collapsible.Root>
     );

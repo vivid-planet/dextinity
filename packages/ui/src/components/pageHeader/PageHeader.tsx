@@ -1,6 +1,17 @@
-import type { BaseUIEvent } from "@base-ui/react/types";
 import { clsx } from "clsx";
-import { type ChangeEvent, forwardRef, Fragment, type HTMLAttributes, type ReactElement, type ReactNode, useState } from "react";
+import {
+    type ChangeEvent,
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    Fragment,
+    type HTMLAttributes,
+    type ReactElement,
+    type ReactNode,
+    type RefAttributes,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Button } from "../button/Button";
@@ -14,6 +25,10 @@ import { Tooltip } from "../tooltip/Tooltip";
 import styles from "./PageHeader.module.scss";
 
 type PageHeaderVariant = "default" | "compact";
+type PageHeaderTitleElement = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+type TitleInputElement = ElementType<{ value?: string; onChange?: (event: ChangeEvent<HTMLInputElement>) => void }>;
+type BackElement = ElementType<Pick<IconButtonProps, "variant" | "color" | "size" | "aria-label" | "nativeButton" | "render" | "onClick">>;
+type BackClickEvent = Parameters<NonNullable<IconButtonProps["onClick"]>>[0];
 
 export interface PageHeaderBack {
     /** Where the back action leads, as its accessible name and tooltip, e.g. "Back to job ads". */
@@ -69,21 +84,85 @@ export type PageHeaderOwnerState = {
     titleEditable: boolean;
 };
 
-export interface PageHeaderSlotProps {
+export interface PageHeaderSlots<
+    Heading extends ElementType,
+    LabelLine extends ElementType,
+    Title extends PageHeaderTitleElement,
+    TitleInput extends TitleInputElement,
+    Subtitle extends ElementType,
+    Actions extends ElementType,
+    Back extends BackElement,
+> {
+    /**
+     * Element for the `heading` slot.
+     *
+     * @defaultValue `div`
+     */
+    heading?: Heading;
+    /**
+     * Element for the `labelLine` slot.
+     *
+     * @defaultValue `div`
+     */
+    labelLine?: LabelLine;
+    /**
+     * Element for the `title` slot.
+     *
+     * @defaultValue `h1`
+     */
+    title?: Title;
+    /**
+     * Element for the `titleInput` slot.
+     *
+     * @defaultValue `input`
+     */
+    titleInput?: TitleInput;
+    /**
+     * Element for the `subtitle` slot.
+     *
+     * @defaultValue `div`
+     */
+    subtitle?: Subtitle;
+    /**
+     * Element for the `actions` slot.
+     *
+     * @defaultValue `div`
+     */
+    actions?: Actions;
+    /**
+     * Element for the `back` slot.
+     *
+     * @defaultValue `IconButton`
+     */
+    back?: Back;
+}
+
+export interface PageHeaderSlotProps<
+    Heading extends ElementType = "div",
+    LabelLine extends ElementType = "div",
+    Title extends PageHeaderTitleElement = "h1",
+    TitleInput extends TitleInputElement = "input",
+    Subtitle extends ElementType = "div",
+    Actions extends ElementType = "div",
+    Back extends BackElement = typeof IconButton,
+> {
     /** Props for the `heading` slot, the column with the label line, title, and subtitle. */
-    heading?: SlotPropsValue<PageHeaderOwnerState, "div">;
+    heading?: SlotPropsValue<PageHeaderOwnerState, Heading>;
     /** Props for the `labelLine` slot, the mono line above the title with the breadcrumbs and eyebrow. */
-    labelLine?: SlotPropsValue<PageHeaderOwnerState, "div">;
+    labelLine?: SlotPropsValue<PageHeaderOwnerState, LabelLine>;
     /** Props for the `title` slot. */
-    title?: SlotPropsValue<PageHeaderOwnerState, "h1">;
+    title?: SlotPropsValue<PageHeaderOwnerState, Title>;
     /** Props for the `titleInput` slot, the field inside the title when `onTitleChange` is set. */
-    titleInput?: SlotPropsValue<PageHeaderOwnerState, "input">;
+    titleInput?: SlotPropsValue<PageHeaderOwnerState, TitleInput>;
     /** Props for the `subtitle` slot, the line below the title with the status and the subtitle. */
-    subtitle?: SlotPropsValue<PageHeaderOwnerState, "div">;
+    subtitle?: SlotPropsValue<PageHeaderOwnerState, Subtitle>;
     /** Props for the `actions` slot. */
-    actions?: SlotPropsValue<PageHeaderOwnerState, "div">;
+    actions?: SlotPropsValue<PageHeaderOwnerState, Actions>;
     /** Props for the back action, e.g. its `tooltip`. */
-    back?: Partial<Omit<IconButtonProps, "aria-label" | "render" | "nativeButton" | "role" | "children">>;
+    back?: Partial<Omit<ComponentPropsWithRef<Back>, "aria-label" | "render" | "nativeButton" | "role" | "children" | "className" | "onClick">> & {
+        className?: string;
+        onClick?: IconButtonProps["onClick"];
+    };
 }
 
 export interface PageHeaderLabels {
@@ -98,7 +177,15 @@ const defaultLabels: PageHeaderLabels = {
     moreActions: "More",
 };
 
-export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children" | "title"> {
+export interface PageHeaderProps<
+    Heading extends ElementType = "div",
+    LabelLine extends ElementType = "div",
+    Title extends PageHeaderTitleElement = "h1",
+    TitleInput extends TitleInputElement = "input",
+    Subtitle extends ElementType = "div",
+    Actions extends ElementType = "div",
+    Back extends BackElement = typeof IconButton,
+> extends Omit<HTMLAttributes<HTMLElement>, "className" | "children" | "title"> {
     /** The display title. Exactly one per page. */
     title: string;
     /** Makes the title editable in place, e.g. the name of a file. Called with the new title on every change. */
@@ -133,8 +220,10 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLElement>, "clas
     labels?: Partial<PageHeaderLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: PageHeaderSlots<Heading, LabelLine, Title, TitleInput, Subtitle, Actions, Back>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: PageHeaderSlotProps;
+    slotProps?: PageHeaderSlotProps<Heading, LabelLine, Title, TitleInput, Subtitle, Actions, Back>;
 }
 
 const labelSeparator = "·";
@@ -253,7 +342,25 @@ function ActionsMenu({ actions, label }: { actions: readonly PageHeaderAction[];
  * than 768 px it takes less height: a smaller title, no eyebrow (the top bar shows the scope), and the actions next to the title, where
  * buttons with an icon show only the icon.
  */
-export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function PageHeader(
+export const PageHeader: <
+    Heading extends ElementType = "div",
+    LabelLine extends ElementType = "div",
+    Title extends PageHeaderTitleElement = "h1",
+    TitleInput extends TitleInputElement = "input",
+    Subtitle extends ElementType = "div",
+    Actions extends ElementType = "div",
+    Back extends BackElement = typeof IconButton,
+>(
+    props: PageHeaderProps<Heading, LabelLine, Title, TitleInput, Subtitle, Actions, Back> & RefAttributes<HTMLElement>,
+) => ReactNode = forwardRef(function PageHeader<
+    Heading extends ElementType = "div",
+    LabelLine extends ElementType = "div",
+    Title extends PageHeaderTitleElement = "h1",
+    TitleInput extends TitleInputElement = "input",
+    Subtitle extends ElementType = "div",
+    Actions extends ElementType = "div",
+    Back extends BackElement = typeof IconButton,
+>(
     {
         title,
         onTitleChange,
@@ -268,10 +375,11 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
         breadcrumbs,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: PageHeaderProps<Heading, LabelLine, Title, TitleInput, Subtitle, Actions, Back>,
+    ref: ForwardedRef<HTMLElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const hasActions = primaryAction != null || secondaryActions.length > 0 || actionStatus != null;
@@ -279,32 +387,43 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
     const hasStatus = status != null && status !== false && status !== "";
     const ownerState: PageHeaderOwnerState = { variant, hasBack: back != null, hasActions, titleEditable: onTitleChange != null };
 
-    const headingProps = resolveSlotProps<PageHeaderOwnerState, "div", "div">({
+    const HeadingSlot: ElementType = slots?.heading ?? "div";
+    const LabelLineSlot: ElementType = slots?.labelLine ?? "div";
+    const TitleSlot = slots?.title ?? "h1";
+    const TitleInputSlot: ElementType = slots?.titleInput ?? "input";
+    const SubtitleSlot: ElementType = slots?.subtitle ?? "div";
+    const ActionsSlot: ElementType = slots?.actions ?? "div";
+    const BackSlot: ElementType = slots?.back ?? IconButton;
+
+    const headingProps = resolveSlotProps<PageHeaderOwnerState, Heading, "div">({
         ownProps: { className: styles.heading },
         slotProps: slotProps?.heading,
         ownerState,
     });
-    const labelLineProps = resolveSlotProps<PageHeaderOwnerState, "div", "div">({
+    const labelLineProps = resolveSlotProps<PageHeaderOwnerState, LabelLine, "div">({
         ownProps: { className: styles.labelLine },
         slotProps: slotProps?.labelLine,
         ownerState,
     });
-    const titleProps = resolveSlotProps<PageHeaderOwnerState, "h1", "h1">({
+    const titleProps = resolveSlotProps<PageHeaderOwnerState, Title, "h1">({
         ownProps: { className: styles.title },
         slotProps: slotProps?.title,
         ownerState,
     });
-    const titleInputProps = resolveSlotProps<PageHeaderOwnerState, "input", "input">({
-        ownProps: { className: styles.titleInput },
+    const titleInputProps = resolveSlotProps<PageHeaderOwnerState, TitleInput, "input">({
+        ownProps: {
+            className: styles.titleInput,
+            onChange: (event: ChangeEvent<HTMLInputElement>) => onTitleChange?.(event.target.value),
+        },
         slotProps: slotProps?.titleInput,
         ownerState,
     });
-    const subtitleProps = resolveSlotProps<PageHeaderOwnerState, "div", "div">({
+    const subtitleProps = resolveSlotProps<PageHeaderOwnerState, Subtitle, "div">({
         ownProps: { className: styles.subtitle },
         slotProps: slotProps?.subtitle,
         ownerState,
     });
-    const actionsProps = resolveSlotProps<PageHeaderOwnerState, "div", "div">({
+    const actionsProps = resolveSlotProps<PageHeaderOwnerState, Actions, "div">({
         ownProps: { className: styles.actions },
         slotProps: slotProps?.actions,
         ownerState,
@@ -322,11 +441,11 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
             data-title-editable={ownerState.titleEditable ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...headingProps}>
+            <HeadingSlot {...headingProps}>
                 {(back != null || breadcrumbs != null || eyebrow != null) && (
-                    <div {...labelLineProps}>
+                    <LabelLineSlot {...labelLineProps}>
                         {back != null && (
-                            <IconButton
+                            <BackSlot
                                 variant="text"
                                 color="secondary"
                                 size="small"
@@ -337,7 +456,7 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
                                 // Base UI gives every non-native button `role="button"`; unset, the back link keeps its link role
                                 role={undefined}
                                 render={back.render ?? (back.href != null ? <a href={back.href} /> : undefined)}
-                                onClick={(event) => {
+                                onClick={(event: BackClickEvent) => {
                                     slotProps?.back?.onClick?.(event);
                                     if (back.onClick != null) {
                                         event.preventDefault();
@@ -346,7 +465,7 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
                                 }}
                             >
                                 <Icon name="arrow-left" />
-                            </IconButton>
+                            </BackSlot>
                         )}
                         {breadcrumbs != null && <div>{breadcrumbs}</div>}
                         {breadcrumbs != null && eyebrow != null && (
@@ -355,32 +474,20 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
                             </span>
                         )}
                         {eyebrow != null && <span className={styles.eyebrow}>{eyebrow}</span>}
-                    </div>
+                    </LabelLineSlot>
                 )}
-                <h1 {...titleProps}>
-                    {onTitleChange != null ? (
-                        <input
-                            aria-label={labels.titleInput}
-                            {...titleInputProps}
-                            value={title}
-                            onChange={(event) => {
-                                titleInputProps.onChange?.(event as BaseUIEvent<ChangeEvent<HTMLInputElement>>);
-                                onTitleChange(event.target.value);
-                            }}
-                        />
-                    ) : (
-                        title
-                    )}
-                </h1>
+                <TitleSlot {...titleProps}>
+                    {onTitleChange != null ? <TitleInputSlot aria-label={labels.titleInput} {...titleInputProps} value={title} /> : title}
+                </TitleSlot>
                 {(hasStatus || subtitle != null) && (
-                    <div {...subtitleProps}>
+                    <SubtitleSlot {...subtitleProps}>
                         {hasStatus && <span className={styles.status}>{status}</span>}
                         {subtitle}
-                    </div>
+                    </SubtitleSlot>
                 )}
-            </div>
+            </HeadingSlot>
             {hasActions && (
-                <div {...actionsProps}>
+                <ActionsSlot {...actionsProps}>
                     {actionStatus != null && <div className={styles.actionStatus}>{actionStatus}</div>}
                     {(primaryAction != null || secondaryActions.length > 0) && (
                         <div className={styles.buttons}>
@@ -394,7 +501,7 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
                             {primaryAction != null && <ActionButton action={primaryAction} primary />}
                         </div>
                     )}
-                </div>
+                </ActionsSlot>
             )}
         </header>
     );

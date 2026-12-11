@@ -1,5 +1,16 @@
 import { clsx } from "clsx";
-import { type ElementType, forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode, useId, useMemo, useState } from "react";
+import {
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type MouseEvent,
+    type ReactNode,
+    type RefAttributes,
+    useId,
+    useMemo,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useAppShellContext } from "../appShell/appShellContext";
@@ -63,7 +74,7 @@ export type SideNavOwnerState = {
     collapsed: boolean;
 };
 
-export interface SideNavSlots {
+export interface SideNavSlots<Header extends ElementType = "div", Footer extends ElementType = "div"> {
     /**
      * Element for the entries with an `href`, e.g. a router's link component. It receives `href`, `className`, `aria-current`,
      * `onClick`, and `children`.
@@ -71,16 +82,31 @@ export interface SideNavSlots {
      * @defaultValue `a`
      */
     link?: ElementType;
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `div`
+     */
+    header?: Header;
+    /**
+     * Element for the `footer` slot.
+     *
+     * @defaultValue `div`
+     */
+    footer?: Footer;
 }
 
-export interface SideNavSlotProps {
+export interface SideNavSlotProps<Header extends ElementType = "div", Footer extends ElementType = "div"> {
     /** Props for the `header` slot. */
-    header?: SlotPropsValue<SideNavOwnerState, "div">;
+    header?: SlotPropsValue<SideNavOwnerState, Header>;
     /** Props for the `footer` slot. */
-    footer?: SlotPropsValue<SideNavOwnerState, "div">;
+    footer?: SlotPropsValue<SideNavOwnerState, Footer>;
 }
 
-export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children" | "title"> {
+export interface SideNavProps<Header extends ElementType = "div", Footer extends ElementType = "div"> extends Omit<
+    HTMLAttributes<HTMLElement>,
+    "className" | "children" | "title"
+> {
     /** The top of the navigation, usually a `SideNavHeader` with the product logo. */
     header?: ReactNode;
     /** The groups and their entries. */
@@ -109,9 +135,9 @@ export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, "classNa
     /** Added alongside the component's own classes. */
     className?: string;
     /** Sets which element a named inner part renders as. */
-    slots?: SideNavSlots;
+    slots?: SideNavSlots<Header, Footer>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: SideNavSlotProps;
+    slotProps?: SideNavSlotProps<Header, Footer>;
 }
 
 /**
@@ -310,7 +336,9 @@ function CollapsedEntry({
  * icon rail whose sub-entries open as a menu. In an `AppShell` with an `environment`, the header shows the instance's label in its top right
  * corner, or only its first letter while collapsed.
  */
-export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
+export const SideNav: <Header extends ElementType = "div", Footer extends ElementType = "div">(
+    props: SideNavProps<Header, Footer> & RefAttributes<HTMLElement>,
+) => ReactNode = forwardRef(function SideNav<Header extends ElementType = "div", Footer extends ElementType = "div">(
     {
         header,
         groups,
@@ -325,8 +353,8 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
         slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: SideNavProps<Header, Footer>,
+    ref: ForwardedRef<HTMLElement>,
 ) {
     const shell = useAppShellContext();
     const environment = shell?.environment;
@@ -352,12 +380,15 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
         LinkSlot: slots?.link ?? "a",
     };
 
-    const headerProps = resolveSlotProps<SideNavOwnerState, "div", "div">({
+    const HeaderSlot: ElementType = slots?.header ?? "div";
+    const FooterSlot: ElementType = slots?.footer ?? "div";
+
+    const headerProps = resolveSlotProps<SideNavOwnerState, Header, "div">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
     });
-    const footerProps = resolveSlotProps<SideNavOwnerState, "div", "div">({
+    const footerProps = resolveSlotProps<SideNavOwnerState, Footer, "div">({
         ownProps: { className: styles.footer },
         slotProps: slotProps?.footer,
         ownerState,
@@ -373,7 +404,7 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
                 className={clsx(styles.root, className)}
             >
                 {(header != null || environment != null) && (
-                    <div {...headerProps}>
+                    <HeaderSlot {...headerProps}>
                         {header}
                         {environment != null && (
                             <EnvironmentLabel
@@ -383,7 +414,7 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
                                 className={styles.environment}
                             />
                         )}
-                    </div>
+                    </HeaderSlot>
                 )}
                 <div className={styles.scroll}>
                     {groups.map((group, index) => (
@@ -410,7 +441,7 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
                     ))}
                 </div>
                 {onCollapsedChange != null && (
-                    <div {...footerProps}>
+                    <FooterSlot {...footerProps}>
                         <Tooltip
                             content={ownerState.collapsed ? labels.expand : labels.collapse}
                             keyboardShortcut={shell?.navCollapseKeyboardShortcut}
@@ -430,7 +461,7 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
                                 {!ownerState.collapsed && <span>{labels.collapse}</span>}
                             </button>
                         </Tooltip>
-                    </div>
+                    </FooterSlot>
                 )}
             </nav>
         </SideNavContext.Provider>

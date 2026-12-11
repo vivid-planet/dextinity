@@ -1,10 +1,25 @@
 import { Slider as BaseSlider } from "@base-ui/react/slider";
 import { clsx } from "clsx";
-import { type ComponentPropsWithoutRef, forwardRef, type ReactNode, useCallback } from "react";
+import {
+    type ComponentPropsWithoutRef,
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    useCallback,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { type ControlAriaProps, useGroupControl } from "../field/ControlFrame";
 import styles from "./Slider.module.scss";
+
+type ControlElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseSlider.Control>>;
+type TrackElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseSlider.Track>>;
+type IndicatorElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseSlider.Indicator>>;
+type ThumbElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseSlider.Thumb>>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -15,22 +30,82 @@ export type SliderOwnerState = {
     invalid: boolean;
 };
 
-export interface SliderSlotProps {
-    /** Props for the `startIcon` slot. */
-    startIcon?: SlotPropsValue<SliderOwnerState, "span">;
-    /** Props for the `endIcon` slot. */
-    endIcon?: SlotPropsValue<SliderOwnerState, "span">;
-    /** Props for the `control` slot, the area that responds to pointer input. */
-    control?: SlotPropsValue<SliderOwnerState, typeof BaseSlider.Control>;
-    /** Props for the `track` slot. */
-    track?: SlotPropsValue<SliderOwnerState, typeof BaseSlider.Track>;
-    /** Props for the `indicator` slot, the filled part of the track. */
-    indicator?: SlotPropsValue<SliderOwnerState, typeof BaseSlider.Indicator>;
-    /** Props for the `thumb` slot. */
-    thumb?: SlotPropsValue<SliderOwnerState, typeof BaseSlider.Thumb>;
+export interface SliderSlots<
+    StartIcon extends ElementType,
+    EndIcon extends ElementType,
+    Control extends ControlElement,
+    Track extends TrackElement,
+    Indicator extends IndicatorElement,
+    Thumb extends ThumbElement,
+> {
+    /**
+     * Element for the `startIcon` slot.
+     *
+     * @defaultValue `span`
+     */
+    startIcon?: StartIcon;
+    /**
+     * Element for the `endIcon` slot.
+     *
+     * @defaultValue `span`
+     */
+    endIcon?: EndIcon;
+    /**
+     * Element for the `control` slot.
+     *
+     * @defaultValue base-ui `Slider.Control`
+     */
+    control?: Control;
+    /**
+     * Element for the `track` slot.
+     *
+     * @defaultValue base-ui `Slider.Track`
+     */
+    track?: Track;
+    /**
+     * Element for the `indicator` slot.
+     *
+     * @defaultValue base-ui `Slider.Indicator`
+     */
+    indicator?: Indicator;
+    /**
+     * Element for the `thumb` slot.
+     *
+     * @defaultValue base-ui `Slider.Thumb`
+     */
+    thumb?: Thumb;
 }
 
-export interface SliderProps
+export interface SliderSlotProps<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends ControlElement = typeof BaseSlider.Control,
+    Track extends TrackElement = typeof BaseSlider.Track,
+    Indicator extends IndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends ThumbElement = typeof BaseSlider.Thumb,
+> {
+    /** Props for the `startIcon` slot. */
+    startIcon?: SlotPropsValue<SliderOwnerState, StartIcon>;
+    /** Props for the `endIcon` slot. */
+    endIcon?: SlotPropsValue<SliderOwnerState, EndIcon>;
+    /** Props for the `control` slot, the area that responds to pointer input. */
+    control?: SlotPropsValue<SliderOwnerState, Control>;
+    /** Props for the `track` slot. */
+    track?: SlotPropsValue<SliderOwnerState, Track>;
+    /** Props for the `indicator` slot, the filled part of the track. */
+    indicator?: SlotPropsValue<SliderOwnerState, Indicator>;
+    /** Props for the `thumb` slot. */
+    thumb?: SlotPropsValue<SliderOwnerState, Thumb>;
+}
+
+export interface SliderProps<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends ControlElement = typeof BaseSlider.Control,
+    Track extends TrackElement = typeof BaseSlider.Track,
+    Indicator extends IndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends ThumbElement = typeof BaseSlider.Thumb,
+>
     extends
         ControlAriaProps,
         Omit<
@@ -78,15 +153,33 @@ export interface SliderProps
     readOnly?: boolean;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: SliderSlots<StartIcon, EndIcon, Control, Track, Indicator, Thumb>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: SliderSlotProps;
+    slotProps?: SliderSlotProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb>;
 }
 
 /**
  * Picks a value in a range, e.g. the size of thumbnails. For a visible label, description, or a validation message, put it in a `Field`
  * with `layout="group"`; on its own, name it with `aria-label`.
  */
-export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
+export const Slider: <
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends ControlElement = typeof BaseSlider.Control,
+    Track extends TrackElement = typeof BaseSlider.Track,
+    Indicator extends IndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends ThumbElement = typeof BaseSlider.Thumb,
+>(
+    props: SliderProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Slider<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends ControlElement = typeof BaseSlider.Control,
+    Track extends TrackElement = typeof BaseSlider.Track,
+    Indicator extends IndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends ThumbElement = typeof BaseSlider.Thumb,
+>(
     {
         value,
         onChange,
@@ -102,10 +195,11 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
         disabled,
         readOnly,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: SliderProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const { control } = useGroupControl({
         controlName: "Slider",
@@ -136,32 +230,39 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
         [invalid, isReadOnly],
     );
 
-    const startIconProps = resolveSlotProps<SliderOwnerState, "span", "span">({
+    const StartIconSlot: ElementType = slots?.startIcon ?? "span";
+    const EndIconSlot: ElementType = slots?.endIcon ?? "span";
+    const ControlSlot: ElementType = slots?.control ?? BaseSlider.Control;
+    const TrackSlot: ElementType = slots?.track ?? BaseSlider.Track;
+    const IndicatorSlot: ElementType = slots?.indicator ?? BaseSlider.Indicator;
+    const ThumbSlot: ElementType = slots?.thumb ?? BaseSlider.Thumb;
+
+    const startIconProps = resolveSlotProps<SliderOwnerState, StartIcon, "span">({
         ownProps: { className: styles.startIcon, "aria-hidden": true },
         slotProps: slotProps?.startIcon,
         ownerState,
     });
-    const endIconProps = resolveSlotProps<SliderOwnerState, "span", "span">({
+    const endIconProps = resolveSlotProps<SliderOwnerState, EndIcon, "span">({
         ownProps: { className: styles.endIcon, "aria-hidden": true },
         slotProps: slotProps?.endIcon,
         ownerState,
     });
-    const controlProps = resolveSlotProps<SliderOwnerState, typeof BaseSlider.Control, typeof BaseSlider.Control>({
+    const controlProps = resolveSlotProps<SliderOwnerState, Control, typeof BaseSlider.Control>({
         ownProps: { className: styles.control },
         slotProps: slotProps?.control,
         ownerState,
     });
-    const trackProps = resolveSlotProps<SliderOwnerState, typeof BaseSlider.Track, typeof BaseSlider.Track>({
+    const trackProps = resolveSlotProps<SliderOwnerState, Track, typeof BaseSlider.Track>({
         ownProps: { className: styles.track },
         slotProps: slotProps?.track,
         ownerState,
     });
-    const indicatorProps = resolveSlotProps<SliderOwnerState, typeof BaseSlider.Indicator, typeof BaseSlider.Indicator>({
+    const indicatorProps = resolveSlotProps<SliderOwnerState, Indicator, typeof BaseSlider.Indicator>({
         ownProps: { className: styles.indicator },
         slotProps: slotProps?.indicator,
         ownerState,
     });
-    const thumbProps = resolveSlotProps<SliderOwnerState, typeof BaseSlider.Thumb, typeof BaseSlider.Thumb>({
+    const thumbProps = resolveSlotProps<SliderOwnerState, Thumb, typeof BaseSlider.Thumb>({
         ownProps: {
             className: styles.thumb,
             "aria-label": control["aria-label"],
@@ -193,14 +294,14 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
             data-invalid={ownerState.invalid ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            {startIcon != null && <span {...startIconProps}>{startIcon}</span>}
-            <BaseSlider.Control {...controlProps}>
-                <BaseSlider.Track {...trackProps}>
-                    <BaseSlider.Indicator {...indicatorProps} />
-                    <BaseSlider.Thumb {...thumbProps} />
-                </BaseSlider.Track>
-            </BaseSlider.Control>
-            {endIcon != null && <span {...endIconProps}>{endIcon}</span>}
+            {startIcon != null && <StartIconSlot {...startIconProps}>{startIcon}</StartIconSlot>}
+            <ControlSlot {...controlProps}>
+                <TrackSlot {...trackProps}>
+                    <IndicatorSlot {...indicatorProps} />
+                    <ThumbSlot {...thumbProps} />
+                </TrackSlot>
+            </ControlSlot>
+            {endIcon != null && <EndIconSlot {...endIconProps}>{endIcon}</EndIconSlot>}
         </BaseSlider.Root>
     );
 });

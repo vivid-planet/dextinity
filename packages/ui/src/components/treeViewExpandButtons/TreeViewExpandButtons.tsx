@@ -1,9 +1,19 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { Icon } from "../icon/Icon";
 import { IconButton, type IconButtonProps } from "../iconButton/IconButton";
 import styles from "./TreeViewExpandButtons.module.scss";
+
+type TreeViewExpandButtonsButtonElement = ElementType<Pick<IconButtonProps, "variant" | "color" | "disabled" | "aria-label">>;
 
 export type TreeViewExpandButtonsOwnerState = {
     /** Whether "Expand all" is enabled. */
@@ -24,14 +34,42 @@ const defaultLabels: TreeViewExpandButtonsLabels = {
     collapseAll: "Collapse all",
 };
 
-export interface TreeViewExpandButtonsSlotProps {
-    /** Props for the `expandAllButton` slot, an `IconButton`. */
-    expandAllButton?: Partial<Omit<IconButtonProps, "children" | "aria-label" | "onClick">>;
-    /** Props for the `collapseAllButton` slot, an `IconButton`. */
-    collapseAllButton?: Partial<Omit<IconButtonProps, "children" | "aria-label" | "onClick">>;
+export interface TreeViewExpandButtonsSlots<
+    ExpandAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+    CollapseAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+> {
+    /**
+     * Element for the `expandAllButton` slot.
+     *
+     * @defaultValue `IconButton`
+     */
+    expandAllButton?: ExpandAllButton;
+    /**
+     * Element for the `collapseAllButton` slot.
+     *
+     * @defaultValue `IconButton`
+     */
+    collapseAllButton?: CollapseAllButton;
 }
 
-export interface TreeViewExpandButtonsProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface TreeViewExpandButtonsSlotProps<
+    ExpandAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+    CollapseAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+> {
+    /** Props for the `expandAllButton` slot, an `IconButton`. */
+    expandAllButton?: Partial<Omit<ComponentPropsWithRef<ExpandAllButton>, "children" | "aria-label" | "onClick" | "className">> & {
+        className?: string;
+    };
+    /** Props for the `collapseAllButton` slot, an `IconButton`. */
+    collapseAllButton?: Partial<Omit<ComponentPropsWithRef<CollapseAllButton>, "children" | "aria-label" | "onClick" | "className">> & {
+        className?: string;
+    };
+}
+
+export interface TreeViewExpandButtonsProps<
+    ExpandAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+    CollapseAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** Called when "Expand all" is clicked; usually sets the expanded ids to `getExpandableTreeNodeIds(nodes)`. */
     onExpandAll: () => void;
     /** Called when "Collapse all" is clicked; usually sets the expanded ids to `[]`. */
@@ -52,17 +90,39 @@ export interface TreeViewExpandButtonsProps extends Omit<HTMLAttributes<HTMLDivE
     labels?: Partial<TreeViewExpandButtonsLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: TreeViewExpandButtonsSlots<ExpandAllButton, CollapseAllButton>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TreeViewExpandButtonsSlotProps;
+    slotProps?: TreeViewExpandButtonsSlotProps<ExpandAllButton, CollapseAllButton>;
 }
 
 /**
  * The "Expand all" and "Collapse all" buttons of a `TreeView`, e.g. at the end of the toolbar above the page tree.
  */
-export const TreeViewExpandButtons = forwardRef<HTMLDivElement, TreeViewExpandButtonsProps>(function TreeViewExpandButtons(
-    { onExpandAll, onCollapseAll, expandAllDisabled = false, collapseAllDisabled = false, labels: labelsProp, className, slotProps, ...restProps },
-    ref,
+export const TreeViewExpandButtons: <
+    ExpandAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+    CollapseAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+>(
+    props: TreeViewExpandButtonsProps<ExpandAllButton, CollapseAllButton> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function TreeViewExpandButtons<
+    ExpandAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+    CollapseAllButton extends TreeViewExpandButtonsButtonElement = typeof IconButton,
+>(
+    {
+        onExpandAll,
+        onCollapseAll,
+        expandAllDisabled = false,
+        collapseAllDisabled = false,
+        labels: labelsProp,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: TreeViewExpandButtonsProps<ExpandAllButton, CollapseAllButton>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
+    const ExpandAllButtonSlot: ElementType = slots?.expandAllButton ?? IconButton;
+    const CollapseAllButtonSlot: ElementType = slots?.collapseAllButton ?? IconButton;
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: TreeViewExpandButtonsOwnerState = { expandable: !expandAllDisabled, collapsible: !collapseAllDisabled };
 
@@ -74,7 +134,7 @@ export const TreeViewExpandButtons = forwardRef<HTMLDivElement, TreeViewExpandBu
             data-collapsible={ownerState.collapsible ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <IconButton
+            <ExpandAllButtonSlot
                 variant="text"
                 color="secondary"
                 disabled={expandAllDisabled}
@@ -84,8 +144,8 @@ export const TreeViewExpandButtons = forwardRef<HTMLDivElement, TreeViewExpandBu
                 onClick={onExpandAll}
             >
                 <Icon name="expand" />
-            </IconButton>
-            <IconButton
+            </ExpandAllButtonSlot>
+            <CollapseAllButtonSlot
                 variant="text"
                 color="secondary"
                 disabled={collapseAllDisabled}
@@ -95,7 +155,7 @@ export const TreeViewExpandButtons = forwardRef<HTMLDivElement, TreeViewExpandBu
                 onClick={onCollapseAll}
             >
                 <Icon name="collapse" />
-            </IconButton>
+            </CollapseAllButtonSlot>
         </div>
     );
 });

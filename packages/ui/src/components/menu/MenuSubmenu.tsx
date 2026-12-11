@@ -1,6 +1,15 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -9,6 +18,9 @@ import { FieldContextReset } from "../field/fieldContext";
 import { Icon } from "../icon/Icon";
 import styles from "./MenuSubmenu.module.scss";
 
+type MenuSubmenuPositionerElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseMenu.Positioner>>;
+type MenuSubmenuPopupElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseMenu.Popup>>;
+
 /**
  * The resolved configuration that influences the component's appearance or behavior.
  */
@@ -16,20 +28,71 @@ export type MenuSubmenuOwnerState = {
     disabled: boolean;
 };
 
-export interface MenuSubmenuSlotProps {
-    /** Props for the `icon` slot. */
-    icon?: SlotPropsValue<MenuSubmenuOwnerState, "span">;
-    /** Props for the `label` slot. */
-    label?: SlotPropsValue<MenuSubmenuOwnerState, "span">;
-    /** Props for the `chevron` slot. */
-    chevron?: SlotPropsValue<MenuSubmenuOwnerState, "span">;
-    /** Props for the `positioner` slot, which places the submenu next to its item. */
-    positioner?: SlotPropsValue<MenuSubmenuOwnerState, typeof BaseMenu.Positioner>;
-    /** Props for the `popup` slot, the submenu's surface. */
-    popup?: SlotPropsValue<MenuSubmenuOwnerState, typeof BaseMenu.Popup>;
+export interface MenuSubmenuSlots<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Chevron extends ElementType = "span",
+    Positioner extends MenuSubmenuPositionerElement = typeof BaseMenu.Positioner,
+    Popup extends MenuSubmenuPopupElement = typeof BaseMenu.Popup,
+> {
+    /**
+     * Element for the `icon` slot.
+     *
+     * @defaultValue `span`
+     */
+    icon?: IconElement;
+    /**
+     * Element for the `label` slot.
+     *
+     * @defaultValue `span`
+     */
+    label?: Label;
+    /**
+     * Element for the `chevron` slot.
+     *
+     * @defaultValue `span`
+     */
+    chevron?: Chevron;
+    /**
+     * Element for the `positioner` slot.
+     *
+     * @defaultValue base-ui `Menu.Positioner`
+     */
+    positioner?: Positioner;
+    /**
+     * Element for the `popup` slot.
+     *
+     * @defaultValue base-ui `Menu.Popup`
+     */
+    popup?: Popup;
 }
 
-export interface MenuSubmenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface MenuSubmenuSlotProps<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Chevron extends ElementType = "span",
+    Positioner extends MenuSubmenuPositionerElement = typeof BaseMenu.Positioner,
+    Popup extends MenuSubmenuPopupElement = typeof BaseMenu.Popup,
+> {
+    /** Props for the `icon` slot. */
+    icon?: SlotPropsValue<MenuSubmenuOwnerState, IconElement>;
+    /** Props for the `label` slot. */
+    label?: SlotPropsValue<MenuSubmenuOwnerState, Label>;
+    /** Props for the `chevron` slot. */
+    chevron?: SlotPropsValue<MenuSubmenuOwnerState, Chevron>;
+    /** Props for the `positioner` slot, which places the submenu next to its item. */
+    positioner?: SlotPropsValue<MenuSubmenuOwnerState, Positioner>;
+    /** Props for the `popup` slot, the submenu's surface. */
+    popup?: SlotPropsValue<MenuSubmenuOwnerState, Popup>;
+}
+
+export interface MenuSubmenuProps<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Chevron extends ElementType = "span",
+    Positioner extends MenuSubmenuPositionerElement = typeof BaseMenu.Positioner,
+    Popup extends MenuSubmenuPopupElement = typeof BaseMenu.Popup,
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The item's name, e.g. "Move to". */
     label: string;
     /** An icon before the label. */
@@ -48,36 +111,69 @@ export interface MenuSubmenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "
     children: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: MenuSubmenuSlots<IconElement, Label, Chevron, Positioner, Popup>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: MenuSubmenuSlotProps;
+    slotProps?: MenuSubmenuSlotProps<IconElement, Label, Chevron, Positioner, Popup>;
 }
 
 /**
  * An item of a `Menu` that opens a nested menu, on hover, click, or the arrow key towards it.
  */
-export const MenuSubmenu = forwardRef<HTMLDivElement, MenuSubmenuProps>(function MenuSubmenu(
-    { label, children, icon, open, onOpenChange, disabled = false, className, slotProps, ...restProps },
-    ref,
+export const MenuSubmenu: <
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Chevron extends ElementType = "span",
+    Positioner extends MenuSubmenuPositionerElement = typeof BaseMenu.Positioner,
+    Popup extends MenuSubmenuPopupElement = typeof BaseMenu.Popup,
+>(
+    props: MenuSubmenuProps<IconElement, Label, Chevron, Positioner, Popup> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function MenuSubmenu<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Chevron extends ElementType = "span",
+    Positioner extends MenuSubmenuPositionerElement = typeof BaseMenu.Positioner,
+    Popup extends MenuSubmenuPopupElement = typeof BaseMenu.Popup,
+>(
+    {
+        label,
+        children,
+        icon,
+        open,
+        onOpenChange,
+        disabled = false,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: MenuSubmenuProps<IconElement, Label, Chevron, Positioner, Popup>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: MenuSubmenuOwnerState = { disabled };
     const { anchorRef, container } = useThemePortalContainer<HTMLElement>();
 
-    const iconProps = resolveSlotProps<MenuSubmenuOwnerState, "span", "span">({
+    const IconSlot: ElementType = slots?.icon ?? "span";
+    const LabelSlot: ElementType = slots?.label ?? "span";
+    const ChevronSlot: ElementType = slots?.chevron ?? "span";
+    const PositionerSlot: ElementType = slots?.positioner ?? BaseMenu.Positioner;
+    const PopupSlot: ElementType = slots?.popup ?? BaseMenu.Popup;
+
+    const iconProps = resolveSlotProps<MenuSubmenuOwnerState, IconElement, "span">({
         ownProps: { className: styles.icon, "aria-hidden": true },
         slotProps: slotProps?.icon,
         ownerState,
     });
-    const labelProps = resolveSlotProps<MenuSubmenuOwnerState, "span", "span">({
+    const labelProps = resolveSlotProps<MenuSubmenuOwnerState, Label, "span">({
         ownProps: { className: styles.label },
         slotProps: slotProps?.label,
         ownerState,
     });
-    const chevronProps = resolveSlotProps<MenuSubmenuOwnerState, "span", "span">({
+    const chevronProps = resolveSlotProps<MenuSubmenuOwnerState, Chevron, "span">({
         ownProps: { className: styles.chevron, "aria-hidden": true },
         slotProps: slotProps?.chevron,
         ownerState,
     });
-    const positionerProps = resolveSlotProps<MenuSubmenuOwnerState, typeof BaseMenu.Positioner, typeof BaseMenu.Positioner>({
+    const positionerProps = resolveSlotProps<MenuSubmenuOwnerState, Positioner, typeof BaseMenu.Positioner>({
         ownProps: {
             side: "inline-end",
             align: "start",
@@ -89,7 +185,7 @@ export const MenuSubmenu = forwardRef<HTMLDivElement, MenuSubmenuProps>(function
         slotProps: slotProps?.positioner,
         ownerState,
     });
-    const popupProps = resolveSlotProps<MenuSubmenuOwnerState, typeof BaseMenu.Popup, typeof BaseMenu.Popup>({
+    const popupProps = resolveSlotProps<MenuSubmenuOwnerState, Popup, typeof BaseMenu.Popup>({
         ownProps: { className: styles.popup },
         slotProps: slotProps?.popup,
         ownerState,
@@ -110,17 +206,17 @@ export const MenuSubmenu = forwardRef<HTMLDivElement, MenuSubmenuProps>(function
                 label={label}
                 className={clsx(styles.root, className)}
             >
-                {icon != null && <span {...iconProps}>{icon}</span>}
-                <span {...labelProps}>{label}</span>
-                <span {...chevronProps}>
+                {icon != null && <IconSlot {...iconProps}>{icon}</IconSlot>}
+                <LabelSlot {...labelProps}>{label}</LabelSlot>
+                <ChevronSlot {...chevronProps}>
                     <Icon name="chevron-right" />
-                </span>
+                </ChevronSlot>
             </BaseMenu.SubmenuTrigger>
             <BaseMenu.Portal container={container}>
                 <FieldContextReset>
-                    <BaseMenu.Positioner {...positionerProps}>
-                        <BaseMenu.Popup {...popupProps}>{children}</BaseMenu.Popup>
-                    </BaseMenu.Positioner>
+                    <PositionerSlot {...positionerProps}>
+                        <PopupSlot {...popupProps}>{children}</PopupSlot>
+                    </PositionerSlot>
                 </FieldContextReset>
             </BaseMenu.Portal>
         </BaseMenu.SubmenuRoot>

@@ -1,11 +1,21 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, useState } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type ReactNode,
+    type RefAttributes,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Tooltip, type TooltipProps } from "../tooltip/Tooltip";
 import styles from "./SaveState.module.scss";
 
 export type SaveStateValue = "saved" | "dirty" | "saving" | "error";
+type TooltipElement = ElementType<Pick<TooltipProps, "content" | "open" | "onOpenChange" | "children">>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -14,13 +24,38 @@ export type SaveStateOwnerState = {
     state: SaveStateValue;
 };
 
-export interface SaveStateSlotProps {
+export interface SaveStateSlots<Dot extends ElementType, Label extends ElementType, TooltipSlot extends TooltipElement> {
+    /**
+     * Element for the `dot` slot.
+     *
+     * @defaultValue `span`
+     */
+    dot?: Dot;
+    /**
+     * Element for the `label` slot.
+     *
+     * @defaultValue `span`
+     */
+    label?: Label;
+    /**
+     * Element for the `tooltip` slot.
+     *
+     * @defaultValue `Tooltip`
+     */
+    tooltip?: TooltipSlot;
+}
+
+export interface SaveStateSlotProps<
+    Dot extends ElementType = "span",
+    Label extends ElementType = "span",
+    TooltipSlot extends TooltipElement = typeof Tooltip,
+> {
     /** Props for the `dot` slot. */
-    dot?: SlotPropsValue<SaveStateOwnerState, "span">;
+    dot?: SlotPropsValue<SaveStateOwnerState, Dot>;
     /** Props for the `label` slot. */
-    label?: SlotPropsValue<SaveStateOwnerState, "span">;
+    label?: SlotPropsValue<SaveStateOwnerState, Label>;
     /** Props for the tooltip that shows when the content was saved. */
-    tooltip?: Partial<Omit<TooltipProps, "children" | "content" | "open" | "onOpenChange">>;
+    tooltip?: Partial<Omit<ComponentPropsWithRef<TooltipSlot>, "children" | "content" | "open" | "onOpenChange">>;
 }
 
 export interface SaveStateLabels {
@@ -44,7 +79,11 @@ const defaultLabels: SaveStateLabels = {
     savedAt: "Saved {time}",
 };
 
-export interface SaveStateProps extends Omit<HTMLAttributes<HTMLSpanElement>, "className" | "children"> {
+export interface SaveStateProps<
+    Dot extends ElementType = "span",
+    Label extends ElementType = "span",
+    TooltipSlot extends TooltipElement = typeof Tooltip,
+> extends Omit<HTMLAttributes<HTMLSpanElement>, "className" | "children"> {
     /** Whether everything is saved, there are unsaved changes, saving is in progress, or saving failed. */
     state: SaveStateValue;
     /** The time of the last save, shown as "Saved 2 minutes ago" in the tooltip. */
@@ -59,8 +98,10 @@ export interface SaveStateProps extends Omit<HTMLAttributes<HTMLSpanElement>, "c
     labels?: Partial<SaveStateLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: SaveStateSlots<Dot, Label, TooltipSlot>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: SaveStateSlotProps;
+    slotProps?: SaveStateSlotProps<Dot, Label, TooltipSlot>;
 }
 
 const relativeTimeUnits: Array<[Intl.RelativeTimeFormatUnit, number]> = [
@@ -83,20 +124,30 @@ function formatRelativeTime(date: Date, locale: string) {
 /**
  * Shows in the page header of an edit page whether everything is saved. Quiet while saved, it stands out with unsaved changes and errors.
  */
-export const SaveState = forwardRef<HTMLSpanElement, SaveStateProps>(function SaveState(
-    { state, savedAt, locale = "en", labels: labelsProp, className, slotProps, ...restProps },
-    ref,
+export const SaveState: <Dot extends ElementType = "span", Label extends ElementType = "span", TooltipSlot extends TooltipElement = typeof Tooltip>(
+    props: SaveStateProps<Dot, Label, TooltipSlot> & RefAttributes<HTMLSpanElement>,
+) => ReactNode = forwardRef(function SaveState<
+    Dot extends ElementType = "span",
+    Label extends ElementType = "span",
+    TooltipSlot extends TooltipElement = typeof Tooltip,
+>(
+    { state, savedAt, locale = "en", labels: labelsProp, className, slots, slotProps, ...restProps }: SaveStateProps<Dot, Label, TooltipSlot>,
+    ref: ForwardedRef<HTMLSpanElement>,
 ) {
     const [tooltipOpen, setTooltipOpen] = useState(false);
     const ownerState: SaveStateOwnerState = { state };
     const labels = { ...defaultLabels, ...labelsProp };
 
-    const dotProps = resolveSlotProps<SaveStateOwnerState, "span", "span">({
+    const DotSlot: ElementType = slots?.dot ?? "span";
+    const LabelSlot: ElementType = slots?.label ?? "span";
+    const TooltipSlotElement: ElementType = slots?.tooltip ?? Tooltip;
+
+    const dotProps = resolveSlotProps<SaveStateOwnerState, Dot, "span">({
         ownProps: { className: styles.dot, "aria-hidden": true },
         slotProps: slotProps?.dot,
         ownerState,
     });
-    const labelProps = resolveSlotProps<SaveStateOwnerState, "span", "span">({
+    const labelProps = resolveSlotProps<SaveStateOwnerState, Label, "span">({
         ownProps: { className: styles.label },
         slotProps: slotProps?.label,
         ownerState,
@@ -111,8 +162,8 @@ export const SaveState = forwardRef<HTMLSpanElement, SaveStateProps>(function Sa
             data-state={ownerState.state}
             className={clsx(styles.root, className)}
         >
-            <span {...dotProps} />
-            <span {...labelProps}>{labels[ownerState.state]}</span>
+            <DotSlot {...dotProps} />
+            <LabelSlot {...labelProps}>{labels[ownerState.state]}</LabelSlot>
         </span>
     );
 
@@ -121,13 +172,13 @@ export const SaveState = forwardRef<HTMLSpanElement, SaveStateProps>(function Sa
     }
 
     return (
-        <Tooltip
+        <TooltipSlotElement
             {...slotProps?.tooltip}
             open={tooltipOpen}
             onOpenChange={setTooltipOpen}
             content={labels.savedAt.replace("{time}", formatRelativeTime(savedAt, locale))}
         >
             {root}
-        </Tooltip>
+        </TooltipSlotElement>
     );
 });

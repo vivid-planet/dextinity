@@ -14,7 +14,7 @@ import {
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import styles from "./FieldLabel.module.scss";
-import { defaultInfoButtonLabel, InfoButton } from "./InfoButton";
+import { defaultInfoButtonLabel, InfoButton, type InfoButtonSlotElement } from "./InfoButton";
 
 const requiredMarker = "*";
 
@@ -36,7 +36,12 @@ export interface FieldLabelLabels {
     infoButton: string;
 }
 
-interface FieldLabelSlots<Label extends LabelElement, RequiredMarker extends ElementType, InfoIcon extends ElementType> {
+interface FieldLabelSlots<
+    Label extends LabelElement,
+    RequiredMarker extends ElementType,
+    InfoIcon extends ElementType,
+    InfoButtonElement extends InfoButtonSlotElement,
+> {
     /**
      * Element for the `label` slot.
      *
@@ -50,6 +55,12 @@ interface FieldLabelSlots<Label extends LabelElement, RequiredMarker extends Ele
      */
     required?: RequiredMarker;
     /**
+     * Element for the `infoButton` slot.
+     *
+     * @defaultValue `button`
+     */
+    infoButton?: InfoButtonElement;
+    /**
      * Element for the `infoIcon` slot, the icon of the button that shows the `info`.
      *
      * @defaultValue `Icon` named `info`
@@ -57,7 +68,12 @@ interface FieldLabelSlots<Label extends LabelElement, RequiredMarker extends Ele
     infoIcon?: InfoIcon;
 }
 
-interface FieldLabelSlotProps<Label extends LabelElement, RequiredMarker extends ElementType, InfoIcon extends ElementType> {
+interface FieldLabelSlotProps<
+    Label extends LabelElement,
+    RequiredMarker extends ElementType,
+    InfoIcon extends ElementType,
+    InfoButtonElement extends InfoButtonSlotElement,
+> {
     /** Props for the element around the label, other than `className` and `style`. */
     root?: SlotPropsValue<FieldLabelOwnerState, "span">;
     /** Props for the `label` slot. */
@@ -65,7 +81,7 @@ interface FieldLabelSlotProps<Label extends LabelElement, RequiredMarker extends
     /** Props for the `required` slot. */
     required?: SlotPropsValue<FieldLabelOwnerState, RequiredMarker>;
     /** Props for the `infoButton` slot, the info button after the label that shows the `info`. */
-    infoButton?: SlotPropsValue<FieldLabelOwnerState, "button">;
+    infoButton?: SlotPropsValue<FieldLabelOwnerState, InfoButtonElement>;
     /** Props for the `infoIcon` slot. */
     infoIcon?: SlotPropsValue<FieldLabelOwnerState, InfoIcon>;
 }
@@ -74,6 +90,7 @@ export interface FieldLabelProps<
     Label extends LabelElement = "label",
     RequiredMarker extends ElementType = "span",
     InfoIcon extends ElementType = typeof Icon,
+    InfoButtonElement extends InfoButtonSlotElement = "button",
 > extends Omit<LabelHTMLAttributes<HTMLLabelElement>, "className" | "children" | "style"> {
     /**
      * Marks the field as required with an asterisk.
@@ -106,9 +123,9 @@ export interface FieldLabelProps<
     /** Inline styles for the element around the label. */
     style?: CSSProperties;
     /** Sets which element a named inner part renders as. */
-    slots?: FieldLabelSlots<Label, RequiredMarker, InfoIcon>;
+    slots?: FieldLabelSlots<Label, RequiredMarker, InfoIcon, InfoButtonElement>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: FieldLabelSlotProps<Label, RequiredMarker, InfoIcon>;
+    slotProps?: FieldLabelSlotProps<Label, RequiredMarker, InfoIcon, InfoButtonElement>;
     /** The label text. */
     children: ReactNode;
 }
@@ -120,12 +137,14 @@ export const FieldLabel: <
     Label extends LabelElement = "label",
     RequiredMarker extends ElementType = "span",
     InfoIcon extends ElementType = typeof Icon,
+    InfoButtonElement extends InfoButtonSlotElement = "button",
 >(
-    props: FieldLabelProps<Label, RequiredMarker, InfoIcon> & RefAttributes<HTMLLabelElement>,
+    props: FieldLabelProps<Label, RequiredMarker, InfoIcon, InfoButtonElement> & RefAttributes<HTMLLabelElement>,
 ) => ReactNode = forwardRef(function FieldLabel<
     Label extends LabelElement = "label",
     RequiredMarker extends ElementType = "span",
     InfoIcon extends ElementType = typeof Icon,
+    InfoButtonElement extends InfoButtonSlotElement = "button",
 >(
     {
         required,
@@ -139,7 +158,7 @@ export const FieldLabel: <
         slotProps,
         children,
         ...restProps
-    }: FieldLabelProps<Label, RequiredMarker, InfoIcon>,
+    }: FieldLabelProps<Label, RequiredMarker, InfoIcon, InfoButtonElement>,
     ref: ForwardedRef<HTMLLabelElement>,
 ) {
     const generatedInfoId = `${useId()}info`;
@@ -149,6 +168,7 @@ export const FieldLabel: <
 
     const LabelSlot: ElementType = slots?.label ?? "label";
     const RequiredSlot: ElementType = slots?.required ?? "span";
+    const InfoButtonSlot: ElementType = slots?.infoButton ?? "button";
 
     const labelProps = resolveSlotProps<FieldLabelOwnerState, Label, "label">({
         ownProps: { ...restProps, ref, className: styles.label },
@@ -158,11 +178,6 @@ export const FieldLabel: <
     const requiredProps = resolveSlotProps<FieldLabelOwnerState, RequiredMarker, "span">({
         ownProps: { className: styles.required, "aria-hidden": true, children: requiredMarker },
         slotProps: slotProps?.required,
-        ownerState,
-    });
-    const infoButtonProps = resolveSlotProps<FieldLabelOwnerState, "button", "button">({
-        ownProps: { className: styles.infoButton, "aria-label": labels.infoButton },
-        slotProps: slotProps?.infoButton,
         ownerState,
     });
     const infoIconProps = resolveSlotProps<FieldLabelOwnerState, InfoIcon, typeof Icon>({
@@ -184,7 +199,16 @@ export const FieldLabel: <
                 {ownerState.required && <RequiredSlot {...requiredProps} />}
             </LabelSlot>
             {info != null && info !== "" && (
-                <InfoButton info={info} infoId={infoId} buttonProps={infoButtonProps} IconSlot={slots?.infoIcon ?? Icon} iconProps={infoIconProps} />
+                <InfoButton
+                    info={info}
+                    infoId={infoId}
+                    ButtonSlot={InfoButtonSlot}
+                    buttonOwnProps={{ className: styles.infoButton, "aria-label": labels.infoButton }}
+                    buttonSlotProps={slotProps?.infoButton}
+                    ownerState={ownerState}
+                    IconSlot={slots?.infoIcon ?? Icon}
+                    iconProps={infoIconProps}
+                />
             )}
         </span>
     );

@@ -1,6 +1,15 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { type ControlAriaProps, isAriaInvalid, useSingleChoiceFieldWarning } from "../field/ControlFrame";
@@ -20,18 +29,63 @@ export type CheckboxOwnerState = {
     invalid: boolean;
 };
 
-export interface CheckboxSlotProps {
-    /** Props for the `row` slot, the clickable row of the box and the label. */
-    row?: SlotPropsValue<CheckboxOwnerState, "label">;
-    /** Props for the `control` slot, the box that holds the checkbox's role and focus. */
-    control?: SlotPropsValue<CheckboxOwnerState, typeof BaseCheckbox.Root>;
-    /** Props for the `indicator` slot, the check mark or dash inside the box. */
-    indicator?: SlotPropsValue<CheckboxOwnerState, typeof BaseCheckbox.Indicator>;
-    /** Props for the `label` slot. */
-    label?: SlotPropsValue<CheckboxOwnerState, "span">;
+type CheckboxControlElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseCheckbox.Root>>;
+type CheckboxIndicatorElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseCheckbox.Indicator>>;
+
+export interface CheckboxSlots<
+    Row extends ElementType = "label",
+    Control extends CheckboxControlElement = typeof BaseCheckbox.Root,
+    Indicator extends CheckboxIndicatorElement = typeof BaseCheckbox.Indicator,
+    Label extends ElementType = "span",
+> {
+    /**
+     * Element for the `row` slot.
+     *
+     * @defaultValue `label`
+     */
+    row?: Row;
+    /**
+     * Element for the `control` slot.
+     *
+     * @defaultValue base-ui `Checkbox.Root`
+     */
+    control?: Control;
+    /**
+     * Element for the `indicator` slot.
+     *
+     * @defaultValue base-ui `Checkbox.Indicator`
+     */
+    indicator?: Indicator;
+    /**
+     * Element for the `label` slot.
+     *
+     * @defaultValue `span`
+     */
+    label?: Label;
 }
 
-export interface CheckboxProps
+export interface CheckboxSlotProps<
+    Row extends ElementType = "label",
+    Control extends CheckboxControlElement = typeof BaseCheckbox.Root,
+    Indicator extends CheckboxIndicatorElement = typeof BaseCheckbox.Indicator,
+    Label extends ElementType = "span",
+> {
+    /** Props for the `row` slot, the clickable row of the box and the label. */
+    row?: SlotPropsValue<CheckboxOwnerState, Row>;
+    /** Props for the `control` slot, the box that holds the checkbox's role and focus. */
+    control?: SlotPropsValue<CheckboxOwnerState, Control>;
+    /** Props for the `indicator` slot, the check mark or dash inside the box. */
+    indicator?: SlotPropsValue<CheckboxOwnerState, Indicator>;
+    /** Props for the `label` slot. */
+    label?: SlotPropsValue<CheckboxOwnerState, Label>;
+}
+
+export interface CheckboxProps<
+    Row extends ElementType = "label",
+    Control extends CheckboxControlElement = typeof BaseCheckbox.Root,
+    Indicator extends CheckboxIndicatorElement = typeof BaseCheckbox.Indicator,
+    Label extends ElementType = "span",
+>
     extends ControlAriaProps, Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onChange" | keyof ControlAriaProps> {
     /** Whether the checkbox is checked. */
     checked: boolean;
@@ -64,8 +118,10 @@ export interface CheckboxProps
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: CheckboxSlots<Row, Control, Indicator, Label>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: CheckboxSlotProps;
+    slotProps?: CheckboxSlotProps<Row, Control, Indicator, Label>;
 }
 
 /**
@@ -73,7 +129,19 @@ export interface CheckboxProps
  * in a `Field` with `layout="group"` and without `label`: the checkbox takes the field's message, state, `required`, `disabled`, and
  * `readOnly`, and its own text names it.
  */
-export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Checkbox(
+export const Checkbox: <
+    Row extends ElementType = "label",
+    Control extends CheckboxControlElement = typeof BaseCheckbox.Root,
+    Indicator extends CheckboxIndicatorElement = typeof BaseCheckbox.Indicator,
+    Label extends ElementType = "span",
+>(
+    props: CheckboxProps<Row, Control, Indicator, Label> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Checkbox<
+    Row extends ElementType = "label",
+    Control extends CheckboxControlElement = typeof BaseCheckbox.Root,
+    Indicator extends CheckboxIndicatorElement = typeof BaseCheckbox.Indicator,
+    Label extends ElementType = "span",
+>(
     {
         children,
         checked,
@@ -88,10 +156,11 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
         "aria-describedby": ariaDescribedBy,
         "aria-invalid": ariaInvalid,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: CheckboxProps<Row, Control, Indicator, Label>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const fieldControl = useFieldContext()?.control;
     useSingleChoiceFieldWarning("Checkbox", children != null);
@@ -106,7 +175,12 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
     // The checkbox's own text names it; the field's label names it only without text
     const labelledBy = ariaLabelledBy ?? (children == null ? fieldControl?.["aria-labelledby"] : undefined);
 
-    const controlProps = resolveSlotProps<CheckboxOwnerState, typeof BaseCheckbox.Root, typeof BaseCheckbox.Root>({
+    const RowSlot: ElementType = slots?.row ?? "label";
+    const ControlSlot: ElementType = slots?.control ?? BaseCheckbox.Root;
+    const IndicatorSlot: ElementType = slots?.indicator ?? BaseCheckbox.Indicator;
+    const LabelSlot: ElementType = slots?.label ?? "span";
+
+    const controlProps = resolveSlotProps<CheckboxOwnerState, Control, typeof BaseCheckbox.Root>({
         ownProps: {
             className: styles.control,
             id: fieldControl?.id,
@@ -126,17 +200,17 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
         slotProps: slotProps?.control,
         ownerState,
     });
-    const indicatorProps = resolveSlotProps<CheckboxOwnerState, typeof BaseCheckbox.Indicator, typeof BaseCheckbox.Indicator>({
+    const indicatorProps = resolveSlotProps<CheckboxOwnerState, Indicator, typeof BaseCheckbox.Indicator>({
         ownProps: { className: styles.indicator },
         slotProps: slotProps?.indicator,
         ownerState,
     });
-    const rowProps = resolveSlotProps<CheckboxOwnerState, "label", "label">({
+    const rowProps = resolveSlotProps<CheckboxOwnerState, Row, "label">({
         ownProps: { className: styles.row },
         slotProps: slotProps?.row,
         ownerState,
     });
-    const labelProps = resolveSlotProps<CheckboxOwnerState, "span", "span">({
+    const labelProps = resolveSlotProps<CheckboxOwnerState, Label, "span">({
         ownProps: { className: styles.label },
         slotProps: slotProps?.label,
         ownerState,
@@ -154,19 +228,19 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
             data-invalid={ownerState.invalid ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <label {...rowProps}>
-                <BaseCheckbox.Root {...controlProps}>
-                    <BaseCheckbox.Indicator {...indicatorProps}>
+            <RowSlot {...rowProps}>
+                <ControlSlot {...controlProps}>
+                    <IndicatorSlot {...indicatorProps}>
                         {ownerState.indeterminate ? <span className={styles.indeterminateMark} /> : <Icon name="check" />}
-                    </BaseCheckbox.Indicator>
-                </BaseCheckbox.Root>
+                    </IndicatorSlot>
+                </ControlSlot>
                 {children != null && (
-                    <span {...labelProps}>
+                    <LabelSlot {...labelProps}>
                         {children}
                         {ownerState.required && fieldControl?.["aria-labelledby"] == null && <span className={styles.required} aria-hidden />}
-                    </span>
+                    </LabelSlot>
                 )}
-            </label>
+            </RowSlot>
         </div>
     );
 });

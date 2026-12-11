@@ -1,10 +1,21 @@
 import { Toolbar as BaseToolbar } from "@base-ui/react/toolbar";
 import { clsx } from "clsx";
-import { type ButtonHTMLAttributes, forwardRef, type MouseEvent, type ReactNode } from "react";
+import {
+    type ButtonHTMLAttributes,
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type MouseEvent,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { IconButton } from "../iconButton/IconButton";
-import type { TooltipProps } from "../tooltip/Tooltip";
+import type { Tooltip, TooltipProps } from "../tooltip/Tooltip";
 import styles from "./ToolbarButton.module.scss";
+
+type ToolbarButtonTooltipElement = ElementType<Pick<TooltipProps, "content" | "keyboardShortcut" | "children">>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -15,12 +26,24 @@ export type ToolbarButtonOwnerState = {
     disabled: boolean;
 };
 
-export interface ToolbarButtonSlotProps {
-    /** Props for the tooltip, e.g. its `placement`. */
-    tooltip?: Partial<Omit<TooltipProps, "content" | "children" | "keyboardShortcut">>;
+export interface ToolbarButtonSlots<TooltipElement extends ToolbarButtonTooltipElement = typeof Tooltip> {
+    /**
+     * Element for the `tooltip` slot.
+     *
+     * @defaultValue `Tooltip`
+     */
+    tooltip?: TooltipElement;
 }
 
-export interface ToolbarButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "aria-pressed"> {
+export interface ToolbarButtonSlotProps<TooltipElement extends ToolbarButtonTooltipElement = typeof Tooltip> {
+    /** Props for the tooltip, e.g. its `placement`. */
+    tooltip?: Partial<Omit<ComponentPropsWithRef<TooltipElement>, "content" | "children" | "keyboardShortcut">>;
+}
+
+export interface ToolbarButtonProps<TooltipElement extends ToolbarButtonTooltipElement = typeof Tooltip> extends Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    "className" | "children" | "aria-pressed"
+> {
     /** The accessible name, also shown as the tooltip. Name the action, e.g. "Bold". */
     "aria-label": string;
     /** A keyboard shortcut for the action, shown in the tooltip, in the notation of `useKeyboardShortcut`, e.g. `"mod+b"`. */
@@ -50,8 +73,10 @@ export interface ToolbarButtonProps extends Omit<ButtonHTMLAttributes<HTMLButton
     children: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: ToolbarButtonSlots<TooltipElement>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: ToolbarButtonSlotProps;
+    slotProps?: ToolbarButtonSlotProps<TooltipElement>;
 }
 
 function preventFocusLoss(event: MouseEvent) {
@@ -61,7 +86,9 @@ function preventFocusLoss(event: MouseEvent) {
 /**
  * An icon button in a `Toolbar`, as a plain action or a toggle. Its accessible name and shortcut show as its tooltip.
  */
-export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(function ToolbarButton(
+export const ToolbarButton: <TooltipElement extends ToolbarButtonTooltipElement = typeof Tooltip>(
+    props: ToolbarButtonProps<TooltipElement> & RefAttributes<HTMLButtonElement>,
+) => ReactNode = forwardRef(function ToolbarButton<TooltipElement extends ToolbarButtonTooltipElement = typeof Tooltip>(
     {
         children,
         "aria-label": ariaLabel,
@@ -71,12 +98,13 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
         disabled = false,
         keepFocus = false,
         className,
+        slots,
         slotProps,
         onClick,
         onMouseDown,
         ...restProps
-    },
-    ref,
+    }: ToolbarButtonProps<TooltipElement>,
+    ref: ForwardedRef<HTMLButtonElement>,
 ) {
     const ownerState: ToolbarButtonOwnerState = { toggle: selected !== undefined, selected: selected === true, disabled };
     return (
@@ -94,6 +122,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
                     data-toggle={ownerState.toggle ? "" : undefined}
                     data-selected={ownerState.selected ? "" : undefined}
                     className={clsx(styles.root, className)}
+                    slots={slots?.tooltip != null ? { tooltip: slots.tooltip } : undefined}
                     slotProps={slotProps?.tooltip != null ? { tooltip: slotProps.tooltip } : undefined}
                     onClick={(event) => {
                         onClick?.(event);

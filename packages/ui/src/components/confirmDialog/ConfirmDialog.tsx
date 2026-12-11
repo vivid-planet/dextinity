@@ -1,11 +1,17 @@
 import { clsx } from "clsx";
-import { forwardRef, type ReactNode } from "react";
+import { type ComponentPropsWithRef, type ElementType, type ForwardedRef, forwardRef, type ReactNode, type RefAttributes } from "react";
 
+import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Button, type ButtonProps } from "../button/Button";
 import { Dialog, type DialogProps } from "../dialog/Dialog";
 import styles from "./ConfirmDialog.module.scss";
 
 type ConfirmDialogColor = "default" | "error";
+
+type DialogSlotElement = ElementType<
+    Pick<DialogProps, "open" | "onOpenChange" | "title" | "description" | "footer" | "role" | "size" | "hideCloseButton" | "dismissible">
+>;
+type ActionButtonElement = ElementType<Pick<ButtonProps, "variant" | "color" | "disabled" | "loading" | "startIcon" | "onClick">>;
 
 const defaultLabels = {
     cancel: "Cancel",
@@ -18,18 +24,60 @@ export type ConfirmDialogOwnerState = {
     color: ConfirmDialogColor;
 };
 
-export interface ConfirmDialogSlotProps {
-    /** Props for the `dialog` slot, e.g. its `slotProps`. */
-    dialog?: Partial<Omit<DialogProps, "open" | "onOpenChange" | "title" | "description" | "footer" | "role">>;
-    /** Props for the `cancelButton` slot. */
-    cancelButton?: Partial<ButtonProps>;
-    /** Props for the `secondaryButton` slot. */
-    secondaryButton?: Partial<ButtonProps>;
-    /** Props for the `confirmButton` slot. */
-    confirmButton?: Partial<ButtonProps>;
+interface ConfirmDialogSlots<
+    DialogElement extends DialogSlotElement,
+    CancelButton extends ActionButtonElement,
+    SecondaryButton extends ActionButtonElement,
+    ConfirmButton extends ActionButtonElement,
+> {
+    /**
+     * Element for the `dialog` slot.
+     *
+     * @defaultValue `Dialog`
+     */
+    dialog?: DialogElement;
+    /**
+     * Element for the `cancelButton` slot.
+     *
+     * @defaultValue `Button`
+     */
+    cancelButton?: CancelButton;
+    /**
+     * Element for the `secondaryButton` slot.
+     *
+     * @defaultValue `Button`
+     */
+    secondaryButton?: SecondaryButton;
+    /**
+     * Element for the `confirmButton` slot.
+     *
+     * @defaultValue `Button`
+     */
+    confirmButton?: ConfirmButton;
 }
 
-export interface ConfirmDialogProps {
+export interface ConfirmDialogSlotProps<
+    DialogElement extends DialogSlotElement = typeof Dialog,
+    CancelButton extends ActionButtonElement = typeof Button,
+    SecondaryButton extends ActionButtonElement = typeof Button,
+    ConfirmButton extends ActionButtonElement = typeof Button,
+> {
+    /** Props for the `dialog` slot, e.g. its `slotProps`. */
+    dialog?: Partial<Omit<ComponentPropsWithRef<DialogElement>, "open" | "onOpenChange" | "title" | "description" | "footer" | "role">>;
+    /** Props for the `cancelButton` slot. */
+    cancelButton?: SlotPropsValue<ConfirmDialogOwnerState, CancelButton>;
+    /** Props for the `secondaryButton` slot. */
+    secondaryButton?: SlotPropsValue<ConfirmDialogOwnerState, SecondaryButton>;
+    /** Props for the `confirmButton` slot. */
+    confirmButton?: SlotPropsValue<ConfirmDialogOwnerState, ConfirmButton>;
+}
+
+export interface ConfirmDialogProps<
+    DialogElement extends DialogSlotElement = typeof Dialog,
+    CancelButton extends ActionButtonElement = typeof Button,
+    SecondaryButton extends ActionButtonElement = typeof Button,
+    ConfirmButton extends ActionButtonElement = typeof Button,
+> {
     /** Whether the dialog is open. */
     open: boolean;
     /** Called when Cancel or Escape requests to close the dialog. */
@@ -66,15 +114,29 @@ export interface ConfirmDialogProps {
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: ConfirmDialogSlots<DialogElement, CancelButton, SecondaryButton, ConfirmButton>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: ConfirmDialogSlotProps;
+    slotProps?: ConfirmDialogSlotProps<DialogElement, CancelButton, SecondaryButton, ConfirmButton>;
 }
 
 /**
  * Asks before an action that loses data and can't be undone, e.g. leaving with unsaved changes or deleting for good.
  * Prefer doing the action right away and offering Undo in a `Toast`.
  */
-export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(function ConfirmDialog(
+export const ConfirmDialog: <
+    DialogElement extends DialogSlotElement = typeof Dialog,
+    CancelButton extends ActionButtonElement = typeof Button,
+    SecondaryButton extends ActionButtonElement = typeof Button,
+    ConfirmButton extends ActionButtonElement = typeof Button,
+>(
+    props: ConfirmDialogProps<DialogElement, CancelButton, SecondaryButton, ConfirmButton> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function ConfirmDialog<
+    DialogElement extends DialogSlotElement = typeof Dialog,
+    CancelButton extends ActionButtonElement = typeof Button,
+    SecondaryButton extends ActionButtonElement = typeof Button,
+    ConfirmButton extends ActionButtonElement = typeof Button,
+>(
     {
         open,
         onOpenChange,
@@ -90,16 +152,43 @@ export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(func
         loading = false,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
-    },
-    ref,
+    }: ConfirmDialogProps<DialogElement, CancelButton, SecondaryButton, ConfirmButton>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: ConfirmDialogOwnerState = { color };
     const labels = { ...defaultLabels, ...labelsProp };
     const isDestructive = ownerState.color === "error";
 
+    const DialogSlot: ElementType = slots?.dialog ?? Dialog;
+    const CancelButtonSlot: ElementType = slots?.cancelButton ?? Button;
+    const SecondaryButtonSlot: ElementType = slots?.secondaryButton ?? Button;
+    const ConfirmButtonSlot: ElementType = slots?.confirmButton ?? Button;
+
+    const cancelButtonProps = resolveSlotProps<ConfirmDialogOwnerState, CancelButton, typeof Button>({
+        ownProps: { variant: "text", color: "secondary", disabled: loading },
+        slotProps: slotProps?.cancelButton,
+        ownerState,
+    });
+    const secondaryButtonProps = resolveSlotProps<ConfirmDialogOwnerState, SecondaryButton, typeof Button>({
+        ownProps: { variant: "outlined", color: "secondary", disabled: loading },
+        slotProps: slotProps?.secondaryButton,
+        ownerState,
+    });
+    const confirmButtonProps = resolveSlotProps<ConfirmDialogOwnerState, ConfirmButton, typeof Button>({
+        ownProps: {
+            variant: isDestructive ? "outlined" : "contained",
+            color: isDestructive ? "error" : "primary",
+            startIcon: confirmIcon,
+            loading,
+        },
+        slotProps: slotProps?.confirmButton,
+        ownerState,
+    });
+
     return (
-        <Dialog
+        <DialogSlot
             {...slotProps?.dialog}
             ref={ref}
             open={open}
@@ -114,28 +203,21 @@ export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(func
             className={clsx(styles.root, className)}
             footer={
                 <>
-                    <Button variant="text" color="secondary" disabled={loading} {...slotProps?.cancelButton} onClick={() => onOpenChange(false)}>
+                    <CancelButtonSlot {...cancelButtonProps} onClick={() => onOpenChange(false)}>
                         {labels.cancel}
-                    </Button>
+                    </CancelButtonSlot>
                     {secondaryLabel != null && (
-                        <Button variant="outlined" color="secondary" disabled={loading} {...slotProps?.secondaryButton} onClick={onSecondary}>
+                        <SecondaryButtonSlot {...secondaryButtonProps} onClick={onSecondary}>
                             {secondaryLabel}
-                        </Button>
+                        </SecondaryButtonSlot>
                     )}
-                    <Button
-                        variant={isDestructive ? "outlined" : "contained"}
-                        color={isDestructive ? "error" : "primary"}
-                        startIcon={confirmIcon}
-                        loading={loading}
-                        {...slotProps?.confirmButton}
-                        onClick={onConfirm}
-                    >
+                    <ConfirmButtonSlot {...confirmButtonProps} onClick={onConfirm}>
                         {confirmLabel}
-                    </Button>
+                    </ConfirmButtonSlot>
                 </>
             }
         >
             {children}
-        </Dialog>
+        </DialogSlot>
     );
 });

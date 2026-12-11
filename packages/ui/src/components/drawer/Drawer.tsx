@@ -1,6 +1,16 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    type RefObject,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
@@ -10,6 +20,10 @@ import { IconButton, type IconButtonProps } from "../iconButton/IconButton";
 import styles from "./Drawer.module.scss";
 
 type DrawerWidth = "default" | "large";
+type BackdropElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Backdrop>>;
+type TitleElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Title>>;
+type DescriptionElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Description>>;
+type CloseButtonElement = ElementType<Pick<IconButtonProps, "variant" | "color" | "size" | "aria-label">>;
 
 const defaultLabels = {
     close: "Close",
@@ -23,24 +37,93 @@ export type DrawerOwnerState = {
     modal: boolean;
 };
 
-export interface DrawerSlotProps {
-    /** Props for the `backdrop` slot, which dims the page behind a modal drawer. */
-    backdrop?: SlotPropsValue<DrawerOwnerState, typeof BaseDialog.Backdrop>;
-    /** Props for the `header` slot. */
-    header?: SlotPropsValue<DrawerOwnerState, "div">;
-    /** Props for the `title` slot. */
-    title?: SlotPropsValue<DrawerOwnerState, typeof BaseDialog.Title>;
-    /** Props for the `description` slot. */
-    description?: SlotPropsValue<DrawerOwnerState, typeof BaseDialog.Description>;
-    /** Props for the `closeButton` slot. */
-    closeButton?: Partial<IconButtonProps>;
-    /** Props for the `body` slot. */
-    body?: SlotPropsValue<DrawerOwnerState, "div">;
-    /** Props for the `footer` slot. */
-    footer?: SlotPropsValue<DrawerOwnerState, "div">;
+interface DrawerSlots<
+    Backdrop extends BackdropElement,
+    Header extends ElementType,
+    Title extends TitleElement,
+    Description extends DescriptionElement,
+    CloseButton extends CloseButtonElement,
+    Body extends ElementType,
+    Footer extends ElementType,
+> {
+    /**
+     * Element for the `backdrop` slot.
+     *
+     * @defaultValue base-ui `Dialog.Backdrop`
+     */
+    backdrop?: Backdrop;
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `div`
+     */
+    header?: Header;
+    /**
+     * Element for the `title` slot.
+     *
+     * @defaultValue base-ui `Dialog.Title`
+     */
+    title?: Title;
+    /**
+     * Element for the `description` slot.
+     *
+     * @defaultValue base-ui `Dialog.Description`
+     */
+    description?: Description;
+    /**
+     * Element for the `closeButton` slot.
+     *
+     * @defaultValue `IconButton`
+     */
+    closeButton?: CloseButton;
+    /**
+     * Element for the `body` slot.
+     *
+     * @defaultValue `div`
+     */
+    body?: Body;
+    /**
+     * Element for the `footer` slot.
+     *
+     * @defaultValue `div`
+     */
+    footer?: Footer;
 }
 
-export interface DrawerProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
+export interface DrawerSlotProps<
+    Backdrop extends BackdropElement = typeof BaseDialog.Backdrop,
+    Header extends ElementType = "div",
+    Title extends TitleElement = typeof BaseDialog.Title,
+    Description extends DescriptionElement = typeof BaseDialog.Description,
+    CloseButton extends CloseButtonElement = typeof IconButton,
+    Body extends ElementType = "div",
+    Footer extends ElementType = "div",
+> {
+    /** Props for the `backdrop` slot, which dims the page behind a modal drawer. */
+    backdrop?: SlotPropsValue<DrawerOwnerState, Backdrop>;
+    /** Props for the `header` slot. */
+    header?: SlotPropsValue<DrawerOwnerState, Header>;
+    /** Props for the `title` slot. */
+    title?: SlotPropsValue<DrawerOwnerState, Title>;
+    /** Props for the `description` slot. */
+    description?: SlotPropsValue<DrawerOwnerState, Description>;
+    /** Props for the `closeButton` slot. */
+    closeButton?: Partial<Omit<ComponentPropsWithRef<CloseButton>, "className">> & { className?: string };
+    /** Props for the `body` slot. */
+    body?: SlotPropsValue<DrawerOwnerState, Body>;
+    /** Props for the `footer` slot. */
+    footer?: SlotPropsValue<DrawerOwnerState, Footer>;
+}
+
+export interface DrawerProps<
+    Backdrop extends BackdropElement = typeof BaseDialog.Backdrop,
+    Header extends ElementType = "div",
+    Title extends TitleElement = typeof BaseDialog.Title,
+    Description extends DescriptionElement = typeof BaseDialog.Description,
+    CloseButton extends CloseButtonElement = typeof IconButton,
+    Body extends ElementType = "div",
+    Footer extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
     /** Whether the drawer is open. */
     open: boolean;
     /** Called when the close button or Escape requests to close the drawer; for a modal drawer, also a click on the backdrop. */
@@ -72,14 +155,34 @@ export interface DrawerProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: DrawerSlots<Backdrop, Header, Title, Description, CloseButton, Body, Footer>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: DrawerSlotProps;
+    slotProps?: DrawerSlotProps<Backdrop, Header, Title, Description, CloseButton, Body, Footer>;
 }
 
 /**
  * A panel at the right edge for editing next to a list, e.g. a redirect. The list stays visible.
  */
-export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
+export const Drawer: <
+    Backdrop extends BackdropElement = typeof BaseDialog.Backdrop,
+    Header extends ElementType = "div",
+    Title extends TitleElement = typeof BaseDialog.Title,
+    Description extends DescriptionElement = typeof BaseDialog.Description,
+    CloseButton extends CloseButtonElement = typeof IconButton,
+    Body extends ElementType = "div",
+    Footer extends ElementType = "div",
+>(
+    props: DrawerProps<Backdrop, Header, Title, Description, CloseButton, Body, Footer> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Drawer<
+    Backdrop extends BackdropElement = typeof BaseDialog.Backdrop,
+    Header extends ElementType = "div",
+    Title extends TitleElement = typeof BaseDialog.Title,
+    Description extends DescriptionElement = typeof BaseDialog.Description,
+    CloseButton extends CloseButtonElement = typeof IconButton,
+    Body extends ElementType = "div",
+    Footer extends ElementType = "div",
+>(
     {
         open,
         onOpenChange,
@@ -92,41 +195,50 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         initialFocus,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: DrawerProps<Backdrop, Header, Title, Description, CloseButton, Body, Footer>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: DrawerOwnerState = { width, modal };
     const labels = { ...defaultLabels, ...labelsProp };
     const { anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
 
-    const backdropProps = resolveSlotProps<DrawerOwnerState, typeof BaseDialog.Backdrop, typeof BaseDialog.Backdrop>({
+    const BackdropSlot: ElementType = slots?.backdrop ?? BaseDialog.Backdrop;
+    const HeaderSlot: ElementType = slots?.header ?? "div";
+    const TitleSlot: ElementType = slots?.title ?? BaseDialog.Title;
+    const DescriptionSlot: ElementType = slots?.description ?? BaseDialog.Description;
+    const CloseButtonSlot: ElementType = slots?.closeButton ?? IconButton;
+    const BodySlot: ElementType = slots?.body ?? "div";
+    const FooterSlot: ElementType = slots?.footer ?? "div";
+
+    const backdropProps = resolveSlotProps<DrawerOwnerState, Backdrop, typeof BaseDialog.Backdrop>({
         ownProps: { className: styles.backdrop },
         slotProps: slotProps?.backdrop,
         ownerState,
     });
-    const headerProps = resolveSlotProps<DrawerOwnerState, "div", "div">({
+    const headerProps = resolveSlotProps<DrawerOwnerState, Header, "div">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
     });
-    const titleProps = resolveSlotProps<DrawerOwnerState, typeof BaseDialog.Title, typeof BaseDialog.Title>({
+    const titleProps = resolveSlotProps<DrawerOwnerState, Title, typeof BaseDialog.Title>({
         ownProps: { className: styles.title, children: title },
         slotProps: slotProps?.title,
         ownerState,
     });
-    const descriptionProps = resolveSlotProps<DrawerOwnerState, typeof BaseDialog.Description, typeof BaseDialog.Description>({
+    const descriptionProps = resolveSlotProps<DrawerOwnerState, Description, typeof BaseDialog.Description>({
         ownProps: { className: styles.description, children: description },
         slotProps: slotProps?.description,
         ownerState,
     });
-    const bodyProps = resolveSlotProps<DrawerOwnerState, "div", "div">({
+    const bodyProps = resolveSlotProps<DrawerOwnerState, Body, "div">({
         ownProps: { className: styles.body },
         slotProps: slotProps?.body,
         ownerState,
     });
-    const footerProps = resolveSlotProps<DrawerOwnerState, "div", "div">({
+    const footerProps = resolveSlotProps<DrawerOwnerState, Footer, "div">({
         ownProps: { className: styles.footer },
         slotProps: slotProps?.footer,
         ownerState,
@@ -143,7 +255,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
             >
                 <BaseDialog.Portal container={container}>
                     <FieldContextReset>
-                        {ownerState.modal && <BaseDialog.Backdrop {...backdropProps} />}
+                        {ownerState.modal && <BackdropSlot {...backdropProps} />}
                         <BaseDialog.Popup
                             {...restProps}
                             ref={ref}
@@ -152,15 +264,15 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
                             data-modal={ownerState.modal ? "" : undefined}
                             className={clsx(styles.root, className)}
                         >
-                            <div {...headerProps}>
-                                <BaseDialog.Title {...titleProps} />
-                                {description != null && <BaseDialog.Description {...descriptionProps} />}
-                            </div>
-                            <div {...bodyProps}>{children}</div>
-                            {footer != null && <div {...footerProps}>{footer}</div>}
+                            <HeaderSlot {...headerProps}>
+                                <TitleSlot {...titleProps} />
+                                {description != null && <DescriptionSlot {...descriptionProps} />}
+                            </HeaderSlot>
+                            <BodySlot {...bodyProps}>{children}</BodySlot>
+                            {footer != null && <FooterSlot {...footerProps}>{footer}</FooterSlot>}
                             <BaseDialog.Close
                                 render={
-                                    <IconButton
+                                    <CloseButtonSlot
                                         variant="text"
                                         color="secondary"
                                         size="small"
@@ -169,7 +281,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
                                         className={clsx(styles.closeButton, slotProps?.closeButton?.className)}
                                     >
                                         <Icon name="close" />
-                                    </IconButton>
+                                    </CloseButtonSlot>
                                 }
                             />
                         </BaseDialog.Popup>

@@ -467,8 +467,8 @@ importers:
         specifier: ^3.0.2
         version: 3.0.2(supports-color@8.1.1)
       helmet:
-        specifier: ^8.3.0
-        version: 8.3.0
+        specifier: ^8.3.1
+        version: 8.3.1
       http-proxy-middleware:
         specifier: ^4.2.2
         version: 4.2.2(supports-color@8.1.1)
@@ -585,8 +585,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1(graphql@16.15.0)
       helmet:
-        specifier: ^8.3.0
-        version: 8.3.0
+        specifier: ^8.3.1
+        version: 8.3.1
       nest-commander:
         specifier: ^3.21.0
         version: 3.21.0(@nestjs/common@11.2.12(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12)(@types/inquirer@8.2.13)(@types/node@24.19.4)(typescript@5.9.3)
@@ -13178,8 +13178,8 @@ packages:
   headers-polyfill@5.0.1:
     resolution: {integrity: sha512-1TJ6Fih/b8h5TIcv+1+Hw0PDQWJTKDKzFZzcKOiW1wJza3XoAQlkCuXLbymPYB8+ZQyw8mHvdw560e8zVFIWyA==}
 
-  helmet@8.3.0:
-    resolution: {integrity: sha512-Qgpiaws3Sm30Av8Eah6sjMCZZwjlBu+E68rhpCWBshY1lb09HtLwj5GviX0OyQIn+ulUS0iX0AxN5n3tLZzz1w==}
+  helmet@8.3.1:
+    resolution: {integrity: sha512-lanF8Fty4Q28Mg8A6FVPhBTgtEb+grzFhwLyc2VzWqHUN7/i1BAeObw7ChDB4aN+hSQJmF+w+53wYpuEV851lg==}
     engines: {node: '>=18.0.0'}
 
   history@4.10.1:
@@ -31160,7 +31160,7 @@ snapshots:
       '@types/set-cookie-parser': 2.4.10
       set-cookie-parser: 3.2.3
 
-  helmet@8.3.0: {}
+  helmet@8.3.1: {}
 
   history@4.10.1:
     dependencies:

@@ -23,10 +23,14 @@ export function useStuckHeader(rootRef: RefObject<HTMLElement | null>, headerRef
             setStuck(false);
             return;
         }
+        let naturalInlineSize = -1;
         const measure = () => {
             root.style.setProperty("--_header-block-size", `${header.offsetHeight}px`);
-            if (!stuckRef.current) {
+            // While held, the header's height before is unknown. When the width changes, its old height no longer fits, so the
+            // layout stops making up for the difference rather than keeping a stale room.
+            if (!stuckRef.current || root.offsetWidth !== naturalInlineSize) {
                 root.style.setProperty("--_header-natural-block-size", `${header.offsetHeight}px`);
+                naturalInlineSize = root.offsetWidth;
             }
         };
         const update = () => {
@@ -41,6 +45,7 @@ export function useStuckHeader(rootRef: RefObject<HTMLElement | null>, headerRef
                       update();
                   });
         resizeObserver?.observe(header);
+        resizeObserver?.observe(root);
         measure();
         update();
         document.addEventListener("scroll", update, { capture: true, passive: true });

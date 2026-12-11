@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ListLayout } from "../ListLayout";
@@ -48,5 +49,16 @@ describe("ListLayout", () => {
         const { container } = render(<ListLayout header="Header">List</ListLayout>);
 
         expect((container.firstElementChild as HTMLElement).hasAttribute("data-stickyheader")).toBe(false);
+    });
+
+    it("passes the header element to a ref in the header's slot props", () => {
+        const headerRef = createRef<HTMLDivElement>();
+        render(
+            <ListLayout header="Header" stickyHeader slotProps={{ header: { ref: headerRef } }}>
+                Content
+            </ListLayout>,
+        );
+
+        expect(headerRef.current).toBe(screen.getByText("Header"));
     });
 });

@@ -191,10 +191,10 @@ function docCommentOf(node: ts.Node) {
 }
 
 function elementOfDefaultValue(defaultValue: string, sourceFile: ts.SourceFile): SlotElement {
-    const baseUiName = /^base-ui `(\w+)`$/i.exec(defaultValue)?.[1];
+    const [baseUiName, ...baseUiPartNames] = /^base-ui `([\w.]+)`$/i.exec(defaultValue)?.[1].split(".") ?? [];
     const baseUiModule = baseUiName && baseUiModuleOf(sourceFile, baseUiName);
     if (baseUiName && baseUiModule) {
-        return baseUiPartOf(baseUiName, [], baseUiModule);
+        return baseUiPartOf(baseUiName, baseUiPartNames, baseUiModule);
     }
     const name = /^`(\w+)`$/.exec(defaultValue)?.[1];
     if (name === undefined) {

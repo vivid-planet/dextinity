@@ -31,6 +31,8 @@ interface TimePopoverProps {
     finalFocus: RefObject<HTMLElement | null>;
     /** The ids of the labels that name the list. */
     labelledBy: string | undefined;
+    /** Opens the list below the button instead of below the end of the field box, for a button in the middle of the box. */
+    isAnchoredToTrigger?: boolean;
 }
 
 function isSameTime(first: TimeOfDay | null, second: TimeOfDay) {
@@ -59,9 +61,10 @@ export function TimePopover({
     disabled,
     finalFocus,
     labelledBy,
+    isAnchoredToTrigger = false,
 }: TimePopoverProps) {
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLButtonElement>();
-    const fieldBox = anchor?.parentElement ?? null;
+    const popupAnchor = isAnchoredToTrigger ? anchor : (anchor?.parentElement ?? null);
     const listRef = useRef<HTMLDivElement>(null);
     const times = timesOfDay(step).filter((time) => isTimeWithin(time, min, max));
     const labels = times.map((time) => formatTime(time, locale));
@@ -144,7 +147,7 @@ export function TimePopover({
             <BasePopover.Portal container={container}>
                 <BasePopover.Positioner
                     className={styles.positioner}
-                    anchor={fieldBox}
+                    anchor={popupAnchor}
                     side="bottom"
                     align="end"
                     sideOffset={6}

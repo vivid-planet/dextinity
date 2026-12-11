@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 
 import { DamFileDownloadLinkBlock } from "./DamFileDownloadLinkBlock";
 
-const file = { id: "1", name: "file.pdf", fileUrl: "https://example.com/file.pdf", size: 1, mimetype: "application/pdf" };
+const file = {
+    id: "1",
+    name: "file.pdf",
+    fileUrl: "https://example.com/file.pdf",
+    size: 1,
+    mimetype: "application/pdf",
+    scope: null,
+    altText: null,
+    title: null,
+};
 
 describe("DamFileDownloadLinkBlock", () => {
     it("announces that the link opens in a new tab", () => {

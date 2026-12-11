@@ -41,7 +41,7 @@ export function createTeaserItem(title: string, seed: string): TeaserItemBlockDa
 
 export function createKeyFactsItem({ fact, label, hasIcon = true }: { fact: string; label: string; hasIcon?: boolean }): KeyFactsItemBlockData {
     return {
-        icon: hasIcon ? createSvgImage("/assets/icons/overview.svg") : {},
+        icon: hasIcon ? createSvgImage("/assets/icons/overview.svg") : { damFile: null },
         fact,
         label,
         description: createRichText(loremIpsum),

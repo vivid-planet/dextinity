@@ -21,7 +21,7 @@ export const Default: Story = {
 };
 
 export const WithoutNews: Story = {
-    args: { data: {} },
+    args: { data: { id: null, news: null } },
     play: async ({ canvasElement }) => {
         await expect(within(canvasElement).queryByRole("link")).not.toBeInTheDocument();
     },

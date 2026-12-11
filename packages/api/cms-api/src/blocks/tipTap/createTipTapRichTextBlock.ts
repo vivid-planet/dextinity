@@ -797,7 +797,7 @@ export function createTipTapRichTextBlock(
         ...(migrateFromDraftJs ? { legacyVersions: 1 } : {}),
     };
 
-    @BlockDataMigrationVersion(migrate?.version, migrateVendor?.version)
+    @BlockDataMigrationVersion({ version: migrate?.version, vendorVersion: migrateVendor?.version })
     class TipTapRichTextBlockData extends BlockData implements TipTapRichTextBlockDataInterface {
         @BlockField({ type: "tipTapRichTextBlock", childBlocks, linkBlock: LinkBlock, tipTap })
         tipTapContent: JSONContent;

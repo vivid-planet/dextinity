@@ -6,7 +6,14 @@ const meta: Meta<typeof CookieSafeYouTubeVideoBlock> = {
     title: "Blocks/Common/CookieSafeYouTubeVideoBlock",
     component: CookieSafeYouTubeVideoBlock,
     args: {
-        data: { youtubeIdentifier: "M7lc1UVf-VE", showControls: true, previewImage: createPixelImage({ seed: "youtube" }) },
+        data: {
+            youtubeIdentifier: "M7lc1UVf-VE",
+            autoplay: null,
+            showControls: true,
+            loop: null,
+            isDecorative: null,
+            previewImage: createPixelImage({ seed: "youtube" }),
+        },
     },
 };
 

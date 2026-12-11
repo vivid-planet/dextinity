@@ -20,5 +20,5 @@ type Story = StoryObj<typeof FullWidthImageBlock>;
 export const WithContent: Story = {};
 
 export const WithoutContent: Story = {
-    args: { data: { image: createDamImage({ seed: "full-width" }), content: { visible: false } } },
+    args: { data: { image: createDamImage({ seed: "full-width" }), content: { block: null, visible: false } } },
 };

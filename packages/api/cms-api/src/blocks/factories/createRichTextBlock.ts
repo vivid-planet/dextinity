@@ -84,7 +84,7 @@ export function createRichTextBlock<LinkBlock extends Block>(
     );
     const migrate = typeof nameOrOptions !== "string" ? nameOrOptions.migrate : undefined;
 
-    @BlockDataMigrationVersion(migrate?.version)
+    @BlockDataMigrationVersion({ version: migrate?.version })
     class RichTextBlockData extends BlockData {
         @BlockField({ type: "richTextBlock", linkBlock: LinkBlock })
         draftContent: RawDraftContentState;

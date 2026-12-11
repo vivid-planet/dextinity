@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 function createLink(type: string, props: LinkBlockData["attachedBlocks"][number]["props"]): LinkBlockData {
-    return { attachedBlocks: [{ type, props }], activeType: type, block: { type, props } };
+    return { title: null, attachedBlocks: [{ type, props }], activeType: type, block: { type, props } };
 }
 
 const meta: Meta<typeof LinkBlock> = {

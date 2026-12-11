@@ -12,7 +12,7 @@ const meta: Meta<typeof NewsDetailBlock> = {
         },
     },
     args: {
-        data: { id: "news-1", loaded: { title: "Dextinity 10 released" } },
+        data: { id: "news-1", news: null, loaded: { title: "Dextinity 10 released" } },
     },
 };
 

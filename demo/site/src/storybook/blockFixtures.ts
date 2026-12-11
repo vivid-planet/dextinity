@@ -43,14 +43,15 @@ export const emptyRichText: RichTextBlockData = createRichText();
 
 export function createExternalLink(targetUrl = "https://www.dextinity.com"): LinkBlockData {
     const props = { targetUrl, openInNewWindow: false, noFollow: false };
-    return { attachedBlocks: [{ type: "external", props }], activeType: "external", block: { type: "external", props } };
+    return { title: null, attachedBlocks: [{ type: "external", props }], activeType: "external", block: { type: "external", props } };
 }
 
 export function createInternalLink(path = "/about-us"): LinkBlockData {
     const props = {
+        targetPageAnchor: null,
         targetPage: { id: "storybook-page", name: "About us", path, scope: { domain: "main", language: "en" }, documentType: "Page" },
     };
-    return { attachedBlocks: [{ type: "internal", props }], activeType: "internal", block: { type: "internal", props } };
+    return { title: null, attachedBlocks: [{ type: "internal", props }], activeType: "internal", block: { type: "internal", props } };
 }
 
 export function createTextLink(text: string, link: LinkBlockData = createExternalLink()): TextLinkBlockData {
@@ -61,12 +62,26 @@ export function createTextLink(text: string, link: LinkBlockData = createExterna
 export function createFileDownloadLink(): LinkBlockData {
     const props = {
         openFileType: "Download" as const,
-        file: { id: "storybook-logo", name: "dextinity-logo.svg", fileUrl: "/assets/dextinity-logo.svg", size: 3953, mimetype: "image/svg+xml" },
+        file: {
+            id: "storybook-logo",
+            name: "dextinity-logo.svg",
+            fileUrl: "/assets/dextinity-logo.svg",
+            size: 3953,
+            mimetype: "image/svg+xml",
+            scope: null,
+            altText: null,
+            title: null,
+        },
     };
-    return { attachedBlocks: [{ type: "damFileDownload", props }], activeType: "damFileDownload", block: { type: "damFileDownload", props } };
+    return {
+        title: null,
+        attachedBlocks: [{ type: "damFileDownload", props }],
+        activeType: "damFileDownload",
+        block: { type: "damFileDownload", props },
+    };
 }
 
-export const emptyLink: LinkBlockData = { attachedBlocks: [] };
+export const emptyLink: LinkBlockData = { title: null, attachedBlocks: [], activeType: null, block: null };
 
 // picsum.photos serves a stable image per seed in every size the `urlTemplate` asks for, so stories don't depend on the DAM.
 export function createPixelImage({
@@ -81,11 +96,15 @@ export function createPixelImage({
             size: 250000,
             mimetype: "image/jpeg",
             contentHash: seed,
-            archived: false,
+            title: null,
             altText: "Example image",
+            aiContentType: null,
+            archived: false,
+            scope: null,
             fileUrl: `https://picsum.photos/seed/${seed}/${width}/${height}`,
-            image: { width, height, cropArea: { focalPoint: "SMART" }, dominantColor: "#a0a0a0" },
+            image: { width, height, cropArea: { focalPoint: "SMART", width: null, height: null, x: null, y: null }, dominantColor: "#a0a0a0" },
         },
+        cropArea: null,
         urlTemplate: `https://picsum.photos/seed/${seed}/$resizeWidth/$resizeHeight`,
     };
 }
@@ -95,7 +114,7 @@ export function createDamImage(options?: Parameters<typeof createPixelImage>[0])
     return { attachedBlocks: [{ type: "pixelImage", props }], activeType: "pixelImage", block: { type: "pixelImage", props } };
 }
 
-export const emptyDamImage: DamImageBlockData = { attachedBlocks: [] };
+export const emptyDamImage: DamImageBlockData = { attachedBlocks: [], activeType: null, block: null };
 
 export function createSvgImage(fileUrl = "/assets/dextinity-logo.svg"): SvgImageBlockData {
     return {
@@ -105,7 +124,10 @@ export function createSvgImage(fileUrl = "/assets/dextinity-logo.svg"): SvgImage
             size: 2000,
             mimetype: "image/svg+xml",
             contentHash: "svg",
+            title: null,
+            altText: null,
             archived: false,
+            scope: null,
             fileUrl,
         },
     };
@@ -122,11 +144,18 @@ export function createImageMedia(options?: Parameters<typeof createPixelImage>[0
 }
 
 export function createYouTubeMedia(youtubeIdentifier = "M7lc1UVf-VE"): MediaBlockData {
-    const props = { youtubeIdentifier, showControls: true, previewImage: createPixelImage({ seed: "youtube" }) };
+    const props = {
+        youtubeIdentifier,
+        autoplay: null,
+        showControls: true,
+        loop: null,
+        isDecorative: null,
+        previewImage: createPixelImage({ seed: "youtube" }),
+    };
     return { attachedBlocks: [{ type: "youTubeVideo", props }], activeType: "youTubeVideo", block: { type: "youTubeVideo", props } };
 }
 
-export const emptyMedia: MediaBlockData = { attachedBlocks: [] };
+export const emptyMedia: MediaBlockData = { attachedBlocks: [], activeType: null, block: null };
 
 export function createHeading({
     headline,

@@ -8,7 +8,9 @@ These rules apply to every component.
 
 ## Props of the primary element
 
-Each component has a primary element: the native element that does its job, such as the `<button>` of `Button` or the `<input>` of `Input`. The component passes the props that it doesn't use itself to this element, so you can set any attribute or event handler that the element accepts. The props table doesn't list these props.
+Each component has a primary element: the native element that does its job, such as the `<button>` of `Button`. The component passes the props that it doesn't use itself to this element, so you can set any attribute or event handler that the element accepts. The props table doesn't list these props.
+
+A form control, such as `Select`, goes inside a `Field` and takes its native attributes and event handlers through the `Field`.
 
 ## Controlled values
 
@@ -29,7 +31,7 @@ The **owner state** is the resolved configuration of a component, such as its `v
 
 ```css
 .saveButton[data-variant="outlined"] {
-    border-width: 2px;
+    text-transform: uppercase;
 }
 
 .saveButton[data-disabled] {

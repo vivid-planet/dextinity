@@ -5,6 +5,12 @@
     --dextinity-tree-detail-layout-gap: var(--dextinity-layout-gap);
     // Width of the detail column next to the tree
     --dextinity-tree-detail-layout-detail-width: 340px;
+    // Highest the detail's bottom sheet grows in narrow layouts before its content scrolls
+    --dextinity-tree-detail-layout-sheet-max-height: 85dvh;
+    // Space around the detail inside the bottom sheet
+    --dextinity-tree-detail-layout-sheet-padding: var(--dextinity-space-3);
+    // Dims the page behind the detail's bottom sheet
+    --dextinity-tree-detail-layout-sheet-backdrop: oklch(0 0 0 / 0.28);
     // Distance of the sticky detail from the top of the viewport, below the top bar
     --dextinity-tree-detail-layout-sticky-offset: var(--dextinity-layout-sticky-offset);
 

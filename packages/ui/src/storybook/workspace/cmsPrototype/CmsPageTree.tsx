@@ -395,6 +395,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const [statusFilter, setStatusFilter] = useState<ContentStatus | "all">("all");
     const [expandedIds, setExpandedIds] = useState(["home", "products"]);
     const [selectedId, setSelectedId] = useState("products");
+    const [detailOpen, setDetailOpen] = useState(false);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const [copiedIds, setCopiedIds] = useState<string[]>([]);
     const [newPageDialog, setNewPageDialog] = useState<{ key: number; open: boolean; parentId: string | null }>({
@@ -793,6 +794,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     )
                 }
                 detailLabel={checkedPages.length > 1 ? `${checkedPages.length} pages selected` : (selected?.label ?? "Page")}
+                detailOpen={detailOpen}
+                onDetailOpenChange={setDetailOpen}
             >
                 <ScenarioContent scenario={scenario}>
                     {pages.length === 0 ? (
@@ -831,7 +834,10 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             expandedIds={expandedIds}
                             onExpandedChange={setExpandedIds}
                             selectedId={selected?.id}
-                            onSelect={setSelectedId}
+                            onSelect={(id) => {
+                                setSelectedId(id);
+                                setDetailOpen(true);
+                            }}
                             onOpen={(id) => {
                                 window.location.hash = `page-tree/${id}`;
                             }}

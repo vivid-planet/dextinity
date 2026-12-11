@@ -727,8 +727,8 @@ importers:
         specifier: ^6.23.3
         version: 6.23.3
       '@google-cloud/recaptcha-enterprise':
-        specifier: ^7.3.0
-        version: 7.3.0(supports-color@8.1.1)
+        specifier: ^7.4.0
+        version: 7.4.0(supports-color@8.1.1)
       '@next/bundle-analyzer':
         specifier: ^16.5.1
         version: 16.5.1
@@ -5520,8 +5520,8 @@ packages:
     peerDependencies:
       vitest: '>=2.0.0'
 
-  '@google-cloud/recaptcha-enterprise@7.3.0':
-    resolution: {integrity: sha512-41/EsSmqXa0NmX/hVeiTor1ErUJnntuhQCugPZjxeLMwSJ4k9NlQDx7TFAsR0tsgK/2nGw9oSQ6PQzkI2uXSgg==}
+  '@google-cloud/recaptcha-enterprise@7.4.0':
+    resolution: {integrity: sha512-dKXt8WUpbcUIysvPOGVFwu1t8OUWWATf60ygLotj1tFm/BXmRbwvePwJB+r2f7cpjDZ37Fb58KL3532pBBMjYg==}
     engines: {node: '>=22'}
 
   '@graphql-codegen/add@3.2.3':
@@ -22530,7 +22530,7 @@ snapshots:
     dependencies:
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@28.1.0(@noble/hashes@1.8.0)(supports-color@8.1.1))(msw@3.0.10(@types/node@24.19.4)(graphql@16.15.0)(supports-color@8.1.1)(typescript@5.9.3)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
 
-  '@google-cloud/recaptcha-enterprise@7.3.0(supports-color@8.1.1)':
+  '@google-cloud/recaptcha-enterprise@7.4.0(supports-color@8.1.1)':
     dependencies:
       google-gax: 6.17.0(supports-color@8.1.1)
     transitivePeerDependencies:

@@ -36,6 +36,7 @@ import {
 } from "./newsViews";
 import { SortMenu } from "./SortMenu";
 import { useNewsArticles } from "./useNewsArticles";
+import { ViewChips } from "./ViewChips";
 import { ViewEditor, ViewManager, type ViewsPanelKind, viewsPanelTitles } from "./ViewsPanel";
 import { ViewTabs } from "./ViewTabs";
 
@@ -43,9 +44,18 @@ let nextViewNumber = 1;
 
 /**
  * News, variant 2: saved views as tabs, one field to search and filter, and a panel next to the table to manage the views and change
- * the columns and sorting of the one shown.
+ * the columns of the one shown.
  */
 export function CmsNewsV2() {
+    return <NewsWithViews pageId="news-v2" viewSwitcher="tabs" />;
+}
+
+/** News, variant 3: like variant 2, but the views are filter chips as in variant 1, without the line of the tabs. */
+export function CmsNewsV3() {
+    return <NewsWithViews pageId="news-v3" viewSwitcher="chips" />;
+}
+
+function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"; viewSwitcher: "tabs" | "chips" }) {
     const { articles, scenario } = useNewsArticles();
     const [views, setViews] = useState(initialViews);
     const [tabIds, setTabIds] = useState(initialTabIds);
@@ -176,7 +186,7 @@ export function CmsNewsV2() {
     );
 
     return (
-        <PageTypeShell currentId="news-v2">
+        <PageTypeShell currentId={pageId}>
             <ListLayout
                 header={
                     <PageHeader
@@ -190,15 +200,26 @@ export function CmsNewsV2() {
             >
                 <div className={styles.workspace} data-panel={panel != null && wide ? "" : undefined}>
                     <div className={styles.main}>
-                        <div className={styles.viewBar}>
-                            <ViewTabs
-                                views={shownTabs}
-                                activeViewId={activeView.id}
-                                onSelect={selectView}
-                                countFor={countFor}
-                                changed={dirty}
-                                onShowAllViews={() => setPanel("manager")}
-                            />
+                        <div className={styles.viewBar} data-switcher={viewSwitcher}>
+                            {viewSwitcher === "tabs" ? (
+                                <ViewTabs
+                                    views={shownTabs}
+                                    activeViewId={activeView.id}
+                                    onSelect={selectView}
+                                    countFor={countFor}
+                                    changed={dirty}
+                                    onShowAllViews={() => setPanel("manager")}
+                                />
+                            ) : (
+                                <ViewChips
+                                    views={shownTabs}
+                                    activeViewId={activeView.id}
+                                    onSelect={selectView}
+                                    countFor={countFor}
+                                    changed={dirty}
+                                    onShowAllViews={() => setPanel("manager")}
+                                />
+                            )}
                             {panelButtons}
                         </div>
                         <FilterField

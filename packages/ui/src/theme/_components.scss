@@ -72,6 +72,7 @@
 @use "../components/skeleton/Skeleton.tokens" as skeleton;
 @use "../components/slider/Slider.tokens" as slider;
 @use "../components/spinner/Spinner.tokens" as spinner;
+@use "../components/splitButton/SplitButton.tokens" as splitButton;
 @use "../components/statTile/StatTile.tokens" as statTile;
 @use "../components/statusIndicator/StatusIndicator.tokens" as statusIndicator;
 @use "../components/switch/Switch.tokens" as switch;
@@ -161,6 +162,7 @@
     @include skeleton.tokens;
     @include slider.tokens;
     @include spinner.tokens;
+    @include splitButton.tokens;
     @include statTile.tokens;
     @include statusIndicator.tokens;
     @include switch.tokens;

@@ -9,10 +9,9 @@ import { MenuRadioGroup } from "../../../../components/menu/MenuRadioGroup";
 import { MenuRadioItem } from "../../../../components/menu/MenuRadioItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { MenuSubmenu } from "../../../../components/menu/MenuSubmenu";
-import { SegmentedControl } from "../../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../../components/select/Select";
-import { Switch } from "../../../../components/switch/Switch";
-import { defaultSort, findColumn, type NewsColumnId, newsColumns, type SortDirection } from "./newsColumns";
+import { Tooltip } from "../../../../components/tooltip/Tooltip";
+import { defaultSort, findColumn, type NewsColumnId, newsColumns } from "./newsColumns";
 import { currentUser, type NewsView, type ViewState, type ViewVisibility, visibilityLabels } from "./newsViews";
 import { useSortable } from "./useSortable";
 import styles from "./ViewsPanel.module.scss";
@@ -26,7 +25,6 @@ export interface ViewManagerProps {
     tabIds: string[];
     defaultViewId: string;
     activeView: NewsView;
-    countFor: (view: NewsView) => number;
     onSelect: (viewId: string) => void;
     onTogglePin: (viewId: string) => void;
     onReorderTabs: (tabIds: string[]) => void;
@@ -34,14 +32,13 @@ export interface ViewManagerProps {
     onCustomize: (viewId: string) => void;
     onDuplicate: (viewId: string) => void;
     onDelete: (viewId: string) => void;
+    onSetDefault: (viewId: string) => void;
 }
 
 export interface ViewEditorProps {
     activeView: NewsView;
     current: ViewState;
     onCurrentChange: (state: ViewState) => void;
-    defaultViewId: string;
-    onSetDefault: (viewId: string) => void;
 }
 
 const visibilityIcons = { private: "lock", team: "users", everyone: "globe" } as const;
@@ -58,7 +55,7 @@ export function ViewManager(props: ViewManagerProps) {
     );
 }
 
-/** The settings of the view shown: whether the news open with it, its sorting, and its columns. Changes show in the table right away. */
+/** The settings of the view shown: its columns and its sorting. Changes show in the table right away. */
 export function ViewEditor(props: ViewEditorProps) {
     return (
         <div className={styles.root}>
@@ -72,7 +69,6 @@ function ViewList({
     tabIds,
     defaultViewId,
     activeView,
-    countFor,
     onSelect,
     onTogglePin,
     onReorderTabs,
@@ -80,6 +76,7 @@ function ViewList({
     onCustomize,
     onDuplicate,
     onDelete,
+    onSetDefault,
 }: ViewManagerProps) {
     const [query, setQuery] = useState("");
     const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -90,12 +87,10 @@ function ViewList({
     });
     const matches = views.filter((view) => view.name.toLowerCase().includes(query.trim().toLowerCase()));
     const tabs = tabIds.flatMap((id) => matches.filter((view) => view.id === id));
-    const rest = matches.filter((view) => !tabIds.includes(view.id));
+    const others = matches.filter((view) => !tabIds.includes(view.id));
     const groups = [
         { label: "Tabs", views: tabs, sortable: query.trim() === "" },
-        { label: "Predefined", views: rest.filter((view) => view.owner == null), sortable: false },
-        { label: "Mine", views: rest.filter((view) => view.owner === currentUser), sortable: false },
-        { label: "Shared with me", views: rest.filter((view) => view.owner != null && view.owner !== currentUser), sortable: false },
+        { label: "More views", views: others, sortable: false },
     ].filter((group) => group.views.length > 0);
 
     return (
@@ -111,9 +106,7 @@ function ViewList({
             <div className={styles.groups}>
                 {groups.map((group) => (
                     <section key={group.label} className={styles.group} aria-label={group.label}>
-                        <h3 className={styles.groupTitle}>
-                            {group.label} <span className={styles.groupCount}>{group.views.length}</span>
-                        </h3>
+                        <h3 className={styles.groupTitle}>{group.label}</h3>
                         <ul className={styles.viewList}>
                             {group.views.map((view) => {
                                 const pinned = tabIds.includes(view.id);
@@ -148,21 +141,12 @@ function ViewList({
                                                 aria-current={view.id === activeView.id ? "true" : undefined}
                                                 onClick={() => onSelect(view.id)}
                                             >
-                                                <span className={styles.viewName}>
-                                                    {view.name}
-                                                    {view.id === defaultViewId && <span className={styles.defaultMark}>Opens first</span>}
-                                                </span>
-                                                <span className={styles.viewMeta}>
-                                                    <Icon name={visibilityIcons[view.visibility]} />
-                                                    {view.owner == null
-                                                        ? "Predefined"
-                                                        : view.owner === currentUser
-                                                          ? visibilityLabels[view.visibility]
-                                                          : `${view.owner} · ${visibilityLabels[view.visibility]}`}
-                                                </span>
+                                                <span className={styles.viewName}>{view.name}</span>
+                                                {view.id === defaultViewId && <span className={styles.defaultMark}>Opens first</span>}
+                                                <span className={styles.visuallyHidden}>, {describeOwner(view)}</span>
                                             </button>
                                         )}
-                                        <span className={styles.viewCount}>{countFor(view)}</span>
+                                        <OwnerMark view={view} />
                                         <IconButton
                                             size="small"
                                             variant="text"
@@ -177,9 +161,11 @@ function ViewList({
                                         </IconButton>
                                         <ViewMenu
                                             view={view}
+                                            isDefault={view.id === defaultViewId}
                                             onRename={() => setRenamingId(view.id)}
                                             onVisibilityChange={(visibility) => onUpdateView(view.id, { visibility })}
                                             onCustomize={() => onCustomize(view.id)}
+                                            onSetDefault={() => onSetDefault(view.id)}
                                             onDuplicate={() => onDuplicate(view.id)}
                                             onDelete={() => onDelete(view.id)}
                                         />
@@ -196,6 +182,38 @@ function ViewList({
             {groups.length === 0 && <p className={styles.hint}>No view is called “{query}”.</p>}
         </>
     );
+}
+
+function describeOwner(view: NewsView) {
+    if (view.owner == null) {
+        return "Predefined";
+    }
+    if (view.owner === currentUser) {
+        return `Yours, seen by: ${visibilityLabels[view.visibility]}`;
+    }
+    return `Shared by ${view.owner} with: ${visibilityLabels[view.visibility]}`;
+}
+
+/** Only views of people show a mark: predefined views are the plain default, so the list stays quiet. */
+function OwnerMark({ view }: { view: NewsView }) {
+    if (view.owner == null) {
+        return <span />;
+    }
+    return (
+        <Tooltip content={describeOwner(view)}>
+            <span className={styles.ownerMark} aria-hidden>
+                <Icon name={view.owner === currentUser ? visibilityIcons[view.visibility] : "user"} />
+                {view.owner !== currentUser && <span className={styles.ownerInitials}>{initials(view.owner)}</span>}
+            </span>
+        </Tooltip>
+    );
+}
+
+function initials(name: string) {
+    return name
+        .split(" ")
+        .map((part) => part[0])
+        .join("");
 }
 
 function RenameField({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
@@ -228,16 +246,20 @@ function RenameField({ name, onDone }: { name: string; onDone: (name: string | n
 
 function ViewMenu({
     view,
+    isDefault,
     onRename,
     onVisibilityChange,
     onCustomize,
+    onSetDefault,
     onDuplicate,
     onDelete,
 }: {
     view: NewsView;
+    isDefault: boolean;
     onRename: () => void;
     onVisibilityChange: (visibility: ViewVisibility) => void;
     onCustomize: () => void;
+    onSetDefault: () => void;
     onDuplicate: () => void;
     onDelete: () => void;
 }) {
@@ -273,6 +295,13 @@ function ViewMenu({
                     </MenuSubmenu>
                 </>
             )}
+            <MenuItem
+                label="Open first"
+                icon={<Icon name="flag" />}
+                disabled={isDefault}
+                disabledReason="The news already open with this view."
+                onClick={onSetDefault}
+            />
             <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={onDuplicate} />
             {mine && (
                 <>
@@ -284,7 +313,7 @@ function ViewMenu({
     );
 }
 
-function CurrentView({ activeView, current, onCurrentChange, defaultViewId, onSetDefault }: ViewEditorProps) {
+function CurrentView({ activeView, current, onCurrentChange }: ViewEditorProps) {
     const mine = activeView.owner === currentUser;
     const { columnIds } = current;
     const sort = current.sort ?? defaultSort;
@@ -294,6 +323,7 @@ function CurrentView({ activeView, current, onCurrentChange, defaultViewId, onSe
         getLabel: (id) => findColumn(id).label,
     });
     const hiddenColumns = newsColumns.filter((column) => !columnIds.includes(column.id));
+    const ascending = sort.direction === "ascending";
 
     function setShown(columnId: NewsColumnId, shown: boolean) {
         onCurrentChange({ ...current, columnIds: shown ? [...columnIds, columnId] : columnIds.filter((id) => id !== columnId) });
@@ -301,57 +331,15 @@ function CurrentView({ activeView, current, onCurrentChange, defaultViewId, onSe
 
     return (
         <>
-            <p className={styles.notice}>
-                <Icon name={mine ? "tune" : activeView.owner == null ? "lock" : "users"} />
-                <span>
-                    {mine ? (
-                        <>
-                            Changes to <strong>{activeView.name}</strong> show in the table right away. Save them in the bar above it.
-                        </>
-                    ) : (
-                        <>
-                            <strong>{activeView.name}</strong> is {activeView.owner == null ? "predefined" : `shared by ${activeView.owner}`}. Change
-                            it here to try something out, then save your own copy.
-                        </>
-                    )}
-                </span>
-            </p>
-            <Switch
-                checked={defaultViewId === activeView.id}
-                disabled={defaultViewId === activeView.id}
-                onChange={() => onSetDefault(activeView.id)}
-                description="The news open with this view."
-            >
-                Open first
-            </Switch>
+            {!mine && (
+                <p className={styles.hint}>
+                    {activeView.owner == null ? "Predefined" : `Shared by ${activeView.owner}`}. Save changes as your own view.
+                </p>
+            )}
             <div className={styles.groups}>
-                <section className={styles.group} aria-labelledby="news-view-sorting">
-                    <h3 className={styles.groupTitle} id="news-view-sorting">
-                        Sorting
-                    </h3>
-                    <div className={styles.sortFields}>
-                        <Select<false, NewsColumnId>
-                            name="sort"
-                            aria-label="Sort by"
-                            value={sort.columnId}
-                            onChange={(columnId) => columnId != null && onCurrentChange({ ...current, sort: { ...sort, columnId } })}
-                            options={newsColumns.map((column) => ({ value: column.id, label: column.label }))}
-                        />
-                        <SegmentedControl<SortDirection>
-                            aria-label="Direction"
-                            value={sort.direction}
-                            onChange={(direction) => onCurrentChange({ ...current, sort: { ...sort, direction } })}
-                            options={[
-                                { value: "ascending", label: "Ascending", icon: <Icon name="arrow-up" /> },
-                                { value: "descending", label: "Descending", icon: <Icon name="arrow-down" /> },
-                            ]}
-                        />
-                    </div>
-                    <p className={styles.hint}>Or click a column title: up, down, off.</p>
-                </section>
                 <section className={styles.group} aria-labelledby="news-view-columns">
                     <h3 className={styles.groupTitle} id="news-view-columns">
-                        Columns <span className={styles.groupCount}>{`${columnIds.length} of ${newsColumns.length} shown`}</span>
+                        Columns
                     </h3>
                     <ul className={styles.viewList}>
                         {columnIds.map((columnId) => {
@@ -366,17 +354,50 @@ function CurrentView({ activeView, current, onCurrentChange, defaultViewId, onSe
                                 </li>
                             );
                         })}
-                        {hiddenColumns.map((column) => (
-                            <li key={column.id} className={styles.columnItem} data-hidden="">
-                                <span className={styles.handleSpace} />
-                                <span className={styles.columnName}>{column.label}</span>
-                                <ColumnToggle label={column.label} shown={false} onChange={setShown} id={column.id} />
-                            </li>
-                        ))}
                     </ul>
                     <span className={styles.visuallyHidden} aria-live="polite">
                         {sortable.announcement}
                     </span>
+                </section>
+                {hiddenColumns.length > 0 && (
+                    <section className={styles.group} aria-labelledby="news-view-hidden-columns">
+                        <h3 className={styles.groupTitle} id="news-view-hidden-columns">
+                            Hidden
+                        </h3>
+                        <ul className={styles.viewList}>
+                            {hiddenColumns.map((column) => (
+                                <li key={column.id} className={styles.columnItem} data-hidden="">
+                                    <span className={styles.handleSpace} />
+                                    <span className={styles.columnName}>{column.label}</span>
+                                    <ColumnToggle label={column.label} shown={false} onChange={setShown} id={column.id} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+                <section className={styles.group} aria-labelledby="news-view-sorting">
+                    <h3 className={styles.groupTitle} id="news-view-sorting">
+                        Sort by
+                    </h3>
+                    <div className={styles.sortFields}>
+                        <Select<false, NewsColumnId>
+                            name="sort"
+                            aria-labelledby="news-view-sorting"
+                            value={sort.columnId}
+                            onChange={(columnId) => columnId != null && onCurrentChange({ ...current, sort: { ...sort, columnId } })}
+                            options={newsColumns.map((column) => ({ value: column.id, label: column.label }))}
+                        />
+                        <Tooltip content={ascending ? "Ascending" : "Descending"}>
+                            <IconButton
+                                variant="outlined"
+                                color="secondary"
+                                aria-label={ascending ? "Ascending, switch to descending" : "Descending, switch to ascending"}
+                                onClick={() => onCurrentChange({ ...current, sort: { ...sort, direction: ascending ? "descending" : "ascending" } })}
+                            >
+                                <Icon name={ascending ? "arrow-up" : "arrow-down"} />
+                            </IconButton>
+                        </Tooltip>
+                    </div>
                 </section>
             </div>
         </>

@@ -213,6 +213,8 @@ export { QuickLook, type QuickLookItem, type QuickLookOwnerState, type QuickLook
 export { type QuickLookSlotProps } from "./components/quickLook/QuickLook";
 export { RadioGroup, type RadioGroupOption, type RadioGroupOwnerState } from "./components/radioGroup/RadioGroup";
 export { type RadioGroupProps, type RadioGroupSlotProps } from "./components/radioGroup/RadioGroup";
+export { type NumberRange, RangeInput, type RangeInputLabels, type RangeInputOwnerState } from "./components/rangeInput/RangeInput";
+export { type RangeInputProps, type RangeInputSlotProps } from "./components/rangeInput/RangeInput";
 export {
     RichTextEditor,
     type RichTextEditorFormat,
@@ -244,6 +246,8 @@ export { type SideNavSlotProps, type SideNavSlots } from "./components/sideNav/S
 export { SideNavHeader, type SideNavHeaderLabels, type SideNavHeaderOwnerState } from "./components/sideNavHeader/SideNavHeader";
 export { type SideNavHeaderProps, type SideNavHeaderSlotProps } from "./components/sideNavHeader/SideNavHeader";
 export { Skeleton, type SkeletonOwnerState, type SkeletonProps, type SkeletonSlotProps } from "./components/skeleton/Skeleton";
+export { RangeSlider, type RangeSliderLabels, type RangeSliderOwnerState, type RangeSliderProps } from "./components/slider/RangeSlider";
+export { type RangeSliderSlotProps, type SliderRange } from "./components/slider/RangeSlider";
 export { Slider, type SliderOwnerState, type SliderProps, type SliderSlotProps } from "./components/slider/Slider";
 export { Spinner, type SpinnerOwnerState, type SpinnerProps } from "./components/spinner/Spinner";
 export { StatTile, type StatTileLabels, type StatTileOwnerState, type StatTileProps, type StatTileSlotProps } from "./components/statTile/StatTile";

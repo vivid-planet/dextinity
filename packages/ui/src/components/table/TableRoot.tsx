@@ -102,7 +102,11 @@ export interface TableRootSlotProps<
     SkipLink extends TableRootSkipLinkElement = "a",
     SkipTarget extends TableRootSkipTargetElement = "span",
 > {
-    /** Props for the root, which holds the scrolling area. */
+    /**
+     * Props for the root, which holds the scrolling area.
+     *
+     * @defaultValue `div`
+     */
     root?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `toolbar` slot, the area above the table. */
     toolbar?: SlotPropsValue<TableRootOwnerState, Toolbar>;

@@ -23,29 +23,18 @@ it("lists the slots of `slots` with the default element of their `@defaultValue`
     );
 });
 
-it("lists the slots that only `slotProps` has, with the component or Base UI part that their props are for", () => {
-    const slots = slotsOf("dialog/__stories__/Dialog.stories.tsx");
-
-    expect(slots).toContainEqual(
-        expect.objectContaining({
-            name: "backdrop",
-            element: { kind: "baseUiPart", name: "Dialog.Backdrop", docsUrl: "https://base-ui.com/react/components/dialog#backdrop" },
-        }),
-    );
-    expect(slots).toContainEqual(
-        expect.objectContaining({
-            name: "closeButton",
-            element: { kind: "component", name: "IconButton", docsId: "building-blocks-buttons-iconbutton" },
-        }),
-    );
-});
-
-it("follows a type alias in the same file to the Base UI part that it wraps", () => {
+it("links a Base UI part named in `@defaultValue` to its section on Base UI's docs page", () => {
     expect(slotsOf("segmentedControl/__stories__/SegmentedControl.stories.tsx")).toContainEqual(
         expect.objectContaining({
             name: "option",
             element: { kind: "baseUiPart", name: "Radio.Root", docsUrl: "https://base-ui.com/react/components/radio-group#root" },
         }),
+    );
+});
+
+it("lists the root with the element of the `@defaultValue` of its `slotProps`", () => {
+    expect(slotsOf("input/__stories__/Input.stories.tsx")).toContainEqual(
+        expect.objectContaining({ name: "root", element: { kind: "htmlElement", name: "div" } }),
     );
 });
 

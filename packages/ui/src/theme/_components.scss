@@ -36,6 +36,7 @@
 @use "../components/filterChip/FilterChip.tokens" as filterChip;
 @use "../components/finderLayout/FinderLayout.tokens" as finderLayout;
 @use "../components/focalPointPicker/FocalPointPicker.tokens" as focalPointPicker;
+@use "../components/grid/Grid.tokens" as grid;
 @use "../components/icon/Icon.tokens" as icon;
 @use "../components/iconButton/IconButton.tokens" as iconButton;
 @use "../components/infoMenu/InfoMenu.tokens" as infoMenu;
@@ -125,6 +126,7 @@
     @include filterChip.tokens;
     @include finderLayout.tokens;
     @include focalPointPicker.tokens;
+    @include grid.tokens;
     @include icon.tokens;
     @include iconButton.tokens;
     @include infoMenu.tokens;

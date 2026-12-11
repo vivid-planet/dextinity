@@ -1,0 +1,15 @@
+$spaces: related, items, group, fields, block, section;
+
+// Sets `$property` from the layout spacing scale step named in the root's `data-<$attribute>` attribute
+@mixin from-attribute($attribute, $property) {
+    &[data-#{$attribute}="none"] {
+        // With a unit, so that a `calc()` that subtracts it from a length, e.g. the column width of `Grid`, stays valid
+        #{$property}: 0px;
+    }
+
+    @each $space in $spaces {
+        &[data-#{$attribute}="#{$space}"] {
+            #{$property}: var(--dextinity-layout-space-#{$space});
+        }
+    }
+}

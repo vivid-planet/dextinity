@@ -1,0 +1,42 @@
+@use "../../theme/layoutSpace";
+
+.root {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-inline-size: 0;
+    margin: 0;
+    @include layoutSpace.from-attribute("gap", "gap");
+
+    &[data-singleline] {
+        flex-wrap: nowrap;
+    }
+
+    &[data-align="start"] {
+        align-items: flex-start;
+    }
+
+    &[data-align="end"] {
+        align-items: flex-end;
+    }
+
+    &[data-align="baseline"] {
+        align-items: baseline;
+    }
+
+    &[data-align="stretch"] {
+        align-items: stretch;
+    }
+
+    &[data-justify="center"] {
+        justify-content: center;
+    }
+
+    &[data-justify="end"] {
+        justify-content: flex-end;
+    }
+
+    &[data-justify="spaceBetween"] {
+        justify-content: space-between;
+    }
+}

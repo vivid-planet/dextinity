@@ -38,6 +38,8 @@ const config: StorybookConfig = {
                     "OKLCH color space",
                     "Typography",
                     "Spacing, radii & material",
+                    "Layout",
+                    ["Overview", "Stack", "Inline", "Grid"],
                     "Tokens",
                     "Icons",
                     ["Icon", "All icons", "Customize icons"],

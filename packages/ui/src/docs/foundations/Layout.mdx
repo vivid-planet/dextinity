@@ -1,0 +1,39 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+import { DensityTable, layoutSpaceRows } from "../../storybook/docs/foundations/DensityTable";
+import { DoDont } from "../../storybook/docs/foundations/DoDont";
+
+<Meta title="Foundations/Layout/Overview" />
+
+# Layout
+
+Pages, cards, and forms are built from a few layout components, never from custom flex or grid styles. Their gaps come from one spacing scale that follows the density.
+
+## Layout spacing
+
+Six steps, from tight to loose. Pick the step by what the gap separates, not by its size. Highlighted: the density picked in the toolbar.
+
+<DensityTable rows={layoutSpaceRows} firstColumnTitle="Step" />
+
+`none` removes the gap. Custom styles that need a gap from the scale read `--dextinity-layout-space-<step>`.
+
+## Components
+
+- [Stack](?path=/docs/foundations-layout-stack--docs) lays out content from top to bottom: the content of a card, the fields of a form, the sections of a page.
+- [Inline](?path=/docs/foundations-layout-inline--docs) lays out content in a row that wraps: buttons, chips, a title with its meta or its actions.
+- [Grid](?path=/docs/foundations-layout-grid--docs) lays out items of the same kind in columns that follow the available width: cards, tiles, thumbnails.
+
+They nest: a page is a `Stack` with `gap="section"`, a section a `Stack` with a heading, its cards a `Grid`, a card's footer an `Inline`. Page layouts such as `ListLayout` or `EditLayout` set the frame around them.
+
+<DoDont
+    dos={[
+        "Use Stack, Inline, and Grid for every layout inside a page, card, or form.",
+        "Pick the gap by what it separates: fields between form fields, block between cards.",
+        "Render the semantic element with render, e.g. a section or a ul.",
+    ]}
+    donts={[
+        "Write display: flex or display: grid with a gap in a custom stylesheet.",
+        "Use pixel values or --dextinity-space-* tokens for gaps between components; they don't follow the density.",
+        "Add margins to the items to space them; the layout component's gap does that.",
+    ]}
+/>

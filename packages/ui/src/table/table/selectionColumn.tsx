@@ -48,6 +48,7 @@ export function selectionColumn<TFeatures extends TableFeatures & Pick<StockFeat
     const meta: TableColumnMeta = { width: "var(--dextinity-table-root-selection-column-width)" };
     return {
         id: "selection",
+        enableHiding: false,
         header: ({ table }: { table: Table_RowSelection<TFeatures, TData> & { getRowModel: () => { rows: Row_RowSelection[] } } }) => {
             const allSelected = table.getIsAllPageRowsSelected();
             return (

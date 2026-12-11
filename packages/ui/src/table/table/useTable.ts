@@ -3,6 +3,7 @@ import {
     columnFilteringFeature,
     type ColumnFiltersState,
     columnSizingFeature,
+    columnVisibilityFeature,
     createFacetedRowModel,
     createFacetedUniqueValues,
     createFilteredRowModel,
@@ -40,12 +41,20 @@ const rowPaginationFeatureWithoutPageSize: TableFeature = {
 };
 
 /**
- * The TanStack features of `useTable`: `size`, `minSize`, and the `meta` of `TableColumnMeta` in the column definitions, the
- * selection of rows, e.g. with `selectionColumn`, sorting, paging, a search in all columns, filters per column, and the number of rows
- * per value of a column, e.g. for the count of a `FilterChip`. To use more features, add them to these and call TanStack's `useTable`:
+ * The TanStack features of `useTable`:
+ *
+ * - `size`, `minSize`, and the `meta` of `TableColumnMeta` in the column definitions
+ * - hiding columns, e.g. with `TableColumnsButton`
+ * - the selection of rows, e.g. with `selectionColumn`
+ * - sorting
+ * - paging
+ * - a search in all columns, and filters per column
+ * - the number of rows per value of a column, e.g. for the count of a `FilterChip`
+ *
+ * To use more features, add them to these and call TanStack's `useTable`:
  *
  * ```tsx
- * const features = tableFeatures({ ...defaultTableFeatures, columnVisibilityFeature });
+ * const features = tableFeatures({ ...defaultTableFeatures, columnOrderingFeature });
  * ```
  *
  * Don't add TanStack's own `columnSizingFeature`: it gives every column a `size`, so no column shares the remaining space. Don't add
@@ -54,6 +63,7 @@ const rowPaginationFeatureWithoutPageSize: TableFeature = {
 export const defaultTableFeatures = tableFeatures({
     columnSizingFeature: columnSizingFeatureWithoutDefaults,
     columnMeta: metaHelper<TableColumnMeta>(),
+    columnVisibilityFeature,
     rowSelectionFeature,
     rowSortingFeature,
     sortedRowModel: createSortedRowModel(),

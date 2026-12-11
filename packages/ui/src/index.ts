@@ -125,6 +125,7 @@ export {
     type FocalPointPickerProps,
     type FocalPointPickerSlotProps,
 } from "./components/focalPointPicker/FocalPointPicker";
+export { Grid, type GridOwnerState, type GridProps } from "./components/grid/Grid";
 export { Icon, type IconOwnerState, type IconProps } from "./components/icon/Icon";
 export type { DefaultIconName, DefaultIconRegistry, DeprecatedIconAlias, IconName, IconRegistry } from "./components/icon/iconRegistry";
 export { IconButton, type IconButtonOwnerState, type IconButtonProps } from "./components/iconButton/IconButton";
@@ -132,6 +133,7 @@ export { type IconButtonSlotProps, type IconButtonSlots } from "./components/ico
 export { InfoMenu, type InfoMenuContact, type InfoMenuLabels, type InfoMenuOwnerState, type InfoMenuProps } from "./components/infoMenu/InfoMenu";
 export { type InfoMenuRelease, type InfoMenuReleaseChange, type InfoMenuReleaseChangeType } from "./components/infoMenu/InfoMenu";
 export { type InfoMenuSlotProps, type InfoMenuStatusColor } from "./components/infoMenu/InfoMenu";
+export { Inline, type InlineOwnerState, type InlineProps } from "./components/inline/Inline";
 export { Input, type InputOwnerState, type InputProps } from "./components/input/Input";
 export {
     describeKeyboardShortcut,
@@ -246,6 +248,7 @@ export { type SideNavHeaderProps, type SideNavHeaderSlotProps } from "./componen
 export { Skeleton, type SkeletonOwnerState, type SkeletonProps, type SkeletonSlotProps } from "./components/skeleton/Skeleton";
 export { Slider, type SliderOwnerState, type SliderProps, type SliderSlotProps } from "./components/slider/Slider";
 export { Spinner, type SpinnerOwnerState, type SpinnerProps } from "./components/spinner/Spinner";
+export { Stack, type StackOwnerState, type StackProps } from "./components/stack/Stack";
 export { StatTile, type StatTileLabels, type StatTileOwnerState, type StatTileProps, type StatTileSlotProps } from "./components/statTile/StatTile";
 export { type StatTileTrend } from "./components/statTile/StatTile";
 export { StatusIndicator, type StatusIndicatorOwnerState, type StatusIndicatorProps } from "./components/statusIndicator/StatusIndicator";
@@ -304,5 +307,5 @@ export {
 export { Typography, type TypographyOwnerState, type TypographyProps } from "./components/typography/Typography";
 export { type UndoableAction, type UndoToastLabels, type UndoToastOptions, useUndoToast } from "./components/undoToast/useUndoToast";
 export { UserMenu, type UserMenuLabels, type UserMenuOwnerState, type UserMenuProps } from "./components/userMenu/UserMenu";
-export type { ThemeBrand, ThemeColorScheme, ThemeDensity } from "./theme/types";
+export type { LayoutSpace, ThemeBrand, ThemeColorScheme, ThemeDensity } from "./theme/types";
 export { useThemePortalContainer } from "./utils/themePortalContainer";

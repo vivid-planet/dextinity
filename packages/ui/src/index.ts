@@ -292,7 +292,7 @@ export {
 } from "./components/tooltip/Tooltip";
 export { TopBar, type TopBarLabels, type TopBarOwnerState, type TopBarProps } from "./components/topBar/TopBar";
 export { TreeDetailLayout, type TreeDetailLayoutOwnerState, type TreeDetailLayoutProps } from "./components/treeDetailLayout/TreeDetailLayout";
-export { type TreeDetailLayoutSlotProps } from "./components/treeDetailLayout/TreeDetailLayout";
+export { type TreeDetailLayoutLabels, type TreeDetailLayoutSlotProps } from "./components/treeDetailLayout/TreeDetailLayout";
 export { type TreeNode, TreeView, type TreeViewLabels, type TreeViewMove, type TreeViewSlotProps } from "./components/treeView/TreeView";
 export { defaultTreeViewLabels, getExpandableTreeNodeIds, type TreeViewOwnerState, type TreeViewProps } from "./components/treeView/TreeView";
 export { TreeViewExpandButtons, type TreeViewExpandButtonsLabels } from "./components/treeViewExpandButtons/TreeViewExpandButtons";

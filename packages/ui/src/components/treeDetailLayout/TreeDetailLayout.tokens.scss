@@ -2,7 +2,7 @@
     // Space between the page header and the toolbar
     --dextinity-tree-detail-layout-header-spacing: var(--dextinity-layout-header-spacing);
     // Gap between the toolbar and the tree, and between the tree and the detail; follows the density
-    --dextinity-tree-detail-layout-gap: var(--dextinity-layout-gap);
+    --dextinity-tree-detail-layout-gap: var(--dextinity-layout-space-block);
     // Width of the detail column next to the tree
     --dextinity-tree-detail-layout-detail-width: 340px;
     // Distance of the sticky detail from the top of the viewport, below the top bar

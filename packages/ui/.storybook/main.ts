@@ -76,6 +76,7 @@ const config: StorybookConfig = {
                     "Keyboard shortcuts",
                     "Actions",
                     "Forms",
+                    "Page layout",
                     "Toolbar",
                     "Main navigation",
                     "App shell",

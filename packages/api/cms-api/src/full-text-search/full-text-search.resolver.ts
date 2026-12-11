@@ -7,19 +7,30 @@ import { RequiredPermission } from "../user-permissions/decorators/required-perm
 import { CurrentUser, type CurrentUserPermission } from "../user-permissions/dto/current-user.js";
 import type { ContentScope } from "../user-permissions/interfaces/content-scope.interface.js";
 import { FullTextSearchArgs } from "./dto/full-text-search.args.js";
-import { FullTextSearchResult } from "./dto/full-text-search-result.object.js";
 import { FullTextSearchResults, FullTextSearchTypeCount } from "./dto/full-text-search-results.object.js";
+import { FullTextSearchType } from "./dto/full-text-search-type.object.js";
 import { EntityInfoFullTextObject } from "./entities/entity-info-full-text.object.js";
-import { PREFIX_TSQUERY_SQL, prefixFullTextCondition } from "./prefix-full-text-query.js";
+import { FullTextSearchService } from "./full-text-search.service.js";
+import { type FullTextSearchRow, FullTextSnippetService } from "./full-text-snippet.service.js";
+import { ANY_TERM_TSQUERY_SQL, PREFIX_TSQUERY_SQL, prefixFullTextCondition } from "./prefix-full-text-query.js";
 
 @Resolver()
 @RequiredPermission("fullTextSearch", { skipScopeCheck: true })
 export class FullTextSearchResolver {
-    constructor(private readonly entityManager: EntityManager) {}
+    constructor(
+        private readonly entityManager: EntityManager,
+        private readonly fullTextSnippetService: FullTextSnippetService,
+        private readonly fullTextSearchService: FullTextSearchService,
+    ) {}
+
+    @Query(() => [FullTextSearchType], { description: "All types the current user may search, whether they have results or not" })
+    myFullTextSearchTypes(@GetCurrentUser() user: CurrentUser): FullTextSearchType[] {
+        return this.fullTextSearchService.getFullTextSearchTypes([...new Set(user.permissions.map(({ permission }) => permission))]);
+    }
 
     @Query(() => FullTextSearchResults)
     async myFullTextSearch(
-        @Args() { search, scope, offset, limit }: FullTextSearchArgs,
+        @Args() { search, scope, types, offset, limit }: FullTextSearchArgs,
         @GetCurrentUser() user: CurrentUser,
         @RequestContext() { includeInvisiblePages }: RequestContextInterface,
     ): Promise<FullTextSearchResults> {
@@ -30,16 +41,16 @@ export class FullTextSearchResolver {
         // A raw() fragment can only be used in one query, so each query gets its own condition
         const createWhere = () => buildWhere({ search, scope, permissions: user.permissions, includeInvisible: !!includeInvisiblePages?.length });
 
-        const [nodes, types] = await Promise.all([
+        const [rows, typeCounts] = await Promise.all([
             this.entityManager
                 .createQueryBuilder(EntityInfoFullTextObject, "f")
                 .join("f.entityInfo", "e")
                 .select(["id", "entityName", "type", "e.name", "e.secondaryInformation", "e.visible"])
-                .where(createWhere())
+                .where({ ...createWhere(), ...(types ? { type: { $in: types } } : {}) })
                 .orderBy([...orderByNameMatchAndRank(search), { entityName: QueryOrder.ASC }, { id: QueryOrder.ASC }])
                 .offset(offset)
                 .limit(limit)
-                .execute<FullTextSearchResult[]>("all"),
+                .execute<FullTextSearchRow[]>("all"),
             this.entityManager
                 .createQueryBuilder(EntityInfoFullTextObject, "f")
                 .join("f.entityInfo", "e")
@@ -51,9 +62,9 @@ export class FullTextSearchResolver {
         ]);
 
         return {
-            nodes,
-            totalCount: types.reduce((sum, { count }) => sum + count, 0),
-            types,
+            nodes: await this.fullTextSnippetService.addHighlights(rows, search),
+            totalCount: typeCounts.filter(({ type }) => !types || types.includes(type)).reduce((sum, { count }) => sum + count, 0),
+            types: typeCounts,
         };
     }
 }
@@ -139,13 +150,11 @@ function stringifyScope(contentScope: ContentScope): string {
 // Weights are D, C, B, A. Normalization 1 divides the rank by 1 + log(document length), so long texts don't win by repetition.
 function orderByNameMatchAndRank(search: string): QueryOrderMap<EntityInfoFullTextObject>[] {
     const nameVector = `to_tsvector('simple', e."name")`;
-    // The tsquery text quotes every lexeme, so " & " only occurs as an operator
-    const anyTermTsQuery = `replace(${PREFIX_TSQUERY_SQL}::text, ' & ', ' | ')::tsquery`;
 
     return [
         { [raw(`lower(e."name") = lower(btrim(?))`, [search])]: QueryOrder.DESC },
         { [raw(`${nameVector} @@ ${PREFIX_TSQUERY_SQL}`, [search])]: QueryOrder.DESC },
-        { [raw(`${nameVector} @@ ${anyTermTsQuery}`, [search])]: QueryOrder.DESC },
+        { [raw(`${nameVector} @@ ${ANY_TERM_TSQUERY_SQL}`, [search])]: QueryOrder.DESC },
         { [raw(`ts_rank('{0.1,0.2,0.4,1.0}', f."fullText", ${PREFIX_TSQUERY_SQL}, 1)`, [search])]: QueryOrder.DESC },
         { [raw(`length(e."name")`)]: QueryOrder.ASC },
     ];

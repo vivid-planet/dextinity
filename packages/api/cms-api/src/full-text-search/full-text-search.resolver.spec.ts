@@ -9,6 +9,8 @@ import type { ContentScope } from "../user-permissions/interfaces/content-scope.
 import type { Permission } from "../user-permissions/user-permissions.types.js";
 import { EntityInfoFullTextObject } from "./entities/entity-info-full-text.object.js";
 import { FullTextSearchResolver } from "./full-text-search.resolver.js";
+import type { FullTextSearchService } from "./full-text-search.service.js";
+import { FullTextSnippetService } from "./full-text-snippet.service.js";
 
 const rows = [
     { id: "main-page", type: "Page", text: "contact", requiredPermission: ["pageTree"], scopes: [{ domain: "main", language: "en" }] },
@@ -80,7 +82,7 @@ describe("FullTextSearchResolver", () => {
             const result = await database.query(connection.getPlatform().formatQuery(sql, params));
             return method === "get" ? result.rows[0] : result.rows;
         }) as typeof connection.execute;
-        resolver = new FullTextSearchResolver(orm.em);
+        resolver = new FullTextSearchResolver(orm.em, new FullTextSnippetService(orm.em), {} as FullTextSearchService);
     }, 30000);
 
     afterAll(async () => {
@@ -88,12 +90,12 @@ describe("FullTextSearchResolver", () => {
         await database.close();
     });
 
-    function search(search: string, scope?: ContentScope, currentUser = user) {
-        return resolver.myFullTextSearch({ search, scope, offset: 0, limit: 25 }, currentUser, { previewDamUrls: false });
+    function search(search: string, scope?: ContentScope, types?: string[], currentUser = user) {
+        return resolver.myFullTextSearch({ search, scope, types, offset: 0, limit: 25 }, currentUser, { previewDamUrls: false });
     }
 
     async function findIds(scope?: ContentScope, currentUser = user) {
-        const result = await search("contact", scope, currentUser);
+        const result = await search("contact", scope, undefined, currentUser);
         return result.nodes.map(({ id }) => id).sort();
     }
 
@@ -141,9 +143,32 @@ describe("FullTextSearchResolver", () => {
         expect(result.totalCount).toBe(3);
     });
 
+    it("returns only results of the given types, but counts the results of all types", async () => {
+        const result = await search("contact", undefined, ["Product"]);
+
+        expect(result.nodes.map(({ id }) => id)).toEqual(["product"]);
+        expect(result.totalCount).toBe(1);
+        expect(result.types).toEqual([
+            { type: "News", count: 1 },
+            { type: "Page", count: 1 },
+            { type: "Product", count: 1 },
+        ]);
+    });
+
     it("orders by exact name, all terms in the name, some terms in the name, then content matches", async () => {
         const result = await search("video blocks");
 
         expect(result.nodes.map(({ name }) => name)).toEqual(["Video blocks", "Video blocks guide", "Video", "Media"]);
+    });
+
+    it("marks any of the terms in the names", async () => {
+        const result = await search("video blocks");
+
+        expect(result.nodes.map(({ name, nameHighlights }) => nameHighlights.map(({ start, end }) => name.slice(start, end)))).toEqual([
+            ["Video", "blocks"],
+            ["Video", "blocks"],
+            ["Video"],
+            [],
+        ]);
     });
 });

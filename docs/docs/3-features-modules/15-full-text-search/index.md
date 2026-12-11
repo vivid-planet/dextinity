@@ -88,6 +88,8 @@ The `entityToMikroOrmFullText` helper builds the weighted `tsvector` value. It a
 - A `WeightedFullTextValue` object mapping PostgreSQL weight letters (`A`–`D`) to plain-text strings. Weight `A` is the most relevant, `D` the least.
 - Zero or more block data objects (see below).
 
+The search calls the `onCreate` or `onUpdate` callback again to build the snippets of the results, so the callbacks must not have side effects.
+
 #### 3. Enable full text search on the page tree (optional)
 
 If your application uses `PageTreeModule`, pass `fullText: true` to its configuration to include page tree nodes and their documents in search results:
@@ -110,8 +112,8 @@ A user only finds entities in the content scopes they have the required permissi
 Once the module is set up, the following query is available:
 
 ```graphql
-query MySearch($search: String!, $scope: JSONObject) {
-    myFullTextSearch(search: $search, scope: $scope, limit: 10) {
+query MySearch($search: String!, $scope: JSONObject, $types: [String!]) {
+    myFullTextSearch(search: $search, scope: $scope, types: $types, limit: 10) {
         totalCount
         types {
             type
@@ -122,13 +124,26 @@ query MySearch($search: String!, $scope: JSONObject) {
             entityName
             type
             name
+            nameHighlights {
+                start
+                end
+            }
             secondaryInformation
+            snippet {
+                text
+                highlights {
+                    start
+                    end
+                }
+                truncatedStart
+                truncatedEnd
+            }
         }
     }
 }
 ```
 
-The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. Results whose name matches the search come first. `types` returns the number of results per type. The optional `scope` parameter restricts results to a specific content scope; entities without a scope are part of every scope.
+The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. Results whose name matches the search come first. `nameHighlights` and `snippet` mark the search terms in the name and in the best matching part of the content. Render the texts as text, not as HTML. `types` returns the number of results per type. The optional `types` parameter returns only results of these types, the counts include all types. `myFullTextSearchTypes` returns all types the user may search, the page tree document types first. The optional `scope` parameter restricts results to a specific content scope; entities without a scope are part of every scope.
 
 Ids are only unique per entity. With Apollo Client, use `fetchPolicy: "no-cache"` or `keyFields: ["entityName", "id"]` for `FullTextSearchResult`.
 
@@ -196,7 +211,7 @@ const MasterHeader = () => {
 };
 ```
 
-The search bar groups the results by type. It labels a group with the `displayName` of the type in [`entityMeta`](../../2-core-concepts/7-dependencies/index.md#entities) or in the document types of the page tree, and opens a result with the `resolvePath()` of its entity in `entityMeta`. Results of entities that aren't registered in `entityMeta` can't be opened.
+The search opens in a dialog, also with Ctrl+K or ⌘K. It groups the results by type. It labels a type and shows its icon with the `displayName` and `icon` of the type in [`entityMeta`](../../2-core-concepts/7-dependencies/index.md#entities) or with the `displayName` and `menuIcon` of the page tree document type, and opens a result with the `resolvePath()` of its entity in `entityMeta`. Results of entities that aren't registered in `entityMeta` can't be opened.
 
 ### Site
 

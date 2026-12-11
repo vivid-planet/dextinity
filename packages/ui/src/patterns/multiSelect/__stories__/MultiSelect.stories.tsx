@@ -136,7 +136,7 @@ function MultiSelectPage() {
             />
             <PatternUses pages={["Selection & toggles", "Tables & paging", "Tree", "Menus & messages"]} />
             <PatternRules
-                dos={["The selection survives filtering; the count includes all of it.", "Clicking the row opens the item, the checkbox selects it."]}
+                dos={["Clear the selection when the search or a filter changes.", "Clicking the row opens the item, the checkbox selects it."]}
                 donts={["Bulk actions without a result message.", "Delete as the first action in the bar."]}
             />
         </PatternPage>
@@ -163,7 +163,7 @@ type Story = StoryObj<typeof meta>;
 /**
  * **Rules**
  *
- * - Do: keep the selection when filtering, and count all of it; open the item on a row click, select it with the checkbox.
+ * - Do: clear the selection when the search or a filter changes; open the item on a row click, select it with the checkbox.
  * - Don't: run bulk actions without a result message; put Delete first in the bar.
  */
 export const Default: Story = {

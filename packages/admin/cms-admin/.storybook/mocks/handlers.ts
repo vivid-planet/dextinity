@@ -1,4 +1,4 @@
 import { currentUserHandler } from "./currentUserHandler";
-import { fullTextSearchHandler } from "./fullTextSearchHandler";
+import { fullTextSearchHandler, fullTextSearchTypesHandler } from "./fullTextSearchHandler";
 
-export const handlers = [currentUserHandler, fullTextSearchHandler];
+export const handlers = [currentUserHandler, fullTextSearchHandler, fullTextSearchTypesHandler];

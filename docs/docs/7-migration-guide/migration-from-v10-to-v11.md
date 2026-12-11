@@ -1180,6 +1180,29 @@ Remove the `check-changes` CronJob and the builder CronJobs (labeled `dextinity.
 
 The `ChangesSinceLastBuild` table is dropped by a migration of `@dextinity/cms-api`.
 
+### Check code that reads the EXIF data of images
+
+The API reads the EXIF data of uploaded images with `exifreader` instead of `exifr`. For new uploads, `image.exif` contains the human-readable description of each tag, and some tag names differ:
+
+| Tag                | Before                       | Now                       |
+| ------------------ | ---------------------------- | ------------------------- |
+| `DateTimeOriginal` | `"2026-05-01T08:20:30.000Z"` | `"2026:05:01 10:20:30"`   |
+| `ExposureTime`     | `0.004`                      | `"1/250"`                 |
+| `FocalLength`      | `50`                         | `"50 mm"`                 |
+| `GPSLatitude`      | `[47, 15, 36]`               | `47.26`                   |
+| `ISO`              | `400`                        | `ISOSpeedRatings: "400"`  |
+| `ImageWidth` (PNG) | `1024`                       | `"Image Width": "1024px"` |
+
+Images uploaded before keep their EXIF data in the previous format.
+
+Find the code that reads the EXIF data:
+
+```sh
+grep -rn "exif" src
+```
+
+If the project reads values from `exif`, handle both formats, or upload the affected images again.
+
 ### Verify the API still starts
 
 Type checks don't catch a broken NestJS module graph or entity metadata that fails discovery. Verify the AppModule still resolves and the generated artifacts are up to date:

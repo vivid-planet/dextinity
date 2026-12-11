@@ -13,6 +13,7 @@ import styles from "./PageTypeShell.module.scss";
 import { usePrototypeNavigation } from "./prototypeNavigation";
 import { usePrototypeSession } from "./prototypeSession";
 import { ShellUserMenu } from "./ShellUserMenu";
+import { useAccessibilitySettings } from "./useAccessibilitySettings";
 
 function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
     const prototype = usePrototypeNavigation();
@@ -52,6 +53,7 @@ export interface PageTypeShellProps {
 export function PageTypeShell({ currentId, overlay, children }: PropsWithChildren<PageTypeShellProps>) {
     const prototype = usePrototypeNavigation();
     const session = usePrototypeSession();
+    useAccessibilitySettings();
     const [ownNavCollapsed, setOwnNavCollapsed] = useState(false);
     const navCollapsed = prototype?.navCollapsed ?? ownNavCollapsed;
     const setNavCollapsed = prototype?.onNavCollapsedChange ?? setOwnNavCollapsed;

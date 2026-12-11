@@ -339,6 +339,8 @@ function findNavItem(items: SideNavItem[], id: string): SideNavItem | undefined 
 /** The label of a page of the prototype: an entry of the navigation, a page of the page tree (`page-tree/<id>`), or an article (`news/<id>`). */
 const accountSectionLabels: Record<string, string> = {
     preferences: "Preferences",
+    notifications: "Notifications",
+    activity: "Activity",
     connections: "Connections",
     shortcuts: "Keyboard shortcuts",
     about: "About",

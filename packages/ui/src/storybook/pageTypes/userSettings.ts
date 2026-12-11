@@ -62,3 +62,67 @@ export const keyboardShortcutGroups: { label: string; keyboardShortcuts: Keyboar
         ],
     },
 ];
+
+function booleanSetting(storageKey: string) {
+    return createToolbarSetting<"on" | "off">({ storageKey, titles: { on: "On", off: "Off" }, defaultValue: "off" });
+}
+
+/** Accessibility needs that go beyond the theme; `useAccessibilitySettings` applies them to the whole page. */
+export const accessibilitySettings = {
+    reduceMotion: booleanSetting("dextinity-ui-prototype-reduce-motion"),
+    underlineLinks: booleanSetting("dextinity-ui-prototype-underline-links"),
+    largerText: booleanSetting("dextinity-ui-prototype-larger-text"),
+    alwaysShowFocus: booleanSetting("dextinity-ui-prototype-always-show-focus"),
+};
+
+export const accessibilityOptions: { key: keyof typeof accessibilitySettings; label: string; description: string }[] = [
+    { key: "reduceMotion", label: "Reduce motion", description: "Panels and menus appear without animation." },
+    { key: "underlineLinks", label: "Underline links", description: "Links in texts are recognizable without color." },
+    { key: "largerText", label: "Larger text", description: "Everything is shown about 12% larger." },
+    { key: "alwaysShowFocus", label: "Always show focus", description: "Also shows the focus ring after a click, not only with the keyboard." },
+];
+
+export const startPageSetting = createToolbarSetting<"dashboard" | "page-tree" | "news" | "last">({
+    storageKey: "dextinity-ui-prototype-start-page",
+    titles: { dashboard: "Overview", "page-tree": "Page tree", news: "News", last: "The page I had open last" },
+    defaultValue: "dashboard",
+});
+
+export const timeZoneSetting = createToolbarSetting<"Europe/Vienna" | "Europe/Berlin" | "Europe/Zurich" | "Europe/London" | "America/New_York">({
+    storageKey: "dextinity-ui-prototype-time-zone",
+    titles: {
+        "Europe/Vienna": "Vienna (CET)",
+        "Europe/Berlin": "Berlin (CET)",
+        "Europe/Zurich": "Zurich (CET)",
+        "Europe/London": "London (GMT)",
+        "America/New_York": "New York (EST)",
+    },
+    defaultValue: "Europe/Vienna",
+});
+
+export const dateFormatSetting = createToolbarSetting<"medium" | "numeric" | "iso">({
+    storageKey: "dextinity-ui-prototype-date-format",
+    titles: { medium: "15 Dec 2026", numeric: "15.12.2026", iso: "2026-12-15" },
+    defaultValue: "medium",
+});
+
+export const clockSetting = createToolbarSetting<"24" | "12">({
+    storageKey: "dextinity-ui-prototype-clock",
+    titles: { "24": "24 hours (14:30)", "12": "12 hours (2:30 pm)" },
+    defaultValue: "24",
+});
+
+/** Where a setting applies: everywhere the user signs in, or only on this device, e.g. the density of a small laptop. */
+export type SettingReach = "everywhere" | "device";
+
+function reachSetting(storageKey: string, defaultValue: SettingReach) {
+    return createToolbarSetting<SettingReach>({ storageKey, titles: { everywhere: "All devices", device: "This device" }, defaultValue });
+}
+
+export const settingReach = {
+    appearance: reachSetting("dextinity-ui-prototype-reach-appearance", "device"),
+    density: reachSetting("dextinity-ui-prototype-reach-density", "device"),
+    accessibility: reachSetting("dextinity-ui-prototype-reach-accessibility", "everywhere"),
+    language: reachSetting("dextinity-ui-prototype-reach-language", "everywhere"),
+    startPage: reachSetting("dextinity-ui-prototype-reach-start-page", "everywhere"),
+};

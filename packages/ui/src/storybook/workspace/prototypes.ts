@@ -115,6 +115,8 @@ export const cmsPrototype: WorkspacePrototype = {
         "users",
         "account",
         "account/preferences",
+        "account/notifications",
+        "account/activity",
         "account/connections",
         "account/shortcuts",
         "account/about",

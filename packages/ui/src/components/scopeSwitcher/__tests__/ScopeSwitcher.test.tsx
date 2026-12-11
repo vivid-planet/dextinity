@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ScopeSwitcher, type ScopeSwitcherDimension } from "../ScopeSwitcher";
@@ -78,5 +79,29 @@ describe("ScopeSwitcher on phones", () => {
         act(() => screen.getByRole("button", { name: "French" }).click());
         expect(onChange).toHaveBeenCalledExactlyOnceWith(["ch", "fr"]);
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+    it("starts a reopened picker from the scope picked last", () => {
+        vi.stubGlobal("matchMedia", phoneMatchMedia);
+        function StatefulScopeSwitcher() {
+            const [value, setValue] = useState(["at", "de"]);
+            const [open, setOpen] = useState(true);
+            return <ScopeSwitcher dimensions={phoneDimensions} value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
+        }
+        render(<StatefulScopeSwitcher />);
+
+        act(() => screen.getByRole("button", { name: "Switzerland" }).click());
+        act(() => screen.getByRole("button", { name: "French" }).click());
+        act(() => screen.getByRole("button", { name: "Change scope: Switzerland · French" }).click());
+        expect(screen.getByRole("button", { name: "Switzerland" }).getAttribute("aria-current")).toBe("true");
+        expect(screen.getByRole("button", { name: "Austria" }).hasAttribute("aria-current")).toBe(false);
+    });
+
+    it("moves the focus to the options of the first dimension when going back to it", () => {
+        vi.stubGlobal("matchMedia", phoneMatchMedia);
+        render(<ScopeSwitcher dimensions={phoneDimensions} value={["at", "de"]} onChange={vi.fn()} open onOpenChange={vi.fn()} />);
+
+        act(() => screen.getByRole("button", { name: "Switzerland" }).click());
+        act(() => screen.getByRole("button", { name: "Back" }).click());
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Switzerland" }));
     });
 });

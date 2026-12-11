@@ -156,7 +156,10 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
     const ownerState: ScopeSwitcherOwnerState = { searchable, stepByStep: narrow && dimensions.length > 1 };
     const [query, setQuery] = useState("");
     const [step, setStep] = useState(0);
-    const [draft, setDraft] = useState(value);
+    // The values picked in the steps so far; the other dimensions show the current scope, so a reopened picker starts from it
+    const [stepPicks, setStepPicks] = useState<string[]>([]);
+    const draft = value.map((current, index) => stepPicks[index] ?? current);
+    const previousStep = useRef(step);
     const stepOptionsRef = useRef<HTMLDivElement>(null);
     const columnId = useId();
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -174,7 +177,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
 
     function resetSteps() {
         setStep(0);
-        setDraft(value);
+        setStepPicks([]);
     }
 
     function pickStepOption(optionValue: string) {
@@ -183,16 +186,18 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
             pick(nextDraft);
             resetSteps();
         } else {
-            setDraft(nextDraft);
+            setStepPicks(nextDraft.slice(0, step + 1));
             setStep(step + 1);
         }
     }
 
     // Each step replaces the options, so the focus moves to the new ones instead of falling back to the popup
     useEffect(() => {
-        if (step > 0) {
-            stepOptionsRef.current?.querySelector<HTMLElement>('[aria-current="true"], button')?.focus();
+        if (previousStep.current !== step) {
+            const options = stepOptionsRef.current;
+            (options?.querySelector<HTMLElement>('[aria-current="true"]') ?? options?.querySelector<HTMLElement>("button"))?.focus();
         }
+        previousStep.current = step;
     }, [step]);
 
     function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {

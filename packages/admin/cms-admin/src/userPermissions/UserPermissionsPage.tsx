@@ -28,11 +28,6 @@ import { UserPermissionsUserPageBasicDataPanel } from "./user/basicData/UserBasi
 import { UserPermissionsUserPagePermissionsPanel } from "./user/permissions/PermissionsPanel";
 import { UserPermissionsUserPageToolbar } from "./user/UserPageToolbar";
 import { UserPermissionsUserGrid } from "./UserGrid";
-import { camelCaseToHumanReadable } from "./utils/camelCaseToHumanReadable";
-
-function getUserPermissionDisplayName(snapshot: Record<string, unknown>): string | undefined {
-    return typeof snapshot.permission === "string" ? camelCaseToHumanReadable(snapshot.permission) : undefined;
-}
 
 function renderUserPermissionUser(snapshot: Record<string, unknown>) {
     return typeof snapshot.userId === "string" ? <UserPermissionActionLogUser userId={snapshot.userId} /> : undefined;
@@ -88,11 +83,7 @@ export const UserPermissionsPage = () => {
                         <ToolbarBackButton />
                         <ToolbarAutomaticTitleItem />
                     </StackToolbar>
-                    <ActionLogsGrid
-                        entity="UserPermission"
-                        getDisplayName={getUserPermissionDisplayName}
-                        renderEntitySecondaryText={renderUserPermissionUser}
-                    />
+                    <ActionLogsGrid entity="UserPermission" renderEntitySecondaryText={renderUserPermissionUser} />
                 </StackPage>
                 <StackPage name="edit" title={<FormattedMessage id="dextinity.userPermissions.edit" defaultMessage="User" />}>
                     {(userId) => (

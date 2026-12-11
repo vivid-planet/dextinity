@@ -1,6 +1,19 @@
 import { Progress } from "@base-ui/react/progress";
 import { clsx } from "clsx";
-import { type ChangeEvent, type DragEvent, forwardRef, type HTMLAttributes, type ReactNode, useRef, useState } from "react";
+import {
+    type ChangeEvent,
+    type ComponentPropsWithRef,
+    type DragEvent,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    useRef,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
@@ -49,6 +62,8 @@ const defaultLabels: DropzoneLabels = {
     drop: "Drop files to upload",
 };
 
+type InputElement = "input" | JSXElementConstructor<ComponentPropsWithRef<"input">>;
+
 const uploadIconNames: Record<NonNullable<DropzoneUpload["status"]>, IconName> = {
     uploading: "cloud-upload",
     done: "file",
@@ -64,18 +79,55 @@ export type DropzoneOwnerState = {
     error: boolean;
 };
 
-export interface DropzoneSlotProps {
-    /** Props for the `zone` slot, the dashed drop area. */
-    zone?: SlotPropsValue<DropzoneOwnerState, "div">;
-    /** Props for the `input` slot, the hidden file input. */
-    input?: SlotPropsValue<DropzoneOwnerState, "input">;
-    /** Props for the `error` slot. */
-    error?: SlotPropsValue<DropzoneOwnerState, "p">;
-    /** Props for the `uploads` slot, the list of uploads. */
-    uploads?: SlotPropsValue<DropzoneOwnerState, "ul">;
+interface DropzoneSlots<Zone extends ElementType, Input extends InputElement, ErrorElement extends ElementType, Uploads extends ElementType> {
+    /**
+     * Element for the `zone` slot.
+     *
+     * @defaultValue `div`
+     */
+    zone?: Zone;
+    /**
+     * Element for the `input` slot.
+     *
+     * @defaultValue `input`
+     */
+    input?: Input;
+    /**
+     * Element for the `error` slot.
+     *
+     * @defaultValue `p`
+     */
+    error?: ErrorElement;
+    /**
+     * Element for the `uploads` slot.
+     *
+     * @defaultValue `ul`
+     */
+    uploads?: Uploads;
 }
 
-export interface DropzoneProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onDrop"> {
+export interface DropzoneSlotProps<
+    Zone extends ElementType = "div",
+    Input extends InputElement = "input",
+    ErrorElement extends ElementType = "p",
+    Uploads extends ElementType = "ul",
+> {
+    /** Props for the `zone` slot, the dashed drop area. */
+    zone?: SlotPropsValue<DropzoneOwnerState, Zone>;
+    /** Props for the `input` slot, the hidden file input. */
+    input?: SlotPropsValue<DropzoneOwnerState, Input>;
+    /** Props for the `error` slot. */
+    error?: SlotPropsValue<DropzoneOwnerState, ErrorElement>;
+    /** Props for the `uploads` slot, the list of uploads. */
+    uploads?: SlotPropsValue<DropzoneOwnerState, Uploads>;
+}
+
+export interface DropzoneProps<
+    Zone extends ElementType = "div",
+    Input extends InputElement = "input",
+    ErrorElement extends ElementType = "p",
+    Uploads extends ElementType = "ul",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onDrop"> {
     /** Called with the accepted files, dropped or chosen. */
     onFiles: (files: File[]) => void;
     /** Called with the files left out because of `accept` or `maxSize`. Show the reason through `error`. */
@@ -118,8 +170,10 @@ export interface DropzoneProps extends Omit<HTMLAttributes<HTMLDivElement>, "cla
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: DropzoneSlots<Zone, Input, ErrorElement, Uploads>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: DropzoneSlotProps;
+    slotProps?: DropzoneSlotProps<Zone, Input, ErrorElement, Uploads>;
 }
 
 function matchesAccept(file: File, accept: string | undefined) {
@@ -145,7 +199,19 @@ function hasFiles(event: DragEvent) {
  * The place to upload files by dragging them in or choosing them. As an overlay, it lies over a file list and appears while files
  * are dragged over it.
  */
-export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropzone(
+export const Dropzone: <
+    Zone extends ElementType = "div",
+    Input extends InputElement = "input",
+    ErrorElement extends ElementType = "p",
+    Uploads extends ElementType = "ul",
+>(
+    props: DropzoneProps<Zone, Input, ErrorElement, Uploads> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Dropzone<
+    Zone extends ElementType = "div",
+    Input extends InputElement = "input",
+    ErrorElement extends ElementType = "p",
+    Uploads extends ElementType = "ul",
+>(
     {
         onFiles,
         onReject,
@@ -160,13 +226,14 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
         uploads = [],
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         onDragEnter,
         onDragOver,
         onDragLeave,
         ...restProps
-    },
-    ref,
+    }: DropzoneProps<Zone, Input, ErrorElement, Uploads>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: DropzoneOwnerState = { overlay, disabled, error: error != null };
@@ -195,7 +262,12 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
         }
     };
 
-    const zoneProps = resolveSlotProps<DropzoneOwnerState, "div", "div">({
+    const ZoneSlot: ElementType = slots?.zone ?? "div";
+    const InputSlot: ElementType = slots?.input ?? "input";
+    const ErrorSlot: ElementType = slots?.error ?? "p";
+    const UploadsSlot: ElementType = slots?.uploads ?? "ul";
+
+    const zoneProps = resolveSlotProps<DropzoneOwnerState, Zone, "div">({
         ownProps: {
             className: styles.zone,
             onClick: overlay || disabled ? undefined : () => inputRef.current?.click(),
@@ -203,7 +275,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
         slotProps: slotProps?.zone,
         ownerState,
     });
-    const inputProps = resolveSlotProps<DropzoneOwnerState, "input", "input">({
+    const inputProps = resolveSlotProps<DropzoneOwnerState, Input, "input">({
         ownProps: {
             className: styles.input,
             type: "file",
@@ -220,12 +292,12 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
         slotProps: slotProps?.input,
         ownerState,
     });
-    const errorProps = resolveSlotProps<DropzoneOwnerState, "p", "p">({
+    const errorProps = resolveSlotProps<DropzoneOwnerState, ErrorElement, "p">({
         ownProps: { className: styles.error, role: "alert" },
         slotProps: slotProps?.error,
         ownerState,
     });
-    const uploadsProps = resolveSlotProps<DropzoneOwnerState, "ul", "ul">({
+    const uploadsProps = resolveSlotProps<DropzoneOwnerState, Uploads, "ul">({
         ownProps: { className: styles.uploads },
         slotProps: slotProps?.uploads,
         ownerState,
@@ -275,7 +347,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
             }}
         >
             {overlay && children}
-            <div {...zoneProps}>
+            <ZoneSlot {...zoneProps}>
                 <Icon name="cloud-upload" className={styles.icon} />
                 {overlay ? (
                     <span className={styles.title}>{labels.drop}</span>
@@ -296,11 +368,11 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
                         </span>
                     </>
                 )}
-            </div>
-            <input {...inputProps} ref={inputRef} />
-            {error != null && <p {...errorProps}>{error}</p>}
+            </ZoneSlot>
+            <InputSlot {...inputProps} ref={inputRef} />
+            {error != null && <ErrorSlot {...errorProps}>{error}</ErrorSlot>}
             {uploads.length > 0 && (
-                <ul {...uploadsProps}>
+                <UploadsSlot {...uploadsProps}>
                     {uploads.map((upload) => {
                         const status = upload.status ?? "uploading";
                         return (
@@ -318,7 +390,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
                             </li>
                         );
                     })}
-                </ul>
+                </UploadsSlot>
             )}
         </div>
     );

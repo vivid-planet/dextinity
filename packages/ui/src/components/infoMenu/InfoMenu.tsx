@@ -1,5 +1,16 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, useId, useRef, useState } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type ReactNode,
+    type RefAttributes,
+    useId,
+    useRef,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useCopyToClipboard } from "../copyField/useCopyToClipboard";
@@ -13,6 +24,13 @@ import { Tabs, type TabsProps } from "../tabs/Tabs";
 import styles from "./InfoMenu.module.scss";
 
 type InfoMenuSection = "help" | "whatsNew";
+
+type InfoMenuPopupElement = ElementType<Pick<PopoverProps, "trigger" | "open" | "onOpenChange" | "placement" | "initialFocus" | "children">>;
+type InfoMenuTabsElement = ElementType<Pick<TabsProps<InfoMenuSection>, "items" | "value" | "onChange" | "aria-label">>;
+type InfoMenuCopyButtonElement = ElementType<Pick<IconButtonProps, "variant" | "color" | "size" | "aria-label">>;
+type InfoMenuCopyButtonProps<CopyButtonElement extends InfoMenuCopyButtonElement> = Partial<
+    Omit<ComponentPropsWithRef<CopyButtonElement>, "children" | "aria-label" | "onClick" | "className">
+> & { className?: string };
 
 export type InfoMenuStatusColor = "success" | "warning" | "error";
 
@@ -124,18 +142,62 @@ export type InfoMenuOwnerState = {
     placement: PopoverPlacement;
 };
 
-export interface InfoMenuSlotProps {
-    /** Props for the popup, the `Popover` that holds the content. */
-    popup?: Partial<Omit<PopoverProps, "trigger" | "open" | "onOpenChange" | "placement" | "children">>;
-    /** Props for the `Tabs` between help and what's new, shown when there are both. */
-    tabs?: Partial<Omit<TabsProps, "items" | "value" | "onChange">>;
-    /** Props for the copy button of an e-mail address or a phone number, e.g. its `size`. */
-    copyButton?: Partial<Omit<IconButtonProps, "children" | "aria-label" | "onClick">>;
-    /** Props for the `copyStatus` slot, the visually hidden text announced after copying. */
-    copyStatus?: SlotPropsValue<InfoMenuOwnerState, "span">;
+export interface InfoMenuSlots<
+    Popup extends InfoMenuPopupElement = typeof Popover,
+    TabsElement extends InfoMenuTabsElement = typeof Tabs,
+    CopyButtonElement extends InfoMenuCopyButtonElement = typeof IconButton,
+    CopyStatus extends ElementType = "span",
+> {
+    /**
+     * Element for the `popup` slot.
+     *
+     * @defaultValue `Popover`
+     */
+    popup?: Popup;
+    /**
+     * Element for the `tabs` slot.
+     *
+     * @defaultValue `Tabs`
+     */
+    tabs?: TabsElement;
+    /**
+     * Element for the `copyButton` slot.
+     *
+     * @defaultValue `IconButton`
+     */
+    copyButton?: CopyButtonElement;
+    /**
+     * Element for the `copyStatus` slot.
+     *
+     * @defaultValue `span`
+     */
+    copyStatus?: CopyStatus;
 }
 
-export interface InfoMenuProps extends Omit<HTMLAttributes<HTMLButtonElement>, "className" | "children" | "color"> {
+export interface InfoMenuSlotProps<
+    Popup extends InfoMenuPopupElement = typeof Popover,
+    TabsElement extends InfoMenuTabsElement = typeof Tabs,
+    CopyButtonElement extends InfoMenuCopyButtonElement = typeof IconButton,
+    CopyStatus extends ElementType = "span",
+> {
+    /** Props for the popup, the `Popover` that holds the content. */
+    popup?: Partial<Omit<ComponentPropsWithRef<Popup>, "trigger" | "open" | "onOpenChange" | "placement" | "children" | "ref" | "className">> & {
+        className?: string;
+    };
+    /** Props for the `Tabs` between help and what's new, shown when there are both. */
+    tabs?: Partial<Omit<ComponentPropsWithRef<TabsElement>, "items" | "value" | "onChange" | "className">> & { className?: string };
+    /** Props for the copy button of an e-mail address or a phone number, e.g. its `size`. */
+    copyButton?: InfoMenuCopyButtonProps<CopyButtonElement>;
+    /** Props for the `copyStatus` slot, the visually hidden text announced after copying. */
+    copyStatus?: SlotPropsValue<InfoMenuOwnerState, CopyStatus>;
+}
+
+export interface InfoMenuProps<
+    Popup extends InfoMenuPopupElement = typeof Popover,
+    TabsElement extends InfoMenuTabsElement = typeof Tabs,
+    CopyButtonElement extends InfoMenuCopyButtonElement = typeof IconButton,
+    CopyStatus extends ElementType = "span",
+> extends Omit<HTMLAttributes<HTMLButtonElement>, "className" | "children" | "color"> {
     /** Whether the popup is open. */
     open: boolean;
     /** Called when the popup opens or closes. */
@@ -156,15 +218,29 @@ export interface InfoMenuProps extends Omit<HTMLAttributes<HTMLButtonElement>, "
     labels?: Partial<InfoMenuLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: InfoMenuSlots<Popup, TabsElement, CopyButtonElement, CopyStatus>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: InfoMenuSlotProps;
+    slotProps?: InfoMenuSlotProps<Popup, TabsElement, CopyButtonElement, CopyStatus>;
 }
 
 /**
  * The help button in the top bar: whom to contact for help, the documentation, and what's new in the latest release. With only
  * help or only a release, the popup shows it without tabs. Without either, nothing is rendered.
  */
-export const InfoMenu = forwardRef<HTMLButtonElement, InfoMenuProps>(function InfoMenu(
+export const InfoMenu: <
+    Popup extends InfoMenuPopupElement = typeof Popover,
+    TabsElement extends InfoMenuTabsElement = typeof Tabs,
+    CopyButtonElement extends InfoMenuCopyButtonElement = typeof IconButton,
+    CopyStatus extends ElementType = "span",
+>(
+    props: InfoMenuProps<Popup, TabsElement, CopyButtonElement, CopyStatus> & RefAttributes<HTMLButtonElement>,
+) => ReactNode = forwardRef(function InfoMenu<
+    Popup extends InfoMenuPopupElement = typeof Popover,
+    TabsElement extends InfoMenuTabsElement = typeof Tabs,
+    CopyButtonElement extends InfoMenuCopyButtonElement = typeof IconButton,
+    CopyStatus extends ElementType = "span",
+>(
     {
         open,
         onOpenChange,
@@ -174,22 +250,33 @@ export const InfoMenu = forwardRef<HTMLButtonElement, InfoMenuProps>(function In
         placement = "bottom-end",
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: InfoMenuProps<Popup, TabsElement, CopyButtonElement, CopyStatus>,
+    ref: ForwardedRef<HTMLButtonElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: InfoMenuOwnerState = { placement };
     const [section, setSection] = useState<InfoMenuSection>("help");
     const popupRef = useRef<HTMLDivElement>(null);
 
-    const copyStatusProps = resolveSlotProps<InfoMenuOwnerState, "span", "span">({
+    const PopupSlot: ElementType = slots?.popup ?? Popover;
+    const TabsSlot: ElementType = slots?.tabs ?? Tabs;
+    const CopyButtonSlot: ElementType = slots?.copyButton ?? IconButton;
+    const CopyStatusSlot: ElementType = slots?.copyStatus ?? "span";
+
+    const copyStatusProps = resolveSlotProps<InfoMenuOwnerState, CopyStatus, "span">({
         ownProps: { className: styles.copyStatus, role: "status" },
         slotProps: slotProps?.copyStatus,
         ownerState,
     });
-    const copySlotProps = { button: slotProps?.copyButton, status: copyStatusProps };
+    const copySlotProps: CopyParts<CopyButtonElement, CopyStatus> = {
+        Button: CopyButtonSlot,
+        button: slotProps?.copyButton,
+        Status: CopyStatusSlot,
+        status: copyStatusProps,
+    };
 
     const help =
         contacts.length > 0 || documentationHref != null ? (
@@ -202,7 +289,7 @@ export const InfoMenu = forwardRef<HTMLButtonElement, InfoMenuProps>(function In
     }
 
     return (
-        <Popover
+        <PopupSlot
             // Focusing the popup rather than its first link or tab keeps a mouse click from drawing a focus ring on it
             initialFocus={popupRef}
             aria-label={labels.trigger}
@@ -227,7 +314,7 @@ export const InfoMenu = forwardRef<HTMLButtonElement, InfoMenuProps>(function In
             }
         >
             {help != null && whatsNew != null ? (
-                <Tabs
+                <TabsSlot
                     aria-label={labels.sections}
                     {...slotProps?.tabs}
                     value={section}
@@ -241,13 +328,15 @@ export const InfoMenu = forwardRef<HTMLButtonElement, InfoMenuProps>(function In
             ) : (
                 (help ?? whatsNew)
             )}
-        </Popover>
+        </PopupSlot>
     );
 });
 
-interface CopySlotProps {
-    button: InfoMenuSlotProps["copyButton"];
-    status: HTMLAttributes<HTMLSpanElement>;
+interface CopyParts<CopyButtonElement extends InfoMenuCopyButtonElement, CopyStatus extends ElementType> {
+    Button: ElementType;
+    button: InfoMenuCopyButtonProps<CopyButtonElement> | undefined;
+    Status: ElementType;
+    status: ReturnType<typeof resolveSlotProps<InfoMenuOwnerState, CopyStatus, "span">>;
 }
 
 function phoneHref(phone: string) {
@@ -255,7 +344,7 @@ function phoneHref(phone: string) {
     return `tel:${phone.replace(/\(0\)/g, "").replace(/[^\d+]/g, "")}`;
 }
 
-function HelpSection({
+function HelpSection<CopyButtonElement extends InfoMenuCopyButtonElement, CopyStatus extends ElementType>({
     contacts,
     documentationHref,
     labels,
@@ -264,7 +353,7 @@ function HelpSection({
     contacts: ReadonlyArray<InfoMenuContact>;
     documentationHref: string | undefined;
     labels: InfoMenuLabels;
-    copySlotProps: CopySlotProps;
+    copySlotProps: CopyParts<CopyButtonElement, CopyStatus>;
 }) {
     return (
         <div className={styles.section}>
@@ -392,11 +481,21 @@ function FooterLink({ href, icon, label }: { href: string; icon: IconName; label
     );
 }
 
-function CopyButton({ value, label, copiedLabel, slotProps }: { value: string; label: string; copiedLabel: string; slotProps: CopySlotProps }) {
+function CopyButton<CopyButtonElement extends InfoMenuCopyButtonElement, CopyStatus extends ElementType>({
+    value,
+    label,
+    copiedLabel,
+    slotProps,
+}: {
+    value: string;
+    label: string;
+    copiedLabel: string;
+    slotProps: CopyParts<CopyButtonElement, CopyStatus>;
+}) {
     const { copied, copy } = useCopyToClipboard();
     return (
         <>
-            <IconButton
+            <slotProps.Button
                 variant="text"
                 color="secondary"
                 size="small"
@@ -407,8 +506,8 @@ function CopyButton({ value, label, copiedLabel, slotProps }: { value: string; l
                 className={clsx(styles.copyButton, slotProps.button?.className)}
             >
                 <Icon name={copied ? "check" : "copy"} />
-            </IconButton>
-            <span {...slotProps.status}>{copied ? copiedLabel : null}</span>
+            </slotProps.Button>
+            <slotProps.Status {...slotProps.status}>{copied ? copiedLabel : null}</slotProps.Status>
         </>
     );
 }

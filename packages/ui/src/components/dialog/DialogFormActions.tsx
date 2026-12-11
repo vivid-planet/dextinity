@@ -1,8 +1,11 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes } from "react";
 
+import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Button, type ButtonProps } from "../button/Button";
 import styles from "./DialogFormActions.module.scss";
+
+type ActionButtonElement = ElementType<Pick<ButtonProps, "variant" | "color" | "disabled" | "loading" | "type" | "form" | "onClick">>;
 
 export interface DialogFormActionsLabels {
     /** The button that closes the dialog without submitting. */
@@ -20,14 +23,35 @@ export type DialogFormActionsOwnerState = {
     submitting: boolean;
 };
 
-export interface DialogFormActionsSlotProps {
-    /** Props for the `cancelButton` slot. */
-    cancelButton?: Partial<ButtonProps>;
-    /** Props for the `submitButton` slot. */
-    submitButton?: Partial<ButtonProps>;
+interface DialogFormActionsSlots<CancelButton extends ActionButtonElement, SubmitButton extends ActionButtonElement> {
+    /**
+     * Element for the `cancelButton` slot.
+     *
+     * @defaultValue `Button`
+     */
+    cancelButton?: CancelButton;
+    /**
+     * Element for the `submitButton` slot.
+     *
+     * @defaultValue `Button`
+     */
+    submitButton?: SubmitButton;
 }
 
-export interface DialogFormActionsProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface DialogFormActionsSlotProps<
+    CancelButton extends ActionButtonElement = typeof Button,
+    SubmitButton extends ActionButtonElement = typeof Button,
+> {
+    /** Props for the `cancelButton` slot. */
+    cancelButton?: SlotPropsValue<DialogFormActionsOwnerState, CancelButton>;
+    /** Props for the `submitButton` slot. */
+    submitButton?: SlotPropsValue<DialogFormActionsOwnerState, SubmitButton>;
+}
+
+export interface DialogFormActionsProps<
+    CancelButton extends ActionButtonElement = typeof Button,
+    SubmitButton extends ActionButtonElement = typeof Button,
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The `id` of the dialog's `form`; the submit button submits it from the footer, outside the form element. */
     formId: string;
     /** The submitting action, as a verb, e.g. "Create" or "Save". */
@@ -53,15 +77,22 @@ export interface DialogFormActionsProps extends Omit<HTMLAttributes<HTMLDivEleme
     labels?: Partial<DialogFormActionsLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: DialogFormActionsSlots<CancelButton, SubmitButton>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: DialogFormActionsSlotProps;
+    slotProps?: DialogFormActionsSlotProps<CancelButton, SubmitButton>;
 }
 
 /**
  * The footer of a `Dialog` that holds a form: Cancel and a submit button wired to the form by its `id`, so the form element stays in the
  * dialog's content and the form library keeps handling the submit.
  */
-export const DialogFormActions = forwardRef<HTMLDivElement, DialogFormActionsProps>(function DialogFormActions(
+export const DialogFormActions: <CancelButton extends ActionButtonElement = typeof Button, SubmitButton extends ActionButtonElement = typeof Button>(
+    props: DialogFormActionsProps<CancelButton, SubmitButton> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function DialogFormActions<
+    CancelButton extends ActionButtonElement = typeof Button,
+    SubmitButton extends ActionButtonElement = typeof Button,
+>(
     {
         formId,
         submitLabel,
@@ -71,25 +102,40 @@ export const DialogFormActions = forwardRef<HTMLDivElement, DialogFormActionsPro
         secondaryActions,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: DialogFormActionsProps<CancelButton, SubmitButton>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: DialogFormActionsOwnerState = { submitting };
+
+    const CancelButtonSlot: ElementType = slots?.cancelButton ?? Button;
+    const SubmitButtonSlot: ElementType = slots?.submitButton ?? Button;
+
+    const cancelButtonProps = resolveSlotProps<DialogFormActionsOwnerState, CancelButton, typeof Button>({
+        ownProps: { variant: "text", color: "secondary", disabled: ownerState.submitting },
+        slotProps: slotProps?.cancelButton,
+        ownerState,
+    });
+    const submitButtonProps = resolveSlotProps<DialogFormActionsOwnerState, SubmitButton, typeof Button>({
+        ownProps: { disabled: submitDisabled, loading: ownerState.submitting },
+        slotProps: slotProps?.submitButton,
+        ownerState,
+    });
 
     return (
         <div {...restProps} ref={ref} data-submitting={ownerState.submitting ? "" : undefined} className={clsx(styles.root, className)}>
             {secondaryActions != null && <div className={styles.secondaryActions}>{secondaryActions}</div>}
             {onCancel != null && (
-                <Button variant="text" color="secondary" disabled={ownerState.submitting} {...slotProps?.cancelButton} onClick={onCancel}>
+                <CancelButtonSlot {...cancelButtonProps} onClick={onCancel}>
                     {labels.cancel}
-                </Button>
+                </CancelButtonSlot>
             )}
-            <Button disabled={submitDisabled} loading={ownerState.submitting} {...slotProps?.submitButton} type="submit" form={formId}>
+            <SubmitButtonSlot {...submitButtonProps} type="submit" form={formId}>
                 {submitLabel}
-            </Button>
+            </SubmitButtonSlot>
         </div>
     );
 });

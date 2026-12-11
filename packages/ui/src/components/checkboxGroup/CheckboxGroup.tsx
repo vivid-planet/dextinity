@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes, useId, useMemo } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes, useId, useMemo } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Checkbox } from "../checkbox/Checkbox";
@@ -36,18 +36,61 @@ export type CheckboxGroupOwnerState = {
     selectableGroups: boolean;
 };
 
-export interface CheckboxGroupSlotProps {
-    /** Props for the `group` slot, the element that holds the options and the group's role. */
-    group?: SlotPropsValue<CheckboxGroupOwnerState, "div">;
-    /** Props for the `nested` slot, the indented options of each group option. */
-    nested?: SlotPropsValue<CheckboxGroupOwnerState, "div">;
-    /** Props for the `groupHeading` slot, a group's label while `selectableGroups` is `false`. */
-    groupHeading?: SlotPropsValue<CheckboxGroupOwnerState, "span">;
-    /** Props for the `optionDescription` slot. */
-    optionDescription?: SlotPropsValue<CheckboxGroupOwnerState, "span">;
+export interface CheckboxGroupSlots<
+    Group extends ElementType = "div",
+    Nested extends ElementType = "div",
+    GroupHeading extends ElementType = "span",
+    OptionDescription extends ElementType = "span",
+> {
+    /**
+     * Element for the `group` slot.
+     *
+     * @defaultValue `div`
+     */
+    group?: Group;
+    /**
+     * Element for the `nested` slot.
+     *
+     * @defaultValue `div`
+     */
+    nested?: Nested;
+    /**
+     * Element for the `groupHeading` slot.
+     *
+     * @defaultValue `span`
+     */
+    groupHeading?: GroupHeading;
+    /**
+     * Element for the `optionDescription` slot.
+     *
+     * @defaultValue `span`
+     */
+    optionDescription?: OptionDescription;
 }
 
-export interface CheckboxGroupProps<Value extends string = string>
+export interface CheckboxGroupSlotProps<
+    Group extends ElementType = "div",
+    Nested extends ElementType = "div",
+    GroupHeading extends ElementType = "span",
+    OptionDescription extends ElementType = "span",
+> {
+    /** Props for the `group` slot, the element that holds the options and the group's role. */
+    group?: SlotPropsValue<CheckboxGroupOwnerState, Group>;
+    /** Props for the `nested` slot, the indented options of each group option. */
+    nested?: SlotPropsValue<CheckboxGroupOwnerState, Nested>;
+    /** Props for the `groupHeading` slot, a group's label while `selectableGroups` is `false`. */
+    groupHeading?: SlotPropsValue<CheckboxGroupOwnerState, GroupHeading>;
+    /** Props for the `optionDescription` slot. */
+    optionDescription?: SlotPropsValue<CheckboxGroupOwnerState, OptionDescription>;
+}
+
+export interface CheckboxGroupProps<
+    Value extends string = string,
+    Group extends ElementType = "div",
+    Nested extends ElementType = "div",
+    GroupHeading extends ElementType = "span",
+    OptionDescription extends ElementType = "span",
+>
     extends ControlAriaProps, Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onChange" | "defaultValue" | keyof ControlAriaProps> {
     /** The options. Give an option `children` to group options, e.g. the languages of a domain, as deep as needed. */
     options: ReadonlyArray<CheckboxGroupOption<Value>>;
@@ -85,8 +128,10 @@ export interface CheckboxGroupProps<Value extends string = string>
     readOnly?: boolean;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: CheckboxGroupSlots<Group, Nested, GroupHeading, OptionDescription>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: CheckboxGroupSlotProps;
+    slotProps?: CheckboxGroupSlotProps<Group, Nested, GroupHeading, OptionDescription>;
 }
 
 /**
@@ -94,7 +139,13 @@ export interface CheckboxGroupProps<Value extends string = string>
  * Put it in a `Field` with `layout="group"` for a label, description, and a validation message: the field's label names the group. On its
  * own, name it with `aria-label`.
  */
-export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends string = string>(
+export const CheckboxGroup = forwardRef(function CheckboxGroup<
+    Value extends string = string,
+    Group extends ElementType = "div",
+    Nested extends ElementType = "div",
+    GroupHeading extends ElementType = "span",
+    OptionDescription extends ElementType = "span",
+>(
     {
         options,
         value,
@@ -110,9 +161,10 @@ export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends str
         disabled: disabledProp,
         readOnly: readOnlyProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    }: CheckboxGroupProps<Value>,
+    }: CheckboxGroupProps<Value, Group, Nested, GroupHeading, OptionDescription>,
     ref: ForwardedRef<HTMLDivElement>,
 ) {
     const { control } = useGroupControl({
@@ -141,7 +193,12 @@ export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends str
         [options, selectAllLabel],
     );
 
-    const groupProps = resolveSlotProps<CheckboxGroupOwnerState, "div", "div">({
+    const GroupSlot: ElementType = slots?.group ?? "div";
+    const NestedSlot: ElementType = slots?.nested ?? "div";
+    const GroupHeadingSlot: ElementType = slots?.groupHeading ?? "span";
+    const OptionDescriptionSlot: ElementType = slots?.optionDescription ?? "span";
+
+    const groupProps = resolveSlotProps<CheckboxGroupOwnerState, Group, "div">({
         ownProps: {
             className: styles.group,
             role: "group",
@@ -158,7 +215,7 @@ export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends str
         if (option.description == null) {
             return option.label;
         }
-        const descriptionProps = resolveSlotProps<CheckboxGroupOwnerState, "span", "span">({
+        const descriptionProps = resolveSlotProps<CheckboxGroupOwnerState, OptionDescription, "span">({
             ownProps: { className: styles.optionDescription },
             slotProps: slotProps?.optionDescription,
             ownerState,
@@ -166,7 +223,7 @@ export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends str
         return (
             <>
                 {option.label}
-                <span {...descriptionProps}>{option.description}</span>
+                <OptionDescriptionSlot {...descriptionProps}>{option.description}</OptionDescriptionSlot>
             </>
         );
     };
@@ -200,12 +257,12 @@ export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends str
         if (children.length === 0) {
             return <div key={option.value}>{checkbox}</div>;
         }
-        const headingProps = resolveSlotProps<CheckboxGroupOwnerState, "span", "span">({
+        const headingProps = resolveSlotProps<CheckboxGroupOwnerState, GroupHeading, "span">({
             ownProps: { className: styles.groupHeading, id: headingId },
             slotProps: slotProps?.groupHeading,
             ownerState,
         });
-        const nestedProps = resolveSlotProps<CheckboxGroupOwnerState, "div", "div">({
+        const nestedProps = resolveSlotProps<CheckboxGroupOwnerState, Nested, "div">({
             ownProps: {
                 className: styles.nested,
                 role: "group",
@@ -216,8 +273,8 @@ export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends str
         });
         return (
             <div key={option.value} className={styles.branch}>
-                {checkbox ?? <span {...headingProps}>{renderLabel(option)}</span>}
-                <div {...nestedProps}>{children.map((child, index) => renderOption(child, `${path}-${index}`, optionDisabled))}</div>
+                {checkbox ?? <GroupHeadingSlot {...headingProps}>{renderLabel(option)}</GroupHeadingSlot>}
+                <NestedSlot {...nestedProps}>{children.map((child, index) => renderOption(child, `${path}-${index}`, optionDisabled))}</NestedSlot>
             </div>
         );
     };
@@ -234,7 +291,7 @@ export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends str
             data-selectablegroups={ownerState.selectableGroups ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...groupProps}>
+            <GroupSlot {...groupProps}>
                 {/* The options are named by their own text, not by the surrounding field */}
                 <FieldContextReset>
                     {selectAllLabel != null && (
@@ -252,7 +309,15 @@ export const CheckboxGroup = forwardRef(function CheckboxGroup<Value extends str
                     )}
                     {options.map((option, index) => renderOption(option, String(index), false))}
                 </FieldContextReset>
-            </div>
+            </GroupSlot>
         </div>
     );
-}) as <Value extends string = string>(props: CheckboxGroupProps<Value> & RefAttributes<HTMLDivElement>) => ReactNode;
+}) as <
+    Value extends string = string,
+    Group extends ElementType = "div",
+    Nested extends ElementType = "div",
+    GroupHeading extends ElementType = "span",
+    OptionDescription extends ElementType = "span",
+>(
+    props: CheckboxGroupProps<Value, Group, Nested, GroupHeading, OptionDescription> & RefAttributes<HTMLDivElement>,
+) => ReactNode;

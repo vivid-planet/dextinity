@@ -1,10 +1,20 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { clsx } from "clsx";
-import { type ElementType, type ForwardedRef, forwardRef, type ReactNode, type RefAttributes } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import styles from "./MenuCheckboxItem.module.scss";
+
+type MenuCheckboxItemIndicatorElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseMenu.CheckboxItemIndicator>>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -14,25 +24,49 @@ export type MenuCheckboxItemOwnerState = {
     disabled: boolean;
 };
 
-export interface MenuCheckboxItemSlots<IconElement extends ElementType> {
+export interface MenuCheckboxItemSlots<
+    IconElement extends ElementType,
+    Label extends ElementType = "span",
+    Indicator extends MenuCheckboxItemIndicatorElement = typeof BaseMenu.CheckboxItemIndicator,
+> {
     /**
      * Element for the `icon` slot.
      *
      * @defaultValue `span`
      */
     icon?: IconElement;
+    /**
+     * Element for the `label` slot.
+     *
+     * @defaultValue `span`
+     */
+    label?: Label;
+    /**
+     * Element for the `indicator` slot.
+     *
+     * @defaultValue base-ui `Menu.CheckboxItemIndicator`
+     */
+    indicator?: Indicator;
 }
 
-export interface MenuCheckboxItemSlotProps<IconElement extends ElementType> {
+export interface MenuCheckboxItemSlotProps<
+    IconElement extends ElementType,
+    Label extends ElementType = "span",
+    Indicator extends MenuCheckboxItemIndicatorElement = typeof BaseMenu.CheckboxItemIndicator,
+> {
     /** Props for the `icon` slot. */
     icon?: SlotPropsValue<MenuCheckboxItemOwnerState, IconElement>;
     /** Props for the `label` slot. */
-    label?: SlotPropsValue<MenuCheckboxItemOwnerState, "span">;
+    label?: SlotPropsValue<MenuCheckboxItemOwnerState, Label>;
     /** Props for the `indicator` slot, the check mark while checked. */
-    indicator?: SlotPropsValue<MenuCheckboxItemOwnerState, typeof BaseMenu.CheckboxItemIndicator>;
+    indicator?: SlotPropsValue<MenuCheckboxItemOwnerState, Indicator>;
 }
 
-export interface MenuCheckboxItemProps<IconElement extends ElementType = "span"> extends Omit<
+export interface MenuCheckboxItemProps<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Indicator extends MenuCheckboxItemIndicatorElement = typeof BaseMenu.CheckboxItemIndicator,
+> extends Omit<
     BaseMenu.CheckboxItem.Props,
     "className" | "children" | "label" | "render" | "checked" | "defaultChecked" | "onCheckedChange" | "onChange"
 > {
@@ -59,17 +93,25 @@ export interface MenuCheckboxItemProps<IconElement extends ElementType = "span">
     /** Added alongside the component's own classes. */
     className?: string;
     /** Sets which element a named inner part renders as. */
-    slots?: MenuCheckboxItemSlots<IconElement>;
+    slots?: MenuCheckboxItemSlots<IconElement, Label, Indicator>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: MenuCheckboxItemSlotProps<IconElement>;
+    slotProps?: MenuCheckboxItemSlotProps<IconElement, Label, Indicator>;
 }
 
 /**
  * An option in a `Menu` that is switched on and off, e.g. a column in a "Columns" menu. The checked option shows a check mark.
  */
-export const MenuCheckboxItem: <IconElement extends ElementType = "span">(
-    props: MenuCheckboxItemProps<IconElement> & RefAttributes<HTMLDivElement>,
-) => ReactNode = forwardRef(function MenuCheckboxItem<IconElement extends ElementType = "span">(
+export const MenuCheckboxItem: <
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Indicator extends MenuCheckboxItemIndicatorElement = typeof BaseMenu.CheckboxItemIndicator,
+>(
+    props: MenuCheckboxItemProps<IconElement, Label, Indicator> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function MenuCheckboxItem<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Indicator extends MenuCheckboxItemIndicatorElement = typeof BaseMenu.CheckboxItemIndicator,
+>(
     {
         label,
         checked,
@@ -81,29 +123,29 @@ export const MenuCheckboxItem: <IconElement extends ElementType = "span">(
         slots,
         slotProps,
         ...restProps
-    }: MenuCheckboxItemProps<IconElement>,
+    }: MenuCheckboxItemProps<IconElement, Label, Indicator>,
     ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: MenuCheckboxItemOwnerState = { checked, disabled };
     const IconSlot: ElementType = slots?.icon ?? "span";
+    const LabelSlot: ElementType = slots?.label ?? "span";
+    const IndicatorSlot: ElementType = slots?.indicator ?? BaseMenu.CheckboxItemIndicator;
 
     const iconProps = resolveSlotProps<MenuCheckboxItemOwnerState, IconElement, "span">({
         ownProps: { className: styles.icon, "aria-hidden": true },
         slotProps: slotProps?.icon,
         ownerState,
     });
-    const labelProps = resolveSlotProps<MenuCheckboxItemOwnerState, "span", "span">({
+    const labelProps = resolveSlotProps<MenuCheckboxItemOwnerState, Label, "span">({
         ownProps: { className: styles.label },
         slotProps: slotProps?.label,
         ownerState,
     });
-    const indicatorProps = resolveSlotProps<MenuCheckboxItemOwnerState, typeof BaseMenu.CheckboxItemIndicator, typeof BaseMenu.CheckboxItemIndicator>(
-        {
-            ownProps: { className: styles.indicator, keepMounted: true, children: <Icon name="check" /> },
-            slotProps: slotProps?.indicator,
-            ownerState,
-        },
-    );
+    const indicatorProps = resolveSlotProps<MenuCheckboxItemOwnerState, Indicator, typeof BaseMenu.CheckboxItemIndicator>({
+        ownProps: { className: styles.indicator, keepMounted: true, children: <Icon name="check" /> },
+        slotProps: slotProps?.indicator,
+        ownerState,
+    });
 
     return (
         <BaseMenu.CheckboxItem
@@ -117,8 +159,8 @@ export const MenuCheckboxItem: <IconElement extends ElementType = "span">(
             className={clsx(styles.root, className)}
         >
             {icon != null && <IconSlot {...iconProps}>{icon}</IconSlot>}
-            <span {...labelProps}>{label}</span>
-            <BaseMenu.CheckboxItemIndicator {...indicatorProps} />
+            <LabelSlot {...labelProps}>{label}</LabelSlot>
+            <IndicatorSlot {...indicatorProps} />
         </BaseMenu.CheckboxItem>
     );
 });

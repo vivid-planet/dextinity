@@ -1,5 +1,14 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type MouseEvent,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
@@ -17,6 +26,9 @@ export interface OverviewLayoutBack {
     render?: LinkProps["render"];
 }
 
+type OverviewLayoutBackElement = ElementType<Pick<LinkProps, "startIcon" | "href" | "render" | "onClick" | "children">>;
+type OverviewLayoutTitleElement = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+
 /**
  * The resolved configuration that influences the component's appearance or behavior.
  */
@@ -25,26 +37,107 @@ export type OverviewLayoutOwnerState = {
     aside: boolean;
 };
 
-export interface OverviewLayoutSlotProps {
-    /** Props for the `hero` slot, the row with the greeting and the aside. */
-    hero?: SlotPropsValue<OverviewLayoutOwnerState, "header">;
-    /** Props for the `heading` slot, which holds the label, the title, and the summary. */
-    heading?: SlotPropsValue<OverviewLayoutOwnerState, "div">;
-    /** Props for the `label` slot, the mono line above the greeting with the back link and the eyebrow. */
-    label?: SlotPropsValue<OverviewLayoutOwnerState, "div">;
-    /** Props for the back link, e.g. a different `startIcon`. */
-    back?: Partial<Omit<LinkProps, "children" | "href" | "render">>;
-    /** Props for the `title` slot. */
-    title?: SlotPropsValue<OverviewLayoutOwnerState, "h1">;
-    /** Props for the `summary` slot. */
-    summary?: SlotPropsValue<OverviewLayoutOwnerState, "p">;
-    /** Props for the `aside` slot. */
-    aside?: SlotPropsValue<OverviewLayoutOwnerState, "div">;
-    /** Props for the `cards` slot, the grid of cards. */
-    cards?: SlotPropsValue<OverviewLayoutOwnerState, "div">;
+export interface OverviewLayoutSlots<
+    Hero extends ElementType = "header",
+    Heading extends ElementType = "div",
+    Label extends ElementType = "div",
+    Back extends OverviewLayoutBackElement = typeof Link,
+    Title extends OverviewLayoutTitleElement = "h1",
+    Summary extends ElementType = "p",
+    Aside extends ElementType = "div",
+    Cards extends ElementType = "div",
+> {
+    /**
+     * Element for the `hero` slot.
+     *
+     * @defaultValue `header`
+     */
+    hero?: Hero;
+    /**
+     * Element for the `heading` slot.
+     *
+     * @defaultValue `div`
+     */
+    heading?: Heading;
+    /**
+     * Element for the `label` slot.
+     *
+     * @defaultValue `div`
+     */
+    label?: Label;
+    /**
+     * Element for the `back` slot.
+     *
+     * @defaultValue `Link`
+     */
+    back?: Back;
+    /**
+     * Element for the `title` slot.
+     *
+     * @defaultValue `h1`
+     */
+    title?: Title;
+    /**
+     * Element for the `summary` slot.
+     *
+     * @defaultValue `p`
+     */
+    summary?: Summary;
+    /**
+     * Element for the `aside` slot.
+     *
+     * @defaultValue `div`
+     */
+    aside?: Aside;
+    /**
+     * Element for the `cards` slot.
+     *
+     * @defaultValue `div`
+     */
+    cards?: Cards;
 }
 
-export interface OverviewLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
+export interface OverviewLayoutSlotProps<
+    Hero extends ElementType = "header",
+    Heading extends ElementType = "div",
+    Label extends ElementType = "div",
+    Back extends OverviewLayoutBackElement = typeof Link,
+    Title extends OverviewLayoutTitleElement = "h1",
+    Summary extends ElementType = "p",
+    Aside extends ElementType = "div",
+    Cards extends ElementType = "div",
+> {
+    /** Props for the `hero` slot, the row with the greeting and the aside. */
+    hero?: SlotPropsValue<OverviewLayoutOwnerState, Hero>;
+    /** Props for the `heading` slot, which holds the label, the title, and the summary. */
+    heading?: SlotPropsValue<OverviewLayoutOwnerState, Heading>;
+    /** Props for the `label` slot, the mono line above the greeting with the back link and the eyebrow. */
+    label?: SlotPropsValue<OverviewLayoutOwnerState, Label>;
+    /** Props for the back link, e.g. a different `startIcon`. */
+    back?: Partial<Omit<ComponentPropsWithRef<Back>, "children" | "href" | "render" | "className" | "onClick">> & {
+        className?: string;
+        onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+    };
+    /** Props for the `title` slot. */
+    title?: SlotPropsValue<OverviewLayoutOwnerState, Title>;
+    /** Props for the `summary` slot. */
+    summary?: SlotPropsValue<OverviewLayoutOwnerState, Summary>;
+    /** Props for the `aside` slot. */
+    aside?: SlotPropsValue<OverviewLayoutOwnerState, Aside>;
+    /** Props for the `cards` slot, the grid of cards. */
+    cards?: SlotPropsValue<OverviewLayoutOwnerState, Cards>;
+}
+
+export interface OverviewLayoutProps<
+    Hero extends ElementType = "header",
+    Heading extends ElementType = "div",
+    Label extends ElementType = "div",
+    Back extends OverviewLayoutBackElement = typeof Link,
+    Title extends OverviewLayoutTitleElement = "h1",
+    Summary extends ElementType = "p",
+    Aside extends ElementType = "div",
+    Cards extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
     /** The greeting, e.g. "Good morning, Max". */
     title: ReactNode;
     /** A mono label above the greeting, e.g. the app name. */
@@ -59,8 +152,10 @@ export interface OverviewLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: OverviewLayoutSlots<Hero, Heading, Label, Back, Title, Summary, Aside, Cards>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: OverviewLayoutSlotProps;
+    slotProps?: OverviewLayoutSlotProps<Hero, Heading, Label, Back, Title, Summary, Aside, Cards>;
 }
 
 const labelSeparator = "·";
@@ -68,43 +163,83 @@ const labelSeparator = "·";
 /**
  * The layout of an overview page, the entry point of an app: a greeting with a summary of what happened, then cards that lead on.
  */
-export const OverviewLayout = forwardRef<HTMLDivElement, OverviewLayoutProps>(function OverviewLayout(
-    { title, eyebrow, back, summary, aside, children, className, slotProps, ...restProps },
-    ref,
+export const OverviewLayout: <
+    Hero extends ElementType = "header",
+    Heading extends ElementType = "div",
+    Label extends ElementType = "div",
+    Back extends OverviewLayoutBackElement = typeof Link,
+    Title extends OverviewLayoutTitleElement = "h1",
+    Summary extends ElementType = "p",
+    Aside extends ElementType = "div",
+    Cards extends ElementType = "div",
+>(
+    props: OverviewLayoutProps<Hero, Heading, Label, Back, Title, Summary, Aside, Cards> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function OverviewLayout<
+    Hero extends ElementType = "header",
+    Heading extends ElementType = "div",
+    Label extends ElementType = "div",
+    Back extends OverviewLayoutBackElement = typeof Link,
+    Title extends OverviewLayoutTitleElement = "h1",
+    Summary extends ElementType = "p",
+    Aside extends ElementType = "div",
+    Cards extends ElementType = "div",
+>(
+    {
+        title,
+        eyebrow,
+        back,
+        summary,
+        aside,
+        children,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: OverviewLayoutProps<Hero, Heading, Label, Back, Title, Summary, Aside, Cards>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: OverviewLayoutOwnerState = { aside: aside != null };
 
-    const heroProps = resolveSlotProps<OverviewLayoutOwnerState, "header", "header">({
+    const HeroSlot: ElementType = slots?.hero ?? "header";
+    const HeadingSlot: ElementType = slots?.heading ?? "div";
+    const LabelSlot: ElementType = slots?.label ?? "div";
+    const BackSlot: ElementType = slots?.back ?? Link;
+    const TitleSlot: ElementType = slots?.title ?? "h1";
+    const SummarySlot: ElementType = slots?.summary ?? "p";
+    const AsideSlot: ElementType = slots?.aside ?? "div";
+    const CardsSlot: ElementType = slots?.cards ?? "div";
+
+    const heroProps = resolveSlotProps<OverviewLayoutOwnerState, Hero, "header">({
         ownProps: { className: styles.hero },
         slotProps: slotProps?.hero,
         ownerState,
     });
-    const headingProps = resolveSlotProps<OverviewLayoutOwnerState, "div", "div">({
+    const headingProps = resolveSlotProps<OverviewLayoutOwnerState, Heading, "div">({
         ownProps: { className: styles.heading },
         slotProps: slotProps?.heading,
         ownerState,
     });
-    const labelProps = resolveSlotProps<OverviewLayoutOwnerState, "div", "div">({
+    const labelProps = resolveSlotProps<OverviewLayoutOwnerState, Label, "div">({
         ownProps: { className: styles.label },
         slotProps: slotProps?.label,
         ownerState,
     });
-    const titleProps = resolveSlotProps<OverviewLayoutOwnerState, "h1", "h1">({
+    const titleProps = resolveSlotProps<OverviewLayoutOwnerState, Title, "h1">({
         ownProps: { className: styles.title },
         slotProps: slotProps?.title,
         ownerState,
     });
-    const summaryProps = resolveSlotProps<OverviewLayoutOwnerState, "p", "p">({
+    const summaryProps = resolveSlotProps<OverviewLayoutOwnerState, Summary, "p">({
         ownProps: { className: styles.summary },
         slotProps: slotProps?.summary,
         ownerState,
     });
-    const asideProps = resolveSlotProps<OverviewLayoutOwnerState, "div", "div">({
+    const asideProps = resolveSlotProps<OverviewLayoutOwnerState, Aside, "div">({
         ownProps: { className: styles.aside },
         slotProps: slotProps?.aside,
         ownerState,
     });
-    const cardsProps = resolveSlotProps<OverviewLayoutOwnerState, "div", "div">({
+    const cardsProps = resolveSlotProps<OverviewLayoutOwnerState, Cards, "div">({
         ownProps: { className: styles.cards },
         slotProps: slotProps?.cards,
         ownerState,
@@ -112,12 +247,12 @@ export const OverviewLayout = forwardRef<HTMLDivElement, OverviewLayoutProps>(fu
 
     return (
         <div {...restProps} ref={ref} data-aside={ownerState.aside ? "" : undefined} className={clsx(styles.root, className)}>
-            <header {...heroProps}>
-                <div {...headingProps}>
+            <HeroSlot {...heroProps}>
+                <HeadingSlot {...headingProps}>
                     {(back != null || eyebrow != null) && (
-                        <div {...labelProps}>
+                        <LabelSlot {...labelProps}>
                             {back != null && (
-                                <Link
+                                <BackSlot
                                     startIcon={<Icon name="arrow-left" />}
                                     {...slotProps?.back}
                                     className={clsx(styles.back, slotProps?.back?.className)}
@@ -132,18 +267,18 @@ export const OverviewLayout = forwardRef<HTMLDivElement, OverviewLayoutProps>(fu
                                     }}
                                 >
                                     {back.label}
-                                </Link>
+                                </BackSlot>
                             )}
                             {back != null && eyebrow != null && <span aria-hidden>{labelSeparator}</span>}
                             {eyebrow}
-                        </div>
+                        </LabelSlot>
                     )}
-                    <h1 {...titleProps}>{title}</h1>
-                    {summary != null && <p {...summaryProps}>{summary}</p>}
-                </div>
-                {aside != null && <div {...asideProps}>{aside}</div>}
-            </header>
-            <div {...cardsProps}>{children}</div>
+                    <TitleSlot {...titleProps}>{title}</TitleSlot>
+                    {summary != null && <SummarySlot {...summaryProps}>{summary}</SummarySlot>}
+                </HeadingSlot>
+                {aside != null && <AsideSlot {...asideProps}>{aside}</AsideSlot>}
+            </HeroSlot>
+            <CardsSlot {...cardsProps}>{children}</CardsSlot>
         </div>
     );
 });

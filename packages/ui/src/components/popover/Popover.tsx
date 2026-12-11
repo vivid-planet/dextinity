@@ -1,6 +1,17 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactElement, type ReactNode, type RefObject } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactElement,
+    type ReactNode,
+    type RefAttributes,
+    type RefObject,
+} from "react";
 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -9,6 +20,8 @@ import { FieldContextReset } from "../field/fieldContext";
 import styles from "./Popover.module.scss";
 
 export type PopoverPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
+type PositionerElement = JSXElementConstructor<ComponentPropsWithRef<typeof BasePopover.Positioner>>;
+type TitleElement = JSXElementConstructor<ComponentPropsWithRef<typeof BasePopover.Title>>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -17,14 +30,35 @@ export type PopoverOwnerState = {
     placement: PopoverPlacement;
 };
 
-export interface PopoverSlotProps {
-    /** Props for the `positioner` slot, which places the popover next to its trigger. */
-    positioner?: SlotPropsValue<PopoverOwnerState, typeof BasePopover.Positioner>;
-    /** Props for the `title` slot. */
-    title?: SlotPropsValue<PopoverOwnerState, typeof BasePopover.Title>;
+export interface PopoverSlots<Positioner extends PositionerElement, Title extends TitleElement> {
+    /**
+     * Element for the `positioner` slot.
+     *
+     * @defaultValue base-ui `Popover.Positioner`
+     */
+    positioner?: Positioner;
+    /**
+     * Element for the `title` slot.
+     *
+     * @defaultValue base-ui `Popover.Title`
+     */
+    title?: Title;
 }
 
-export interface PopoverProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
+export interface PopoverSlotProps<
+    Positioner extends PositionerElement = typeof BasePopover.Positioner,
+    Title extends TitleElement = typeof BasePopover.Title,
+> {
+    /** Props for the `positioner` slot, which places the popover next to its trigger. */
+    positioner?: SlotPropsValue<PopoverOwnerState, Positioner>;
+    /** Props for the `title` slot. */
+    title?: SlotPropsValue<PopoverOwnerState, Title>;
+}
+
+export interface PopoverProps<
+    Positioner extends PositionerElement = typeof BasePopover.Positioner,
+    Title extends TitleElement = typeof BasePopover.Title,
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
     /** The element that opens the popover on click. It must accept a ref and event handlers. */
     trigger: ReactElement;
     /** Whether the popover is open. */
@@ -47,28 +81,50 @@ export interface PopoverProps extends Omit<HTMLAttributes<HTMLDivElement>, "clas
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: PopoverSlots<Positioner, Title>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: PopoverSlotProps;
+    slotProps?: PopoverSlotProps<Positioner, Title>;
 }
 
 /**
  * A small panel at its trigger for a few related controls, e.g. simulating the time of day. It closes on Escape and on a
  * click outside; the page stays usable.
  */
-export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover(
-    { trigger, children, open, onOpenChange, title, placement = "bottom-start", initialFocus, className, slotProps, ...restProps },
-    ref,
+export const Popover: <Positioner extends PositionerElement = typeof BasePopover.Positioner, Title extends TitleElement = typeof BasePopover.Title>(
+    props: PopoverProps<Positioner, Title> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Popover<
+    Positioner extends PositionerElement = typeof BasePopover.Positioner,
+    Title extends TitleElement = typeof BasePopover.Title,
+>(
+    {
+        trigger,
+        children,
+        open,
+        onOpenChange,
+        title,
+        placement = "bottom-start",
+        initialFocus,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: PopoverProps<Positioner, Title>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: PopoverOwnerState = { placement };
     const { anchorRef, container } = useThemePortalContainer<HTMLElement>();
     const [side, align] = ownerState.placement.split("-") as ["bottom" | "top", "start" | "end"];
 
-    const positionerProps = resolveSlotProps<PopoverOwnerState, typeof BasePopover.Positioner, typeof BasePopover.Positioner>({
+    const PositionerSlot: ElementType = slots?.positioner ?? BasePopover.Positioner;
+    const TitleSlot: ElementType = slots?.title ?? BasePopover.Title;
+
+    const positionerProps = resolveSlotProps<PopoverOwnerState, Positioner, typeof BasePopover.Positioner>({
         ownProps: { side, align, sideOffset: 8, collisionPadding: popupCollisionPadding, className: styles.positioner },
         slotProps: slotProps?.positioner,
         ownerState,
     });
-    const titleProps = resolveSlotProps<PopoverOwnerState, typeof BasePopover.Title, typeof BasePopover.Title>({
+    const titleProps = resolveSlotProps<PopoverOwnerState, Title, typeof BasePopover.Title>({
         ownProps: { className: styles.title, children: title },
         slotProps: slotProps?.title,
         ownerState,
@@ -79,7 +135,7 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
             <BasePopover.Trigger ref={anchorRef} render={trigger} />
             <BasePopover.Portal container={container}>
                 <FieldContextReset>
-                    <BasePopover.Positioner {...positionerProps}>
+                    <PositionerSlot {...positionerProps}>
                         <BasePopover.Popup
                             {...restProps}
                             ref={ref}
@@ -87,10 +143,10 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
                             data-placement={ownerState.placement}
                             className={clsx(styles.root, className)}
                         >
-                            {title != null && <BasePopover.Title {...titleProps} />}
+                            {title != null && <TitleSlot {...titleProps} />}
                             {children}
                         </BasePopover.Popup>
-                    </BasePopover.Positioner>
+                    </PositionerSlot>
                 </FieldContextReset>
             </BasePopover.Portal>
         </BasePopover.Root>

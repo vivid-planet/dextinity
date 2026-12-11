@@ -1,10 +1,24 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type ReactNode,
+    type RefAttributes,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Toast, type ToastProps } from "./Toast";
 import styles from "./ToastViewport.module.scss";
 import type { ToastData } from "./useToasts";
+
+type ToastViewportToastElement = ElementType<Pick<ToastProps, "role" | "message" | "color" | "icon" | "action">>;
 
 const defaultDuration = 5000;
 const defaultDurationWithAction = 8000;
@@ -18,14 +32,32 @@ const defaultLabels = {
  */
 export type ToastViewportOwnerState = Record<string, never>;
 
-export interface ToastViewportSlotProps {
-    /** Props for the `list` slot. */
-    list?: SlotPropsValue<ToastViewportOwnerState, "ol">;
-    /** Props for every `toast` slot. */
-    toast?: Partial<ToastProps>;
+export interface ToastViewportSlots<List extends ElementType = "ol", ToastElement extends ToastViewportToastElement = typeof Toast> {
+    /**
+     * Element for the `list` slot.
+     *
+     * @defaultValue `ol`
+     */
+    list?: List;
+    /**
+     * Element for the `toast` slot.
+     *
+     * @defaultValue `Toast`
+     */
+    toast?: ToastElement;
 }
 
-export interface ToastViewportProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children"> {
+export interface ToastViewportSlotProps<List extends ElementType = "ol", ToastElement extends ToastViewportToastElement = typeof Toast> {
+    /** Props for the `list` slot. */
+    list?: SlotPropsValue<ToastViewportOwnerState, List>;
+    /** Props for every `toast` slot. */
+    toast?: Partial<ComponentPropsWithRef<ToastElement>>;
+}
+
+export interface ToastViewportProps<List extends ElementType = "ol", ToastElement extends ToastViewportToastElement = typeof Toast> extends Omit<
+    HTMLAttributes<HTMLElement>,
+    "className" | "children"
+> {
     /** The toasts to show, e.g. from `useToasts`. */
     toasts: ToastData[];
     /** Called with a toast's id when its duration has passed or its action was clicked. */
@@ -34,8 +66,10 @@ export interface ToastViewportProps extends Omit<HTMLAttributes<HTMLElement>, "c
     labels?: Partial<typeof defaultLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: ToastViewportSlots<List, ToastElement>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: ToastViewportSlotProps;
+    slotProps?: ToastViewportSlotProps<List, ToastElement>;
 }
 
 interface LeavingToast {
@@ -45,17 +79,27 @@ interface LeavingToast {
     top: number;
 }
 
-interface ToastViewportItemProps {
+interface ToastViewportItemProps<ToastElement extends ToastViewportToastElement> {
     toast: ToastData;
     onDismiss: (id: string) => void;
-    toastProps?: Partial<ToastProps>;
+    toastSlot?: ToastElement;
+    toastProps?: Partial<ComponentPropsWithRef<ToastElement>>;
     /** Set while the toast plays its exit animation after it was removed from `toasts`: the distance from the top of the list. */
     leavingTop?: number;
     onLeft: (id: string) => void;
     itemRef: (element: HTMLLIElement | null) => void;
 }
 
-function ToastViewportItem({ toast, onDismiss, toastProps, leavingTop, onLeft, itemRef }: ToastViewportItemProps) {
+function ToastViewportItem<ToastElement extends ToastViewportToastElement>({
+    toast,
+    onDismiss,
+    toastSlot,
+    toastProps,
+    leavingTop,
+    onLeft,
+    itemRef,
+}: ToastViewportItemProps<ToastElement>) {
+    const ToastSlot: ElementType = toastSlot ?? Toast;
     const leaving = leavingTop != null;
     const elementRef = useRef<HTMLLIElement | null>(null);
     const onLeftRef = useRef(onLeft);
@@ -115,7 +159,7 @@ function ToastViewportItem({ toast, onDismiss, toastProps, leavingTop, onLeft, i
             onFocus={() => setPaused(true)}
             onBlur={() => setPaused(false)}
         >
-            <Toast
+            <ToastSlot
                 {...toastProps}
                 role={toast.color === "error" ? "alert" : undefined}
                 message={toast.message}
@@ -141,13 +185,16 @@ function ToastViewportItem({ toast, onDismiss, toastProps, leavingTop, onLeft, i
  * Shows toasts at the bottom of the screen and dismisses each after its duration, paused while the pointer or focus is
  * on it. Place it once per app, inside the `Theme`, and hold its toasts with `useToasts`.
  */
-export const ToastViewport = forwardRef<HTMLElement, ToastViewportProps>(function ToastViewport(
-    { toasts, onDismiss, labels: labelsProp, className, slotProps, ...restProps },
-    ref,
+export const ToastViewport: <List extends ElementType = "ol", ToastElement extends ToastViewportToastElement = typeof Toast>(
+    props: ToastViewportProps<List, ToastElement> & RefAttributes<HTMLElement>,
+) => ReactNode = forwardRef(function ToastViewport<List extends ElementType = "ol", ToastElement extends ToastViewportToastElement = typeof Toast>(
+    { toasts, onDismiss, labels: labelsProp, className, slots, slotProps, ...restProps }: ToastViewportProps<List, ToastElement>,
+    ref: ForwardedRef<HTMLElement>,
 ) {
     const ownerState: ToastViewportOwnerState = {};
     const labels = { ...defaultLabels, ...labelsProp };
-    const listProps = resolveSlotProps<ToastViewportOwnerState, "ol", "ol">({
+    const ListSlot: ElementType = slots?.list ?? "ol";
+    const listProps = resolveSlotProps<ToastViewportOwnerState, List, "ol">({
         ownProps: { className: styles.list, "aria-live": "polite" },
         slotProps: slotProps?.list,
         ownerState,
@@ -182,12 +229,13 @@ export const ToastViewport = forwardRef<HTMLElement, ToastViewportProps>(functio
 
     return (
         <section {...restProps} ref={ref} aria-label={labels.region} className={clsx(styles.root, className)}>
-            <ol {...listProps}>
+            <ListSlot {...listProps}>
                 {items.map(({ toast, leavingTop }) => (
                     <ToastViewportItem
                         key={toast.id}
                         toast={toast}
                         onDismiss={onDismiss}
+                        toastSlot={slots?.toast}
                         toastProps={slotProps?.toast}
                         leavingTop={leavingTop}
                         onLeft={(id) => {
@@ -203,7 +251,7 @@ export const ToastViewport = forwardRef<HTMLElement, ToastViewportProps>(functio
                         }}
                     />
                 ))}
-            </ol>
+            </ListSlot>
         </section>
     );
 });

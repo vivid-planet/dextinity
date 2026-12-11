@@ -1,5 +1,18 @@
 import { clsx } from "clsx";
-import { type FocusEvent, forwardRef, type HTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type FocusEvent,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type ReactNode,
+    type RefAttributes,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Dropzone, type DropzoneProps, type DropzoneRejection } from "../dropzone/Dropzone";
@@ -9,6 +22,8 @@ import { IconButton } from "../iconButton/IconButton";
 import { ProgressBar } from "../progressBar/ProgressBar";
 import { formatFileSize } from "./fileSize";
 import styles from "./FileUpload.module.scss";
+
+type DropzoneSlotElement = ElementType<Pick<DropzoneProps, "onFiles" | "onReject" | "accept" | "maxSize" | "multiple" | "disabled" | "description">>;
 
 /** An uploaded file, as `onUpload` returns it. */
 export interface FileUploadFile {
@@ -77,14 +92,34 @@ export type FileUploadOwnerState = {
     uploading: boolean;
 };
 
-export interface FileUploadSlotProps {
-    /** Props for the `files` slot, the list of uploaded, uploading, and failed files. */
-    files?: SlotPropsValue<FileUploadOwnerState, "ul">;
-    /** Props for the drop area, e.g. its `labels`. */
-    dropzone?: Partial<Omit<DropzoneProps, "onFiles" | "onReject" | "accept" | "maxSize" | "multiple" | "disabled" | "overlay" | "uploads">>;
+export interface FileUploadSlots<Files extends ElementType, DropzoneElement extends DropzoneSlotElement> {
+    /**
+     * Element for the `files` slot.
+     *
+     * @defaultValue `ul`
+     */
+    files?: Files;
+    /**
+     * Element for the `dropzone` slot.
+     *
+     * @defaultValue `Dropzone`
+     */
+    dropzone?: DropzoneElement;
 }
 
-export interface FileUploadProps
+export interface FileUploadSlotProps<Files extends ElementType = "ul", DropzoneElement extends DropzoneSlotElement = typeof Dropzone> {
+    /** Props for the `files` slot, the list of uploaded, uploading, and failed files. */
+    files?: SlotPropsValue<FileUploadOwnerState, Files>;
+    /** Props for the drop area, e.g. its `labels`. */
+    dropzone?: Partial<
+        Omit<
+            ComponentPropsWithRef<DropzoneElement>,
+            "onFiles" | "onReject" | "accept" | "maxSize" | "multiple" | "disabled" | "overlay" | "uploads" | "className"
+        >
+    > & { className?: string };
+}
+
+export interface FileUploadProps<Files extends ElementType = "ul", DropzoneElement extends DropzoneSlotElement = typeof Dropzone>
     extends ControlAriaProps, Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onChange" | "defaultValue" | keyof ControlAriaProps> {
     /** The uploaded files. */
     value: ReadonlyArray<FileUploadFile>;
@@ -133,8 +168,10 @@ export interface FileUploadProps
     labels?: Partial<FileUploadLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: FileUploadSlots<Files, DropzoneElement>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: FileUploadSlotProps;
+    slotProps?: FileUploadSlotProps<Files, DropzoneElement>;
 }
 
 interface PendingFile {
@@ -154,7 +191,9 @@ function rejectionMessage(reason: DropzoneRejection["reason"] | "count", labels:
  * Uploads files by dragging them in or choosing them, and lists them with their progress. The value is the list of uploaded files, as
  * `onUpload` describes them; failed uploads can be retried.
  */
-export const FileUpload = forwardRef<HTMLDivElement, FileUploadProps>(function FileUpload(
+export const FileUpload: <Files extends ElementType = "ul", DropzoneElement extends DropzoneSlotElement = typeof Dropzone>(
+    props: FileUploadProps<Files, DropzoneElement> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function FileUpload<Files extends ElementType = "ul", DropzoneElement extends DropzoneSlotElement = typeof Dropzone>(
     {
         value,
         onChange,
@@ -176,12 +215,13 @@ export const FileUpload = forwardRef<HTMLDivElement, FileUploadProps>(function F
         formatSize = formatFileSize,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         onFocus,
         onBlur,
         ...restProps
-    },
-    ref,
+    }: FileUploadProps<Files, DropzoneElement>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const [pending, setPending] = useState<PendingFile[]>([]);
@@ -346,7 +386,10 @@ export const FileUpload = forwardRef<HTMLDivElement, FileUploadProps>(function F
 
     const showsDropzone = !readOnly && !full;
 
-    const filesProps = resolveSlotProps<FileUploadOwnerState, "ul", "ul">({
+    const FilesSlot: ElementType = slots?.files ?? "ul";
+    const DropzoneSlot: ElementType = slots?.dropzone ?? Dropzone;
+
+    const filesProps = resolveSlotProps<FileUploadOwnerState, Files, "ul">({
         ownProps: { className: styles.files },
         slotProps: slotProps?.files,
         ownerState,
@@ -390,7 +433,7 @@ export const FileUpload = forwardRef<HTMLDivElement, FileUploadProps>(function F
             }}
         >
             {showsDropzone && (
-                <Dropzone
+                <DropzoneSlot
                     description={description}
                     {...slotProps?.dropzone}
                     className={clsx(styles.dropzone, slotProps?.dropzone?.className)}
@@ -403,7 +446,7 @@ export const FileUpload = forwardRef<HTMLDivElement, FileUploadProps>(function F
                 />
             )}
             {(value.length > 0 || pending.length > 0) && (
-                <ul {...filesProps}>
+                <FilesSlot {...filesProps}>
                     {value.map((file) => (
                         <li key={file.id} className={styles.file} data-status="done">
                             {file.thumbnailUrl != null ? (
@@ -459,7 +502,7 @@ export const FileUpload = forwardRef<HTMLDivElement, FileUploadProps>(function F
                             </span>
                         </li>
                     ))}
-                </ul>
+                </FilesSlot>
             )}
         </div>
     );

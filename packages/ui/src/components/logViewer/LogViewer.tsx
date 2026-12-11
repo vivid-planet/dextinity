@@ -1,9 +1,12 @@
 import { clsx } from "clsx";
 import {
     type CSSProperties,
+    type ElementType,
+    type ForwardedRef,
     forwardRef,
     type HTMLAttributes,
     type ReactNode,
+    type RefAttributes,
     useEffect,
     useId,
     useLayoutEffect,
@@ -56,16 +59,41 @@ export type LogViewerOwnerState = {
     loading: boolean;
 };
 
-export interface LogViewerSlotProps {
-    /** Props for the `header` slot, the row with the title, actions, and copy button. */
-    header?: SlotPropsValue<LogViewerOwnerState, "div">;
-    /** Props for the `viewport` slot, the scrollable area. */
-    viewport?: SlotPropsValue<LogViewerOwnerState, "div">;
-    /** Props for the `lines` slot, the list of lines. */
-    lines?: SlotPropsValue<LogViewerOwnerState, "ol">;
+export interface LogViewerSlots<Header extends ElementType = "div", Viewport extends ElementType = "div", Lines extends ElementType = "ol"> {
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `div`
+     */
+    header?: Header;
+    /**
+     * Element for the `viewport` slot.
+     *
+     * @defaultValue `div`
+     */
+    viewport?: Viewport;
+    /**
+     * Element for the `lines` slot.
+     *
+     * @defaultValue `ol`
+     */
+    lines?: Lines;
 }
 
-export interface LogViewerProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title" | "content" | "onCopy"> {
+export interface LogViewerSlotProps<Header extends ElementType = "div", Viewport extends ElementType = "div", Lines extends ElementType = "ol"> {
+    /** Props for the `header` slot, the row with the title, actions, and copy button. */
+    header?: SlotPropsValue<LogViewerOwnerState, Header>;
+    /** Props for the `viewport` slot, the scrollable area. */
+    viewport?: SlotPropsValue<LogViewerOwnerState, Viewport>;
+    /** Props for the `lines` slot, the list of lines. */
+    lines?: SlotPropsValue<LogViewerOwnerState, Lines>;
+}
+
+export interface LogViewerProps<
+    Header extends ElementType = "div",
+    Viewport extends ElementType = "div",
+    Lines extends ElementType = "ol",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title" | "content" | "onCopy"> {
     /** The log text. Lines are separated by line breaks. */
     content: string;
     /** A heading above the log, e.g. the job's name. Also the log's accessible name. */
@@ -106,8 +134,10 @@ export interface LogViewerProps extends Omit<HTMLAttributes<HTMLDivElement>, "cl
     className?: string;
     /** Inline styles, e.g. `--dextinity-log-viewer-max-height` to limit the log's height. */
     style?: CSSProperties;
+    /** Sets which element a named inner part renders as. */
+    slots?: LogViewerSlots<Header, Viewport, Lines>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: LogViewerSlotProps;
+    slotProps?: LogViewerSlotProps<Header, Viewport, Lines>;
 }
 
 const copiedDuration = 1600;
@@ -129,7 +159,13 @@ function isAtEnd(element: HTMLElement) {
 /**
  * The output of a job or process in mono, with line numbers and a copy button. While following, it keeps the latest lines in view.
  */
-export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function LogViewer(
+export const LogViewer: <Header extends ElementType = "div", Viewport extends ElementType = "div", Lines extends ElementType = "ol">(
+    props: LogViewerProps<Header, Viewport, Lines> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function LogViewer<
+    Header extends ElementType = "div",
+    Viewport extends ElementType = "div",
+    Lines extends ElementType = "ol",
+>(
     {
         content,
         title,
@@ -142,11 +178,12 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
         onCopy,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         style,
         ...restProps
-    },
-    ref,
+    }: LogViewerProps<Header, Viewport, Lines>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: LogViewerOwnerState = { lineNumbers, wrap, follow, loading };
@@ -192,12 +229,16 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
         }
     };
 
-    const headerProps = resolveSlotProps<LogViewerOwnerState, "div", "div">({
+    const HeaderSlot: ElementType = slots?.header ?? "div";
+    const ViewportSlot: ElementType = slots?.viewport ?? "div";
+    const LinesSlot: ElementType = slots?.lines ?? "ol";
+
+    const headerProps = resolveSlotProps<LogViewerOwnerState, Header, "div">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
     });
-    const viewportProps = resolveSlotProps<LogViewerOwnerState, "div", "div">({
+    const viewportProps = resolveSlotProps<LogViewerOwnerState, Viewport, "div">({
         ownProps: {
             ref: viewportRef,
             className: styles.viewport,
@@ -216,7 +257,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
         slotProps: slotProps?.viewport,
         ownerState,
     });
-    const linesProps = resolveSlotProps<LogViewerOwnerState, "ol", "ol">({
+    const linesProps = resolveSlotProps<LogViewerOwnerState, Lines, "ol">({
         ownProps: { className: styles.lines },
         slotProps: slotProps?.lines,
         ownerState,
@@ -235,7 +276,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
             data-loading={ownerState.loading ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...headerProps}>
+            <HeaderSlot {...headerProps}>
                 {title != null && (
                     <span id={titleId} className={styles.title}>
                         {title}
@@ -257,12 +298,12 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
                 <span className={styles.status} role="status">
                     {copied ? labels.copied : null}
                 </span>
-            </div>
-            <div {...viewportProps}>
+            </HeaderSlot>
+            <ViewportSlot {...viewportProps}>
                 {lines.length === 0 && !loading ? (
                     <p className={styles.empty}>{labels.empty}</p>
                 ) : (
-                    <ol {...linesProps}>
+                    <LinesSlot {...linesProps}>
                         {lines.map((line, index) => (
                             <li key={lineKeys[index]} className={styles.line} data-color={getLineColor?.(line, index)}>
                                 {lineNumbers && (
@@ -273,10 +314,10 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
                                 <span className={styles.text}>{line === "" ? "​" : line}</span>
                             </li>
                         ))}
-                    </ol>
+                    </LinesSlot>
                 )}
                 {loading && <Spinner className={styles.spinner} />}
-            </div>
+            </ViewportSlot>
             {follow && !atEnd && (
                 <Button size="small" variant="outlined" className={styles.jump} startIcon={<Icon name="arrow-down" />} onClick={jumpToLatest}>
                     {labels.jumpToLatest}

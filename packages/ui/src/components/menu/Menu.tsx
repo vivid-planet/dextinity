@@ -1,6 +1,16 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactElement,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -10,6 +20,8 @@ import styles from "./Menu.module.scss";
 
 export type MenuPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
 
+type MenuPositionerElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseMenu.Positioner>>;
+
 /**
  * The resolved configuration that influences the component's appearance or behavior.
  */
@@ -18,12 +30,24 @@ export type MenuOwnerState = {
     disabled: boolean;
 };
 
-export interface MenuSlotProps {
-    /** Props for the `positioner` slot, which places the menu next to its trigger. */
-    positioner?: SlotPropsValue<MenuOwnerState, typeof BaseMenu.Positioner>;
+export interface MenuSlots<Positioner extends MenuPositionerElement = typeof BaseMenu.Positioner> {
+    /**
+     * Element for the `positioner` slot.
+     *
+     * @defaultValue base-ui `Menu.Positioner`
+     */
+    positioner?: Positioner;
 }
 
-export interface MenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface MenuSlotProps<Positioner extends MenuPositionerElement = typeof BaseMenu.Positioner> {
+    /** Props for the `positioner` slot, which places the menu next to its trigger. */
+    positioner?: SlotPropsValue<MenuOwnerState, Positioner>;
+}
+
+export interface MenuProps<Positioner extends MenuPositionerElement = typeof BaseMenu.Positioner> extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    "className" | "children"
+> {
     /** The element that opens the menu, e.g. an `IconButton`. It must accept a ref and event handlers; it gets `aria-haspopup` and `aria-expanded`. */
     trigger: ReactElement;
     /** Whether the menu is open. */
@@ -46,22 +70,39 @@ export interface MenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "classNa
     children: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: MenuSlots<Positioner>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: MenuSlotProps;
+    slotProps?: MenuSlotProps<Positioner>;
 }
 
 /**
  * A list of actions at a trigger. Arrow keys move through the items, Enter selects, Escape closes.
  */
-export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(
-    { trigger, children, open, onOpenChange, placement = "bottom-start", disabled = false, className, slotProps, ...restProps },
-    ref,
+export const Menu: <Positioner extends MenuPositionerElement = typeof BaseMenu.Positioner>(
+    props: MenuProps<Positioner> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Menu<Positioner extends MenuPositionerElement = typeof BaseMenu.Positioner>(
+    {
+        trigger,
+        children,
+        open,
+        onOpenChange,
+        placement = "bottom-start",
+        disabled = false,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: MenuProps<Positioner>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: MenuOwnerState = { placement, disabled };
     const { anchorRef, container } = useThemePortalContainer<HTMLElement>();
     const [side, align] = ownerState.placement.split("-") as ["bottom" | "top", "start" | "end"];
 
-    const positionerProps = resolveSlotProps<MenuOwnerState, typeof BaseMenu.Positioner, typeof BaseMenu.Positioner>({
+    const PositionerSlot: ElementType = slots?.positioner ?? BaseMenu.Positioner;
+
+    const positionerProps = resolveSlotProps<MenuOwnerState, Positioner, typeof BaseMenu.Positioner>({
         ownProps: { side, align, sideOffset: 6, collisionPadding: popupCollisionPadding, className: styles.positioner },
         slotProps: slotProps?.positioner,
         ownerState,
@@ -72,11 +113,11 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(
             <BaseMenu.Trigger ref={anchorRef} render={trigger} disabled={ownerState.disabled} />
             <BaseMenu.Portal container={container}>
                 <FieldContextReset>
-                    <BaseMenu.Positioner {...positionerProps}>
+                    <PositionerSlot {...positionerProps}>
                         <BaseMenu.Popup {...restProps} ref={ref} data-placement={ownerState.placement} className={clsx(styles.root, className)}>
                             {children}
                         </BaseMenu.Popup>
-                    </BaseMenu.Positioner>
+                    </PositionerSlot>
                 </FieldContextReset>
             </BaseMenu.Portal>
         </BaseMenu.Root>

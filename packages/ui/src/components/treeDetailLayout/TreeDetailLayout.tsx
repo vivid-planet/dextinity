@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import styles from "./TreeDetailLayout.module.scss";
@@ -16,22 +16,82 @@ export type TreeDetailLayoutOwnerState = {
 
 type TreeDetailLayoutSurface = "glass" | "solid" | "none";
 
-export interface TreeDetailLayoutSlotProps {
-    /** Props for the `header` slot. */
-    header?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `body` slot, which holds the tree column and the detail. */
-    body?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `main` slot, the card with the toolbar and the tree. */
-    main?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `toolbar` slot. */
-    toolbar?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `tree` slot. */
-    tree?: SlotPropsValue<TreeDetailLayoutOwnerState, "div">;
-    /** Props for the `detail` slot. */
-    detail?: SlotPropsValue<TreeDetailLayoutOwnerState, "aside">;
+export interface TreeDetailLayoutSlots<
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+> {
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `div`
+     */
+    header?: Header;
+    /**
+     * Element for the `body` slot.
+     *
+     * @defaultValue `div`
+     */
+    body?: Body;
+    /**
+     * Element for the `main` slot.
+     *
+     * @defaultValue `div`
+     */
+    main?: Main;
+    /**
+     * Element for the `toolbar` slot.
+     *
+     * @defaultValue `div`
+     */
+    toolbar?: Toolbar;
+    /**
+     * Element for the `tree` slot.
+     *
+     * @defaultValue `div`
+     */
+    tree?: Tree;
+    /**
+     * Element for the `detail` slot.
+     *
+     * @defaultValue `aside`
+     */
+    detail?: Detail;
 }
 
-export interface TreeDetailLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface TreeDetailLayoutSlotProps<
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+> {
+    /** Props for the `header` slot. */
+    header?: SlotPropsValue<TreeDetailLayoutOwnerState, Header>;
+    /** Props for the `body` slot, which holds the tree column and the detail. */
+    body?: SlotPropsValue<TreeDetailLayoutOwnerState, Body>;
+    /** Props for the `main` slot, the card with the toolbar and the tree. */
+    main?: SlotPropsValue<TreeDetailLayoutOwnerState, Main>;
+    /** Props for the `toolbar` slot. */
+    toolbar?: SlotPropsValue<TreeDetailLayoutOwnerState, Toolbar>;
+    /** Props for the `tree` slot. */
+    tree?: SlotPropsValue<TreeDetailLayoutOwnerState, Tree>;
+    /** Props for the `detail` slot. */
+    detail?: SlotPropsValue<TreeDetailLayoutOwnerState, Detail>;
+}
+
+export interface TreeDetailLayoutProps<
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The page header with the scope, the count, and the primary action, e.g. a `PageHeader`. */
     header: ReactNode;
     /** At the top of the tree's card: select all, search, status filter, expand and collapse all, e.g. a `FilterBar`. */
@@ -54,46 +114,82 @@ export interface TreeDetailLayoutProps extends Omit<HTMLAttributes<HTMLDivElemen
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: TreeDetailLayoutSlots<Header, Body, Main, Toolbar, Tree, Detail>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TreeDetailLayoutSlotProps;
+    slotProps?: TreeDetailLayoutSlotProps<Header, Body, Main, Toolbar, Tree, Detail>;
 }
 
 /**
  * The layout of a tree page, e.g. the page tree: the page header, and a card with a toolbar and the tree, with the detail of the selected
  * node next to it. In narrow layouts the detail moves below the tree.
  */
-export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps>(function TreeDetailLayout(
-    { header, toolbar, surface = "glass", children, detail, detailLabel, className, slotProps, ...restProps },
-    ref,
+export const TreeDetailLayout: <
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+>(
+    props: TreeDetailLayoutProps<Header, Body, Main, Toolbar, Tree, Detail> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function TreeDetailLayout<
+    Header extends ElementType = "div",
+    Body extends ElementType = "div",
+    Main extends ElementType = "div",
+    Toolbar extends ElementType = "div",
+    Tree extends ElementType = "div",
+    Detail extends ElementType = "aside",
+>(
+    {
+        header,
+        toolbar,
+        surface = "glass",
+        children,
+        detail,
+        detailLabel,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: TreeDetailLayoutProps<Header, Body, Main, Toolbar, Tree, Detail>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: TreeDetailLayoutOwnerState = { toolbar: toolbar != null, surface };
 
-    const headerProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const HeaderSlot: ElementType = slots?.header ?? "div";
+    const BodySlot: ElementType = slots?.body ?? "div";
+    const MainSlot: ElementType = slots?.main ?? "div";
+    const ToolbarSlot: ElementType = slots?.toolbar ?? "div";
+    const TreeSlot: ElementType = slots?.tree ?? "div";
+    const DetailSlot: ElementType = slots?.detail ?? "aside";
+
+    const headerProps = resolveSlotProps<TreeDetailLayoutOwnerState, Header, "div">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
     });
-    const bodyProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const bodyProps = resolveSlotProps<TreeDetailLayoutOwnerState, Body, "div">({
         ownProps: { className: styles.body },
         slotProps: slotProps?.body,
         ownerState,
     });
-    const mainProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const mainProps = resolveSlotProps<TreeDetailLayoutOwnerState, Main, "div">({
         ownProps: { className: styles.main },
         slotProps: slotProps?.main,
         ownerState,
     });
-    const toolbarProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const toolbarProps = resolveSlotProps<TreeDetailLayoutOwnerState, Toolbar, "div">({
         ownProps: { className: styles.toolbar },
         slotProps: slotProps?.toolbar,
         ownerState,
     });
-    const treeProps = resolveSlotProps<TreeDetailLayoutOwnerState, "div", "div">({
+    const treeProps = resolveSlotProps<TreeDetailLayoutOwnerState, Tree, "div">({
         ownProps: { className: styles.tree },
         slotProps: slotProps?.tree,
         ownerState,
     });
-    const detailProps = resolveSlotProps<TreeDetailLayoutOwnerState, "aside", "aside">({
+    const detailProps = resolveSlotProps<TreeDetailLayoutOwnerState, Detail, "aside">({
         ownProps: { className: styles.detail, "aria-label": detailLabel },
         slotProps: slotProps?.detail,
         ownerState,
@@ -107,14 +203,14 @@ export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps
             data-surface={ownerState.surface}
             className={clsx(styles.root, className)}
         >
-            <div {...headerProps}>{header}</div>
-            <div {...bodyProps}>
-                <div {...mainProps}>
-                    {toolbar != null && <div {...toolbarProps}>{toolbar}</div>}
-                    <div {...treeProps}>{children}</div>
-                </div>
-                <aside {...detailProps}>{detail}</aside>
-            </div>
+            <HeaderSlot {...headerProps}>{header}</HeaderSlot>
+            <BodySlot {...bodyProps}>
+                <MainSlot {...mainProps}>
+                    {toolbar != null && <ToolbarSlot {...toolbarProps}>{toolbar}</ToolbarSlot>}
+                    <TreeSlot {...treeProps}>{children}</TreeSlot>
+                </MainSlot>
+                <DetailSlot {...detailProps}>{detail}</DetailSlot>
+            </BodySlot>
         </div>
     );
 });

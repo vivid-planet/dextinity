@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, useState } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes, useState } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
@@ -41,16 +41,41 @@ export const defaultPaginationLabels: PaginationLabels = {
     page: (page) => `Page ${page}`,
 };
 
-export interface PaginationSlotProps {
-    /** Props for the `pageSize` slot, the "per page" label and picker. */
-    pageSize?: SlotPropsValue<PaginationOwnerState, "div">;
-    /** Props for the `range` slot, the visible range of entries. */
-    range?: SlotPropsValue<PaginationOwnerState, "span">;
-    /** Props for the `pages` slot, the page buttons with previous and next. */
-    pages?: SlotPropsValue<PaginationOwnerState, "div">;
+export interface PaginationSlots<PageSize extends ElementType, Range extends ElementType, Pages extends ElementType> {
+    /**
+     * Element for the `pageSize` slot.
+     *
+     * @defaultValue `div`
+     */
+    pageSize?: PageSize;
+    /**
+     * Element for the `range` slot.
+     *
+     * @defaultValue `span`
+     */
+    range?: Range;
+    /**
+     * Element for the `pages` slot.
+     *
+     * @defaultValue `div`
+     */
+    pages?: Pages;
 }
 
-export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children"> {
+export interface PaginationSlotProps<PageSize extends ElementType = "div", Range extends ElementType = "span", Pages extends ElementType = "div"> {
+    /** Props for the `pageSize` slot, the "per page" label and picker. */
+    pageSize?: SlotPropsValue<PaginationOwnerState, PageSize>;
+    /** Props for the `range` slot, the visible range of entries. */
+    range?: SlotPropsValue<PaginationOwnerState, Range>;
+    /** Props for the `pages` slot, the page buttons with previous and next. */
+    pages?: SlotPropsValue<PaginationOwnerState, Pages>;
+}
+
+export interface PaginationProps<
+    PageSize extends ElementType = "div",
+    Range extends ElementType = "span",
+    Pages extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLElement>, "className" | "children"> {
     /** The current page, starting at 1. */
     page: number;
     /** Entries per page. */
@@ -74,8 +99,10 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, "clas
     labels?: Partial<PaginationLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: PaginationSlots<PageSize, Range, Pages>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: PaginationSlotProps;
+    slotProps?: PaginationSlotProps<PageSize, Range, Pages>;
 }
 
 type PageItem = number | "gap-start" | "gap-end";
@@ -108,7 +135,13 @@ const defaultPageSizeOptions = [10, 25, 50, 100];
 /**
  * Pages through a long list, with an adjustable number of entries per page.
  */
-export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagination(
+export const Pagination: <PageSize extends ElementType = "div", Range extends ElementType = "span", Pages extends ElementType = "div">(
+    props: PaginationProps<PageSize, Range, Pages> & RefAttributes<HTMLElement>,
+) => ReactNode = forwardRef(function Pagination<
+    PageSize extends ElementType = "div",
+    Range extends ElementType = "span",
+    Pages extends ElementType = "div",
+>(
     {
         page,
         pageSize,
@@ -118,10 +151,11 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
         pageSizeOptions = defaultPageSizeOptions,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: PaginationProps<PageSize, Range, Pages>,
+    ref: ForwardedRef<HTMLElement>,
 ) {
     const labels = { ...defaultPaginationLabels, ...labelsProp };
     const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -131,17 +165,21 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
     const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
     const to = Math.min(page * pageSize, total);
 
-    const pageSizeProps = resolveSlotProps<PaginationOwnerState, "div", "div">({
+    const PageSizeSlot: ElementType = slots?.pageSize ?? "div";
+    const RangeSlot: ElementType = slots?.range ?? "span";
+    const PagesSlot: ElementType = slots?.pages ?? "div";
+
+    const pageSizeProps = resolveSlotProps<PaginationOwnerState, PageSize, "div">({
         ownProps: { className: styles.pageSize },
         slotProps: slotProps?.pageSize,
         ownerState,
     });
-    const rangeProps = resolveSlotProps<PaginationOwnerState, "span", "span">({
+    const rangeProps = resolveSlotProps<PaginationOwnerState, Range, "span">({
         ownProps: { className: styles.range },
         slotProps: slotProps?.range,
         ownerState,
     });
-    const pagesProps = resolveSlotProps<PaginationOwnerState, "div", "div">({
+    const pagesProps = resolveSlotProps<PaginationOwnerState, Pages, "div">({
         ownProps: { className: styles.pages },
         slotProps: slotProps?.pages,
         ownerState,
@@ -157,7 +195,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
             className={clsx(styles.root, className)}
         >
             {onPageSizeChange != null && (
-                <div {...pageSizeProps}>
+                <PageSizeSlot {...pageSizeProps}>
                     <span aria-hidden>{labels.pageSize}</span>
                     <Menu
                         open={pageSizeMenuOpen}
@@ -176,10 +214,10 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
                             ))}
                         </MenuRadioGroup>
                     </Menu>
-                </div>
+                </PageSizeSlot>
             )}
-            <span {...rangeProps}>{labels.range(from, to, total)}</span>
-            <div {...pagesProps}>
+            <RangeSlot {...rangeProps}>{labels.range(from, to, total)}</RangeSlot>
+            <PagesSlot {...pagesProps}>
                 <IconButton
                     variant="text"
                     color="secondary"
@@ -218,7 +256,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
                 >
                     <Icon name="chevron-right" />
                 </IconButton>
-            </div>
+            </PagesSlot>
         </nav>
     );
 });

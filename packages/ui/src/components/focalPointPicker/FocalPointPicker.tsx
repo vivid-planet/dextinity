@@ -1,10 +1,23 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type HTMLAttributes, type KeyboardEvent, type PointerEvent, useRef } from "react";
+import {
+    type CSSProperties,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type KeyboardEvent,
+    type PointerEvent,
+    type ReactNode,
+    type RefAttributes,
+    useRef,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import type { FocalPoint } from "../assetThumbnail/AssetThumbnail";
 import { type ControlAriaProps, useGroupControl } from "../field/ControlFrame";
 import styles from "./FocalPointPicker.module.scss";
+
+type FocalPointPickerImageElement = ElementType<{ src?: string; alt?: string }>;
 
 export interface FocalPointPickerLabels {
     /** The accessible name of the point. */
@@ -33,18 +46,60 @@ export type FocalPointPickerOwnerState = {
     invalid: boolean;
 };
 
-export interface FocalPointPickerSlotProps {
-    /** Props for the `stage` slot, the area holding the image and the point. */
-    stage?: SlotPropsValue<FocalPointPickerOwnerState, "div">;
-    /** Props for the `image` slot. */
-    image?: SlotPropsValue<FocalPointPickerOwnerState, "img">;
-    /** Props for the `marker` slot, the draggable point. */
-    marker?: SlotPropsValue<FocalPointPickerOwnerState, "span">;
-    /** Props for the `previews` slot, the row of crops. */
-    previews?: SlotPropsValue<FocalPointPickerOwnerState, "div">;
+export interface FocalPointPickerSlots<
+    Stage extends ElementType = "div",
+    ImageElement extends FocalPointPickerImageElement = "img",
+    Marker extends ElementType = "span",
+    Previews extends ElementType = "div",
+> {
+    /**
+     * Element for the `stage` slot.
+     *
+     * @defaultValue `div`
+     */
+    stage?: Stage;
+    /**
+     * Element for the `image` slot.
+     *
+     * @defaultValue `img`
+     */
+    image?: ImageElement;
+    /**
+     * Element for the `marker` slot.
+     *
+     * @defaultValue `span`
+     */
+    marker?: Marker;
+    /**
+     * Element for the `previews` slot.
+     *
+     * @defaultValue `div`
+     */
+    previews?: Previews;
 }
 
-export interface FocalPointPickerProps
+export interface FocalPointPickerSlotProps<
+    Stage extends ElementType = "div",
+    ImageElement extends FocalPointPickerImageElement = "img",
+    Marker extends ElementType = "span",
+    Previews extends ElementType = "div",
+> {
+    /** Props for the `stage` slot, the area holding the image and the point. */
+    stage?: SlotPropsValue<FocalPointPickerOwnerState, Stage>;
+    /** Props for the `image` slot. */
+    image?: SlotPropsValue<FocalPointPickerOwnerState, ImageElement>;
+    /** Props for the `marker` slot, the draggable point. */
+    marker?: SlotPropsValue<FocalPointPickerOwnerState, Marker>;
+    /** Props for the `previews` slot, the row of crops. */
+    previews?: SlotPropsValue<FocalPointPickerOwnerState, Previews>;
+}
+
+export interface FocalPointPickerProps<
+    Stage extends ElementType = "div",
+    ImageElement extends FocalPointPickerImageElement = "img",
+    Marker extends ElementType = "span",
+    Previews extends ElementType = "div",
+>
     extends ControlAriaProps, Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onChange" | keyof ControlAriaProps> {
     /** The URL of the image. */
     src: string;
@@ -83,8 +138,10 @@ export interface FocalPointPickerProps
     labels?: Partial<FocalPointPickerLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: FocalPointPickerSlots<Stage, ImageElement, Marker, Previews>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: FocalPointPickerSlotProps;
+    slotProps?: FocalPointPickerSlotProps<Stage, ImageElement, Marker, Previews>;
 }
 
 function clamp(value: number) {
@@ -103,7 +160,19 @@ function toPercent(value: number) {
  * Sets the point an image is cropped around, by clicking or dragging in the image or with the arrow keys, and previews the crops. For a
  * label, description, or a validation message, put it in a `Field` with `layout="group"`, whose label names the picker's group.
  */
-export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps>(function FocalPointPicker(
+export const FocalPointPicker: <
+    Stage extends ElementType = "div",
+    ImageElement extends FocalPointPickerImageElement = "img",
+    Marker extends ElementType = "span",
+    Previews extends ElementType = "div",
+>(
+    props: FocalPointPickerProps<Stage, ImageElement, Marker, Previews> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function FocalPointPicker<
+    Stage extends ElementType = "div",
+    ImageElement extends FocalPointPickerImageElement = "img",
+    Marker extends ElementType = "span",
+    Previews extends ElementType = "div",
+>(
     {
         src,
         alt = "",
@@ -119,10 +188,11 @@ export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps
         "aria-describedby": ariaDescribedBy,
         "aria-invalid": ariaInvalid,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: FocalPointPickerProps<Stage, ImageElement, Marker, Previews>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const { control } = useGroupControl({
@@ -163,7 +233,12 @@ export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps
         onChange({ x: round(clamp(value.x + move[0])), y: round(clamp(value.y + move[1])) });
     };
 
-    const stageProps = resolveSlotProps<FocalPointPickerOwnerState, "div", "div">({
+    const StageSlot: ElementType = slots?.stage ?? "div";
+    const ImageSlot: ElementType = slots?.image ?? "img";
+    const MarkerSlot: ElementType = slots?.marker ?? "span";
+    const PreviewsSlot: ElementType = slots?.previews ?? "div";
+
+    const stageProps = resolveSlotProps<FocalPointPickerOwnerState, Stage, "div">({
         ownProps: {
             className: styles.stage,
             onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
@@ -184,12 +259,12 @@ export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps
         slotProps: slotProps?.stage,
         ownerState,
     });
-    const imageProps = resolveSlotProps<FocalPointPickerOwnerState, "img", "img">({
+    const imageProps = resolveSlotProps<FocalPointPickerOwnerState, ImageElement, "img">({
         ownProps: { className: styles.image, src, alt, draggable: false },
         slotProps: slotProps?.image,
         ownerState,
     });
-    const markerProps = resolveSlotProps<FocalPointPickerOwnerState, "span", "span">({
+    const markerProps = resolveSlotProps<FocalPointPickerOwnerState, Marker, "span">({
         ownProps: {
             ref: markerRef,
             className: styles.marker,
@@ -210,7 +285,7 @@ export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps
         slotProps: slotProps?.marker,
         ownerState,
     });
-    const previewsProps = resolveSlotProps<FocalPointPickerOwnerState, "div", "div">({
+    const previewsProps = resolveSlotProps<FocalPointPickerOwnerState, Previews, "div">({
         ownProps: { className: styles.previews },
         slotProps: slotProps?.previews,
         ownerState,
@@ -229,13 +304,13 @@ export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps
             data-invalid={ownerState.invalid ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...stageProps}>
-                <img {...imageProps} />
-                <span {...markerProps} />
+            <StageSlot {...stageProps}>
+                <ImageSlot {...imageProps} />
+                <MarkerSlot {...markerProps} />
                 {ownerState.auto && <span className={styles.autoTag}>{labels.auto}</span>}
-            </div>
+            </StageSlot>
             {ratios.length > 0 && (
-                <div {...previewsProps}>
+                <PreviewsSlot {...previewsProps}>
                     {ratios.map((ratio) => (
                         <figure key={ratio} className={styles.preview}>
                             <img
@@ -248,7 +323,7 @@ export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps
                             <figcaption className={styles.previewCaption}>{ratio.replace(":", "/")}</figcaption>
                         </figure>
                     ))}
-                </div>
+                </PreviewsSlot>
             )}
         </div>
     );

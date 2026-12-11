@@ -1,9 +1,12 @@
 import { clsx } from "clsx";
-import { forwardRef, type ReactNode, type ThHTMLAttributes } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type ReactNode, type RefAttributes, type ThHTMLAttributes } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import styles from "./TableHeaderCell.module.scss";
+
+type TableHeaderCellSortButtonElement = ElementType<{ type?: "button" }>;
+type TableHeaderCellSortIconElement = ElementType<{ name: "arrow-up" | "arrow-down" }>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -16,14 +19,38 @@ export type TableHeaderCellOwnerState = {
     sort: "ascending" | "descending" | "none";
 };
 
-export interface TableHeaderCellSlotProps {
-    /** Props for the `sortButton` slot, the button that holds the title of a sortable column. */
-    sortButton?: SlotPropsValue<TableHeaderCellOwnerState, "button">;
-    /** Props for the `sortIcon` slot, e.g. another icon `name`. */
-    sortIcon?: SlotPropsValue<TableHeaderCellOwnerState, typeof Icon>;
+export interface TableHeaderCellSlots<
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+> {
+    /**
+     * Element for the `sortButton` slot.
+     *
+     * @defaultValue `button`
+     */
+    sortButton?: SortButton;
+    /**
+     * Element for the `sortIcon` slot.
+     *
+     * @defaultValue `Icon`
+     */
+    sortIcon?: SortIcon;
 }
 
-export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "align" | "className" | "children"> {
+export interface TableHeaderCellSlotProps<
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+> {
+    /** Props for the `sortButton` slot, the button that holds the title of a sortable column. */
+    sortButton?: SlotPropsValue<TableHeaderCellOwnerState, SortButton>;
+    /** Props for the `sortIcon` slot, e.g. another icon `name`. */
+    sortIcon?: SlotPropsValue<TableHeaderCellOwnerState, SortIcon>;
+}
+
+export interface TableHeaderCellProps<
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+> extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "align" | "className" | "children"> {
     /**
      * Horizontal alignment of the content, e.g. `end` for numbers.
      *
@@ -42,25 +69,38 @@ export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCel
     children: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: TableHeaderCellSlots<SortButton, SortIcon>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TableHeaderCellSlotProps;
+    slotProps?: TableHeaderCellSlotProps<SortButton, SortIcon>;
 }
 
 /**
  * The title of a column, in the header row.
  */
-export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellProps>(function TableHeaderCell(
-    { align = "start", sort = "none", onSort, children, className, slotProps, ...restProps },
-    ref,
+export const TableHeaderCell: <
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+>(
+    props: TableHeaderCellProps<SortButton, SortIcon> & RefAttributes<HTMLTableCellElement>,
+) => ReactNode = forwardRef(function TableHeaderCell<
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+>(
+    { align = "start", sort = "none", onSort, children, className, slots, slotProps, ...restProps }: TableHeaderCellProps<SortButton, SortIcon>,
+    ref: ForwardedRef<HTMLTableCellElement>,
 ) {
     const ownerState: TableHeaderCellOwnerState = { align, sortable: onSort != null, sort: onSort != null ? sort : "none" };
 
-    const sortButtonProps = resolveSlotProps<TableHeaderCellOwnerState, "button", "button">({
+    const SortButtonSlot: ElementType = slots?.sortButton ?? "button";
+    const SortIconSlot: ElementType = slots?.sortIcon ?? Icon;
+
+    const sortButtonProps = resolveSlotProps<TableHeaderCellOwnerState, SortButton, "button">({
         ownProps: { type: "button", className: styles.sortButton, onClick: () => onSort?.() },
         slotProps: slotProps?.sortButton,
         ownerState,
     });
-    const sortIconProps = resolveSlotProps<TableHeaderCellOwnerState, typeof Icon, typeof Icon>({
+    const sortIconProps = resolveSlotProps<TableHeaderCellOwnerState, SortIcon, typeof Icon>({
         ownProps: { name: ownerState.sort === "descending" ? "arrow-down" : "arrow-up", className: styles.sortIcon },
         slotProps: slotProps?.sortIcon,
         ownerState,
@@ -78,10 +118,10 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
             className={clsx(styles.root, className)}
         >
             {ownerState.sortable ? (
-                <button {...sortButtonProps}>
+                <SortButtonSlot {...sortButtonProps}>
                     {children}
-                    <Icon {...sortIconProps} />
-                </button>
+                    <SortIconSlot {...sortIconProps} />
+                </SortButtonSlot>
             ) : (
                 children
             )}

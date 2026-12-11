@@ -1,7 +1,17 @@
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    type RefObject,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
@@ -12,6 +22,11 @@ import styles from "./Dialog.module.scss";
 
 type DialogSize = "small" | "default" | "large";
 type DialogRole = "dialog" | "alertdialog";
+type BackdropElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Backdrop>>;
+type ViewportElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Viewport>>;
+type TitleElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Title>>;
+type DescriptionElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Description>>;
+type CloseButtonElement = ElementType<Pick<IconButtonProps, "variant" | "color" | "size" | "disabled" | "aria-label">>;
 
 const defaultLabels = {
     close: "Close",
@@ -26,26 +41,104 @@ export type DialogOwnerState = {
     dismissible: boolean;
 };
 
-export interface DialogSlotProps {
-    /** Props for the `backdrop` slot, which dims the page. */
-    backdrop?: SlotPropsValue<DialogOwnerState, typeof BaseDialog.Backdrop>;
-    /** Props for the `viewport` slot, which centers the dialog. */
-    viewport?: SlotPropsValue<DialogOwnerState, typeof BaseDialog.Viewport>;
-    /** Props for the `header` slot. */
-    header?: SlotPropsValue<DialogOwnerState, "div">;
-    /** Props for the `title` slot. */
-    title?: SlotPropsValue<DialogOwnerState, typeof BaseDialog.Title>;
-    /** Props for the `description` slot. */
-    description?: SlotPropsValue<DialogOwnerState, typeof BaseDialog.Description>;
-    /** Props for the `closeButton` slot. */
-    closeButton?: Partial<IconButtonProps>;
-    /** Props for the `body` slot. */
-    body?: SlotPropsValue<DialogOwnerState, "div">;
-    /** Props for the `footer` slot. */
-    footer?: SlotPropsValue<DialogOwnerState, "div">;
+interface DialogSlots<
+    Backdrop extends BackdropElement,
+    Viewport extends ViewportElement,
+    Header extends ElementType,
+    Title extends TitleElement,
+    Description extends DescriptionElement,
+    CloseButton extends CloseButtonElement,
+    Body extends ElementType,
+    Footer extends ElementType,
+> {
+    /**
+     * Element for the `backdrop` slot.
+     *
+     * @defaultValue base-ui `Dialog.Backdrop`
+     */
+    backdrop?: Backdrop;
+    /**
+     * Element for the `viewport` slot.
+     *
+     * @defaultValue base-ui `Dialog.Viewport`
+     */
+    viewport?: Viewport;
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `div`
+     */
+    header?: Header;
+    /**
+     * Element for the `title` slot.
+     *
+     * @defaultValue base-ui `Dialog.Title`
+     */
+    title?: Title;
+    /**
+     * Element for the `description` slot.
+     *
+     * @defaultValue base-ui `Dialog.Description`
+     */
+    description?: Description;
+    /**
+     * Element for the `closeButton` slot.
+     *
+     * @defaultValue `IconButton`
+     */
+    closeButton?: CloseButton;
+    /**
+     * Element for the `body` slot.
+     *
+     * @defaultValue `div`
+     */
+    body?: Body;
+    /**
+     * Element for the `footer` slot.
+     *
+     * @defaultValue `div`
+     */
+    footer?: Footer;
 }
 
-export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title" | "role"> {
+export interface DialogSlotProps<
+    Backdrop extends BackdropElement = typeof BaseDialog.Backdrop,
+    Viewport extends ViewportElement = typeof BaseDialog.Viewport,
+    Header extends ElementType = "div",
+    Title extends TitleElement = typeof BaseDialog.Title,
+    Description extends DescriptionElement = typeof BaseDialog.Description,
+    CloseButton extends CloseButtonElement = typeof IconButton,
+    Body extends ElementType = "div",
+    Footer extends ElementType = "div",
+> {
+    /** Props for the `backdrop` slot, which dims the page. */
+    backdrop?: SlotPropsValue<DialogOwnerState, Backdrop>;
+    /** Props for the `viewport` slot, which centers the dialog. */
+    viewport?: SlotPropsValue<DialogOwnerState, Viewport>;
+    /** Props for the `header` slot. */
+    header?: SlotPropsValue<DialogOwnerState, Header>;
+    /** Props for the `title` slot. */
+    title?: SlotPropsValue<DialogOwnerState, Title>;
+    /** Props for the `description` slot. */
+    description?: SlotPropsValue<DialogOwnerState, Description>;
+    /** Props for the `closeButton` slot. */
+    closeButton?: Partial<Omit<ComponentPropsWithRef<CloseButton>, "className" | "disabled">> & { className?: string; disabled?: boolean };
+    /** Props for the `body` slot. */
+    body?: SlotPropsValue<DialogOwnerState, Body>;
+    /** Props for the `footer` slot. */
+    footer?: SlotPropsValue<DialogOwnerState, Footer>;
+}
+
+export interface DialogProps<
+    Backdrop extends BackdropElement = typeof BaseDialog.Backdrop,
+    Viewport extends ViewportElement = typeof BaseDialog.Viewport,
+    Header extends ElementType = "div",
+    Title extends TitleElement = typeof BaseDialog.Title,
+    Description extends DescriptionElement = typeof BaseDialog.Description,
+    CloseButton extends CloseButtonElement = typeof IconButton,
+    Body extends ElementType = "div",
+    Footer extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title" | "role"> {
     /** Whether the dialog is open. */
     open: boolean;
     /** Called when the close button, Escape, or a click on the backdrop requests to close the dialog, unless it isn't `dismissible`. */
@@ -89,15 +182,37 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: DialogSlots<Backdrop, Viewport, Header, Title, Description, CloseButton, Body, Footer>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: DialogSlotProps;
+    slotProps?: DialogSlotProps<Backdrop, Viewport, Header, Title, Description, CloseButton, Body, Footer>;
 }
 
 /**
  * A modal window for a decision or a short task that needs full attention. Focus stays in the dialog and returns to the
  * trigger on close.
  */
-export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
+export const Dialog: <
+    Backdrop extends BackdropElement = typeof BaseDialog.Backdrop,
+    Viewport extends ViewportElement = typeof BaseDialog.Viewport,
+    Header extends ElementType = "div",
+    Title extends TitleElement = typeof BaseDialog.Title,
+    Description extends DescriptionElement = typeof BaseDialog.Description,
+    CloseButton extends CloseButtonElement = typeof IconButton,
+    Body extends ElementType = "div",
+    Footer extends ElementType = "div",
+>(
+    props: DialogProps<Backdrop, Viewport, Header, Title, Description, CloseButton, Body, Footer> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Dialog<
+    Backdrop extends BackdropElement = typeof BaseDialog.Backdrop,
+    Viewport extends ViewportElement = typeof BaseDialog.Viewport,
+    Header extends ElementType = "div",
+    Title extends TitleElement = typeof BaseDialog.Title,
+    Description extends DescriptionElement = typeof BaseDialog.Description,
+    CloseButton extends CloseButtonElement = typeof IconButton,
+    Body extends ElementType = "div",
+    Footer extends ElementType = "div",
+>(
     {
         open,
         onOpenChange,
@@ -112,47 +227,57 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
         initialFocus,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: DialogProps<Backdrop, Viewport, Header, Title, Description, CloseButton, Body, Footer>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: DialogOwnerState = { size, role, dismissible };
     const labels = { ...defaultLabels, ...labelsProp };
     const { anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
     const Root = ownerState.role === "alertdialog" ? BaseAlertDialog.Root : BaseDialog.Root;
 
-    const backdropProps = resolveSlotProps<DialogOwnerState, typeof BaseDialog.Backdrop, typeof BaseDialog.Backdrop>({
+    const BackdropSlot: ElementType = slots?.backdrop ?? BaseDialog.Backdrop;
+    const ViewportSlot: ElementType = slots?.viewport ?? BaseDialog.Viewport;
+    const HeaderSlot: ElementType = slots?.header ?? "div";
+    const TitleSlot: ElementType = slots?.title ?? BaseDialog.Title;
+    const DescriptionSlot: ElementType = slots?.description ?? BaseDialog.Description;
+    const CloseButtonSlot: ElementType = slots?.closeButton ?? IconButton;
+    const BodySlot: ElementType = slots?.body ?? "div";
+    const FooterSlot: ElementType = slots?.footer ?? "div";
+
+    const backdropProps = resolveSlotProps<DialogOwnerState, Backdrop, typeof BaseDialog.Backdrop>({
         ownProps: { className: styles.backdrop },
         slotProps: slotProps?.backdrop,
         ownerState,
     });
-    const viewportProps = resolveSlotProps<DialogOwnerState, typeof BaseDialog.Viewport, typeof BaseDialog.Viewport>({
+    const viewportProps = resolveSlotProps<DialogOwnerState, Viewport, typeof BaseDialog.Viewport>({
         ownProps: { className: styles.viewport },
         slotProps: slotProps?.viewport,
         ownerState,
     });
-    const headerProps = resolveSlotProps<DialogOwnerState, "div", "div">({
+    const headerProps = resolveSlotProps<DialogOwnerState, Header, "div">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
     });
-    const titleProps = resolveSlotProps<DialogOwnerState, typeof BaseDialog.Title, typeof BaseDialog.Title>({
+    const titleProps = resolveSlotProps<DialogOwnerState, Title, typeof BaseDialog.Title>({
         ownProps: { className: styles.title, children: title },
         slotProps: slotProps?.title,
         ownerState,
     });
-    const descriptionProps = resolveSlotProps<DialogOwnerState, typeof BaseDialog.Description, typeof BaseDialog.Description>({
+    const descriptionProps = resolveSlotProps<DialogOwnerState, Description, typeof BaseDialog.Description>({
         ownProps: { className: styles.description, children: description },
         slotProps: slotProps?.description,
         ownerState,
     });
-    const bodyProps = resolveSlotProps<DialogOwnerState, "div", "div">({
+    const bodyProps = resolveSlotProps<DialogOwnerState, Body, "div">({
         ownProps: { className: styles.body },
         slotProps: slotProps?.body,
         ownerState,
     });
-    const footerProps = resolveSlotProps<DialogOwnerState, "div", "div">({
+    const footerProps = resolveSlotProps<DialogOwnerState, Footer, "div">({
         ownProps: { className: styles.footer },
         slotProps: slotProps?.footer,
         ownerState,
@@ -172,8 +297,8 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
             >
                 <BaseDialog.Portal container={container}>
                     <FieldContextReset>
-                        <BaseDialog.Backdrop {...backdropProps} />
-                        <BaseDialog.Viewport {...viewportProps}>
+                        <BackdropSlot {...backdropProps} />
+                        <ViewportSlot {...viewportProps}>
                             <BaseDialog.Popup
                                 {...restProps}
                                 ref={ref}
@@ -182,16 +307,16 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
                                 data-dismissible={ownerState.dismissible ? "" : undefined}
                                 className={clsx(styles.root, className)}
                             >
-                                <div {...headerProps}>
-                                    <BaseDialog.Title {...titleProps} />
-                                    {description != null && <BaseDialog.Description {...descriptionProps} />}
-                                </div>
-                                {children != null && <div {...bodyProps}>{children}</div>}
-                                {footer != null && <div {...footerProps}>{footer}</div>}
+                                <HeaderSlot {...headerProps}>
+                                    <TitleSlot {...titleProps} />
+                                    {description != null && <DescriptionSlot {...descriptionProps} />}
+                                </HeaderSlot>
+                                {children != null && <BodySlot {...bodyProps}>{children}</BodySlot>}
+                                {footer != null && <FooterSlot {...footerProps}>{footer}</FooterSlot>}
                                 {!hideCloseButton && (
                                     <BaseDialog.Close
                                         render={
-                                            <IconButton
+                                            <CloseButtonSlot
                                                 variant="text"
                                                 color="secondary"
                                                 size="small"
@@ -201,12 +326,12 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
                                                 className={clsx(styles.closeButton, slotProps?.closeButton?.className)}
                                             >
                                                 <Icon name="close" />
-                                            </IconButton>
+                                            </CloseButtonSlot>
                                         }
                                     />
                                 )}
                             </BaseDialog.Popup>
-                        </BaseDialog.Viewport>
+                        </ViewportSlot>
                     </FieldContextReset>
                 </BaseDialog.Portal>
             </Root>

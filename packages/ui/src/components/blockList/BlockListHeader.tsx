@@ -1,5 +1,13 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Checkbox } from "../checkbox/Checkbox";
@@ -28,16 +36,64 @@ export type BlockListHeaderOwnerState = {
     selecting: boolean;
 };
 
-export interface BlockListHeaderSlotProps {
-    /** Props for the `checkbox` slot, which selects all blocks. */
-    checkbox?: SlotPropsValue<BlockListHeaderOwnerState, "div">;
-    /** Props for the `count` slot, the number of blocks or of selected blocks. */
-    count?: SlotPropsValue<BlockListHeaderOwnerState, "span">;
-    /** Props for the `actions` slot. */
-    actions?: SlotPropsValue<BlockListHeaderOwnerState, "div">;
+type BlockListHeaderCheckboxElement = ElementType<{
+    checked: boolean;
+    indeterminate?: boolean;
+    disabled?: boolean;
+    onChange: (checked: boolean) => void;
+}>;
+
+type BlockListHeaderCheckboxProps<CheckboxElement extends BlockListHeaderCheckboxElement> = Omit<
+    ComponentPropsWithRef<CheckboxElement>,
+    "checked" | "onChange"
+> & {
+    className?: string;
+};
+
+export interface BlockListHeaderSlots<
+    CheckboxElement extends BlockListHeaderCheckboxElement = typeof Checkbox,
+    Count extends ElementType = "span",
+    Actions extends ElementType = "div",
+> {
+    /**
+     * Element for the `checkbox` slot.
+     *
+     * @defaultValue `Checkbox`
+     */
+    checkbox?: CheckboxElement;
+    /**
+     * Element for the `count` slot.
+     *
+     * @defaultValue `span`
+     */
+    count?: Count;
+    /**
+     * Element for the `actions` slot.
+     *
+     * @defaultValue `div`
+     */
+    actions?: Actions;
 }
 
-export interface BlockListHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface BlockListHeaderSlotProps<
+    CheckboxElement extends BlockListHeaderCheckboxElement = typeof Checkbox,
+    Count extends ElementType = "span",
+    Actions extends ElementType = "div",
+> {
+    /** Props for the `checkbox` slot, which selects all blocks. */
+    checkbox?:
+        BlockListHeaderCheckboxProps<CheckboxElement> | ((ownerState: BlockListHeaderOwnerState) => BlockListHeaderCheckboxProps<CheckboxElement>);
+    /** Props for the `count` slot, the number of blocks or of selected blocks. */
+    count?: SlotPropsValue<BlockListHeaderOwnerState, Count>;
+    /** Props for the `actions` slot. */
+    actions?: SlotPropsValue<BlockListHeaderOwnerState, Actions>;
+}
+
+export interface BlockListHeaderProps<
+    CheckboxElement extends BlockListHeaderCheckboxElement = typeof Checkbox,
+    Count extends ElementType = "span",
+    Actions extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The number of blocks in the list. */
     count: number;
     /** The number of blocks selected with their checkboxes. */
@@ -53,33 +109,56 @@ export interface BlockListHeaderProps extends Omit<HTMLAttributes<HTMLDivElement
     labels?: Partial<BlockListHeaderLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: BlockListHeaderSlots<CheckboxElement, Count, Actions>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: BlockListHeaderSlotProps;
+    slotProps?: BlockListHeaderSlotProps<CheckboxElement, Count, Actions>;
 }
 
 /**
  * The row above a `BlockList` with a checkbox that selects all blocks, their number, and the actions on the selected blocks. Place it in
  * the list's `header`, and give each `Block` `checked` and `onCheckedChange`.
  */
-export const BlockListHeader = forwardRef<HTMLDivElement, BlockListHeaderProps>(function BlockListHeader(
-    { count, selectedCount, onSelectAllChange, actions, labels: labelsProp, className, slotProps, ...restProps },
-    ref,
+export const BlockListHeader: <
+    CheckboxElement extends BlockListHeaderCheckboxElement = typeof Checkbox,
+    Count extends ElementType = "span",
+    Actions extends ElementType = "div",
+>(
+    props: BlockListHeaderProps<CheckboxElement, Count, Actions> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function BlockListHeader<
+    CheckboxElement extends BlockListHeaderCheckboxElement = typeof Checkbox,
+    Count extends ElementType = "span",
+    Actions extends ElementType = "div",
+>(
+    {
+        count,
+        selectedCount,
+        onSelectAllChange,
+        actions,
+        labels: labelsProp,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: BlockListHeaderProps<CheckboxElement, Count, Actions>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultBlockListHeaderLabels, ...labelsProp };
     const ownerState: BlockListHeaderOwnerState = { selecting: selectedCount > 0 };
     const allSelected = count > 0 && selectedCount >= count;
 
-    const checkboxProps = resolveSlotProps<BlockListHeaderOwnerState, "div", "div">({
-        ownProps: { className: styles.checkbox },
-        slotProps: slotProps?.checkbox,
-        ownerState,
-    });
-    const countProps = resolveSlotProps<BlockListHeaderOwnerState, "span", "span">({
+    const CheckboxSlot: ElementType = slots?.checkbox ?? Checkbox;
+    const CountSlot: ElementType = slots?.count ?? "span";
+    const ActionsSlot: ElementType = slots?.actions ?? "div";
+
+    const checkboxSlotProps = slotProps?.checkbox;
+    const checkboxProps = typeof checkboxSlotProps === "function" ? checkboxSlotProps(ownerState) : checkboxSlotProps;
+    const countProps = resolveSlotProps<BlockListHeaderOwnerState, Count, "span">({
         ownProps: { className: styles.count, role: "status" },
         slotProps: slotProps?.count,
         ownerState,
     });
-    const actionsProps = resolveSlotProps<BlockListHeaderOwnerState, "div", "div">({
+    const actionsProps = resolveSlotProps<BlockListHeaderOwnerState, Actions, "div">({
         ownProps: { className: styles.actions },
         slotProps: slotProps?.actions,
         ownerState,
@@ -87,16 +166,17 @@ export const BlockListHeader = forwardRef<HTMLDivElement, BlockListHeaderProps>(
 
     return (
         <div {...restProps} ref={ref} data-selecting={ownerState.selecting ? "" : undefined} className={clsx(styles.root, className)}>
-            <Checkbox
+            <CheckboxSlot
                 {...checkboxProps}
+                className={clsx(styles.checkbox, checkboxProps?.className)}
                 checked={allSelected}
                 indeterminate={ownerState.selecting && !allSelected}
                 disabled={count === 0}
                 onChange={() => onSelectAllChange(!allSelected)}
                 aria-label={labels.selectAll}
             />
-            <span {...countProps}>{ownerState.selecting ? labels.selectedCount(selectedCount) : labels.count(count)}</span>
-            {actions != null && <div {...actionsProps}>{actions}</div>}
+            <CountSlot {...countProps}>{ownerState.selecting ? labels.selectedCount(selectedCount) : labels.count(count)}</CountSlot>
+            {actions != null && <ActionsSlot {...actionsProps}>{actions}</ActionsSlot>}
         </div>
     );
 });

@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, Fragment, type TableHTMLAttributes } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, Fragment, type ReactNode, type RefAttributes, type TableHTMLAttributes } from "react";
 
 import { keysByContent } from "../../utils/keysByContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -56,32 +56,50 @@ const defaultLabels: KeyboardShortcutListLabels = {
     description: "Action",
 };
 
-export interface KeyboardShortcutListSlotProps {
-    /** Props for the `keys` slot, the key caps of one shortcut. */
-    keys?: SlotPropsValue<KeyboardShortcutListOwnerState, "span">;
+export interface KeyboardShortcutListSlots<Keys extends ElementType = "span"> {
+    /**
+     * Element for the `keys` slot.
+     *
+     * @defaultValue `span`
+     */
+    keys?: Keys;
 }
 
-export interface KeyboardShortcutListProps extends Omit<TableHTMLAttributes<HTMLTableElement>, "className" | "children"> {
+export interface KeyboardShortcutListSlotProps<Keys extends ElementType = "span"> {
+    /** Props for the `keys` slot, the key caps of one shortcut. */
+    keys?: SlotPropsValue<KeyboardShortcutListOwnerState, Keys>;
+}
+
+export interface KeyboardShortcutListProps<Keys extends ElementType = "span"> extends Omit<
+    TableHTMLAttributes<HTMLTableElement>,
+    "className" | "children"
+> {
     /** The keyboard shortcuts, in the order they are listed. */
     keyboardShortcuts: KeyboardShortcutListItem[];
     /** Column headers; English defaults. */
     labels?: Partial<KeyboardShortcutListLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: KeyboardShortcutListSlots<Keys>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: KeyboardShortcutListSlotProps;
+    slotProps?: KeyboardShortcutListSlotProps<Keys>;
 }
 
 /**
  * Lists keyboard shortcuts with what they do, e.g. on a help page or in a "Keyboard shortcuts" dialog opened with `?`.
  */
-export const KeyboardShortcutList = forwardRef<HTMLTableElement, KeyboardShortcutListProps>(function KeyboardShortcutList(
-    { keyboardShortcuts, labels: labelsProp, className, slotProps, ...restProps },
-    ref,
+export const KeyboardShortcutList: <Keys extends ElementType = "span">(
+    props: KeyboardShortcutListProps<Keys> & RefAttributes<HTMLTableElement>,
+) => ReactNode = forwardRef(function KeyboardShortcutList<Keys extends ElementType = "span">(
+    { keyboardShortcuts, labels: labelsProp, className, slots, slotProps, ...restProps }: KeyboardShortcutListProps<Keys>,
+    ref: ForwardedRef<HTMLTableElement>,
 ) {
     const ownerState: KeyboardShortcutListOwnerState = {};
     const labels = { ...defaultLabels, ...labelsProp };
-    const keysProps = resolveSlotProps<KeyboardShortcutListOwnerState, "span", "span">({
+    const KeysSlot: ElementType = slots?.keys ?? "span";
+
+    const keysProps = resolveSlotProps<KeyboardShortcutListOwnerState, Keys, "span">({
         ownProps: { className: styles.keys },
         slotProps: slotProps?.keys,
         ownerState,
@@ -103,7 +121,7 @@ export const KeyboardShortcutList = forwardRef<HTMLTableElement, KeyboardShortcu
                     return (
                         <tr key={`${[...itemKeyboardShortcuts, ...(item.keys ?? [])].join(" ")} ${item.description}`}>
                             <td>
-                                <span {...keysProps}>
+                                <KeysSlot {...keysProps}>
                                     {itemKeyboardShortcuts.map((keyboardShortcut, index) => (
                                         <Fragment key={shortcutKeys[index]}>
                                             {index > 0 && <span className={styles.separator}>{", "}</span>}
@@ -113,7 +131,7 @@ export const KeyboardShortcutList = forwardRef<HTMLTableElement, KeyboardShortcu
                                     {item.keys?.map((key, index) => (
                                         <KeyboardShortcut key={capKeys[index]}>{key}</KeyboardShortcut>
                                     ))}
-                                </span>
+                                </KeysSlot>
                             </td>
                             <td>{item.description}</td>
                         </tr>

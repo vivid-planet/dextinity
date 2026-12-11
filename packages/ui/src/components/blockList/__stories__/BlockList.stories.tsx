@@ -104,7 +104,7 @@ const meta = {
         slotProps: { control: false },
     },
     render: (args) => <ControlledBlockList {...args} />,
-} satisfies Meta<typeof BlockList>;
+} satisfies Meta<BlockListProps>;
 
 export default meta;
 

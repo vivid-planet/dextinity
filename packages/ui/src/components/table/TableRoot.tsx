@@ -1,9 +1,14 @@
 import { clsx } from "clsx";
 import {
+    type ComponentPropsWithRef,
     type CSSProperties,
+    type ElementType,
+    type ForwardedRef,
     forwardRef,
+    type JSXElementConstructor,
     type MouseEvent,
     type ReactNode,
+    type RefAttributes,
     type TableHTMLAttributes,
     useEffect,
     useId,
@@ -18,6 +23,11 @@ import styles from "./TableRoot.module.scss";
 import { useOverflowing } from "./useOverflowing";
 import { useStickyHeader } from "./useStickyHeader";
 
+type TableRootDivElement = "div" | JSXElementConstructor<ComponentPropsWithRef<"div">>;
+type TableRootTableElement = "table" | JSXElementConstructor<ComponentPropsWithRef<"table">>;
+type TableRootSkipLinkElement = ElementType<{ href?: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }>;
+type TableRootSkipTargetElement = "span" | JSXElementConstructor<ComponentPropsWithRef<"span">>;
+
 /**
  * The resolved configuration that influences the component's appearance or behavior.
  */
@@ -30,23 +40,84 @@ export type TableRootOwnerState = {
     stickyToolbar: boolean;
 };
 
-export interface TableRootSlotProps {
+export interface TableRootSlots<
+    Toolbar extends TableRootDivElement = "div",
+    Footer extends ElementType = "div",
+    ScrollerFrame extends ElementType = "div",
+    Scroller extends TableRootDivElement = "div",
+    Table extends TableRootTableElement = "table",
+    SkipLink extends TableRootSkipLinkElement = "a",
+    SkipTarget extends TableRootSkipTargetElement = "span",
+> {
+    /**
+     * Element for the `toolbar` slot.
+     *
+     * @defaultValue `div`
+     */
+    toolbar?: Toolbar;
+    /**
+     * Element for the `footer` slot.
+     *
+     * @defaultValue `div`
+     */
+    footer?: Footer;
+    /**
+     * Element for the `scrollerFrame` slot.
+     *
+     * @defaultValue `div`
+     */
+    scrollerFrame?: ScrollerFrame;
+    /**
+     * Element for the `scroller` slot.
+     *
+     * @defaultValue `div`
+     */
+    scroller?: Scroller;
+    /**
+     * Element for the `table` slot.
+     *
+     * @defaultValue `table`
+     */
+    table?: Table;
+    /**
+     * Element for the `skipLink` slot.
+     *
+     * @defaultValue `a`
+     */
+    skipLink?: SkipLink;
+    /**
+     * Element for the `skipTarget` slot.
+     *
+     * @defaultValue `span`
+     */
+    skipTarget?: SkipTarget;
+}
+
+export interface TableRootSlotProps<
+    Toolbar extends TableRootDivElement = "div",
+    Footer extends ElementType = "div",
+    ScrollerFrame extends ElementType = "div",
+    Scroller extends TableRootDivElement = "div",
+    Table extends TableRootTableElement = "table",
+    SkipLink extends TableRootSkipLinkElement = "a",
+    SkipTarget extends TableRootSkipTargetElement = "span",
+> {
     /** Props for the root, which holds the scrolling area. */
     root?: SlotPropsValue<TableRootOwnerState, "div">;
     /** Props for the `toolbar` slot, the area above the table. */
-    toolbar?: SlotPropsValue<TableRootOwnerState, "div">;
+    toolbar?: SlotPropsValue<TableRootOwnerState, Toolbar>;
     /** Props for the `footer` slot, the area below the table. */
-    footer?: SlotPropsValue<TableRootOwnerState, "div">;
+    footer?: SlotPropsValue<TableRootOwnerState, Footer>;
     /** Props for the `scrollerFrame` slot, which draws the focus ring of the scrolling area. */
-    scrollerFrame?: SlotPropsValue<TableRootOwnerState, "div">;
+    scrollerFrame?: SlotPropsValue<TableRootOwnerState, ScrollerFrame>;
     /** Props for the `scroller` slot, the area that scrolls the table horizontally. */
-    scroller?: SlotPropsValue<TableRootOwnerState, "div">;
+    scroller?: SlotPropsValue<TableRootOwnerState, Scroller>;
     /** Props for the `table` slot. */
-    table?: SlotPropsValue<TableRootOwnerState, "table">;
+    table?: SlotPropsValue<TableRootOwnerState, Table>;
     /** Props for the `skipLink` slot, the link before the table that moves focus past it. It shows only while it has focus. */
-    skipLink?: SlotPropsValue<TableRootOwnerState, "a">;
+    skipLink?: SlotPropsValue<TableRootOwnerState, SkipLink>;
     /** Props for the `skipTarget` slot after the table, where the skip link moves focus. Its text is visually hidden. */
-    skipTarget?: SlotPropsValue<TableRootOwnerState, "span">;
+    skipTarget?: SlotPropsValue<TableRootOwnerState, SkipTarget>;
 }
 
 /**
@@ -77,7 +148,15 @@ const defaultLabels: TableRootLabels = {
     tableEnd: "End of table",
 };
 
-export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElement>, "className" | "style" | "children"> {
+export interface TableRootProps<
+    Toolbar extends TableRootDivElement = "div",
+    Footer extends ElementType = "div",
+    ScrollerFrame extends ElementType = "div",
+    Scroller extends TableRootDivElement = "div",
+    Table extends TableRootTableElement = "table",
+    SkipLink extends TableRootSkipLinkElement = "a",
+    SkipTarget extends TableRootSkipTargetElement = "span",
+> extends Omit<TableHTMLAttributes<HTMLTableElement>, "className" | "style" | "children"> {
     /** The column widths, one for each column, in their order. */
     columnWidths: TableColumnWidth[];
     /** The table's name for screen readers. The table needs a name, from `aria-label` or `aria-labelledby`. */
@@ -111,8 +190,10 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
     className?: string;
     /** Styles of the root. */
     style?: CSSProperties;
+    /** Sets which element a named inner part renders as. */
+    slots?: TableRootSlots<Toolbar, Footer, ScrollerFrame, Scroller, Table, SkipLink, SkipTarget>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TableRootSlotProps;
+    slotProps?: TableRootSlotProps<Toolbar, Footer, ScrollerFrame, Scroller, Table, SkipLink, SkipTarget>;
 }
 
 function toLength(width: number | string) {
@@ -130,7 +211,25 @@ function getMinTableWidth(columnWidths: TableColumnWidth[]) {
  * Shows rows of data in columns. When the columns don't fit, the table scrolls horizontally, and its scrolling area takes keyboard
  * focus. A link before the table, shown while it has focus, moves focus past it.
  */
-export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function TableRoot(
+export const TableRoot: <
+    Toolbar extends TableRootDivElement = "div",
+    Footer extends ElementType = "div",
+    ScrollerFrame extends ElementType = "div",
+    Scroller extends TableRootDivElement = "div",
+    Table extends TableRootTableElement = "table",
+    SkipLink extends TableRootSkipLinkElement = "a",
+    SkipTarget extends TableRootSkipTargetElement = "span",
+>(
+    props: TableRootProps<Toolbar, Footer, ScrollerFrame, Scroller, Table, SkipLink, SkipTarget> & RefAttributes<HTMLTableElement>,
+) => ReactNode = forwardRef(function TableRoot<
+    Toolbar extends TableRootDivElement = "div",
+    Footer extends ElementType = "div",
+    ScrollerFrame extends ElementType = "div",
+    Scroller extends TableRootDivElement = "div",
+    Table extends TableRootTableElement = "table",
+    SkipLink extends TableRootSkipLinkElement = "a",
+    SkipTarget extends TableRootSkipTargetElement = "span",
+>(
     {
         columnWidths,
         children,
@@ -142,10 +241,11 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         labels: labelsProp,
         className,
         style,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: TableRootProps<Toolbar, Footer, ScrollerFrame, Scroller, Table, SkipLink, SkipTarget>,
+    ref: ForwardedRef<HTMLTableElement>,
 ) {
     const rootRef = useRef<HTMLDivElement>(null);
     const toolbarRef = useRef<HTMLDivElement>(null);
@@ -161,27 +261,35 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
     const ownerState: TableRootOwnerState = { overflowing, stickyHeader, stickyToolbar: stickyToolbar === true && hasToolbar };
     useStickyHeader({ rootRef, toolbarRef, tableRef, stickyHeader, stickyToolbar: ownerState.stickyToolbar, overflowing });
 
+    const ToolbarSlot: ElementType = slots?.toolbar ?? "div";
+    const FooterSlot: ElementType = slots?.footer ?? "div";
+    const ScrollerFrameSlot: ElementType = slots?.scrollerFrame ?? "div";
+    const ScrollerSlot: ElementType = slots?.scroller ?? "div";
+    const TableSlot: ElementType = slots?.table ?? "table";
+    const SkipLinkSlot: ElementType = slots?.skipLink ?? "a";
+    const SkipTargetSlot: ElementType = slots?.skipTarget ?? "span";
+
     const rootProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
         ownProps: { className: clsx(styles.root, className), style },
         slotProps: slotProps?.root,
         ownerState,
     });
-    const toolbarProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+    const toolbarProps = resolveSlotProps<TableRootOwnerState, Toolbar, "div">({
         ownProps: { className: styles.toolbar },
         slotProps: slotProps?.toolbar,
         ownerState,
     });
-    const footerProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+    const footerProps = resolveSlotProps<TableRootOwnerState, Footer, "div">({
         ownProps: { className: styles.footer },
         slotProps: slotProps?.footer,
         ownerState,
     });
-    const scrollerFrameProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+    const scrollerFrameProps = resolveSlotProps<TableRootOwnerState, ScrollerFrame, "div">({
         ownProps: { className: styles.scrollerFrame },
         slotProps: slotProps?.scrollerFrame,
         ownerState,
     });
-    const tableProps = resolveSlotProps<TableRootOwnerState, "table", "table">({
+    const tableProps = resolveSlotProps<TableRootOwnerState, Table, "table">({
         ownProps: {
             ...restProps,
             className: styles.table,
@@ -206,7 +314,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         }
     }, [ariaLabel, ariaLabelledBy]);
 
-    const scrollerProps = resolveSlotProps<TableRootOwnerState, "div", "div">({
+    const scrollerProps = resolveSlotProps<TableRootOwnerState, Scroller, "div">({
         ownProps: {
             className: styles.scroller,
             ...(overflowing && { tabIndex: 0, role: "region", "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy }),
@@ -215,7 +323,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         ownerState,
     });
     const setScrollerRef = useMergedRef(scrollerRef, scrollerProps.ref);
-    const skipLinkProps = resolveSlotProps<TableRootOwnerState, "a", "a">({
+    const skipLinkProps = resolveSlotProps<TableRootOwnerState, SkipLink, "a">({
         ownProps: {
             href: `#${skipTargetId}`,
             className: styles.skipLink,
@@ -228,7 +336,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         slotProps: slotProps?.skipLink,
         ownerState,
     });
-    const skipTargetProps = resolveSlotProps<TableRootOwnerState, "span", "span">({
+    const skipTargetProps = resolveSlotProps<TableRootOwnerState, SkipTarget, "span">({
         ownProps: {
             id: skipTargetId,
             tabIndex: -1,
@@ -251,14 +359,14 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
             data-stickytoolbar={ownerState.stickyToolbar ? "" : undefined}
         >
             {hasToolbar && (
-                <div {...toolbarProps} ref={setToolbarRef}>
+                <ToolbarSlot {...toolbarProps} ref={setToolbarRef}>
                     {toolbar}
-                </div>
+                </ToolbarSlot>
             )}
-            <div {...scrollerFrameProps}>
-                {!hideSkipLink && <a {...skipLinkProps}>{labels.skipTable}</a>}
-                <div {...scrollerProps} ref={setScrollerRef}>
-                    <table {...tableProps} ref={setTableRef}>
+            <ScrollerFrameSlot {...scrollerFrameProps}>
+                {!hideSkipLink && <SkipLinkSlot {...skipLinkProps}>{labels.skipTable}</SkipLinkSlot>}
+                <ScrollerSlot {...scrollerProps} ref={setScrollerRef}>
+                    <TableSlot {...tableProps} ref={setTableRef}>
                         <colgroup>
                             {columnWidths.map((column, index) => (
                                 <col
@@ -269,11 +377,11 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
                             ))}
                         </colgroup>
                         {children}
-                    </table>
-                </div>
-            </div>
-            {!hideSkipLink && <span {...skipTargetProps} ref={setSkipTargetRef} />}
-            {hasRenderableContent(footer) && <div {...footerProps}>{footer}</div>}
+                    </TableSlot>
+                </ScrollerSlot>
+            </ScrollerFrameSlot>
+            {!hideSkipLink && <SkipTargetSlot {...skipTargetProps} ref={setSkipTargetRef} />}
+            {hasRenderableContent(footer) && <FooterSlot {...footerProps}>{footer}</FooterSlot>}
         </div>
     );
 });

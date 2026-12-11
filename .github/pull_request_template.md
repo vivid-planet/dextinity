@@ -3,8 +3,8 @@ This description becomes the commit message of the squashed commit, so keep it u
 as the pull request changes, and delete every section and instruction comment you don't
 fill in — leftovers end up in the commit message.
 
-The task line at the very bottom is not an instruction: fill it in or delete it, as
-described there.
+The task line at the bottom of "Further information" is not an instruction: fill it in
+or delete it, as described there.
 
 See CONTRIBUTING.md#pull-requests for the full guidelines.
 -->
@@ -59,9 +59,9 @@ is nothing open.
 ## Further information
 
 <!--
-Rarely needed — delete this section unless the reviewer can't decide without it: an
-alternative solution you considered and rejected, a related pull request, a link to a
-task or documentation.
+Keep this section for the task line below. Add more only when the reviewer can't decide
+without it: an alternative solution you considered and rejected, a related pull request,
+a link to documentation. Delete the section when there is neither a task nor anything else.
 
 Not here: how you verified the change (that's what CI and the example are for), and
 problems you noticed but deliberately left out of scope. Open a follow-up task for
@@ -69,9 +69,9 @@ those instead of writing them down here.
 -->
 
 <!--
-The task this change implements. Keep it as visible text at the end of the
-description; only an AI tool attribution may follow it, and only when the change was
-made with one. Replace the placeholder, or delete the line when there is no task.
+The task this change implements. Keep it as visible text, as the last line of this
+section; only an AI tool attribution may follow it, and only when the change was made
+with one. Replace the placeholder, or delete the line when there is no task.
 -->
 
 Task: https://vivid-planet.atlassian.net/browse/DEX-0000

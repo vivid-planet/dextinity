@@ -167,11 +167,11 @@ Anything that needs to be done before merging the pull request, for instance, ad
 
 ### Further information
 
-Optional, and most pull requests don't need it. Add it only for information the reviewer needs to decide and can't get from the diff, for instance:
+Holds the task line (`Task: …`) as its last line when the pull request has a task. Add more only for information the reviewer needs to decide and can't get from the diff, for instance:
 
 - Alternative solutions you have considered
 - Related pull requests
-- Links to relevant tasks, documentation, blog posts etc.
+- Links to relevant documentation, blog posts etc.
 
 Don't use this section to report how you verified the change, or to list adjacent problems you noticed and deliberately left out of scope. Open a follow-up task for those.
 

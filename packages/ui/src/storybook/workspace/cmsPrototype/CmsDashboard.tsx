@@ -10,6 +10,7 @@ import { MiniChart } from "../../../components/miniChart/MiniChart";
 import { OverviewLayout } from "../../../components/overviewLayout/OverviewLayout";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
+import { usePrototypeSession } from "../../pageTypes/prototypeSession";
 import { applyScenario, getCopyId, lengthen, type Scenario, ScenarioContent, useScenario } from "../../scenario";
 import { newsArticles } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
@@ -63,6 +64,7 @@ function CardList({ scenario, emptyTitle, children }: PropsWithChildren<{ scenar
 }
 
 export function CmsDashboard() {
+    const session = usePrototypeSession();
     const scenario = useScenario();
     const recentRows = applyScenario(recentlyEdited, scenario, {
         copy: (item, round) => ({ ...item, title: `${item.title} (${round + 1})` }),
@@ -80,7 +82,7 @@ export function CmsDashboard() {
         <PageTypeShell currentId="dashboard">
             <OverviewLayout
                 eyebrow="Website · Overview"
-                title="Good morning, Max"
+                title={`Good morning, ${(session?.userName ?? "Max Mustermann").split(" ")[0]}`}
                 summary={
                     <>
                         Since yesterday, <a href="#page-tree">4 pages were edited</a> and <a href="#news">2 articles published</a>.

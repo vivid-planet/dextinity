@@ -25,15 +25,21 @@ const scopeDimensions: ScopeSwitcherDimension[] = [
     },
 ];
 
-export function StoryScopeSwitcher() {
-    const [value, setValue] = useState(["at", "de"]);
+export function StoryScopeSwitcher({
+    dimensions = scopeDimensions,
+    initialValue = ["at", "de"],
+}: {
+    dimensions?: ScopeSwitcherDimension[];
+    initialValue?: string[];
+}) {
+    const [value, setValue] = useState(initialValue);
     const [open, setOpen] = useState(false);
-    return <ScopeSwitcher dimensions={scopeDimensions} value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
+    return <ScopeSwitcher dimensions={dimensions} value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
 }
 
-export function StoryUserMenu({ onLogout }: { onLogout?: () => void }) {
+export function StoryUserMenu({ name = "Max Mustermann", role = "Editor", onLogout }: { name?: string; role?: string; onLogout?: () => void }) {
     const [open, setOpen] = useState(false);
-    return <UserMenu name="Max Mustermann" role="Editor" open={open} onOpenChange={setOpen} onLogout={onLogout} />;
+    return <UserMenu name={name} role={role} open={open} onOpenChange={setOpen} onLogout={onLogout} />;
 }
 
 export const infoMenuContacts: InfoMenuContact[] = [

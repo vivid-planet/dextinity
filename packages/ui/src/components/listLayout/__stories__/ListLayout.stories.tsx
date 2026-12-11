@@ -8,7 +8,7 @@ import {
     type SortingState,
 } from "@tanstack/react-table";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { clickTopmostAt } from "../../../storybook/clickTopmostAt";
 import { PageTypeShell, StructureFrame, StructureRegion } from "../../../storybook/pageTypes/PageTypeShell";
@@ -259,7 +259,7 @@ export const Default: Story = {
 };
 
 /**
- * Filtering the list and selecting a row: the bulk action bar appears above the paging.
+ * Filtering the list and selecting a row with a click next to its checkbox: the bulk action bar appears above the paging.
  */
 export const FilterAndSelect: Story = {
     render: () => (
@@ -271,7 +271,10 @@ export const FilterAndSelect: Story = {
         const grid = canvas.getByRole("table", { name: "Job ads" });
         await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
         await expect(within(grid).getAllByRole("row")).toHaveLength(10);
-        await clickTopmostAt(within(grid).getByRole("checkbox", { name: "Select DevOps Engineer" }));
+        const followLink = fn((event: Event) => event.preventDefault());
+        within(grid).getByRole("link", { name: "DevOps Engineer" }).addEventListener("click", followLink);
+        await clickTopmostAt(within(grid).getByRole("cell", { name: "Select DevOps Engineer" }), { x: 4, y: 4 });
+        await expect(followLink).not.toHaveBeenCalled();
         await waitFor(() => expect(canvas.getByRole("button", { name: "Archive" })).toBeVisible());
         await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
 

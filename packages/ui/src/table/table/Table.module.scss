@@ -23,6 +23,22 @@
         @include cell.cell;
     }
 
+    td:has(> .selectionCheckbox) {
+        position: relative;
+    }
+
+    .selectionCheckbox {
+        position: absolute;
+        inset: 0;
+        // Shift+click would select text instead of toggling the checkbox
+        user-select: none;
+
+        > :global(.dextinityCheckbox__row) {
+            flex: 1;
+            justify-content: center;
+        }
+    }
+
     .hiddenTitle {
         position: absolute;
         inline-size: 1px;

@@ -2,6 +2,7 @@ import {
     ActionLogs,
     type BlockDataInterface,
     DamImageBlock,
+    EntityInfo,
     RequiredPermission,
     RootBlock,
     RootBlockEntity,
@@ -19,6 +20,7 @@ import { Product } from "./product.entity.js";
 @ObjectType()
 @Entity()
 @RootBlockEntity()
+@EntityInfo<ProductVariant>({ name: "name", secondaryInformation: "product.title" })
 @ActionLogs()
 export class ProductVariant extends BaseEntity {
     [OptionalProps]?: "createdAt" | "updatedAt";

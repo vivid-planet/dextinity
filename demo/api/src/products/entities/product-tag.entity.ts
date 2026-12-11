@@ -1,4 +1,4 @@
-import { ActionLogs, RequiredPermission } from "@dextinity/cms-api";
+import { ActionLogs, EntityInfo, RequiredPermission } from "@dextinity/cms-api";
 import { Entity, ManyToMany, OneToMany, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
 import { BaseEntity, Collection, OptionalProps } from "@mikro-orm/postgresql";
 import { Field, ID, ObjectType } from "@nestjs/graphql";
@@ -10,6 +10,7 @@ import { ProductToTag } from "./product-to-tag.entity.js";
 @RequiredPermission("products", { skipScopeCheck: true })
 @ObjectType()
 @Entity()
+@EntityInfo<ProductTag>({ name: "title" })
 @ActionLogs()
 export class ProductTag extends BaseEntity {
     [OptionalProps]?: "createdAt" | "updatedAt";

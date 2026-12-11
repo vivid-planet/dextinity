@@ -405,11 +405,18 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const [expandedIds, setExpandedIds] = useState(["home", "products"]);
     const [selectedId, setSelectedId] = useState("products");
     const [detailOpen, setDetailOpen] = useState(false);
+    const [checkedIds, setCheckedIds] = useState<string[]>([]);
+    // The checks at the time the row's Details action asked for one page; any change of the checks shows their summary again
+    const [pageDetailCheckedIds, setPageDetailCheckedIds] = useState<string[]>();
     const showDetail = (id: string) => {
         setSelectedId(id);
         setDetailOpen(true);
+        setPageDetailCheckedIds(undefined);
     };
-    const [checkedIds, setCheckedIds] = useState<string[]>([]);
+    const showPageDetail = (id: string) => {
+        showDetail(id);
+        setPageDetailCheckedIds(checkedIds);
+    };
     const [copiedIds, setCopiedIds] = useState<string[]>([]);
     const [newPageDialog, setNewPageDialog] = useState<{ key: number; open: boolean; parentId: string | null }>({
         key: 0,
@@ -426,6 +433,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const selected = allPages.find((page) => page.id === selectedId) ?? allPages[0];
     const settingsPage = allPages.find((page) => page.id === settingsDialog.id);
     const checkedPages = allPages.filter((page) => checkedIds.includes(page.id));
+    const showsSelectionDetail = checkedPages.length > 1 && pageDetailCheckedIds !== checkedIds;
     const expandableIds = getExpandableTreeNodeIds(pages);
     const matchesSearch = (page: TreeNode) => page.label.toLowerCase().includes(search.trim().toLowerCase());
     const matchesStatus = (page: TreeNode, value: ContentStatus | "all") => value === "all" || statusOf(page) === value;
@@ -795,7 +803,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     </FilterBar>
                 }
                 detail={
-                    checkedPages.length > 1 ? (
+                    showsSelectionDetail ? (
                         <SelectionDetail
                             selected={checkedPages}
                             pages={pages}
@@ -806,7 +814,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         selected != null && <PageDetail page={selected} pages={pages} actions={pageActions} />
                     )
                 }
-                detailLabel={checkedPages.length > 1 ? `${checkedPages.length} pages selected` : (selected?.label ?? "Page")}
+                detailLabel={showsSelectionDetail ? `${checkedPages.length} pages selected` : (selected?.label ?? "Page")}
                 detailOpen={detailOpen}
                 onDetailOpenChange={setDetailOpen}
             >
@@ -898,7 +906,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                             <PageActionsMenu
                                                 page={page}
                                                 actions={pageActions}
-                                                onShowDetail={(page) => showDetail(page.id)}
+                                                onShowDetail={(page) => showPageDetail(page.id)}
                                                 trigger={
                                                     <IconButton aria-label="Actions" variant="text" color="secondary" size="small">
                                                         <Icon name="more-horizontal" />

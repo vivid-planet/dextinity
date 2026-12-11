@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
+import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Icon } from "../../icon/Icon";
 import { IconButton } from "../../iconButton/IconButton";
@@ -36,6 +37,7 @@ const meta = {
     args: {
         title: "Selected",
         children: "Content",
+        onExpandedChange: fn(),
     },
     argTypes: {
         title: { control: "text" },
@@ -44,6 +46,8 @@ const meta = {
         variant: { control: "radio", options: ["glass", "solid"] },
         padding: { control: "radio", options: ["default", "none"] },
         actions: { control: "select", options: Object.keys(actionOptions), mapping: actionOptions },
+        collapsible: { control: "boolean" },
+        expanded: { control: "boolean" },
         className: { control: false },
         slots: { control: false },
         slotProps: { control: false },
@@ -53,6 +57,11 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+function elementAtCenterOf(element: HTMLElement) {
+    const rect = element.getBoundingClientRect();
+    return element.ownerDocument.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) as HTMLElement;
+}
 
 /**
  * Glass over the light field. Groups one task.
@@ -113,4 +122,75 @@ export const Stacked: Story = {
             <Panel {...args} title="Card" description="On the overview: title, a line, and actions such as a period or a menu." />
         </div>
     ),
+};
+
+/**
+ * The user collapses the content to the header, e.g. a section of a long form that is rarely needed. A click anywhere in the header,
+ * or `Enter` or `Space` on the title, expands and collapses it; the actions keep their own job.
+ */
+export const Collapsible: Story = {
+    args: { title: "Address", description: "Where the invoices go.", collapsible: true, actions: actionOptions.IconButton },
+    render: (args, context) => {
+        const [expanded, setExpanded] = useControlledArg(args, "expanded", context);
+        return (
+            <Panel
+                {...args}
+                expanded={expanded}
+                onExpandedChange={(next) => {
+                    args.onExpandedChange?.(next);
+                    setExpanded(next);
+                }}
+            />
+        );
+    },
+    play: async ({ args, canvas, step }) => {
+        const trigger = canvas.getByRole("button", { name: "Address" });
+        await expect(canvas.getByRole("heading", { name: "Address" })).toContainElement(trigger);
+        await expect(trigger).toHaveAttribute("aria-expanded", "true");
+        await expect(canvas.getByText("Content")).toBeVisible();
+
+        await step("A click on the header collapses and expands the panel", async () => {
+            await userEvent.click(elementAtCenterOf(canvas.getByText("Where the invoices go.")));
+            await waitFor(() => expect(args.onExpandedChange).toHaveBeenLastCalledWith(false));
+            await expect(trigger).toHaveAttribute("aria-expanded", "false");
+            await waitFor(() => expect(canvas.queryByText("Content")).not.toBeVisible());
+
+            await userEvent.click(trigger);
+            await waitFor(() => expect(args.onExpandedChange).toHaveBeenLastCalledWith(true));
+            await waitFor(() => expect(canvas.getByText("Content")).toBeVisible());
+        });
+
+        await step("A click on an action doesn't toggle the panel", async () => {
+            const callCount = (args.onExpandedChange as ReturnType<typeof fn>).mock.calls.length;
+            const action = canvas.getByRole("button", { name: "More actions" });
+            await expect(action).toContainElement(elementAtCenterOf(action));
+            await userEvent.click(action);
+            await expect(args.onExpandedChange).toHaveBeenCalledTimes(callCount);
+            await expect(trigger).toHaveAttribute("aria-expanded", "true");
+        });
+    },
+};
+
+/**
+ * Starts collapsed: the content is hidden until the user expands it.
+ */
+export const Collapsed: Story = {
+    tags: ["forced-colors"],
+    args: { title: "Advanced settings", collapsible: true, expanded: false },
+    render: Collapsible.render,
+    play: async ({ args, canvas }) => {
+        const trigger = canvas.getByRole("button", { name: "Advanced settings" });
+        await expect(trigger).toHaveAttribute("aria-expanded", "false");
+        await expect(canvas.queryByText("Content")).not.toBeVisible();
+
+        await userEvent.tab();
+        await expect(trigger).toHaveFocus();
+        await userEvent.keyboard("{Enter}");
+        await waitFor(() => expect(args.onExpandedChange).toHaveBeenLastCalledWith(true));
+        await waitFor(() => expect(canvas.getByText("Content")).toBeVisible());
+
+        await userEvent.keyboard(" ");
+        await waitFor(() => expect(args.onExpandedChange).toHaveBeenLastCalledWith(false));
+        await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    },
 };

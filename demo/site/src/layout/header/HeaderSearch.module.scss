@@ -1,0 +1,39 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    display: none;
+
+    @media (min-width: $breakpoint-md) {
+        display: flex;
+        align-items: center;
+    }
+}
+
+.toggleButton {
+    display: flex;
+    width: 24px;
+    height: 24px;
+    color: var(--brand-grey-900);
+
+    &:hover,
+    &:focus-visible {
+        color: var(--brand-primary-main);
+    }
+}
+
+.panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(var(--full-viewport-height) - var(--header-height));
+    overflow: auto;
+    z-index: 50;
+    background-color: var(--brand-grey-050);
+    border-bottom: 1px solid var(--brand-grey-200);
+}
+
+.pageLayoutContent {
+    grid-column: 2 / -2;
+    padding: var(--spacing-s400) 0;
+}

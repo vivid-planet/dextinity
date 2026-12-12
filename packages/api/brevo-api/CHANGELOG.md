@@ -1,5 +1,19 @@
 # @comet/brevo-api
 
+## 10.17.0
+
+### Patch Changes
+
+- Updated dependencies [d65999b]
+- Updated dependencies [48525b1]
+- Updated dependencies [06a4b33]
+- Updated dependencies [7648709]
+- Updated dependencies [6d4d14b]
+- Updated dependencies [64c79f6]
+- Updated dependencies [3f8d5dc]
+- Updated dependencies [0c6f6fa]
+    - @dextinity/cms-api@10.17.0
+
 ## 10.16.0
 
 ### Patch Changes

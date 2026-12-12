@@ -1,5 +1,44 @@
 # @comet/mail-react
 
+## 10.17.0
+
+### Minor Changes
+
+- 7edb71f: Support custom top-level theme keys in `createTheme`
+
+    `createTheme` now accepts the top-level keys that you add to `Theme` via module augmentation, and keeps them in the theme it returns.
+
+    ```ts
+    const theme = createTheme({
+        card: { borderRadius: "8px", padding: { default: 24, mobile: 16 } },
+    });
+
+    declare module "@dextinity/mail-react" {
+        interface Theme {
+            card: { borderRadius: string; padding: ResponsiveValue };
+        }
+    }
+    ```
+
+### Patch Changes
+
+- 15b3b55: Show one box per mail block in the block preview
+
+    A block with its `className` on several elements, for instance a rich text in a column, got a separate box for each element.
+
+- eddb0bf: Fix distorted `MjmlImage` and `MjmlPixelImageBlock` images in Outlook.com when the part of the window that shows the mail is narrower than the mail
+- 864ef8f: Ship the Outlook style properties in the published types
+
+    The package adds `msoLineHeightRule` and `msoPaddingAlt` to React's `CSSProperties`, and `bgcolor` to the attributes of `<td>`. These types were not in the published package, so the inline Outlook styles that the docs ask for, such as `msoLineHeightRule: "exactly"` next to a manual `lineHeight`, caused a type error. The types now come with the package:
+
+    ```tsx
+    <td bgcolor="#ffffff" style={{ lineHeight: "20px", msoLineHeightRule: "exactly" }}>
+    ```
+
+- 5d0bcbc: Support Storybook 11 in the Storybook addon
+
+    The "Use public image URLs" toggle used `IconButton` and `WithTooltip`, which Storybook 11 removed, so a Storybook 11 build with the addon failed. The addon still supports Storybook 10.
+
 ## 10.16.0
 
 ### Minor Changes

@@ -1,5 +1,33 @@
 # @comet/site-nextjs
 
+## 10.17.0
+
+### Minor Changes
+
+- 2162b2e: Announce links that open in a new window in `ExternalLinkBlock` and `DamFileDownloadLinkBlock`
+
+    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users know about it (WCAG 2.4.4).
+    Pass a translated text with the new `newWindowHint` prop:
+
+    ```tsx
+    <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
+        {children}
+    </ExternalLinkBlock>
+    ```
+
+### Patch Changes
+
+- 40f22f2: Name the play button on the preview image of `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` for screen readers
+
+    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via `previewImageIcon`. The default icon is hidden from assistive technology.
+
+- Updated dependencies [0a218e4]
+- Updated dependencies [d65999b]
+- Updated dependencies [2162b2e]
+- Updated dependencies [15b3b55]
+- Updated dependencies [40f22f2]
+    - @dextinity/site-react@10.17.0
+
 ## 10.16.0
 
 ### Minor Changes

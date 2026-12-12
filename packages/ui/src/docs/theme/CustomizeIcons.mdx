@@ -6,7 +6,8 @@ import * as CustomizeIconsStories from "./__stories__/CustomizeIcons.stories";
 
 # Customize icons
 
-`@dextinity/ui/css/icons` defines one CSS variable per icon, which holds the URL of its SVG file. You customize the icons like the tokens: set these variables in your own stylesheet.
+`@dextinity/ui/css/icons` defines one CSS variable per icon, which holds the URL of its SVG file.
+You customize the icons like the tokens: set these variables in your own stylesheet.
 
 ## Replace icons
 
@@ -18,7 +19,8 @@ Create a global stylesheet and import it once in your application:
 }
 ```
 
-Your bundler resolves the URL relative to your stylesheet. Keep `#icon` at the end: without it, Vite puts each small SVG file into your CSS as a `data:` URL, so the browser loads all icons before it shows the page.
+Your bundler resolves the URL relative to your stylesheet.
+Keep `#icon` at the end: without it, Vite puts each small SVG file into your CSS as a `data:` URL, so the browser loads all icons before it shows the page.
 
 To replace icons in one part of the application only, set the variables on an element of that part:
 
@@ -26,9 +28,11 @@ To replace icons in one part of the application only, set the variables on an el
 
 ## Replace all icons
 
-Don't import `@dextinity/ui/css/icons`, and set a variable for every icon. Your bundler then copies none of the SVG files of `@dextinity/ui`.
+Don't import `@dextinity/ui/css/icons`, and set a variable for every icon.
+Your bundler then copies none of the SVG files of `@dextinity/ui`.
 
-There is a risk: `@dextinity/ui` may add new icons in a minor version and use them in its components. Until you add your own version of a new icon, it doesn't show correctly.
+There is a risk: `@dextinity/ui` may add new icons in a minor version and use them in its components.
+Until you add your own version of a new icon, it doesn't show correctly.
 
 ## Add icons
 
@@ -48,13 +52,17 @@ declare module "@dextinity/ui" {
 }
 ```
 
-Every icon that you add needs both, otherwise it doesn't show correctly. If you add many icons, a unit test that checks both is worth it.
+Every icon that you add needs both, otherwise it doesn't show correctly.
+If you add many icons, a unit test that checks both is worth it.
 
 ## Icons with their own colors
 
-`Icon` shows an icon in the text color: it uses only the shape of the SVG file. For an icon that keeps its own colors, such as a logo, set `--dextinity-colored-icon-<name>` instead. `Icon` then shows the SVG file as an image.
+`Icon` shows an icon in the text color: it uses only the shape of the SVG file.
+For an icon that keeps its own colors, such as a logo, set `--dextinity-colored-icon-<name>` instead.
+`Icon` then shows the SVG file as an image.
 
-In the high-contrast color scheme and in forced colors, for example a Windows contrast theme, a colored icon keeps its own colors. To show it in the text color instead, switch to a flat form of it there, as `@dextinity/ui` does for `dextinity-color` and `dextinity-filled-color`:
+In the high-contrast color scheme and in forced colors, for example a Windows contrast theme, a colored icon keeps its own colors.
+To show it in the text color instead, switch to a flat form of it there, as `@dextinity/ui` does for `dextinity-color` and `dextinity-filled-color`:
 
 ```css
 [data-dextinity-color-scheme="high-contrast"] {
@@ -72,5 +80,7 @@ In the high-contrast color scheme and in forced colors, for example a Windows co
 
 ## Prepare an SVG file
 
-- The root element is `<svg xmlns="http://www.w3.org/2000/svg" id="icon" viewBox="0 0 24 24" fill="none">`. The default icons are lines on this 24×24 grid with a 1.5 stroke and round ends; an icon that sits next to them matches that. For any other size, ask for a 24×24 version instead of scaling it.
+- The root element is `<svg xmlns="http://www.w3.org/2000/svg" id="icon" viewBox="0 0 24 24" fill="none">`.
+  The default icons are lines on this 24×24 grid with a 1.5 stroke and round ends; an icon that sits next to them matches that.
+  For any other size, ask for a 24×24 version instead of scaling it.
 - In an icon in the text color, the colors of the file don't matter, only its shape.

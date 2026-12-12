@@ -143,7 +143,7 @@ export const ContentOfAPanel: Story = {
         <Panel title="Senior UX Designer" description="Job ad · Vienna">
             <Stack>
                 <Typography variant="body">You shape the interfaces of our products, from the first sketch to the finished component.</Typography>
-                <Inline gap="related">
+                <Inline>
                     <Chip size="small" variant="outlined">
                         Full time
                     </Chip>

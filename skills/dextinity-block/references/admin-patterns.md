@@ -182,17 +182,3 @@ All user-facing strings use `FormattedMessage` from `react-intl`. Always provide
 | List block items name | `{blockName}Block.itemsName`           | `featureListBlock.itemsName`      |
 
 IDs use camelCase dot-separated segments. The block name segment uses the full block name with "Block" suffix (`featureItemBlock`, not `featureItem`).
-
----
-
-## Naming Conventions
-
-| Element                      | Convention                             | Example                              |
-| ---------------------------- | -------------------------------------- | ------------------------------------ |
-| File name                    | PascalCase ending in `Block.tsx`       | `ProductCardBlock.tsx`               |
-| Exported constant            | `{BlockName}Block`                     | `ProductCardBlock`                   |
-| `name` option                | PascalCase, **no** "Block" suffix      | `"ProductCard"`                      |
-| Keys in `blocks`             | camelCase, matching API property names | `callToActionList`, `titleHtmlTag`   |
-| Keys in `supportedBlocks`    | camelCase, matching API and Site keys  | `richText`, `heading`, `featureList` |
-| FormattedMessage IDs         | camelCase dot-separated                | `productCardBlock.displayName`       |
-| Locally-scoped helper blocks | Descriptive PascalCase                 | `DescriptionRichTextBlock`           |

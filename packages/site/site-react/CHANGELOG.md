@@ -1,5 +1,42 @@
 # @comet/site-react
 
+## 10.17.0
+
+### Minor Changes
+
+- d65999b: Allow marking a video as decorative in `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock`
+
+    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology with `aria-hidden="true"`. The play/pause button stays accessible.
+
+    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the controls unmarks the video, and the site ignores the option for a video with controls.
+
+    A block created with `createDamVideoBlock` has the option when `controls` is enabled.
+
+- 2162b2e: Announce links that open in a new window in `ExternalLinkBlock` and `DamFileDownloadLinkBlock`
+
+    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users know about it (WCAG 2.4.4).
+    Pass a translated text with the new `newWindowHint` prop:
+
+    ```tsx
+    <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
+        {children}
+    </ExternalLinkBlock>
+    ```
+
+### Patch Changes
+
+- 0a218e4: Fix the block preview box of a block with a hidden element
+
+    An element with `display: none`, for instance a desktop-only image on mobile, stretched the box to the top left corner of the window.
+
+- 15b3b55: Show one box per mail block in the block preview
+
+    A block with its `className` on several elements, for instance a rich text in a column, got a separate box for each element.
+
+- 40f22f2: Name the play button on the preview image of `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` for screen readers
+
+    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via `previewImageIcon`. The default icon is hidden from assistive technology.
+
 ## 10.16.0
 
 ### Minor Changes

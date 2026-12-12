@@ -1,5 +1,18 @@
 # @comet/admin-color-picker
 
+## 10.17.0
+
+### Patch Changes
+
+- Updated dependencies [d89cace]
+- Updated dependencies [ab05763]
+- Updated dependencies [f181dd4]
+- Updated dependencies [14cf037]
+- Updated dependencies [d7ac4d8]
+- Updated dependencies [5e139a4]
+    - @dextinity/admin@10.17.0
+    - @dextinity/admin-icons@10.17.0
+
 ## 10.16.0
 
 ### Patch Changes

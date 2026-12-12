@@ -1,5 +1,28 @@
 # @comet/admin-rte
 
+## 10.17.0
+
+### Patch Changes
+
+- 228a158: Show the `standardBlockType` in the block type select for unstyled blocks
+
+    Previously, the select showed no value and MUI logged an "out-of-range value `unstyled`" warning when `unstyled` wasn't a supported block type, e.g., for a new, empty editor that only supports headings.
+
+- 14cf037: Stop passing props that aren't HTML attributes to DOM elements
+
+    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
+
+    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled or read-only.
+
+- Updated dependencies [d89cace]
+- Updated dependencies [ab05763]
+- Updated dependencies [f181dd4]
+- Updated dependencies [14cf037]
+- Updated dependencies [d7ac4d8]
+- Updated dependencies [5e139a4]
+    - @dextinity/admin@10.17.0
+    - @dextinity/admin-icons@10.17.0
+
 ## 10.16.0
 
 ### Patch Changes

@@ -1,5 +1,56 @@
 # @comet/cms-api
 
+## 10.17.0
+
+### Minor Changes
+
+- d65999b: Allow marking a video as decorative in `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock`
+
+    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology with `aria-hidden="true"`. The play/pause button stays accessible.
+
+    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the controls unmarks the video, and the site ignores the option for a video with controls.
+
+    A block created with `createDamVideoBlock` has the option when `controls` is enabled.
+
+- 48525b1: Export `BlockWarningsServiceInterface`, `CreateWarningsServiceInterface` and `WarningData`
+
+    Projects implement these interfaces for the services that create block and entity warnings, so they need to import them.
+
+- 0c6f6fa: Keep manually assigned content scopes that are also granted by a rule
+
+    A content scope that was both manually assigned and granted by a rule could not be removed in the assigned-scopes grid and was silently dropped when another scope was added or removed. The admin derived the manual scopes by subtracting the rule-based scopes from the union, which loses a scope that is present in both.
+
+    The API now exposes both lists directly via the new query `userPermissionsAssignedContentScopes(userId)`, which returns `byRule` and `manual`. The assigned-scopes grid uses them instead of deriving the manual scopes. Such a scope is now shown as "Manual", stays removable, and is preserved when editing other scopes.
+
+    `userPermissionsContentScopes` is deprecated. Use `userPermissionsAssignedContentScopes` instead.
+
+### Patch Changes
+
+- 06a4b33: Stop showing the `fileLicenseExpired` warning on the last day of a file's license
+
+    The warning appeared one day before the license actually expires: a license is valid until the end of its `durationTo` day, as `isLicenseValid` already treats it. On its last day, the file now gets the `fileLicenseSoonToExpire` warning instead.
+
+- 7648709: Index the content of table cells
+
+    The table block didn't report its cells as child blocks, so the dependencies, the search text and the block warnings left out everything inside a cell, for example a link to another page.
+
+    For existing content, the dependencies are updated when the `migrateBlocks` command runs after the deployment.
+    The search text of a page is only updated when the page is saved again, and its warnings when it's saved or on the next run of the `check-warnings` command.
+
+- 6d4d14b: Load page tree nodes requested at the same time with a single query
+
+    `PageTreeReadApi.getNode` now combines concurrent calls into one database query. This removes the N+1 queries when transforming blocks with many internal links, for instance a footer with a list of links, without having to call `preloadNodes` first.
+
+- 64c79f6: Find page tree nodes by name in the full-text search
+
+    The name and slug of a page tree node were only indexed when the node was updated, so new nodes couldn't be found by their name. Nodes without an indexed document, such as links, were missing from the search entirely. Both are now found by name. Existing nodes don't need to be saved again.
+
+- 3f8d5dc: Enforce content-scope boundaries when attaching documents and nesting page tree nodes
+
+    `PageTreeService` now rejects operations that the argument-level scope check didn't cover, because the relevant ids are nested inside input objects: attaching a document that is already attached to another node (`attachDocument`, `createNode`, `updateNode`) and placing a node below a parent in a different scope (`createNode`, `updateNodePosition`).
+
+    Without these checks an editor restricted to one scope could read and overwrite documents of another scope, for instance by passing a foreign `pageId` to `savePage`, a foreign `attachedDocument.id` to `createPageTreeNode`/`updatePageTreeNode`, or a foreign `parentId` to `movePageTreeNodesByPos`.
+
 ## 10.16.0
 
 ### Minor Changes

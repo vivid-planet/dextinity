@@ -1,5 +1,45 @@
 # @comet/admin
 
+## 10.17.0
+
+### Patch Changes
+
+- d89cace: Render the text of `Alert` and the detail description of `FullPageAlert` as a `div` instead of a `p`
+
+    Block content such as a list, a `pre` or a paragraph made the HTML invalid.
+
+- ab05763: Render the `endAdornment` of `FieldSet` outside the summary button
+
+    Previously, a button passed as `endAdornment` (e.g., `IconButton` or `Button`) was rendered inside the accordion's summary button.
+    This was invalid HTML, caused a "`<button>` cannot be a descendant of `<button>`" warning, and a click on the adornment also toggled the `FieldSet`.
+
+    The `endAdornment` is now a sibling of the summary, wrapped together with it in the new `header` slot.
+
+- f181dd4: Fix the `href` of a `StackLink` that uses the `switchApi` from `useStackSwitch()`
+
+    The link pointed to the current URL instead of the target page, and the console logged "apiRef is not attached to a StackSwitch component", because the link rendered before the `StackSwitch` attached its api.
+    The error is now logged only when the `switchApi` isn't attached to a `StackSwitch` after mounting.
+
+- 14cf037: Stop passing props that aren't HTML attributes to DOM elements
+
+    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
+
+    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled or read-only.
+
+- d7ac4d8: Stop the warning about a spread `key` in the default rows of `Table` and `TableDndOrder`
+
+    A custom `renderTableRow` that spreads its props into a row component gets the same warning. To avoid it, pass `key` directly:
+
+    ```tsx
+    renderTableRow={({ key, ...props }) => <MyTableRow key={key} {...props} />}
+    ```
+
+- 5e139a4: Keep the theme's `variantMapping` for the label of `FinalFormToggleButtonGroup`
+
+    Previously, the label replaced the `variantMapping` from the theme's `MuiTypography` default props, so variants like `list` or `listItem` rendered the wrong element when set via `slotProps.label.variant`.
+
+- @dextinity/admin-icons@10.17.0
+
 ## 10.16.0
 
 ### Patch Changes

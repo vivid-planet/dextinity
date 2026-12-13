@@ -44,6 +44,7 @@
         "@azure/storage-blob": "^12.34.0",
         "@fast-csv/parse": "^5.0.8",
         "@golevelup/nestjs-discovery": "^5.0.1",
+        "@google-cloud/storage": "^9.0.0",
         "@hapi/accept": "^6.0.3",
         "@nestjs/mapped-types": "^2.1.1",
         "@opentelemetry/api": "^1.9.1",

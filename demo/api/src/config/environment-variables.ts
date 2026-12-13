@@ -116,6 +116,10 @@ export class EnvironmentVariables {
     @IsString()
     S3_BUCKET: string;
 
+    @ValidateIf((variables: EnvironmentVariables) => variables.BLOB_STORAGE_DRIVER === "gcs")
+    @IsString()
+    GCS_BUCKET: string;
+
     @IsString()
     MAILER_HOST: string;
 

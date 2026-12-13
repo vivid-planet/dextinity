@@ -5,9 +5,11 @@ sidebar_position: -5
 
 ## General
 
-For new requirements, always check the [documentation](https://docs.nestjs.com/) first. There are already established techniques or patterns for many common problems.
+For new requirements, always check the [documentation](https://docs.nestjs.com/) first.
+There are already established techniques or patterns for many common problems.
 
-> NestJS is agnostic in many ways, and one of them is communication. It provides wrappers (or allows us to create our own) for third-party libraries.
+> NestJS is agnostic in many ways, and one of them is communication.
+> It provides wrappers (or allows us to create our own) for third-party libraries.
 
 See: [What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/what-is-the-nestjs-runtime)
 
@@ -73,7 +75,8 @@ Use property injection only when technically necessary.
 
 Prefer injecting the `EntityManager` directly over using `@InjectRepository` / `EntityRepository`.
 
-Repositories in MikroORM are thin wrappers around the `EntityManager` and do not add meaningful value. Using the `EntityManager` directly:
+Repositories in MikroORM are thin wrappers around the `EntityManager` and do not add meaningful value.
+Using the `EntityManager` directly:
 
 - Is the [recommended approach in the MikroORM docs](https://mikro-orm.io/docs/repositories#why-use-repositories)
 - Is context-aware and ensures proper request-scoped and transactional behavior
@@ -141,14 +144,18 @@ We do not use rollbacks; issues are resolved with a new deployment.
 
 ### Data Types
 
-- Prefer `type: "uuid"` for IDs. See [Prefer UUIDs for IDs](/docs/coding-guidelines/postgresql#prefer-uuids-for-ids).
-- Always use `columnType: text` for strings. Explanation: See [Don't Do This - PostgreSQL wiki.](https://wiki.postgresql.org/wiki/Don%27t_Do_This#Don.27t_use_varchar.28n.29_by_default)
-- Prefer `jsonb` over `json`. Explanation: See [8.14. JSON Types](https://www.postgresql.org/docs/current/datatype-json.html)
+- Prefer `type: "uuid"` for IDs.
+  See [Prefer UUIDs for IDs](/docs/coding-guidelines/postgresql#prefer-uuids-for-ids).
+- Always use `columnType: text` for strings.
+  Explanation: See [Don't Do This - PostgreSQL wiki.](https://wiki.postgresql.org/wiki/Don%27t_Do_This#Don.27t_use_varchar.28n.29_by_default)
+- Prefer `jsonb` over `json`.
+  Explanation: See [8.14. JSON Types](https://www.postgresql.org/docs/current/datatype-json.html)
 - For timestamps, always use `columnType: "timestamp with time zone"`.
 
 ### DB Defaults
 
-Avoid using DB defaults as they are not available before inserting/updating. This also falsifies the types of the entity.
+Avoid using DB defaults as they are not available before inserting/updating.
+This also falsifies the types of the entity.
 
 :::warning Bad
 
@@ -226,9 +233,12 @@ enum Category {
 
 :::
 
-Reason: Admin and Site only know the GraphQL schema, where the enum keys are used. Therefore, queries and mutations also send the keys. If the values differ from the keys, this causes API errors because the wrong values are used for the enum.
+Reason: Admin and Site only know the GraphQL schema, where the enum keys are used.
+Therefore, queries and mutations also send the keys.
+If the values differ from the keys, this causes API errors because the wrong values are used for the enum.
 
-Use `camelCase` for keys and values, the same as for TypeScript enums. See [TypeScript | Enums](./typescript).
+Use `camelCase` for keys and values, the same as for TypeScript enums.
+See [TypeScript | Enums](./typescript).
 
 ### TypeScript number vs GraphQL Int/Float
 

@@ -137,11 +137,14 @@ const client = createClient({
 
 ## Avoid Non-Obvious Abbreviations
 
-Abbreviations make it harder read code. Even more for new Devs or Devs who are not regularly working on that project.
+Abbreviations make it harder read code.
+Even more for new Devs or Devs who are not regularly working on that project.
 
 > It’s better to save time thinking than to save time typing.
 
-Avoid non-obvious abbreviations. Obvious, conventional abbreviations whose meaning is unambiguous in context are fine. When in doubt, spell it out.
+Avoid non-obvious abbreviations.
+Obvious, conventional abbreviations whose meaning is unambiguous in context are fine.
+When in doubt, spell it out.
 
 ### Exceptions:
 
@@ -197,7 +200,8 @@ async function getFileName(fileId: string): Promise<string | undefined> {
 
 ### Why?
 
-Using exceptions as flow control is a considered anti-patterns. The reasons for this common consensus are manifold: For instance, an exception is basically a `GOTO` statement.
+Using exceptions as flow control is a considered anti-patterns.
+The reasons for this common consensus are manifold: For instance, an exception is basically a `GOTO` statement.
 
 A good question to ask yourself is: **“if you use exceptions for normal situations, how do you locate unusual (i.e. exceptional) situations?”**
 

@@ -222,6 +222,7 @@ useAiModePageTreeDocumentToolset({
 
 - The state tool, e.g. `get_page_state`, summarizes every root block with `summarizeBlockStateForAiMode`.
 - The block editing tool, e.g. `edit_page_blocks`, changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope.
+- The description of the block editing tool gives examples of the requests it is for, by default those of a page, e.g. to rewrite a text or to add a section. Pass `useCaseExamples` for a document that isn't a page with sections, e.g. for a link: `"to switch the link to another type, e.g. from an internal to an external link, or to change what it links to"`.
 - `tabs` lists the tabs of the editor's `BlockAdminTabs` in their order, with the root block each one shows. The agent gets the open root block and the path of the open block, so it knows what the user is looking at. List every tab, also those without a root block, such as the dependents: the URL of the first tab has no segment of its own, so a segment that isn't the key of a later tab is the key of a block in the first tab. Leave it out for an editor without tabs.
 - The query of `usePage` should fetch the node's `path`, which the agent gets with the state.
 

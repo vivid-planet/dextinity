@@ -64,8 +64,8 @@ export interface TableColumnsButtonProps extends Omit<ButtonHTMLAttributes<HTMLB
 }
 
 /**
- * A button with a menu that shows and hides the columns of a `Table`, e.g. in the `actions` of its `FilterBar`. A column with
- * `enableHiding: false` isn't in the menu, e.g. the title; `selectionColumn` and `actionsColumn` set it. The last visible column with an
+ * A button with a menu that shows and hides the columns of a `Table`, e.g. in the `actions` of its `FilterBar`. The menu leaves out the
+ * columns with `enableHiding: false`, such as the columns of `selectionColumn` and `actionsColumn`. The last visible column with an
  * accessor can't be hidden. The page keeps the hidden columns in `state.columnVisibility`:
  *
  * ```tsx

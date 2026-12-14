@@ -18,10 +18,10 @@ import {
 import { Chip } from "@mui/material";
 import type { GridFilterModel } from "@mui/x-data-grid";
 import { capitalCase } from "change-case";
-import isEqual from "lodash.isequal";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useContentScope } from "../contentScope/Provider";
+import { contentScopesAreEqual } from "../contentScope/utils/contentScopeRules";
 import { DataGrid } from "../dataGrid/DataGrid";
 import { useDependenciesConfig } from "../dependencies/dependenciesConfig";
 import { getDisplayNameString } from "../dependencies/getDisplayNameString";
@@ -188,7 +188,7 @@ export function WarningsGrid({ showAllScopes = false }: WarningsGridProps) {
                 if (typeof value === "object" && value !== null) {
                     // Check if there is a scope value in the options, if so, return the label
                     const scope = scopeValueOptions.find((scope) => {
-                        return isEqual(JSON.parse(scope.value), value);
+                        return contentScopesAreEqual(JSON.parse(scope.value), value);
                     });
                     if (scope) {
                         return scope.label;

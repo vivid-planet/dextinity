@@ -4,7 +4,7 @@ import { GraphQLJSONObject } from "graphql-scalars";
 import { IncomingMessage } from "http";
 
 import { SkipBuild } from "../../builds/skip-build.decorator";
-import { isScopeWithin } from "../../user-permissions/access-control.service";
+import { isScopeWithin } from "../../user-permissions/content-scope-rules";
 import { DisablePermissionCheck, RequiredPermission } from "../../user-permissions/decorators/required-permission.decorator";
 import { ContentScopeWithLabel } from "../../user-permissions/dto/content-scope";
 import { CurrentUser } from "../../user-permissions/dto/current-user";

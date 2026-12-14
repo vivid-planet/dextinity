@@ -7,7 +7,7 @@ import { GetCurrentUser } from "../auth/decorators/get-current-user.decorator";
 import { gqlArgsToMikroOrmQuery, splitSearchString } from "../common/filter/mikro-orm";
 import { EntityInfoObject } from "../entity-info/entity-info.object";
 import { EntityInfoService } from "../entity-info/entity-info.service";
-import { isScopeWithin } from "../user-permissions/access-control.service";
+import { isScopeWithin } from "../user-permissions/content-scope-rules";
 import { AffectedEntity } from "../user-permissions/decorators/affected-entity.decorator";
 import { RequiredPermission } from "../user-permissions/decorators/required-permission.decorator";
 import { CurrentUser } from "../user-permissions/dto/current-user";

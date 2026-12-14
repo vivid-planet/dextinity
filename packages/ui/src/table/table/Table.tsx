@@ -71,7 +71,7 @@ export interface TableSlotProps extends TableRootSlotProps {
 
 type TablePaginationProps = Omit<
     ComponentPropsWithRef<typeof Pagination>,
-    "page" | "pageSize" | "total" | "onPageChange" | "onPageSizeChange" | "labels"
+    "page" | "pageSize" | "total" | "hasNextPage" | "pageEntryCount" | "onPageChange" | "onPageSizeChange" | "labels"
 >;
 
 export interface TableLabels extends TableRootLabels, PaginationLabels, TableHeaderCellLabels {
@@ -139,7 +139,7 @@ function sortOrderOf(column: SortableColumn) {
     return direction === "desc" ? "descending" : "none";
 }
 
-type PagingTable = Pick<Table_RowPagination<TableFeatures, RowData>, "getRowCount" | "setPageIndex" | "setPagination">;
+type PagingTable = Pick<Table_RowPagination<TableFeatures, RowData>, "getCanNextPage" | "getRowCount" | "setPageIndex" | "setPagination">;
 
 function isPagingTable(table: object): table is PagingTable {
     return "getRowCount" in table && typeof table.getRowCount === "function" && "setPagination" in table;
@@ -158,6 +158,11 @@ function paginationOf(table: object): PaginationState | undefined {
         return undefined;
     }
     return { pageIndex: pagination.pageIndex, pageSize: pagination.pageSize };
+}
+
+function hasUnknownRowCount(table: object) {
+    const options = "options" in table && isRecord(table.options) ? table.options : {};
+    return options.manualPagination === true && options.rowCount == null;
 }
 
 function columnMetaOf(columnDef: object): TableColumnMeta {
@@ -195,7 +200,10 @@ function columnWidthOf(columnDef: object, meta: TableColumnMeta): TableColumnWid
  * new array.
  *
  * When a server sorts, filters, and pages the rows, set `manualSorting`, `manualFiltering`, `manualPagination`, and the number of all
- * rows in `rowCount`.
+ * rows in `rowCount`. For a server that doesn't count the rows, leave out `rowCount` and say whether there is a next page in
+ * `pageCount`, e.g. `pageCount: hasNextPage ? -1 : pagination.pageIndex + 1`; TanStack takes `-1` as an unknown number of pages. The
+ * page controls then show no total and no page buttons. Set `loading` while a page loads: until it arrives, the "next page" button is
+ * off, so that a second click can't go to a page that may not exist, and the range is hidden.
  *
  * For a ref, use `slotProps`, e.g. `slotProps={{ table: { ref } }}`.
  *
@@ -269,7 +277,12 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
                 className={clsx(styles.pagination, paginationProps?.className)}
                 page={pagination.pageIndex + 1}
                 pageSize={pagination.pageSize}
-                total={pagingTable.getRowCount()}
+                {...(hasUnknownRowCount(pagingTable)
+                    ? {
+                          hasNextPage: !ownerState.loading && pagingTable.getCanNextPage(),
+                          pageEntryCount: ownerState.loading ? undefined : rows.length,
+                      }
+                    : { total: pagingTable.getRowCount() })}
                 onPageChange={(page) => pagingTable.setPageIndex(page - 1)}
                 onPageSizeChange={(pageSize) => pagingTable.setPagination({ pageIndex: 0, pageSize })}
                 labels={labels}

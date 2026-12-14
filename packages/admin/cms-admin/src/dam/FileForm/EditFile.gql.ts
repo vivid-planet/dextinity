@@ -15,6 +15,7 @@ const damFileDetailFragment = gql`
         altText
         aiContentType
         image {
+            id
             width
             height
             cropArea {

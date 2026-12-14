@@ -17,7 +17,7 @@ peerDependencyRules:
         react-final-form-arrays>react: "19"
 
 overrides:
-    "@apollo/server-plugin-landing-page-graphql-playground>@apollo/server": "^5.1.0"
+    "@apollo/server-plugin-landing-page-graphql-playground>@apollo/server": "^6.0.0"
     "@types/mjml-core": "4.15.2"
 
 # None of these dependencies needs its build scripts to run in this repository.

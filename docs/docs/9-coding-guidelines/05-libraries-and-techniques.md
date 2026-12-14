@@ -49,7 +49,7 @@ The selection of a package should consider the following criteria:
     - Are there regular commits in the default branch?
     - Are open issues answered/handled?
 - Is the package compatible with our stack?
-- Do we already have a go-to solution for the feature (e.g., [Swiper](https://swiperjs.com/) for image sliders)?
+- Do we already have a go-to solution for the feature (e.g., [Embla](https://www.embla-carousel.com/) for image sliders in new projects, or [Swiper](https://swiperjs.com/) in projects that already use it)?
 - How does the package affect the bundle size?
 - Does the npm package have known vulnerabilities (CVEs)?
 - Does the npm package have an open source license?

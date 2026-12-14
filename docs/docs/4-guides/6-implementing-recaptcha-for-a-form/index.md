@@ -142,19 +142,24 @@ export async function getRecaptchaToken(action: string, recaptchaKey: string): P
 
 ## Pass the site key through site config
 
-Extend the site config type to include `recaptchaSiteKey`:
+Extend the public part of the site config type to include `recaptchaSiteKey`:
 
 ```ts title="site-configs/site-configs.d.ts"
 export interface SiteConfig extends BaseSiteConfig {
-    // ...
-    recaptchaSiteKey: string;
+    public: {
+        // ...
+        recaptchaSiteKey: string;
+    };
 }
 ```
 
 Set the value in each site config. The source depends on your project setup — read it from an environment variable, fetch it from 1Password, or hardcode it:
 
 ```ts title="site-configs/main.ts"
-recaptchaSiteKey: process.env.RECAPTCHA_SITE_KEY ?? "",
+public: {
+    // ...
+    recaptchaSiteKey: process.env.RECAPTCHA_SITE_KEY ?? "",
+},
 ```
 
 ## Load the reCAPTCHA script
@@ -254,7 +259,7 @@ const onSubmit = async (formValues) => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...formValues, recaptchaToken }),
     });
-    // handle response...
+    // handle response, e.g. show an error if !response.ok...
 };
 ```
 
@@ -294,7 +299,7 @@ export async function POST(
     });
 
     if (!recaptchaTokenValid) {
-        return NextResponse.json({ success: false, error: "reCAPTCHA assessment failed" });
+        return NextResponse.json({ success: false, error: "reCAPTCHA assessment failed" }, { status: 400 });
     }
 
     // Process the form submission...

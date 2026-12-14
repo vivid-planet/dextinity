@@ -41,7 +41,7 @@ The admin opens an `<iframe>` pointed at:
 https://<preview-domain>/site-preview?jwt=<token>
 ```
 
-The path used for `sitePreviewApiUrl` defaults to `{siteConfig.url}/site-preview` but can be overridden in the site config.
+The URL is set with `sitePreviewApiUrl` in the site config. It defaults to `{siteConfig.url}/api/site-preview`, so set it explicitly if your route is at `/site-preview`, as in the Demo.
 
 :::info
 

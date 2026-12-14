@@ -56,7 +56,7 @@ When the translation provider is enabled, text fields automatically show a trans
 
 ### Text inputs
 
-`FinalFormInput` fields of type `"text"` (the default) automatically support translation. A translate icon button appears in the input's end adornment.
+`FinalFormInput` fields of type `"text"` (the default) or `"textarea"` automatically support translation. A translate icon button appears in the input's end adornment.
 
 ### Rich text editor
 
@@ -241,3 +241,7 @@ function App() {
     );
 }
 ```
+
+### Permission
+
+Users need the `translation` permission to translate content. Without it, the API rejects the translation queries and `AzureAiTranslatorProvider` doesn't show the translate buttons.

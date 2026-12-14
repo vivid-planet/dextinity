@@ -49,6 +49,7 @@ import type { TipTapTextAlign } from "./extensions/textBlockAttributes";
 import { toggleTextBlockList } from "./extensions/TextBlockList";
 import { findListNodeType } from "./findListNodeType";
 import { liftOutOfList } from "./liftOutOfList";
+import { canIndentListItem } from "./listLevelMax";
 import {
     findTextBlock,
     getStyledNodes,
@@ -95,6 +96,22 @@ const toolbarButtonSelectedSx = {
     },
 } as const;
 
+// Hides the label visually but keeps it for assistive technology.
+const visuallyHiddenSx = {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+    border: 0,
+    padding: 0,
+    margin: "-1px",
+} as const;
+
+// A click from the keyboard has no detail, unlike one from a pointer, which mouse down already handled.
+const isKeyboardClick = (event: MouseEvent) => event.detail === 0;
+
 const ToolbarButton = ({
     editor,
     icon: Icon,
@@ -111,26 +128,44 @@ const ToolbarButton = ({
     isActive?: string | boolean;
     disabled?: boolean;
     onToggle: () => void;
-}) => (
-    <Tooltip title={tooltip}>
-        <Box
-            component="button"
-            type="button"
-            aria-label={ariaLabel}
-            disabled={disabled}
-            onMouseDown={(e: MouseEvent) => {
-                e.preventDefault();
-                onToggle();
-            }}
-            sx={{
-                ...toolbarButtonSx,
-                ...((typeof isActive === "string" ? editor.isActive(isActive) : isActive) ? toolbarButtonSelectedSx : {}),
-            }}
-        >
-            <Icon sx={{ fontSize: 15 }} color="inherit" />
-        </Box>
-    </Tooltip>
-);
+}) => {
+    const selected = typeof isActive === "string" ? editor.isActive(isActive) : isActive;
+    return (
+        <Tooltip title={tooltip} tabIndex={-1}>
+            {/* Disabled buttons fire no mouse events, so the tooltip needs a wrapper to show for them */}
+            <Box component="span" sx={{ display: "flex" }}>
+                <Box
+                    component="button"
+                    type="button"
+                    aria-label={ariaLabel}
+                    aria-pressed={selected}
+                    disabled={disabled}
+                    onMouseDown={(e: MouseEvent) => {
+                        e.preventDefault();
+                        onToggle();
+                    }}
+                    onClick={(e: MouseEvent) => {
+                        if (isKeyboardClick(e)) {
+                            onToggle();
+                        }
+                    }}
+                    sx={{
+                        ...toolbarButtonSx,
+                        ...(selected ? toolbarButtonSelectedSx : {}),
+                    }}
+                >
+                    <Icon sx={{ fontSize: 15 }} color="inherit" />
+                    {/* The tooltip only names its child when it's a string, which a message isn't */}
+                    {ariaLabel === undefined && (
+                        <Box component="span" sx={visuallyHiddenSx}>
+                            {tooltip}
+                        </Box>
+                    )}
+                </Box>
+            </Box>
+        </Tooltip>
+    );
+};
 
 const toolbarSlotSx = {
     display: "flex",
@@ -151,6 +186,11 @@ const toolbarSlotSx = {
 } as const;
 
 const ToolbarGroup = ({ children }: { children: ReactNode }) => <Box sx={toolbarSlotSx}>{children}</Box>;
+
+const selectMessages = defineMessages({
+    textBlockType: { id: "dextinity.blocks.tipTapRichText.textBlockType", defaultMessage: "Text type" },
+    textBlockStyle: { id: "dextinity.blocks.tipTapRichText.textBlockStyle", defaultMessage: "Text style" },
+});
 
 const textAlignMessages = defineMessages({
     left: { id: "dextinity.blocks.tipTapRichText.alignLeft.tooltip", defaultMessage: "Align left" },
@@ -230,6 +270,8 @@ export const TipTapToolbar = ({
     const hasInlineFormatButtons = resolvedOptions.bold || resolvedOptions.italic || resolvedOptions.underline || resolvedOptions.strike;
     const moreOptions = resolvedOptions.sub || resolvedOptions.sup;
     const lists = resolvedOptions.orderedList || resolvedOptions.unorderedList;
+    // With flat lists only, indenting can never become possible.
+    const showIndentButtons = lists && listLevelMax !== 1;
     const specialChars = resolvedOptions.nonBreakingSpace || resolvedOptions.softHyphen;
     const hasLink = resolvedOptions.link && !!linkBlock;
     const textBlocks = resolvedOptions.textBlocks;
@@ -255,22 +297,7 @@ export const TipTapToolbar = ({
                 }
                 return activeTextBlock.name;
             })();
-            // Calculate current list nesting depth for listLevelMax enforcement.
-            // The list item node only exists in the schema when lists are enabled.
-            let canIndent = lists && e.can().sinkListItem("listItem");
-            if (canIndent && listLevelMax !== undefined) {
-                const { $from } = e.state.selection;
-                let listDepth = 0;
-                for (let d = 0; d <= $from.depth; d++) {
-                    const node = $from.node(d);
-                    if (node.type.name === "bulletList" || node.type.name === "orderedList") {
-                        listDepth++;
-                    }
-                }
-                if (listDepth >= listLevelMax) {
-                    canIndent = false;
-                }
-            }
+            const canIndent = lists && canIndentListItem(e, listLevelMax);
 
             return {
                 activeTextBlock: activeTextBlock.name,
@@ -304,12 +331,12 @@ export const TipTapToolbar = ({
     // Menu items run their action via onMouseDown (before the browser's default focus change collapses the
     // editor selection) and via onClick guarded to keyboard activation (MouseEvent.detail is 0 there, unlike
     // for a real pointer click), so both mouse and keyboard users can toggle a menu item.
-    const runMenuItemAction = (action: () => void) => {
-        handleMoreClose();
+    const runMenuItemAction = (action: () => void, closeMenu: () => void = handleMoreClose) => {
+        closeMenu();
         setTimeout(action, 0);
     };
     const handleMenuItemKeyboardActivate = (e: MouseEvent, action: () => void) => {
-        if (e.detail === 0) {
+        if (isKeyboardClick(e)) {
             runMenuItemAction(action);
         }
     };
@@ -458,6 +485,7 @@ export const TipTapToolbar = ({
                     <FormControl sx={selectFormControlSx}>
                         <Select
                             value={editorState.activeTextBlock}
+                            inputProps={{ "aria-label": intl.formatMessage(selectMessages.textBlockType) }}
                             onChange={handleTextBlockChange}
                             displayEmpty
                             variant="filled"
@@ -478,6 +506,7 @@ export const TipTapToolbar = ({
                     <FormControl sx={selectFormControlSx}>
                         <Select
                             value={editorState.activeTextBlockStyle}
+                            inputProps={{ "aria-label": intl.formatMessage(selectMessages.textBlockStyle) }}
                             disabled={applicableTextBlockStyles.length === 0}
                             onChange={handleTextBlockStyleChange}
                             displayEmpty
@@ -533,7 +562,7 @@ export const TipTapToolbar = ({
                         <ToolbarButton
                             editor={editor}
                             icon={RteUnderlined}
-                            tooltip={<FormattedMessage id="dextintiy.blocks.tipTapRichText.underline.tooltip" defaultMessage="Underline" />}
+                            tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.underline.tooltip" defaultMessage="Underline" />}
                             isActive="underline"
                             onToggle={() => editor.chain().focus().toggleUnderline().run()}
                         />
@@ -653,20 +682,24 @@ export const TipTapToolbar = ({
                             onToggle={() => handleListToggle(resolvedOptions.unorderedList as TipTapResolvedList)}
                         />
                     )}
-                    <ToolbarButton
-                        editor={editor}
-                        icon={RteIndentIncrease}
-                        tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.indent.tooltip" defaultMessage="Increase indent" />}
-                        disabled={!editorState.canIndent}
-                        onToggle={() => editor.chain().focus().sinkListItem("listItem").run()}
-                    />
-                    <ToolbarButton
-                        editor={editor}
-                        icon={RteIndentDecrease}
-                        tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.dedent.tooltip" defaultMessage="Decrease indent" />}
-                        disabled={!editorState.canDedent}
-                        onToggle={() => editor.chain().focus().liftListItem("listItem").run()}
-                    />
+                    {showIndentButtons && (
+                        <>
+                            <ToolbarButton
+                                editor={editor}
+                                icon={RteIndentIncrease}
+                                tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.indent.tooltip" defaultMessage="Increase indent" />}
+                                disabled={!editorState.canIndent}
+                                onToggle={() => editor.chain().focus().sinkListItem("listItem").run()}
+                            />
+                            <ToolbarButton
+                                editor={editor}
+                                icon={RteIndentDecrease}
+                                tooltip={<FormattedMessage id="dextinity.blocks.tipTapRichText.dedent.tooltip" defaultMessage="Decrease indent" />}
+                                disabled={!editorState.canDedent}
+                                onToggle={() => editor.chain().focus().liftListItem("listItem").run()}
+                            />
+                        </>
+                    )}
                 </ToolbarGroup>
             )}
             {hasLink && linkBlock && (
@@ -704,6 +737,11 @@ export const TipTapToolbar = ({
                                 e.preventDefault();
                                 setPlaceholderAnchorEl(e.currentTarget as HTMLElement);
                             }}
+                            onClick={(e: MouseEvent) => {
+                                if (isKeyboardClick(e)) {
+                                    setPlaceholderAnchorEl(e.currentTarget as HTMLElement);
+                                }
+                            }}
                             sx={toolbarButtonSx}
                         >
                             <RteTextPlaceholder sx={{ fontSize: 15 }} color="inherit" />
@@ -713,10 +751,16 @@ export const TipTapToolbar = ({
                         {placeholders.map((placeholder) => (
                             <MenuItem
                                 key={placeholder.name}
-                                onMouseDown={(e) => {
-                                    handlePlaceholderClose();
-                                    e.persist();
-                                    setTimeout(() => editor.chain().focus().insertPlaceholder(placeholder.name).run(), 0);
+                                onMouseDown={() =>
+                                    runMenuItemAction(() => editor.chain().focus().insertPlaceholder(placeholder.name).run(), handlePlaceholderClose)
+                                }
+                                onClick={(e) => {
+                                    if (isKeyboardClick(e)) {
+                                        runMenuItemAction(
+                                            () => editor.chain().focus().insertPlaceholder(placeholder.name).run(),
+                                            handlePlaceholderClose,
+                                        );
+                                    }
                                 }}
                             >
                                 {placeholder.label}
@@ -765,6 +809,11 @@ export const TipTapToolbar = ({
                             onMouseDown={(e: MouseEvent) => {
                                 e.preventDefault();
                                 setChildBlockAnchorEl(e.currentTarget as HTMLElement);
+                            }}
+                            onClick={(e: MouseEvent) => {
+                                if (isKeyboardClick(e)) {
+                                    setChildBlockAnchorEl(e.currentTarget as HTMLElement);
+                                }
                             }}
                             sx={toolbarButtonSx}
                         >

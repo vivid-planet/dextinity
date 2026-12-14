@@ -104,7 +104,7 @@ Even if squashing is used, commit cleanliness is still important for easier revi
 - Write **clear and descriptive commit messages**:
     - Avoid vague messages like `fix`, `polish`, `wip`, or `another try`. These may be used temporarily, but must be cleaned up before merging.
     - Start commit messages with a **capital letter**.
-- We recommend using **English** for all commit messages.
+- Write all commit messages in **English**.
 
 #### Meaningful Commits for Suggestions
 
@@ -236,6 +236,8 @@ Since you cannot push to them directly, you must create them via the GitLab UI:
 :::caution
 Protection only works if the branch name **starts with `feature/`**.
 :::
+
+The `feature/` prefix is reserved for these protected branches. Never use it for a normal branch. Work on a feature branch happens in normal branches that target it with a merge request.
 
 #### What to Do in Case of Conflicts?
 

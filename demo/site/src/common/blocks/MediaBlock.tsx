@@ -10,6 +10,7 @@ import {
 } from "@dextinity/site-nextjs";
 import type { MediaBlockData } from "@src/blocks.generated";
 import { DamImageBlock } from "@src/common/blocks/DamImageBlock";
+import { useIntl } from "react-intl";
 
 import { PlayPauseButton } from "../helpers/PlayPauseButton";
 import { useAiContentAltTextPrefixLabels } from "../helpers/useAiContentAltTextPrefixLabels";
@@ -19,6 +20,7 @@ const getSupportedBlocks = (
     sizes: string,
     aspectRatio: string,
     aiContentAltTextPrefixLabels: AiContentAltTextPrefixLabels,
+    playButtonAriaLabel: string,
     fill?: boolean,
 ): SupportedBlocks => {
     return {
@@ -30,6 +32,7 @@ const getSupportedBlocks = (
                 aspectRatio={aspectRatio}
                 fill={fill}
                 playPauseButton={PlayPauseButton}
+                playButtonAriaLabel={playButtonAriaLabel}
                 aiContentAltTextPrefixLabels={aiContentAltTextPrefixLabels}
             />
         ),
@@ -40,10 +43,18 @@ const getSupportedBlocks = (
                 aspectRatio={aspectRatio}
                 fill={fill}
                 playPauseButton={PlayPauseButton}
+                playButtonAriaLabel={playButtonAriaLabel}
             />
         ),
         vimeoVideo: (data) => (
-            <VimeoVideoBlock data={data} previewImageSizes={sizes} aspectRatio={aspectRatio} fill={fill} playPauseButton={PlayPauseButton} />
+            <VimeoVideoBlock
+                data={data}
+                previewImageSizes={sizes}
+                aspectRatio={aspectRatio}
+                fill={fill}
+                playPauseButton={PlayPauseButton}
+                playButtonAriaLabel={playButtonAriaLabel}
+            />
         ),
     };
 };
@@ -56,11 +67,16 @@ interface MediaBlockProps extends PropsWithData<MediaBlockData> {
 
 export const MediaBlock = withPreview(
     ({ data, sizes = "100vw", aspectRatio, fill }: MediaBlockProps) => {
+        const intl = useIntl();
         const aiContentAltTextPrefixLabels = useAiContentAltTextPrefixLabels();
+        const playButtonAriaLabel = intl.formatMessage({ id: "mediaBlock.playVideo", defaultMessage: "Play video" });
 
         return (
             <PreviewSkeleton type="media" hasContent={Boolean(data)}>
-                <OneOfBlock data={data} supportedBlocks={getSupportedBlocks(sizes, aspectRatio, aiContentAltTextPrefixLabels, fill)} />
+                <OneOfBlock
+                    data={data}
+                    supportedBlocks={getSupportedBlocks(sizes, aspectRatio, aiContentAltTextPrefixLabels, playButtonAriaLabel, fill)}
+                />
             </PreviewSkeleton>
         );
     },

@@ -114,6 +114,6 @@ import { Preview } from "@dextinity/admin-icons";
 
 :::warning
 
-Additional steps are required to use the preview with [structured data](../../core-concepts/structured-data), which will be covered by future versions of the documentation.
+Using the preview with [structured data](../../core-concepts/structured-data) requires additional steps that aren't documented yet.
 
 :::

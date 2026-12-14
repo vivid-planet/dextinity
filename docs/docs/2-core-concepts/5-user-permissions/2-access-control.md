@@ -24,15 +24,22 @@ You might also want to check the permissions on field resolvers. To do that, you
 
 **@RequiredPermission**
 
-This decorator is mandatory for all operations. The first parameter of type `string | string[] | "disablePermissionCheck"` configures which permission is necessary to access the decorated operation.
+Every operation needs a required permission, otherwise the request fails. The first parameter of type `Permission | Permission[] | "disablePermissionCheck"` configures which permission is necessary to access the decorated operation.
 
-The core of Dextinity already defines a list of permissions (e.g. `pageTree`, `dam`, `cronJobs`, `userPermissions`). Permissions are defined as plain strings, in the most basic case they represent the main items of the menu bar in the admin panel.
+For a GraphQL resolver declared with an entity (`@Resolver(() => Manufacturer)`), you can put the decorator on the entity class instead. It then applies to every operation of the resolver that has no `@RequiredPermission` decorator itself:
 
-However, if you need a more fine-grained access control you might want to concatenate strings, e.g. `newsRead` or `newsCreate`. Only create as many permissions as really necessary.
+```ts
+@RequiredPermission("manufacturers", { skipScopeCheck: true })
+@Entity()
+@ObjectType()
+export class Manufacturer extends BaseEntity {
+    // ...
+}
+```
 
-:::info
-Future version will support a dot-like notation (e.g. `news` will subsume `news.read` and `news.write`).
-:::
+The core of Dextinity already defines a list of permissions (e.g. `pageTree`, `dam`, `cronJobs`, `userPermissions`). In the most basic case, permissions represent the main items of the menu bar in the admin panel.
+
+The application adds its own permissions in an enum, which it passes as `AppPermission` to the `UserPermissionsModule` (see [Important types](/docs/core-concepts/user-permissions#important-types)). If you need a more fine-grained access control you might want to add permissions like `newsRead` or `newsCreate`. Only create as many permissions as really necessary.
 
 ## Scope check
 

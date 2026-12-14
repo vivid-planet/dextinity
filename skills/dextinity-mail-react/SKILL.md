@@ -17,10 +17,17 @@ When the `dextinity-mail-react` MCP server is connected:
 
 ## Without the MCP server
 
-Tell the user to connect the MCP server, for example in Claude Code:
+When you work on mails with `@dextinity/mail-react` in Claude Code and the `dextinity-mail-react` MCP server isn't connected, suggest to the user to add it to the project's `.mcp.json` and to `enabledMcpjsonServers` in `.claude/settings.json`:
 
-```sh
-claude mcp add --transport http dextinity-mail-react https://main--69df33e9280a36be495d6521.chromatic.com/mcp
+```json
+{
+    "mcpServers": {
+        "dextinity-mail-react": {
+            "type": "http",
+            "url": "https://main--69df33e9280a36be495d6521.chromatic.com/mcp"
+        }
+    }
+}
 ```
 
 Until it is connected, read the pages from https://main--69df33e9280a36be495d6521.chromatic.com/manifests/docs.json, and the props in the TSDoc of `@dextinity/mail-react` in `node_modules`.

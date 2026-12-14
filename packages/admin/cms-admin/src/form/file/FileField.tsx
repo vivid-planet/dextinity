@@ -12,6 +12,7 @@ import { DamScopeProvider } from "../../dam/config/DamScopeProvider";
 import { useDamScope } from "../../dam/config/useDamScope";
 import { ChooseDamFileDialog } from "./chooseFile/ChooseDamFileDialog";
 import { ChooseDamFilesDialog } from "./chooseFile/ChooseDamFilesDialog";
+import { DamFileLicenseValidityTags } from "./DamFileLicenseValidityTags";
 import { DamPathLazy } from "./DamPathLazy";
 import type { GQLDamFileFieldFileFragment } from "./FileField.fragment.generated";
 import { damFileFieldFileQuery, damFileFieldFilesByIdsQuery } from "./FileField.gql";
@@ -76,6 +77,7 @@ const SingleFileField = ({ buttonText, input, allowedMimetypes, preview, menuAct
                                 <Typography variant="body1" color="textSecondary">
                                     <DamPathLazy fileId={damFile.id} />
                                 </Typography>
+                                <DamFileLicenseValidityTags fileId={damFile.id} />
                             </Grid>
                             {showMenu && (
                                 <Grid>

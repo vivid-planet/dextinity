@@ -45,61 +45,59 @@ export const TwoLevelValidationWarningAndError = {
                     <FinalForm
                         mode="add"
                         onSubmit={() => {}}
-                        render={({ handleSubmit }) => (
+                        render={() => (
                             <Card variant="outlined">
                                 <CardContent>
-                                    <form onSubmit={handleSubmit}>
-                                        <Field
-                                            name="input1"
-                                            type="number"
-                                            label="Required only validation"
-                                            placeholder="Must be >= 5, should be >= 10"
-                                            component={FinalFormInput}
-                                            required
-                                            fullWidth
-                                        />
-                                        <Field
-                                            name="input2"
-                                            type="number"
-                                            label="Error only validation"
-                                            placeholder="Must be >= 5, should be >= 10"
-                                            component={FinalFormInput}
-                                            required
-                                            validate={validateError}
-                                            fullWidth
-                                        />
-                                        <Field
-                                            name="input3"
-                                            type="number"
-                                            label="Warning only validation"
-                                            placeholder="Must be >= 5, should be >= 10"
-                                            component={FinalFormInput}
-                                            required
-                                            validateWarning={validateWarning}
-                                            fullWidth
-                                        />
-                                        <Field
-                                            name="input4"
-                                            type="number"
-                                            label="Error and warning validation"
-                                            placeholder="Must be >= 5, should be >= 10"
-                                            component={FinalFormInput}
-                                            required
-                                            validate={validateError}
-                                            validateWarning={validateWarning}
-                                            fullWidth
-                                        />
-                                        <Field
-                                            name="input5"
-                                            type="number"
-                                            label="Async warning validation"
-                                            placeholder="Must be >= 5, should be >= 10"
-                                            component={FinalFormInput}
-                                            required
-                                            validateWarning={validateWarningAsync}
-                                            fullWidth
-                                        />
-                                    </form>
+                                    <Field
+                                        name="input1"
+                                        type="number"
+                                        label="Required only validation"
+                                        placeholder="Must be >= 5, should be >= 10"
+                                        component={FinalFormInput}
+                                        required
+                                        fullWidth
+                                    />
+                                    <Field
+                                        name="input2"
+                                        type="number"
+                                        label="Error only validation"
+                                        placeholder="Must be >= 5, should be >= 10"
+                                        component={FinalFormInput}
+                                        required
+                                        validate={validateError}
+                                        fullWidth
+                                    />
+                                    <Field
+                                        name="input3"
+                                        type="number"
+                                        label="Warning only validation"
+                                        placeholder="Must be >= 5, should be >= 10"
+                                        component={FinalFormInput}
+                                        required
+                                        validateWarning={validateWarning}
+                                        fullWidth
+                                    />
+                                    <Field
+                                        name="input4"
+                                        type="number"
+                                        label="Error and warning validation"
+                                        placeholder="Must be >= 5, should be >= 10"
+                                        component={FinalFormInput}
+                                        required
+                                        validate={validateError}
+                                        validateWarning={validateWarning}
+                                        fullWidth
+                                    />
+                                    <Field
+                                        name="input5"
+                                        type="number"
+                                        label="Async warning validation"
+                                        placeholder="Must be >= 5, should be >= 10"
+                                        component={FinalFormInput}
+                                        required
+                                        validateWarning={validateWarningAsync}
+                                        fullWidth
+                                    />
                                 </CardContent>
                             </Card>
                         )}
@@ -109,20 +107,18 @@ export const TwoLevelValidationWarningAndError = {
                     <FinalForm<{ input1: number }>
                         mode="add"
                         onSubmit={() => {}}
-                        render={({ handleSubmit }) => (
+                        render={() => (
                             <Card variant="outlined">
                                 <CardContent>
-                                    <form onSubmit={handleSubmit}>
-                                        <Field
-                                            name="input1"
-                                            type="number"
-                                            label="Record level validation"
-                                            placeholder="Must be >= 5, should be >= 10"
-                                            component={FinalFormInput}
-                                            required
-                                            fullWidth
-                                        />
-                                    </form>
+                                    <Field
+                                        name="input1"
+                                        type="number"
+                                        label="Record level validation"
+                                        placeholder="Must be >= 5, should be >= 10"
+                                        component={FinalFormInput}
+                                        required
+                                        fullWidth
+                                    />
                                 </CardContent>
                             </Card>
                         )}

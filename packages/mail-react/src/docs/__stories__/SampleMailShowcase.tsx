@@ -1,163 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
-import { MjmlButton } from "../../components/button/MjmlButton.js";
-import { MjmlDivider } from "../../components/divider/MjmlDivider.js";
-import { MjmlImage } from "../../components/image/MjmlImage.js";
-import { MjmlMailRoot } from "../../components/mailRoot/MjmlMailRoot.js";
-import { MjmlSection } from "../../components/section/MjmlSection.js";
-import { MjmlText } from "../../components/text/MjmlText.js";
-import { MjmlColumn } from "../../index.js";
-import { registerStyles } from "../../styles/registerStyles.js";
-import { css } from "../../utils/css.js";
+import { Default as SampleMailStory } from "../../__stories__/examples/SampleMail.stories.js";
 import { MailPreview } from "./MailPreview.js";
-import { showcaseColors, showcaseTheme } from "./showcaseTheme.js";
-
-const cardColumnGap = 20;
-
-registerStyles(
-    (theme) => css`
-        ${theme.breakpoints.mobile.belowMediaQuery} {
-            .cardsSection__column {
-                display: block !important;
-                width: 100% !important;
-                max-width: 100% !important;
-            }
-
-            .cardsSection__column > table > tbody > tr > td {
-                padding-left: 0 !important;
-                padding-right: 0 !important;
-            }
-
-            .cardsSection__column--first {
-                margin-bottom: 28px !important;
-            }
-        }
-    `,
-);
-
-const cards = [
-    {
-        title: "Responsive layouts",
-        text: "Columns stack on mobile and stay side by side in Outlook.",
-        imageSeed: "mail-react-showcase-layouts",
-    },
-    {
-        title: "One theme",
-        text: "Text, buttons, and dividers take their look from one theme.",
-        imageSeed: "mail-react-showcase-theme",
-    },
-];
-
-const logoSize = 32;
-
-function SampleMail() {
-    return (
-        <MjmlMailRoot theme={showcaseTheme}>
-            <MjmlSection indent backgroundColor={showcaseColors.header} paddingTop={20} paddingBottom={20}>
-                <MjmlColumn>
-                    <MjmlText variant="brand" color={showcaseColors.onHeader}>
-                        <img
-                            src="dextinity-logo-on-15133d.png"
-                            width={logoSize}
-                            height={logoSize}
-                            alt=""
-                            style={{ display: "inline-block", marginRight: 10, border: 0, verticalAlign: "middle" }}
-                        />
-                        <span style={{ verticalAlign: "middle" }}>Dextinity</span>
-                    </MjmlText>
-                </MjmlColumn>
-            </MjmlSection>
-
-            <MjmlSection>
-                <MjmlColumn>
-                    <MjmlImage src="https://picsum.photos/seed/mail-react-showcase-hero/1200/560" width={600} height={280} alt="" />
-                </MjmlColumn>
-            </MjmlSection>
-
-            <MjmlSection indent paddingTop={36} paddingBottom={36}>
-                <MjmlColumn>
-                    <MjmlText variant="eyebrow" bottomSpacing>
-                        @dextinity/mail-react
-                    </MjmlText>
-                    <MjmlText variant="heading" bottomSpacing>
-                        Build emails the way you build your site
-                    </MjmlText>
-                    <MjmlText bottomSpacing>
-                        Write React components, set your brand once in a theme, and get HTML that works in Outlook, Gmail, and Apple Mail.
-                    </MjmlText>
-                    <MjmlButton variant="primary" align="left" href="https://example.com">
-                        Get started
-                    </MjmlButton>
-                </MjmlColumn>
-            </MjmlSection>
-
-            <MjmlSection indent>
-                <MjmlColumn>
-                    <MjmlDivider />
-                </MjmlColumn>
-            </MjmlSection>
-
-            <MjmlSection indent paddingTop={36} paddingBottom={36} disableResponsiveBehavior className="cardsSection">
-                {cards.map(({ title, text, imageSeed }, index) => {
-                    const isFirst = index === 0;
-                    return (
-                        <MjmlColumn
-                            key={title}
-                            className={isFirst ? "cardsSection__column cardsSection__column--first" : "cardsSection__column"}
-                            paddingRight={isFirst ? cardColumnGap / 2 : 0}
-                            paddingLeft={isFirst ? 0 : cardColumnGap / 2}
-                        >
-                            <MjmlImage
-                                src={`https://picsum.photos/seed/${imageSeed}/700/460`}
-                                width={250}
-                                height={164}
-                                fluidOnMobile
-                                borderRadius="12px"
-                                alt=""
-                                paddingBottom={16}
-                            />
-                            <MjmlText variant="subheading" bottomSpacing>
-                                {title}
-                            </MjmlText>
-                            <MjmlText variant="caption" bottomSpacing>
-                                {text}
-                            </MjmlText>
-                            <MjmlButton variant="secondary" align="left" href="https://example.com">
-                                Learn more
-                            </MjmlButton>
-                        </MjmlColumn>
-                    );
-                })}
-            </MjmlSection>
-
-            <MjmlSection indent backgroundColor={showcaseColors.accentSurface} paddingTop={32} paddingBottom={32}>
-                <MjmlColumn>
-                    <MjmlText variant="subheading" align="center" bottomSpacing>
-                        Preview every mail in Storybook
-                    </MjmlText>
-                    <MjmlText variant="caption" align="center" bottomSpacing>
-                        Check each mail at mobile and desktop width, see the MJML warnings, and copy the HTML for a test send.
-                    </MjmlText>
-                    <MjmlButton variant="accent" align="center" href="https://example.com" paddingTop={8}>
-                        Open the docs
-                    </MjmlButton>
-                </MjmlColumn>
-            </MjmlSection>
-
-            <MjmlSection indent backgroundColor={showcaseColors.body} paddingTop={28} paddingBottom={28}>
-                <MjmlColumn>
-                    <MjmlText variant="footer" align="center">
-                        <strong>Vivid Planet Software GmbH</strong>
-                        <br />
-                        Hopfgartenstraße 10 · 5302 Henndorf am Wallersee · Austria
-                        <br />
-                        You get this mail because you subscribed to our newsletter.
-                    </MjmlText>
-                </MjmlColumn>
-            </MjmlSection>
-        </MjmlMailRoot>
-    );
-}
 
 const maxPreviewScale = 0.72;
 const desktopViewportWidth = 600;
@@ -237,7 +81,7 @@ export function SampleMailShowcase() {
             <div>
                 <p style={labelStyle}>Desktop</p>
                 <MailPreview
-                    mail={<SampleMail />}
+                    mail={SampleMailStory.render()}
                     viewportWidth={desktopViewportWidth}
                     scale={scale}
                     title="Sample mail on desktop"
@@ -247,7 +91,7 @@ export function SampleMailShowcase() {
             <div>
                 <p style={labelStyle}>Mobile</p>
                 <MailPreview
-                    mail={<SampleMail />}
+                    mail={SampleMailStory.render()}
                     viewportWidth={mobileViewportWidth}
                     scale={scale}
                     title="Sample mail on mobile"

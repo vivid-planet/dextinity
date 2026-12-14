@@ -419,10 +419,6 @@ interface AdditionalFormConfigInputProps extends EditBrevoContactFormValues {
     };
 }
 
-export const additionalFormConfig = {
-    nodeFragment: attributesFragment,
-};
-
 export interface BrevoContactConfig {
     additionalGridFields: GridColDef<GQLBrevoContactAttributesFragmentFragment>[];
     additionalFormFields: React.ReactNode;
@@ -707,7 +703,6 @@ import {
     createTargetGroupsPage,
 } from "@dextinity/brevo-admin";
 import {
-    AllCategories,
     ContentScopeIndicator,
     createRedirectsPage,
     DamPage,
@@ -730,21 +725,12 @@ import { EmailCampaignContentBlock } from "@src/emailCampaigns/blocks/EmailCampa
 import React from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-export const pageTreeCategories: AllCategories = [
-    {
-        category: "MainNavigation",
-        label: (
-            <FormattedMessage id="menu.pageTree.mainNavigation" defaultMessage="Main navigation" />
-        ),
-    },
-];
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const pageTreeDocumentTypes: Record<string, DocumentInterface<any, any>> = {
     Page,
     Link,
 };
-const RedirectsPage = createRedirectsPage({ scopeParts: ["domain"] });
+const RedirectsPage = createRedirectsPage();
 
 const getMasterMenuData = ({
     brevoContactConfig,
@@ -798,7 +784,6 @@ const getMasterMenuData = ({
                 render: () => (
                     <PagesPage
                         path="/pages/pagetree/main-navigation"
-                        allCategories={pageTreeCategories}
                         documentTypes={pageTreeDocumentTypes}
                         category="MainNavigation"
                         renderContentScopeIndicator={(scope) => (
@@ -875,10 +860,10 @@ const getMasterMenuData = ({
                         path: "/newsletter/config",
                         render: () => <BrevoConfigPage />,
                     },
-                    requiredPermission: "brevo-newsletter-config",
+                    requiredPermission: "brevoNewsletterConfig",
                 },
             ],
-            requiredPermission: "brevo-newsletter",
+            requiredPermission: "brevoNewsletter",
         },
         {
             type: "route",

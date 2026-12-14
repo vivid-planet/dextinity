@@ -28,4 +28,4 @@ A page can have one of the following statuses:
 
 ## Search
 
-You can search pages by the page title with the text field on the top of the page. The page tree expands automatically if a subpage meets the search criteria.
+You can search pages by the page title or path with the text field on the top of the page. If you enter the full URL of a page, the search finds that page. The page tree expands automatically if a subpage meets the search criteria.

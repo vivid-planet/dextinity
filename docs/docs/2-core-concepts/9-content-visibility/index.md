@@ -25,7 +25,7 @@ The home page cannot be set to Unpublished or Archived.
 
 ## Block Visibility
 
-Several block factories — including `createBlocksBlock`, `createListBlock`, `createOneOfBlock`, and `createOptionalBlock` — support a per-block **visible** toggle. When a block is marked invisible, it is hidden from site visitors but still visible to editors in the admin UI.
+Several block factories — including `createBlocksBlock`, `createListBlock`, `createColumnsBlock`, and `createOptionalBlock` — support a per-block **visible** toggle. In a `createOneOfBlock`, only the block selected by `activeType` is visible. When a block is marked invisible, it is hidden from site visitors but still visible to editors in the admin UI.
 
 This lets editors prepare content ahead of time or temporarily hide a block without deleting it.
 
@@ -65,7 +65,15 @@ const headers = {
 };
 ```
 
-This is configured automatically by the built-in Apollo link (`includeInvisibleContentContext`) and the HTTP client.
+The application adds the header by including the `includeInvisibleContentContext` Apollo link from `@dextinity/cms-admin` in its Apollo client:
+
+```typescript
+const link = ApolloLink.from([
+    createErrorDialogApolloLink(),
+    includeInvisibleContentContext,
+    httpLink,
+]);
+```
 
 :::note
 

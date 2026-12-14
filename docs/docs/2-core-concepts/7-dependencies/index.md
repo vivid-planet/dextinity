@@ -14,7 +14,7 @@ If you still need to know which entities a block references or in which blocks a
 
 ## Configuration Guide
 
-Follow the upcoming guide if you want to
+Follow this guide if you want to
 
 - make the "Dependents" tab in the DAM work
 - display the dependencies or dependents of an entity somewhere in your admin app

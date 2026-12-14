@@ -51,7 +51,7 @@ Containers are always scheduled based on the Request.
 ### Which values for request/limit?
 
 - DO NOT over-commit memory (limit higher than request).
-- DO NOT limit CPU (we set 2 because we almost always use NodeJS, which is single-threaded).
+- DO NOT set the CPU limit below 2, even though NodeJS is single-threaded (see below).
 - CPU-Request: Used CPU at average load.
 - RAM-Request: Used RAM at average load + safety margin.
 

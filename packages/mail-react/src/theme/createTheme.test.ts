@@ -68,3 +68,11 @@ describe("createTheme contentIndentation", () => {
         expect(getResponsiveOverrides(theme.sizes.contentIndentation)).toContainEqual({ breakpointKey: "mobile", value: 15 });
     });
 });
+
+describe("createTheme custom keys", () => {
+    it("keeps top-level keys that the default theme does not have", () => {
+        const overrides = { brand: { accent: "#ff0000" } };
+        const theme = createTheme(overrides);
+        expect(theme).toHaveProperty("brand", { accent: "#ff0000" });
+    });
+});

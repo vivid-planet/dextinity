@@ -42,3 +42,18 @@ ruleTester.run("can't import from private .loader.gql.ts", noPrivateSiblingImpor
         { code: `import BarGql from "./FooBlock.loader.gql";`, filename: "/path/to/FooBlock.ts", errors },
     ],
 });
+
+ruleTester.run("can import private siblings from the spec or test file of the same component", noPrivateSiblingImport, {
+    valid: [
+        { code: `import FooGql from "./Foo.gql";`, filename: "/path/to/Foo.spec.tsx" },
+        { code: `import FooGql from "./Foo.gql";`, filename: "/path/to/Foo.test.tsx" },
+        { code: `import FooSc from "./Foo.sc";`, filename: "/path/to/Foo.spec.ts" },
+        { code: `import FooSc from "./Foo.sc";`, filename: "/path/to/Foo.test.ts" },
+        { code: `import FooGql from "./FooBlock.loader.gql";`, filename: "/path/to/FooBlock.loader.spec.ts" },
+    ],
+    invalid: [
+        { code: `import BarGql from "./Bar.gql";`, filename: "/path/to/Foo.spec.tsx", errors },
+        { code: `import BarSc from "./Bar.sc";`, filename: "/path/to/Foo.test.ts", errors },
+        { code: `import FooGql from "./Foo.spec.gql";`, filename: "/path/to/Foo.spec.tsx", errors },
+    ],
+});

@@ -10,7 +10,7 @@ Adding a new block to a document should not prevent a document's saving – even
 Consider the following example:
 
 ```ts title="headline.block.ts"
-class HeadlineBlockInput extends BlockData {
+class HeadlineBlockInput extends BlockInput {
     @BlockField()
     @IsString()
     @IsNotEmpty()
@@ -31,10 +31,10 @@ Furthermore, they may not even want to have an eyebrow for the specific headline
 To improve the user experience, make sure that the user can save the block without having to enter an eyebrow text:
 
 ```ts title="headline.block.ts"
-class HeadlineBlockInput extends BlockData {
+class HeadlineBlockInput extends BlockInput {
     @BlockField({ nullable: true })
     @IsString()
-    @IsOptional()
+    @IsUndefinable()
     eyebrow?: string;
 
     ...
@@ -43,7 +43,7 @@ class HeadlineBlockInput extends BlockData {
 
 Make sure to consider all three aspects of the field:
 First, add `nullable: true` to the `@BlockField` decorator for the block meta (and, therefore, the generated TypeScript interfaces).
-Second, add a `@IsOptional` decorator for the validation of the block input.
+Second, add an `@IsUndefinable` decorator from `@dextinity/cms-api` for the validation of the block input.
 Finally, denote the property as optional using `?` for TypeScript.
 
 :::note

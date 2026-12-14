@@ -12,7 +12,7 @@ import { DamTable } from "./DamTable";
 type Props = {
     renderContentScopeIndicator?: (scope: ContentScope) => ReactNode;
     /**
-     * @deprecated Use `additionalToolbarItems` option in `DamConfigProvider` instead
+     * @deprecated Use the `additionalToolbarItems` option of the `dam` config in `DextinityConfigProvider` instead
      */
     additionalToolbarItems?: ReactNode;
 };

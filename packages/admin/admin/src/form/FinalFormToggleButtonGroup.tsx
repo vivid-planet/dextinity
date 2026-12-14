@@ -1,5 +1,5 @@
 import { ButtonBase, Typography } from "@mui/material";
-import { type ComponentsOverrides, css, type Theme, useThemeProps } from "@mui/material/styles";
+import { type ComponentsOverrides, css, type Theme, useTheme, useThemeProps } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import type { FieldRenderProps } from "react-final-form";
 
@@ -46,6 +46,7 @@ export function FinalFormToggleButtonGroup<FieldValue = unknown>(
         slotProps,
         ...restProps
     } = useThemeProps({ props: inProps, name: "DextinityAdminFinalFormToggleButtonGroup" });
+    const theme = useTheme();
 
     return (
         <Root ownerState={{ optionsPerRow }} {...slotProps?.root} {...restProps}>
@@ -61,7 +62,15 @@ export function FinalFormToggleButtonGroup<FieldValue = unknown>(
                         onClick={() => onChange(optionValue)}
                         disabled={buttonDisabled}
                     >
-                        <Label variant="body2" {...slotProps?.label} variantMapping={{ body2: "span", ...slotProps?.label?.variantMapping }}>
+                        <Label
+                            variant="body2"
+                            {...slotProps?.label}
+                            variantMapping={{
+                                ...theme.components?.MuiTypography?.defaultProps?.variantMapping,
+                                body2: "span",
+                                ...slotProps?.label?.variantMapping,
+                            }}
+                        >
                             {label}
                         </Label>
                     </Button>

@@ -25,7 +25,7 @@ Hooks for some cookie platforms are already implemented:
 - `useCookieBotCookieApi` for [CookieBot](https://www.cookiebot.com/)
 - `useLocalStorageCookieApi` This should never be used in production, only for local development and other environments that cannot embed the real cookie platform.
 
-For other platforms, a custom hook can be created. It must have the type of `CookieApiHook`.
+For other platforms, a custom hook can be created. It must take no arguments and return a `CookieApi`.
 
 ### LocalStorage Cookie Api
 
@@ -102,9 +102,9 @@ export const CookieLoading = () => {
 
 ## Configuration
 
-### Wrap your application with the `CookieProvider` component
+### Wrap your application with the `CookieApiProvider` component
 
-The `CookieProvider` component should wrap the entire application to provide the cookie API to all components.
+The `CookieApiProvider` component should wrap the entire application to provide the cookie API to all components.
 Pass the cookie API hook depending on the current environment.
 
 For example, the `useLocalStorageCookieApi` hook is used for development, and the `useOneTrustCookieApi` hook is used for production.

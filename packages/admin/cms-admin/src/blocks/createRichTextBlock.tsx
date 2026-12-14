@@ -209,6 +209,10 @@ export const createRichTextBlock = (options: RichTextBlockFactoryOptions, overri
                                     if (html !== undefined) {
                                         const { contentBlocks } = convertFromHTML(html);
 
+                                        if (contentBlocks.length === 0) {
+                                            return "handled";
+                                        }
+
                                         let nextContent = Modifier.replaceWithFragment(
                                             state.editorState.getCurrentContent(),
                                             state.editorState.getSelection(),

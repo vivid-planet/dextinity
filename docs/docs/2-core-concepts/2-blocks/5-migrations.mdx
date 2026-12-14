@@ -45,6 +45,7 @@ export const HeadlineBlock = createBlock(HeadlineBlockData, HeadlineBlockInput, 
     migrate: {
         // highlight-next-line
         version: 1, // Current version in the code
+        migrations: typeSafeBlockMigrationPipe([ChangeEyebrowMigration]),
     },
 });
 ```
@@ -237,6 +238,13 @@ A block that is entirely owned by the library declares only `migrateVendor`.
 
 The vendor migrations run first, then the block's own migrations.
 Existing block instances are unaffected by a new vendor chain, because `$$vendorVersion` is `0` for them.
+
+A library that moves the first migrations of a block from `migrate` into `migrateVendor` sets `legacyVersions` to the number of moved migrations.
+Block instances saved before the move count both chains in `$$version`.
+When such an instance is loaded, the first `legacyVersions` versions are moved to `$$vendorVersion`.
+With `legacyVersions: 1`, for instance, `{ "$$version": 3 }` is loaded as `{ "$$vendorVersion": 1, "$$version": 2 }`.
+Block instances that already have a `$$vendorVersion` are left unchanged.
+`createTipTapRichTextBlock` uses this for its Draft.js migration, which was version 1 of the block's own migrations before.
 
 :::note
 

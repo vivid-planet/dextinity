@@ -42,7 +42,7 @@ export const AccordionBlock = withPreview(
 +               });
 +
 +               if (focusedBlock) {
-+                   setExpandedItems([focusedBlock]);
++                   setExpandedItems([focusedBlock.key]);
 +               } else {
 +                   setExpandedItems([]);
 +               }
@@ -105,7 +105,7 @@ Finally, update the block's state based on whether an item is focused:
 
 ```tsx
 if (focusedBlock) {
-    setExpandedItems([focusedBlock]);
+    setExpandedItems([focusedBlock.key]);
 } else {
     setExpandedItems([]);
 }

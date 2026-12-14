@@ -60,7 +60,7 @@ MAILER_SEND_ALL_MAILS_TO=demo-lead-dev@dextinity.com,demo-pm@dextinity.com
 ```
 
 ```ts title="/api/src/app.module.ts"
-imports: [...MailerModule.register(config.mailer)];
+imports: [MailerModule.register(config.mailer)];
 ```
 
 ```yaml title="/deployment/helm/values.tpl.yaml"

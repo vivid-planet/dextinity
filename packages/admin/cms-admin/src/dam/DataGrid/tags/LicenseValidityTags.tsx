@@ -6,6 +6,7 @@ import { FormattedMessage } from "react-intl";
 const LicenseNotValidYetTag = () => {
     return (
         <Chip
+            component="span"
             color="error"
             icon={<WarningSolid />}
             label={<FormattedMessage id="dextinity.pages.dam.tag.licenseNotValidYet" defaultMessage="License not valid yet" />}
@@ -16,6 +17,7 @@ const LicenseNotValidYetTag = () => {
 const LicenseExpiredTag = () => {
     return (
         <Chip
+            component="span"
             color="error"
             icon={<WarningSolid />}
             label={<FormattedMessage id="dextinity.pages.dam.tag.licenseExpired" defaultMessage="License expired" />}
@@ -30,6 +32,7 @@ interface LicenseExpiresSoonTagProps {
 const LicenseExpiresSoonTag = ({ expirationDate }: LicenseExpiresSoonTagProps) => {
     return (
         <Chip
+            component="span"
             color="warning"
             icon={<WarningSolid />}
             label={

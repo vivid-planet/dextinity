@@ -7,6 +7,7 @@ The `dextinity-crud` skill orchestrates all other skills to generate a complete 
 
 ## What It Does
 
+0. **Plan** — presents a plan of the phases below and waits for you to confirm or adjust it before generating anything
 1. **API Entity & GraphQL** — generates the MikroORM entity, resolver, DTOs, services where needed, and module registration (via `dextinity-api-graphql`)
 2. **Translatable Enums** — generates translation components and form fields for any enums used by the entity (via `dextinity-admin-enum`)
 3. **DataGrid & Form** — generates the list view and edit form in parallel (via `dextinity-admin-datagrid` + `dextinity-admin-form`)
@@ -23,7 +24,7 @@ Skills should trigger automatically based on your prompt. If a skill does not ac
 
 > Create CRUD for a `BlogPost` entity with title, content (rich text), author (string), and publishedAt (date).
 
-The skill will infer sensible defaults: scoped entity, paginated grid with all fields as columns, a single-FieldSet form, and a standard grid + edit page layout.
+The skill will ask whether the entity is scoped and infer sensible defaults for the rest: paginated grid with all fields as columns, a single-FieldSet form, and a standard grid + edit page layout.
 
 ### Detailed — scoped entity with enums, relations, and DAM image
 

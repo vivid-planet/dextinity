@@ -23,6 +23,7 @@ export const Default: Story = {
     render: () => {
         const theme = createTheme({
             text: {
+                color: "#1a1a1a",
                 defaultVariant: "body",
                 variants: {
                     heading: { fontSize: "22px", lineHeight: "28px", fontWeight: "bold" },
@@ -30,14 +31,15 @@ export const Default: Story = {
                     legal: { fontSize: "12px", lineHeight: "18px" },
                 },
             },
+            colors: { background: { body: "#dddddd" } },
         });
 
         return (
             <MjmlMailRoot theme={theme}>
-                <MjmlSection backgroundColor="#1a1a1a" indent>
+                <MjmlSection backgroundColor={theme.text.color} indent>
                     <MjmlColumn>
                         <MjmlSpacer height={15} />
-                        <MjmlText color="#ffffff" fontWeight="bold" align="center">
+                        <MjmlText color={theme.colors.background.content} fontWeight="bold" align="center">
                             Company Name
                         </MjmlText>
                         <MjmlSpacer height={15} />
@@ -60,7 +62,7 @@ export const Default: Story = {
                         <MjmlSpacer height={30} />
                     </MjmlColumn>
                 </MjmlSection>
-                <MjmlWrapper backgroundColor="#dddddd">
+                <MjmlWrapper backgroundColor={theme.colors.background.body}>
                     <MjmlSection indent>
                         <MjmlColumn>
                             <MjmlSpacer height={20} />

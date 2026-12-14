@@ -5,34 +5,6 @@ description: Creates and edits Dextinity blocks (API, Admin, Site) from natural-
 
 # Dextinity Block Skill
 
-## Table of Contents
-
-1. [When to use](#when-to-use)
-2. [Workflow routing](#workflow-routing)
-3. [Step 1 — Parse the prompt](#step-1--parse-the-prompt)
-4. [Step 2 — Discover the project](#step-2--discover-the-project)
-5. [Editing workflow](#editing-workflow) ← follow this for edits
-6. [Step 3 — Create the API block](#step-3--create-the-api-block) ← creation only
-7. [Step 4 — Create the Admin block](#step-4--create-the-admin-block) ← creation only
-8. [Step 5 — Create the Site block](#step-5--create-the-site-block) ← creation only
-9. [Step 6 — Register the block](#step-6--register-the-block)
-10. [Step 7 — Create block fixtures](#step-7--create-block-fixtures)
-11. [Naming conventions](#naming-conventions)
-12. [Code generation](#code-generation)
-13. [Cross-references](#cross-references)
-
----
-
-## When to use
-
-- Creating a **new** Dextinity block from a natural-language description.
-- Scaffolding block files across API, Admin, and Site layers.
-- Adding, removing, or changing fields or child blocks in an existing block.
-- Changing enum values, field types, or property names in an existing block.
-- Creating block fixture services for seeding development databases.
-
----
-
 ## Workflow routing
 
 ```
@@ -89,37 +61,9 @@ In the later steps and the reference files, example paths written as `site/…` 
 
 Use this instead of Steps 3–5 when modifying an existing block.
 
-### Classify each change
-
-| Change type                  | Description                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------- |
-| **Add field/child block**    | A new property on the block.                                                      |
-| **Remove field/child block** | An existing property is deleted.                                                  |
-| **Change field type**        | One type replaces another (e.g., string → RichText).                              |
-| **Change enum values**       | Options added to or removed from a select field.                                  |
-| **Rename field**             | Property keeps its type but gets a new name.                                      |
-| **Change purpose**           | What the block does, which data it loads, or how it differs from a similar block. |
-
-A single request may involve multiple change types — classify each independently.
-
 ### Determine if a migration is needed
 
-Ask the user before creating a migration if they haven't mentioned it. Explain the old vs new data shape and confirm.
-
-**Migration IS needed:**
-
-- Adding a **required** field (existing data lacks it).
-- **Changing** a field's type (old data has the old shape).
-- **Removing** a field (recommended to keep data clean).
-- **Renaming** a field (old data uses the old name).
-
-**Migration is NOT needed:**
-
-- Adding an **optional/nullable** field (`@IsUndefinable()` + `@BlockField({ nullable: true })`).
-- Adding a new supported block to a `BlocksBlock` or `OneOfBlock`.
-- Adding new enum values (existing data unaffected).
-
-When in doubt, create a migration — it is always the safer choice. See [migration.md](references/migration.md) for the full decision matrix, class template, and annotated examples.
+Before you add, change, rename or remove a field, read the [decision matrix](references/migration.md#decision-matrix). Check each change on its own. If a change needs a migration and the user has not mentioned one, explain the old and the new data shape and ask before you create the migration.
 
 ### Apply changes in order
 
@@ -189,19 +133,7 @@ For a block that renders in a mail with `@dextinity/mail-react`, follow the `dex
 
 ## Step 6 — Register the block
 
-Add the new block to the registration target in **all three layers** using **identical camelCase key names**.
-
-**Default target:** `PageContentBlock`. If `ContentGroupBlock` exists and mirrors `PageContentBlock` supported blocks, also register there.
-
-```ts
-// API & Admin: supportedBlocks object inside createBlocksBlock
-myBlock: MyBlock,
-
-// Site: supportedBlocks object
-myBlock: (props) => <MyBlock data={props} />,
-```
-
-For the target hierarchy, multiple targets, and edge cases, see [registration.md](references/registration.md).
+Add the new block to the registration target from Step 1 in **all three layers** using **identical camelCase key names**. For the code in each layer (the Site uses a render function) and for other targets, see [registration.md](references/registration.md).
 
 ---
 

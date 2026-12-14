@@ -48,6 +48,11 @@ type ContentScopeWithLabel {
   label: JSONObject!
 }
 
+type UserAssignedContentScopes {
+  byRule: [JSONObject!]!
+  manual: [JSONObject!]!
+}
+
 type ContentScopeDimension {
   name: String!
   label: String!
@@ -244,6 +249,34 @@ type KubernetesJob {
   status: KubernetesJobStatus!
   startTime: DateTime
   completionTime: DateTime
+
+  """
+  Reason of the Job's Failed condition, e.g. BackoffLimitExceeded or DeadlineExceeded
+  """
+  failureReason: String
+
+  """Message of the Job's Failed condition"""
+  failureMessage: String
+
+  """
+  Attempts (Pods) of the Job sorted by creation time. More than one attempt means the Job was retried
+  """
+  attempts: [KubernetesJobAttempt!]!
+}
+
+"""
+A single attempt (Pod) of a Job. A Job has multiple attempts if it was retried.
+"""
+type KubernetesJobAttempt {
+  podName: String!
+  startedAt: DateTime
+  finishedAt: DateTime
+
+  """
+  Why the attempt ended, e.g. Completed, Error, OOMKilled or DeadlineExceeded. Not set while the attempt is still running
+  """
+  terminationReason: String
+  exitCode: Int
 }
 
 type PaginatedDamMediaAlternatives {
@@ -587,7 +620,8 @@ type Query {
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsPermission(id: ID!, userId: String): UserPermission!
   userPermissionsAvailablePermissions: [String!]!
-  userPermissionsContentScopes(userId: String!, skipManual: Boolean): [JSONObject!]!
+  userPermissionsContentScopes(userId: String!, skipManual: Boolean): [JSONObject!]! @deprecated(reason: "Use userPermissionsAssignedContentScopes instead.")
+  userPermissionsAssignedContentScopes(userId: String!): UserAssignedContentScopes!
   userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
   userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
   fileUploadForTypesGenerationDoNotUse: FileUpload!

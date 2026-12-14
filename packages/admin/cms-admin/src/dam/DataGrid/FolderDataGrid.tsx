@@ -312,11 +312,13 @@ const FolderDataGrid = ({
                       minWidth: 200,
                       renderCell: ({ row }) => {
                           if (isFile(row) && row.license && row.license.type) {
+                              const showLicenseValidityTags =
+                                  row.license.isNotValidYet || row.license.expiresWithinThirtyDays || row.license.hasExpired;
                               return (
                                   <GridCellContent
                                       primaryText={licenseTypeLabels[row.license.type]}
                                       secondaryText={
-                                          row.license.expiresWithinThirtyDays || row.license.hasExpired ? (
+                                          showLicenseValidityTags ? (
                                               <LicenseValidityTags
                                                   {...row.license}
                                                   expirationDate={row.license.expirationDate ? new Date(row.license.expirationDate) : undefined}

@@ -4,6 +4,7 @@ import { MjmlColumn, MjmlSpacer } from "../../../index.js";
 import { registerStyles } from "../../../styles/registerStyles.js";
 import { createTheme } from "../../../theme/createTheme.js";
 import { css } from "../../../utils/css.js";
+import { MjmlMailRoot } from "../../mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../section/MjmlSection.js";
 import { MjmlButton } from "../MjmlButton.js";
 
@@ -113,25 +114,34 @@ export const DefaultVariant: Story = {
 };
 
 /**
- * `backgroundColor` is the solid fallback for clients that don't render the
- * gradient (notably Outlook). The gradient overlay comes from the `gradientButton` class.
+ * The gradient comes from a theme variant. `backgroundColor` is the solid fallback
+ * for clients that don't render the gradient (notably Outlook).
  */
 export const GradientBackground: Story = {
+    parameters: { mailRoot: false },
     render: () => {
-        registerStyles(css`
-            .gradientButton a {
-                background-image: linear-gradient(to right, #5b4fc7, #ff6b6b) !important;
-            }
-        `);
+        const theme = createTheme({
+            button: {
+                variants: {
+                    gradient: {
+                        backgroundColor: "#5B4FC7",
+                        backgroundImage: "linear-gradient(to right, #5B4FC7, #FF6B6B)",
+                        color: "#FFFFFF",
+                    },
+                },
+            },
+        });
 
         return (
-            <MjmlSection indent>
-                <MjmlColumn>
-                    <MjmlButton href="https://example.com" backgroundColor="#5B4FC7" color="#FFFFFF" className="gradientButton">
-                        Gradient button
-                    </MjmlButton>
-                </MjmlColumn>
-            </MjmlSection>
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlButton href="https://example.com" variant="gradient">
+                            Gradient button
+                        </MjmlButton>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
         );
     },
 };
@@ -229,21 +239,30 @@ export const Alignment: Story = {
 };
 
 export const FullWidthGradient: Story = {
+    parameters: { mailRoot: false },
     render: () => {
-        registerStyles(css`
-            .gradientButton a {
-                background-image: linear-gradient(to right, #5b4fc7, #ff6b6b) !important;
-            }
-        `);
+        const theme = createTheme({
+            button: {
+                variants: {
+                    gradient: {
+                        backgroundColor: "#5B4FC7",
+                        backgroundImage: "linear-gradient(to right, #5B4FC7, #FF6B6B)",
+                        color: "#FFFFFF",
+                    },
+                },
+            },
+        });
 
         return (
-            <MjmlSection indent>
-                <MjmlColumn>
-                    <MjmlButton href="https://example.com" backgroundColor="#5B4FC7" color="#FFFFFF" className="gradientButton" fullWidth>
-                        Full-width gradient button
-                    </MjmlButton>
-                </MjmlColumn>
-            </MjmlSection>
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlButton href="https://example.com" variant="gradient" fullWidth>
+                            Full-width gradient button
+                        </MjmlButton>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
         );
     },
 };

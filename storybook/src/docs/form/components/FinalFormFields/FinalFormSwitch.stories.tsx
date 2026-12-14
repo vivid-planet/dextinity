@@ -1,7 +1,10 @@
 import { Button, FinalForm, SwitchField } from "@dextinity/admin";
 
+import { storyRouterDecorator } from "../../../../story-router.decorator";
+
 export default {
     title: "Docs/Form/Components/FinalForm Fields/FinalForm Switch",
+    decorators: [storyRouterDecorator()],
 };
 
 export const Default = {

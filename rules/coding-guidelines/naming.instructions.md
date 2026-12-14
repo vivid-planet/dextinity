@@ -30,7 +30,7 @@ alwaysApply: false
 ## Git
 
 - Standard long-lived branches: `main`, `staging`, optionally `test`.
-- Feature branches: must start with `feature/` to receive GitLab branch protection.
+- `feature/…` is only for long-lived branches that collect several PRs for one feature. Never use the prefix for any other branch, see [git.instructions.md](git.instructions.md#branches).
 
 ## Consistency with other rules
 

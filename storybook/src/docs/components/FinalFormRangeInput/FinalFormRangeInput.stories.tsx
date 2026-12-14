@@ -1,4 +1,5 @@
 import { Button, Field, FinalFormRangeInput } from "@dextinity/admin";
+import { SliderThumb } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { Form } from "react-final-form";
 
@@ -96,9 +97,8 @@ export const WithDifferentInitialAndRangeValues = {
 
 export const DifferentSliderThumb = {
     render: () => {
-        const Thumb = styled("div")`
+        const Thumb = styled(SliderThumb)`
             && {
-                margin-top: -9px;
                 height: 20px;
                 width: 20px;
 
@@ -112,6 +112,9 @@ export const DifferentSliderThumb = {
                     transform: rotate(-45deg);
                     display: inline-block;
                     position: relative;
+                    width: 0;
+                    border-radius: 0;
+                    height: 0;
                     padding: 2px;
                     content: "";
                     left: -1px;
@@ -133,7 +136,7 @@ export const DifferentSliderThumb = {
                     // values
                 }}
                 render={({ handleSubmit, values, form, initialValues }) => (
-                    <Field component={FinalFormRangeInput} name="price" min={0} max={100} sliderProps={{ ThumbComponent: Thumb }} />
+                    <Field component={FinalFormRangeInput} name="price" min={0} max={100} sliderProps={{ slots: { thumb: Thumb } }} />
                 )}
             />
         );

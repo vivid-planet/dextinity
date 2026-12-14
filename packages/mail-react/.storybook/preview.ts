@@ -16,6 +16,7 @@ export const parameters = {
                     "Theme and Configuration",
                     "Components",
                     "Styling and Customization",
+                    "Custom Components",
                     "Layout Patterns",
                     "Dark Mode",
                     "Blocks",

@@ -11,10 +11,6 @@
 
 Visit https://cms-docs.dextinity.com/ to view the documentation.
 
-## Create a new Dextinity project
-
-Use `@dextinity/create-app` to create a new Dextinity project. More information can be found in the [docs](https://cms-docs.dextinity.com/docs/getting-started/).
-
 ## Development
 
 ### Prerequisites

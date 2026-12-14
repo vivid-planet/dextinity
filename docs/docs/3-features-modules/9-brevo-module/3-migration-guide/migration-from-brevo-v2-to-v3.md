@@ -60,7 +60,7 @@ This change prepares for future imports to be handled in a separate job, allowin
 
 ### Remove Brevo configuration variables from environment variables
 
-Environment variables containing Brevo configuration information can be removed and are set on the `BrevoConfigurationPage` in the admin interface from now on.
+Environment variables containing Brevo configuration information can be removed and are set on the `BrevoConfigPage` in the admin interface from now on.
 
 - BREVO_SENDER_NAME
 - BREVO_SENDER_EMAIL

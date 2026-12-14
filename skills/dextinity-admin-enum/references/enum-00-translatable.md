@@ -27,7 +27,7 @@ const {
     formattedMessageMap,
     Component: {EnumName},
 } = createTranslatableEnum<GQL{EnumName}>({
-    {ENUM_VALUE}: defineMessage({ defaultMessage: "{GermanLabel}", id: "{domain}.{camelCaseName}.{camelCaseValue}" }),
+    {enumValue}: defineMessage({ defaultMessage: "{GermanLabel}", id: "{domain}.{camelCaseName}.{camelCaseValue}" }),
     // ... one entry per enum value
 });
 
@@ -36,7 +36,7 @@ export { {EnumName}, formattedMessageMap as {camelCaseName}FormattedMessageMap, 
 
 ## Concrete Example
 
-For `enum LocationStatus { ACTIVE INACTIVE }`:
+For `enum LocationStatus { active inactive }`:
 
 ```ts
 import { createTranslatableEnum } from "@src/common/components/enums/createTranslatableEnum";
@@ -48,8 +48,8 @@ const {
     formattedMessageMap,
     Component: LocationStatus,
 } = createTranslatableEnum<GQLLocationStatus>({
-    ACTIVE: defineMessage({ defaultMessage: "Aktiv", id: "location.locationStatus.active" }),
-    INACTIVE: defineMessage({ defaultMessage: "Inaktiv", id: "location.locationStatus.inactive" }),
+    active: defineMessage({ defaultMessage: "Aktiv", id: "location.locationStatus.active" }),
+    inactive: defineMessage({ defaultMessage: "Inaktiv", id: "location.locationStatus.inactive" }),
 });
 
 export { LocationStatus, formattedMessageMap as locationStatusFormattedMessageMap, messageDescriptorMap as locationStatusMessageDescriptorMap };
@@ -57,7 +57,7 @@ export { LocationStatus, formattedMessageMap as locationStatusFormattedMessageMa
 
 ## Translations
 
-- Derive sensible labels from the enum value name (e.g. `ACTIVE` → `"Active"`, `INACTIVE` → `"Inactive"`)
+- Derive sensible labels from the enum value name (e.g. `active` → `"Active"`, `outOfStock` → `"Out of stock"`)
 - If the user provides translations in the prompt, use those instead
 - The `id` should have semantic meaning derived from the file path. Use the component's domain path to build the id (e.g. for a file at `location/components/locationStatus/LocationStatus` → `location.locationStatus.active`)
 
@@ -83,13 +83,13 @@ export default meta;
 
 export const Active: Story = {
     args: {
-        value: "ACTIVE",
+        value: "active",
     },
 };
 
 export const Inactive: Story = {
     args: {
-        value: "INACTIVE",
+        value: "inactive",
     },
 };
 ```

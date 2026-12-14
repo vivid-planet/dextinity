@@ -3,8 +3,11 @@ import { MockedProvider, type MockedResponse } from "@apollo/client/testing";
 import { Field, FinalForm, FinalFormInput, FormSection, SaveButton, useFormApiRef } from "@dextinity/admin";
 import type { FunctionComponent } from "react";
 
+import { storyRouterDecorator } from "../../../story-router.decorator";
+
 export default {
     title: "Docs/Form/Components/FinalForm",
+    decorators: [storyRouterDecorator()],
 };
 
 export const BasicFinalForm = {

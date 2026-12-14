@@ -2,7 +2,7 @@
 title: Migrate local development to a setup with authentication
 ---
 
-This guide helps to add local authentication in a project, like the [current implementation the Dextinity Starter](https://github.com/vivid-planet/dextinity-starter/pull/1201) uses.
+This guide helps to add local authentication in a project.
 That brings the development setup closer to the production setup as it requires real authentication, thus reducing the risk of environment-specific bugs.
 
 ## Add Auth-Server
@@ -151,11 +151,15 @@ OAUTH2_PROXY_SKIP_AUTH_PREFLIGHT=true
 
 ## Remove `useAuthProxy` from API
 
-Remove all instances of `USE_AUTHPROXY`/`useAuthProxy` so that local dev and deployed instances just work the same.
+Remove all instances of `USE_AUTHPROXY`/`useAuthProxy` so that local dev and deployed instances just work the same. This includes the `UserService`, so pass the same injected `UserService` in all environments:
 
-The only exception is the `UserService`:
-
-```diff app/src/app.module.ts
--   userService: config.auth.useAuthProxy ? myUserService : staticUsersUserService,
-+   userService: process.env.NODE_ENV !== "development" ? myUserService : staticUsersUserService,
+```diff api/src/app.module.ts
+UserPermissionsModule.forRootAsync({
+    useFactory: (userService: UserService, accessControlService: AccessControlService) => ({
+-       userService: config.auth.useAuthProxy ? myUserService : staticUsersUserService,
++       userService,
+        accessControlService,
+    }),
+    inject: [UserService, AccessControlService],
+}),
 ```

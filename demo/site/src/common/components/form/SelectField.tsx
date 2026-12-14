@@ -46,6 +46,7 @@ export const SelectField = <TFieldValues extends FieldValues>({
                                     id={id}
                                     ref={field.ref}
                                     onBlur={field.onBlur}
+                                    aria-required={required}
                                     className={clsx(styles.control, fieldState.error && styles["control--error"])}
                                 >
                                     <Select.Value

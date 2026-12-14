@@ -67,7 +67,7 @@ export const ExpandedRow: Story = {
             <Table
                 data={data}
                 totalCount={data.length}
-                renderTableRow={(props) => <ExpandableTableRow {...props} />}
+                renderTableRow={({ key, ...props }) => <ExpandableTableRow key={key} {...props} />}
                 renderHeadTableRow={(props) => <ExampleHeadTableRow {...props} />}
                 columns={[
                     {

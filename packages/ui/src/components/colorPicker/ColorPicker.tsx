@@ -123,6 +123,9 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
     useFormReset(inputRef, draft.reset);
     const { disabled, readOnly } = useControlState(disabledProp, readOnlyProp);
     const editable = !disabled && !readOnly;
+    if (open && !editable) {
+        setOpen(false);
+    }
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         if (event.key === "Enter") {
@@ -152,7 +155,7 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
             {(control, { nameId }) => (
                 <>
                     <ColorPickerPopover
-                        open={open}
+                        open={open && editable}
                         onOpenChange={(nextOpen) => {
                             draft.commit();
                             setOpen(nextOpen);
@@ -162,10 +165,16 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
                         labelledBy={nameId}
                         color={color}
                         onColorChange={(next) => {
+                            if (!editable) {
+                                return;
+                            }
                             draft.reset();
                             onChange(next);
                         }}
                         onPick={(next) => {
+                            if (!editable) {
+                                return;
+                            }
                             draft.reset();
                             if (next !== color) {
                                 onChange(next);
@@ -189,7 +198,7 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
                         onBlur={draft.commit}
                         onKeyDown={onKeyDown}
                     />
-                    <input type="hidden" name={name} value={color ?? ""} />
+                    <input type="hidden" name={name} value={color ?? ""} disabled={disabled} />
                 </>
             )}
         </ControlFrame>

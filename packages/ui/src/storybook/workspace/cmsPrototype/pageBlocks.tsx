@@ -1,0 +1,558 @@
+import type { ReactNode } from "react";
+
+import type { BlockPickerCategory } from "../../../components/blockPicker/BlockPicker";
+import { Icon } from "../../../components/icon/Icon";
+import { assets } from "./cmsData";
+
+export type PageBlockType =
+    "contentGroup" | "space" | "heading" | "richText" | "columns" | "column" | "image" | "keyFacts" | "keyFact" | "callToAction" | "anchor";
+
+/**
+ * A block of the page. Its fields are plain strings, so the editor can render and validate them from the block type's definition;
+ * `lists` holds the nested blocks by the list's key, e.g. the content of a content group.
+ */
+export interface PageBlock {
+    id: string;
+    type: PageBlockType;
+    visible: boolean;
+    fields: Record<string, string>;
+    lists: Record<string, PageBlock[]>;
+}
+
+interface FieldDefinitionBase {
+    key: string;
+    label: string;
+    description?: string;
+    required?: boolean;
+    /** Shows the field only while this returns `true`, e.g. the layout of two columns. */
+    isShown?: (fields: Record<string, string>) => boolean;
+}
+
+export type BlockFieldDefinition = FieldDefinitionBase &
+    ({ kind: "text" | "textarea" | "image" } | { kind: "select" | "segmented"; options: { value: string; label: string; icon?: ReactNode }[] });
+
+export interface BlockListDefinition {
+    key: string;
+    label: string;
+    /** "item" for lists of one kind of block, e.g. key facts; "block" for lists that take several kinds. */
+    itemNoun: "block" | "item";
+    allowedTypes: PageBlockType[];
+    /** The blocks are given by the parent, e.g. the columns of a columns block: no adding, moving, or deleting. */
+    isFixed?: boolean;
+    /** How many of the blocks are in use, e.g. one of two columns; the others keep their content but aren't shown. */
+    shownCount?: (fields: Record<string, string>) => number;
+    /** Shown while the list has no visible block, once the user tried to save. */
+    requiredMessage?: string;
+}
+
+export interface BlockTypeDefinition {
+    label: string;
+    description: string;
+    icon: ReactNode;
+    category?: string;
+    keywords?: string[];
+    fields: BlockFieldDefinition[];
+    lists?: BlockListDefinition[];
+    create: () => Pick<PageBlock, "fields" | "lists">;
+    /** The details below the title in the block list, e.g. the image's file name. */
+    summary: (block: PageBlock) => string | undefined;
+    /** Checks that go beyond required fields, by field key. */
+    validate?: (fields: Record<string, string>) => Record<string, string>;
+}
+
+const spaceSizes = ["Dynamic 300", "Dynamic 400", "Dynamic 500", "Dynamic 600", "Dynamic 800"];
+const backgrounds = ["Background 1", "Background 2", "Background 3"];
+const columnLayouts = [
+    { value: "weightedLeft", label: "Weighted left · 2:1" },
+    { value: "weightedRight", label: "Weighted right · 1:2" },
+    { value: "sameWidth", label: "Same width · 1:1" },
+];
+const linkPattern = /^(\/|#|https?:\/\/)\S*$/;
+
+const contentTypes: PageBlockType[] = ["space", "heading", "richText", "columns", "image", "keyFacts", "callToAction", "anchor"];
+const columnContentTypes: PageBlockType[] = ["space", "heading", "richText", "image", "callToAction", "anchor"];
+
+function newBlock(type: PageBlockType, fields: Record<string, string> = {}, lists: Record<string, PageBlock[]> = {}): PageBlock {
+    const base = blockTypes[type].create();
+    return { id: crypto.randomUUID(), type, visible: true, fields: { ...base.fields, ...fields }, lists: { ...base.lists, ...lists } };
+}
+
+function firstLine(text: string | undefined) {
+    return text
+        ?.split("\n")
+        .find((line) => line.trim() !== "")
+        ?.trim();
+}
+
+export const blockCategories: BlockPickerCategory[] = [
+    { value: "layout", label: "Layout" },
+    { value: "text", label: "Text" },
+    { value: "media", label: "Media" },
+    { value: "actions", label: "Actions" },
+];
+
+export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
+    contentGroup: {
+        label: "Content group",
+        description: "A section of the page with its own background",
+        icon: <Icon name="blocks" />,
+        category: "layout",
+        keywords: ["section"],
+        fields: [
+            {
+                key: "background",
+                label: "Background color",
+                kind: "select",
+                options: backgrounds.map((value) => ({ value, label: value })),
+            },
+        ],
+        lists: [{ key: "content", label: "Content", itemNoun: "block", allowedTypes: contentTypes }],
+        create: () => ({ fields: { background: "Background 1" }, lists: { content: [] } }),
+        summary: (block) => block.fields.background,
+    },
+    space: {
+        label: "Space",
+        description: "Empty space between blocks",
+        icon: <Icon name="maximize" />,
+        category: "layout",
+        keywords: ["spacer", "gap"],
+        fields: [{ key: "size", label: "Size", kind: "select", options: spaceSizes.map((value) => ({ value, label: value })) }],
+        create: () => ({ fields: { size: "Dynamic 400" }, lists: {} }),
+        summary: (block) => block.fields.size,
+    },
+    heading: {
+        label: "Heading",
+        description: "A title with an optional eyebrow above it",
+        icon: <Icon name="heading" />,
+        category: "text",
+        keywords: ["title", "headline"],
+        fields: [
+            { key: "eyebrow", label: "Eyebrow", kind: "text" },
+            { key: "headline", label: "Headline", kind: "textarea", required: true },
+        ],
+        create: () => ({ fields: { eyebrow: "", headline: "" }, lists: {} }),
+        summary: (block) => block.fields.eyebrow || undefined,
+    },
+    richText: {
+        label: "Rich text",
+        description: "Paragraphs, lists, and links",
+        icon: <Icon name="paragraph" />,
+        category: "text",
+        keywords: ["text", "paragraph"],
+        fields: [{ key: "text", label: "Text", kind: "textarea", required: true }],
+        create: () => ({ fields: { text: "" }, lists: {} }),
+        summary: () => undefined,
+    },
+    columns: {
+        label: "Columns",
+        description: "Blocks in one or two columns",
+        icon: <Icon name="columns-3" />,
+        category: "layout",
+        keywords: ["grid", "layout"],
+        fields: [
+            {
+                key: "count",
+                label: "Columns",
+                kind: "segmented",
+                options: [
+                    { value: "1", label: "One" },
+                    { value: "2", label: "Two" },
+                ],
+            },
+            { key: "layout", label: "Layout", kind: "select", options: columnLayouts, isShown: (fields) => fields.count === "2" },
+        ],
+        lists: [
+            {
+                key: "columns",
+                label: "Columns",
+                itemNoun: "item",
+                allowedTypes: ["column"],
+                isFixed: true,
+                shownCount: (fields) => Number(fields.count),
+            },
+        ],
+        create: () => ({
+            fields: { count: "2", layout: "weightedLeft" },
+            lists: { columns: [newBlock("column", { name: "Column 1" }), newBlock("column", { name: "Column 2" })] },
+        }),
+        summary: (block) =>
+            block.fields.count === "1" ? "One column" : (columnLayouts.find(({ value }) => value === block.fields.layout)?.label ?? "Two columns"),
+    },
+    column: {
+        label: "Column",
+        description: "The blocks of a column",
+        icon: <Icon name="columns-3" />,
+        fields: [],
+        lists: [{ key: "content", label: "Content", itemNoun: "block", allowedTypes: columnContentTypes }],
+        create: () => ({ fields: { name: "Column" }, lists: { content: [] } }),
+        summary: (block) => {
+            const count = block.lists.content.length;
+            return count === 1 ? "1 block" : `${count} blocks`;
+        },
+    },
+    image: {
+        label: "Image",
+        description: "One picture with an optional caption",
+        icon: <Icon name="image" />,
+        category: "media",
+        keywords: ["picture", "photo"],
+        fields: [
+            { key: "imageId", label: "Image", kind: "image", required: true },
+            { key: "caption", label: "Caption", kind: "text" },
+        ],
+        create: () => ({ fields: { imageId: "", caption: "" }, lists: {} }),
+        summary: (block) => findImage(block.fields.imageId)?.name,
+    },
+    keyFacts: {
+        label: "Key facts",
+        description: "Short facts side by side, each with an icon",
+        icon: <Icon name="grid" />,
+        category: "text",
+        keywords: ["facts", "numbers", "features"],
+        fields: [],
+        lists: [{ key: "facts", label: "Facts", itemNoun: "item", allowedTypes: ["keyFact"], requiredMessage: "Add at least one visible fact" }],
+        create: () => ({ fields: {}, lists: { facts: [newBlock("keyFact")] } }),
+        summary: (block) => {
+            const count = block.lists.facts.length;
+            return count === 1 ? "1 fact" : `${count} facts`;
+        },
+    },
+    keyFact: {
+        label: "Key fact",
+        description: "A fact with an icon and a description",
+        icon: <Icon name="badge" />,
+        fields: [
+            { key: "label", label: "Label", kind: "text", required: true },
+            { key: "description", label: "Description", kind: "textarea" },
+        ],
+        create: () => ({ fields: { label: "", description: "" }, lists: {} }),
+        summary: (block) => firstLine(block.fields.description),
+    },
+    callToAction: {
+        label: "Call to action",
+        description: "A button that leads to the next step",
+        icon: <Icon name="arrow-right" />,
+        category: "actions",
+        keywords: ["button", "link", "cta"],
+        fields: [
+            { key: "label", label: "Button label", kind: "text", required: true },
+            { key: "link", label: "Link", kind: "text", required: true, description: "A path on this site, an anchor, or a URL" },
+        ],
+        create: () => ({ fields: { label: "", link: "" }, lists: {} }),
+        summary: (block) => block.fields.link || undefined,
+        validate: (fields): Record<string, string> =>
+            fields.link.trim() !== "" && !linkPattern.test(fields.link.trim())
+                ? { link: "Enter a path like /contact, an anchor like #facts, or a URL starting with https://" }
+                : {},
+    },
+    anchor: {
+        label: "Anchor",
+        description: "A jump mark that links can point to",
+        icon: <Icon name="link" />,
+        category: "actions",
+        keywords: ["jump", "hash"],
+        fields: [{ key: "name", label: "Name", kind: "text", required: true, description: "Links point to it as #name" }],
+        create: () => ({ fields: { name: "" }, lists: {} }),
+        summary: (block) => (block.fields.name ? `#${block.fields.name}` : undefined),
+        validate: (fields): Record<string, string> => (/\s/.test(fields.name.trim()) ? { name: "Use no spaces, e.g. open-source" } : {}),
+    },
+};
+
+export function isPageBlockType(value: string): value is PageBlockType {
+    return Object.hasOwn(blockTypes, value);
+}
+
+export function createBlock(type: PageBlockType): PageBlock {
+    return newBlock(type);
+}
+
+export function duplicateBlock(block: PageBlock): PageBlock {
+    return {
+        ...block,
+        id: crypto.randomUUID(),
+        lists: Object.fromEntries(Object.entries(block.lists).map(([key, blocks]) => [key, blocks.map(duplicateBlock)])),
+    };
+}
+
+export function findImage(imageId: string | undefined) {
+    return assets.find((asset) => asset.id === imageId && asset.type === "image") ?? null;
+}
+
+export function blockLabel(block: PageBlock) {
+    return block.type === "column" ? block.fields.name : blockTypes[block.type].label;
+}
+
+/** The title in the block list: the block's own text, or the first heading inside it, else its type. */
+export function blockTitle(block: PageBlock): string {
+    const ownTitle = firstLine(block.fields.headline) ?? firstLine(block.fields.label) ?? firstLine(block.fields.text);
+    if (ownTitle != null) {
+        return ownTitle;
+    }
+    for (const child of Object.values(block.lists).flat()) {
+        if (child.type === "heading" || child.type === "columns" || child.type === "column") {
+            const childTitle = blockTitle(child);
+            if (childTitle !== blockLabel(child)) {
+                return childTitle;
+            }
+        }
+    }
+    return blockLabel(block);
+}
+
+export function blockSummary(block: PageBlock) {
+    const label = blockLabel(block);
+    const details = blockTypes[block.type].summary(block);
+    const title = blockTitle(block);
+    return [title === label ? undefined : label, details].filter((part) => part != null && part !== "").join(" · ") || undefined;
+}
+
+/** The image the block shows, for its thumbnail in the block list. */
+export function blockThumbnail(block: PageBlock): string | undefined {
+    if (block.type === "image") {
+        return findImage(block.fields.imageId)?.src;
+    }
+    for (const child of Object.values(block.lists).flat()) {
+        if (child.visible) {
+            const thumbnail = blockThumbnail(child);
+            if (thumbnail != null) {
+                return thumbnail;
+            }
+        }
+    }
+    return undefined;
+}
+
+export function shownBlocks(block: PageBlock, list: BlockListDefinition) {
+    const blocks = block.lists[list.key] ?? [];
+    return list.shownCount ? blocks.slice(0, list.shownCount(block.fields)) : blocks;
+}
+
+/** Where a list of blocks is: the list `listKey` of the block `parentId`, or the page's blocks for `null`. */
+export interface ListAddress {
+    parentId: string | null;
+    listKey: string;
+}
+
+export const pageListAddress: ListAddress = { parentId: null, listKey: "blocks" };
+
+export const pageListDefinition: BlockListDefinition = {
+    key: "blocks",
+    label: "Blocks",
+    itemNoun: "block",
+    allowedTypes: ["contentGroup", "space", "anchor"],
+};
+
+export function mapBlocks(blocks: PageBlock[], update: (block: PageBlock) => PageBlock): PageBlock[] {
+    return blocks.map((block) =>
+        update({
+            ...block,
+            lists: Object.fromEntries(Object.entries(block.lists).map(([key, children]) => [key, mapBlocks(children, update)])),
+        }),
+    );
+}
+
+export function updateList(blocks: PageBlock[], { parentId, listKey }: ListAddress, update: (list: PageBlock[]) => PageBlock[]) {
+    if (parentId == null) {
+        return update(blocks);
+    }
+    return mapBlocks(blocks, (block) =>
+        block.id === parentId ? { ...block, lists: { ...block.lists, [listKey]: update(block.lists[listKey] ?? []) } } : block,
+    );
+}
+
+export function updateBlock(blocks: PageBlock[], id: string, update: (block: PageBlock) => PageBlock) {
+    return mapBlocks(blocks, (block) => (block.id === id ? update(block) : block));
+}
+
+/** The blocks from the page down to the block with the ID, or `null` if there is none. */
+export function findPath(blocks: PageBlock[], id: string): PageBlock[] | null {
+    for (const block of blocks) {
+        if (block.id === id) {
+            return [block];
+        }
+        for (const children of Object.values(block.lists)) {
+            const path = findPath(children, id);
+            if (path != null) {
+                return [block, ...path];
+            }
+        }
+    }
+    return null;
+}
+
+export interface RemovedBlock {
+    address: ListAddress;
+    index: number;
+    block: PageBlock;
+}
+
+/** Removes the blocks of one list and returns where they were, to put them back on undo. */
+export function removeFromList(blocks: PageBlock[], address: ListAddress, ids: string[]) {
+    const removed: RemovedBlock[] = [];
+    const next = updateList(blocks, address, (list) =>
+        list.filter((block, index) => {
+            if (ids.includes(block.id)) {
+                removed.push({ address, index, block });
+                return false;
+            }
+            return true;
+        }),
+    );
+    return { blocks: next, removed };
+}
+
+export function restoreRemoved(blocks: PageBlock[], removed: RemovedBlock[]) {
+    return removed.reduce(
+        (current, { address, index, block }) => updateList(current, address, (list) => [...list.slice(0, index), block, ...list.slice(index)]),
+        blocks,
+    );
+}
+
+export interface PageBlockErrors {
+    fields: Record<string, string>;
+    lists: Record<string, string>;
+}
+
+export function getOwnErrors(block: PageBlock): PageBlockErrors {
+    const definition = blockTypes[block.type];
+    const requiredErrors: Record<string, string> = {};
+    for (const field of definition.fields) {
+        const isShown = field.isShown?.(block.fields) ?? true;
+        if (isShown && field.required && (block.fields[field.key] ?? "").trim() === "") {
+            requiredErrors[field.key] = field.kind === "image" ? "Choose an image" : `Enter the ${field.label.toLowerCase()}`;
+        }
+    }
+    const fields = { ...definition.validate?.(block.fields), ...requiredErrors };
+    const lists: Record<string, string> = {};
+    for (const list of definition.lists ?? []) {
+        if (list.requiredMessage != null && !shownBlocks(block, list).some((child) => child.visible)) {
+            lists[list.key] = list.requiredMessage;
+        }
+    }
+    return { fields, lists };
+}
+
+export function firstOwnError({ fields, lists }: PageBlockErrors) {
+    return Object.values(fields)[0] ?? Object.values(lists)[0];
+}
+
+/**
+ * Why the block can't be saved: its own first error, or that blocks inside it have errors. Hidden blocks are never live, so they may
+ * stay incomplete.
+ */
+export function blockError(block: PageBlock): string | undefined {
+    if (!block.visible) {
+        return undefined;
+    }
+    const ownError = firstOwnError(getOwnErrors(block));
+    if (ownError != null) {
+        return ownError;
+    }
+    const definition = blockTypes[block.type];
+    const hasInvalidChild = (definition.lists ?? []).some((list) => shownBlocks(block, list).some((child) => blockError(child) != null));
+    return hasInvalidChild ? "Contains blocks with errors" : undefined;
+}
+
+/** The first visible block, depth first, that has errors of its own, to open it when saving fails. */
+export function findFirstInvalid(blocks: PageBlock[]): PageBlock | undefined {
+    for (const block of blocks) {
+        if (!block.visible) {
+            continue;
+        }
+        if (firstOwnError(getOwnErrors(block)) != null) {
+            return block;
+        }
+        for (const list of blockTypes[block.type].lists ?? []) {
+            const invalid = findFirstInvalid(shownBlocks(block, list));
+            if (invalid != null) {
+                return invalid;
+            }
+        }
+    }
+    return undefined;
+}
+
+export function countInvalid(blocks: PageBlock[]): number {
+    return blocks.reduce((count, block) => {
+        if (!block.visible) {
+            return count;
+        }
+        const own = firstOwnError(getOwnErrors(block)) != null ? 1 : 0;
+        const nested = (blockTypes[block.type].lists ?? []).reduce((sum, list) => sum + countInvalid(shownBlocks(block, list)), 0);
+        return count + own + nested;
+    }, 0);
+}
+
+function contentGroup(background: string, content: PageBlock[]) {
+    return newBlock("contentGroup", { background }, { content });
+}
+
+function space(size: string) {
+    return newBlock("space", { size });
+}
+
+function columns(layout: string, left: PageBlock[], right?: PageBlock[]) {
+    return newBlock(
+        "columns",
+        { count: right == null ? "1" : "2", layout },
+        {
+            columns: [
+                newBlock("column", { name: "Column 1" }, { content: left }),
+                newBlock("column", { name: "Column 2" }, { content: right ?? [] }),
+            ],
+        },
+    );
+}
+
+export function initialPageBlocks(pageLabel: string): PageBlock[] {
+    const hiddenSpace = space("Dynamic 500");
+    hiddenSpace.visible = false;
+    return [
+        contentGroup("Background 1", [
+            space("Dynamic 800"),
+            columns(
+                "weightedLeft",
+                [
+                    newBlock("heading", {
+                        eyebrow: "Enterprise content management",
+                        headline: `${pageLabel}: one content base for all digital channels`,
+                    }),
+                    space("Dynamic 400"),
+                    newBlock("richText", {
+                        text: "Websites are no longer the only place where content is used. Content flows into apps, portals, shops, internal systems, and AI applications.\n\nOne shared, structured content base serves all of them.",
+                    }),
+                ],
+                [
+                    newBlock("heading", { eyebrow: "", headline: "On this page" }),
+                    newBlock("richText", { text: "Open source\nContent & editing\nModules & integrations\nEnterprise" }),
+                ],
+            ),
+            hiddenSpace,
+            columns("weightedLeft", [newBlock("image", { imageId: "home-stage", caption: "" })]),
+            newBlock("anchor", { name: "facts" }),
+        ]),
+        contentGroup("Background 2", [
+            space("Dynamic 800"),
+            newBlock("heading", { eyebrow: "Our approach", headline: "Product thinking on a structural foundation" }),
+            space("Dynamic 300"),
+            newBlock(
+                "keyFacts",
+                {},
+                {
+                    facts: [
+                        newBlock("keyFact", { label: "Clear structure", description: "Architecture instead of workarounds." }),
+                        newBlock("keyFact", { label: "Open source", description: "No lock-in, full insight into the code." }),
+                        newBlock("keyFact", { label: "Built to last", description: "Maintained for many years, not just launched." }),
+                    ],
+                },
+            ),
+            space("Dynamic 800"),
+        ]),
+        contentGroup("Background 1", [
+            space("Dynamic 600"),
+            newBlock("heading", { eyebrow: "", headline: "Let's talk about your project" }),
+            newBlock("callToAction", { label: "Get in touch", link: "/contact" }),
+            space("Dynamic 600"),
+        ]),
+    ];
+}

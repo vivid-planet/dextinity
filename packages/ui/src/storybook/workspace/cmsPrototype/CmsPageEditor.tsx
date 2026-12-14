@@ -1,10 +1,8 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { Banner } from "../../../components/banner/Banner";
-import { Block } from "../../../components/blockList/Block";
-import { BlockList } from "../../../components/blockList/BlockList";
-import { BlockListHeader } from "../../../components/blockList/BlockListHeader";
 import { BlockPicker } from "../../../components/blockPicker/BlockPicker";
+import { Breadcrumbs } from "../../../components/breadcrumbs/Breadcrumbs";
 import { Checkbox } from "../../../components/checkbox/Checkbox";
 import { Drawer } from "../../../components/drawer/Drawer";
 import { EditLayout, type EditLayoutProps } from "../../../components/editLayout/EditLayout";
@@ -12,9 +10,6 @@ import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
 import { Input } from "../../../components/input/Input";
-import { Menu } from "../../../components/menu/Menu";
-import { MenuItem } from "../../../components/menu/MenuItem";
-import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../components/saveState/SaveState";
@@ -31,22 +26,32 @@ import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
+import { BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
+import { PageBlockPreview } from "./PageBlockPreview";
 import {
     blockCategories,
-    blockPickerItems,
-    blockSummary,
+    blockLabel,
+    type BlockListDefinition,
     blockTitle,
     blockTypes,
+    countInvalid,
     createBlock,
     duplicateBlock,
-    findImage,
-    firstBlockError,
-    getBlockErrors,
+    findFirstInvalid,
+    findPath,
+    initialPageBlocks,
     isPageBlockType,
+    type ListAddress,
+    mapBlocks,
     type PageBlock,
-    PageBlockFields,
     type PageBlockType,
-} from "./PageBlockFields";
+    pageListAddress,
+    pageListDefinition,
+    removeFromList,
+    restoreRemoved,
+    updateBlock,
+    updateList,
+} from "./pageBlocks";
 import {
     getInitialPageSettingsForm,
     getPageSettingsErrors,
@@ -75,132 +80,99 @@ interface SeoForm {
     metaDescription: string;
 }
 
-function initialBlocks(page: SitePage): PageBlock[] {
-    return [
-        {
-            id: "stage",
-            type: "stage",
-            visible: true,
-            title: page.label,
-            text: "Software that lasts, made in Austria.",
-            imageId: "home-stage",
-            teasers: [],
-        },
-        {
-            id: "text",
-            type: "text",
-            visible: true,
-            title: `Welcome to ${page.label}`,
-            text: "We build digital products that stay in use for many years. Find out what we offer and how we work.",
-            imageId: null,
-            teasers: [],
-        },
-        {
-            id: "teasers",
-            type: "teasers",
-            visible: true,
-            title: "What we do",
-            text: "",
-            imageId: null,
-            teasers: ["Content management", "Commerce", "Analytics"].map((title) => ({ id: title, title, visible: true })),
-        },
-        { id: "cta", type: "cta", visible: true, title: "Get in touch", text: "/contact", imageId: null, teasers: [] },
-    ];
+interface PickerTarget {
+    address: ListAddress;
+    index: number;
+    list: BlockListDefinition;
 }
+
+const panelWidth = { min: 330, initial: 404, max: 720, step: 24 };
 
 function isEqual(first: unknown, second: unknown) {
     return JSON.stringify(first) === JSON.stringify(second);
 }
 
-function insertionHint(blocks: PageBlock[], index: number) {
+function clampPanelWidth(width: number) {
+    return Math.min(panelWidth.max, Math.max(panelWidth.min, width));
+}
+
+function listBlocks(blocks: PageBlock[], { parentId, listKey }: ListAddress) {
+    if (parentId == null) {
+        return blocks;
+    }
+    return findPath(blocks, parentId)?.at(-1)?.lists[listKey] ?? [];
+}
+
+function insertionHint(blocks: PageBlock[], index: number, listLabel: string) {
     if (blocks.length === 0) {
-        return "Will be the first block of the page.";
+        return `Will be the first in “${listLabel}”.`;
     }
     if (index === 0) {
-        return "Will be inserted at the top of the page.";
+        return `Will be inserted at the top of “${listLabel}”.`;
     }
     if (index >= blocks.length) {
-        return "Will be inserted at the end of the page.";
+        return `Will be inserted at the end of “${listLabel}”.`;
     }
     return `Will be inserted after “${blockTitle(blocks[index - 1])}”.`;
 }
 
-/** Puts removed blocks back at their former positions, keeping the changes made since. */
-function restoreBlocks(current: PageBlock[], removed: { block: PageBlock; index: number }[]) {
-    const next = [...current];
-    for (const { block, index } of removed) {
-        next.splice(Math.min(index, next.length), 0, block);
+function trackElement(elements: Map<string, HTMLElement>) {
+    return (id: string) => (element: HTMLElement | null) => {
+        if (element != null) {
+            elements.set(id, element);
+        } else {
+            elements.delete(id);
+        }
+    };
+}
+
+/**
+ * The handle between the preview and the editor: drag it, or focus it and use the arrow keys, to give the editor more or less room.
+ * A double click restores the default width.
+ */
+function PanelResizeHandle({ width, onWidthChange }: { width: number; onWidthChange: (width: number) => void }) {
+    const drag = useRef<{ startX: number; startWidth: number } | null>(null);
+
+    function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { startX: event.clientX, startWidth: width };
     }
-    return next;
-}
 
-function PreviewBlock({ block, selected, onSelect }: { block: PageBlock; selected: boolean; onSelect: () => void }) {
-    return (
-        <button
-            type="button"
-            className={styles.previewBlock}
-            data-selected={selected ? "" : undefined}
-            onClick={onSelect}
-            aria-label={`Select ${blockTitle(block)}`}
-        >
-            {block.type === "stage" && (
-                <>
-                    <h1>{block.title}</h1>
-                    <p>{block.text}</p>
-                </>
-            )}
-            {block.type === "text" && (
-                <>
-                    <h2>{block.title}</h2>
-                    <p>{block.text}</p>
-                </>
-            )}
-            {block.type === "teasers" && (
-                <>
-                    <h2>{block.title}</h2>
-                    <span className={styles.siteTeasers}>
-                        {block.teasers
-                            .filter((teaser) => teaser.visible)
-                            .map((teaser) => (
-                                <span key={teaser.id} className={styles.siteTeaser}>
-                                    {teaser.title}
-                                </span>
-                            ))}
-                    </span>
-                </>
-            )}
-            {block.type === "cta" && <span className={styles.siteButton}>{block.title}</span>}
-        </button>
-    );
-}
+    function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+        if (drag.current != null) {
+            onWidthChange(clampPanelWidth(drag.current.startWidth - (event.clientX - drag.current.startX)));
+        }
+    }
 
-function BlockMenu({ onDuplicate, onDelete }: { onDuplicate: () => void; onDelete: () => void }) {
-    const [open, setOpen] = useState(false);
-    return (
-        <Menu
-            open={open}
-            onOpenChange={setOpen}
-            placement="bottom-end"
-            trigger={
-                <IconButton variant="text" color="secondary" size="small" aria-label="More actions">
-                    <Icon name="more-horizontal" />
-                </IconButton>
-            }
-        >
-            <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={onDuplicate} />
-            <MenuSeparator />
-            <MenuItem label="Delete" icon={<Icon name="trash" />} color="error" onClick={onDelete} />
-        </Menu>
-    );
-}
+    function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        const changes: Record<string, number> = {
+            ArrowLeft: width + panelWidth.step,
+            ArrowRight: width - panelWidth.step,
+            Home: panelWidth.max,
+            End: panelWidth.min,
+        };
+        if (event.key in changes) {
+            event.preventDefault();
+            onWidthChange(clampPanelWidth(changes[event.key]));
+        }
+    }
 
-function BulkAction({ label, icon, disabled, onClick }: { label: string; icon: ReactNode; disabled: boolean; onClick: () => void }) {
     return (
-        <Tooltip content={label}>
-            <IconButton variant="text" color="secondary" size="small" aria-label={label} disabled={disabled} onClick={onClick}>
-                {icon}
-            </IconButton>
-        </Tooltip>
+        <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Width of the editor"
+            aria-valuemin={panelWidth.min}
+            aria-valuemax={panelWidth.max}
+            aria-valuenow={width}
+            tabIndex={0}
+            className={styles.resizeHandle}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={() => (drag.current = null)}
+            onDoubleClick={() => onWidthChange(panelWidth.initial)}
+            onKeyDown={onKeyDown}
+        />
     );
 }
 
@@ -279,16 +251,15 @@ function SettingsFields({
 export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
-    const [blocks, setBlocks] = useState(() => initialBlocks(page));
+    const [blocks, setBlocks] = useState(() => initialPageBlocks(page.label));
     const [savedBlocks, setSavedBlocks] = useState(blocks);
-    const [selectedId, setSelectedId] = useState<string | null>(blocks[0].id);
-    const [expandedIds, setExpandedIds] = useState<string[]>([blocks[0].id]);
-    const [checkedIds, setCheckedIds] = useState<string[]>([]);
+    const [openId, setOpenId] = useState<string | null>(null);
     const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
-    const [insertIndex, setInsertIndex] = useState<number | null>(null);
+    const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
     const [pickerQuery, setPickerQuery] = useState("");
-    const [recentTypes, setRecentTypes] = useState<string[]>(["text"]);
+    const [recentTypes, setRecentTypes] = useState<string[]>(["heading", "richText"]);
     const [shouldEditAfterAdding, setShouldEditAfterAdding] = useState(true);
+    const [editorWidth, setEditorWidth] = useState(panelWidth.initial);
     const [seoForm, setSeoForm] = useState<SeoForm>(() => ({
         metaTitle: `${page.label} · Example Inc.`,
         metaDescription: "Software that lasts: content management, commerce, and analytics from Vienna.",
@@ -297,8 +268,9 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [isSaving, setIsSaving] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast });
-    const blockElements = useRef(new Map<string, HTMLElement>());
+    const rowElements = useRef(new Map<string, HTMLElement>());
     const previewElements = useRef(new Map<string, HTMLElement>());
+    const leftBlockId = useRef<string | null>(null);
     const { pages, setPages, redirects, setRedirects } = useCmsSite();
     const [settingsForm, setSettingsForm] = useState(() => getInitialPageSettingsForm(page));
     const [savedSettingsForm, setSavedSettingsForm] = useState(settingsForm);
@@ -314,22 +286,90 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const hasSettingsChanges = !isEqual(settingsForm, savedSettingsForm);
     const isDirty = hasSettingsChanges || !isEqual(blocks, savedBlocks) || !isEqual(seoForm, savedSeoForm);
     const saveState: SaveStateValue = isSaving ? "saving" : isDirty ? "dirty" : "saved";
-    // A hidden block is never live, so it may stay incomplete
-    const blockErrors = new Map(blocks.filter((block) => block.visible).map((block) => [block.id, getBlockErrors(block)]));
-    const invalidBlocks = blocks.filter((block) => {
-        const errors = blockErrors.get(block.id);
-        return errors != null && firstBlockError(errors) != null;
-    });
-    const stageImage = blocks.find((block) => block.type === "stage" && block.visible)?.imageId;
-    const hasCheckedBlocks = checkedIds.length > 0;
+    const openPath = openId != null ? (findPath(blocks, openId) ?? []) : [];
+    const openBlock = openPath.at(-1);
 
     useEffect(() => {
-        if (selectedId == null) {
-            return;
+        if (openId != null && findPath(blocks, openId) == null) {
+            setOpenId(null);
         }
-        blockElements.current.get(selectedId)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        previewElements.current.get(selectedId)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }, [selectedId]);
+    }, [blocks, openId]);
+
+    useEffect(() => {
+        if (openId != null) {
+            previewElements.current.get(openId)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        // After going up, the list shows the block the user came from
+        if (leftBlockId.current != null) {
+            const row = rowElements.current.get(leftBlockId.current);
+            row?.scrollIntoView({ block: "nearest" });
+            row?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+            leftBlockId.current = null;
+        }
+    }, [openId]);
+
+    function open(id: string | null) {
+        const targetIndex = id == null ? -1 : openPath.findIndex((block) => block.id === id);
+        const isGoingUp = id == null ? openPath.length > 0 : targetIndex >= 0 && targetIndex < openPath.length - 1;
+        leftBlockId.current = isGoingUp ? openPath[targetIndex + 1].id : null;
+        setOpenId(id);
+        setTab("blocks");
+    }
+
+    function goUp() {
+        open(openPath.at(-2)?.id ?? null);
+    }
+
+    function insertBlock(type: PageBlockType, { address, index }: PickerTarget) {
+        const block = createBlock(type);
+        setBlocks((current) => updateList(current, address, (list) => [...list.slice(0, index), block, ...list.slice(index)]));
+        setRecentTypes((current) => [type, ...current.filter((recent) => recent !== type)].slice(0, 3));
+        if (shouldEditAfterAdding) {
+            setOpenId(block.id);
+        }
+        setPickerTarget(null);
+        setPickerQuery("");
+    }
+
+    const actions: PageBlockActions = {
+        open,
+        add: (address, index, list) => {
+            const target = { address, index, list };
+            if (list.allowedTypes.length === 1) {
+                insertBlock(list.allowedTypes[0], target);
+            } else {
+                setPickerTarget(target);
+            }
+        },
+        reorder: (address, fromIndex, toIndex) =>
+            setBlocks((current) =>
+                updateList(current, address, (list) => {
+                    const next = [...list];
+                    const [moved] = next.splice(fromIndex, 1);
+                    next.splice(toIndex, 0, moved);
+                    return next;
+                }),
+            ),
+        duplicate: (address, ids) => {
+            setBlocks((current) =>
+                updateList(current, address, (list) => list.flatMap((block) => (ids.includes(block.id) ? [block, duplicateBlock(block)] : [block]))),
+            );
+            addToast({ message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`, icon: <Icon name="duplicate" /> });
+        },
+        remove: (address, ids) => {
+            const { removed } = removeFromList(blocks, address, ids);
+            const [onlyRemoved] = removed;
+            undoToast.perform({
+                run: () => setBlocks((current) => removeFromList(current, address, ids).blocks),
+                undo: () => setBlocks((current) => restoreRemoved(current, removed)),
+                message: removed.length === 1 ? `“${blockTitle(onlyRemoved.block)}” deleted` : `${removed.length} blocks deleted`,
+                undoneMessage: removed.length === 1 ? `“${blockTitle(onlyRemoved.block)}” restored` : `${removed.length} blocks restored`,
+                icon: <Icon name="trash" />,
+            });
+        },
+        setVisible: (ids, visible) => setBlocks((current) => mapBlocks(current, (block) => (ids.includes(block.id) ? { ...block, visible } : block))),
+        changeFields: (id, fields) => setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields }))),
+    };
 
     // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state
     function save() {
@@ -339,15 +379,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         if (hasInvalidSettings) {
             setIsSettingsSubmitted(true);
         }
-        if (invalidBlocks.length > 0) {
+        const invalidCount = countInvalid(blocks);
+        if (invalidCount > 0) {
             setIsBlocksSubmitted(true);
-            setTab("blocks");
-            selectBlock(invalidBlocks[0].id);
-            undoToast.block(
-                invalidBlocks.length === 1
-                    ? "A block contains errors · nothing saved"
-                    : `${invalidBlocks.length} blocks contain errors · nothing saved`,
-            );
+            open(findFirstInvalid(blocks)?.id ?? null);
+            undoToast.block(invalidCount === 1 ? "A block contains errors · nothing saved" : `${invalidCount} blocks contain errors · nothing saved`);
             return;
         }
         if (hasInvalidSettings) {
@@ -370,83 +406,17 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         window.setTimeout(() => setIsSaving(false), 800);
     }
 
-    function updateBlock(updated: PageBlock) {
-        setBlocks((current) => current.map((block) => (block.id === updated.id ? updated : block)));
-    }
-
-    function setExpanded(id: string, expanded: boolean) {
-        setExpandedIds((current) =>
-            expanded ? [...current.filter((expandedId) => expandedId !== id), id] : current.filter((expandedId) => expandedId !== id),
-        );
-    }
-
-    function selectBlock(id: string) {
-        setSelectedId(id);
-        setExpanded(id, true);
-        setTab("blocks");
-    }
-
-    function addBlock(type: PageBlockType, index: number) {
-        const block = createBlock(type);
-        setBlocks((current) => [...current.slice(0, index), block, ...current.slice(index)]);
-        setRecentTypes((current) => [type, ...current.filter((recent) => recent !== type)].slice(0, 3));
-        setSelectedId(block.id);
-        setExpanded(block.id, shouldEditAfterAdding);
-        setInsertIndex(null);
-        setPickerQuery("");
-    }
-
-    function duplicateBlocks(ids: string[]) {
-        const copies = new Map(blocks.filter((block) => ids.includes(block.id)).map((block) => [block.id, duplicateBlock(block)]));
-        setBlocks((current) =>
-            current.flatMap((block) => {
-                const copy = copies.get(block.id);
-                return copy != null ? [block, copy] : [block];
-            }),
-        );
-        const lastCopy = [...copies.values()].at(-1);
-        if (lastCopy != null) {
-            setSelectedId(lastCopy.id);
-        }
-        addToast({ message: copies.size === 1 ? "Block duplicated" : `${copies.size} blocks duplicated`, icon: <Icon name="duplicate" /> });
-    }
-
-    function deleteBlocks(ids: string[]) {
-        const removed = blocks.flatMap((block, index) => (ids.includes(block.id) ? [{ block, index }] : []));
-        const [onlyRemoved] = removed;
-        undoToast.perform({
-            run: () => {
-                setBlocks((current) => current.filter((block) => !ids.includes(block.id)));
-                setCheckedIds((current) => current.filter((id) => !ids.includes(id)));
-                if (selectedId != null && ids.includes(selectedId)) {
-                    setSelectedId(null);
-                }
-            },
-            undo: () => setBlocks((current) => restoreBlocks(current, removed)),
-            message: removed.length === 1 ? `“${blockTitle(onlyRemoved.block)}” deleted` : `${removed.length} blocks deleted`,
-            undoneMessage: removed.length === 1 ? `“${blockTitle(onlyRemoved.block)}” restored` : `${removed.length} blocks restored`,
-            icon: <Icon name="trash" />,
-        });
-    }
-
-    function setVisibility(ids: string[], visible: boolean) {
-        setBlocks((current) => current.map((block) => (ids.includes(block.id) ? { ...block, visible } : block)));
-    }
-
-    function trackElement(elements: Map<string, HTMLElement>, id: string) {
-        return (element: HTMLElement | null) => {
-            if (element != null) {
-                elements.set(id, element);
-            } else {
-                elements.delete(id);
-            }
-        };
-    }
+    const pickerBlocks = pickerTarget != null ? listBlocks(blocks, pickerTarget.address) : [];
+    const pickerItems = (pickerTarget?.list.allowedTypes ?? []).map((type) => {
+        const { label, description, icon, category, keywords } = blockTypes[type];
+        return { value: type, label, description, icon, category, keywords };
+    });
 
     return (
         <PageTypeShell currentId="page-tree">
             <EditLayout
                 variant="page"
+                style={{ "--dextinity-edit-layout-panel-width": `${editorWidth}px` } as CSSProperties}
                 header={
                     <PageHeader
                         variant="compact"
@@ -471,14 +441,13 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     />
                 }
                 preview={
-                    <SampleSite url={`example.com${page.path ?? ""}`} image={findImage(stageImage ?? null)?.src}>
-                        {blocks
-                            .filter((block) => block.visible)
-                            .map((block) => (
-                                <div key={block.id} ref={trackElement(previewElements.current, block.id)}>
-                                    <PreviewBlock block={block} selected={selectedId === block.id} onSelect={() => selectBlock(block.id)} />
-                                </div>
-                            ))}
+                    <SampleSite url={`example.com${page.path ?? ""}`} hideStage>
+                        <PageBlockPreview
+                            blocks={blocks}
+                            selectedId={openId}
+                            onSelect={(id) => open(id)}
+                            blockRef={trackElement(previewElements.current)}
+                        />
                     </SampleSite>
                 }
                 pane={pane}
@@ -494,154 +463,114 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     />
                 }
             >
-                <Panel>
-                    <Tabs
-                        aria-label="Editor"
-                        value={tab}
-                        onChange={setTab}
-                        items={[
-                            {
-                                value: "blocks",
-                                label: "Blocks",
-                                count: blocks.length,
-                                panel: (
-                                    <BlockList
-                                        aria-label="Blocks"
-                                        header={
-                                            <BlockListHeader
-                                                count={blocks.length}
-                                                selectedCount={checkedIds.length}
-                                                onSelectAllChange={(selected) => setCheckedIds(selected ? blocks.map((block) => block.id) : [])}
-                                                actions={
-                                                    <>
-                                                        <BulkAction
-                                                            label="Show selected"
-                                                            icon={<Icon name="eye" />}
-                                                            disabled={!hasCheckedBlocks}
-                                                            onClick={() => setVisibility(checkedIds, true)}
-                                                        />
-                                                        <BulkAction
-                                                            label="Hide selected"
-                                                            icon={<Icon name="eye-off" />}
-                                                            disabled={!hasCheckedBlocks}
-                                                            onClick={() => setVisibility(checkedIds, false)}
-                                                        />
-                                                        <BulkAction
-                                                            label="Duplicate selected"
-                                                            icon={<Icon name="duplicate" />}
-                                                            disabled={!hasCheckedBlocks}
-                                                            onClick={() => duplicateBlocks(checkedIds)}
-                                                        />
-                                                        <BulkAction
-                                                            label="Delete selected"
-                                                            icon={<Icon name="trash" />}
-                                                            disabled={!hasCheckedBlocks}
-                                                            onClick={() => deleteBlocks(checkedIds)}
-                                                        />
-                                                    </>
-                                                }
-                                            />
-                                        }
-                                        onReorder={(fromIndex, toIndex) => {
-                                            setBlocks((current) => {
-                                                const next = [...current];
-                                                const [moved] = next.splice(fromIndex, 1);
-                                                next.splice(toIndex, 0, moved);
-                                                return next;
-                                            });
-                                        }}
-                                        onAdd={setInsertIndex}
-                                    >
-                                        {blocks.map((block) => {
-                                            const errors = blockErrors.get(block.id) ?? { teaserTitles: {} };
-                                            const error = firstBlockError(errors);
-                                            return (
-                                                <Block
-                                                    key={block.id}
-                                                    ref={trackElement(blockElements.current, block.id)}
-                                                    title={blockTitle(block)}
-                                                    summary={blockSummary(block)}
-                                                    icon={blockTypes[block.type].icon}
-                                                    selected={selectedId === block.id}
-                                                    onSelect={() => selectBlock(block.id)}
-                                                    expanded={expandedIds.includes(block.id)}
-                                                    onExpandedChange={(expanded) => setExpanded(block.id, expanded)}
-                                                    visible={block.visible}
-                                                    onVisibleChange={(visible) => setVisibility([block.id], visible)}
-                                                    invalid={isBlocksSubmitted && error != null}
-                                                    invalidReason={error}
-                                                    checked={checkedIds.includes(block.id)}
-                                                    onCheckedChange={(checked) =>
-                                                        setCheckedIds((current) =>
-                                                            checked ? [...current, block.id] : current.filter((id) => id !== block.id),
-                                                        )
-                                                    }
-                                                    actions={
-                                                        <BlockMenu
-                                                            onDuplicate={() => duplicateBlocks([block.id])}
-                                                            onDelete={() => deleteBlocks([block.id])}
-                                                        />
-                                                    }
-                                                >
-                                                    <PageBlockFields
-                                                        block={block}
-                                                        onChange={updateBlock}
-                                                        errors={errors}
-                                                        showErrors={isBlocksSubmitted}
-                                                    />
-                                                </Block>
-                                            );
-                                        })}
-                                    </BlockList>
-                                ),
-                            },
-                            { value: "seo", label: "SEO", panel: <SeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
-                            {
-                                value: "settings",
-                                label: "Settings",
-                                panel: (
-                                    <SettingsFields
-                                        page={page}
-                                        parentPath={localParentPath(findTrail(pages, page.id) ?? trail)}
-                                        form={settingsForm}
-                                        onChange={setSettingsForm}
-                                        errors={settingsErrors}
-                                        pathChanges={settingsChange.pathChanges}
-                                        pages={settingsChange.pages}
-                                        isInPageTree={isInPageTree}
-                                    />
-                                ),
-                            },
-                        ]}
-                    />
-                </Panel>
+                <div className={styles.editorColumn}>
+                    <PanelResizeHandle width={editorWidth} onWidthChange={setEditorWidth} />
+                    <Panel>
+                        <Tabs
+                            aria-label="Editor"
+                            value={tab}
+                            onChange={setTab}
+                            items={[
+                                {
+                                    value: "blocks",
+                                    label: "Blocks",
+                                    count: blocks.length,
+                                    panel: (
+                                        <div className={styles.blockLevel}>
+                                            <div className={styles.blockNavigation}>
+                                                <Tooltip content="Up one level">
+                                                    <IconButton
+                                                        variant="text"
+                                                        color="secondary"
+                                                        size="small"
+                                                        aria-label="Up one level"
+                                                        disabled={openBlock == null}
+                                                        onClick={goUp}
+                                                    >
+                                                        <Icon name="arrow-up" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                                <Breadcrumbs
+                                                    separator="›"
+                                                    maxItems={4}
+                                                    labels={{ breadcrumbs: "Open block" }}
+                                                    items={[
+                                                        { label: "Page", onClick: () => open(null) },
+                                                        ...openPath.map((block) => ({ label: blockLabel(block), onClick: () => open(block.id) })),
+                                                    ]}
+                                                />
+                                            </div>
+                                            {openBlock == null ? (
+                                                <BlockListEditor
+                                                    address={pageListAddress}
+                                                    list={pageListDefinition}
+                                                    blocks={blocks}
+                                                    actions={actions}
+                                                    showErrors={isBlocksSubmitted}
+                                                    rowRef={trackElement(rowElements.current)}
+                                                />
+                                            ) : (
+                                                <PageBlockFields
+                                                    key={openBlock.id}
+                                                    block={openBlock}
+                                                    actions={actions}
+                                                    showErrors={isBlocksSubmitted}
+                                                    rowRef={trackElement(rowElements.current)}
+                                                />
+                                            )}
+                                        </div>
+                                    ),
+                                },
+                                { value: "seo", label: "SEO", panel: <SeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
+                                {
+                                    value: "settings",
+                                    label: "Settings",
+                                    panel: (
+                                        <SettingsFields
+                                            page={page}
+                                            parentPath={localParentPath(findTrail(pages, page.id) ?? trail)}
+                                            form={settingsForm}
+                                            onChange={setSettingsForm}
+                                            errors={settingsErrors}
+                                            pathChanges={settingsChange.pathChanges}
+                                            pages={settingsChange.pages}
+                                            isInPageTree={isInPageTree}
+                                        />
+                                    ),
+                                },
+                            ]}
+                        />
+                    </Panel>
+                </div>
             </EditLayout>
             <Drawer
-                open={insertIndex != null}
+                open={pickerTarget != null}
                 onOpenChange={(open) => {
                     if (!open) {
-                        setInsertIndex(null);
+                        setPickerTarget(null);
                         setPickerQuery("");
                     }
                 }}
-                title="Add block"
+                title={`Add ${pickerTarget?.list.itemNoun ?? "block"}`}
             >
                 <BlockPicker
-                    items={blockPickerItems}
-                    categories={blockCategories}
-                    recent={recentTypes}
+                    items={pickerItems}
+                    categories={blockCategories.filter((category) => pickerItems.some((item) => item.category === category.value))}
+                    recent={recentTypes.filter((type) => pickerItems.some((item) => item.value === type))}
                     query={pickerQuery}
                     onQueryChange={setPickerQuery}
                     onSelect={(type) => {
-                        if (isPageBlockType(type)) {
-                            addBlock(type, insertIndex ?? blocks.length);
+                        if (pickerTarget != null && isPageBlockType(type)) {
+                            insertBlock(type, pickerTarget);
                         }
                     }}
                 >
                     <Checkbox checked={shouldEditAfterAdding} onChange={setShouldEditAfterAdding}>
                         Edit after adding
                     </Checkbox>
-                    <p className={styles.insertionHint}>{insertionHint(blocks, insertIndex ?? blocks.length)}</p>
+                    {pickerTarget != null && (
+                        <p className={styles.insertionHint}>{insertionHint(pickerBlocks, pickerTarget.index, pickerTarget.list.label)}</p>
+                    )}
                 </BlockPicker>
             </Drawer>
             <ToastViewport toasts={toasts} onDismiss={dismiss} />

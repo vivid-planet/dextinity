@@ -190,15 +190,21 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
 
     const change = (next: DateTimeRange) => onChange(next.start == null && next.end == null ? null : next);
 
-    const readDate = (text: string, position: RangeEnd): TextReading => {
-        const typed = readTypedDay(text, { locale, min, max, isDateDisabled: undefined, labels });
+    const readTypedText = (text: string) => readTypedDay(text, { locale, min, max, isDateDisabled: undefined, labels });
+
+    const readDate = (text: string, position: RangeEnd, otherDraft: { text: string; error: string | undefined; reset: () => void }): TextReading => {
+        const typed = readTypedText(text);
         if (typed.error != null) {
             return { error: typed.error };
         }
-        const days = { start: dateOf("start"), end: dateOf("end"), [position]: typed.day };
+        const otherPosition: RangeEnd = position === "start" ? "end" : "start";
+        const otherTypedDay = otherDraft.error == null ? undefined : readTypedText(otherDraft.text).day;
+        const otherDay = otherTypedDay === undefined ? dateOf(otherPosition) : otherTypedDay;
+        const days = position === "start" ? { start: typed.day, end: otherDay } : { start: otherDay, end: typed.day };
+        const typedDays = [typed.day, otherTypedDay];
         const disabledDay = disabledRangeDay(
             days,
-            isDateDisabled && ((date, dayPosition) => (dayPosition === "between" || date === typed.day) && isDateDisabled(date, dayPosition)),
+            isDateDisabled && ((date, dayPosition) => (dayPosition === "between" || typedDays.includes(date)) && isDateDisabled(date, dayPosition)),
         );
         if (disabledDay != null) {
             const formattedDay = formatDate(disabledDay.date, locale);
@@ -210,7 +216,10 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
             }
             return { error: disabledDay.position === "start" ? labels.dateDisabledAsStart(formattedDay) : labels.dateDisabledAsEnd(formattedDay) };
         }
-        const next = { ...instants, [position]: typed.day == null ? null : joinDateTime(typed.day, timeOf(position) ?? midnight) };
+        const instantAt = (day: IsoDate | null, end: RangeEnd) => (day == null ? null : joinDateTime(day, timeOf(end) ?? midnight));
+        const typedInstant = instantAt(typed.day, position);
+        const otherInstant = otherTypedDay === undefined ? instants[otherPosition] : instantAt(otherTypedDay, otherPosition);
+        const next = position === "start" ? { start: typedInstant, end: otherInstant } : { start: otherInstant, end: typedInstant };
         if ((days.start != null && days.end != null && days.end < days.start) || isEndBeforeStart(next)) {
             return { error: labels.endBeforeStart };
         }
@@ -218,6 +227,12 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
             apply: () => {
                 if (typed.day == null) {
                     setPendingTime(position, null);
+                }
+                if (otherTypedDay !== undefined) {
+                    otherDraft.reset();
+                    if (otherTypedDay == null) {
+                        setPendingTime(otherPosition, null);
+                    }
                 }
                 change(next);
             },
@@ -248,8 +263,8 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
         const time = timeOf(position);
         return time == null ? "" : formatTime(time, locale);
     };
-    const startDateDraft = useTextDraft(formattedDate("start"), (text) => readDate(text, "start"));
-    const endDateDraft = useTextDraft(formattedDate("end"), (text) => readDate(text, "end"));
+    const startDateDraft = useTextDraft(formattedDate("start"), (text) => readDate(text, "start", endDateDraft));
+    const endDateDraft = useTextDraft(formattedDate("end"), (text) => readDate(text, "end", startDateDraft));
     const startTimeDraft = useTextDraft(formattedTime("start"), (text) => readTime(text, "start"));
     const endTimeDraft = useTextDraft(formattedTime("end"), (text) => readTime(text, "end"));
     const drafts = [startDateDraft, endDateDraft, startTimeDraft, endTimeDraft];

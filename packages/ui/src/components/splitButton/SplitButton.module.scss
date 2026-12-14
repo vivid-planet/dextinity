@@ -7,7 +7,7 @@
         gap: var(--dextinity-split-button-divider-width);
     }
 
-    > .mainButton {
+    > .mainButton:not(:only-child) {
         border-start-end-radius: 0;
         border-end-end-radius: 0;
     }

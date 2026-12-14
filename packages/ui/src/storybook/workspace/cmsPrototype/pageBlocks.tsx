@@ -432,7 +432,7 @@ export function getOwnErrors(block: PageBlock): PageBlockErrors {
     return { fields, lists };
 }
 
-export function firstOwnError({ fields, lists }: PageBlockErrors) {
+function firstOwnError({ fields, lists }: PageBlockErrors) {
     return Object.values(fields)[0] ?? Object.values(lists)[0];
 }
 

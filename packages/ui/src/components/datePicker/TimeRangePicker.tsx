@@ -261,6 +261,7 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
                         aria-describedby={control["aria-describedby"]}
                         aria-invalid={control["aria-invalid"]}
                         aria-required={control["aria-required"]}
+                        required={control.required}
                         onChange={endDraft.onChange}
                         onBlur={endDraft.commit}
                         onKeyDown={onKeyDown(endDraft, "end")}

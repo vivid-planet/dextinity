@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Field } from "../../field/Field";
@@ -30,5 +31,22 @@ describe("RangeInput", () => {
             expect(input.getAttribute("aria-invalid")).toBe("true");
             expect(input).toHaveAccessibleDescription("Enter a smaller range. Required");
         }
+    });
+
+    it("keeps the outer limits when the other end lies beyond them", async () => {
+        const onChange = vi.fn();
+        render(<RangeInput aria-label="Price" value={{ start: 20, end: 200 }} onChange={onChange} min={50} max={100} />);
+
+        const startInput = screen.getByRole("textbox", { name: "Price From" });
+        await userEvent.clear(startInput);
+        await userEvent.type(startInput, "150");
+        await userEvent.tab();
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ start: 100, end: 200 }));
+
+        const endInput = screen.getByRole("textbox", { name: "Price To" });
+        await userEvent.clear(endInput);
+        await userEvent.type(endInput, "10");
+        await userEvent.tab();
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ start: 20, end: 50 }));
     });
 });

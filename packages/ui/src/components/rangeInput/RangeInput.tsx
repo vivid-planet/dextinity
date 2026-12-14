@@ -106,6 +106,13 @@ function clamp(value: number, lower: number, upper: number) {
     return Math.min(upper, Math.max(lower, value));
 }
 
+function tighterBound(bound: number | undefined, endpoint: number | null, pick: (a: number, b: number) => number) {
+    if (endpoint == null) {
+        return bound;
+    }
+    return bound == null ? endpoint : pick(bound, endpoint);
+}
+
 /**
  * A range of numbers, typed in a "From" and a "To" input, e.g. a price range in a filter, and optionally picked with a slider below
  * them. For a visible label, description, or a validation message, put it in a `Field` with `layout="group"`, whose label names the
@@ -175,7 +182,7 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
             value: start,
             onChange: (nextStart) => change({ start: nextStart, end }),
             min,
-            max: end ?? max,
+            max: tighterBound(max, end, Math.min),
             "aria-labelledby": clsx(nameId, startLabelId),
         },
         slotProps: slotProps?.startInput,
@@ -187,7 +194,7 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
             name: name == null ? undefined : `${name}.end`,
             value: end,
             onChange: (nextEnd) => change({ start, end: nextEnd }),
-            min: start ?? min,
+            min: tighterBound(min, start, Math.max),
             max,
             "aria-labelledby": clsx(nameId, endLabelId),
         },

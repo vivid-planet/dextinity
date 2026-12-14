@@ -6,7 +6,7 @@ import styles from "./cmsPrototype.module.scss";
 /**
  * The website the CMS edits, in the preview of an editor.
  */
-export function SampleSite({ url, image, children }: PropsWithChildren<{ url: string; image?: string }>) {
+export function SampleSite({ url, image, hideStage, children }: PropsWithChildren<{ url: string; image?: string; hideStage?: boolean }>) {
     const [device, setDevice] = useState<DevicePreviewDevice>("desktop");
     return (
         <DevicePreview url={url} device={device} onDeviceChange={setDevice}>
@@ -20,7 +20,7 @@ export function SampleSite({ url, image, children }: PropsWithChildren<{ url: st
                         <span>News</span>
                     </nav>
                 </header>
-                {image != null ? <img className={styles.siteStage} src={image} alt="" /> : <div className={styles.siteStage} />}
+                {!hideStage && (image != null ? <img className={styles.siteStage} src={image} alt="" /> : <div className={styles.siteStage} />)}
                 <main className={styles.siteMain}>{children}</main>
             </div>
         </DevicePreview>

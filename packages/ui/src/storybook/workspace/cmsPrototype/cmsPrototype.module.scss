@@ -304,6 +304,19 @@
     }
 }
 
+.siteFooter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 18px 26px;
+    border-block-start: 1px solid #e6e2da;
+    background: #fff;
+    color: #646a73;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+}
+
 .previewPage {
     margin: -22px -26px;
 }
@@ -311,14 +324,38 @@
 .previewBlock {
     position: relative;
     cursor: pointer;
+    transition: box-shadow var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
 
-    &:hover {
-        box-shadow: inset 0 0 0 1px #9fc3ec;
+    &[data-hovered] {
+        box-shadow: inset 0 0 0 1.5px var(--dextinity-color-accent);
     }
 
     &[data-selected] {
-        background: color-mix(in srgb, var(--dextinity-color-accent) 8%, transparent);
-        box-shadow: inset 0 0 0 1px var(--dextinity-color-accent);
+        z-index: 1;
+        box-shadow:
+            inset 0 0 0 2px var(--dextinity-color-accent),
+            0 0 0 4px color-mix(in srgb, var(--dextinity-color-accent) 20%, transparent);
+    }
+
+    // Hidden blocks stay in the preview, hatched, so they can be prepared; the live view leaves them out
+    &[data-hidden] {
+        opacity: 0.55;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(-45deg, rgb(0 0 0 / 7%) 0 6px, transparent 6px 12px);
+            pointer-events: none;
+        }
+
+        .previewBlock[data-hidden] {
+            opacity: 1;
+
+            &::after {
+                content: none;
+            }
+        }
     }
 
     &[data-type="contentGroup"] {
@@ -350,20 +387,125 @@
 
 .previewTag {
     position: absolute;
-    z-index: 1;
+    z-index: 2;
     inset-block-start: 0;
-    inset-inline-end: 0;
+    inset-inline-start: 0;
     padding: 1px 6px;
+    border-end-end-radius: 4px;
     background: var(--dextinity-color-accent);
-    color: #fff;
+    color: var(--dextinity-color-accent-foreground);
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.previewHiddenBadge {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--dextinity-color-warning-soft);
+    color: var(--dextinity-color-warning-text);
     font-family: system-ui, sans-serif;
     font-size: 11px;
     line-height: 1.5;
     pointer-events: none;
 }
 
+// The editor shows spaces, which are empty on the website, as hatched areas with their value
 .previewSpace {
+    position: relative;
     block-size: var(--space);
+    background: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--dextinity-color-accent) 12%, transparent) 0 4px,
+        color-mix(in srgb, var(--dextinity-color-accent) 4%, transparent) 4px 8px
+    );
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--dextinity-color-accent) 45%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--dextinity-color-accent) 45%, transparent);
+    transition: block-size var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    &[data-mode="fixed"] {
+        background: repeating-linear-gradient(-45deg, rgb(0 0 0 / 9%) 0 4px, rgb(0 0 0 / 3%) 4px 8px);
+        box-shadow: none;
+    }
+
+    &[data-dragging] {
+        transition: none;
+    }
+
+    .previewPage[data-live] & {
+        background: none;
+        box-shadow: none;
+    }
+}
+
+.previewSpacePill,
+.previewSpaceHandle {
+    position: absolute;
+    z-index: 3;
+    inset-inline-start: 50%;
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    .previewBlock[data-hovered] > .previewSpace &,
+    .previewBlock[data-selected] > .previewSpace &,
+    .previewSpace[data-dragging] & {
+        opacity: 1;
+    }
+
+    .previewPage[data-live] & {
+        display: none;
+    }
+}
+
+// Beside the handle, so even a small space shows both
+.previewSpacePill {
+    inset-block-end: 0;
+    margin-inline-start: 30px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--dextinity-color-accent);
+    color: var(--dextinity-color-accent-foreground);
+    font-family: var(--dextinity-font-family-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: nowrap;
+    transform: translateY(50%);
+    pointer-events: none;
+}
+
+.previewSpaceHandle {
+    inset-block-end: 0;
+    inline-size: 44px;
+    block-size: 14px;
+    border: 2px solid var(--dextinity-color-accent);
+    border-radius: 999px;
+    background: #fff;
+    cursor: ns-resize;
+    transform: translate(-50%, 50%);
+    touch-action: none;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 50% 12px auto;
+        block-size: 2px;
+        border-radius: 1px;
+        background: var(--dextinity-color-accent);
+        transform: translateY(-50%);
+    }
+
+    &:focus-visible {
+        opacity: 1;
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+    }
 }
 
 .previewEyebrow {
@@ -704,5 +846,136 @@
 @container (max-width: 980px) {
     .resizeHandle {
         display: none;
+    }
+}
+
+.liveViewSwitch {
+    white-space: nowrap;
+}
+
+.blockRow[data-hovered] {
+    border-radius: var(--dextinity-radius-item);
+    box-shadow: 0 0 0 1.5px var(--dextinity-color-accent);
+}
+
+.blockLevelContent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+
+    @media (prefers-reduced-motion: no-preference) {
+        &[data-direction="forward"] {
+            animation: block-level-forward var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+        }
+
+        &[data-direction="back"] {
+            animation: block-level-back var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+        }
+    }
+}
+
+@keyframes block-level-forward {
+    from {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+}
+
+@keyframes block-level-back {
+    from {
+        opacity: 0;
+        transform: translateX(-16px);
+    }
+}
+
+.openBlockHead {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+}
+
+.openBlockIcon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    overflow: hidden;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-accent-soft);
+    color: var(--dextinity-color-accent-text);
+}
+
+.openBlockName {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+}
+
+.openBlockState {
+    color: var(--dextinity-color-success-text);
+    font-size: var(--dextinity-typography-small-size);
+
+    &[data-hidden] {
+        color: var(--dextinity-color-warning-text);
+    }
+}
+
+.spaceHeight {
+    display: grid;
+    grid-template-columns: 1fr 112px;
+    gap: var(--dextinity-space-3);
+    align-items: end;
+}
+
+.spaceHeightSlider {
+    padding-block-end: var(--dextinity-space-2);
+}
+
+.spaceSizes {
+    inline-size: 100%;
+}
+
+.spaceSizeBar {
+    display: block;
+    align-self: end;
+    inline-size: 10px;
+    block-size: calc(3px + var(--bar) * 13px);
+    margin-block-end: 2px;
+    border-radius: 2px;
+    background: currentcolor;
+    opacity: 0.55;
+}
+
+.spaceDevices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--dextinity-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.spaceDevice {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+    padding: var(--dextinity-space-2);
+    border: 1px solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-item);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+
+    strong {
+        color: var(--dextinity-color-text);
+        font-family: var(--dextinity-font-family-mono);
+    }
+
+    &[aria-current] {
+        border-color: var(--dextinity-color-accent);
+        background: var(--dextinity-color-accent-soft);
+        color: var(--dextinity-color-accent-text);
     }
 }

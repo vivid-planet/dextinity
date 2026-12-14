@@ -556,3 +556,12 @@
 .dataGrid tr[data-open] {
     --_row-fill: var(--dextinity-color-accent-soft);
 }
+
+// Variant 1: between the chips of the statuses and those with a menu
+.filterDivider {
+    flex: none;
+    align-self: center;
+    inline-size: var(--dextinity-line-width);
+    block-size: 20px;
+    background: var(--dextinity-color-line);
+}

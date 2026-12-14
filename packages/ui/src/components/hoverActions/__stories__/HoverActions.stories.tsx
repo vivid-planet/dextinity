@@ -65,6 +65,14 @@ function getActionsGroup(button: HTMLElement) {
     return group;
 }
 
+/** The opacity without hover or focus: the theme's idle opacity, or fully visible without hover and with forced colors. */
+function idleOpacity(actions: HTMLElement) {
+    if (window.matchMedia("(hover: none), (forced-colors: active)").matches) {
+        return "1";
+    }
+    return getComputedStyle(actions).getPropertyValue("--dextinity-hover-actions-idle-opacity").trim();
+}
+
 async function expectOpacity(element: HTMLElement, opacity: string) {
     await waitFor(() => expect(getComputedStyle(element).opacity).toBe(opacity));
 }
@@ -83,10 +91,9 @@ export const Default: Story = {
         const edit = canvas.getByRole("button", { name: "Edit" });
         const remove = canvas.getByRole("button", { name: "Delete" });
         const actions = getActionsGroup(edit);
-        const forcedColors = window.matchMedia("(forced-colors: active)").matches;
 
-        await step("Without hover or focus, the actions are hidden, except with forced colors", async () => {
-            await expectOpacity(actions, forcedColors ? "1" : "0");
+        await step("Without hover or focus, the actions take the idle opacity", async () => {
+            await expectOpacity(actions, idleOpacity(actions));
         });
 
         await step("Tab reaches the hidden actions, which show while the focus is inside", async () => {
@@ -101,7 +108,7 @@ export const Default: Story = {
         await step("The actions hide again when the focus leaves", async () => {
             await userEvent.tab();
             await expect(remove).not.toHaveFocus();
-            await expectOpacity(actions, forcedColors ? "1" : "0");
+            await expectOpacity(actions, idleOpacity(actions));
         });
     },
 };

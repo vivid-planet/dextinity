@@ -28,6 +28,8 @@ export function useListKeyboardNavigation<Item>({ items, onSelect, onEscape }: O
             }
         } else if (event.key === "Escape") {
             event.preventDefault();
+            // Keeps the dialog around the list from closing, onEscape decides whether to close
+            event.stopPropagation();
             onEscape();
         }
     };

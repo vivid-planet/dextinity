@@ -174,6 +174,12 @@ function Palette({ onSelectResult, onQuickAction, filterStyle, onClose }: Requir
         );
     };
 
+    const typedScopeSection = palette.items.some((item) => item.kind === "scope") ? (
+        <Section title={<FormattedMessage id="fullTextSearchPrototype.searchIn" defaultMessage="Search in" />}>
+            {palette.items.map((item) => (item.kind === "scope" ? renderOption(item, <ScopeContent entityName={item.entityName} />) : null))}
+        </Section>
+    ) : null;
+
     const body = (
         <Body ref={listRef} id="palette-listbox" role="listbox">
             {palette.isCommandMode ? (
@@ -236,50 +242,59 @@ function Palette({ onSelectResult, onQuickAction, filterStyle, onClose }: Requir
                     </Section>
                 </>
             ) : showsSkeleton ? (
-                <Section>
-                    {[62, 48, 70, 55, 40].map((width) => (
-                        <SkeletonRow key={width}>
-                            <Skeleton variant="circular" width={40} height={40} />
-                            <OptionText>
-                                <Skeleton variant="text" width={`${width}%`} />
-                                <Skeleton variant="text" width={`${width - 20}%`} height={14} />
-                            </OptionText>
-                            <Skeleton variant="rounded" width={64} height={24} />
-                        </SkeletonRow>
-                    ))}
-                </Section>
-            ) : showsEmptyState ? (
-                <EmptyState search={palette.debouncedSearch} />
-            ) : (
-                groupedResults.map(({ entityName, items }) => (
-                    <Section
-                        key={entityName}
-                        title={entityName ? getEntityType(entityName).pluralLabel : undefined}
-                        action={
-                            entityName ? (
-                                filterStyle === "omnibar" ? (
-                                    <Button variant="textDark" size="small" onClick={() => palette.setEntityFilter(entityName)}>
-                                        <FormattedMessage
-                                            id="fullTextSearchPrototype.showOnly"
-                                            defaultMessage="Show only these ({count})"
-                                            values={{ count: items.length }}
-                                        />
-                                    </Button>
-                                ) : (
-                                    <Typography variant="caption" color="text.secondary">
-                                        {items.length}
-                                    </Typography>
-                                )
-                            ) : undefined
-                        }
-                    >
-                        {items.map((item) =>
-                            item.kind === "result"
-                                ? renderOption(item, <ResultContent result={item.result} search={palette.debouncedSearch} />)
-                                : null,
-                        )}
+                <>
+                    {typedScopeSection}
+                    <Section>
+                        {[62, 48, 70, 55, 40].map((width) => (
+                            <SkeletonRow key={width}>
+                                <Skeleton variant="circular" width={40} height={40} />
+                                <OptionText>
+                                    <Skeleton variant="text" width={`${width}%`} />
+                                    <Skeleton variant="text" width={`${width - 20}%`} height={14} />
+                                </OptionText>
+                                <Skeleton variant="rounded" width={64} height={24} />
+                            </SkeletonRow>
+                        ))}
                     </Section>
-                ))
+                </>
+            ) : showsEmptyState ? (
+                <>
+                    {typedScopeSection}
+                    <EmptyState search={palette.debouncedSearch} />
+                </>
+            ) : (
+                <>
+                    {typedScopeSection}
+                    {groupedResults.map(({ entityName, items }) => (
+                        <Section
+                            key={entityName}
+                            title={entityName ? getEntityType(entityName).pluralLabel : undefined}
+                            action={
+                                entityName ? (
+                                    filterStyle === "omnibar" ? (
+                                        <Button variant="textDark" size="small" onClick={() => palette.setEntityFilter(entityName)}>
+                                            <FormattedMessage
+                                                id="fullTextSearchPrototype.showOnly"
+                                                defaultMessage="Show only these ({count})"
+                                                values={{ count: items.length }}
+                                            />
+                                        </Button>
+                                    ) : (
+                                        <Typography variant="caption" color="text.secondary">
+                                            {items.length}
+                                        </Typography>
+                                    )
+                                ) : undefined
+                            }
+                        >
+                            {items.map((item) =>
+                                item.kind === "result"
+                                    ? renderOption(item, <ResultContent result={item.result} search={palette.debouncedSearch} />)
+                                    : null,
+                            )}
+                        </Section>
+                    ))}
+                </>
             )}
         </Body>
     );

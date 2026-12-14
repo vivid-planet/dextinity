@@ -1,6 +1,7 @@
 import type { SvgIconProps } from "@mui/material";
 import { type ComponentType, type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
 
+import { getEntityType } from "./shared/entityTypes";
 import type { SearchResult } from "./shared/types";
 import { useFullTextSearch } from "./shared/useFullTextSearch";
 import { useListKeyboardNavigation } from "./shared/useListKeyboardNavigation";
@@ -67,6 +68,16 @@ export function useCommandPalette({
         return [...counts.entries()].map(([entityName, count]) => ({ entityName, count }));
     }, [visibleResults]);
 
+    const typedScopeEntityNames = useMemo(() => {
+        const typedWord = query.trim().toLowerCase();
+        if (!showScopeSuggestions || entityFilter !== allEntitiesFilter || typedWord.length < 2 || /\s/.test(typedWord)) {
+            return [];
+        }
+        return enabledEntityNames.filter(
+            (entityName) => getEntityType(entityName).searchPrefix.startsWith(typedWord) || entityName.toLowerCase().startsWith(typedWord),
+        );
+    }, [query, showScopeSuggestions, entityFilter, enabledEntityNames]);
+
     const isEntityFilterAvailable = keepEntityFilter
         ? enabledEntityNames.includes(entityFilter)
         : entityCounts.some(({ entityName }) => entityName === entityFilter);
@@ -94,15 +105,18 @@ export function useCommandPalette({
                 ...quickActions.map((action): PaletteItem => ({ kind: "quickAction", key: `action:${action.id}`, action })),
             ];
         }
+        const typedScopeItems = typedScopeEntityNames.map((entityName): PaletteItem => ({ kind: "scope", key: `scope:${entityName}`, entityName }));
         if (fullTextSearch.areResultsStale) {
-            return [];
+            return typedScopeItems;
         }
         const groupOrder = entityCounts.map(({ entityName }) => entityName);
-        return visibleResults
+        const resultItems = visibleResults
             .filter((result) => activeEntityFilter === allEntitiesFilter || result.entityName === activeEntityFilter)
             .sort((a, b) => groupOrder.indexOf(a.entityName) - groupOrder.indexOf(b.entityName))
             .map((result): PaletteItem => ({ kind: "result", key: `result:${result.entityName}:${result.id}`, result }));
+        return [...typedScopeItems, ...resultItems];
     }, [
+        typedScopeEntityNames,
         isCommandMode,
         isQueryEmpty,
         search,
@@ -120,6 +134,9 @@ export function useCommandPalette({
     const selectItem = (item: PaletteItem) => {
         if (item.kind === "scope") {
             setEntityFilter(item.entityName);
+            if (!isQueryEmpty) {
+                setSearch("");
+            }
             return;
         }
         if (item.kind === "quickAction") {
@@ -150,6 +167,11 @@ export function useCommandPalette({
     const canCycleFilter = !isCommandMode && filterKeys.length > 1 && (keepEntityFilter || !isQueryEmpty);
 
     const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Tab" && !event.shiftKey && typedScopeEntityNames.length > 0) {
+            event.preventDefault();
+            selectItem({ kind: "scope", key: `scope:${typedScopeEntityNames[0]}`, entityName: typedScopeEntityNames[0] });
+            return;
+        }
         if (event.key === "Tab" && canCycleFilter) {
             event.preventDefault();
             const direction = event.shiftKey ? -1 : 1;

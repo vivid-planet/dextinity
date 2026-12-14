@@ -322,20 +322,6 @@ function ViewMenu({
 
 function CurrentView({ activeView, current, onCurrentChange }: ViewEditorProps) {
     const mine = activeView.owner === currentUser;
-    const { columnIds } = current;
-    const hiddenColumns = newsColumns.filter((column) => !columnIds.includes(column.id));
-    const sortable = useSortable({
-        ids: columnIds,
-        hiddenIds: hiddenColumns.map((column) => column.id),
-        onReorder: (ids) => onCurrentChange({ ...current, columnIds: ids }),
-        getLabel: (id) => findColumn(id).label,
-        canHide: () => columnIds.length > 1,
-    });
-
-    function setShown(columnId: NewsColumnId, shown: boolean) {
-        onCurrentChange({ ...current, columnIds: shown ? [...columnIds, columnId] : columnIds.filter((id) => id !== columnId) });
-    }
-
     return (
         <>
             {!mine && (
@@ -343,48 +329,80 @@ function CurrentView({ activeView, current, onCurrentChange }: ViewEditorProps) 
                     {activeView.owner == null ? "Predefined" : `Shared by ${activeView.owner}`}. Save changes as your own view.
                 </p>
             )}
-            <div className={styles.groups}>
-                <section className={styles.group} aria-labelledby="news-view-columns" {...sortable.getListProps("shown")}>
-                    <h3 className={styles.groupTitle} id="news-view-columns">
-                        Columns
-                    </h3>
-                    <ul className={styles.viewList}>
-                        {columnIds.map((columnId) => {
-                            const column = findColumn(columnId);
-                            return (
-                                <li key={column.id} className={styles.columnItem} {...sortable.getItemProps(column.id)}>
-                                    <button type="button" className={styles.handle} {...sortable.getHandleProps(column.id)}>
-                                        <Icon name="drag-indicator" />
-                                    </button>
-                                    <span className={styles.columnName}>{column.label}</span>
-                                    <ColumnToggle label={column.label} shown disabled={columnIds.length === 1} onChange={setShown} id={column.id} />
-                                </li>
-                            );
-                        })}
-                    </ul>
-                    <span className={styles.visuallyHidden} aria-live="polite">
-                        {sortable.announcement}
-                    </span>
-                </section>
-                <section className={styles.group} aria-labelledby="news-view-hidden-columns" {...sortable.getListProps("hidden")}>
-                    <h3 className={styles.groupTitle} id="news-view-hidden-columns">
-                        Hidden
-                    </h3>
-                    {hiddenColumns.length === 0 && <p className={styles.dropHint}>Drag columns here to hide them.</p>}
-                    <ul className={styles.viewList}>
-                        {hiddenColumns.map((column) => (
-                            <li key={column.id} className={styles.columnItem} data-hidden="" {...sortable.getItemProps(column.id)}>
+            <ColumnArranger columnIds={current.columnIds} onColumnIdsChange={(columnIds) => onCurrentChange({ ...current, columnIds })} />
+        </>
+    );
+}
+
+export interface ColumnArrangerProps {
+    /** The shown columns, in their order. */
+    columnIds: NewsColumnId[];
+    onColumnIdsChange: (columnIds: NewsColumnId[]) => void;
+    /**
+     * The title of the shown columns.
+     *
+     * @defaultValue `"Columns"`
+     */
+    shownTitle?: string;
+}
+
+/** The shown columns in their order and the hidden ones: drag a column to move, show, or hide it, or use its eye. */
+export function ColumnArranger({ columnIds, onColumnIdsChange, shownTitle = "Columns" }: ColumnArrangerProps) {
+    const hiddenColumns = newsColumns.filter((column) => !columnIds.includes(column.id));
+    const sortable = useSortable({
+        ids: columnIds,
+        hiddenIds: hiddenColumns.map((column) => column.id),
+        onReorder: onColumnIdsChange,
+        getLabel: (id) => findColumn(id).label,
+        canHide: () => columnIds.length > 1,
+    });
+
+    function setShown(columnId: NewsColumnId, shown: boolean) {
+        onColumnIdsChange(shown ? [...columnIds, columnId] : columnIds.filter((id) => id !== columnId));
+    }
+
+    return (
+        <div className={styles.groups}>
+            <section className={styles.group} aria-labelledby="news-view-columns" {...sortable.getListProps("shown")}>
+                <h3 className={styles.groupTitle} id="news-view-columns">
+                    {shownTitle}
+                </h3>
+                <ul className={styles.viewList}>
+                    {columnIds.map((columnId) => {
+                        const column = findColumn(columnId);
+                        return (
+                            <li key={column.id} className={styles.columnItem} {...sortable.getItemProps(column.id)}>
                                 <button type="button" className={styles.handle} {...sortable.getHandleProps(column.id)}>
                                     <Icon name="drag-indicator" />
                                 </button>
                                 <span className={styles.columnName}>{column.label}</span>
-                                <ColumnToggle label={column.label} shown={false} onChange={setShown} id={column.id} />
+                                <ColumnToggle label={column.label} shown disabled={columnIds.length === 1} onChange={setShown} id={column.id} />
                             </li>
-                        ))}
-                    </ul>
-                </section>
-            </div>
-        </>
+                        );
+                    })}
+                </ul>
+                <span className={styles.visuallyHidden} aria-live="polite">
+                    {sortable.announcement}
+                </span>
+            </section>
+            <section className={styles.group} aria-labelledby="news-view-hidden-columns" {...sortable.getListProps("hidden")}>
+                <h3 className={styles.groupTitle} id="news-view-hidden-columns">
+                    Hidden
+                </h3>
+                {hiddenColumns.length === 0 && <p className={styles.dropHint}>Drag columns here to hide them.</p>}
+                <ul className={styles.viewList}>
+                    {hiddenColumns.map((column) => (
+                        <li key={column.id} className={styles.columnItem} data-hidden="" {...sortable.getItemProps(column.id)}>
+                            <button type="button" className={styles.handle} {...sortable.getHandleProps(column.id)}>
+                                <Icon name="drag-indicator" />
+                            </button>
+                            <span className={styles.columnName}>{column.label}</span>
+                            <ColumnToggle label={column.label} shown={false} onChange={setShown} id={column.id} />
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        </div>
     );
 }
 

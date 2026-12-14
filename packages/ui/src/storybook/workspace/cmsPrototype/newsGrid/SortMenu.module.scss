@@ -43,3 +43,141 @@
 .chevron {
     color: var(--dextinity-color-text-subtle);
 }
+
+.moreCount {
+    padding-inline: var(--dextinity-space-1);
+    border-radius: var(--dextinity-radius-small);
+    background: var(--dextinity-color-accent-soft);
+    color: var(--dextinity-color-accent-text);
+    font-size: var(--dextinity-typography-small-size);
+    font-weight: var(--dextinity-font-weight-semibold);
+}
+
+.popover {
+    --dextinity-popover-max-width: 540px;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+    inline-size: 500px;
+    max-inline-size: 100%;
+    container-type: inline-size;
+}
+
+.levels {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.level {
+    position: relative;
+    display: grid;
+    grid-template-areas: "handle label column direction remove";
+    grid-template-columns: 24px 52px minmax(0, 1fr) auto auto;
+    gap: var(--dextinity-space-1) var(--dextinity-space-2);
+    align-items: center;
+    border-radius: var(--dextinity-radius-field);
+
+    &[data-dragging] {
+        opacity: 0.4;
+    }
+
+    &[data-drop]::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        block-size: 2px;
+        border-radius: 1px;
+        background: var(--dextinity-color-accent);
+    }
+
+    &[data-drop="before"]::before {
+        inset-block-start: calc(-1 * var(--dextinity-space-1) / 2 - 1px);
+    }
+
+    &[data-drop="after"]::before {
+        inset-block-end: calc(-1 * var(--dextinity-space-1) / 2 - 1px);
+    }
+}
+
+.handle {
+    --dextinity-icon-size: var(--dextinity-icon-size-small);
+
+    grid-area: handle;
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-radius-small);
+    background: none;
+    color: var(--dextinity-color-text-disabled);
+    cursor: grab;
+
+    &:hover {
+        color: var(--dextinity-color-text-subtle);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+
+        @include forced-colors.focus-ring;
+    }
+}
+
+// The direction goes below the column where both don't fit next to each other
+@container (max-width: 440px) {
+    .level {
+        grid-template-areas:
+            "handle label column remove"
+            ". . direction .";
+        grid-template-columns: 24px 52px minmax(0, 1fr) auto;
+        padding-block-end: var(--dextinity-space-2);
+    }
+}
+
+.levelLabel {
+    grid-area: label;
+
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.columnSelect {
+    grid-area: column;
+    min-inline-size: 0;
+}
+
+.direction {
+    grid-area: direction;
+    justify-self: start;
+    white-space: nowrap;
+}
+
+.remove {
+    grid-area: remove;
+}
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    padding-block-start: var(--dextinity-space-2);
+    border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

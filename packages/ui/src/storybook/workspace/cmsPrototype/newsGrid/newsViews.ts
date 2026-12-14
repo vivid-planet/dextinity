@@ -1,6 +1,6 @@
 import type { IconName } from "../../../../components/icon/iconRegistry";
 import { type ContentStatus, type NewsArticle, newsCategories } from "../cmsData";
-import type { NewsColumnId, Sort } from "./newsColumns";
+import { defaultSort, type NewsColumnId, type Sort } from "./newsColumns";
 
 export type FilterFieldId = "status" | "category" | "author" | "date";
 
@@ -176,15 +176,28 @@ export function getViewState(view: NewsView): ViewState {
     return { filters: view.filters, search: view.search, sort: view.sort, thenBy: view.thenBy, columnIds: view.columnIds };
 }
 
+/** The columns the view sorts by, in their order: the first one, or newest first, and then the others. */
+export function getSorts({ sort, thenBy = [] }: Pick<ViewState, "sort" | "thenBy">): Sort[] {
+    return [sort ?? defaultSort, ...thenBy];
+}
+
+export function withSorts(state: ViewState, sorts: Sort[]): ViewState {
+    return { ...state, sort: sorts[0] ?? null, thenBy: sorts.length > 1 ? sorts.slice(1) : undefined };
+}
+
+function isSameSorting(a: ViewState, b: ViewState) {
+    return JSON.stringify(getSorts(a)) === JSON.stringify(getSorts(b));
+}
+
 export function isSameViewState(a: ViewState, b: ViewState) {
-    return JSON.stringify(a) === JSON.stringify(b);
+    return JSON.stringify([a.filters, a.search, a.columnIds]) === JSON.stringify([b.filters, b.search, b.columnIds]) && isSameSorting(a, b);
 }
 
 /** Lists the differences to the saved view, e.g. "filters and columns". */
 export function describeChanges(saved: ViewState, current: ViewState) {
     const changes = [
         JSON.stringify(saved.filters) !== JSON.stringify(current.filters) || saved.search !== current.search ? "filters" : null,
-        JSON.stringify([saved.sort, saved.thenBy ?? []]) !== JSON.stringify([current.sort, current.thenBy ?? []]) ? "sorting" : null,
+        isSameSorting(saved, current) ? null : "sorting",
         JSON.stringify(saved.columnIds) !== JSON.stringify(current.columnIds) ? "columns" : null,
     ].filter((change) => change != null);
     return changes.length > 1 ? `${changes.slice(0, -1).join(", ")} and ${changes.at(-1)}` : (changes[0] ?? "");

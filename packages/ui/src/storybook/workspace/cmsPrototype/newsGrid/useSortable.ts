@@ -14,6 +14,7 @@ export function useSortable<Id extends string>({
     onReorder,
     getLabel,
     canHide = () => true,
+    axis = "vertical",
 }: {
     /** The shown items, in their order. */
     ids: Id[];
@@ -23,6 +24,8 @@ export function useSortable<Id extends string>({
     onReorder: (ids: Id[]) => void;
     getLabel: (id: Id) => string;
     canHide?: (id: Id) => boolean;
+    /** The direction the shown items run in, e.g. "horizontal" for the columns of a table header. */
+    axis?: "vertical" | "horizontal";
 }) {
     const [draggedId, setDraggedId] = useState<Id | null>(null);
     const [drop, setDrop] = useState<Drop | null>(null);
@@ -92,7 +95,9 @@ export function useSortable<Id extends string>({
                 if (isShown) {
                     event.preventDefault();
                     const rect = event.currentTarget.getBoundingClientRect();
-                    setDrop({ list: "shown", index: event.clientY > rect.top + rect.height / 2 ? shownIndex + 1 : shownIndex });
+                    const pastMiddle =
+                        axis === "horizontal" ? event.clientX > rect.left + rect.width / 2 : event.clientY > rect.top + rect.height / 2;
+                    setDrop({ list: "shown", index: pastMiddle ? shownIndex + 1 : shownIndex });
                 } else if (acceptsHidden()) {
                     event.preventDefault();
                     setDrop({ list: "hidden" });
@@ -144,7 +149,8 @@ export function useSortable<Id extends string>({
                 ? "Drag, or use the up and down arrow keys. Down from the last one hides it."
                 : "Drag into the list above, or press the up arrow key on the first one to show it.",
             onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-                const delta = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+                const [backKey, forwardKey] = axis === "horizontal" ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+                const delta = event.key === backKey ? -1 : event.key === forwardKey ? 1 : 0;
                 if (delta === 0) {
                     return;
                 }

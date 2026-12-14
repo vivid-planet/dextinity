@@ -106,6 +106,11 @@ export function getNextSort(sort: Sort | null, columnId: NewsColumnId): Sort | n
     return sort.direction === "ascending" ? { columnId, direction: "descending" } : null;
 }
 
+/** How the directions of a column read, e.g. "Newest first" for dates. */
+export function directionLabels(columnId: NewsColumnId): Record<SortDirection, string> {
+    return columnId === "date" ? { ascending: "Oldest first", descending: "Newest first" } : { ascending: "A → Z", descending: "Z → A" };
+}
+
 /** The order without a sorted column: newest first. */
 export const defaultSort: Sort = { columnId: "date", direction: "descending" };
 

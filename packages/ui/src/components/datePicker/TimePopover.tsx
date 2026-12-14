@@ -61,7 +61,7 @@ export function TimePopover({
     disabled,
     finalFocus,
     labelledBy,
-    isAnchoredToTrigger = false,
+    isAnchoredToTrigger,
 }: TimePopoverProps) {
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLButtonElement>();
     const popupAnchor = isAnchoredToTrigger ? anchor : (anchor?.parentElement ?? null);

@@ -160,6 +160,10 @@ export const Error: Story = {
         state: "error",
         validationMessage: "Enter the opening hours.",
     },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole("textbox", { name: "Opening hours Start" })).toBeRequired();
+        await expect(canvas.getByRole("textbox", { name: "Opening hours End" })).toBeRequired();
+    },
 };
 
 export const Disabled: Story = {

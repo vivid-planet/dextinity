@@ -92,7 +92,7 @@ function buildWhere({
             $or: [
                 { scopes: null },
                 { scopes: { $contains: [{ ...scope }] } },
-                // An entity with several scopes matches when one of them lies within the requested scope, which MikroORM's operators can't express
+                // An entity with several scopes matches when one of them lies within the requested scope
                 {
                     [raw(
                         (alias) => `EXISTS (SELECT 1 FROM jsonb_array_elements(${alias}."scopes") AS s WHERE ?::jsonb @> s.value)`,

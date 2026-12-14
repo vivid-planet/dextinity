@@ -65,11 +65,12 @@ The link needs a build with few files and stable file names, so that an update s
 
     Check that each option ended up in the config: if `main.ts` changed and an option went missing, the build still succeeds, but with hashed names and hundreds of files.
 
-3. Build with `pnpm exec storybook build -c .storybook-static-build -o <build directory> --quiet`, empty the build directory first, and delete `.storybook-static-build` afterwards. The build should have about 330 files.
+3. Build with `pnpm exec storybook build -c .storybook-static-build -o <build directory> --quiet`, empty the build directory first, and delete `.storybook-static-build` afterwards. The build should have about 330 files, plus about 300 icons in `assets/` (see step 6).
 4. Rename `index.html` in the build to `storybook.html`: the launcher is the link's start page, and the workspace's Storybook tab embeds Storybook's own UI from `storybook.html`.
 5. The Artifact upload refuses the character U+FFFD. Replace it in the build's `.js` files with the escape `\uFFFD`, which stands for the same character in a JavaScript string.
-6. Write `status.json` into the build for the launcher's banner (see [When `next` moved](#when-next-moved)).
-7. Compare the checksums with the ones from step 1: a changed or new file goes into `files` as `{"<path>": "<path>"}`, a removed one as `{"<path>": null}`.
+6. The icons are CSS masks that `assets/style.css` references as `url(./<name>.svg#icon)`, and the build leaves them as files, as they carry a fragment. With them, the build has more files than one version of the link can hold. Replace each of these references with a base64 `data:image/svg+xml` URL of the file, without the fragment (`#icon` is the id of the SVG's root element, so the image is the same). Then delete these SVGs from the build, except those that `assets/iframe.js` names. Without this step, the link shows no icons.
+7. Write `status.json` into the build for the launcher's banner (see [When `next` moved](#when-next-moved)).
+8. Compare the checksums with the ones from step 1: a changed or new file goes into `files` as `{"<path>": "<path>"}`, a removed one as `{"<path>": null}`.
 
 ### When `next` moved
 

@@ -171,7 +171,9 @@ export const Loading: Story = {
 
 type AsyncAction = "save" | "publish";
 
-function AsyncActionsDemo({ onSave, onPublish }: { onSave: () => void; onPublish: () => void }) {
+const wait = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
+function AsyncActionsDemo({ onSave, onPublish }: { onSave: () => Promise<void> | void; onPublish: () => Promise<void> | void }) {
     const [pendingActions, setPendingActions] = useState<ReadonlySet<AsyncAction>>(new Set());
     const { toasts, add, dismiss } = useToasts();
 
@@ -199,8 +201,7 @@ function AsyncActionsDemo({ onSave, onPublish }: { onSave: () => void; onPublish
                     run(
                         "save",
                         async () => {
-                            onSave();
-                            await new Promise((resolve) => setTimeout(resolve, 600));
+                            await (onSave() ?? wait(600));
                         },
                         "Saved – the change is live",
                         "Not saved – please try again",
@@ -218,8 +219,7 @@ function AsyncActionsDemo({ onSave, onPublish }: { onSave: () => void; onPublish
                     run(
                         "publish",
                         async () => {
-                            onPublish();
-                            await new Promise((resolve) => setTimeout(resolve, 600));
+                            await (onPublish() ?? wait(600));
                             throw new globalThis.Error("Connection lost");
                         },
                         "Published",
@@ -289,14 +289,20 @@ export const LoadingThenResult: Story = {
         await expect(onPublish).toHaveBeenCalledTimes(1);
 
         // Each action keeps its own loading state while the other one runs
+        const saving = Promise.withResolvers<void>();
+        const publishing = Promise.withResolvers<void>();
+        onSave.mockImplementationOnce(() => saving.promise);
+        onPublish.mockImplementationOnce(() => publishing.promise);
         await userEvent.click(save);
         await userEvent.click(publish);
         await expect(save).toHaveAttribute("aria-busy", "true");
         await expect(publish).toHaveAttribute("aria-busy", "true");
         await userEvent.click(save);
         await expect(onSave).toHaveBeenCalledTimes(2);
+        saving.resolve();
         await waitFor(() => expect(save).not.toHaveAttribute("aria-busy"));
         await expect(publish).toHaveAttribute("aria-busy", "true");
+        publishing.resolve();
         await waitFor(() => expect(publish).not.toHaveAttribute("aria-busy"));
     },
 };

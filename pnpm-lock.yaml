@@ -920,14 +920,14 @@ importers:
   docs:
     dependencies:
       '@algolia/client-search':
-        specifier: ^5.65.1
-        version: 5.65.1
+        specifier: ^5.66.0
+        version: 5.66.0
       '@docusaurus/core':
         specifier: ^3.10.2
         version: 3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
       '@docusaurus/preset-classic':
         specifier: ^3.10.2
-        version: 3.10.2(@algolia/client-search@5.65.1)(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
+        version: 3.10.2(@algolia/client-search@5.66.0)(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
       '@docusaurus/theme-mermaid':
         specifier: ^3.10.2
         version: 3.10.2(@docusaurus/plugin-content-docs@3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3))(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
@@ -3195,6 +3195,10 @@ packages:
     resolution: {integrity: sha512-durFJaNT6oMWGWI46v6hWVPVG8b5qRoKfrgX+FbQ091hMsbV4KKqyQ44lYyiYuJd6dRVIrg8EaGI8pGmwpXGiw==}
     engines: {node: '>= 14.0.0'}
 
+  '@algolia/client-common@5.66.0':
+    resolution: {integrity: sha512-LNyMDMDeO//2ioMuvYKwYZKf5v9F5HCK6hKjEatiXbbBauEMdwCUjHgnEkIVnd7Lj+MIdHBu6UqTrkH4fNN1ZA==}
+    engines: {node: '>= 14.0.0'}
+
   '@algolia/client-insights@5.65.1':
     resolution: {integrity: sha512-nCfEyuoomum0Q/UnmuBP6I6aoEpIaVQREkjbDsBblrNoh8jjASQAW+JYoE/eETxFxLWQnOs8KWcEECz9a/L2Aw==}
     engines: {node: '>= 14.0.0'}
@@ -3209,6 +3213,10 @@ packages:
 
   '@algolia/client-search@5.65.1':
     resolution: {integrity: sha512-PKStM5q0n0T6LGXphVc5EcCvS9O0NzCG7MNsOXXbyYELoL/O5r8uJMkCFIZTnaoD9GRzxVe0RmUuhYiOzAk0Og==}
+    engines: {node: '>= 14.0.0'}
+
+  '@algolia/client-search@5.66.0':
+    resolution: {integrity: sha512-j/oHgl8+tQRrSzAcVf4z/71A/8VtgG/EQUlMAWEy49DDqICAMK3DIH1Iy93T6Us/+5bG1dsRrC9GGpIqdGPVzg==}
     engines: {node: '>= 14.0.0'}
 
   '@algolia/events@4.0.1':
@@ -3230,12 +3238,24 @@ packages:
     resolution: {integrity: sha512-5tc0T71eJyZ2h+PLy5h9YkG42D0piH463OrWXd4cASuM/V/qTRtHZ+6YOFqpVS3O+BlW1ng/oTGseYTjvgI8iQ==}
     engines: {node: '>= 14.0.0'}
 
+  '@algolia/requester-browser-xhr@5.66.0':
+    resolution: {integrity: sha512-kUvvfPD7bWlD3zHOqKT24XHlcX97LU6WVejCRG1DEn9mtHmezvpIqF1AGnCaVaSDfe90aRijMaTjjH46hBh3WQ==}
+    engines: {node: '>= 14.0.0'}
+
   '@algolia/requester-fetch@5.65.1':
     resolution: {integrity: sha512-NFH3JpT2B4kgL283oxJShhkbtlHaZRiV/7PVnlmJVocPHLEEBjllJGGBjGZXCF8AmasGTmTpGGdo7Z/J3c1nCQ==}
     engines: {node: '>= 14.0.0'}
 
+  '@algolia/requester-fetch@5.66.0':
+    resolution: {integrity: sha512-xhUo4XdxNzX5oO8p9ehnolTou2H3Oj8zhnGQGHXX92AdHvyDhoGM+gL0KfHWYbtAyNq+yfPU2YdHxvBuYxCcPA==}
+    engines: {node: '>= 14.0.0'}
+
   '@algolia/requester-node-http@5.65.1':
     resolution: {integrity: sha512-B99OIGaCbvxRkr/fyadzXh/zsvqP/vulFeth/CemE4pRiigck/nS6IM7tnFBun0Y8JGjXhNFKFLMFEhJFc9iog==}
+    engines: {node: '>= 14.0.0'}
+
+  '@algolia/requester-node-http@5.66.0':
+    resolution: {integrity: sha512-yUkrgzJ1g4bb43jc//EQ0ybbrjxeLB5BNq1Dw5eFaigHfocBPhInvQafxMBiSLH0evep34rfaTQ3HC8rpApONA==}
     engines: {node: '>= 14.0.0'}
 
   '@altano/repository-tools@2.1.3':
@@ -18915,48 +18935,48 @@ snapshots:
       '@algolia/requester-fetch': 5.65.1
       '@algolia/requester-node-http': 5.65.1
 
-  '@algolia/autocomplete-core@1.19.13(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)(search-insights@2.17.3)':
+  '@algolia/autocomplete-core@1.19.13(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)(search-insights@2.17.3)':
     dependencies:
-      '@algolia/autocomplete-plugin-algolia-insights': 1.19.13(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)(search-insights@2.17.3)
-      '@algolia/autocomplete-shared': 1.19.13(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)
+      '@algolia/autocomplete-plugin-algolia-insights': 1.19.13(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)(search-insights@2.17.3)
+      '@algolia/autocomplete-shared': 1.19.13(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)
     transitivePeerDependencies:
       - '@algolia/client-search'
       - algoliasearch
       - search-insights
 
-  '@algolia/autocomplete-core@1.19.2(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)(search-insights@2.17.3)':
+  '@algolia/autocomplete-core@1.19.2(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)(search-insights@2.17.3)':
     dependencies:
-      '@algolia/autocomplete-plugin-algolia-insights': 1.19.2(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)(search-insights@2.17.3)
-      '@algolia/autocomplete-shared': 1.19.2(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)
+      '@algolia/autocomplete-plugin-algolia-insights': 1.19.2(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)(search-insights@2.17.3)
+      '@algolia/autocomplete-shared': 1.19.2(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)
     transitivePeerDependencies:
       - '@algolia/client-search'
       - algoliasearch
       - search-insights
 
-  '@algolia/autocomplete-plugin-algolia-insights@1.19.13(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)(search-insights@2.17.3)':
+  '@algolia/autocomplete-plugin-algolia-insights@1.19.13(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)(search-insights@2.17.3)':
     dependencies:
-      '@algolia/autocomplete-shared': 1.19.13(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)
+      '@algolia/autocomplete-shared': 1.19.13(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)
       search-insights: 2.17.3
     transitivePeerDependencies:
       - '@algolia/client-search'
       - algoliasearch
 
-  '@algolia/autocomplete-plugin-algolia-insights@1.19.2(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)(search-insights@2.17.3)':
+  '@algolia/autocomplete-plugin-algolia-insights@1.19.2(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)(search-insights@2.17.3)':
     dependencies:
-      '@algolia/autocomplete-shared': 1.19.2(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)
+      '@algolia/autocomplete-shared': 1.19.2(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)
       search-insights: 2.17.3
     transitivePeerDependencies:
       - '@algolia/client-search'
       - algoliasearch
 
-  '@algolia/autocomplete-shared@1.19.13(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)':
+  '@algolia/autocomplete-shared@1.19.13(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)':
     dependencies:
-      '@algolia/client-search': 5.65.1
+      '@algolia/client-search': 5.66.0
       algoliasearch: 5.65.1
 
-  '@algolia/autocomplete-shared@1.19.2(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)':
+  '@algolia/autocomplete-shared@1.19.2(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)':
     dependencies:
-      '@algolia/client-search': 5.65.1
+      '@algolia/client-search': 5.66.0
       algoliasearch: 5.65.1
 
   '@algolia/client-abtesting@5.65.1':
@@ -18974,6 +18994,8 @@ snapshots:
       '@algolia/requester-node-http': 5.65.1
 
   '@algolia/client-common@5.65.1': {}
+
+  '@algolia/client-common@5.66.0': {}
 
   '@algolia/client-insights@5.65.1':
     dependencies:
@@ -19003,6 +19025,13 @@ snapshots:
       '@algolia/requester-fetch': 5.65.1
       '@algolia/requester-node-http': 5.65.1
 
+  '@algolia/client-search@5.66.0':
+    dependencies:
+      '@algolia/client-common': 5.66.0
+      '@algolia/requester-browser-xhr': 5.66.0
+      '@algolia/requester-fetch': 5.66.0
+      '@algolia/requester-node-http': 5.66.0
+
   '@algolia/events@4.0.1': {}
 
   '@algolia/ingestion@1.65.1':
@@ -19030,13 +19059,25 @@ snapshots:
     dependencies:
       '@algolia/client-common': 5.65.1
 
+  '@algolia/requester-browser-xhr@5.66.0':
+    dependencies:
+      '@algolia/client-common': 5.66.0
+
   '@algolia/requester-fetch@5.65.1':
     dependencies:
       '@algolia/client-common': 5.65.1
 
+  '@algolia/requester-fetch@5.66.0':
+    dependencies:
+      '@algolia/client-common': 5.66.0
+
   '@algolia/requester-node-http@5.65.1':
     dependencies:
       '@algolia/client-common': 5.65.1
+
+  '@algolia/requester-node-http@5.66.0':
+    dependencies:
+      '@algolia/client-common': 5.66.0
 
   '@altano/repository-tools@2.1.3': {}
 
@@ -20961,9 +21002,9 @@ snapshots:
 
   '@docsearch/css@4.7.1': {}
 
-  '@docsearch/react@4.7.1(@algolia/client-search@5.65.1)(@types/react@19.3.3)(algoliasearch@5.65.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)':
+  '@docsearch/react@4.7.1(@algolia/client-search@5.66.0)(@types/react@19.3.3)(algoliasearch@5.65.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)':
     dependencies:
-      '@algolia/autocomplete-core': 1.19.2(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)(search-insights@2.17.3)
+      '@algolia/autocomplete-core': 1.19.2(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)(search-insights@2.17.3)
       '@docsearch/core': 4.7.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@docsearch/css': 4.7.1
     optionalDependencies:
@@ -21630,7 +21671,7 @@ snapshots:
       - utf-8-validate
       - webpack-cli
 
-  '@docusaurus/preset-classic@3.10.2(@algolia/client-search@5.65.1)(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)':
+  '@docusaurus/preset-classic@3.10.2(@algolia/client-search@5.66.0)(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)':
     dependencies:
       '@docusaurus/core': 3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
       '@docusaurus/plugin-content-blog': 3.10.2(@docusaurus/plugin-content-docs@3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3))(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
@@ -21645,7 +21686,7 @@ snapshots:
       '@docusaurus/plugin-svgr': 3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
       '@docusaurus/theme-classic': 3.10.2(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
       '@docusaurus/theme-common': 3.10.2(@docusaurus/plugin-content-docs@3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(uglify-js@3.19.3)
-      '@docusaurus/theme-search-algolia': 3.10.2(@algolia/client-search@5.65.1)(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
+      '@docusaurus/theme-search-algolia': 3.10.2(@algolia/client-search@5.66.0)(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
       '@docusaurus/types': 3.10.2(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(uglify-js@3.19.3)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -21819,10 +21860,10 @@ snapshots:
       - utf-8-validate
       - webpack-cli
 
-  '@docusaurus/theme-search-algolia@3.10.2(@algolia/client-search@5.65.1)(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)':
+  '@docusaurus/theme-search-algolia@3.10.2(@algolia/client-search@5.66.0)(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/react@19.3.3)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)':
     dependencies:
-      '@algolia/autocomplete-core': 1.19.13(@algolia/client-search@5.65.1)(algoliasearch@5.65.1)(search-insights@2.17.3)
-      '@docsearch/react': 4.7.1(@algolia/client-search@5.65.1)(@types/react@19.3.3)(algoliasearch@5.65.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
+      '@algolia/autocomplete-core': 1.19.13(@algolia/client-search@5.66.0)(algoliasearch@5.65.1)(search-insights@2.17.3)
+      '@docsearch/react': 4.7.1(@algolia/client-search@5.66.0)(@types/react@19.3.3)(algoliasearch@5.65.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
       '@docusaurus/core': 3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)
       '@docusaurus/logger': 3.10.2
       '@docusaurus/plugin-content-docs': 3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(@swc/core@1.16.30(@swc/helpers@0.5.24))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.6(@types/node@24.19.5))(supports-color@8.1.1)(svgo@3.3.5)(typescript@5.9.3)(uglify-js@3.19.3)

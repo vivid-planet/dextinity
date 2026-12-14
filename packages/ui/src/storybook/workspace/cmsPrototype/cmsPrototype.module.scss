@@ -544,3 +544,9 @@
     font-family: var(--dextinity-font-family-mono);
     font-size: var(--dextinity-typography-small-size);
 }
+
+.insertionHint {
+    margin: 0;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}

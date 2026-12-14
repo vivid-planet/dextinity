@@ -70,11 +70,6 @@ function ComponentTokens() {
     );
 }
 
-/**
- * The autodocs page: description, the default story with its props and the component's slots and owner state (from
- * `parameters.componentSlots` and `parameters.componentOwnerState`, which `componentOverrideApiPlugin` adds), the other stories, and at the very bottom the tokens that the component reads (from
- * `parameters.componentTokens`, which `componentTokensPlugin` adds).
- */
 export function DocsPage() {
     return (
         <>

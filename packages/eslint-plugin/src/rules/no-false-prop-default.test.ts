@@ -1,6 +1,6 @@
 import { RuleTester } from "eslint";
 
-import noFalsePropDefault from "./no-false-prop-default.js";
+import { noFalsePropDefault } from "./no-false-prop-default.js";
 
 const ruleTester = new RuleTester({ languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } });
 

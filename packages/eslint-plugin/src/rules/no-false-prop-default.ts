@@ -45,7 +45,7 @@ function isComponent(node: SyntaxNode) {
     return false;
 }
 
-export default {
+export const noFalsePropDefault = {
     meta: {
         type: "suggestion",
         docs: {

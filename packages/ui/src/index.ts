@@ -44,6 +44,9 @@ export { Checkbox, type CheckboxOwnerState, type CheckboxProps, type CheckboxSlo
 export { CheckboxGroup, type CheckboxGroupOption, type CheckboxGroupOwnerState } from "./components/checkboxGroup/CheckboxGroup";
 export { type CheckboxGroupProps, type CheckboxGroupSlotProps } from "./components/checkboxGroup/CheckboxGroup";
 export { Chip, type ChipOwnerState, type ChipProps } from "./components/chip/Chip";
+export { ColorPicker, type ColorPickerLabels, type ColorPickerOwnerState, type ColorPickerPreset } from "./components/colorPicker/ColorPicker";
+export { type ColorPickerProps } from "./components/colorPicker/ColorPicker";
+export { type HsvColor } from "./components/colorPicker/colorValues";
 export { Combobox, type ComboboxLabels, type ComboboxOwnerState, type ComboboxProps } from "./components/combobox/Combobox";
 export { type ComboboxValue } from "./components/combobox/Combobox";
 export { CommandPalette, type CommandPaletteGroup, type CommandPaletteItem } from "./components/commandPalette/CommandPalette";
@@ -126,6 +129,12 @@ export {
     type FocalPointPickerSlotProps,
 } from "./components/focalPointPicker/FocalPointPicker";
 export { Grid, type GridOwnerState, type GridProps } from "./components/grid/Grid";
+export {
+    HoverActions,
+    type HoverActionsOwnerState,
+    type HoverActionsProps,
+    type HoverActionsSlotProps,
+} from "./components/hoverActions/HoverActions";
 export { Icon, type IconOwnerState, type IconProps } from "./components/icon/Icon";
 export type { DefaultIconName, DefaultIconRegistry, DeprecatedIconAlias, IconName, IconRegistry } from "./components/icon/iconRegistry";
 export { IconButton, type IconButtonOwnerState, type IconButtonProps } from "./components/iconButton/IconButton";
@@ -215,6 +224,8 @@ export { QuickLook, type QuickLookItem, type QuickLookOwnerState, type QuickLook
 export { type QuickLookSlotProps } from "./components/quickLook/QuickLook";
 export { RadioGroup, type RadioGroupOption, type RadioGroupOwnerState } from "./components/radioGroup/RadioGroup";
 export { type RadioGroupProps, type RadioGroupSlotProps } from "./components/radioGroup/RadioGroup";
+export { type NumberRange, RangeInput, type RangeInputLabels, type RangeInputOwnerState } from "./components/rangeInput/RangeInput";
+export { type RangeInputProps, type RangeInputSlotProps } from "./components/rangeInput/RangeInput";
 export {
     RichTextEditor,
     type RichTextEditorFormat,
@@ -247,9 +258,13 @@ export { type SideNavSlotProps, type SideNavSlots } from "./components/sideNav/S
 export { SideNavHeader, type SideNavHeaderLabels, type SideNavHeaderOwnerState } from "./components/sideNavHeader/SideNavHeader";
 export { type SideNavHeaderProps, type SideNavHeaderSlotProps } from "./components/sideNavHeader/SideNavHeader";
 export { Skeleton, type SkeletonOwnerState, type SkeletonProps, type SkeletonSlotProps } from "./components/skeleton/Skeleton";
+export { RangeSlider, type RangeSliderLabels, type RangeSliderOwnerState, type RangeSliderProps } from "./components/slider/RangeSlider";
+export { type RangeSliderSlotProps, type SliderRange } from "./components/slider/RangeSlider";
 export { Slider, type SliderOwnerState, type SliderProps, type SliderSlotProps } from "./components/slider/Slider";
 export { Spinner, type SpinnerOwnerState, type SpinnerProps } from "./components/spinner/Spinner";
 export { Split, type SplitOwnerState, type SplitProps, type SplitSlotProps } from "./components/split/Split";
+export { defaultSplitButtonLabels, SplitButton, type SplitButtonAction, type SplitButtonLabels } from "./components/splitButton/SplitButton";
+export { type SplitButtonOwnerState, type SplitButtonProps, type SplitButtonSlotProps } from "./components/splitButton/SplitButton";
 export { Stack, type StackOwnerState, type StackProps } from "./components/stack/Stack";
 export { StatTile, type StatTileLabels, type StatTileOwnerState, type StatTileProps, type StatTileSlotProps } from "./components/statTile/StatTile";
 export { type StatTileTrend } from "./components/statTile/StatTile";
@@ -298,7 +313,7 @@ export {
 } from "./components/tooltip/Tooltip";
 export { TopBar, type TopBarLabels, type TopBarOwnerState, type TopBarProps } from "./components/topBar/TopBar";
 export { TreeDetailLayout, type TreeDetailLayoutOwnerState, type TreeDetailLayoutProps } from "./components/treeDetailLayout/TreeDetailLayout";
-export { type TreeDetailLayoutSlotProps } from "./components/treeDetailLayout/TreeDetailLayout";
+export { type TreeDetailLayoutLabels, type TreeDetailLayoutSlotProps } from "./components/treeDetailLayout/TreeDetailLayout";
 export { type TreeNode, TreeView, type TreeViewLabels, type TreeViewMove, type TreeViewSlotProps } from "./components/treeView/TreeView";
 export { defaultTreeViewLabels, getExpandableTreeNodeIds, type TreeViewOwnerState, type TreeViewProps } from "./components/treeView/TreeView";
 export { TreeViewExpandButtons, type TreeViewExpandButtonsLabels } from "./components/treeViewExpandButtons/TreeViewExpandButtons";

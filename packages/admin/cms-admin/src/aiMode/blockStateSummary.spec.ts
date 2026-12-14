@@ -179,8 +179,33 @@ describe("summarizeBlockStateForAiMode with fields", () => {
                 anchor: true,
             }),
         ).toEqual({
-            fields: { eyebrow: "News", headline: { text: "Welcome", alignment: "left" }, anchor: true },
+            fields: { eyebrow: "News", anchor: true },
+            childBlocks: { headline: { fields: { text: "Welcome", alignment: "left" } } },
             textContents: ["A rich text"],
+            blocks: [],
+        });
+    });
+
+    it("reports the blocks in a block field with their routes apart from the block's own fields, so that a field isn't taken for a block", () => {
+        const { TextBlock } = createTestBlocks();
+        const FooterBlock = createCompositeBlock({
+            name: "Footer",
+            displayName: "Footer",
+            blocks: {
+                caption: { block: TextBlock },
+                copyrightNotice: { block: createCompositeBlockTextField({ label: "Copyright notice" }) },
+            },
+        });
+
+        expect(
+            summarizeBlockStateForAiMode(
+                FooterBlock,
+                { caption: { text: "", alignment: "left" }, copyrightNotice: "© Company" },
+                { route: "content" },
+            ),
+        ).toEqual({
+            fields: { copyrightNotice: "© Company" },
+            childBlocks: { caption: { route: "content/caption", fields: { alignment: "left" } } },
             blocks: [],
         });
     });
@@ -220,10 +245,10 @@ describe("summarizeBlockStateForAiMode with fields", () => {
             {
                 key: "t",
                 type: "teaser",
-                fields: {
-                    title: { text: "Title", alignment: "left" },
-                    media: { activeType: "quote", quote: { text: "Quote", alignment: "left" } },
-                    caption: { visible: false },
+                childBlocks: {
+                    title: { fields: { text: "Title", alignment: "left" } },
+                    media: { fields: { activeType: "quote" }, childBlocks: { quote: { fields: { text: "Quote", alignment: "left" } } } },
+                    caption: { fields: { visible: false } },
                 },
                 blocks: [
                     { key: "item1", fields: { text: "Item 1", alignment: "left" } },
@@ -253,8 +278,8 @@ describe("summarizeBlockStateForAiMode with fields", () => {
                 priority: "0_5",
                 changeFrequency: "weekly",
                 alternativeLinks: [{ code: "de", url: "https://example.com/de/ueber-uns" }],
-                openGraphImage: { visible: true },
             },
+            childBlocks: { openGraphImage: { fields: { visible: true } } },
             blocks: [],
             files: [{ id: "file-1", name: "og.jpg" }],
         });

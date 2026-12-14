@@ -126,7 +126,7 @@ export function EditFooterPage(): JSX.Element | null {
                       {
                           name: "get_footer_state",
                           description:
-                              "Get the content of the footer as the user edits it, including unsaved changes: its fields by name, e.g. the caption and the copyright notice, the texts of its rich text, its image, and its links with the route of every link. Use this whenever the user asks about the footer. To change any of it, pass the routes it reports to edit_footer_blocks.",
+                              "Get the content of the footer as the user edits it, including unsaved changes: its own fields by name ('fields'), e.g. the caption and the copyright notice, which an update of the route 'content' sets in its props, the blocks inside it, e.g. the rich text, the image, and the link list, with their routes ('childBlocks'), the texts of its rich text, and its links with the route of every link. Use this whenever the user asks about the footer. To change any of it, pass the routes it reports to edit_footer_blocks.",
                           inputSchema: { type: "object", properties: {} },
                           readOnlyHint: true,
                           handler: () => ({

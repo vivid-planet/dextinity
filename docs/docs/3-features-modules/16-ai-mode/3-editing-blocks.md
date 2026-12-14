@@ -50,7 +50,7 @@ A block is addressed by its **route**: the root's name, followed by the segments
 
 A key alone isn't enough, because it is unique only within its list, and the definition of a nested block is known only to its parent. The blocks therefore report their children and replace a child's state themselves (`children` of a block), and a list of blocks adds, removes, reorders, shows, and hides its items itself, as its admin component does. The blocks of the block factories implement this. A block written without them reports no children unless it implements `children` itself, and the blocks inside it are changed by updating it as a whole.
 
-A route that doesn't resolve fails and names the children of the last block it reached. A route uses keys rather than indexes, because an index from an earlier summary goes stale as soon as anything else changes the list, and would silently pick a block the agent didn't mean.
+A route that doesn't resolve fails and names the children of the last block it reached. A route that names a field of a block rather than a child fails and tells the agent to update the block with the field in its props. A route uses keys rather than indexes, because an index from an earlier summary goes stale as soon as anything else changes the list, and would silently pick a block the agent didn't mean.
 
 ## Batches
 

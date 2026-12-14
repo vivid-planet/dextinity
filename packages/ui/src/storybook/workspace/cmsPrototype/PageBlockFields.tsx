@@ -16,7 +16,7 @@ import styles from "./cmsPrototype.module.scss";
 
 export type PageBlockType = "stage" | "text" | "teasers" | "cta";
 
-export interface Teaser {
+interface Teaser {
     id: string;
     title: string;
     visible: boolean;

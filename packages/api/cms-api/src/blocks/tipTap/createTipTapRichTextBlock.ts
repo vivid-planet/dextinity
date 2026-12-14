@@ -703,7 +703,20 @@ function containsEmptyTextNode(content: JSONContent): boolean {
 }
 
 function describeValidationErrors(errors: ValidationError[]): string {
-    return errors.flatMap((error) => (error.constraints ? Object.values(error.constraints) : [`${error.property} is invalid`])).join("; ");
+    return collectValidationMessages(errors).join("; ");
+}
+
+function collectValidationMessages(errors: ValidationError[], parentPath?: string): string[] {
+    return errors.flatMap((error) => {
+        const path = parentPath === undefined ? error.property : `${parentPath}.${error.property}`;
+        // The messages of class-validator name the property but not the objects around it.
+        const messages = Object.values(error.constraints ?? {}).map((message) => (parentPath === undefined ? message : `${path}: ${message}`));
+        const childMessages = collectValidationMessages(error.children ?? [], path);
+        if (messages.length === 0 && childMessages.length === 0) {
+            return [`${path} is invalid`];
+        }
+        return [...messages, ...childMessages];
+    });
 }
 
 interface TextEntry {

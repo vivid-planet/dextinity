@@ -1141,7 +1141,47 @@ describe("createTipTapRichTextBlock validation", () => {
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
             expect(errors[0].constraints?.isTipTapContent).toBe(
-                'tipTapContent must be valid TipTap JSON content, but the "data" of a link mark is no valid input of the link block: attachedBlocks is invalid; activeType must be one of the following values: external',
+                'tipTapContent must be valid TipTap JSON content, but the "data" of a link mark is no valid input of the link block: attachedBlocks.0.type: type must be one of the following values: external; activeType must be one of the following values: external',
+            );
+        });
+
+        it("should reject link mark with an invalid field in its attached block", async () => {
+            const input = block.blockInputFactory({
+                tipTapContent: {
+                    type: "doc",
+                    content: [
+                        {
+                            type: "textBlock",
+                            content: [
+                                {
+                                    type: "text",
+                                    marks: [
+                                        {
+                                            type: "link",
+                                            attrs: {
+                                                data: {
+                                                    attachedBlocks: [
+                                                        {
+                                                            type: "external",
+                                                            props: { targetUrl: "javascript:alert(1)", openInNewWindow: false, noFollow: false },
+                                                        },
+                                                    ],
+                                                    activeType: "external",
+                                                },
+                                            },
+                                        },
+                                    ],
+                                    text: "bad link",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            });
+            const errors = await validate(input);
+            expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but the "data" of a link mark is no valid input of the link block: attachedBlocks.0.props.targetUrl: Invalid link target',
             );
         });
     });

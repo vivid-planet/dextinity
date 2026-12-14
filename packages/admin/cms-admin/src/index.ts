@@ -120,6 +120,7 @@ export type {
     BlockPreviewContext,
     BlockPreviewStateInterface,
     BlockState,
+    ExtractTextContentsOptions,
     LinkBlockInterface,
     ReadOnlyBlockRenderInterface,
     ReplaceDependencyObject,

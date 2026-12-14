@@ -44,12 +44,12 @@ function common<InputApi, State, OutputApi>(): Omit<
         previewContent: () => [],
         replaceDependenciesInOutput: (output) => output,
         resolveDependencyPath: () => "",
-        extractTextContents: function (state) {
+        extractTextContents: function (state, options) {
             if (typeof state === "string") {
                 return [state];
             }
 
-            if (process.env.NODE_ENV === "development") {
+            if (process.env.NODE_ENV === "development" && options?.warnIfNotImplemented !== false) {
                 console.warn(
                     "extractTextContents not implemented for block. The SEO text generation will not consider this block. This might be a mistake since the state is not plain text: ",
                     state,

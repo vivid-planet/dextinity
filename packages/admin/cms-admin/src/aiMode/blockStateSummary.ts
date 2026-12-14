@@ -224,8 +224,9 @@ const collectFieldTexts = (fields: BlockFields): string[] =>
         return [];
     });
 
+// The fields of a block without its own extractTextContents are collected anyway.
 const extractTexts = (block: BlockInterface, state: unknown): string[] =>
-    (block.extractTextContents?.(state, { includeInvisibleContent: false }) ?? []).filter((text) => text.length > 0);
+    (block.extractTextContents?.(state, { includeInvisibleContent: false, warnIfNotImplemented: false }) ?? []).filter((text) => text.length > 0);
 
 // The inactive variants of a one-of block and the block of an optional block that is turned off aren't rendered. The latter is reported
 // with its default values, which would read as content.

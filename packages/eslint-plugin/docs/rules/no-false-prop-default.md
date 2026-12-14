@@ -8,6 +8,8 @@ An omitted boolean prop is `undefined`, which is already falsy, so a `false` def
 
 The rule checks the props of functions whose name starts with an uppercase letter and of functions passed to `forwardRef` or `memo`.
 
+The rule only reports a `false` default. Any other default stays allowed, including `true` for an optional prop that is on unless turned off, e.g. `modal = true`.
+
 ## Examples
 
 Code that fails:
@@ -23,6 +25,12 @@ Code that passes:
 ```tsx
 function Checkbox({ disabled }: CheckboxProps) {
     return <input type="checkbox" disabled={disabled} />;
+}
+```
+
+```tsx
+function Drawer({ modal = true }: DrawerProps) {
+    return <Dialog modal={modal} />;
 }
 ```
 

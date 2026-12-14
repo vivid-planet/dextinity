@@ -2354,9 +2354,6 @@ importers:
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
-      uuid-by-string:
-        specifier: ^4.1.0
-        version: 4.1.0
     devDependencies:
       '@aws-sdk/types':
         specifier: ^3.975.2
@@ -18329,9 +18326,6 @@ packages:
   utils-merge@1.0.1:
     resolution: {integrity: sha512-pMZTvIkT1d+TFGvDOqodOclx0QWkkgi6Tdoa8gC8ffGAAqz9pzPTZWAybbsHHoED/ztMtkv/VoYTYyShUn81hA==}
     engines: {node: '>= 0.4.0'}
-
-  uuid-by-string@4.1.0:
-    resolution: {integrity: sha512-HuzNI0zVLghMrqW50i0ki5njYQybEukrOKRlO2LrLjsEFyOssvX9xknXNMf+FYm48LCaENzANCQSMYcN/cHYhw==}
 
   uuid@14.0.3:
     resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
@@ -37257,8 +37251,6 @@ snapshots:
   utility-types@3.11.0: {}
 
   utils-merge@1.0.1: {}
-
-  uuid-by-string@4.1.0: {}
 
   uuid@14.0.3: {}
 

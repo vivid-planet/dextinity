@@ -113,7 +113,7 @@ The tools are named after the entity, so that the tools of different entities ne
 
 The tools read and change what the user sees rather than calling the API themselves, which keeps the permissions where they are: the grid's query goes through the API's guards, as it does without the AI Mode.
 
-Don't use it for a grid that loads its rows without the grid's filter, sorting, and page, e.g. one that loads all rows sorted by position: changing the view would change nothing the user sees.
+Don't use it for a grid that loads its rows without the grid's filter, sorting, and page: changing the view would change nothing the user sees. A grid that shows all its rows on one page, e.g. one whose rows are reordered by dragging, passes `onPaginationModelChange: undefined` in `dataGridProps`. The tools then offer no page, and refuse one.
 
 ## Forms
 

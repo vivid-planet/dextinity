@@ -279,7 +279,6 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [openId, setOpenId] = useState<string | null>(null);
     const [direction, setDirection] = useState<"forward" | "back" | null>(null);
     const [hoveredId, setHoveredId] = useState<string | null>(null);
-    const [clipboard, setClipboard] = useState<PageBlock[]>([]);
     const [device, setDevice] = useState<DevicePreviewDevice>("desktop");
     const [isLiveView, setIsLiveView] = useState(false);
     const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
@@ -301,7 +300,9 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const rowElements = useRef(new Map<string, HTMLElement>());
     const previewElements = useRef(new Map<string, HTMLElement>());
     const leftBlockId = useRef<string | null>(null);
-    const { pages, setPages, redirects, setRedirects } = useCmsSite();
+    const { pages, setPages, redirects, setRedirects, blockClipboard, setBlockClipboard } = useCmsSite();
+    const clipboard = blockClipboard?.blocks ?? [];
+    const pastedFrom = blockClipboard != null && blockClipboard.sourcePageLabel !== page.label ? ` from “${blockClipboard.sourcePageLabel}”` : "";
     const [settingsForm, setSettingsForm] = useState(() => getInitialPageSettingsForm(page));
     const [savedSettingsForm, setSavedSettingsForm] = useState(settingsForm);
     const [isSettingsSubmitted, setIsSettingsSubmitted] = useState(false);
@@ -428,9 +429,9 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             });
         },
         copy: (copied) => {
-            setClipboard(copied);
+            setBlockClipboard({ blocks: copied, sourcePageLabel: page.label });
             addToast({
-                message: `${blocksNoun(copied.length, copied[0] != null ? blockTitle(copied[0]) : "")} copied`,
+                message: `${blocksNoun(copied.length, copied[0] != null ? blockTitle(copied[0]) : "")} copied · paste here or on another page`,
                 icon: <Icon name="copy" />,
             });
         },
@@ -445,7 +446,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             undoToast.perform({
                 run: () => setBlocks((current) => insertIntoList(current, address, index, pasted)),
                 undo: () => setBlocks((current) => removeFromList(current, address, pastedIds).blocks),
-                message: `${blocksNoun(pasted.length, blockTitle(pasted[0]))} pasted${skippedCount > 0 ? ` · ${skippedCount} didn’t fit here` : ""}`,
+                message: `${blocksNoun(pasted.length, blockTitle(pasted[0]))} pasted${pastedFrom}${skippedCount > 0 ? ` · ${skippedCount} didn’t fit here` : ""}`,
                 undoneMessage: "Paste undone",
                 icon: <Icon name="paste-add" />,
             });
@@ -542,6 +543,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     const pickerBlocks = pickerTarget != null ? listBlocks(blocks, pickerTarget.address) : [];
+    const pickerPastable = pickerTarget != null ? clipboard.filter((block) => pickerTarget.list.allowedTypes.includes(block.type)) : [];
     const pickerItems = (pickerTarget?.list.allowedTypes ?? []).map((type) => {
         const { label, description, icon, category, keywords } = blockTypes[type];
         return { value: type, label, description, icon, category, keywords };
@@ -764,6 +766,25 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                         }
                     }}
                 >
+                    {pickerTarget != null && pickerPastable.length > 0 && (
+                        <button
+                            type="button"
+                            className={styles.pasteOption}
+                            onClick={() => {
+                                actions.paste(pickerTarget.address, pickerTarget.index, pickerTarget.list);
+                                setPickerTarget(null);
+                                setPickerQuery("");
+                            }}
+                        >
+                            <span className={styles.pasteOptionIcon}>
+                                <Icon name="paste-add" />
+                            </span>
+                            <span className={styles.pasteOptionText}>
+                                <strong>Paste {blocksNoun(pickerPastable.length, blockTitle(pickerPastable[0]))}</strong>
+                                <span>Copied{pastedFrom !== "" ? pastedFrom : " on this page"}</span>
+                            </span>
+                        </button>
+                    )}
                     <Checkbox checked={shouldEditAfterAdding} onChange={setShouldEditAfterAdding}>
                         Edit after adding
                     </Checkbox>

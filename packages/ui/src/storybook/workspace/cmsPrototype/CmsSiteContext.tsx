@@ -2,6 +2,7 @@ import { createContext, type PropsWithChildren, useContext, useState } from "rea
 
 import { applyScenario, getCopyId, lengthen, type Scenario } from "../../scenario";
 import { type SitePage, siteTree } from "./cmsData";
+import type { PageBlock } from "./pageBlocks";
 
 export interface Redirect {
     id: string;
@@ -38,6 +39,24 @@ function scenarioPages(scenario: Scenario) {
     });
 }
 
+/** Copied blocks, kept across the pages of the prototype so they can be pasted on another page. */
+export interface BlockClipboard {
+    blocks: PageBlock[];
+    /** The page the blocks were copied from. */
+    sourcePageLabel: string;
+}
+
+const blockClipboardKey = "dextinity-cms-prototype-block-clipboard";
+
+function readBlockClipboard(): BlockClipboard | null {
+    try {
+        const stored = sessionStorage.getItem(blockClipboardKey);
+        return stored != null ? JSON.parse(stored) : null;
+    } catch {
+        return null;
+    }
+}
+
 interface CmsSite {
     pages: SitePage[];
     /** The pages the scenario started with, before any change in the prototype. */
@@ -45,6 +64,8 @@ interface CmsSite {
     setPages: (pages: SitePage[] | ((pages: SitePage[]) => SitePage[])) => void;
     redirects: Redirect[];
     setRedirects: (redirects: Redirect[] | ((redirects: Redirect[]) => Redirect[])) => void;
+    blockClipboard: BlockClipboard | null;
+    setBlockClipboard: (clipboard: BlockClipboard) => void;
 }
 
 const CmsSiteContext = createContext<CmsSite | null>(null);
@@ -57,7 +78,17 @@ export function CmsSiteProvider({ scenario, children }: PropsWithChildren<{ scen
     const [initialPages] = useState(() => scenarioPages(scenario));
     const [pages, setPages] = useState(initialPages);
     const [redirects, setRedirects] = useState(initialRedirects);
-    return <CmsSiteContext.Provider value={{ pages, initialPages, setPages, redirects, setRedirects }}>{children}</CmsSiteContext.Provider>;
+    // Also in the session storage, so copied blocks survive reloading the frame, as with the system clipboard
+    const [blockClipboard, setBlockClipboardState] = useState(readBlockClipboard);
+    const setBlockClipboard = (clipboard: BlockClipboard) => {
+        setBlockClipboardState(clipboard);
+        sessionStorage.setItem(blockClipboardKey, JSON.stringify(clipboard));
+    };
+    return (
+        <CmsSiteContext.Provider value={{ pages, initialPages, setPages, redirects, setRedirects, blockClipboard, setBlockClipboard }}>
+            {children}
+        </CmsSiteContext.Provider>
+    );
 }
 
 export function useCmsSite() {

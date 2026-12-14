@@ -117,6 +117,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
+        await expect(fileInput(canvasElement).multiple).toBe(false);
         canvas.getByRole("button", { name: "choose files" }).focus();
         await userEvent.upload(fileInput(canvasElement), createFile("contract.pdf", "application/pdf"));
         await expect(await canvas.findByRole("progressbar", { name: "contract.pdf" })).toBeVisible();
@@ -140,6 +141,7 @@ export const Multiple: Story = {
     args: { multiple: true, label: "Documents" },
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
+        await expect(fileInput(canvasElement).multiple).toBe(true);
         await userEvent.upload(fileInput(canvasElement), [createFile("offer.pdf", "application/pdf"), createFile("terms.pdf", "application/pdf")]);
         await waitFor(() => expect(canvas.getAllByRole("link")).toHaveLength(2), { timeout: 3000 });
         await expect(args.onChange).toHaveBeenLastCalledWith([

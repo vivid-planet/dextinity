@@ -94,7 +94,7 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
         isTimeDisabled,
         step = 15,
         locale,
-        clearable = false,
+        clearable,
         placeholder,
         labels: labelsProp,
         id,

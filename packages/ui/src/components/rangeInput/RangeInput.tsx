@@ -130,7 +130,7 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
         decimals,
         format,
         locale,
-        slider = false,
+        slider,
         prefix,
         suffix,
         disabled,
@@ -165,7 +165,7 @@ export const RangeInput = forwardRef<HTMLDivElement, RangeInputProps>(function R
         disabled: control.disabled,
         readOnly: control.readOnly,
         invalid: control["aria-invalid"] === true,
-        slider,
+        slider: slider === true,
     };
     const start = value?.start ?? null;
     const end = value?.end ?? null;

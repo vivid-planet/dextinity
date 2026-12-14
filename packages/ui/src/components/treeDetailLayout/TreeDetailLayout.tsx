@@ -106,7 +106,7 @@ export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps
         children,
         detail,
         detailLabel,
-        detailOpen = false,
+        detailOpen,
         onDetailOpenChange,
         labels: labelsProp,
         className,
@@ -178,7 +178,7 @@ export const TreeDetailLayout = forwardRef<HTMLDivElement, TreeDetailLayoutProps
                 {!ownerState.detailInSheet && <aside {...detailProps}>{detail}</aside>}
             </div>
             {ownerState.detailInSheet && (
-                <BaseDialog.Root open={detailOpen} onOpenChange={(nextOpen) => onDetailOpenChange?.(nextOpen)}>
+                <BaseDialog.Root open={detailOpen === true} onOpenChange={(nextOpen) => onDetailOpenChange?.(nextOpen)}>
                     <BaseDialog.Portal container={container}>
                         <BaseDialog.Backdrop className={styles.sheetBackdrop} />
                         <BaseDialog.Popup {...sheetProps}>

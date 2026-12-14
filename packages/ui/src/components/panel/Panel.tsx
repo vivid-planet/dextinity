@@ -110,7 +110,7 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
         title,
         description,
         actions,
-        collapsible = false,
+        collapsible,
         expanded = true,
         onExpandedChange,
         variant = "glass",
@@ -122,7 +122,7 @@ export const Panel = forwardRef<HTMLElement, PanelProps>(function Panel(
     },
     ref,
 ) {
-    const ownerState: PanelOwnerState = { variant, padding, collapsible, expanded: !collapsible || expanded };
+    const ownerState: PanelOwnerState = { variant, padding, collapsible: collapsible === true, expanded: !collapsible || expanded };
     const titleId = useId();
     const TitleSlot = slots?.title ?? "h2";
     const ExpandIconSlot = slots?.expandIcon ?? Icon;

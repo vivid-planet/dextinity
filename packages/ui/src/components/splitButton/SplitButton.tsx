@@ -134,8 +134,8 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
         variant = "contained",
         color = "primary",
         size = "default",
-        disabled = false,
-        loading = false,
+        disabled,
+        loading,
         placement = "bottom-end",
         labels: labelsProp,
         className,
@@ -148,7 +148,14 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
     const mainAction = actions.find((action) => action.id === mainActionId) ?? actions[0];
     const otherActions = actions.filter((action) => action !== mainAction);
     const menuDisabled = disabled || loading;
-    const ownerState: SplitButtonOwnerState = { variant, color, size, disabled, loading, open: open && !menuDisabled };
+    const ownerState: SplitButtonOwnerState = {
+        variant,
+        color,
+        size,
+        disabled: disabled === true,
+        loading: loading === true,
+        open: open && !menuDisabled,
+    };
 
     const mainButtonProps = resolveSlotProps<SplitButtonOwnerState, typeof Button, typeof Button>({
         ownProps: {

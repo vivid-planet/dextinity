@@ -94,7 +94,7 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
         value,
         onChange,
         presets,
-        clearable = false,
+        clearable,
         placeholder,
         labels: labelsProp,
         id,
@@ -182,7 +182,7 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
                             setOpen(false);
                         }}
                         presets={presets}
-                        clearable={clearable}
+                        clearable={clearable === true}
                         labels={labels}
                     />
                     <input

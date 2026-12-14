@@ -14,11 +14,16 @@ export const HeaderSearch = () => {
     const pathname = usePathname();
     const toggleButtonRef = useRef<HTMLButtonElement>(null);
 
-    // Storing the pathname instead of a boolean closes the search when the user navigates away.
-    const [openedOnPathname, setOpenedOnPathname] = useState<string | null>(null);
-    const isOpen = openedOnPathname !== null && openedOnPathname === pathname;
+    const [isOpen, setIsOpen] = useState(false);
+    const [previousPathname, setPreviousPathname] = useState(pathname);
 
-    const close = () => setOpenedOnPathname(null);
+    // The layout keeps the header mounted across pages, so the search has to close on navigation.
+    if (pathname !== previousPathname) {
+        setPreviousPathname(pathname);
+        setIsOpen(false);
+    }
+
+    const close = () => setIsOpen(false);
 
     useEscapeKeyPressed(() => {
         if (isOpen) {
@@ -39,7 +44,7 @@ export const HeaderSearch = () => {
                         : intl.formatMessage({ id: "header.search.open", defaultMessage: "Open search" })
                 }
                 aria-expanded={isOpen}
-                onClick={() => (isOpen ? close() : setOpenedOnPathname(pathname))}
+                onClick={() => setIsOpen(!isOpen)}
             >
                 <SvgUse href={isOpen ? "/assets/icons/menu-open.svg#root" : "/assets/icons/search.svg#root"} width={24} height={24} />
             </button>

@@ -47,7 +47,7 @@ interface Props {
     onResultClick?: () => void;
 }
 
-export const SearchField = ({ autoFocus = false, onResultClick }: Props) => {
+export const SearchField = ({ autoFocus, onResultClick }: Props) => {
     const intl = useIntl();
     const { scope } = useSiteConfig();
     const params = useParams<{ language: string }>();

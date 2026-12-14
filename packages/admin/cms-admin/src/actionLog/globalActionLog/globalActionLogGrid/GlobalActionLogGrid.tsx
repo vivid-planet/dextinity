@@ -207,7 +207,7 @@ export function GlobalActionLogGrid() {
                 rowCount={rowCount}
                 loading={loading}
                 disableRowSelectionOnClick
-                onRowClick={({ row }) => setSelectedRow(row)}
+                onRowClick={({ row }) => row.type !== "deleted" && setSelectedRow(row)}
                 slots={{ toolbar: GlobalActionLogGridToolbar }}
                 showToolbar
             />

@@ -12,7 +12,7 @@ const state: AiModePageTreeDocumentState = {
     documentType: "Page",
     documentId: "2",
     path: "/about-us",
-    activeTab: "content",
+    activeRootBlock: "content",
     hasChanges: true,
 };
 

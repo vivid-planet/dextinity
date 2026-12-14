@@ -6,7 +6,7 @@ export type AiModePageTreeDocumentState = {
     documentType: string;
     documentId: string;
     path?: string;
-    activeTab?: string;
+    activeRootBlock?: string;
     selectedBlockRoute?: string;
     hasChanges: boolean;
 };
@@ -40,7 +40,7 @@ export const createPageTreeDocumentTools = ({
             name: stateToolName,
             description:
                 `Get the live state of the ${documentLabel} currently open in the editor: per root block (${rootNames}) the block structure with the route of every block in a list, the fields of every block by name, the texts that aren't a field (e.g. of rich text), and referenced files, links, and videos. Use this whenever the user asks about the ${documentLabel} they are editing — unlike the tools of the MCP server, which read what was saved, it includes unsaved changes. To change any of it, pass the routes it reports to ${editBlocksToolName}. ` +
-                `The text the user has selected in the admin is in the context as 'selection', not here: when the user refers to 'this text', 'the selection', or similar, they mean it. If a block is open ('selectedBlockRoute' in the ${documentLabel}'s context), the selection is usually in that block, whose key is in its route.`,
+                `The text the user has selected in the admin is in the context as 'selection', not here: when the user refers to 'this text', 'the selection', or similar, they mean it. If a block is open ('selectedBlockRoute' in the ${documentLabel}'s context, the path of the admin's URL below the root block 'activeRootBlock'), the selection is usually in that block, whose key is in that path.`,
             inputSchema: { type: "object", properties: {} },
             readOnlyHint: true,
             handler: () => ({ ...state, document: getDocumentSummary() }),

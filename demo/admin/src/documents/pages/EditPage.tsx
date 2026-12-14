@@ -14,6 +14,7 @@ import {
 import { ArrowLeft, Preview } from "@dextinity/admin-icons";
 import {
     type AiModeBlockRoot,
+    type AiModePageTreeDocumentTab,
     BlockAdminComponentRoot,
     BlockAdminTabLabel,
     BlockPreviewWithTabs,
@@ -45,6 +46,15 @@ const aiModeRootBlocks: AiModeBlockRoot[] = [
     { name: "content", block: PageContentBlock, schemaBlockName: "PageContent" },
     { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
     { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
+];
+
+// The tabs of the editor's BlockAdminTabs below, in their order.
+const aiModeTabs: AiModePageTreeDocumentTab[] = [
+    { key: "content", rootBlock: "content" },
+    { key: "stage", rootBlock: "stage" },
+    { key: "config", rootBlock: "seo" },
+    { key: "dependents" },
+    { key: "dependencies" },
 ];
 
 interface Props {
@@ -174,7 +184,7 @@ export const EditPage = ({ id }: Props) => {
         rootBlocks: aiModeRootBlocks,
         schemaNameExamples:
             "'media' is the 'StandaloneMedia' block rather than the 'Media' block that also exists, and 'image' is the 'DamImage' block",
-        defaultTab: "content",
+        tabs: aiModeTabs,
     });
 
     if (pageState == null || pageState.document == null) {

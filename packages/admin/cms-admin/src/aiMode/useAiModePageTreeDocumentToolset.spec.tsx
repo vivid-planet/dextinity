@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AiModeToolsetsProvider, type AiModeToolsetsStore, useAiModeToolsetsStore } from "./AiModeToolsets";
 import { createTestBlocks, stageItem, textItem } from "./testBlocks";
-import { useAiModePageTreeDocumentToolset } from "./useAiModePageTreeDocumentToolset";
+import { type AiModePageTreeDocumentTab, useAiModePageTreeDocumentToolset } from "./useAiModePageTreeDocumentToolset";
 
 vi.mock("../blocks/context/useBlockContext", () => ({ useBlockContext: () => ({}) }));
 vi.mock("../contentScope/Provider", () => ({ useContentScope: () => ({ scope: {} }) }));
@@ -30,7 +30,9 @@ function CaptureStore({ children }: PropsWithChildren) {
     return <>{children}</>;
 }
 
-function EditPage() {
+const tabs: AiModePageTreeDocumentTab[] = [{ key: "content", rootBlock: "content" }, { key: "stage", rootBlock: "stage" }, { key: "dependents" }];
+
+function EditPage({ hasTabs = true }: { hasTabs?: boolean }) {
     const [pageState, setPageState] = useState<PageState | undefined>({
         path: "/about-us",
         document: { __typename: "Page", id: "document-id", content: { blocks: [textItem("a")] }, stage: { blocks: [stageItem("s")] } },
@@ -41,22 +43,24 @@ function EditPage() {
         pageState,
         setPageState,
         hasChanges: false,
-        rootBlocks: [
-            { name: "content", block: ContentBlock, schemaBlockName: "PageContent" },
-            { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
-        ],
-        defaultTab: "content",
+        rootBlocks: hasTabs
+            ? [
+                  { name: "content", block: ContentBlock, schemaBlockName: "PageContent" },
+                  { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
+              ]
+            : [{ name: "content", block: ContentBlock, schemaBlockName: "PageContent" }],
+        tabs: hasTabs ? tabs : undefined,
     });
     return null;
 }
 
-function renderEditPage(path: string) {
+function renderEditPage(path: string, { hasTabs }: { hasTabs?: boolean } = {}) {
     render(
         <AiModeToolsetsProvider>
             <CaptureStore>
                 <MemoryRouter initialEntries={[path]}>
                     <Routes>
-                        <Route path="/pages/:id/edit/*" element={<EditPage />} />
+                        <Route path="/pages/:id/edit/*" element={<EditPage hasTabs={hasTabs} />} />
                     </Routes>
                 </MemoryRouter>
             </CaptureStore>
@@ -67,24 +71,42 @@ function renderEditPage(path: string) {
 const callTool = (name: string, args: Record<string, unknown> = {}) => store.getTool(name)?.handler(args, { clearTextSelection: vi.fn() });
 
 describe("useAiModePageTreeDocumentToolset", () => {
-    it("reports the open tab and block from the URL", () => {
-        renderEditPage("/pages/node-id/edit/content/a/edit");
+    it("reports the open block of the first tab, whose URL is the editor's own", () => {
+        renderEditPage("/pages/node-id/edit/a/blocks");
 
         expect(store.getToolsets()[0].context).toEqual({
             pageTreeNodeId: "node-id",
             documentType: "Page",
             documentId: "document-id",
             path: "/about-us",
-            activeTab: "content",
-            selectedBlockRoute: "/a/edit",
+            activeRootBlock: "content",
+            selectedBlockRoute: "/a/blocks",
             hasChanges: false,
         });
     });
 
-    it("reports the default tab when the URL names none", () => {
+    it("reports the root block of the first tab when nothing is open", () => {
         renderEditPage("/pages/node-id/edit");
 
-        expect(store.getToolsets()[0].context).toMatchObject({ activeTab: "content", selectedBlockRoute: undefined });
+        expect(store.getToolsets()[0].context).toMatchObject({ activeRootBlock: "content", selectedBlockRoute: undefined });
+    });
+
+    it("reports the open block of a later tab below the tab's key", () => {
+        renderEditPage("/pages/node-id/edit/stage/s/edit");
+
+        expect(store.getToolsets()[0].context).toMatchObject({ activeRootBlock: "stage", selectedBlockRoute: "/s/edit" });
+    });
+
+    it("reports no root block for a tab without one", () => {
+        renderEditPage("/pages/node-id/edit/dependents");
+
+        expect(store.getToolsets()[0].context).toMatchObject({ activeRootBlock: undefined, selectedBlockRoute: undefined });
+    });
+
+    it("reports the only root block of an editor without tabs", () => {
+        renderEditPage("/pages/node-id/edit/a/blocks", { hasTabs: false });
+
+        expect(store.getToolsets()[0].context).toMatchObject({ activeRootBlock: "content", selectedBlockRoute: "/a/blocks" });
     });
 
     it("summarizes every root block with its route", () => {

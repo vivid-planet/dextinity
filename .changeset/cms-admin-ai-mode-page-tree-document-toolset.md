@@ -21,6 +21,12 @@ useAiModePageTreeDocumentToolset({
         { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
         { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
     ],
-    defaultTab: "content",
+    tabs: [
+        { key: "content", rootBlock: "content" },
+        { key: "stage", rootBlock: "stage" },
+        { key: "config", rootBlock: "seo" },
+        { key: "dependents" },
+        { key: "dependencies" },
+    ],
 });
 ```

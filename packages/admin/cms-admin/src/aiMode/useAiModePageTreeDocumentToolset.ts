@@ -1,14 +1,23 @@
 import { useCurrentRouteMatch } from "@dextinity/admin";
 import { type Dispatch, type SetStateAction, useEffect, useRef } from "react";
-import { matchPath, useLocation } from "react-router";
+import { useLocation } from "react-router";
 
 import { useBlocksConfig } from "../blocks/config/BlocksConfigContext";
 import { useBlockContext } from "../blocks/context/useBlockContext";
+import { decodePathSegment, getPathnameBelowUrl } from "../common/getPathnameBelowUrl";
 import { useContentScope } from "../contentScope/Provider";
 import { useAiModeToolset } from "./AiModeToolsets";
 import type { AiModeBlockRoot } from "./blockRoutes";
 import { summarizeBlockStateForAiMode } from "./blockStateSummary";
 import { type AiModePageTreeDocumentState, createPageTreeDocumentTools, getDocumentTypeLabel } from "./pageTreeDocumentTools";
+
+/** @experimental */
+export type AiModePageTreeDocumentTab = {
+    /** The tab's key in the editor's `BlockAdminTabs`, e.g. "config". */
+    key: string;
+    /** The name of the root block the tab shows, e.g. "seo". Leave it out for a tab without a root block, e.g. the dependents. */
+    rootBlock?: string;
+};
 
 type PageTreeDocumentPageState = {
     path?: string;
@@ -29,7 +38,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     hasChanges = false,
     rootBlocks,
     schemaNameExamples,
-    defaultTab,
+    tabs,
 }: {
     pageTreeNodeId: string;
     pageState?: PageState;
@@ -42,8 +51,11 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
      * 'DamImage' block".
      */
     schemaNameExamples?: string;
-    /** The tab that is open when the URL names none, for an editor with tabs, e.g. "content". Leave it out for an editor without tabs. */
-    defaultTab?: string;
+    /**
+     * The tabs of the editor's `BlockAdminTabs`, in their order, so that the agent knows which root block and which block the user
+     * has open. List every tab, as the URL of the first tab has no segment of its own. Leave it out for an editor without tabs.
+     */
+    tabs?: AiModePageTreeDocumentTab[];
 }) {
     const routeUrl = useCurrentRouteMatch()?.url ?? "";
     const { pathname } = useLocation();
@@ -59,9 +71,11 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
         latestDocumentRef.current = document;
     });
 
-    const tabRouteMatch = defaultTab !== undefined ? matchPath({ path: `${routeUrl}/:tab`, end: false }, pathname) : null;
-    // Nested block editing is URL-driven, so the route below the active tab identifies the selected block.
-    const routeOfActiveTab = tabRouteMatch?.pathname ?? routeUrl;
+    const { activeRootBlock, selectedBlockRoute } = getOpenBlock({
+        pathnameBelowEditor: getPathnameBelowUrl(pathname, routeUrl) ?? "",
+        tabs,
+        rootBlockNames: rootBlocks.map(({ name }) => name),
+    });
 
     const state: AiModePageTreeDocumentState | null = document
         ? {
@@ -69,8 +83,8 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
               documentType: document.__typename,
               documentId: document.id,
               path: pageState?.path,
-              activeTab: defaultTab !== undefined ? (tabRouteMatch?.params.tab ?? defaultTab) : undefined,
-              selectedBlockRoute: pathname.length > routeOfActiveTab.length ? pathname.slice(routeOfActiveTab.length) : undefined,
+              activeRootBlock,
+              selectedBlockRoute,
               hasChanges,
           }
         : null;
@@ -107,4 +121,35 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
               }
             : null,
     );
+}
+
+/**
+ * Like `BlockAdminTabs`, the first segment below the editor is a tab only if it is the key of a later tab: the first tab is the
+ * editor's URL itself. Nested block editing is URL-driven, so the path below the tab identifies the open block.
+ */
+function getOpenBlock({
+    pathnameBelowEditor,
+    tabs,
+    rootBlockNames,
+}: {
+    pathnameBelowEditor: string;
+    tabs?: AiModePageTreeDocumentTab[];
+    rootBlockNames: string[];
+}): { activeRootBlock?: string; selectedBlockRoute?: string } {
+    let activeRootBlock: string | undefined;
+    let pathnameBelowTab = pathnameBelowEditor;
+
+    if (tabs && tabs.length > 0) {
+        const [firstTab, ...otherTabs] = tabs;
+        const firstSegment = pathnameBelowEditor.split("/")[1] ?? "";
+        const otherTab = otherTabs.find(({ key }) => key === decodePathSegment(firstSegment));
+        activeRootBlock = (otherTab ?? firstTab).rootBlock;
+        if (otherTab) {
+            pathnameBelowTab = pathnameBelowEditor.slice(firstSegment.length + 1);
+        }
+    } else if (rootBlockNames.length === 1) {
+        activeRootBlock = rootBlockNames[0];
+    }
+
+    return { activeRootBlock, selectedBlockRoute: activeRootBlock && pathnameBelowTab ? pathnameBelowTab : undefined };
 }

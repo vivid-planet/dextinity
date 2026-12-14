@@ -48,7 +48,7 @@ Every tool of the admin's navigation is in the chat on every page, so it only ge
 
 The agent needs to see what the user edits, including unsaved changes, which exist only in the state of the page. Pushing the content with every change would cost too many tokens: the block state of a page is tens of kilobytes of JSON and changes with every keystroke. Pulling it only on demand leaves the agent unaware of what is open and whether it changed. So split it:
 
-- **Push** what keeps the agent oriented in the toolset's context: e.g. for a page editor, the IDs of the page and its page tree node, its path, the active tab, the selected block, and whether it has unsaved changes. The chat also pushes the content scope, the pathname, and the selected text. This costs a few hundred bytes per update, and the updates are debounced.
+- **Push** what keeps the agent oriented in the toolset's context: e.g. for a page editor, the IDs of the page and its page tree node, its path, the open root block, the selected block, and whether it has unsaved changes. The chat also pushes the content scope, the pathname, and the selected text. This costs a few hundred bytes per update, and the updates are debounced.
 - **Pull** the content with a tool, e.g. `get_page_state`, which computes it when it is called, so it is never stale.
 
 `summarizeBlockStateForAiMode` reduces the state of a block to what the agent can act on, because the full state of a page overflows its context:
@@ -210,13 +210,19 @@ useAiModePageTreeDocumentToolset({
         { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
         { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
     ],
-    defaultTab: "content",
+    tabs: [
+        { key: "content", rootBlock: "content" },
+        { key: "stage", rootBlock: "stage" },
+        { key: "config", rootBlock: "seo" },
+        { key: "dependents" },
+        { key: "dependencies" },
+    ],
 });
 ```
 
 - The state tool, e.g. `get_page_state`, summarizes every root block with `summarizeBlockStateForAiMode`.
 - The block editing tool, e.g. `edit_page_blocks`, changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope. `schemaNameExamples` names block types whose name in block-meta differs from their type.
-- `defaultTab` is the tab that is open when the URL names none, for an editor whose root blocks are in tabs. The agent gets the open tab and the route of the open block, so it knows what the user is looking at.
+- `tabs` lists the tabs of the editor's `BlockAdminTabs` in their order, with the root block each one shows. The agent gets the open root block and the path of the open block, so it knows what the user is looking at. List every tab, also those without a root block, such as the dependents: the URL of the first tab has no segment of its own, so a segment that isn't the key of a later tab is the key of a block in the first tab. Leave it out for an editor without tabs.
 - The query of `usePage` should fetch the node's `path`, which the agent gets with the state.
 
 ## Page tree

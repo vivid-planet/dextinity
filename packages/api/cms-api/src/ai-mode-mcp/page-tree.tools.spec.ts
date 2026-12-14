@@ -232,7 +232,12 @@ describe("PageTreeTools that change the page tree", () => {
     it.each(["update_page_tree_node", "update_page_tree_node_visibility", "delete_page_tree_node"])(
         "answers %s for a node of a scope the user may not change as if it didn't exist",
         async (tool) => {
-            const { text, isError } = await mcpTestApp.callTool(tool, { id: otherScopeNode.id, visibility: "Unpublished" });
+            const { text, isError } = await mcpTestApp.callTool(tool, {
+                id: otherScopeNode.id,
+                visibility: "Unpublished",
+                name: "Other",
+                path: "/other",
+            });
 
             expect(isError).toBe(true);
             expect(text).toBe(`There is no page tree node ${otherScopeNode.id}.`);
@@ -296,8 +301,27 @@ describe("PageTreeTools that change the page tree", () => {
         expect(pageTreeService.updateNodeVisibility).toHaveBeenCalledWith(archivedNode.id, "Unpublished");
     });
 
+    it("deletes a node whose name and path match", async () => {
+        const { text, isError } = await mcpTestApp.callTool("delete_page_tree_node", { id: aboutNode.id, name: "About", path: "/about" });
+
+        expect(isError).toBe(false);
+        expect(JSON.parse(text)).toEqual({ deleted: aboutNode.id });
+        expect(pageTreeService.delete).toHaveBeenCalledWith(aboutNode);
+    });
+
+    it.each([
+        ["name", { name: "Team", path: "/about" }],
+        ["path", { name: "About", path: "/team" }],
+    ])("refuses to delete a node whose %s doesn't match", async (_, args) => {
+        const { text, isError } = await mcpTestApp.callTool("delete_page_tree_node", { id: aboutNode.id, ...args });
+
+        expect(isError).toBe(true);
+        expect(text).toContain(`The page tree node ${aboutNode.id} is "About" at /about`);
+        expect(pageTreeService.delete).not.toHaveBeenCalled();
+    });
+
     it("refuses to delete the node home", async () => {
-        const { text, isError } = await mcpTestApp.callTool("delete_page_tree_node", { id: homeNode.id });
+        const { text, isError } = await mcpTestApp.callTool("delete_page_tree_node", { id: homeNode.id, name: "Home", path: "/home" });
 
         expect(isError).toBe(true);
         expect(text).toBe('The page tree node "home" can\'t be deleted.');

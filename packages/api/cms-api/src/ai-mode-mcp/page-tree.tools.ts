@@ -140,8 +140,11 @@ export function createPageTreeTools({
         visibility: z.enum(PageTreeNodeVisibility).describe("Published shows the node on the site, Unpublished hides it, Archived also locks it"),
     });
 
+    // The chat shows the user only the arguments of a call to approve, and an ID doesn't tell which node is deleted.
     const deletePageTreeNodeParameters = z.object({
         id: pageTreeNodeIdSchema,
+        name: z.string().describe("The current name of the node, which the user sees when approving the deletion"),
+        path: z.string().describe('The current path of the node, e.g. "/products/widget", which the user sees when approving the deletion'),
     });
 
     @Injectable()
@@ -327,14 +330,22 @@ An archived node and its document can't be changed until it is published or unpu
         @Tool({
             name: "delete_page_tree_node",
             description: `Delete a page tree node for good, together with all its descendants and the documents attached to them. This can't be undone; to take a node off the site and keep it, archive it with update_page_tree_node_visibility instead.
+Pass the node's current name and path as get_page_tree_node returns them, so that the user sees which node is deleted. A call whose name or path doesn't match the node is refused.
 The node "home" can't be deleted.`,
             inputSchema: deletePageTreeNodeParameters,
             annotations: { readOnlyHint: false, destructiveHint: true },
         })
         @AffectedEntity(PageTreeNode)
         @UseFilters(new McpNotFoundFilter("page tree node"))
-        async deletePageTreeNode({ id }: z.infer<typeof deletePageTreeNodeParameters>) {
-            const node = await this.getNode(id);
+        async deletePageTreeNode({ id, name, path }: z.infer<typeof deletePageTreeNodeParameters>) {
+            const readApi = this.createReadApi();
+            const node = await readApi.getNodeOrFail(id);
+            const nodePath = await readApi.nodePath(node);
+            if (name !== node.name || path !== nodePath) {
+                throw new BadRequestException(
+                    `The page tree node ${id} is "${node.name}" at ${nodePath}, not "${name}" at ${path}. Make sure it is the node to delete, and pass its current name and path.`,
+                );
+            }
             if (!this.pageTreeConfig.allowPageDelete) {
                 throw new BadRequestException(
                     "Deleting page tree nodes is turned off; archive the node with update_page_tree_node_visibility instead.",

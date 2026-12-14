@@ -182,8 +182,6 @@ export const EditPage = ({ id }: Props) => {
         setPageState,
         hasChanges,
         rootBlocks: aiModeRootBlocks,
-        schemaNameExamples:
-            "'media' is the 'StandaloneMedia' block rather than the 'Media' block that also exists, and 'image' is the 'DamImage' block",
         tabs: aiModeTabs,
     });
 

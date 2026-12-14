@@ -249,7 +249,6 @@ export function createAiModeEditBlocksTool({
     description,
     contentName,
     stateToolName,
-    schemaNameExamples,
     ...editableBlocks
 }: AiModeEditableBlocks & {
     /** The tool's name, e.g. "edit_page_blocks". */
@@ -260,11 +259,6 @@ export function createAiModeEditBlocksTool({
     contentName: string;
     /** The tool that reports the routes and types of the blocks, e.g. "get_page_state". */
     stateToolName: string;
-    /**
-     * Block types whose name in block-meta differs from their type, for the agent's schema lookup, e.g. "'image' is the
-     * 'DamImage' block".
-     */
-    schemaNameExamples?: string;
 }): AiModeTool {
     return {
         name,
@@ -275,7 +269,7 @@ export function createAiModeEditBlocksTool({
             `A request about 'this text' is about the text in the context's 'selection': change only that part of the block's text and keep the rest. ` +
             `Typical flow: ${stateToolName} for the routes and types of the blocks, get_block_schema for the fields of the blocks to change (see below), then one ${name} call; afterwards, tell the user briefly what was changed and that ${contentName} still has to be saved. ${describeBlockEditBatch(
                 { stateToolName },
-            )}${describeBlockSchemaLookup({ roots: editableBlocks.roots })}${schemaNameExamples ? `: ${schemaNameExamples}` : ""}.`,
+            )}${describeBlockSchemaLookup({ roots: editableBlocks.roots })}.`,
         inputSchema: {
             type: "object",
             properties: { operations: createBlockEditOperationsSchema({ stateToolName }) },

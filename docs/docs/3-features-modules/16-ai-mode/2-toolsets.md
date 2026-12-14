@@ -181,7 +181,6 @@ What to keep in mind for the fields:
 
 - `loadOptions` of a `reference` field gets the form values, for options that depend on another field.
 - A `block` field needs the block's name in block-meta (`schemaBlockName`), where the agent looks up the block's fields; without it, the agent can only read the field. The name often differs from the name of the block in the admin, e.g. `NewsContent` for `NewsContentBlock`.
-- `schemaNameExamples` of `AiModeFormToolset` names the block types in the block fields whose name in block-meta differs from their type, e.g. `'image' is the 'DamImage' block` for a blocks block that offers a `DamImageBlock` as `image`, so that the agent doesn't look up the schema of the wrong block. It is passed to `edit_<entity>_form_blocks` like `schemaNameExamples` of `createAiModeEditBlocksTool` (see [Editing blocks](./3-editing-blocks.md)).
 - A field's `description` tells the agent what its type and label don't, e.g. that a price is a number although the form holds it as text, or that a field can only be set once another one is.
 - A field the form doesn't list is invisible to the agent. Leave out what the agent can't fill in usefully, such as file uploads.
 
@@ -221,7 +220,7 @@ useAiModePageTreeDocumentToolset({
 ```
 
 - The state tool, e.g. `get_page_state`, summarizes every root block with `summarizeBlockStateForAiMode`.
-- The block editing tool, e.g. `edit_page_blocks`, changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope. `schemaNameExamples` names block types whose name in block-meta differs from their type.
+- The block editing tool, e.g. `edit_page_blocks`, changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope.
 - `tabs` lists the tabs of the editor's `BlockAdminTabs` in their order, with the root block each one shows. The agent gets the open root block and the path of the open block, so it knows what the user is looking at. List every tab, also those without a root block, such as the dependents: the URL of the first tab has no segment of its own, so a segment that isn't the key of a later tab is the key of a block in the first tab. Leave it out for an editor without tabs.
 - The query of `usePage` should fetch the node's `path`, which the agent gets with the state.
 

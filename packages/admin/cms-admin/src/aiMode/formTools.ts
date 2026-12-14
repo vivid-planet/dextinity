@@ -177,7 +177,6 @@ export function createFormTools({
     form,
     blockContext,
     isBlockInsertable = () => true,
-    schemaNameExamples,
 }: {
     /** Names the tools, in snake case, e.g. "news" or "product_variant". */
     entityName: string;
@@ -188,8 +187,6 @@ export function createFormTools({
     blockContext: BlockContext;
     /** Whether a block may be inserted in the current content scope, as `isBlockSupported` of the blocks config decides. */
     isBlockInsertable?: (block: BlockInterface) => boolean;
-    /** Block types in the block fields whose name in block-meta differs from their type, e.g. "'image' is the 'DamImage' block". */
-    schemaNameExamples?: string;
 }): AiModeTool[] {
     const settableFields = fields.filter(isSettable);
     const blockFields = fields.filter((field): field is BlockField => field.type === "block");
@@ -317,7 +314,6 @@ export function createFormTools({
                       form,
                       blockContext,
                       isBlockInsertable,
-                      schemaNameExamples,
                   }),
               ]
             : []),
@@ -331,7 +327,6 @@ function createEditFormBlocksTool({
     form,
     blockContext,
     isBlockInsertable,
-    schemaNameExamples,
 }: {
     entityName: string;
     entityLabel: string;
@@ -339,7 +334,6 @@ function createEditFormBlocksTool({
     form: FormApi<FormValues>;
     blockContext: BlockContext;
     isBlockInsertable: (block: BlockInterface) => boolean;
-    schemaNameExamples?: string;
 }): AiModeTool {
     const roots: AiModeBlockRoot[] = blockFields.map(({ name, block, schemaBlockName }) => ({ name, block, schemaBlockName }));
 
@@ -350,7 +344,6 @@ function createEditFormBlocksTool({
             "Use this tool whenever the user asks for anything in them to be written, changed, or rearranged.",
         contentName: `the ${entityLabel} form`,
         stateToolName: `get_${entityName}_form_state`,
-        schemaNameExamples,
         roots,
         isBlockInsertable,
         blockContext,

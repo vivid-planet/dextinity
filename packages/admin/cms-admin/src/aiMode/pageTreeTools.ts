@@ -48,7 +48,7 @@ export const createPageTreeNavigationTools = ({
             return waitForOpenedPage({
                 result: `Opened the page at ${path} in the editor.`,
                 // The editor keeps its toolset when it opens another node.
-                isOpen: (toolsets) =>
+                isOpen: ({ toolsets }) =>
                     toolsets.some(
                         (toolset) =>
                             toolset.id === pageTreeDocumentToolsetId &&

@@ -1,4 +1,5 @@
 import type { AiModeTool } from "../aiMode/AiModeToolsets";
+import { isAiModeFormOpen } from "../aiMode/formTools";
 
 type DamFolderItem = { __typename: "DamFolder"; id: string; name: string; numberOfFiles: number; numberOfChildFolders: number };
 type DamFileItem = { __typename: "DamFile"; id: string; name: string; mimetype: string; archived: boolean; fileUrl: string };
@@ -7,6 +8,8 @@ type DamFileItem = { __typename: "DamFile"; id: string; name: string; mimetype: 
 export type DamAiModeItem = DamFolderItem | DamFileItem;
 
 export const damGridToolsetId = "dam_grid";
+
+export const damFileAiModeEntityName = "dam_file";
 
 export type DamAiModeFolder = { id: string; name: string; parents: Array<{ name: string }> };
 
@@ -122,7 +125,7 @@ export function createDamTools({
                 return waitForOpenedPage({
                     result: "Opened the folder. Read what it contains with get_dam_items.",
                     // The grid keeps its toolset when it opens another folder.
-                    isOpen: (toolsets) =>
+                    isOpen: ({ toolsets }) =>
                         toolsets.some((toolset) => toolset.id === damGridToolsetId && (toolset.context?.folder as { id: string } | null)?.id === id),
                 });
             },
@@ -144,7 +147,10 @@ export function createDamTools({
                     throw new Error('open_dam_file requires "id", the ID of a file.');
                 }
                 openFile(id);
-                return waitForOpenedPage({ result: "Opened the form of the file." });
+                return waitForOpenedPage({
+                    result: "Opened the form of the file.",
+                    isOpen: (state) => isAiModeFormOpen(state, { entityName: damFileAiModeEntityName, id }),
+                });
             },
         },
     ];

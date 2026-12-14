@@ -53,8 +53,8 @@ describe("open_page_tree_node", () => {
 
         const { isOpen } = waitForOpenedPage.mock.calls[0][0];
         const editorOf = (pageTreeNodeId: string) => ({ id: "pageTreeDocument", description: "The editor", context: { pageTreeNodeId } });
-        expect(isOpen?.([editorOf("another-node")])).toBe(false);
-        expect(isOpen?.([editorOf(nodeId)])).toBe(true);
+        expect(isOpen({ toolsets: [editorOf("another-node")], pathname: "/" })).toBe(false);
+        expect(isOpen({ toolsets: [editorOf(nodeId)], pathname: "/" })).toBe(true);
     });
 
     it("refuses an ID that is no UUID, so it cannot reach another path", () => {

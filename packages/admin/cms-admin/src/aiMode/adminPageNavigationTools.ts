@@ -1,6 +1,9 @@
 import type { AdminPage } from "./adminPages";
 import type { AiModeTool } from "./AiModeToolsets";
 
+// The admin knows nothing of the page: it may register its toolsets once its data loaded, or none.
+const openedPageQuietPeriodMs = 1000;
+
 export const createAdminPageNavigationTools = ({
     pages,
     navigate,
@@ -44,7 +47,12 @@ export const createAdminPageNavigationTools = ({
             }
 
             navigate(pagePath);
-            return waitForOpenedPage({ result: `Opened "${page.label}".` });
+            return waitForOpenedPage({
+                result: `Opened "${page.label}".`,
+                // Not the page's path itself, as the page may redirect to a path below it.
+                isOpen: (state) => state.pathname !== pathname,
+                quietPeriodMs: openedPageQuietPeriodMs,
+            });
         },
     },
 ];

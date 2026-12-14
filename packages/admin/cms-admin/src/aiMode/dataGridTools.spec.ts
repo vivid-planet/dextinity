@@ -1,7 +1,7 @@
 import { dataGridDateColumn, type GridColDef } from "@dextinity/admin";
 import { describe, expect, it, vi } from "vitest";
 
-import type { AiModeTool } from "./AiModeToolsets";
+import type { AiModeTool, AiModeWaitForOpenedPageOptions } from "./AiModeToolsets";
 import { type AiModeDataGridState, createDataGridTools } from "./dataGridTools";
 import { createTestToolHelpers } from "./testToolHelpers";
 
@@ -56,8 +56,10 @@ function createTools({
         isLoading,
         ...forms,
     });
-    const call = (name: string, args: Record<string, unknown> = {}) => findTool(tools, name).handler(args, createTestToolHelpers());
-    return { ...grid, tools, call };
+    const waitForOpenedPage = vi.fn(async ({ result }: AiModeWaitForOpenedPageOptions) => result);
+    const call = (name: string, args: Record<string, unknown> = {}) =>
+        findTool(tools, name).handler(args, createTestToolHelpers({ waitForOpenedPage }));
+    return { ...grid, tools, call, waitForOpenedPage };
 }
 
 function findTool(tools: AiModeTool[], name: string) {
@@ -186,6 +188,25 @@ describe("open_<entity>_form", () => {
 
         expect(openEditForm.mock.calls).toEqual([["1"]]);
         expect(openAddForm).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns once the entity's form is open, for the row or for a new one", async () => {
+        const { call, waitForOpenedPage } = createTools();
+
+        await call("open_news_form", { id: "1" });
+        await call("open_news_form");
+
+        const [isEditFormOpen, isAddFormOpen] = waitForOpenedPage.mock.calls.map(([{ isOpen }]) => isOpen);
+        const formOf = (entityName: string, id: string | null) => ({
+            id: `${entityName}_form`,
+            description: "A form",
+            context: { id, hasChanges: false },
+        });
+        expect(isEditFormOpen({ toolsets: [formOf("news", "2")], pathname: "/" })).toBe(false);
+        expect(isEditFormOpen({ toolsets: [formOf("product", "1")], pathname: "/" })).toBe(false);
+        expect(isEditFormOpen({ toolsets: [formOf("news", "1")], pathname: "/" })).toBe(true);
+        expect(isAddFormOpen({ toolsets: [formOf("news", "1")], pathname: "/" })).toBe(false);
+        expect(isAddFormOpen({ toolsets: [formOf("news", null)], pathname: "/" })).toBe(true);
     });
 
     it("isn't offered for a grid without a form, nor named by the rows tool", () => {

@@ -16,23 +16,24 @@ function Toolset({ id, toolNames, context }: { id: string; toolNames: string[]; 
     return null;
 }
 
-type OpenPage = "grid" | "loadingForm" | "form" | "formWithoutTools";
+type OpenPage = "grid" | "loadingForm" | "form" | "pageWithoutTools";
 
 // The grid opens a form that registers its toolset only once its query has loaded, like the form of a DAM file.
 function Pages() {
     const [openPage, setOpenPage] = useState<OpenPage>("grid");
+    const [title, setTitle] = useState("");
 
     return (
         <>
-            <Toolset id="navigation" toolNames={["open_admin_page"]} context={{ openPage }} />
+            <Toolset id="navigation" toolNames={["open_admin_page"]} />
             {openPage === "grid" && <Toolset id="grid" toolNames={["get_grid_rows", "open_form"]} />}
-            {openPage === "form" && <Toolset id="form" toolNames={["get_form_state", "set_form_values"]} />}
-            {openPage === "formWithoutTools" && <Toolset id="form" toolNames={[]} />}
-            {(["loadingForm", "form", "formWithoutTools"] as const).map((page) => (
+            {openPage === "form" && <Toolset id="form" toolNames={["get_form_state", "set_form_values"]} context={{ title }} />}
+            {(["loadingForm", "form", "pageWithoutTools"] as const).map((page) => (
                 <button key={page} onClick={() => setOpenPage(page)}>
                     {page}
                 </button>
             ))}
+            <button onClick={() => setTitle((value) => `${value}a`)}>Type</button>
         </>
     );
 }
@@ -44,6 +45,24 @@ function CaptureStore({ children }: PropsWithChildren) {
     return <>{children}</>;
 }
 
+function createPathnameStore() {
+    let pathname = "/grid";
+    const listeners = new Set<() => void>();
+    return {
+        get: () => pathname,
+        set: (newPathname: string) => {
+            pathname = newPathname;
+            for (const listener of listeners) {
+                listener();
+            }
+        },
+        subscribe: (listener: () => void) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+    };
+}
+
 function renderPages() {
     render(
         <AiModeToolsetsProvider>
@@ -52,11 +71,15 @@ function renderPages() {
             </CaptureStore>
         </AiModeToolsetsProvider>,
     );
+    const pathname = createPathnameStore();
+    return { pathname, waitForOpenedPage: createWaitForOpenedPage({ store, pathname, timeoutMs }) };
 }
 
-function open(page: OpenPage) {
-    fireEvent.click(screen.getByRole("button", { name: page }));
+function click(name: string) {
+    fireEvent.click(screen.getByRole("button", { name }));
 }
+
+const isFormOpen = ({ toolsets }: { toolsets: Array<{ id: string }> }) => toolsets.some(({ id }) => id === "form");
 
 describe("waitForOpenedPage", () => {
     afterEach(() => {
@@ -64,59 +87,81 @@ describe("waitForOpenedPage", () => {
         vi.useRealTimers();
     });
 
-    it("resolves once the opened page registers its tools, with the tools the agent gained and lost", async () => {
-        renderPages();
-        const waitForOpenedPage = createWaitForOpenedPage(store, { timeoutMs });
+    it("resolves once the page is open, with the tools available now and those of the previous page that are gone", async () => {
+        const { waitForOpenedPage } = renderPages();
         const onResolved = vi.fn();
 
-        open("loadingForm");
-        const result = waitForOpenedPage({ result: "Opened the form." }).then(onResolved);
+        click("loadingForm");
+        const result = waitForOpenedPage({ result: "Opened the form.", isOpen: isFormOpen }).then(onResolved);
         await act(async () => undefined);
         expect(onResolved).not.toHaveBeenCalled();
 
-        open("form");
+        click("form");
         await result;
 
         expect(onResolved).toHaveBeenCalledWith(
-            "Opened the form. These tools are available now: get_form_state, set_form_values. " +
+            "Opened the form. The tools available now: open_admin_page, get_form_state, set_form_values. " +
                 "The tools of the page that was open before are gone, so don't call them: get_grid_rows, open_form.",
         );
     });
 
-    it("resolves right away when the page registered its tools before the handler waits for it", async () => {
-        renderPages();
-        const waitForOpenedPage = createWaitForOpenedPage(store, { timeoutMs });
+    it("resolves right away when the page is open before the handler waits for it", async () => {
+        const { waitForOpenedPage } = renderPages();
 
-        open("form");
+        click("form");
 
-        expect(await waitForOpenedPage({ result: "Opened the form." })).toMatch(/^Opened the form\. These tools are available now/);
+        expect(await waitForOpenedPage({ result: "Opened the form.", isOpen: isFormOpen })).toMatch(/^Opened the form\. The tools available now/);
     });
 
-    it("rejects with what the agent can do instead when no page registers tools in time", async () => {
+    it("resolves after the timeout with a note on why the page may not be open", async () => {
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-        renderPages();
-        const waitForOpenedPage = createWaitForOpenedPage(store, { timeoutMs });
+        const { waitForOpenedPage } = renderPages();
 
-        open("formWithoutTools");
-        const result = waitForOpenedPage({ result: "Opened the form." });
+        click("pageWithoutTools");
+        const result = waitForOpenedPage({ result: "Opened the form.", isOpen: isFormOpen });
         vi.advanceTimersByTime(timeoutMs);
 
-        await expect(result).rejects.toThrow(
-            "Opened the form. But the page didn't register its tools within 10 seconds: it may still be loading, offer no tools to the AI Mode, " +
-                "or the user decided to stay on a page with unsaved changes. The tools of the page that was open before are gone, so don't call them: get_grid_rows, open_form.",
+        expect(await result).toBe(
+            "Opened the form. The admin didn't show it within 10 seconds. The page may offer no tools of its own, still be loading, " +
+                "or a dialog may be open, e.g. one that asks the user whether to discard unsaved changes. The tools available now: open_admin_page. " +
+                "The tools of the page that was open before are gone, so don't call them: get_grid_rows, open_form.",
         );
     });
 
-    it("waits until isOpen returns true, for a page that keeps its toolset", async () => {
-        renderPages();
-        const waitForOpenedPage = createWaitForOpenedPage(store, { timeoutMs });
+    it("with a quiet period, resolves once the pathname changed and no toolset changed for that long", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const { pathname, waitForOpenedPage } = renderPages();
+        const onResolved = vi.fn();
+        void waitForOpenedPage({ result: "Opened the page.", isOpen: (state) => state.pathname !== "/grid", quietPeriodMs: 1000 }).then(onResolved);
 
-        const result = waitForOpenedPage({
-            result: "Opened the form.",
-            isOpen: (toolsets) => toolsets.some(({ id, context }) => id === "navigation" && context?.openPage === "form"),
-        });
-        open("form");
+        vi.advanceTimersByTime(2000);
+        await act(async () => undefined);
+        expect(onResolved).not.toHaveBeenCalled();
 
-        expect(await result).toMatch(/^Opened the form\./);
+        pathname.set("/form");
+        click("form");
+        vi.advanceTimersByTime(600);
+        click("Type");
+        vi.advanceTimersByTime(600);
+        await act(async () => undefined);
+        expect(onResolved).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(400);
+        await act(async () => undefined);
+        expect(onResolved).toHaveBeenCalledWith(expect.stringMatching(/^Opened the page\. The tools available now: open_admin_page, get_form_state/));
+    });
+
+    it("with a quiet period, resolves for a page without tools of its own", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const { pathname, waitForOpenedPage } = renderPages();
+
+        const result = waitForOpenedPage({ result: "Opened the page.", isOpen: (state) => state.pathname !== "/grid", quietPeriodMs: 1000 });
+        pathname.set("/dashboard");
+        click("pageWithoutTools");
+        vi.advanceTimersByTime(1000);
+
+        expect(await result).toBe(
+            "Opened the page. The tools available now: open_admin_page. The tools of the page that was open before are gone, so don't call them: get_grid_rows, open_form.",
+        );
     });
 });

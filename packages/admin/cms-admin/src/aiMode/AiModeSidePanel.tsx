@@ -1,7 +1,7 @@
 import { Alert, MasterLayoutContext, useWindowSize } from "@dextinity/admin";
 import { Collapse, useMediaQuery, useTheme } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { useCallback, useContext, useEffect, useRef } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router";
 
@@ -20,6 +20,27 @@ const contextPushDebounceMs = 300;
 
 // Long enough for a page to load its data, e.g. a form its query, and for the user to decide about unsaved changes.
 const openedPageTimeoutMs = 10_000;
+
+function createPathnameStore(initialPathname: string) {
+    let pathname = initialPathname;
+    const listeners = new Set<() => void>();
+
+    return {
+        get: () => pathname,
+        set: (newPathname: string) => {
+            pathname = newPathname;
+            for (const listener of listeners) {
+                listener();
+            }
+        },
+        subscribe: (listener: () => void) => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+    };
+}
 
 /**
  * The chat of the AI Mode, the side panel of the `MasterLayout`: `<MasterLayout sidePanelComponent={AiModeSidePanel} />`.
@@ -58,6 +79,12 @@ function AiModeChatSidePanel({
     const bridgeRef = useRef<BridgeElement | null>(null);
     const toolsetsStore = useAiModeToolsetsStore();
     const textSelectionStore = useTextSelectionStore();
+    // The handlers of the tools outlive the render they were registered in, so they read the pathname from a store.
+    const [pathnameStore] = useState(() => createPathnameStore(location.pathname));
+
+    useEffect(() => {
+        pathnameStore.set(location.pathname);
+    }, [pathnameStore, location.pathname]);
 
     const pushContext = useCallback(() => {
         bridgeRef.current?.bridge?.setContext({
@@ -107,7 +134,7 @@ function AiModeChatSidePanel({
                     }
                     const result = await registration.tool.handler(args, {
                         clearTextSelection: textSelectionStore.clear,
-                        waitForOpenedPage: createWaitForOpenedPage(toolsetsStore, { timeoutMs: openedPageTimeoutMs }),
+                        waitForOpenedPage: createWaitForOpenedPage({ store: toolsetsStore, pathname: pathnameStore, timeoutMs: openedPageTimeoutMs }),
                     });
                     // A read-only tool may close its page on purpose, e.g. one that opens a form, and its result stays true.
                     if (!registration.tool.readOnlyHint && !registration.isMounted()) {
@@ -117,7 +144,7 @@ function AiModeChatSidePanel({
                 },
             })),
         );
-    }, [toolsetsStore, textSelectionStore]);
+    }, [toolsetsStore, textSelectionStore, pathnameStore]);
 
     const registerBridge = useCallback(
         (element: BridgeElement | null) => {

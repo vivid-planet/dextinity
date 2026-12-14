@@ -114,7 +114,6 @@ describe("open_dam_folder and open_dam_file", () => {
         expect(openFile).toHaveBeenCalledWith("1");
     });
 
-    // The grid keeps its toolset when it opens another folder, so a new toolset doesn't tell that the folder is open.
     it("returns once the grid shows the folder that was opened", async () => {
         const { call, waitForOpenedPage } = createTools();
 
@@ -122,8 +121,19 @@ describe("open_dam_folder and open_dam_file", () => {
 
         const { isOpen } = waitForOpenedPage.mock.calls[0][0];
         const gridIn = (folderId: string) => ({ id: "dam_grid", description: "The DAM grid", context: { folder: { id: folderId, name: "Folder" } } });
-        expect(isOpen?.([gridIn("f0")])).toBe(false);
-        expect(isOpen?.([gridIn("f1")])).toBe(true);
+        expect(isOpen({ toolsets: [gridIn("f0")], pathname: "/" })).toBe(false);
+        expect(isOpen({ toolsets: [gridIn("f1")], pathname: "/" })).toBe(true);
+    });
+
+    it("returns once the form of the file is open", async () => {
+        const { call, waitForOpenedPage } = createTools();
+
+        await call("open_dam_file", { id: "1" });
+
+        const { isOpen } = waitForOpenedPage.mock.calls[0][0];
+        const formOf = (fileId: string) => ({ id: "dam_file_form", description: "The form", context: { id: fileId, hasChanges: false } });
+        expect(isOpen({ toolsets: [formOf("2")], pathname: "/" })).toBe(false);
+        expect(isOpen({ toolsets: [formOf("1")], pathname: "/" })).toBe(true);
     });
 
     it("require an ID", () => {

@@ -53,11 +53,16 @@ So a tool that opens a page returns `waitForOpenedPage` of its helpers:
 ```ts
 handler: (args, { waitForOpenedPage }) => {
     openEditForm(id);
-    return waitForOpenedPage({ result: `Opened the form of the row ${id}.` });
+    return waitForOpenedPage({
+        result: `Opened the form of the row ${id}.`,
+        isOpen: (state) => isAiModeFormOpen(state, { entityName: "news", id }),
+    });
 },
 ```
 
-It resolves once a toolset that wasn't mounted when the tool was called registers tools. Its result tells the agent which tools it gained and which tools of the page that was open before are gone. A page that keeps its toolset while it shows something else, e.g. the DAM grid that opens another folder or the editor that opens another page tree node, passes `isOpen`, which checks the context of its toolset instead. If no page registers its tools within 10 seconds, the call fails with an error that names the possible causes: the page is still loading, it offers no tools, or the user stayed on a page with unsaved changes.
+It resolves once `isOpen` returns true for the mounted toolsets and the pathname. A tool that knows what it opens waits for that toolset: `open_<entity>_form` and `open_dam_file` for the form of the entity with that ID, `open_dam_folder` for the DAM grid in that folder, and `open_page_tree_node` for the editor of that node. `open_admin_page` knows nothing of the page it opens, which may register its toolsets once its data has loaded, or none. It waits for the route to change, and then with `quietPeriodMs` until no toolset has changed for a second, so a page without tools needs no flag in the menu.
+
+The result tells the agent the tools available now and which tools of the page that was open before are gone. If the admin doesn't show the page within 10 seconds, the call still succeeds, with a note that the page may offer no tools of its own, still be loading, or that a dialog may be open, e.g. the one that asks the user whether to discard unsaved changes.
 
 ### Context
 
@@ -253,4 +258,4 @@ useAiModePageTreeDocumentToolset({
 >
 ```
 
-When the page that is open has unsaved changes, the admin asks the user before it opens the node, as on any navigation. The tool returns once the editor shows the node, so if the user stays on the page, the call fails after the timeout, see [Tools that open a page](#tools-that-open-a-page).
+When the page that is open has unsaved changes, the admin asks the user before it opens the node, as on any navigation. The tool returns once the editor shows the node. While the user decides, or if they stay on the page, it returns after the timeout with a note that a dialog may be open, see [Tools that open a page](#tools-that-open-a-page).

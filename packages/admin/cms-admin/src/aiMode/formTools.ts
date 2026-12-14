@@ -2,7 +2,7 @@ import { type FormApi, getIn } from "final-form";
 
 import type { BlockContext } from "../blocks/context/BlockContext";
 import type { BlockInterface } from "../blocks/types";
-import type { AiModeTool } from "./AiModeToolsets";
+import type { AiModeOpenedPageState, AiModeTool } from "./AiModeToolsets";
 import { createAiModeEditBlocksTool } from "./blockEditTool";
 import type { AiModeBlockRoot } from "./blockRoutes";
 import { summarizeBlockStateForAiMode } from "./blockStateSummary";
@@ -11,6 +11,16 @@ import { isIsoDate } from "./isoDate";
 type FormValues = Record<string, unknown>;
 
 type ReferenceOption = Record<string, unknown> & { id: string };
+
+export const getAiModeFormToolsetId = (entityName: string) => `${entityName}_form`;
+
+/**
+ * Whether the form of the entity with the ID is open, or with an ID of null, the form for a new one, for `isOpen` of `waitForOpenedPage`.
+ *
+ * @experimental
+ */
+export const isAiModeFormOpen = ({ toolsets }: AiModeOpenedPageState, { entityName, id }: { entityName: string; id: string | null }) =>
+    toolsets.some((toolset) => toolset.id === getAiModeFormToolsetId(entityName) && toolset.context?.id === id);
 
 /**
  * A field of a form the AI Mode reads and changes.

@@ -35,6 +35,7 @@ import { useUserPermissionCheck } from "../../userPermissions/hooks/currentUser"
 import { useDamConfig, useVideoPerformanceWarning } from "../config/damConfig";
 import { useDamAcceptedMimeTypes } from "../config/useDamAcceptedMimeTypes";
 import { useIsDamAiModeEnabled } from "../DamAiModeContext";
+import { damFileAiModeEntityName } from "../damAiModeTools";
 import { ArchivedTag } from "../DataGrid/tags/ArchivedTag";
 import { LicenseValidityTags } from "../DataGrid/tags/LicenseValidityTags";
 import { MediaAlternativesGrid } from "../mediaAlternatives/MediaAlternativesGrid";
@@ -256,7 +257,9 @@ const EditFileInner = ({ file, id, contentScopeIndicator }: EditFileInnerProps) 
         >
             {() => (
                 <>
-                    {isAiModeEnabled && <AiModeFormToolset entityName="dam_file" entityLabel="DAM file" id={id} fields={aiModeFields} />}
+                    {isAiModeEnabled && (
+                        <AiModeFormToolset entityName={damFileAiModeEntityName} entityLabel="DAM file" id={id} fields={aiModeFields} />
+                    )}
                     <Toolbar scopeIndicator={contentScopeIndicator}>
                         <ToolbarBackButton />
                         <ToolbarTitleItem>{file.name}</ToolbarTitleItem>

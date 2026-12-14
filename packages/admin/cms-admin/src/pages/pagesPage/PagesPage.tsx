@@ -24,6 +24,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { type ContentScope, createEditPageNode, useSiteConfig } from "../..";
 import { AiModeToolset } from "../../aiMode/AiModeToolsets";
+import { useAiModeMcpToolCallFinished } from "../../aiMode/mcpToolCalls";
+import { pageTreeMcpWriteToolNames } from "../../aiMode/pageTreeTools";
 import { useContentScope } from "../../contentScope/Provider";
 import { useContentScopeConfig } from "../../contentScope/useContentScopeConfig";
 import { DamScopeProvider } from "../../dam/config/DamScopeProvider";
@@ -88,6 +90,12 @@ export function PagesPage({
         refetch,
         startPolling,
         stopPolling,
+    });
+
+    useAiModeMcpToolCallFinished((toolName) => {
+        if (pageTreeMcpWriteToolNames.has(toolName)) {
+            void refetch();
+        }
     });
 
     const isInitialLoad = useRef(true);

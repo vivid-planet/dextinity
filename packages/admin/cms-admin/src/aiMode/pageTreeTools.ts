@@ -1,5 +1,13 @@
 import type { AiModeTool } from "./AiModeToolsets";
 
+/** The tools of the MCP server (`createPageTreeTools` of `@dextinity/cms-api`) that change the page tree. */
+export const pageTreeMcpWriteToolNames: ReadonlySet<string> = new Set([
+    "create_page_tree_node",
+    "update_page_tree_node",
+    "update_page_tree_node_visibility",
+    "delete_page_tree_node",
+]);
+
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The tools that open a node of the page tree, for the admin's navigation toolset on every page, so that the agent opens a page's editor in one step. */

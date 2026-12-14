@@ -10,6 +10,7 @@ import { useCurrentUser } from "../userPermissions/hooks/currentUser";
 import type { BridgeElement } from "./aiHubBridge";
 import { useAiMode, useAiModeChatConfig } from "./AiModeProvider";
 import { useAiModeToolsetsStore } from "./AiModeToolsets";
+import { observeMcpToolCalls, useMcpToolCallsStore } from "./mcpToolCalls";
 import { ScriptLoader } from "./ScriptLoader";
 import { useTextSelectionStore } from "./textSelection";
 
@@ -54,6 +55,7 @@ function AiModeChatSidePanel({
     const bridgeRef = useRef<BridgeElement | null>(null);
     const toolsetsStore = useAiModeToolsetsStore();
     const textSelectionStore = useTextSelectionStore();
+    const mcpToolCallsStore = useMcpToolCallsStore();
 
     const pushContext = useCallback(() => {
         bridgeRef.current?.bridge?.setContext({
@@ -126,6 +128,11 @@ function AiModeChatSidePanel({
             pushContextRef.current();
         },
         [registerHostTools, mcpServerUrl],
+    );
+
+    useEffect(
+        () => observeMcpToolCalls({ mcpServerUrl, onToolCallFinished: mcpToolCallsStore.notifyToolCallFinished }),
+        [mcpServerUrl, mcpToolCallsStore],
     );
 
     // The selection belongs to the page it was made on. Navigating while the chat has focus changes no selection the

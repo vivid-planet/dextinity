@@ -73,4 +73,19 @@ describe("HTTP endpoint of the AI Mode's MCP server", () => {
 
         expect(response.status).toBe(403);
     });
+
+    it("ends the stream for the server's own messages without an error, because the server sends none", async () => {
+        const response = await fetch(mcpTestApp.endpoint, { headers: { accept: "text/event-stream", origin: adminUrl, "x-test-user": "editor" } });
+
+        expect(response.status).toBe(204);
+        expect(response.body).toBeNull();
+    });
+
+    it("refuses the stream to a user without the aiMode permission", async () => {
+        const response = await fetch(mcpTestApp.endpoint, {
+            headers: { accept: "text/event-stream", origin: adminUrl, "x-test-user": "editorWithoutAiMode" },
+        });
+
+        expect(response.status).toBe(403);
+    });
 });

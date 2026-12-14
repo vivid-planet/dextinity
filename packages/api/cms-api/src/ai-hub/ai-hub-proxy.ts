@@ -1,6 +1,5 @@
 import { type IncomingMessage, request as httpRequest, type ServerResponse } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { pipeline } from "node:stream";
 
 import type { Logger } from "@nestjs/common";
 
@@ -167,10 +166,11 @@ export function forwardToAiHub({
     }
 
     let hasUpstreamResponse = false;
+    let isResponseClosed = false;
     const send = targetUrl.protocol === "https:" ? httpsRequest : httpRequest;
     const upstreamRequest = send(targetUrl, { method: request.method, headers, timeout: idleTimeoutMs }, (upstreamResponse) => {
         hasUpstreamResponse = true;
-        // The chat went away, but its response emits `close` only later. `pipeline` would throw for it, which crashes the process.
+        // The chat went away, but its response emits `close` only later.
         if (response.destroyed) {
             upstreamResponse.destroy();
             return;
@@ -183,22 +183,24 @@ export function forwardToAiHub({
             }
         }
         response.setHeader("cache-control", toChatCacheControl(upstreamResponse.headers["cache-control"]));
-        // Unlike `pipe`, `pipeline` also ends the chat's response when the AI Hub's breaks off, rather than leaving
-        // the chat waiting for the rest.
-        pipeline(upstreamResponse, response, (error) => {
-            // A premature close is the chat going away, which isn't the AI Hub's failure.
-            if (error && (error as NodeJS.ErrnoException).code !== "ERR_STREAM_PREMATURE_CLOSE") {
+        // Not `pipeline`, which adds so many `close` listeners to the chat's response that, together with those of the app's
+        // middleware, Node warns of a possible memory leak.
+        upstreamResponse.on("error", (error) => {
+            // A closed response is the chat going away, which destroyed the request and with it the AI Hub's answer.
+            if (!isResponseClosed) {
                 logger.warn(`The answer of the AI Hub at ${targetUrl.host} broke off: ${error.message}`);
             }
+            // Ends the chat's response rather than leaving the chat waiting for the rest.
+            response.destroy();
         });
+        upstreamResponse.pipe(response);
     });
 
     upstreamRequest.on("timeout", () => {
         upstreamRequest.destroy(new Error(`No data for ${idleTimeoutMs} ms`));
     });
-    let isResponseClosed = false;
     upstreamRequest.on("error", (error) => {
-        // Once the AI Hub has answered, the pipeline ends the chat's response and logs the error. A closed response
+        // Once the AI Hub has answered, the error of its answer ends the chat's response and is logged. A closed response
         // is the chat going away, which destroyed the request.
         if (hasUpstreamResponse || isResponseClosed) {
             return;

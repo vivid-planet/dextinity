@@ -1,4 +1,4 @@
-import { type DynamicModule, Module, type ModuleMetadata, type Type } from "@nestjs/common";
+import { Controller, type DynamicModule, Get, HttpCode, HttpStatus, Module, type ModuleMetadata, type Type } from "@nestjs/common";
 import { McpModule } from "@nestjs/mcp";
 import type { z } from "zod";
 
@@ -26,6 +26,24 @@ export interface AiModeMcpModuleOptions {
     imports?: ModuleMetadata["imports"];
 }
 
+const mcpPath = "mcp";
+
+const aiModePermission = RequiredPermission(CorePermission.aiMode, { skipScopeCheck: true });
+
+/**
+ * After connecting, the chat's MCP client asks for a stream of the server's own messages. The server sends none,
+ * because it serves every request statelessly. The 405 the SDK answers with is allowed by the protocol, but the browser
+ * logs it as an error on every page load of the admin. An answer without a body ends the stream for the client, without
+ * a reconnection.
+ */
+@Controller(mcpPath)
+@aiModePermission
+class AiModeMcpStreamController {
+    @Get()
+    @HttpCode(HttpStatus.NO_CONTENT)
+    openStream(): void {}
+}
+
 /**
  * The MCP server of the admin's AI Mode: tools that give the agent the page tree, the DAM files, the block schemas and
  * what the project adds, e.g. its documents, and let it change the page tree, as the user the request was authenticated as.
@@ -40,15 +58,17 @@ export class AiModeMcpModule {
                 McpModule.forRoot({
                     name: "dextinity-cms-ai-mode",
                     version: "1.0.0",
-                    path: "mcp",
+                    path: mcpPath,
                     // As the AI Hub proxy: the server serves the AI Mode's chat. No scope, because a JSON-RPC request
                     // carries none; each tool declares the permission and the scope it reads.
-                    decorators: [RequiredPermission(CorePermission.aiMode, { skipScopeCheck: true })],
+                    decorators: [aiModePermission],
                     include: [AiModeMcpModule],
                     // The chat calls the server from the admin in the browser.
                     http: { allowedOrigins: [new URL(adminUrl).hostname] },
                 }),
             ],
+            // Before McpModule's controller, which answers every method of the path.
+            controllers: [AiModeMcpStreamController],
             providers: [BlockTools, ...(dam ? [createDamTools(dam)] : []), ...(pageTree ? [createPageTreeTools(pageTree)] : []), ...tools],
         };
     }

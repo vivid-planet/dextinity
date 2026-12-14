@@ -325,10 +325,49 @@ describe("forwardToAiHub", () => {
         const response = await fetch(new URL("/api/ai-hub/chat", proxyUrl));
 
         await expect(response.text()).rejects.toThrow();
-        // `pipeline` calls back after it has closed the chat's response, so the warning can come after the client's error.
+        // The connection to the chat can close before the error of the AI Hub's answer is logged.
         await vi.waitFor(() => {
             expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(`The answer of the AI Hub at ${aiHubUrl.host} broke off`));
         });
+    });
+
+    it("stops the AI Hub's answer without a warning when the chat goes away in the middle of it", async () => {
+        let resolveAnswerClosed: () => void;
+        const answerClosed = new Promise<void>((resolve) => {
+            resolveAnswerClosed = resolve;
+        });
+        const aiHubUrl = await listen((request, response) => {
+            response.on("close", () => resolveAnswerClosed());
+            response.writeHead(200, { "content-type": "text/event-stream" });
+            response.write("data: first\n\n");
+        });
+        const proxyUrl = await listen((request, response) => {
+            forwardToAiHub({ request, response, targetUrl: new URL("/api/v2/chat", aiHubUrl), apiKey: "sk_secret", body: { type: "none" }, logger });
+        });
+        const abortController = new AbortController();
+
+        const response = await fetch(new URL("/api/ai-hub/chat", proxyUrl), { signal: abortController.signal });
+        abortController.abort();
+        await expect(response.text()).rejects.toThrow();
+
+        await answerClosed;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(logger.warn).not.toHaveBeenCalled();
+    });
+
+    it("adds few close listeners to the chat's response, so that with those of the app's middleware Node doesn't warn of a leak", async () => {
+        const { url: aiHubUrl } = await startAiHub();
+        let closeListenerCount = 0;
+        const proxyUrl = await listen((request, response) => {
+            forwardToAiHub({ request, response, targetUrl: new URL("/api/v2/chat", aiHubUrl), apiKey: "sk_secret", body: { type: "none" }, logger });
+            response.on("pipe", () => {
+                closeListenerCount = response.listenerCount("close");
+            });
+        });
+
+        await (await fetch(new URL("/api/ai-hub/chat", proxyUrl))).text();
+
+        expect(closeListenerCount).toBeLessThanOrEqual(3);
     });
 
     it("drops the AI Hub's answer when the chat went away before it arrived", async () => {

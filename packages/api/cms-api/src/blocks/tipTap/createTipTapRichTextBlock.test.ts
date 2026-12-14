@@ -395,6 +395,33 @@ describe("createTipTapRichTextBlock validation", () => {
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
         });
+
+        it("should name an empty document and show a valid one in the error", async () => {
+            const errors = await validate(block.blockInputFactory({ tipTapContent: { type: "doc", content: [] } }));
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but it is a document without content. A document holds at least one text block, also when it is empty. An empty rich text is {"type":"doc","content":[{"type":"textBlock","attrs":{"textBlock":"paragraph"}}]}.',
+            );
+        });
+
+        it("should name an empty text node in the error", async () => {
+            const errors = await validate(
+                block.blockInputFactory({ tipTapContent: { type: "doc", content: [{ type: "textBlock", content: [{ type: "text", text: "" }] }] } }),
+            );
+            expect(errors[0].constraints?.isTipTapContent).toContain('it holds a text node with an empty "text"');
+        });
+
+        it("should name an unknown text block in the error", async () => {
+            const errors = await validate(
+                block.blockInputFactory({ tipTapContent: { type: "doc", content: [{ type: "textBlock", attrs: { textBlock: "unknown" } }] } }),
+            );
+            expect(errors[0].constraints?.isTipTapContent).toContain('a text block has a "textBlock", "textBlockStyle", or "textAlign"');
+        });
+
+        it("should say that a value is no object in the error", async () => {
+            // Cast required because the typed input rejects invalid content at compile time; here we test the runtime guard.
+            const errors = await validate(block.blockInputFactory({ tipTapContent: "text" as unknown as TipTapRichTextBlockContent }));
+            expect(errors[0].constraints?.isTipTapContent).toBe("tipTapContent must be valid TipTap JSON content, but it is string, not an object");
+        });
     });
 
     describe("bold-only schema", () => {

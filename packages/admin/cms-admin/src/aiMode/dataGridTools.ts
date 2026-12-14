@@ -31,8 +31,8 @@ const changeDetails = {} as GridCallbackDetails;
 
 const stateChangeTimeoutMs = 2000;
 
-// Each change handler of `useDataGridRemote` writes the URL from the search params of its render, so a second change
-// before the grid rendered the first one would undo it.
+// A change, such as the page, is applied to the state of the grid's latest render, so it has to wait until the grid
+// rendered the change before it.
 async function waitUntil(isApplied: () => boolean) {
     const start = Date.now();
     while (!isApplied()) {
@@ -66,6 +66,12 @@ function getFilterOperators(column: GridColDef) {
 }
 
 const isDataColumn = (column: GridColDef) => column.type !== "actions";
+
+/** Names the column with its header and its description, which can say what a value means, e.g. its currency or unit. */
+function describeColumn({ field, headerName, description }: GridColDef) {
+    const details = [headerName, description].filter(Boolean);
+    return details.length > 0 ? `${field} (${details.join(": ")})` : field;
+}
 
 const isPrimitive = (value: unknown) => value === null || ["string", "number", "boolean"].includes(typeof value);
 
@@ -230,8 +236,8 @@ export function createDataGridTools({
             name: `get_${entityName}_grid_rows`,
             description:
                 `Get the ${entityLabel} the grid open in the admin shows: the rows of the current page, the total number of rows, and the grid's search, filters, sorting, and page. ` +
-                `A row has its ID and the values of the columns ${dataColumns.map(({ field, headerName }) => (headerName ? `${field} (${headerName})` : field)).join(", ")} that are text, numbers, or booleans, and nothing else: if an answer needs data that isn't in them, say that the grid doesn't show it instead of concluding from the rows. ` +
-                `Numbers are raw values without a unit or currency. With a search or filters, the rows and the total are only those that match them. ` +
+                `A row has its ID and the values of the columns ${dataColumns.map(describeColumn).join(", ")} that are text, numbers, or booleans, and nothing else: if an answer needs data that isn't in them, say that the grid doesn't show it instead of concluding from the rows. ` +
+                `Numbers are raw values: name a unit or currency only if the column's description gives it. With a search or filters, the rows and the total are only those that match them. ` +
                 `To search, filter, sort, or page, use set_${entityName}_grid_view${openEditForm ? `; to open a row, use open_${entityName}_form` : ""}.`,
             inputSchema: { type: "object", properties: {} },
             readOnlyHint: true,

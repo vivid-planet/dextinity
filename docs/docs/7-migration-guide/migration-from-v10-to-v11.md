@@ -98,6 +98,8 @@ The API Generator and the Admin Generator have been removed and have no v11 rele
 }
 ```
 
+To add CRUD for a new entity, use the [`dextinity-crud`](../11-agent-skills/2-dextinity-crud/index.md) agent skill. See [Build CRUD for an entity](../1-getting-started/5-build-crud.md).
+
 The `@dextinity/*` packages now require the other `@dextinity/*` packages they build on as peer dependencies instead of installing them as their own dependencies. Add the required packages to the `dependencies` of each `package.json` that uses the package, in the same version as the other `@dextinity/*` packages:
 
 | If the `package.json` contains | Add                                                                  |

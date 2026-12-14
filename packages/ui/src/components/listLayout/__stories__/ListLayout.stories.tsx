@@ -8,7 +8,7 @@ import {
     type SortingState,
 } from "@tanstack/react-table";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { clickTopmostAt } from "../../../storybook/clickTopmostAt";
 import { PageTypeShell, StructureFrame, StructureRegion } from "../../../storybook/pageTypes/PageTypeShell";
@@ -224,7 +224,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, more filters, and a menu of the columns; the table with selection, sorting, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
+                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, more filters, and a menu of the columns; the table with selection, sorting by one or more columns, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
             },
             story: { inline: false, height: "960px" },
         },
@@ -250,7 +250,8 @@ type Story = StoryObj<typeof meta>;
 /**
  * The job ads of the career portal inside the app frame, in a `Table` with `selectionColumn`, a `TableRowLink` in the title cell,
  * and `actionsColumn`. `useTable` searches, filters, sorts, and pages the rows; the `FilterBar` and the `BulkActionBar` are page code. A
- * change of the search or a filter clears the selection and goes back to the first page.
+ * change of the search or a filter clears the selection and goes back to the first page. A click with Shift on a second column title,
+ * e.g. Status after Department, sorts the rows by both columns.
  *
  * **Rules**
  *
@@ -279,7 +280,7 @@ export const StickyHeader: Story = {
 };
 
 /**
- * Filtering the list and selecting a row: the bulk action bar appears above the paging.
+ * Filtering the list and selecting a row with a click next to its checkbox: the bulk action bar appears above the paging.
  */
 export const FilterAndSelect: Story = {
     render: () => (
@@ -291,7 +292,10 @@ export const FilterAndSelect: Story = {
         const grid = canvas.getByRole("table", { name: "Job ads" });
         await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
         await expect(within(grid).getAllByRole("row")).toHaveLength(10);
-        await clickTopmostAt(within(grid).getByRole("checkbox", { name: "Select DevOps Engineer" }));
+        const followLink = fn((event: Event) => event.preventDefault());
+        within(grid).getByRole("link", { name: "DevOps Engineer" }).addEventListener("click", followLink);
+        await clickTopmostAt(within(grid).getByRole("cell", { name: "Select DevOps Engineer" }), { x: 4, y: 4 });
+        await expect(followLink).not.toHaveBeenCalled();
         await waitFor(() => expect(canvas.getByRole("button", { name: "Archive" })).toBeVisible());
         await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
 
@@ -324,7 +328,7 @@ export const Structure: Story = {
                         items={[
                             { title: "Page header", description: "Scope, count, primary action." },
                             { title: "Toolbar", description: "Search (/), status filters, more filters, columns, export." },
-                            { title: "Table", description: "Selection, sorting, row menu. A row opens the edit page." },
+                            { title: "Table", description: "Selection, sorting by one or more columns, row menu. A row opens the edit page." },
                             { title: "Footer", description: "Per page, pages. The bulk action bar appears above it with a selection." },
                         ]}
                     />

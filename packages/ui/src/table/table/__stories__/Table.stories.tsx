@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+    type ColumnFiltersState,
+    type ColumnVisibilityState,
     createColumnHelper,
     type PaginationState,
     type RowData,
@@ -8,10 +10,12 @@ import {
     type TableFeatures,
 } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
 import { EmptyState } from "../../../components/emptyState/EmptyState";
+import { FilterBar } from "../../../components/filterBar/FilterBar";
+import { FilterChip } from "../../../components/filterChip/FilterChip";
 import { Icon } from "../../../components/icon/Icon";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
@@ -23,6 +27,7 @@ import { themeDecorator } from "../../../storybook/themeDecorator";
 import { actionsColumn } from "../actionsColumn";
 import { selectionColumn } from "../selectionColumn";
 import { Table, type TableProps } from "../Table";
+import { TableColumnsButton } from "../TableColumnsButton";
 import { type DefaultTableFeatures, useTable } from "../useTable";
 
 type TableStoryArgs = Omit<TableProps<TableFeatures, RowData>, "table" | "getRowProps">;
@@ -264,9 +269,180 @@ export const Paging: Story = {
     },
 };
 
+export const Filtering: Story = {
+    decorators: [appShellDecorator],
+    parameters: { popupRoom: { side: "above" } },
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            location: string;
+        }
+        const locations = ["Vienna", "Graz", "Linz"];
+        const [jobAds] = useState<JobAd[]>(() =>
+            Array.from({ length: 47 }, (_, index) => ({
+                id: String(index + 1),
+                title: `Job ad ${index + 1}`,
+                location: locations[index % locations.length],
+            })),
+        );
+        const [globalFilter, setGlobalFilter] = useState("");
+        const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+        const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+        const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` })),
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("location", { header: "Location", size: 140, enableGlobalFilter: false, filterFn: "equals" }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            state: { globalFilter, columnFilters, rowSelection, pagination },
+            onGlobalFilterChange: setGlobalFilter,
+            onColumnFiltersChange: setColumnFilters,
+            onRowSelectionChange: setRowSelection,
+            onPaginationChange: setPagination,
+        });
+        const locationColumn = table.getColumn("location");
+
+        return (
+            <>
+                <Panel>
+                    <Table
+                        {...args}
+                        table={table}
+                        toolbar={
+                            <FilterBar
+                                searchValue={globalFilter}
+                                onSearchChange={(value) => table.setGlobalFilter(value)}
+                                resultCount={table.getRowCount()}
+                            >
+                                {locations.map((location) => {
+                                    const selected = locationColumn?.getFilterValue() === location;
+                                    return (
+                                        <FilterChip
+                                            key={location}
+                                            selected={selected}
+                                            onClick={() => locationColumn?.setFilterValue(selected ? undefined : location)}
+                                            count={locationColumn?.getFacetedUniqueValues().get(location) ?? 0}
+                                        >
+                                            {location}
+                                        </FilterChip>
+                                    );
+                                })}
+                            </FilterBar>
+                        }
+                    />
+                </Panel>
+                <BulkActionBar
+                    count={Object.keys(rowSelection).length}
+                    onClear={() => setRowSelection({})}
+                    actions={[{ label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) }]}
+                />
+            </>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("checkbox", { name: "Select Job ad 1" }));
+        await expect(canvas.getByRole("checkbox", { name: "Select Job ad 1" })).toBeChecked();
+        await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "Job ad 1");
+
+        await expect(canvas.getByRole("checkbox", { name: "Select Job ad 1" })).not.toBeChecked();
+
+        await userEvent.click(canvas.getByRole("checkbox", { name: "Select Job ad 1" }));
+        await expect(canvas.getByRole("checkbox", { name: "Select Job ad 1" })).toBeChecked();
+        await userEvent.click(canvas.getByRole("button", { name: /^Vienna/ }));
+
+        await expect(canvas.getByRole("checkbox", { name: "Select Job ad 1" })).not.toBeChecked();
+    },
+};
+
+export const ColumnVisibility: Story = {
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            location: string;
+            applicants: number;
+        }
+        const [jobAds] = useState<JobAd[]>([
+            { id: "1", title: "Senior UX Designer", location: "Vienna", applicants: 12 },
+            { id: "2", title: "Frontend Developer", location: "Graz", applicants: 31 },
+            { id: "3", title: "Product Owner CMS", location: "Linz", applicants: 4 },
+        ]);
+        const [globalFilter, setGlobalFilter] = useState("");
+        const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({ applicants: false });
+        const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+        const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` })),
+                columnHelper.accessor("title", { header: "Title", minSize: 200, enableHiding: false }),
+                columnHelper.accessor("location", { header: "Location", size: 140 }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+                columnHelper.display({
+                    ...actionsColumn(),
+                    cell: function JobAdActionsCell({ row }) {
+                        const [open, setOpen] = useState(false);
+                        return (
+                            <TableActionsCell label={`Actions for ${row.original.title}`} open={open} onOpenChange={setOpen}>
+                                <MenuItem label="Edit" icon={<Icon name="edit" />} onClick={fn()} />
+                            </TableActionsCell>
+                        );
+                    },
+                }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            state: { globalFilter, columnVisibility, rowSelection },
+            onGlobalFilterChange: setGlobalFilter,
+            onColumnVisibilityChange: setColumnVisibility,
+            onRowSelectionChange: setRowSelection,
+        });
+
+        return (
+            <Panel>
+                <Table
+                    {...args}
+                    table={table}
+                    toolbar={
+                        <FilterBar
+                            searchValue={globalFilter}
+                            onSearchChange={(value) => table.setGlobalFilter(value)}
+                            actions={<TableColumnsButton table={table} open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen} />}
+                        />
+                    }
+                />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+
+        const items = await screen.findAllByRole("menuitemcheckbox");
+        await expect(items.map((item) => item.textContent)).toStrictEqual(["Location", "Applicants"]);
+
+        await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Applicants" }));
+        await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Location" }));
+
+        await expect(canvas.getByRole("columnheader", { name: "Applicants" })).toBeVisible();
+        await expect(canvas.queryByRole("columnheader", { name: "Location" })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole("cell", { name: "Vienna" })).not.toBeInTheDocument();
+    },
+};
+
 /**
- * A simulated server returns each page after 400 ms. Until then, `loading` is set, and the story keeps passing the rows of the page
- * before, which Table dims.
+ * A simulated server sorts, searches, and pages the rows, and returns each page after 400 ms. Until then, `loading` is set, and the
+ * story keeps passing the rows of the page before, which Table dims.
  */
 export const ServerSide: Story = {
     parameters: { popupRoom: { side: "above" } },
@@ -277,11 +453,13 @@ export const ServerSide: Story = {
             applicants: number;
         }
         interface JobAdsResult {
+            globalFilter: string;
             sorting: SortingState;
             pagination: PaginationState;
             jobAds: JobAd[];
             total: number;
         }
+        const [globalFilter, setGlobalFilter] = useState("");
         const [sorting, setSorting] = useState<SortingState>([]);
         const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
         const [result, setResult] = useState<JobAdsResult>();
@@ -301,11 +479,12 @@ export const ServerSide: Story = {
                     applicants: (index * 7) % 40,
                 }));
                 await new Promise((resolve) => setTimeout(resolve, 400));
+                const matchingJobAds = allJobAds.filter((jobAd) => jobAd.title.toLowerCase().includes(globalFilter.toLowerCase()));
                 const [sort] = sorting;
                 const sortedJobAds =
                     sort == null
-                        ? allJobAds
-                        : allJobAds.toSorted((first, second) => {
+                        ? matchingJobAds
+                        : matchingJobAds.toSorted((first, second) => {
                               const difference =
                                   sort.id === "title"
                                       ? first.title.localeCompare(second.title, "en", { numeric: true })
@@ -313,7 +492,13 @@ export const ServerSide: Story = {
                               return sort.desc ? -difference : difference;
                           });
                 const start = pagination.pageIndex * pagination.pageSize;
-                return { sorting, pagination, jobAds: sortedJobAds.slice(start, start + pagination.pageSize), total: allJobAds.length };
+                return {
+                    globalFilter,
+                    sorting,
+                    pagination,
+                    jobAds: sortedJobAds.slice(start, start + pagination.pageSize),
+                    total: matchingJobAds.length,
+                };
             }
             let current = true;
             void fetchJobAds().then((nextResult) => {
@@ -324,23 +509,30 @@ export const ServerSide: Story = {
             return () => {
                 current = false;
             };
-        }, [sorting, pagination]);
+        }, [globalFilter, sorting, pagination]);
 
         const table = useTable({
             columns,
             data: result?.jobAds ?? [],
             getRowId: (jobAd) => jobAd.id,
             manualSorting: true,
+            manualFiltering: true,
             manualPagination: true,
             rowCount: result?.total,
-            state: { sorting, pagination },
+            state: { globalFilter, sorting, pagination },
+            onGlobalFilterChange: setGlobalFilter,
             onSortingChange: setSorting,
             onPaginationChange: setPagination,
         });
 
         return (
             <Panel>
-                <Table {...args} table={table} loading={result?.sorting !== sorting || result.pagination !== pagination} />
+                <Table
+                    {...args}
+                    table={table}
+                    toolbar={<FilterBar searchValue={globalFilter} onSearchChange={(value) => table.setGlobalFilter(value)} />}
+                    loading={result?.globalFilter !== globalFilter || result.sorting !== sorting || result.pagination !== pagination}
+                />
             </Panel>
         );
     },
@@ -349,6 +541,12 @@ export const ServerSide: Story = {
         await expect(await canvas.findByRole("row", { name: /Job ad 11\b/ }, { timeout: 3000 })).toBeVisible();
 
         await userEvent.click(canvas.getByRole("button", { name: "Title" }));
+
+        await expect(canvas.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+
+        await userEvent.click(canvas.getByRole("button", { name: "Page 2" }));
+        await expect(canvas.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
+        await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "1");
 
         await expect(canvas.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
     },

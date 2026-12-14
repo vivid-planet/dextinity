@@ -1,0 +1,33 @@
+@use "../../theme/layoutSpace";
+
+.root {
+    --_aside-width: var(--dextinity-split-aside-width);
+    --_gap: var(--dextinity-layout-space-block);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--_gap);
+    min-inline-size: 0;
+    @include layoutSpace.from-attribute("gap", "--_gap");
+
+    &[data-asidewidth="small"] {
+        --_aside-width: var(--dextinity-split-aside-width-small);
+    }
+
+    &[data-asidewidth="large"] {
+        --_aside-width: var(--dextinity-split-aside-width-large);
+    }
+}
+
+// The main content grows first and only wraps below its minimum share, so the aside keeps its width beside it and takes the
+// full width once it moves below
+.main {
+    flex: 999 1 0;
+    min-inline-size: var(--dextinity-split-main-min-width);
+}
+
+.aside {
+    flex: 1 1 var(--_aside-width);
+    min-inline-size: 0;
+}

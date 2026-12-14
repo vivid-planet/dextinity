@@ -11,8 +11,11 @@
     --dextinity-app-shell-content-padding: var(--dextinity-app-shell-gap) 26px var(--dextinity-app-shell-gap) 22px;
     // Space between the top bar and the page header
     --dextinity-app-shell-content-offset: 32px;
+    // Space between the window's edge and the page in narrow windows; the top bar spans it and docks to the top
+    --dextinity-app-shell-content-gutter-narrow: var(--dextinity-space-3);
     // Padding of the main area in narrow windows
-    --dextinity-app-shell-content-padding-narrow: var(--dextinity-space-3) var(--dextinity-space-3) var(--dextinity-space-12);
+    --dextinity-app-shell-content-padding-narrow: var(--dextinity-app-shell-content-gutter-narrow) var(--dextinity-app-shell-content-gutter-narrow)
+        var(--dextinity-space-12);
     // Space between the top bar and the page header in narrow windows
     --dextinity-app-shell-content-offset-narrow: 20px;
     // Color of the top-left light field behind the glass; off in high contrast
@@ -29,8 +32,8 @@
     --dextinity-app-shell-grain: var(--dextinity-material-grain);
     // Dims the page behind the open navigation drawer in narrow windows
     --dextinity-app-shell-backdrop: oklch(0 0 0 / 0.28);
-    // Width of the navigation drawer in narrow windows
-    --dextinity-app-shell-drawer-width: min(320px, 86vw);
+    // Width of the navigation drawer in narrow windows from 480px; below, it takes the whole width
+    --dextinity-app-shell-drawer-width: 320px;
     // Width of the assistant column, without the gap before it
     --dextinity-app-shell-assistant-width: 380px;
     // Height of the assistant sheet on narrow windows

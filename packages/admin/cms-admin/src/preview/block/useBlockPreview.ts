@@ -13,7 +13,9 @@ interface BlockPreviewApi {
 }
 
 function useBlockPreview(): BlockPreviewApi {
-    const [device, setDevice] = useStoredState<Device>("previewDevice", Device.Responsive);
+    const [storedDevice, setDevice] = useStoredState<Device>("previewDevice", Device.Responsive);
+    // localStorage is shared by every app on the same origin, so the stored value might not be a valid Device
+    const device = typeof storedDevice === "number" && storedDevice in Device ? storedDevice : Device.Responsive;
     const [showOnlyVisible, setShowOnlyVisible] = useStoredState<boolean>("previewShowOnlyVisible", true);
     const [minimized, setMinimized] = useStoredState<boolean>("previewMinimized", false);
 

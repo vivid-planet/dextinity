@@ -105,7 +105,7 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
         isTimeDisabled,
         step = 15,
         locale,
-        clearable = false,
+        clearable,
         placeholder,
         labels: labelsProp,
         id,

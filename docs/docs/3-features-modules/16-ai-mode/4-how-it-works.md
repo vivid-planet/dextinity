@@ -33,6 +33,8 @@ The server is stateless, so any replica of the API can answer a call.
 
 The tools that change the page tree, and a project's tools that save documents, write to the database directly, without the user saving anything, unlike the host tools, whose changes the user saves. Each is therefore annotated `readOnlyHint: false`, so that the chat asks the user to approve every call, and `delete_page_tree_node` is also `destructiveHint: true`. They declare the `pageTree` permission and the scope they change as the page tree resolver does, and refuse to change archived nodes, as the resolver does.
 
+The chat shows the user only the name of a tool and its arguments to approve a call. An ID doesn't tell the user which node gets deleted, so `delete_page_tree_node` also takes the node's name and path, and refuses the call if they don't match the node.
+
 Demo's `save_page` saves with `PagesService`, as the `savePage` mutation does. It finds the page through its page tree node, so the scope check of the node also covers the page. `get_page` returns the blocks as the site reads them, with link targets and DAM files resolved, which the input validation of `save_page` rejects, so `get_page_input` returns them as they are saved, in the shape `save_page` takes. Saved data isn't validated when it is read, so data that no longer matches a block's definition, e.g. a field the block no longer has, comes back as it is, and `save_page` refuses it with its path.
 
 ### Request-scoped services

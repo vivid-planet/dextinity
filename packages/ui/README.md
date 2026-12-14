@@ -32,6 +32,8 @@ Changesets and migration guide entries are not created for changes within this p
 
 ## Component conventions
 
+The Storybook's [Components](https://next--6adb09e1f667e1e0e9a4a772.chromatic.com/?path=/docs/foundations-components--docs) page tells consumers what these conventions mean for them. A change to a convention that consumers see also updates that page.
+
 ### Exports
 
 - Props are exported as an interface named `<ComponentName>Props`, never a type alias. Only when variants take different props is `<ComponentName>Props` a union of exported interfaces, one per group of variants with the same props.
@@ -79,6 +81,8 @@ export interface ButtonProps {
 ```
 
 An exported component that takes `children` declares the prop in its props interface with TSDoc, as `Button` does above, so the props table shows its description. The interface omits `children` from the props it extends and doesn't use `PropsWithChildren`, and the component comment doesn't describe `children`. The prop is required when the component shows nothing useful without it.
+
+The docs page of a component lists its slots: the TSDoc of a member of `<ComponentName>SlotProps` is the slot's description, and the `@defaultValue` of a member of `<ComponentName>Slots` is the slot's element. A slot without a `@defaultValue` shows the component or Base UI part that the type of its `slotProps` is for.
 
 A change that makes a comment inaccurate updates it in the same change.
 

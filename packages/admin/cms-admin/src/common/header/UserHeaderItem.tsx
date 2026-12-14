@@ -45,17 +45,8 @@ export function UserHeaderItem(props: PropsWithChildren<UserHeaderItemProps>) {
             startIcon={isMobile ? undefined : accountIcon}
             dropdownArrow={isMobile ? null : undefined}
         >
-            <Box
-                sx={{
-                    width: 300,
-                    padding: 0,
-                }}
-            >
-                <Box
-                    sx={{
-                        padding: 4,
-                    }}
-                >
+            <Box width={300} padding={0}>
+                <Box padding={4}>
                     <LoggedInInfo variant="caption">
                         <FormattedMessage id="dextinity.logged.in" defaultMessage="Logged in as" />
                     </LoggedInInfo>
@@ -78,21 +69,11 @@ export function UserHeaderItem(props: PropsWithChildren<UserHeaderItemProps>) {
                 )}
                 {children && (
                     <>
-                        <Box
-                            sx={{
-                                padding: 4,
-                            }}
-                        >
-                            {children}
-                        </Box>
+                        <Box padding={4}>{children}</Box>
                         <Divider />
                     </>
                 )}
-                <Box
-                    sx={{
-                        padding: 4,
-                    }}
-                >
+                <Box padding={4}>
                     <SignOutButton fullWidth variant="contained" />
                     <MenuFooter>
                         <Typography variant="caption" color={theme.palette.grey[400]}>{`Version: v${version}`}</Typography>

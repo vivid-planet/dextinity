@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { EditLayout } from "../EditLayout";
@@ -113,5 +114,16 @@ describe("EditLayout", () => {
             fireEvent.scroll(document);
         });
         expect(header.hasAttribute("data-stuck")).toBe(false);
+    });
+
+    it("passes the header element to a ref in the header's slot props", () => {
+        const headerRef = createRef<HTMLDivElement>();
+        render(
+            <EditLayout header="Header" slotProps={{ header: { ref: headerRef } }}>
+                Content
+            </EditLayout>,
+        );
+
+        expect(headerRef.current).toBe(screen.getByText("Header"));
     });
 });

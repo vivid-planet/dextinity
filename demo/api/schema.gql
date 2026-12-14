@@ -833,6 +833,15 @@ type FullTextSearchSnippet {
   truncatedStart: Boolean!
 }
 
+type FullTextSearchType {
+  entityName: String!
+
+  """
+  The document type for page tree nodes (e.g. Page, Link), the entity name otherwise
+  """
+  type: String!
+}
+
 type FullTextSearchTypeCount {
   count: Int!
   type: String!
@@ -2110,7 +2119,22 @@ type Query {
   Returns the action log of all entities, restricted to the entries the current user could read in the action log of each entity.
   """
   myActionLogs(filter: ActionLogFilter, limit: Int! = 25, offset: Int! = 0, sort: [ActionLogSort!]): PaginatedActionLogs!
-  myFullTextSearch(limit: Int! = 25, offset: Int! = 0, scope: JSONObject, search: String!): FullTextSearchResults!
+  myFullTextSearch(
+    limit: Int! = 25
+    offset: Int! = 0
+    scope: JSONObject
+    search: String!
+
+    """
+    Only returns results of these types. The counts in `types` are calculated across all types, regardless of this filter.
+    """
+    types: [String!]
+  ): FullTextSearchResults!
+
+  """
+  All types the current user may search, whether they have results or not
+  """
+  myFullTextSearchTypes: [FullTextSearchType!]!
   news(id: ID!): News!
   newsBySlug(scope: NewsContentScopeInput!, slug: String!): News
   newsList(filter: NewsFilter, limit: Int! = 25, offset: Int! = 0, scope: NewsContentScopeInput!, search: String, sort: [NewsSort!]! = [{direction: ASC, field: createdAt}]): PaginatedNews!

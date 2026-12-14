@@ -496,11 +496,10 @@ export const SearchAutocomplete = () => {
                     ]}
                     getOptionLabel={(option) => option.name}
                     style={{ width: 350 }}
-                    renderInput={({ slotProps: { input: inputProps, htmlInput: htmlInputProps }, ...restParams }) => (
+                    renderInput={({ InputProps, ...restParams }) => (
                         <InputBase
                             {...restParams}
-                            {...inputProps}
-                            slotProps={{ input: htmlInputProps }}
+                            {...InputProps}
                             placeholder="Search"
                             startAdornment={
                                 <InputAdornment position="start">

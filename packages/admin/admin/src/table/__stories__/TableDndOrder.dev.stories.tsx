@@ -64,14 +64,7 @@ export const DnDOrder: Story = {
                                             },
                                         ]}
                                     />
-                                    <MuiStack
-                                        direction="row"
-                                        sx={{
-                                            gap: 2,
-                                            mt: 2,
-                                            alignItems: "center",
-                                        }}
-                                    >
+                                    <MuiStack direction="row" gap={2} sx={{ mt: 2, alignItems: "center" }}>
                                         <Button
                                             onClick={() => {
                                                 tableLocalChangesApi.submitLocalDataChanges();

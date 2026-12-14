@@ -29,10 +29,33 @@ export default meta;
 type Story = StoryObj<typeof CommandPaletteSearch>;
 
 /**
- * Prototype of the full-text search in the admin header. The gear next to the type tabs chooses which types are
+ * Prototype of the full-text search in the admin header. The gear next to the search input chooses which types are
  * searched. The chips on the right use mock data, the API doesn't return this information yet.
  */
-export const Default: Story = {
+export const Tabs: Story = {
+    render: (args) => (
+        <Header>
+            <CommandPaletteSearch {...args} />
+        </Header>
+    ),
+};
+
+/** The types are wrapping chips instead of tabs. A type can be chosen before typing. */
+export const FilterChips: Story = {
+    args: { filterStyle: "chips" },
+    render: (args) => (
+        <Header>
+            <CommandPaletteSearch {...args} />
+        </Header>
+    ),
+};
+
+/**
+ * The chosen type is a token inside the search input: set it with Tab, a prefix such as `pages:` or the "Search in"
+ * suggestions, remove it with Backspace. Typing `>` lists the quick actions.
+ */
+export const Omnibar: Story = {
+    args: { filterStyle: "omnibar" },
     render: (args) => (
         <Header>
             <CommandPaletteSearch {...args} />

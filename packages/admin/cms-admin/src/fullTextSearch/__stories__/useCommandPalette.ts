@@ -10,12 +10,14 @@ export interface QuickAction {
     id: string;
     label: ReactNode;
     icon: ComponentType<SvgIconProps>;
+    keywords: string;
 }
 
 export type PaletteItem =
     | { kind: "result"; key: string; result: SearchResult }
     | { kind: "recentResult"; key: string; result: SearchResult }
-    | { kind: "quickAction"; key: string; action: QuickAction };
+    | { kind: "quickAction"; key: string; action: QuickAction }
+    | { kind: "scope"; key: string; entityName: string };
 
 export const allEntitiesFilter = "all";
 
@@ -24,24 +26,38 @@ interface Options {
     onSelectResult: (result: SearchResult) => void;
     onQuickAction: (action: QuickAction) => void;
     onClose: () => void;
-    enabledEntityNames?: string[];
+    enabledEntityNames: string[];
+    keepEntityFilter?: boolean;
+    showScopeSuggestions?: boolean;
+    commandPrefix?: string;
 }
 
-export function useCommandPalette({ quickActions, onSelectResult, onQuickAction, onClose, enabledEntityNames }: Options) {
+export function useCommandPalette({
+    quickActions,
+    onSelectResult,
+    onQuickAction,
+    onClose,
+    enabledEntityNames,
+    keepEntityFilter,
+    showScopeSuggestions,
+    commandPrefix,
+}: Options) {
     const [search, setSearch] = useState("");
     const [entityFilter, setEntityFilter] = useState(allEntitiesFilter);
     const recentSearches = useRecentSearches();
-    // A large limit so the type tabs can show counts. With the real API, the counts per type should come from the server.
-    const fullTextSearch = useFullTextSearch({ search, limit: 50 });
+    const isCommandMode = commandPrefix !== undefined && search.startsWith(commandPrefix);
+    const query = isCommandMode ? "" : search;
+    // A large limit so the type filter can show counts. With the real API, the counts per type should come from the server.
+    const fullTextSearch = useFullTextSearch({ search: query, limit: 50 });
 
     const isSearchEmpty = search.trim().length === 0;
+    const isQueryEmpty = query.trim().length === 0;
 
     const visibleResults = useMemo(
-        () =>
-            enabledEntityNames ? fullTextSearch.results.filter((result) => enabledEntityNames.includes(result.entityName)) : fullTextSearch.results,
+        () => fullTextSearch.results.filter((result) => enabledEntityNames.includes(result.entityName)),
         [fullTextSearch.results, enabledEntityNames],
     );
-    const visibleTotalCount = enabledEntityNames ? visibleResults.length : fullTextSearch.totalCount;
+    const visibleTotalCount = visibleResults.length;
 
     const entityCounts = useMemo(() => {
         const counts = new Map<string, number>();
@@ -51,11 +67,25 @@ export function useCommandPalette({ quickActions, onSelectResult, onQuickAction,
         return [...counts.entries()].map(([entityName, count]) => ({ entityName, count }));
     }, [visibleResults]);
 
-    const activeEntityFilter = entityCounts.some(({ entityName }) => entityName === entityFilter) ? entityFilter : allEntitiesFilter;
+    const isEntityFilterAvailable = keepEntityFilter
+        ? enabledEntityNames.includes(entityFilter)
+        : entityCounts.some(({ entityName }) => entityName === entityFilter);
+    const activeEntityFilter = isEntityFilterAvailable ? entityFilter : allEntitiesFilter;
 
     const items = useMemo<PaletteItem[]>(() => {
-        if (isSearchEmpty) {
+        if (isCommandMode) {
+            const commandSearch = search.slice(commandPrefix.length).trim().toLowerCase();
+            return quickActions
+                .filter((action) => action.keywords.toLowerCase().includes(commandSearch))
+                .map((action): PaletteItem => ({ kind: "quickAction", key: `action:${action.id}`, action }));
+        }
+        if (isQueryEmpty) {
+            const scopeItems =
+                showScopeSuggestions && activeEntityFilter === allEntitiesFilter
+                    ? enabledEntityNames.map((entityName): PaletteItem => ({ kind: "scope", key: `scope:${entityName}`, entityName }))
+                    : [];
             return [
+                ...scopeItems,
                 ...recentSearches.results.map((result): PaletteItem => ({
                     kind: "recentResult",
                     key: `recent:${result.entityName}:${result.id}`,
@@ -72,9 +102,26 @@ export function useCommandPalette({ quickActions, onSelectResult, onQuickAction,
             .filter((result) => activeEntityFilter === allEntitiesFilter || result.entityName === activeEntityFilter)
             .sort((a, b) => groupOrder.indexOf(a.entityName) - groupOrder.indexOf(b.entityName))
             .map((result): PaletteItem => ({ kind: "result", key: `result:${result.entityName}:${result.id}`, result }));
-    }, [isSearchEmpty, recentSearches.results, quickActions, fullTextSearch.areResultsStale, visibleResults, activeEntityFilter, entityCounts]);
+    }, [
+        isCommandMode,
+        isQueryEmpty,
+        search,
+        commandPrefix,
+        showScopeSuggestions,
+        enabledEntityNames,
+        recentSearches.results,
+        quickActions,
+        fullTextSearch.areResultsStale,
+        visibleResults,
+        activeEntityFilter,
+        entityCounts,
+    ]);
 
     const selectItem = (item: PaletteItem) => {
+        if (item.kind === "scope") {
+            setEntityFilter(item.entityName);
+            return;
+        }
         if (item.kind === "quickAction") {
             onQuickAction(item.action);
         } else {
@@ -89,18 +136,21 @@ export function useCommandPalette({ quickActions, onSelectResult, onQuickAction,
         items,
         onSelect: selectItem,
         onEscape: () => {
-            if (isSearchEmpty) {
-                onClose();
-            } else {
+            if (!isSearchEmpty) {
                 setSearch("");
+            } else if (keepEntityFilter && activeEntityFilter !== allEntitiesFilter) {
+                setEntityFilter(allEntitiesFilter);
+            } else {
+                onClose();
             }
         },
     });
 
-    const filterKeys = [allEntitiesFilter, ...entityCounts.map(({ entityName }) => entityName)];
+    const filterKeys = [allEntitiesFilter, ...(keepEntityFilter ? enabledEntityNames : entityCounts.map(({ entityName }) => entityName))];
+    const canCycleFilter = !isCommandMode && filterKeys.length > 1 && (keepEntityFilter || !isQueryEmpty);
 
     const handleKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Tab" && !isSearchEmpty && filterKeys.length > 1) {
+        if (event.key === "Tab" && canCycleFilter) {
             event.preventDefault();
             const direction = event.shiftKey ? -1 : 1;
             const currentIndex = filterKeys.indexOf(activeEntityFilter);
@@ -114,6 +164,9 @@ export function useCommandPalette({ quickActions, onSelectResult, onQuickAction,
         search,
         setSearch,
         isSearchEmpty,
+        isQueryEmpty,
+        isCommandMode,
+        canCycleFilter,
         items,
         selectItem,
         recentSearches,

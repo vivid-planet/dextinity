@@ -6,7 +6,7 @@ import { Fragment, type PropsWithChildren, type ReactNode, useCallback, useEffec
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { PaletteTrigger } from "./PaletteTrigger";
-import { getEntityType, knownEntityNames } from "./shared/entityTypes";
+import { findEntityNameBySearchPrefix, getEntityType, knownEntityNames } from "./shared/entityTypes";
 import { HighlightedText } from "./shared/HighlightedText";
 import { type ContentMatch, findContentMatches } from "./shared/pageContents";
 import { getResultDetails } from "./shared/resultDetails";
@@ -21,10 +21,30 @@ const escapeKeyLabel = "Esc";
 const enabledEntitiesStorageKey = "dextinity.fullTextSearchPrototype.enabledEntities";
 
 const quickActions: QuickAction[] = [
-    { id: "createPage", icon: Add, label: <FormattedMessage id="fullTextSearchPrototype.action.createPage" defaultMessage="Create page" /> },
-    { id: "uploadFile", icon: Upload, label: <FormattedMessage id="fullTextSearchPrototype.action.uploadFile" defaultMessage="Upload file" /> },
-    { id: "redirects", icon: Link, label: <FormattedMessage id="fullTextSearchPrototype.action.redirects" defaultMessage="Manage redirects" /> },
-    { id: "startBuild", icon: Reload, label: <FormattedMessage id="fullTextSearchPrototype.action.startBuild" defaultMessage="Start build" /> },
+    {
+        id: "createPage",
+        icon: Add,
+        keywords: "create page new",
+        label: <FormattedMessage id="fullTextSearchPrototype.action.createPage" defaultMessage="Create page" />,
+    },
+    {
+        id: "uploadFile",
+        icon: Upload,
+        keywords: "upload file dam image",
+        label: <FormattedMessage id="fullTextSearchPrototype.action.uploadFile" defaultMessage="Upload file" />,
+    },
+    {
+        id: "redirects",
+        icon: Link,
+        keywords: "manage redirects",
+        label: <FormattedMessage id="fullTextSearchPrototype.action.redirects" defaultMessage="Manage redirects" />,
+    },
+    {
+        id: "startBuild",
+        icon: Reload,
+        keywords: "start build publish deploy",
+        label: <FormattedMessage id="fullTextSearchPrototype.action.startBuild" defaultMessage="Start build" />,
+    },
 ];
 
 type PaletteColor = "primary" | "success" | "warning" | "secondary";
@@ -37,16 +57,22 @@ const entityColors: Record<string, PaletteColor | "default"> = {
     Redirect: "default",
 };
 
+export type FilterStyle = "tabs" | "chips" | "omnibar";
+
 interface Props {
     onSelectResult: (result: SearchResult, contentMatch?: ContentMatch) => void;
     onQuickAction?: (action: QuickAction) => void;
+    filterStyle?: FilterStyle;
 }
 
+const commandPrefix = ">";
+
 /**
- * Command palette with configurable type tabs (gear menu) and result rows with a round type icon, a bold title, context
- * below and up to two chips with additional information on the right.
+ * Command palette with configurable searched types (gear menu) and result rows with a round type icon, a bold title,
+ * context below and up to two chips with additional information on the right. `filterStyle` chooses how the results
+ * are narrowed down to one type: tabs, wrapping chips, or a scope token inside the search input (omnibar).
  */
-export function CommandPaletteSearch({ onSelectResult, onQuickAction = () => undefined }: Props) {
+export function CommandPaletteSearch({ onSelectResult, onQuickAction = () => undefined, filterStyle = "tabs" }: Props) {
     const [open, setOpen] = useState(false);
     const openPalette = useCallback(() => setOpen(true), []);
     useSearchShortcut(openPalette);
@@ -54,7 +80,9 @@ export function CommandPaletteSearch({ onSelectResult, onQuickAction = () => und
     return (
         <>
             <PaletteTrigger onClick={openPalette} />
-            {open && <Palette onSelectResult={onSelectResult} onQuickAction={onQuickAction} onClose={() => setOpen(false)} />}
+            {open && (
+                <Palette onSelectResult={onSelectResult} onQuickAction={onQuickAction} filterStyle={filterStyle} onClose={() => setOpen(false)} />
+            )}
         </>
     );
 }
@@ -88,7 +116,7 @@ function useEnabledEntityNames() {
     return { enabledEntityNames, toggleEntityName };
 }
 
-function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & { onClose: () => void }) {
+function Palette({ onSelectResult, onQuickAction, filterStyle, onClose }: Required<Props> & { onClose: () => void }) {
     const intl = useIntl();
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
@@ -101,6 +129,9 @@ function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & {
         onQuickAction,
         onClose,
         enabledEntityNames,
+        keepEntityFilter: filterStyle !== "tabs",
+        showScopeSuggestions: filterStyle === "omnibar",
+        commandPrefix: filterStyle === "omnibar" ? commandPrefix : undefined,
     });
 
     searchRef.current = palette.debouncedSearch;
@@ -110,10 +141,11 @@ function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & {
     }, [palette.activeIndex]);
 
     const activeItem = palette.items[palette.activeIndex];
-    const showsSkeleton = !palette.isSearchEmpty && palette.areResultsStale;
-    const showsEmptyState = !palette.isSearchEmpty && !showsSkeleton && palette.visibleResults.length === 0;
+    const showsSkeleton = !palette.isQueryEmpty && palette.areResultsStale;
+    const filteredResultCount = palette.items.filter((item) => item.kind === "result").length;
+    const showsEmptyState = !palette.isQueryEmpty && !showsSkeleton && filteredResultCount === 0;
     const countForEntity = (entityName: string) => palette.entityCounts.find((entry) => entry.entityName === entityName)?.count ?? 0;
-    const areTabsInactive = palette.isSearchEmpty || showsSkeleton;
+    const areTabsInactive = palette.isQueryEmpty || showsSkeleton;
     const tabEntityNames = enabledEntityNames.filter((entityName) => areTabsInactive || countForEntity(entityName) > 0);
     const tabKeys = [allEntitiesFilter, ...tabEntityNames];
 
@@ -144,8 +176,27 @@ function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & {
 
     const body = (
         <Body ref={listRef} id="palette-listbox" role="listbox">
-            {palette.isSearchEmpty ? (
+            {palette.isCommandMode ? (
+                <Section title={<FormattedMessage id="fullTextSearchPrototype.actions" defaultMessage="Actions" />}>
+                    {palette.items.length === 0 ? (
+                        <Typography variant="body2" color="text.secondary" component="div" sx={{ px: 3, py: 2 }}>
+                            <FormattedMessage id="fullTextSearchPrototype.actions.none" defaultMessage="No matching actions" />
+                        </Typography>
+                    ) : (
+                        palette.items.map((item) =>
+                            item.kind === "quickAction" ? renderOption(item, <QuickActionContent action={item.action} />) : null,
+                        )
+                    )}
+                </Section>
+            ) : palette.isQueryEmpty ? (
                 <>
+                    {palette.items.some((item) => item.kind === "scope") && (
+                        <Section title={<FormattedMessage id="fullTextSearchPrototype.searchIn" defaultMessage="Search in" />}>
+                            {palette.items.map((item) =>
+                                item.kind === "scope" ? renderOption(item, <ScopeContent entityName={item.entityName} />) : null,
+                            )}
+                        </Section>
+                    )}
                     {palette.recentSearches.terms.length > 0 && (
                         <Section
                             title={<FormattedMessage id="fullTextSearchPrototype.recent.searches" defaultMessage="Recent searches" />}
@@ -181,21 +232,7 @@ function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & {
                     <Section title={<FormattedMessage id="fullTextSearchPrototype.quickActions" defaultMessage="Quick actions" />}>
                         {palette.items
                             .filter((item) => item.kind === "quickAction")
-                            .map((item) => {
-                                const Icon = item.action.icon;
-                                return renderOption(
-                                    item,
-                                    <>
-                                        <RoundIcon className="color-default">
-                                            <Icon />
-                                        </RoundIcon>
-                                        <OptionText>
-                                            <Title variant="body2">{item.action.label}</Title>
-                                        </OptionText>
-                                        <EnterHint aria-hidden>{enterKeyLabel}</EnterHint>
-                                    </>,
-                                );
-                            })}
+                            .map((item) => (item.kind === "quickAction" ? renderOption(item, <QuickActionContent action={item.action} />) : null))}
                     </Section>
                 </>
             ) : showsSkeleton ? (
@@ -220,9 +257,19 @@ function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & {
                         title={entityName ? getEntityType(entityName).pluralLabel : undefined}
                         action={
                             entityName ? (
-                                <Typography variant="caption" color="text.secondary">
-                                    {items.length}
-                                </Typography>
+                                filterStyle === "omnibar" ? (
+                                    <Button variant="textDark" size="small" onClick={() => palette.setEntityFilter(entityName)}>
+                                        <FormattedMessage
+                                            id="fullTextSearchPrototype.showOnly"
+                                            defaultMessage="Show only these ({count})"
+                                            values={{ count: items.length }}
+                                        />
+                                    </Button>
+                                ) : (
+                                    <Typography variant="caption" color="text.secondary">
+                                        {items.length}
+                                    </Typography>
+                                )
                             ) : undefined
                         }
                     >
@@ -240,15 +287,59 @@ function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & {
     return (
         <PaletteDialog open onClose={onClose} maxWidth="sm" fullWidth disableRestoreFocus>
             <InputRow>
-                <InputIcon>{palette.loading && !palette.isSearchEmpty ? <CircularProgress size={22} /> : <Search />}</InputIcon>
+                <InputIcon>{palette.loading && !palette.isQueryEmpty ? <CircularProgress size={22} /> : <Search />}</InputIcon>
+                {filterStyle === "omnibar" && palette.entityFilter !== allEntitiesFilter && (
+                    <ScopeToken
+                        color="primary"
+                        icon={(() => {
+                            const { icon: Icon } = getEntityType(palette.entityFilter);
+                            return <Icon />;
+                        })()}
+                        label={getEntityType(palette.entityFilter).pluralLabel}
+                        onDelete={() => {
+                            palette.setEntityFilter(allEntitiesFilter);
+                            inputRef.current?.focus();
+                        }}
+                    />
+                )}
                 <PaletteInput
                     autoFocus
                     fullWidth
                     inputRef={inputRef}
                     value={palette.search}
-                    onChange={(event) => palette.setSearch(event.target.value)}
-                    onKeyDown={palette.handleKeyDown}
-                    placeholder={intl.formatMessage({ id: "fullTextSearchPrototype.placeholder", defaultMessage: "Search…" })}
+                    onChange={(event) => {
+                        const value = event.target.value;
+                        const prefixMatch = filterStyle === "omnibar" ? value.match(/^(\w+):\s?(.*)$/) : null;
+                        const prefixEntityName = prefixMatch ? findEntityNameBySearchPrefix(prefixMatch[1]) : undefined;
+                        if (prefixMatch && prefixEntityName && enabledEntityNames.includes(prefixEntityName)) {
+                            palette.setEntityFilter(prefixEntityName);
+                            palette.setSearch(prefixMatch[2]);
+                            return;
+                        }
+                        palette.setSearch(value);
+                    }}
+                    onKeyDown={(event) => {
+                        if (
+                            filterStyle === "omnibar" &&
+                            event.key === "Backspace" &&
+                            palette.search.length === 0 &&
+                            palette.entityFilter !== allEntitiesFilter
+                        ) {
+                            palette.setEntityFilter(allEntitiesFilter);
+                            return;
+                        }
+                        palette.handleKeyDown(event);
+                    }}
+                    placeholder={
+                        filterStyle !== "omnibar"
+                            ? intl.formatMessage({ id: "fullTextSearchPrototype.placeholder", defaultMessage: "Search…" })
+                            : palette.entityFilter !== allEntitiesFilter
+                              ? intl.formatMessage({ id: "fullTextSearchPrototype.placeholder.scoped", defaultMessage: "Search…" })
+                              : intl.formatMessage({
+                                    id: "fullTextSearchPrototype.placeholder.omnibar",
+                                    defaultMessage: "Search, or type > for actions…",
+                                })
+                    }
                     inputProps={{
                         role: "combobox",
                         "aria-expanded": true,
@@ -276,42 +367,81 @@ function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & {
                 </SettingsButton>
             </InputRow>
 
-            <TabsArea>
-                <Tabs
-                    tabsState={{
-                        value: Math.max(0, tabKeys.indexOf(palette.entityFilter)),
-                        setValue: (index) => {
-                            palette.setEntityFilter(tabKeys[index]);
-                            inputRef.current?.focus();
-                        },
-                    }}
-                >
-                    <Tab
-                        label={
-                            <TabLabel
-                                label={<FormattedMessage id="fullTextSearchPrototype.filter.all" defaultMessage="All" />}
-                                count={areTabsInactive ? undefined : palette.visibleTotalCount}
-                            />
-                        }
+            {filterStyle === "tabs" ? (
+                <TabsArea>
+                    <Tabs
+                        tabsState={{
+                            value: Math.max(0, tabKeys.indexOf(palette.entityFilter)),
+                            setValue: (index) => {
+                                palette.setEntityFilter(tabKeys[index]);
+                                inputRef.current?.focus();
+                            },
+                        }}
                     >
-                        {body}
-                    </Tab>
-                    {tabEntityNames.map((entityName) => {
-                        const { icon: Icon, pluralLabel } = getEntityType(entityName);
-                        return (
-                            <Tab
-                                key={entityName}
-                                disabled={areTabsInactive}
-                                icon={<Icon />}
-                                iconPosition="start"
-                                label={<TabLabel label={pluralLabel} count={areTabsInactive ? undefined : countForEntity(entityName)} />}
-                            >
-                                {body}
-                            </Tab>
-                        );
-                    })}
-                </Tabs>
-            </TabsArea>
+                        <Tab
+                            label={
+                                <TabLabel
+                                    label={<FormattedMessage id="fullTextSearchPrototype.filter.all" defaultMessage="All" />}
+                                    count={areTabsInactive ? undefined : palette.visibleTotalCount}
+                                />
+                            }
+                        >
+                            {body}
+                        </Tab>
+                        {tabEntityNames.map((entityName) => {
+                            const { icon: Icon, pluralLabel } = getEntityType(entityName);
+                            return (
+                                <Tab
+                                    key={entityName}
+                                    disabled={areTabsInactive}
+                                    icon={<Icon />}
+                                    iconPosition="start"
+                                    label={<TabLabel label={pluralLabel} count={areTabsInactive ? undefined : countForEntity(entityName)} />}
+                                >
+                                    {body}
+                                </Tab>
+                            );
+                        })}
+                    </Tabs>
+                </TabsArea>
+            ) : (
+                <>
+                    {filterStyle === "chips" && (
+                        <FilterChips>
+                            {[allEntitiesFilter, ...enabledEntityNames].map((entityName) => {
+                                const isAll = entityName === allEntitiesFilter;
+                                const { icon: Icon, pluralLabel } = getEntityType(entityName);
+                                const count = isAll ? palette.visibleTotalCount : countForEntity(entityName);
+                                const isActive = palette.entityFilter === entityName;
+                                return (
+                                    <Chip
+                                        key={entityName}
+                                        variant={isActive ? "filled" : "outlined"}
+                                        color={isActive ? "primary" : "default"}
+                                        icon={isAll ? undefined : <Icon />}
+                                        disabled={!isActive && !areTabsInactive && count === 0}
+                                        label={
+                                            <TabLabelRoot>
+                                                {isAll ? (
+                                                    <FormattedMessage id="fullTextSearchPrototype.filter.all" defaultMessage="All" />
+                                                ) : (
+                                                    pluralLabel
+                                                )}
+                                                {!areTabsInactive && <ChipCount>{count}</ChipCount>}
+                                            </TabLabelRoot>
+                                        }
+                                        onClick={() => {
+                                            palette.setEntityFilter(entityName);
+                                            inputRef.current?.focus();
+                                        }}
+                                    />
+                                );
+                            })}
+                        </FilterChips>
+                    )}
+                    <ScrollArea>{body}</ScrollArea>
+                </>
+            )}
 
             <Popover
                 open={settingsAnchor !== null}
@@ -357,9 +487,18 @@ function Palette({ onSelectResult, onQuickAction, onClose }: Required<Props> & {
                 <FooterHint keys={[enterKeyLabel]}>
                     <FormattedMessage id="fullTextSearchPrototype.hint.select" defaultMessage="Select" />
                 </FooterHint>
-                {!palette.isSearchEmpty && palette.entityCounts.length > 1 && (
+                {palette.canCycleFilter && (
                     <FooterHint keys={["Tab"]}>
-                        <FormattedMessage id="fullTextSearchPrototype.hint.filter" defaultMessage="Filter" />
+                        {filterStyle === "omnibar" ? (
+                            <FormattedMessage id="fullTextSearchPrototype.hint.scope" defaultMessage="Search in" />
+                        ) : (
+                            <FormattedMessage id="fullTextSearchPrototype.hint.filter" defaultMessage="Filter" />
+                        )}
+                    </FooterHint>
+                )}
+                {filterStyle === "omnibar" && (
+                    <FooterHint keys={[commandPrefix]}>
+                        <FormattedMessage id="fullTextSearchPrototype.hint.actions" defaultMessage="Actions" />
                     </FooterHint>
                 )}
                 <FooterHint keys={[escapeKeyLabel]}>
@@ -380,6 +519,38 @@ function TabLabel({ label, count }: { label: ReactNode; count?: number }) {
             {label}
             {count !== undefined && <Chip size="small" label={count} />}
         </TabLabelRoot>
+    );
+}
+
+function QuickActionContent({ action }: { action: QuickAction }) {
+    const Icon = action.icon;
+    return (
+        <>
+            <RoundIcon className="color-default">
+                <Icon />
+            </RoundIcon>
+            <OptionText>
+                <Title variant="body2">{action.label}</Title>
+            </OptionText>
+            <EnterHint aria-hidden>{enterKeyLabel}</EnterHint>
+        </>
+    );
+}
+
+function ScopeContent({ entityName }: { entityName: string }) {
+    const { icon: Icon, pluralLabel, searchPrefix } = getEntityType(entityName);
+    return (
+        <>
+            <RoundIcon className={`color-${entityColors[entityName] ?? "default"}`}>
+                <Icon />
+            </RoundIcon>
+            <OptionText>
+                <Title variant="body2">
+                    <FormattedMessage id="fullTextSearchPrototype.searchInType" defaultMessage="Search in {type}" values={{ type: pluralLabel }} />
+                </Title>
+            </OptionText>
+            <Kbd>{`${searchPrefix}:`}</Kbd>
+        </>
     );
 }
 
@@ -551,6 +722,30 @@ const TabLabelRoot = styled("span")`
     display: inline-flex;
     align-items: center;
     gap: ${({ theme }) => theme.spacing(1.5)};
+`;
+
+const FilterChips = styled("div")`
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${({ theme }) => theme.spacing(1.5)};
+    padding: ${({ theme }) => theme.spacing(0, 6, 3)};
+    border-bottom: 1px solid ${({ theme }) => theme.palette.divider};
+`;
+
+const ChipCount = styled("span")`
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+`;
+
+const ScrollArea = styled("div")`
+    flex-grow: 1;
+    min-height: 0;
+    overflow-y: auto;
+`;
+
+const ScopeToken = styled(Chip)`
+    flex-shrink: 0;
 `;
 
 const TabsArea = styled("div")`
@@ -758,7 +953,7 @@ const Footer = styled("div")`
     flex-shrink: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: ${({ theme }) => theme.spacing(6)};
+    gap: ${({ theme }) => theme.spacing(1, 4)};
     padding: ${({ theme }) => theme.spacing(3, 6)};
     border-top: 1px solid ${({ theme }) => theme.palette.divider};
     background-color: ${({ theme }) => theme.palette.grey[50]};

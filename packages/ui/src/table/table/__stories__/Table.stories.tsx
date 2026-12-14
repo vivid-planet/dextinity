@@ -91,7 +91,7 @@ type Story = StoryObj<Meta<TableStoryArgs>>;
 export const Default: Story = {};
 
 /**
- * Without rows, the table shows `emptyState` below the header row.
+ * Without rows, the table shows only `emptyState`, without the header row.
  */
 export const Empty: Story = {
     render: function Render(args: TableStoryArgs) {

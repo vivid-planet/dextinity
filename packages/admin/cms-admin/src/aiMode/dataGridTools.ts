@@ -67,6 +67,12 @@ function getFilterOperators(column: GridColDef) {
 
 const isDataColumn = (column: GridColDef) => column.type !== "actions";
 
+/** Names the column with its header and its description, which can say what a value means, e.g. its currency or unit. */
+function describeColumn({ field, headerName, description }: GridColDef) {
+    const details = [headerName, description].filter(Boolean);
+    return details.length > 0 ? `${field} (${details.join(": ")})` : field;
+}
+
 const isPrimitive = (value: unknown) => value === null || ["string", "number", "boolean"].includes(typeof value);
 
 /** Reads a field such as "address.zip", which MUI's grid shows with a `valueGetter` from the nested object. */
@@ -230,7 +236,7 @@ export function createDataGridTools({
             name: `get_${entityName}_grid_rows`,
             description:
                 `Get the ${entityLabel} the grid open in the admin shows: the rows of the current page, the total number of rows, and the grid's search, filters, sorting, and page. ` +
-                `A row has its ID and the values of the columns ${dataColumns.map(({ field, headerName }) => (headerName ? `${field} (${headerName})` : field)).join(", ")} that are text, numbers, or booleans. ` +
+                `A row has its ID and the values of the columns ${dataColumns.map(describeColumn).join(", ")} that are text, numbers, or booleans. ` +
                 `To search, filter, sort, or page, use set_${entityName}_grid_view${openEditForm ? `; to open a row, use open_${entityName}_form` : ""}.`,
             inputSchema: { type: "object", properties: {} },
             readOnlyHint: true,

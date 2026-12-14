@@ -29,6 +29,7 @@ const damFileTableFragment = gql`
             }
         }
         image {
+            id
             ...DamFileThumbnail
         }
         updatedAt

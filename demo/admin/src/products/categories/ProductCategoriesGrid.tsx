@@ -68,6 +68,8 @@ const deleteProductCategoryMutation = gql`
     }
 `;
 
+const maxCategoryCount = 100;
+
 function ProductCategoriesGridToolbar() {
     return (
         <DataGridToolbar>
@@ -87,12 +89,11 @@ export function ProductCategoriesGrid() {
 
     const stackSwitchApi = useStackSwitchApi();
     const { search } = muiGridFilterToGql([], dataGridProps.filterModel);
-    const offset = dataGridProps.paginationModel.page * dataGridProps.paginationModel.pageSize;
 
     const handleRowOrderChange = async ({ row: { id }, targetIndex }: GridRowOrderChangeParams) => {
         await client.mutate<GQLUpdateProductCategoryPositionMutation, GQLUpdateProductCategoryPositionMutationVariables>({
             mutation: updateProductCategoryPositionMutation,
-            variables: { id, input: { position: offset + targetIndex + 1 } },
+            variables: { id, input: { position: targetIndex + 1 } },
             awaitRefetchQueries: true,
             refetchQueries: [productCategoriesQuery],
         });
@@ -160,8 +161,8 @@ export function ProductCategoriesGrid() {
 
     const { data, loading, error } = useQuery<GQLProductCategoriesGridQuery, GQLProductCategoriesGridQueryVariables>(productCategoriesQuery, {
         variables: {
-            offset,
-            limit: dataGridProps.paginationModel.pageSize,
+            offset: 0,
+            limit: maxCategoryCount,
             sort: { field: "position", direction: "ASC" },
             search,
         },
@@ -171,7 +172,8 @@ export function ProductCategoriesGrid() {
         entityName: "product_category",
         entityLabel: "product categories",
         columns,
-        dataGridProps,
+        // Without paging, so that every category can be dragged to any position.
+        dataGridProps: { ...dataGridProps, paginationModel: { page: 0, pageSize: maxCategoryCount }, onPaginationModelChange: undefined },
         rows: data?.productCategories.nodes ?? [],
         totalCount: data?.productCategories.totalCount,
         isLoading: loading,
@@ -202,6 +204,7 @@ export function ProductCategoriesGrid() {
             // The position of a row moved among the search results would be its index among them, not among all categories.
             rowReordering={!search}
             onRowOrderChange={handleRowOrderChange}
+            hideFooterPagination
             showToolbar
         />
     );

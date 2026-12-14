@@ -5,6 +5,10 @@ import { FilterBar } from "../../../../components/filterBar/FilterBar";
 import { FilterChip } from "../../../../components/filterChip/FilterChip";
 import { Icon } from "../../../../components/icon/Icon";
 import { ListLayout } from "../../../../components/listLayout/ListLayout";
+import { Menu } from "../../../../components/menu/Menu";
+import { MenuCheckboxItem } from "../../../../components/menu/MenuCheckboxItem";
+import { MenuItem } from "../../../../components/menu/MenuItem";
+import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../../components/pageHeader/PageHeader";
 import { Pagination } from "../../../../components/pagination/Pagination";
 import { StatusIndicator } from "../../../../components/statusIndicator/StatusIndicator";
@@ -25,19 +29,81 @@ const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
     { value: "archived", label: "Archived" },
 ];
 
-/** News, variant 1: a search and quick filters for the most common cuts, above a sortable table. */
+/** Shows the picked values on the chip: the field's name while none is picked, up to two values, or the name and their number. */
+function describePicked(label: string, values: string[]) {
+    if (values.length === 0) {
+        return label;
+    }
+    return values.length <= 2 ? values.join(", ") : `${label} · ${values.length}`;
+}
+
+/** A quick filter that opens a menu to pick one or more of many values, e.g. the categories, so they don't each take a chip. */
+function MultiValueFilter({
+    label,
+    options,
+    values,
+    onChange,
+}: {
+    label: string;
+    options: string[];
+    values: string[];
+    onChange: (values: string[]) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    return (
+        <Menu
+            open={open}
+            onOpenChange={setOpen}
+            trigger={
+                <FilterChip
+                    selected={values.length > 0}
+                    hasMenu
+                    onClick={() => {}}
+                    aria-label={values.length > 0 ? `${label}: ${values.join(", ")}` : label}
+                >
+                    {describePicked(label, values)}
+                </FilterChip>
+            }
+        >
+            {options.map((option) => (
+                <MenuCheckboxItem
+                    key={option}
+                    label={option}
+                    checked={values.includes(option)}
+                    onChange={(checked) => onChange(checked ? [...values, option] : values.filter((value) => value !== option))}
+                />
+            ))}
+            {values.length > 0 && (
+                <>
+                    <MenuSeparator />
+                    <MenuItem label={`Clear ${label.toLowerCase()}`} icon={<Icon name="close" />} onClick={() => onChange([])} />
+                </>
+            )}
+        </Menu>
+    );
+}
+
+/**
+ * News, variant 1: a search and quick filters for the most common cuts, above a sortable table. The statuses are chips; fields
+ * with many values, such as the category, are chips with a menu.
+ */
 export function CmsNewsV1() {
     const { articles, scenario } = useNewsArticles();
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState<ContentStatus | "all">("all");
-    const [category, setCategory] = useState<string | null>(null);
+    const [categories, setCategories] = useState<string[]>([]);
+    const [authors, setAuthors] = useState<string[]>([]);
+    const authorOptions = [...new Set(articles.map((article) => article.author))].sort();
     const [sort, setSort] = useState<Sort | null>(null);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
     const matches = articles.filter(
-        (article) => article.title.toLowerCase().includes(search.toLowerCase()) && (category == null || article.category === category),
+        (article) =>
+            article.title.toLowerCase().includes(search.toLowerCase()) &&
+            (categories.length === 0 || categories.includes(article.category)) &&
+            (authors.length === 0 || authors.includes(article.author)),
     );
     const countFor = (value: ContentStatus | "all") => matches.filter((article) => value === "all" || article.status === value).length;
     const results = sortArticles(
@@ -49,7 +115,8 @@ export function CmsNewsV1() {
     function resetFilters() {
         setSearch("");
         setStatus("all");
-        setCategory(null);
+        setCategories([]);
+        setAuthors([]);
         setPage(1);
     }
 
@@ -88,18 +155,25 @@ export function CmsNewsV1() {
                                 {filter.label}
                             </FilterChip>
                         ))}
-                        {newsCategories.map((value) => (
-                            <FilterChip
-                                key={value}
-                                selected={category === value}
-                                onClick={() => {
-                                    setCategory(category === value ? null : value);
-                                    setPage(1);
-                                }}
-                            >
-                                {value}
-                            </FilterChip>
-                        ))}
+                        <span className={styles.filterDivider} aria-hidden />
+                        <MultiValueFilter
+                            label="Category"
+                            options={newsCategories}
+                            values={categories}
+                            onChange={(values) => {
+                                setCategories(values);
+                                setPage(1);
+                            }}
+                        />
+                        <MultiValueFilter
+                            label="Author"
+                            options={authorOptions}
+                            values={authors}
+                            onChange={(values) => {
+                                setAuthors(values);
+                                setPage(1);
+                            }}
+                        />
                     </FilterBar>
                 }
             >

@@ -103,6 +103,9 @@ export interface TableProps<TFeatures extends TableFeatures, TData extends RowDa
     /**
      * Called when a row is moved with its handle of `reorderColumn`, by dragging or with the keyboard. Move the item in `data` from
      * `fromIndex` to `toIndex`. Moving is off while the table is sorted by a column.
+     *
+     * Needs `getRowId` of the table to return a stable id of the item, e.g. `(item) => item.id`. With the default ids from the rows'
+     * positions, the focus stays at the old position after a move with the keyboard, so the next move would move another row.
      */
     onRowMove?: (move: TableRowMove) => void;
     /** The built-in texts of the table and of its page controls. */

@@ -42,7 +42,8 @@ export interface ReorderColumnOptions<TFeatures extends TableFeatures, TData ext
 /**
  * Returns the column definition of a column with a handle in each row, which moves the row by dragging it or with the keyboard: Space or
  * Enter picks the row up, the arrow keys, Home, and End move it, Space or Enter drops it, and Escape puts it back. Screen readers announce
- * each step. The page keeps the order in `data` and moves the item in `onRowMove` of `Table`; without it, the column stays empty:
+ * each step. The page keeps the order in `data` and moves the item in `onRowMove` of `Table`; without it, the column stays empty. The
+ * table's `getRowId` has to return a stable id of the item, so the focus follows a row moved with the keyboard:
  *
  * ```tsx
  * const columns = columnHelper.columns([

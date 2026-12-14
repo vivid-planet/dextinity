@@ -430,14 +430,15 @@ export function timeStepMinutes(stepMinutes: number): number {
 }
 
 /**
- * The times of a day from midnight in steps of `stepMinutes`, e.g. every 15 minutes.
+ * The times of a day from `first` until midnight in steps of `stepMinutes`, e.g. every 15 minutes.
  */
-export function timesOfDay(stepMinutes: number): TimeOfDay[] {
+export function timesOfDay(stepMinutes: number, first: TimeOfDay = { hours: 0, minutes: 0 }): TimeOfDay[] {
     const step = timeStepMinutes(stepMinutes);
-    return Array.from({ length: Math.ceil((24 * 60) / step) }, (_, index) => ({
-        hours: Math.floor((index * step) / 60),
-        minutes: (index * step) % 60,
-    }));
+    const firstMinute = first.hours * 60 + first.minutes;
+    return Array.from({ length: Math.ceil((24 * 60 - firstMinute) / step) }, (_, index) => {
+        const minute = firstMinute + index * step;
+        return { hours: Math.floor(minute / 60), minutes: minute % 60 };
+    });
 }
 
 /**

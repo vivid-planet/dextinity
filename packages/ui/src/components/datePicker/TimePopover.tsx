@@ -4,7 +4,7 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { Icon } from "../icon/Icon";
-import { closestTimeIndex, formatTime, isTimeWithin, type TimeOfDay, timesOfDay, timeStepMinutes } from "./dateValues";
+import { closestTimeIndex, formatTime, isTimeWithin, parseIsoTime, type TimeOfDay, timesOfDay, timeStepMinutes } from "./dateValues";
 import styles from "./TimePopover.module.scss";
 import { usePopupTabOut } from "./usePopupTabOut";
 
@@ -18,7 +18,7 @@ interface TimePopoverProps {
     isTimeDisabled: (time: TimeOfDay) => boolean;
     /** Minutes between two times in the list. */
     step: number;
-    /** The earliest time in the list, as `HH:mm`. */
+    /** The first time in the list, as `HH:mm`; the steps count from it. */
     min?: string;
     /** The latest time in the list, as `HH:mm`. */
     max?: string;
@@ -63,7 +63,7 @@ export function TimePopover({
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLButtonElement>();
     const fieldBox = anchor?.parentElement ?? null;
     const listRef = useRef<HTMLDivElement>(null);
-    const times = timesOfDay(step).filter((time) => isTimeWithin(time, min, max));
+    const times = timesOfDay(step, parseIsoTime(min) ?? undefined).filter((time) => isTimeWithin(time, min, max));
     const labels = times.map((time) => formatTime(time, locale));
     const [focusedIndex, setFocusedIndex] = useState(0);
     const moveFocusRef = useRef(false);

@@ -4,7 +4,6 @@ import { createContext, type PropsWithChildren, useCallback, useContext, useMemo
 import { useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
 import { isAiHubConfigured } from "./aiHubConfig";
 import { AiModeToolsetsProvider, useHasAiModeToolsets } from "./AiModeToolsets";
-import { McpToolCallsProvider } from "./mcpToolCalls";
 
 /** @experimental */
 export type AiModeProviderProps = {
@@ -52,11 +51,9 @@ export function AiModeProvider({ webComponentScriptSrc, widgetId, aiHubProxyUrl,
 
     return (
         <AiModeToolsetsProvider>
-            <McpToolCallsProvider>
-                <AiModeChatConfigContext.Provider value={chatConfig}>
-                    <AiModeStateProvider isEnabled={chatConfig !== null}>{children}</AiModeStateProvider>
-                </AiModeChatConfigContext.Provider>
-            </McpToolCallsProvider>
+            <AiModeChatConfigContext.Provider value={chatConfig}>
+                <AiModeStateProvider isEnabled={chatConfig !== null}>{children}</AiModeStateProvider>
+            </AiModeChatConfigContext.Provider>
         </AiModeToolsetsProvider>
     );
 }

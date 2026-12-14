@@ -61,7 +61,7 @@ const callTool = (name: string, args: Record<string, unknown> = {}) => {
     if (!tool) {
         throw new Error(`No tool "${name}"`);
     }
-    return tool.handler(args, { clearTextSelection: vi.fn() });
+    return tool.handler(args, { clearTextSelection: vi.fn(), waitForOpenedPage: vi.fn() });
 };
 
 const renderEditFooterPage = () =>

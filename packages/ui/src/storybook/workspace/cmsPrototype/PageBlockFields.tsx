@@ -1,18 +1,22 @@
-import { type ReactNode, useState } from "react";
+import { createContext, type CSSProperties, type KeyboardEvent, type ReactNode, useContext, useState } from "react";
 
 import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
 import { BlockListHeader } from "../../../components/blockList/BlockListHeader";
+import { Button } from "../../../components/button/Button";
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
 import { Input } from "../../../components/input/Input";
+import { matchesKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
 import { Menu } from "../../../components/menu/Menu";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
+import { NumberInput } from "../../../components/numberInput/NumberInput";
 import { Picker } from "../../../components/picker/Picker";
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../components/select/Select";
+import { Slider } from "../../../components/slider/Slider";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { AssetDialog } from "./AssetDialog";
@@ -21,16 +25,22 @@ import styles from "./cmsPrototype.module.scss";
 import {
     blockError,
     type BlockFieldDefinition,
+    blockLabel,
     type BlockListDefinition,
     blockSummary,
     blockThumbnail,
     blockTitle,
     blockTypes,
     findImage,
+    fixedSpaceHeight,
     getOwnErrors,
     type ListAddress,
     type PageBlock,
+    type PreviewDevice,
+    previewDevices,
     shownBlocks,
+    spaceHeight,
+    spacingScale,
 } from "./pageBlocks";
 
 /** What the block lists and fields change; the editor applies it to the page's blocks. */
@@ -39,32 +49,108 @@ export interface PageBlockActions {
     add: (address: ListAddress, index: number, list: BlockListDefinition) => void;
     reorder: (address: ListAddress, fromIndex: number, toIndex: number) => void;
     duplicate: (address: ListAddress, ids: string[]) => void;
+    copy: (blocks: PageBlock[]) => void;
+    paste: (address: ListAddress, index: number, list: BlockListDefinition) => void;
     remove: (address: ListAddress, ids: string[]) => void;
     setVisible: (ids: string[], visible: boolean) => void;
     changeFields: (id: string, fields: Record<string, string>) => void;
+    hover: (id: string | null) => void;
+}
+
+interface BlockEditorState {
+    actions: PageBlockActions;
+    /** The copied blocks, to paste them into any list that allows their types. */
+    clipboard: PageBlock[];
+    /** The block under the pointer, in the preview or in the list, and the blocks it is in, so its row lights up at any level. */
+    hoveredIds: string[];
+    /** The device of the preview, for values that depend on it. */
+    device: PreviewDevice;
+    showErrors: boolean;
+    /** Keeps the rows by block ID, to scroll the block selected in the preview into view. */
+    rowRef: (id: string) => (element: HTMLElement | null) => void;
+}
+
+export const BlockEditorContext = createContext<BlockEditorState | null>(null);
+
+function useBlockEditor() {
+    const editor = useContext(BlockEditorContext);
+    if (editor == null) {
+        throw new Error("The block editor needs a BlockEditorContext");
+    }
+    return editor;
+}
+
+function pastableBlocks(clipboard: PageBlock[], list: BlockListDefinition) {
+    return list.isFixed ? [] : clipboard.filter((block) => list.allowedTypes.includes(block.type));
 }
 
 function fieldState(error: string | undefined, showErrors: boolean) {
     return showErrors && error != null ? "error" : "default";
 }
 
-function BlockMenu({ isFixed, onDuplicate, onDelete }: { isFixed?: boolean; onDuplicate: () => void; onDelete: () => void }) {
+/** Where a block is, for the actions of its menu. */
+export interface BlockPlace {
+    address: ListAddress;
+    list: BlockListDefinition;
+    index: number;
+    count: number;
+}
+
+function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPlace; hasEdit?: boolean }) {
+    const { actions, clipboard } = useBlockEditor();
     const [open, setOpen] = useState(false);
+    const { address, list, index, count } = place;
+    const isFixed = list.isFixed === true;
+    const pastable = pastableBlocks(clipboard, list);
     return (
         <Menu
             open={open}
             onOpenChange={setOpen}
             placement="bottom-end"
-            disabled={isFixed}
             trigger={
-                <IconButton variant="text" color="secondary" size="small" aria-label="More actions">
+                <IconButton variant="text" color="secondary" size="small" aria-label={`More actions for “${blockTitle(block)}”`}>
                     <Icon name="more-horizontal" />
                 </IconButton>
             }
         >
-            <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={onDuplicate} />
+            {hasEdit && <MenuItem label="Edit" icon={<Icon name="edit" />} onClick={() => actions.open(block.id)} />}
+            <MenuItem
+                label="Move up"
+                icon={<Icon name="arrow-up" />}
+                disabled={isFixed || index === 0}
+                onClick={() => actions.reorder(address, index, index - 1)}
+            />
+            <MenuItem
+                label="Move down"
+                icon={<Icon name="arrow-down" />}
+                disabled={isFixed || index === count - 1}
+                onClick={() => actions.reorder(address, index, index + 1)}
+            />
             <MenuSeparator />
-            <MenuItem label="Delete" icon={<Icon name="trash" />} color="error" onClick={onDelete} />
+            <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} disabled={isFixed} onClick={() => actions.duplicate(address, [block.id])} />
+            <MenuItem label="Copy" icon={<Icon name="copy" />} keyboardShortcut="mod+c" onClick={() => actions.copy([block])} />
+            <MenuItem
+                label={pastable.length > 0 ? `Paste below (${pastable.length})` : "Paste below"}
+                icon={<Icon name="paste-add" />}
+                keyboardShortcut="mod+v"
+                disabled={pastable.length === 0}
+                disabledReason={isFixed ? "This list has a fixed number of items" : "Copy a block that fits here first"}
+                onClick={() => actions.paste(address, index + 1, list)}
+            />
+            <MenuItem
+                label={block.visible ? "Hide" : "Show"}
+                icon={<Icon name={block.visible ? "eye-off" : "eye"} />}
+                onClick={() => actions.setVisible([block.id], !block.visible)}
+            />
+            <MenuSeparator />
+            <MenuItem
+                label="Delete"
+                icon={<Icon name="trash" />}
+                color="error"
+                disabled={isFixed}
+                disabledReason="This list has a fixed number of items"
+                onClick={() => actions.remove(address, [block.id])}
+            />
         </Menu>
     );
 }
@@ -84,36 +170,59 @@ function BlockIcon({ block }: { block: PageBlock }) {
     return thumbnail != null ? <img className={styles.blockThumbnail} src={thumbnail} alt="" /> : blockTypes[block.type].icon;
 }
 
-interface BlockListEditorProps {
-    address: ListAddress;
-    list: BlockListDefinition;
-    blocks: PageBlock[];
-    actions: PageBlockActions;
-    showErrors: boolean;
-    /** Keeps the rows by block ID, to scroll the block selected in the preview into view. */
-    rowRef: (id: string) => (element: HTMLElement | null) => void;
+function isCopyOrPasteTarget(event: KeyboardEvent) {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || target.closest("input, textarea, [contenteditable='true']") != null) {
+        return false;
+    }
+    return (window.getSelection()?.toString() ?? "") === "";
 }
 
 /**
- * The blocks of one list. A block opens its fields in place of the list, so each list shows only its own level.
+ * The blocks of one list. A block opens its fields in place of the list, so each list shows only its own level. With the focus in the
+ * list, ⌘C copies the checked blocks or the focused one, and ⌘V pastes below the focused block.
  */
-export function BlockListEditor({ address, list, blocks, actions, showErrors, rowRef }: BlockListEditorProps) {
+export function BlockListEditor({ address, list, blocks }: { address: ListAddress; list: BlockListDefinition; blocks: PageBlock[] }) {
+    const { actions, clipboard, hoveredIds, showErrors, rowRef } = useBlockEditor();
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
     const selectedIds = checkedIds.filter((id) => blockIds.includes(id));
+    const selectedBlocks = blocks.filter((block) => selectedIds.includes(block.id));
     const hasSelection = selectedIds.length > 0;
     const noun = list.itemNoun;
     const canChange = !list.isFixed;
+    const pastable = pastableBlocks(clipboard, list);
+    const pasteIndex = hasSelection ? Math.max(...selectedIds.map((id) => blockIds.indexOf(id))) + 1 : blocks.length;
 
     function removeSelected() {
         actions.remove(address, selectedIds);
         setCheckedIds([]);
     }
 
+    function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+        const isCopy = matchesKeyboardShortcut(event, "mod+c");
+        const isPaste = matchesKeyboardShortcut(event, "mod+v");
+        if ((!isCopy && !isPaste) || !isCopyOrPasteTarget(event)) {
+            return;
+        }
+        const focusedId = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-block-id]")?.dataset.blockId : undefined;
+        if (isCopy) {
+            const copied = hasSelection ? selectedBlocks : blocks.filter((block) => block.id === focusedId);
+            if (copied.length > 0) {
+                event.preventDefault();
+                actions.copy(copied);
+            }
+        } else if (pastable.length > 0) {
+            event.preventDefault();
+            actions.paste(address, focusedId != null ? blockIds.indexOf(focusedId) + 1 : pasteIndex, list);
+        }
+    }
+
     return (
         <BlockList
             aria-label={list.label}
             labels={{ add: `Add ${noun}`, insert: `Insert ${noun} here` }}
+            onKeyDown={onKeyDown}
             header={
                 <BlockListHeader
                     count={blocks.length}
@@ -137,8 +246,20 @@ export function BlockListEditor({ address, list, blocks, actions, showErrors, ro
                                 disabled={!hasSelection}
                                 onClick={() => actions.setVisible(selectedIds, false)}
                             />
+                            <BulkAction
+                                label="Copy selected"
+                                icon={<Icon name="copy" />}
+                                disabled={!hasSelection}
+                                onClick={() => actions.copy(selectedBlocks)}
+                            />
                             {canChange && (
                                 <>
+                                    <BulkAction
+                                        label={pastable.length > 0 ? `Paste (${pastable.length})` : "Paste"}
+                                        icon={<Icon name="paste-add" />}
+                                        disabled={pastable.length === 0}
+                                        onClick={() => actions.paste(address, pasteIndex, list)}
+                                    />
                                     <BulkAction
                                         label="Duplicate selected"
                                         icon={<Icon name="duplicate" />}
@@ -160,12 +281,17 @@ export function BlockListEditor({ address, list, blocks, actions, showErrors, ro
             onReorder={canChange ? (fromIndex, toIndex) => actions.reorder(address, fromIndex, toIndex) : undefined}
             onAdd={canChange ? (index) => actions.add(address, index, list) : undefined}
         >
-            {blocks.map((block) => {
+            {blocks.map((block, index) => {
                 const error = blockError(block);
                 return (
                     <Block
                         key={block.id}
                         ref={rowRef(block.id)}
+                        data-block-id={block.id}
+                        data-hovered={hoveredIds.includes(block.id) ? "" : undefined}
+                        className={styles.blockRow}
+                        onMouseEnter={() => actions.hover(block.id)}
+                        onMouseLeave={() => actions.hover(null)}
                         title={blockTitle(block)}
                         summary={blockSummary(block)}
                         icon={<BlockIcon block={block} />}
@@ -178,13 +304,7 @@ export function BlockListEditor({ address, list, blocks, actions, showErrors, ro
                         onCheckedChange={(checked) =>
                             setCheckedIds((current) => (checked ? [...current, block.id] : current.filter((id) => id !== block.id)))
                         }
-                        actions={
-                            <BlockMenu
-                                isFixed={list.isFixed}
-                                onDuplicate={() => actions.duplicate(address, [block.id])}
-                                onDelete={() => actions.remove(address, [block.id])}
-                            />
-                        }
+                        actions={<BlockMenu block={block} place={{ address, list, index, count: blocks.length }} hasEdit />}
                     />
                 );
             })}
@@ -196,15 +316,14 @@ function BlockFieldControl({
     block,
     field,
     error,
-    showErrors,
     onChange,
 }: {
     block: PageBlock;
     field: BlockFieldDefinition;
     error?: string;
-    showErrors: boolean;
     onChange: (value: string) => void;
 }) {
+    const { showErrors } = useBlockEditor();
     const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false);
     const value = block.fields[field.key] ?? "";
     const name = `${block.id}-${field.key}`;
@@ -261,52 +380,157 @@ function BlockFieldControl({
     );
 }
 
+const largestSpace = spacingScale.at(-1)?.heights.desktop ?? 1;
+
 /**
- * The fields of the open block, followed by its lists of nested blocks.
+ * The fields of a space: a size of the design system's spacing scale, which adapts to the screen, or a fixed height.
  */
-export function PageBlockFields({
-    block,
-    actions,
-    showErrors,
-    rowRef,
-}: {
-    block: PageBlock;
-    actions: PageBlockActions;
-    showErrors: boolean;
-    rowRef: BlockListEditorProps["rowRef"];
-}) {
+function SpaceFields({ block }: { block: PageBlock }) {
+    const { actions, device } = useBlockEditor();
+    const { fields } = block;
+    const isFixed = fields.mode === "fixed";
+    const change = (changed: Record<string, string>) => actions.changeFields(block.id, { ...fields, ...changed });
+    const height = Number(fields.height);
+    return (
+        <>
+            <Field
+                label="Type"
+                layout="group"
+                description={isFixed ? "The same on all devices. Only for special cases." : "Adapts to the screen width – recommended."}
+            >
+                <SegmentedControl
+                    aria-label="Type"
+                    value={isFixed ? "fixed" : "dynamic"}
+                    onChange={(mode) =>
+                        // The fixed height starts at the height on desktop, so the space doesn't jump
+                        change(mode === "fixed" ? { mode, height: String(spaceHeight(fields, "desktop")) } : { mode })
+                    }
+                    options={[
+                        { value: "dynamic", label: "Dynamic" },
+                        { value: "fixed", label: "Fixed" },
+                    ]}
+                />
+            </Field>
+            {isFixed ? (
+                <div className={styles.spaceHeight}>
+                    <Slider
+                        aria-label="Height"
+                        className={styles.spaceHeightSlider}
+                        min={fixedSpaceHeight.min}
+                        max={fixedSpaceHeight.sliderMax}
+                        step={fixedSpaceHeight.step}
+                        value={Math.min(height, fixedSpaceHeight.sliderMax)}
+                        onChange={(value) => change({ height: String(value) })}
+                    />
+                    <Field label="Height" suffix="px" className={styles.spaceHeightInput}>
+                        <NumberInput
+                            name={`${block.id}-height`}
+                            min={fixedSpaceHeight.min}
+                            max={fixedSpaceHeight.max}
+                            step={fixedSpaceHeight.step}
+                            value={height}
+                            onChange={(value) => change({ height: String(value ?? 0) })}
+                        />
+                    </Field>
+                </div>
+            ) : (
+                <Field
+                    label="Size"
+                    layout="group"
+                    description="The values come from the spacing scale of the design system, see the heights per device below."
+                >
+                    <SegmentedControl
+                        aria-label="Size"
+                        overflow="wrap"
+                        className={styles.spaceSizes}
+                        value={fields.size}
+                        onChange={(size) => change({ size })}
+                        options={spacingScale.map(({ value, label, name, heights }) => ({
+                            value,
+                            label,
+                            textValue: `${name}, ${heights.desktop} px on desktop`,
+                            icon: <span className={styles.spaceSizeBar} style={{ "--bar": heights.desktop / largestSpace } as CSSProperties} />,
+                        }))}
+                    />
+                </Field>
+            )}
+            <ul className={styles.spaceDevices} aria-label="Height per device">
+                {previewDevices.map(({ value, label, icon }) => (
+                    <li key={value} className={styles.spaceDevice} aria-current={value === device ? "true" : undefined}>
+                        <Icon name={icon} />
+                        <span>{label}</span>
+                        <strong>{spaceHeight(fields, value)} px</strong>
+                    </li>
+                ))}
+            </ul>
+            <p className={styles.insertionHint}>Tip: drag the bottom edge of the space in the preview.</p>
+        </>
+    );
+}
+
+/** The state of a block's visibility, with its ancestors in mind. */
+function visibilityText(block: PageBlock, isHiddenByParent: boolean) {
+    if (isHiddenByParent) {
+        return "Hidden by a parent block";
+    }
+    return block.visible ? "Visible" : "Hidden, not live";
+}
+
+/**
+ * The open block: a head with its type, visibility, and actions, then its fields and its lists of nested blocks.
+ */
+export function PageBlockFields({ block, place, isHiddenByParent }: { block: PageBlock; place: BlockPlace; isHiddenByParent: boolean }) {
+    const { actions } = useBlockEditor();
     const definition = blockTypes[block.type];
     const errors = getOwnErrors(block);
     const shownFields = definition.fields.filter((field) => field.isShown?.(block.fields) ?? true);
+    const isEmpty = block.type !== "space" && shownFields.length === 0 && (definition.lists ?? []).length === 0;
     return (
         <div className={styles.blockFields}>
+            <div className={styles.openBlockHead}>
+                <span className={styles.openBlockIcon}>
+                    <BlockIcon block={block} />
+                </span>
+                <span className={styles.openBlockName}>
+                    <strong>{blockLabel(block)}</strong>
+                    <span className={styles.openBlockState} data-hidden={!block.visible || isHiddenByParent ? "" : undefined}>
+                        {visibilityText(block, isHiddenByParent)}
+                    </span>
+                </span>
+                <Button
+                    variant="outlined"
+                    color="secondary"
+                    size="small"
+                    startIcon={<Icon name={block.visible ? "eye-off" : "eye"} />}
+                    onClick={() => actions.setVisible([block.id], !block.visible)}
+                >
+                    {block.visible ? "Hide" : "Show"}
+                </Button>
+                <BlockMenu block={block} place={place} />
+            </div>
+            {block.type === "space" && <SpaceFields block={block} />}
             {shownFields.map((field) => (
                 <BlockFieldControl
                     key={field.key}
                     block={block}
                     field={field}
                     error={errors.fields[field.key]}
-                    showErrors={showErrors}
                     onChange={(value) => actions.changeFields(block.id, { ...block.fields, [field.key]: value })}
                 />
             ))}
-            {(definition.lists ?? []).map((list) => {
-                const listError = errors.lists[list.key];
-                return (
-                    <Field key={list.key} label={list.label} layout="group" state={fieldState(listError, showErrors)} validationMessage={listError}>
-                        <BlockListEditor
-                            key={block.id}
-                            address={{ parentId: block.id, listKey: list.key }}
-                            list={list}
-                            blocks={shownBlocks(block, list)}
-                            actions={actions}
-                            showErrors={showErrors}
-                            rowRef={rowRef}
-                        />
-                    </Field>
-                );
-            })}
-            {shownFields.length === 0 && (definition.lists ?? []).length === 0 && <p className={styles.insertionHint}>This block has no settings.</p>}
+            {(definition.lists ?? []).map((list) => (
+                <NestedList key={list.key} block={block} list={list} error={errors.lists[list.key]} />
+            ))}
+            {isEmpty && <p className={styles.insertionHint}>This block has no settings.</p>}
         </div>
+    );
+}
+
+function NestedList({ block, list, error }: { block: PageBlock; list: BlockListDefinition; error?: string }) {
+    const { showErrors } = useBlockEditor();
+    return (
+        <Field label={list.label} layout="group" state={fieldState(error, showErrors)} validationMessage={error}>
+            <BlockListEditor key={block.id} address={{ parentId: block.id, listKey: list.key }} list={list} blocks={shownBlocks(block, list)} />
+        </Field>
     );
 }

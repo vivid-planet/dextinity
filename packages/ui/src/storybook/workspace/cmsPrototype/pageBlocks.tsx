@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { BlockPickerCategory } from "../../../components/blockPicker/BlockPicker";
 import { Icon } from "../../../components/icon/Icon";
+import type { IconName } from "../../../components/icon/iconRegistry";
 import { assets } from "./cmsData";
 
 export type PageBlockType =
@@ -60,7 +61,58 @@ export interface BlockTypeDefinition {
     validate?: (fields: Record<string, string>) => Record<string, string>;
 }
 
-const spaceSizes = ["Dynamic 300", "Dynamic 400", "Dynamic 500", "Dynamic 600", "Dynamic 800"];
+export type PreviewDevice = "desktop" | "tablet" | "mobile";
+
+export const previewDevices: { value: PreviewDevice; label: string; icon: IconName }[] = [
+    { value: "mobile", label: "Mobile", icon: "device-phone" },
+    { value: "tablet", label: "Tablet", icon: "device-tablet" },
+    { value: "desktop", label: "Desktop", icon: "device-desktop" },
+];
+
+export type SpaceSize = "xs" | "s" | "m" | "l" | "xl";
+
+/**
+ * The spacing scale of the sample site's design system, in px per device. The website applies it through its breakpoints, the
+ * editor's preview through the previewed device.
+ */
+export const spacingScale: { value: SpaceSize; label: string; name: string; heights: Record<PreviewDevice, number> }[] = [
+    { value: "xs", label: "XS", name: "Extra small", heights: { mobile: 8, tablet: 12, desktop: 16 } },
+    { value: "s", label: "S", name: "Small", heights: { mobile: 16, tablet: 24, desktop: 32 } },
+    { value: "m", label: "M", name: "Medium", heights: { mobile: 24, tablet: 40, desktop: 56 } },
+    { value: "l", label: "L", name: "Large", heights: { mobile: 40, tablet: 64, desktop: 96 } },
+    { value: "xl", label: "XL", name: "Extra large", heights: { mobile: 64, tablet: 96, desktop: 144 } },
+];
+
+export const fixedSpaceHeight = { min: 0, sliderMax: 200, max: 400, step: 4 };
+
+export function spaceStep(fields: Record<string, string>) {
+    return spacingScale.find(({ value }) => value === fields.size) ?? spacingScale[2];
+}
+
+export function spaceHeight(fields: Record<string, string>, device: PreviewDevice) {
+    return fields.mode === "fixed" ? Number(fields.height) : spaceStep(fields).heights[device];
+}
+
+/** The size of the scale whose height on the device is closest to the height, e.g. while dragging the space in the preview. */
+export function nearestSpaceSize(height: number, device: PreviewDevice): SpaceSize {
+    return spacingScale.reduce((nearest, step) =>
+        Math.abs(step.heights[device] - height) < Math.abs(nearest.heights[device] - height) ? step : nearest,
+    ).value;
+}
+
+export function snapFixedSpaceHeight(height: number) {
+    const snapped = Math.round(height / fixedSpaceHeight.step) * fixedSpaceHeight.step;
+    return Math.min(fixedSpaceHeight.max, Math.max(fixedSpaceHeight.min, snapped));
+}
+
+export function spaceSummary(fields: Record<string, string>) {
+    if (fields.mode === "fixed") {
+        return `Fixed · ${fields.height} px`;
+    }
+    const { label, heights } = spaceStep(fields);
+    return `Dynamic · ${label} · ${heights.mobile}–${heights.desktop} px`;
+}
+
 const backgrounds = ["Background 1", "Background 2", "Background 3"];
 const columnLayouts = [
     { value: "weightedLeft", label: "Weighted left · 2:1" },
@@ -112,13 +164,14 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
     },
     space: {
         label: "Space",
-        description: "Empty space between blocks",
+        description: "Vertical space between blocks",
         icon: <Icon name="maximize" />,
         category: "layout",
-        keywords: ["spacer", "gap"],
-        fields: [{ key: "size", label: "Size", kind: "select", options: spaceSizes.map((value) => ({ value, label: value })) }],
-        create: () => ({ fields: { size: "Dynamic 400" }, lists: {} }),
-        summary: (block) => block.fields.size,
+        keywords: ["spacer", "gap", "distance"],
+        // The space edits its fields with its own controls, see SpaceFields
+        fields: [],
+        create: () => ({ fields: { mode: "dynamic", size: "m", height: "40" }, lists: {} }),
+        summary: (block) => spaceSummary(block.fields),
     },
     heading: {
         label: "Heading",
@@ -274,6 +327,20 @@ export function duplicateBlock(block: PageBlock): PageBlock {
     };
 }
 
+/** Copies of the blocks with new IDs, for pasting them. */
+export function copyBlocks(blocks: PageBlock[]) {
+    return blocks.map(duplicateBlock);
+}
+
+/** The blocks and all blocks inside them, depth first. */
+export function flattenBlocks(blocks: PageBlock[]): PageBlock[] {
+    return blocks.flatMap((block) => [block, ...flattenBlocks(Object.values(block.lists).flat())]);
+}
+
+export function countHidden(blocks: PageBlock[]) {
+    return flattenBlocks(blocks).filter((block) => !block.visible).length;
+}
+
 export function findImage(imageId: string | undefined) {
     return assets.find((asset) => asset.id === imageId && asset.type === "image") ?? null;
 }
@@ -380,6 +447,48 @@ export function findPath(blocks: PageBlock[], id: string): PageBlock[] | null {
     return null;
 }
 
+/** The list the block is in and its index there, or `null` if there is none. */
+export function findLocation(
+    blocks: PageBlock[],
+    id: string,
+    address: ListAddress = pageListAddress,
+): { address: ListAddress; index: number } | null {
+    const index = blocks.findIndex((block) => block.id === id);
+    if (index >= 0) {
+        return { address, index };
+    }
+    for (const block of blocks) {
+        for (const [listKey, children] of Object.entries(block.lists)) {
+            const location = findLocation(children, id, { parentId: block.id, listKey });
+            if (location != null) {
+                return location;
+            }
+        }
+    }
+    return null;
+}
+
+export function listDefinition({ parentId, listKey }: ListAddress, blocks: PageBlock[]): BlockListDefinition {
+    if (parentId == null) {
+        return pageListDefinition;
+    }
+    const parent = findPath(blocks, parentId)?.at(-1);
+    return (parent != null ? blockTypes[parent.type].lists?.find(({ key }) => key === listKey) : undefined) ?? pageListDefinition;
+}
+
+export function moveInList(blocks: PageBlock[], address: ListAddress, fromIndex: number, toIndex: number) {
+    return updateList(blocks, address, (list) => {
+        const next = [...list];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        return next;
+    });
+}
+
+export function insertIntoList(blocks: PageBlock[], address: ListAddress, index: number, inserted: PageBlock[]) {
+    return updateList(blocks, address, (list) => [...list.slice(0, index), ...inserted, ...list.slice(index)]);
+}
+
 export interface RemovedBlock {
     address: ListAddress;
     index: number;
@@ -402,10 +511,7 @@ export function removeFromList(blocks: PageBlock[], address: ListAddress, ids: s
 }
 
 export function restoreRemoved(blocks: PageBlock[], removed: RemovedBlock[]) {
-    return removed.reduce(
-        (current, { address, index, block }) => updateList(current, address, (list) => [...list.slice(0, index), block, ...list.slice(index)]),
-        blocks,
-    );
+    return removed.reduce((current, { address, index, block }) => insertIntoList(current, address, index, [block]), blocks);
 }
 
 export interface PageBlockErrors {
@@ -487,7 +593,7 @@ function contentGroup(background: string, content: PageBlock[]) {
     return newBlock("contentGroup", { background }, { content });
 }
 
-function space(size: string) {
+function space(size: SpaceSize) {
     return newBlock("space", { size });
 }
 
@@ -505,11 +611,11 @@ function columns(layout: string, left: PageBlock[], right?: PageBlock[]) {
 }
 
 export function initialPageBlocks(pageLabel: string): PageBlock[] {
-    const hiddenSpace = space("Dynamic 500");
+    const hiddenSpace = newBlock("space", { mode: "fixed", height: "40" });
     hiddenSpace.visible = false;
     return [
         contentGroup("Background 1", [
-            space("Dynamic 800"),
+            space("xl"),
             columns(
                 "weightedLeft",
                 [
@@ -517,7 +623,7 @@ export function initialPageBlocks(pageLabel: string): PageBlock[] {
                         eyebrow: "Enterprise content management",
                         headline: `${pageLabel}: one content base for all digital channels`,
                     }),
-                    space("Dynamic 400"),
+                    space("s"),
                     newBlock("richText", {
                         text: "Websites are no longer the only place where content is used. Content flows into apps, portals, shops, internal systems, and AI applications.\n\nOne shared, structured content base serves all of them.",
                     }),
@@ -532,9 +638,9 @@ export function initialPageBlocks(pageLabel: string): PageBlock[] {
             newBlock("anchor", { name: "facts" }),
         ]),
         contentGroup("Background 2", [
-            space("Dynamic 800"),
+            space("xl"),
             newBlock("heading", { eyebrow: "Our approach", headline: "Product thinking on a structural foundation" }),
-            space("Dynamic 300"),
+            space("xs"),
             newBlock(
                 "keyFacts",
                 {},
@@ -546,13 +652,13 @@ export function initialPageBlocks(pageLabel: string): PageBlock[] {
                     ],
                 },
             ),
-            space("Dynamic 800"),
+            space("xl"),
         ]),
         contentGroup("Background 1", [
-            space("Dynamic 600"),
+            space("l"),
             newBlock("heading", { eyebrow: "", headline: "Let's talk about your project" }),
             newBlock("callToAction", { label: "Get in touch", link: "/contact" }),
-            space("Dynamic 600"),
+            space("l"),
         ]),
     ];
 }

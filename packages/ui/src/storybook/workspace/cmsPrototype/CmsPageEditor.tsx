@@ -4,18 +4,22 @@ import { Banner } from "../../../components/banner/Banner";
 import { BlockPicker } from "../../../components/blockPicker/BlockPicker";
 import { Breadcrumbs } from "../../../components/breadcrumbs/Breadcrumbs";
 import { Checkbox } from "../../../components/checkbox/Checkbox";
+import { ConfirmDialog } from "../../../components/confirmDialog/ConfirmDialog";
+import type { DevicePreviewDevice } from "../../../components/devicePreview/DevicePreview";
 import { Drawer } from "../../../components/drawer/Drawer";
 import { EditLayout, type EditLayoutProps } from "../../../components/editLayout/EditLayout";
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
 import { Input } from "../../../components/input/Input";
+import { useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../components/saveState/SaveState";
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../components/select/Select";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
+import { Switch } from "../../../components/switch/Switch";
 import { Tabs } from "../../../components/tabs/Tabs";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { ToastViewport } from "../../../components/toast/ToastViewport";
@@ -23,32 +27,42 @@ import { useToasts } from "../../../components/toast/useToasts";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
+import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
-import { BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
-import { PageBlockPreview } from "./PageBlockPreview";
+import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
+import { PageBlockPreview, type SpaceChangeSource } from "./PageBlockPreview";
 import {
     blockCategories,
     blockLabel,
     type BlockListDefinition,
     blockTitle,
     blockTypes,
+    copyBlocks,
+    countHidden,
     countInvalid,
     createBlock,
     duplicateBlock,
     findFirstInvalid,
+    findLocation,
     findPath,
+    flattenBlocks,
     initialPageBlocks,
+    insertIntoList,
     isPageBlockType,
     type ListAddress,
+    listDefinition,
     mapBlocks,
+    moveInList,
     type PageBlock,
     type PageBlockType,
     pageListAddress,
     pageListDefinition,
+    type PreviewDevice,
     removeFromList,
     restoreRemoved,
+    spaceSummary,
     updateBlock,
     updateList,
 } from "./pageBlocks";
@@ -86,14 +100,11 @@ interface PickerTarget {
     list: BlockListDefinition;
 }
 
-const panelWidth = { min: 330, initial: 404, max: 720, step: 24 };
+/** The editor panel's width in px; the preview keeps at least `previewMin` beside it. */
+const panelWidth = { min: 320, initial: 404, max: 760, step: 24, previewMin: 360 };
 
 function isEqual(first: unknown, second: unknown) {
     return JSON.stringify(first) === JSON.stringify(second);
-}
-
-function clampPanelWidth(width: number) {
-    return Math.min(panelWidth.max, Math.max(panelWidth.min, width));
 }
 
 function listBlocks(blocks: PageBlock[], { parentId, listKey }: ListAddress) {
@@ -126,21 +137,31 @@ function trackElement(elements: Map<string, HTMLElement>) {
     };
 }
 
+function blocksNoun(count: number, title: string) {
+    return count === 1 ? `“${title}”` : `${count} blocks`;
+}
+
+function toPreviewDevice(device: DevicePreviewDevice): PreviewDevice {
+    return device === "responsive" ? "desktop" : device;
+}
+
 /**
  * The handle between the preview and the editor: drag it, or focus it and use the arrow keys, to give the editor more or less room.
  * A double click restores the default width.
  */
-function PanelResizeHandle({ width, onWidthChange }: { width: number; onWidthChange: (width: number) => void }) {
-    const drag = useRef<{ startX: number; startWidth: number } | null>(null);
+function PanelResizeHandle({ width, maxWidth, onWidthChange }: { width: number; maxWidth: () => number; onWidthChange: (width: number) => void }) {
+    const drag = useRef<{ startX: number; startWidth: number; max: number } | null>(null);
+    const clamp = (next: number, max = maxWidth()) => Math.round(Math.min(max, Math.max(panelWidth.min, next)));
 
     function onPointerDown(event: PointerEvent<HTMLDivElement>) {
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { startX: event.clientX, startWidth: width };
+        drag.current = { startX: event.clientX, startWidth: width, max: maxWidth() };
     }
 
     function onPointerMove(event: PointerEvent<HTMLDivElement>) {
         if (drag.current != null) {
-            onWidthChange(clampPanelWidth(drag.current.startWidth - (event.clientX - drag.current.startX)));
+            const { startX, startWidth, max } = drag.current;
+            onWidthChange(clamp(startWidth - (event.clientX - startX), max));
         }
     }
 
@@ -153,7 +174,7 @@ function PanelResizeHandle({ width, onWidthChange }: { width: number; onWidthCha
         };
         if (event.key in changes) {
             event.preventDefault();
-            onWidthChange(clampPanelWidth(changes[event.key]));
+            onWidthChange(clamp(changes[event.key]));
         }
     }
 
@@ -166,6 +187,7 @@ function PanelResizeHandle({ width, onWidthChange }: { width: number; onWidthCha
             aria-valuemax={panelWidth.max}
             aria-valuenow={width}
             tabIndex={0}
+            title="Drag to resize, double-click to reset"
             className={styles.resizeHandle}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -249,17 +271,24 @@ function SettingsFields({
 }
 
 export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
+    const prototype = usePrototypeNavigation();
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
     const [blocks, setBlocks] = useState(() => initialPageBlocks(page.label));
     const [savedBlocks, setSavedBlocks] = useState(blocks);
     const [openId, setOpenId] = useState<string | null>(null);
+    const [direction, setDirection] = useState<"forward" | "back" | null>(null);
+    const [hoveredId, setHoveredId] = useState<string | null>(null);
+    const [clipboard, setClipboard] = useState<PageBlock[]>([]);
+    const [device, setDevice] = useState<DevicePreviewDevice>("desktop");
+    const [isLiveView, setIsLiveView] = useState(false);
     const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
     const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
     const [pickerQuery, setPickerQuery] = useState("");
     const [recentTypes, setRecentTypes] = useState<string[]>(["heading", "richText"]);
     const [shouldEditAfterAdding, setShouldEditAfterAdding] = useState(true);
     const [editorWidth, setEditorWidth] = useState(panelWidth.initial);
+    const [leave, setLeave] = useState<(() => void) | null>(null);
     const [seoForm, setSeoForm] = useState<SeoForm>(() => ({
         metaTitle: `${page.label} · Example Inc.`,
         metaDescription: "Software that lasts: content management, commerce, and analytics from Vienna.",
@@ -268,6 +297,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [isSaving, setIsSaving] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast });
+    const layoutRef = useRef<HTMLDivElement>(null);
     const rowElements = useRef(new Map<string, HTMLElement>());
     const previewElements = useRef(new Map<string, HTMLElement>());
     const leftBlockId = useRef<string | null>(null);
@@ -276,6 +306,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [savedSettingsForm, setSavedSettingsForm] = useState(settingsForm);
     const [isSettingsSubmitted, setIsSettingsSubmitted] = useState(false);
     const isHomePage = page.path === "/";
+    const isPublished = (page.status ?? "published") === "published";
     const settings = { ...settingsForm, name: settingsForm.name.trim(), linkTarget: settingsForm.linkTarget.trim() };
     // A page of the sample data that the scenario leaves out opens, but isn't in the page tree to save its settings into
     const isInPageTree = findInTree(pages, page.id) != null;
@@ -288,6 +319,9 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const saveState: SaveStateValue = isSaving ? "saving" : isDirty ? "dirty" : "saved";
     const openPath = openId != null ? (findPath(blocks, openId) ?? []) : [];
     const openBlock = openPath.at(-1);
+    const openLocation = openBlock != null ? findLocation(blocks, openBlock.id) : null;
+    const hiddenCount = countHidden(blocks);
+    const previewDevice = toPreviewDevice(device);
 
     useEffect(() => {
         if (openId != null && findPath(blocks, openId) == null) {
@@ -297,6 +331,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
 
     useEffect(() => {
         if (openId != null) {
+            // "nearest" scrolls only when the block isn't in view yet
             previewElements.current.get(openId)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
         // After going up, the list shows the block the user came from
@@ -308,10 +343,21 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         }
     }, [openId]);
 
+    useEffect(() => {
+        prototype?.setLeaveGuard?.(isDirty ? (leavePage) => setLeave(() => leavePage) : null);
+    }, [isDirty, prototype]);
+
+    useKeyboardShortcut("mod+s", () => {
+        if (isDirty) {
+            save();
+        }
+    });
+
     function open(id: string | null) {
         const targetIndex = id == null ? -1 : openPath.findIndex((block) => block.id === id);
         const isGoingUp = id == null ? openPath.length > 0 : targetIndex >= 0 && targetIndex < openPath.length - 1;
         leftBlockId.current = isGoingUp ? openPath[targetIndex + 1].id : null;
+        setDirection(id === openId ? null : isGoingUp ? "back" : "forward");
         setOpenId(id);
         setTab("blocks");
     }
@@ -320,15 +366,24 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         open(openPath.at(-2)?.id ?? null);
     }
 
+    function maxEditorWidth() {
+        const layoutWidth = layoutRef.current?.offsetWidth ?? Infinity;
+        return Math.max(panelWidth.min, Math.min(panelWidth.max, layoutWidth - panelWidth.previewMin - 24));
+    }
+
     function insertBlock(type: PageBlockType, { address, index }: PickerTarget) {
         const block = createBlock(type);
-        setBlocks((current) => updateList(current, address, (list) => [...list.slice(0, index), block, ...list.slice(index)]));
+        setBlocks((current) => insertIntoList(current, address, index, [block]));
         setRecentTypes((current) => [type, ...current.filter((recent) => recent !== type)].slice(0, 3));
         if (shouldEditAfterAdding) {
-            setOpenId(block.id);
+            open(block.id);
         }
         setPickerTarget(null);
         setPickerQuery("");
+    }
+
+    function changeFields(id: string, fields: Record<string, string>) {
+        setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields })));
     }
 
     const actions: PageBlockActions = {
@@ -341,20 +396,59 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 setPickerTarget(target);
             }
         },
-        reorder: (address, fromIndex, toIndex) =>
-            setBlocks((current) =>
-                updateList(current, address, (list) => {
-                    const next = [...list];
-                    const [moved] = next.splice(fromIndex, 1);
-                    next.splice(toIndex, 0, moved);
-                    return next;
-                }),
-            ),
+        reorder: (address, fromIndex, toIndex) => {
+            const moved = listBlocks(blocks, address)[fromIndex];
+            undoToast.perform({
+                run: () => setBlocks((current) => moveInList(current, address, fromIndex, toIndex)),
+                undo: () => setBlocks((current) => moveInList(current, address, toIndex, fromIndex)),
+                message: `“${blockTitle(moved)}” moved ${toIndex < fromIndex ? "up" : "down"}`,
+                undoneMessage: `“${blockTitle(moved)}” moved back`,
+                icon: <Icon name={toIndex < fromIndex ? "arrow-up" : "arrow-down"} />,
+            });
+        },
         duplicate: (address, ids) => {
-            setBlocks((current) =>
-                updateList(current, address, (list) => list.flatMap((block) => (ids.includes(block.id) ? [block, duplicateBlock(block)] : [block]))),
+            const copies = new Map(
+                listBlocks(blocks, address).flatMap((block) => (ids.includes(block.id) ? [[block.id, duplicateBlock(block)]] : [])),
             );
-            addToast({ message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`, icon: <Icon name="duplicate" /> });
+            const copyIds = [...copies.values()].map((copy) => copy.id);
+            undoToast.perform({
+                run: () =>
+                    setBlocks((current) =>
+                        updateList(current, address, (list) =>
+                            list.flatMap((block) => {
+                                const copy = copies.get(block.id);
+                                return copy != null ? [block, copy] : [block];
+                            }),
+                        ),
+                    ),
+                undo: () => setBlocks((current) => removeFromList(current, address, copyIds).blocks),
+                message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`,
+                undoneMessage: ids.length === 1 ? "Duplicate removed" : `${ids.length} duplicates removed`,
+                icon: <Icon name="duplicate" />,
+            });
+        },
+        copy: (copied) => {
+            setClipboard(copied);
+            addToast({
+                message: `${blocksNoun(copied.length, copied[0] != null ? blockTitle(copied[0]) : "")} copied`,
+                icon: <Icon name="copy" />,
+            });
+        },
+        paste: (address, index, list) => {
+            const pasted = copyBlocks(clipboard.filter((block) => list.allowedTypes.includes(block.type)));
+            const skippedCount = clipboard.length - pasted.length;
+            if (pasted.length === 0) {
+                undoToast.block(`The copied blocks don’t fit into “${list.label}”`);
+                return;
+            }
+            const pastedIds = pasted.map((block) => block.id);
+            undoToast.perform({
+                run: () => setBlocks((current) => insertIntoList(current, address, index, pasted)),
+                undo: () => setBlocks((current) => removeFromList(current, address, pastedIds).blocks),
+                message: `${blocksNoun(pasted.length, blockTitle(pasted[0]))} pasted${skippedCount > 0 ? ` · ${skippedCount} didn’t fit here` : ""}`,
+                undoneMessage: "Paste undone",
+                icon: <Icon name="paste-add" />,
+            });
         },
         remove: (address, ids) => {
             const { removed } = removeFromList(blocks, address, ids);
@@ -367,11 +461,48 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 icon: <Icon name="trash" />,
             });
         },
-        setVisible: (ids, visible) => setBlocks((current) => mapBlocks(current, (block) => (ids.includes(block.id) ? { ...block, visible } : block))),
-        changeFields: (id, fields) => setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields }))),
+        setVisible: (ids, visible) => {
+            const previous = new Map(flattenBlocks(blocks).flatMap((block) => (ids.includes(block.id) ? [[block.id, block.visible]] : [])));
+            const [onlyId] = ids;
+            const onlyBlock = ids.length === 1 ? findPath(blocks, onlyId)?.at(-1) : undefined;
+            const subject = onlyBlock != null ? `“${blockTitle(onlyBlock)}”` : `${ids.length} blocks`;
+            undoToast.perform({
+                run: () => setBlocks((current) => mapBlocks(current, (block) => (previous.has(block.id) ? { ...block, visible } : block))),
+                undo: () => setBlocks((current) => mapBlocks(current, (block) => ({ ...block, visible: previous.get(block.id) ?? block.visible }))),
+                message: visible ? `${subject} shown` : `${subject} hidden · stays saved, but isn’t live`,
+                undoneMessage: visible ? `${subject} hidden again` : `${subject} shown again`,
+                icon: <Icon name={visible ? "eye" : "eye-off"} />,
+            });
+        },
+        changeFields,
+        hover: setHoveredId,
     };
 
-    // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state
+    function changeSpace(id: string, fields: Record<string, string>, source: SpaceChangeSource) {
+        const previous = findPath(blocks, id)?.at(-1)?.fields;
+        if (previous == null) {
+            return;
+        }
+        if (source === "keyboard") {
+            changeFields(id, fields);
+            return;
+        }
+        if (openId !== id) {
+            open(id);
+        }
+        if (isEqual(previous, fields)) {
+            return;
+        }
+        undoToast.perform({
+            run: () => changeFields(id, fields),
+            undo: () => changeFields(id, previous),
+            message: `Space: ${spaceSummary(fields)}`,
+            undoneMessage: `Space: ${spaceSummary(previous)}`,
+            icon: <Icon name="maximize" />,
+        });
+    }
+
+    /** Saves when nothing blocks it and returns whether it did. The settings go into the page tree like the blocks, so the page has one save state. */
     function save() {
         const hasInvalidSettings =
             hasSettingsChanges &&
@@ -383,12 +514,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         if (invalidCount > 0) {
             setIsBlocksSubmitted(true);
             open(findFirstInvalid(blocks)?.id ?? null);
+            setPane("editor");
             undoToast.block(invalidCount === 1 ? "A block contains errors · nothing saved" : `${invalidCount} blocks contain errors · nothing saved`);
-            return;
+            return false;
         }
         if (hasInvalidSettings) {
             setTab("settings");
-            return;
+            setPane("editor");
+            return false;
         }
         if (hasSettingsChanges) {
             setPages(settingsChange.pages);
@@ -404,6 +537,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setSavedSeoForm(seoForm);
         setIsSaving(true);
         window.setTimeout(() => setIsSaving(false), 800);
+        addToast({ message: isPublished ? "Saved · the changes are live" : "Saved · the page stays unpublished", icon: <Icon name="check" /> });
+        return true;
     }
 
     const pickerBlocks = pickerTarget != null ? listBlocks(blocks, pickerTarget.address) : [];
@@ -412,11 +547,41 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         return { value: type, label, description, icon, category, keywords };
     });
 
+    const previewActions = (
+        <>
+            {(hiddenCount > 0 || isLiveView) && (
+                <Tooltip
+                    content={isLiveView ? "Hidden blocks are left out, as on the website" : `Shows the page without the ${hiddenCount} hidden blocks`}
+                >
+                    <Switch size="small" checked={isLiveView} onChange={setIsLiveView} className={styles.liveViewSwitch}>
+                        {isLiveView ? "Live view" : `Live view · ${hiddenCount} hidden`}
+                    </Switch>
+                </Tooltip>
+            )}
+            <Tooltip content="Open in a new tab">
+                <IconButton
+                    variant="text"
+                    color="secondary"
+                    size="small"
+                    aria-label="Open in a new tab"
+                    onClick={() => addToast({ message: `Would open example.com${page.path ?? ""} with the unsaved changes in a new tab` })}
+                >
+                    <Icon name="external-link" />
+                </IconButton>
+            </Tooltip>
+        </>
+    );
+
     return (
         <PageTypeShell currentId="page-tree">
             <EditLayout
+                ref={layoutRef}
                 variant="page"
-                style={{ "--dextinity-edit-layout-panel-width": `${editorWidth}px` } as CSSProperties}
+                style={
+                    {
+                        "--dextinity-edit-layout-panel-width": `clamp(${panelWidth.min}px, 100% - ${panelWidth.previewMin + 24}px, ${editorWidth}px)`,
+                    } as CSSProperties
+                }
                 header={
                     <PageHeader
                         variant="compact"
@@ -437,15 +602,30 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                             { label: "Move …", icon: <Icon name="folder" /> },
                             { label: "Delete …", icon: <Icon name="trash" />, color: "error", separatorBefore: true },
                         ]}
-                        primaryAction={{ label: "Save", icon: <Icon name="check" />, onClick: save }}
+                        primaryAction={{
+                            label: "Save",
+                            icon: <Icon name="check" />,
+                            onClick: save,
+                            disabled: !isDirty,
+                            keyboardShortcut: "mod+s",
+                            tooltip: isPublished ? "Save and put the changes live" : "Save, the page stays unpublished",
+                        }}
                     />
                 }
                 preview={
-                    <SampleSite url={`example.com${page.path ?? ""}`} hideStage>
+                    <SampleSite url={`example.com${page.path ?? ""}`} hideStage device={device} onDeviceChange={setDevice} actions={previewActions}>
                         <PageBlockPreview
                             blocks={blocks}
                             selectedId={openId}
-                            onSelect={(id) => open(id)}
+                            hoveredId={hoveredId}
+                            device={previewDevice}
+                            isLiveView={isLiveView}
+                            onSelect={(id) => {
+                                open(id);
+                                setPane("editor");
+                            }}
+                            onHover={setHoveredId}
+                            onSpaceChange={changeSpace}
                             blockRef={trackElement(previewElements.current)}
                         />
                     </SampleSite>
@@ -464,7 +644,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 }
             >
                 <div className={styles.editorColumn}>
-                    <PanelResizeHandle width={editorWidth} onWidthChange={setEditorWidth} />
+                    <PanelResizeHandle width={editorWidth} maxWidth={maxEditorWidth} onWidthChange={setEditorWidth} />
                     <Panel>
                         <Tabs
                             aria-label="Editor"
@@ -476,49 +656,68 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                     label: "Blocks",
                                     count: blocks.length,
                                     panel: (
-                                        <div className={styles.blockLevel}>
-                                            <div className={styles.blockNavigation}>
-                                                <Tooltip content="Up one level">
-                                                    <IconButton
-                                                        variant="text"
-                                                        color="secondary"
-                                                        size="small"
-                                                        aria-label="Up one level"
-                                                        disabled={openBlock == null}
-                                                        onClick={goUp}
-                                                    >
-                                                        <Icon name="arrow-up" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                                <Breadcrumbs
-                                                    separator="›"
-                                                    maxItems={4}
-                                                    labels={{ breadcrumbs: "Open block" }}
-                                                    items={[
-                                                        { label: "Page", onClick: () => open(null) },
-                                                        ...openPath.map((block) => ({ label: blockLabel(block), onClick: () => open(block.id) })),
-                                                    ]}
-                                                />
+                                        <BlockEditorContext.Provider
+                                            value={{
+                                                actions,
+                                                clipboard,
+                                                hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
+                                                device: previewDevice,
+                                                showErrors: isBlocksSubmitted,
+                                                rowRef: trackElement(rowElements.current),
+                                            }}
+                                        >
+                                            <div className={styles.blockLevel}>
+                                                <div className={styles.blockNavigation}>
+                                                    <Tooltip content="Up one level">
+                                                        <IconButton
+                                                            variant="text"
+                                                            color="secondary"
+                                                            size="small"
+                                                            aria-label="Up one level"
+                                                            disabled={openBlock == null}
+                                                            onClick={goUp}
+                                                        >
+                                                            <Icon name="arrow-up" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                    <Breadcrumbs
+                                                        separator="›"
+                                                        maxItems={4}
+                                                        labels={{ breadcrumbs: "Open block" }}
+                                                        items={[
+                                                            { label: "Page", onClick: () => open(null) },
+                                                            ...openPath.map((block) => ({ label: blockLabel(block), onClick: () => open(block.id) })),
+                                                        ]}
+                                                    />
+                                                </div>
+                                                <div
+                                                    key={openId ?? "page"}
+                                                    className={styles.blockLevelContent}
+                                                    data-direction={direction ?? undefined}
+                                                >
+                                                    {openBlock == null || openLocation == null ? (
+                                                        <>
+                                                            <BlockListEditor address={pageListAddress} list={pageListDefinition} blocks={blocks} />
+                                                            <p className={styles.insertionHint}>
+                                                                Hidden blocks stay saved but aren’t live, even on a published page – so content can be
+                                                                prepared ahead.
+                                                            </p>
+                                                        </>
+                                                    ) : (
+                                                        <PageBlockFields
+                                                            block={openBlock}
+                                                            isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
+                                                            place={{
+                                                                address: openLocation.address,
+                                                                list: listDefinition(openLocation.address, blocks),
+                                                                index: openLocation.index,
+                                                                count: listBlocks(blocks, openLocation.address).length,
+                                                            }}
+                                                        />
+                                                    )}
+                                                </div>
                                             </div>
-                                            {openBlock == null ? (
-                                                <BlockListEditor
-                                                    address={pageListAddress}
-                                                    list={pageListDefinition}
-                                                    blocks={blocks}
-                                                    actions={actions}
-                                                    showErrors={isBlocksSubmitted}
-                                                    rowRef={trackElement(rowElements.current)}
-                                                />
-                                            ) : (
-                                                <PageBlockFields
-                                                    key={openBlock.id}
-                                                    block={openBlock}
-                                                    actions={actions}
-                                                    showErrors={isBlocksSubmitted}
-                                                    rowRef={trackElement(rowElements.current)}
-                                                />
-                                            )}
-                                        </div>
+                                        </BlockEditorContext.Provider>
                                     ),
                                 },
                                 { value: "seo", label: "SEO", panel: <SeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
@@ -573,6 +772,28 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     )}
                 </BlockPicker>
             </Drawer>
+            <ConfirmDialog
+                open={leave != null}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) {
+                        setLeave(null);
+                    }
+                }}
+                title="Unsaved changes"
+                description={isPublished ? "When saved, they go live right away." : "The content stays unpublished when saved."}
+                confirmLabel="Save and continue"
+                onConfirm={() => {
+                    if (save()) {
+                        leave?.();
+                    }
+                    setLeave(null);
+                }}
+                secondaryLabel="Discard"
+                onSecondary={() => {
+                    leave?.();
+                    setLeave(null);
+                }}
+            />
             <ToastViewport toasts={toasts} onDismiss={dismiss} />
         </PageTypeShell>
     );

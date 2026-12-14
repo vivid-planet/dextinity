@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AiModeTool } from "./AiModeToolsets";
 import { type AiModeDataGridState, createDataGridTools } from "./dataGridTools";
+import { createTestToolHelpers } from "./testToolHelpers";
 
 const columns: GridColDef[] = [
     { field: "title", headerName: "Title" },
@@ -55,7 +56,7 @@ function createTools({
         isLoading,
         ...forms,
     });
-    const call = (name: string, args: Record<string, unknown> = {}) => findTool(tools, name).handler(args, { clearTextSelection: vi.fn() });
+    const call = (name: string, args: Record<string, unknown> = {}) => findTool(tools, name).handler(args, createTestToolHelpers());
     return { ...grid, tools, call };
 }
 

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AiModeToolsetsProvider, type AiModeToolsetsStore, useAiModeToolsetsStore } from "./AiModeToolsets";
 import { createTestBlocks, stageItem, textItem } from "./testBlocks";
+import { createTestToolHelpers } from "./testToolHelpers";
 import { type AiModePageTreeDocumentTab, useAiModePageTreeDocumentToolset } from "./useAiModePageTreeDocumentToolset";
 
 vi.mock("../blocks/context/useBlockContext", () => ({ useBlockContext: () => ({}) }));
@@ -68,7 +69,7 @@ function renderEditPage(path: string, { hasTabs }: { hasTabs?: boolean } = {}) {
     );
 }
 
-const callTool = (name: string, args: Record<string, unknown> = {}) => store.getTool(name)?.handler(args, { clearTextSelection: vi.fn() });
+const callTool = (name: string, args: Record<string, unknown> = {}) => store.getTool(name)?.handler(args, createTestToolHelpers());
 
 describe("useAiModePageTreeDocumentToolset", () => {
     it("reports the open block of the first tab, whose URL is the editor's own", () => {

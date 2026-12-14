@@ -11,6 +11,7 @@ import {
     useAiModeToolset,
     useAiModeToolsetsStore,
 } from "./AiModeToolsets";
+import { createTestToolHelpers } from "./testToolHelpers";
 
 function createTool(name: string, handler: AiModeTool["handler"] = () => name): AiModeTool {
     return { name, description: `The tool ${name}`, inputSchema: { type: "object", properties: {} }, handler };
@@ -109,7 +110,7 @@ describe("AI Mode toolsets", () => {
         );
 
         expect(store.getTools().map(({ name }) => name)).toEqual(["a", "b"]);
-        expect(store.getTool("a")?.handler({}, { clearTextSelection: vi.fn() })).toBe("outer");
+        expect(store.getTool("a")?.handler({}, createTestToolHelpers())).toBe("outer");
         expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('The AI Mode toolset "page" has a tool "a"'));
     });
 });

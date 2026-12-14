@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { AiModeTool } from "../aiMode/AiModeToolsets";
+import type { AiModeTool, AiModeWaitForOpenedPageOptions } from "../aiMode/AiModeToolsets";
+import { createTestToolHelpers } from "../aiMode/testToolHelpers";
 import { createDamTools, type DamAiModeItem } from "./damAiModeTools";
 
 const items: DamAiModeItem[] = [
@@ -20,8 +21,10 @@ function createTools({ isLoading = false, search = "", page = 2 }: { isLoading?:
         pageSize: 20,
         ...callbacks,
     });
-    const call = (name: string, args: Record<string, unknown> = {}) => findTool(tools, name).handler(args, { clearTextSelection: vi.fn() });
-    return { ...callbacks, call };
+    const waitForOpenedPage = vi.fn(async ({ result }: AiModeWaitForOpenedPageOptions) => result);
+    const call = (name: string, args: Record<string, unknown> = {}) =>
+        findTool(tools, name).handler(args, createTestToolHelpers({ waitForOpenedPage }));
+    return { ...callbacks, call, waitForOpenedPage };
 }
 
 function findTool(tools: AiModeTool[], name: string) {
@@ -109,6 +112,18 @@ describe("open_dam_folder and open_dam_file", () => {
 
         expect(openFolder).toHaveBeenCalledWith("f1");
         expect(openFile).toHaveBeenCalledWith("1");
+    });
+
+    // The grid keeps its toolset when it opens another folder, so a new toolset doesn't tell that the folder is open.
+    it("returns once the grid shows the folder that was opened", async () => {
+        const { call, waitForOpenedPage } = createTools();
+
+        await call("open_dam_folder", { id: "f1" });
+
+        const { isOpen } = waitForOpenedPage.mock.calls[0][0];
+        const gridIn = (folderId: string) => ({ id: "dam_grid", description: "The DAM grid", context: { folder: { id: folderId, name: "Folder" } } });
+        expect(isOpen?.([gridIn("f0")])).toBe(false);
+        expect(isOpen?.([gridIn("f1")])).toBe(true);
     });
 
     it("require an ID", () => {

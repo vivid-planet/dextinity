@@ -1,4 +1,5 @@
 import type { AiModeTool } from "./AiModeToolsets";
+import { type AiModePageTreeDocumentState, pageTreeDocumentToolsetId } from "./pageTreeDocumentTools";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,7 +33,7 @@ export const createPageTreeNavigationTools = ({
         },
         // Navigating changes no data, so the chat runs it without asking.
         readOnlyHint: true,
-        handler: (args) => {
+        handler: (args, { waitForOpenedPage }) => {
             const id = String(args.id ?? "");
             if (!uuidPattern.test(id)) {
                 throw new Error(`open_page_tree_node requires the ID of a page tree node, a UUID, but got "${id}".`);
@@ -44,8 +45,16 @@ export const createPageTreeNavigationTools = ({
 
             const path = getEditPath({ id, category });
             navigate(path);
-            // A page with unsaved changes asks the user before it is left, and the user may decide to stay.
-            return `Asked the editor to open the page at ${path}. If the page that was open has unsaved changes, the user first decides whether to discard them and may stay on it, so check which page is open ("pageTreeNodeId" in the context of the editor's toolset) before you refer to it.`;
+            return waitForOpenedPage({
+                result: `Opened the page at ${path} in the editor.`,
+                // The editor keeps its toolset when it opens another node.
+                isOpen: (toolsets) =>
+                    toolsets.some(
+                        (toolset) =>
+                            toolset.id === pageTreeDocumentToolsetId &&
+                            (toolset.context as AiModePageTreeDocumentState | undefined)?.pageTreeNodeId === id,
+                    ),
+            });
         },
     },
 ];

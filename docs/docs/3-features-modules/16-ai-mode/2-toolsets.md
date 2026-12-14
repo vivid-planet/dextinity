@@ -30,7 +30,7 @@ useAiModeToolset({
 - The tools are available to the agent only while the toolset is mounted, so the agent sees only the tools of the page that is open. A call that arrives for a tool whose page is gone gets an answer that says so. So does a call of a tool that isn't read-only whose page closes while the call runs, e.g. while a block edit loads a DAM file: the changes it made to the page's state are lost with the page, although the handler succeeded. A read-only tool's result is returned as it is, because such a tool may close its page on purpose, e.g. to open a form.
 - A tool's name must be unique among the mounted toolsets, and must not be the name of a tool of the MCP server either: the chat gives a tool whose name another tool already has a suffix (`_2`), which no description mentions. The AI Mode leaves out a tool whose name an outer toolset already has, and logs an error.
 - The toolset is registered again on every render, so that the handlers are always those of the latest render. Only a change of the description, the context, or the tools' definitions reaches the agent, so the toolset needn't be memoized.
-- A handler gets the arguments of the call and, as its second argument, helpers for what the chat owns rather than the page: `clearTextSelection` clears the [selected text](#selected-text), e.g. after a tool changed the content it was selected in.
+- A handler gets the arguments of the call and, as its second argument, helpers for what the chat owns rather than the page: `clearTextSelection` clears the [selected text](#selected-text), e.g. after a tool changed the content it was selected in, and `waitForOpenedPage` lets a tool that opens a page return once the agent can use that page's tools, see [Tools that open a page](#tools-that-open-a-page).
 
 Use the `AiModeToolset` component instead of the hook for a toolset that other toolsets are rendered in, e.g. a page that opens its editor in a stack. The agent then gets the inner toolsets after it, so it reads the toolsets from the outside in. With the hook, the inner toolset would register first, because React runs the effects of children first.
 
@@ -43,6 +43,21 @@ A tool belongs to the toolset of the page it needs:
 - A tool that opens something only a page lists stays in that page's toolset, e.g. `open_<entity>_form` of an entity's grid: the agent finds the IDs only on the grid, so it is there anyway when it opens one.
 
 Every tool of the admin's navigation is in the chat on every page, so it only gets tools that open something.
+
+### Tools that open a page
+
+The chat sends its tools with every request, and the result of a tool call goes back with the next one. A page that opens registers its toolset only once it has rendered, and a form often only once its query has loaded. If a tool that opens a page returned right away, the next request would still have the tools of the page that was open before: the agent couldn't fill in the form it just opened, and would call the tools of a page that is gone.
+
+So a tool that opens a page returns `waitForOpenedPage` of its helpers:
+
+```ts
+handler: (args, { waitForOpenedPage }) => {
+    openEditForm(id);
+    return waitForOpenedPage({ result: `Opened the form of the row ${id}.` });
+},
+```
+
+It resolves once a toolset that wasn't mounted when the tool was called registers tools. Its result tells the agent which tools it gained and which tools of the page that was open before are gone. A page that keeps its toolset while it shows something else, e.g. the DAM grid that opens another folder or the editor that opens another page tree node, passes `isOpen`, which checks the context of its toolset instead. If no page registers its tools within 10 seconds, the call fails with an error that names the possible causes: the page is still loading, it offers no tools, or the user stayed on a page with unsaved changes.
 
 ### Context
 
@@ -238,4 +253,4 @@ useAiModePageTreeDocumentToolset({
 >
 ```
 
-When the page that is open has unsaved changes, the admin asks the user before it opens the node, as on any navigation. Because the user may stay on the page, the tool reports only that it asked to open the node, and tells the agent to check which page is open before referring to it.
+When the page that is open has unsaved changes, the admin asks the user before it opens the node, as on any navigation. The tool returns once the editor shows the node, so if the user stays on the page, the call fails after the timeout, see [Tools that open a page](#tools-that-open-a-page).

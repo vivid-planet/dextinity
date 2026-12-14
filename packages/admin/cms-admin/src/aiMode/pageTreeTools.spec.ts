@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { AiModeWaitForOpenedPageOptions } from "./AiModeToolsets";
 import { createPageTreeNavigationTools } from "./pageTreeTools";
+import { createTestToolHelpers } from "./testToolHelpers";
 
 const scopeUrl = "/main/en";
 
@@ -17,7 +19,7 @@ function getPageTreeNavigationTool(name: string) {
     if (!tool) {
         throw new Error(`No page tree navigation tool "${name}"`);
     }
-    return { tool, call: (args: Record<string, unknown>) => tool.handler(args, { clearTextSelection: vi.fn() }), navigate };
+    return { tool, call: (args: Record<string, unknown>) => tool.handler(args, createTestToolHelpers()), navigate };
 }
 
 it("keeps every description within 4096 characters, the limit for a tool description", () => {
@@ -41,10 +43,18 @@ describe("open_page_tree_node", () => {
         expect(getPageTreeNavigationTool("open_page_tree_node").tool.readOnlyHint).toBe(true);
     });
 
-    it("doesn't claim the page is open, as the user may decide to stay on a page with unsaved changes", () => {
-        const { call } = getPageTreeNavigationTool("open_page_tree_node");
+    // The editor keeps its toolset when it opens another node, so a new toolset doesn't tell that the node is open.
+    it("returns once the editor shows the node", async () => {
+        const navigate = vi.fn();
+        const tool = createTools(navigate)[0];
+        const waitForOpenedPage = vi.fn(async ({ result }: AiModeWaitForOpenedPageOptions) => result);
 
-        expect(call({ id: nodeId, category: "topMenu" })).toContain('"pageTreeNodeId" in the context of the editor\'s toolset');
+        await tool.handler({ id: nodeId, category: "topMenu" }, createTestToolHelpers({ waitForOpenedPage }));
+
+        const { isOpen } = waitForOpenedPage.mock.calls[0][0];
+        const editorOf = (pageTreeNodeId: string) => ({ id: "pageTreeDocument", description: "The editor", context: { pageTreeNodeId } });
+        expect(isOpen?.([editorOf("another-node")])).toBe(false);
+        expect(isOpen?.([editorOf(nodeId)])).toBe(true);
     });
 
     it("refuses an ID that is no UUID, so it cannot reach another path", () => {

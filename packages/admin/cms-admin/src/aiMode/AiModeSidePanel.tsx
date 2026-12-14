@@ -12,10 +12,14 @@ import { useAiMode, useAiModeChatConfig } from "./AiModeProvider";
 import { useAiModeToolsetsStore } from "./AiModeToolsets";
 import { ScriptLoader } from "./ScriptLoader";
 import { useTextSelectionStore } from "./textSelection";
+import { createWaitForOpenedPage } from "./waitForOpenedPage";
 
 const desktopWidth = 400;
 
 const contextPushDebounceMs = 300;
+
+// Long enough for a page to load its data, e.g. a form its query, and for the user to decide about unsaved changes.
+const openedPageTimeoutMs = 10_000;
 
 /**
  * The chat of the AI Mode, the side panel of the `MasterLayout`: `<MasterLayout sidePanelComponent={AiModeSidePanel} />`.
@@ -101,7 +105,10 @@ function AiModeChatSidePanel({
                     if (!registration) {
                         return `${definition.name} isn't available on the page that is open in the admin anymore.`;
                     }
-                    const result = await registration.tool.handler(args, { clearTextSelection: textSelectionStore.clear });
+                    const result = await registration.tool.handler(args, {
+                        clearTextSelection: textSelectionStore.clear,
+                        waitForOpenedPage: createWaitForOpenedPage(toolsetsStore, { timeoutMs: openedPageTimeoutMs }),
+                    });
                     // A read-only tool may close its page on purpose, e.g. one that opens a form, and its result stays true.
                     if (!registration.tool.readOnlyHint && !registration.isMounted()) {
                         return `The page of ${definition.name} was closed while the call ran, so the unsaved changes it made were lost with the page. Check which page is open in the admin and read its state again before you retry.`;

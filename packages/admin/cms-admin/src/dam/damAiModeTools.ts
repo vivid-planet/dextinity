@@ -6,6 +6,8 @@ type DamFileItem = { __typename: "DamFile"; id: string; name: string; mimetype: 
 /** An item of the DAM grid, as its query returns it. Only the fields the agent reads are listed. */
 export type DamAiModeItem = DamFolderItem | DamFileItem;
 
+export const damGridToolsetId = "dam_grid";
+
 export type DamAiModeFolder = { id: string; name: string; parents: Array<{ name: string }> };
 
 function summarizeItem(item: DamAiModeItem) {
@@ -111,13 +113,18 @@ export function createDamTools({
             },
             // Navigating and changing the view change no data, so the chat runs them without asking.
             readOnlyHint: true,
-            handler: (args) => {
+            handler: (args, { waitForOpenedPage }) => {
                 const id = String(args.id ?? "");
                 if (id === "") {
                     throw new Error('open_dam_folder requires "id", the ID of a folder.');
                 }
                 openFolder(id);
-                return "Opened the folder. Read what it contains with get_dam_items.";
+                return waitForOpenedPage({
+                    result: "Opened the folder. Read what it contains with get_dam_items.",
+                    // The grid keeps its toolset when it opens another folder.
+                    isOpen: (toolsets) =>
+                        toolsets.some((toolset) => toolset.id === damGridToolsetId && (toolset.context?.folder as { id: string } | null)?.id === id),
+                });
             },
         },
         {
@@ -131,13 +138,13 @@ export function createDamTools({
             },
             // Navigating and changing the view change no data, so the chat runs them without asking.
             readOnlyHint: true,
-            handler: (args) => {
+            handler: (args, { waitForOpenedPage }) => {
                 const id = String(args.id ?? "");
                 if (id === "") {
                     throw new Error('open_dam_file requires "id", the ID of a file.');
                 }
                 openFile(id);
-                return "Opened the form of the file.";
+                return waitForOpenedPage({ result: "Opened the form of the file." });
             },
         },
     ];

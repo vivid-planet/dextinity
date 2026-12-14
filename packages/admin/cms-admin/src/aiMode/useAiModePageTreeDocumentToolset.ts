@@ -9,7 +9,12 @@ import { useContentScope } from "../contentScope/Provider";
 import { useAiModeToolset } from "./AiModeToolsets";
 import type { AiModeBlockRoot } from "./blockRoutes";
 import { summarizeBlockStateForAiMode } from "./blockStateSummary";
-import { type AiModePageTreeDocumentState, createPageTreeDocumentTools, getDocumentTypeLabel } from "./pageTreeDocumentTools";
+import {
+    type AiModePageTreeDocumentState,
+    createPageTreeDocumentTools,
+    getDocumentTypeLabel,
+    pageTreeDocumentToolsetId,
+} from "./pageTreeDocumentTools";
 
 /** @experimental */
 export type AiModePageTreeDocumentTab = {
@@ -86,7 +91,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     useAiModeToolset(
         state && document
             ? {
-                  id: "pageTreeDocument",
+                  id: pageTreeDocumentToolsetId,
                   description: `The editor of the ${getDocumentTypeLabel(state.documentType)} open in the page tree. It has its unsaved changes, which the tools of the MCP server don't.`,
                   context: state,
                   tools: createPageTreeDocumentTools({

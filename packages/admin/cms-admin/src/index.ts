@@ -2,7 +2,14 @@ export { AiModeFormToolset } from "./aiMode/AiModeFormToolset";
 export { AiModeHeaderItem, type AiModeHeaderItemProps } from "./aiMode/AiModeHeaderItem";
 export { AiModeProvider, type AiModeProviderProps } from "./aiMode/AiModeProvider";
 export { AiModeSidePanel } from "./aiMode/AiModeSidePanel";
-export { type AiModeTool, type AiModeToolHelpers, AiModeToolset, type AiModeToolsetOptions, useAiModeToolset } from "./aiMode/AiModeToolsets";
+export {
+    type AiModeTool,
+    type AiModeToolHelpers,
+    AiModeToolset,
+    type AiModeToolsetOptions,
+    type AiModeWaitForOpenedPageOptions,
+    useAiModeToolset,
+} from "./aiMode/AiModeToolsets";
 export { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
 export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
 export { summarizeBlockStateForAiMode } from "./aiMode/blockStateSummary";

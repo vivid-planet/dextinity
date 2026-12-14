@@ -387,13 +387,13 @@ function createOpenFormTool({
         },
         // Navigating changes no data, so the chat runs it without asking.
         readOnlyHint: true,
-        handler: (args) => {
+        handler: (args, { waitForOpenedPage }) => {
             if (args.id === undefined) {
                 if (!openAddForm) {
                     throw new Error(`"id" is missing. The ${entityLabel} have no form for a new one, so pass the ID of the row to open.`);
                 }
                 openAddForm();
-                return `Opened the form for a new one of the ${entityLabel}.`;
+                return waitForOpenedPage({ result: `Opened the form for a new one of the ${entityLabel}.` });
             }
 
             if (!openEditForm) {
@@ -406,7 +406,7 @@ function createOpenFormTool({
                 );
             }
             openEditForm(id);
-            return `Opened the form of the row ${id}.`;
+            return waitForOpenedPage({ result: `Opened the form of the row ${id}.` });
         },
     };
 }

@@ -7,6 +7,20 @@ import { createContext, type PropsWithChildren, useContext, useEffect, useState,
  */
 export type AiModeToolHelpers = {
     clearTextSelection: () => void;
+    /**
+     * For a tool that opens another page or view, so that the agent gets its result only once it can use the tools there.
+     * Resolves with `result` and which tools the agent gained and lost, once a toolset that wasn't mounted when the tool
+     * was called registers tools, or once `isOpen` returns true for the mounted toolsets. Rejects after a timeout.
+     */
+    waitForOpenedPage: (options: AiModeWaitForOpenedPageOptions) => Promise<string>;
+};
+
+/** @experimental */
+export type AiModeWaitForOpenedPageOptions = {
+    /** What the tool did, e.g. "Opened the form of the row 1." */
+    result: string;
+    /** For a page that may keep its toolset, e.g. a grid that opens another folder: whether it shows what the tool opened. */
+    isOpen?: (toolsets: AiModeToolsetOptions[]) => boolean;
 };
 
 /**
@@ -61,6 +75,8 @@ export type AiModeToolsetsStore = {
      * that closes while one of its tools runs takes the changes the tool made to its state with it.
      */
     getToolRegistration: (name: string) => { tool: AiModeTool; isMounted: () => boolean } | undefined;
+    /** Remembers the toolsets mounted now, to tell later whether a toolset mounted since, e.g. one of a page a tool opened. */
+    markMountedToolsets: () => (toolset: AiModeToolsetOptions) => boolean;
     register: (token: symbol, depth: number, toolset: AiModeToolsetOptions) => void;
     unregister: (token: symbol) => void;
     /** Notifies when a toolset mounts or unmounts, or its description, context, or tool definitions change. */
@@ -132,6 +148,13 @@ function createAiModeToolsetsStore(): AiModeToolsetsStore {
         getTools: () => tools,
         getTool: (name) => getToolRegistration(name)?.tool,
         getToolRegistration: (name) => getToolRegistration(name),
+        markMountedToolsets: () => {
+            const mountedTokens = new Set(registrations.keys());
+            return (toolset) => {
+                const token = tokensByToolset.get(toolset);
+                return token !== undefined && !mountedTokens.has(token);
+            };
+        },
         register: (token, depth, toolset) => {
             const previous = registrations.get(token);
             const signature = getSignature(depth, toolset);

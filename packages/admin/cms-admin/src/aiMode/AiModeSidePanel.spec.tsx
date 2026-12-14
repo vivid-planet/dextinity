@@ -119,7 +119,24 @@ function getRegisteredTools() {
     return bridge.registerHostTools.mock.lastCall?.[0] as Array<{ name: string; handler: (args: Record<string, unknown>) => unknown }>;
 }
 
-function renderSidePanel({ beforeSidePanel, locale = "en" }: { beforeSidePanel?: ReactNode; locale?: string } = {}) {
+function renderSidePanel({
+    beforeSidePanel,
+    locale = "en",
+    withPageTreeToolset = true,
+}: {
+    beforeSidePanel?: ReactNode;
+    locale?: string;
+    withPageTreeToolset?: boolean;
+} = {}) {
+    const content = (
+        <>
+            {beforeSidePanel}
+            <AiModeSidePanel />
+            <OpenTopMenuButton />
+            <OpenablePage />
+        </>
+    );
+
     return render(
         <IntlProvider locale={locale}>
             <RouterMemoryRouter initialEntries={["/main/en/pages/pagetree/main-navigation"]}>
@@ -130,12 +147,13 @@ function renderSidePanel({ beforeSidePanel, locale = "en" }: { beforeSidePanel?:
                         aiHubProxyUrl="https://admin.test/api/ai-hub"
                         mcpServerUrl="https://admin.test/api/mcp"
                     >
-                        <AiModeToolset id="pageTree" description="The page tree" tools={[createTool("open_page_tree_node")]}>
-                            {beforeSidePanel}
-                            <AiModeSidePanel />
-                            <OpenTopMenuButton />
-                            <OpenablePage />
-                        </AiModeToolset>
+                        {withPageTreeToolset ? (
+                            <AiModeToolset id="pageTree" description="The page tree" tools={[createTool("open_page_tree_node")]}>
+                                {content}
+                            </AiModeToolset>
+                        ) : (
+                            content
+                        )}
                     </AiModeProvider>
                 </CurrentUserContext.Provider>
             </RouterMemoryRouter>
@@ -260,6 +278,24 @@ describe("AiModeSidePanel", () => {
         fireEvent.click(aiModeSwitch);
 
         expect(container.querySelector("ai-hub-chat")).not.toHaveAttribute("initial-conversation-id");
+    });
+
+    it("stores a conversation that the chat reports while it closes on a page without a toolset", () => {
+        const { container } = renderSidePanel({ withPageTreeToolset: false });
+        fireEvent.click(screen.getByRole("button", { name: "Toggle page" }));
+        const chat = container.querySelector("ai-hub-chat");
+
+        fireEvent.click(screen.getByRole("button", { name: "Toggle page" }));
+        chat?.dispatchEvent(
+            new CustomEvent("chat_conversation_changed", {
+                bubbles: true,
+                composed: true,
+                detail: { properties: { conversationId: "conversation-1" } },
+            }),
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Toggle page" }));
+
+        expect(container.querySelector("ai-hub-chat")).toHaveAttribute("initial-conversation-id", "conversation-1");
     });
 
     it("registers the MCP server of the API and the host tools once, and pushes the new location on navigation", () => {

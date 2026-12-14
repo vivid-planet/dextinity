@@ -42,7 +42,7 @@ function AiModeChatSidePanel({
     aiHubProxyUrl: string;
     mcpServerUrl: string;
 }) {
-    const { isOpen } = useAiMode();
+    const { isOpen, isAvailable } = useAiMode();
     const { headerHeight } = useContext(MasterLayoutContext);
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -80,9 +80,10 @@ function AiModeChatSidePanel({
     const registeredToolsSignatureRef = useRef<string | null>(null);
 
     // The chat stays mounted until the side panel has finished closing, and closing with the switch has already forgotten
-    // the conversation, which a late change of the chat mustn't store again.
-    const isOpenRef = useRef(isOpen);
-    isOpenRef.current = isOpen;
+    // the conversation, which a late change of the chat mustn't store again. A page without a toolset closes the side
+    // panel too, but keeps the conversation for the return to a page with one.
+    const isSwitchedOffRef = useRef(false);
+    isSwitchedOffRef.current = !isOpen && isAvailable;
 
     // Each call replaces the tools the chat had, so it gets the tools of every mounted toolset. Only a change the agent
     // sees registers them again: the handlers are looked up when a tool is called.
@@ -125,7 +126,7 @@ function AiModeChatSidePanel({
             registeredToolsSignatureRef.current = JSON.stringify([]);
 
             const handleConversationChanged = (event: Event) => {
-                if (!isOpenRef.current) {
+                if (isSwitchedOffRef.current) {
                     return;
                 }
                 const { conversationId } = (event as ConversationChangedEvent).detail.properties;

@@ -6,7 +6,7 @@ import type { AiModeTool } from "./AiModeToolsets";
 import { createAiModeEditBlocksTool } from "./blockEditTool";
 import type { AiModeBlockRoot } from "./blockRoutes";
 import { summarizeBlockStateForAiMode } from "./blockStateSummary";
-import { isIsoDate } from "./isoDate";
+import { isIsoDate, toLocalIsoDate } from "./isoDate";
 
 type FormValues = Record<string, unknown>;
 
@@ -54,6 +54,7 @@ export type AiModeFormField = {
 
 type SettableField = Extract<AiModeFormField, { type: "text" | "date" | "boolean" | "select" | "multiSelect" | "reference" }>;
 type ReferenceField = Extract<AiModeFormField, { type: "reference" }>;
+type SelectField = Extract<AiModeFormField, { type: "select" | "multiSelect" }>;
 type BlockField = Extract<AiModeFormField, { type: "block" }>;
 type EditableBlockField = BlockField & { schemaBlockName: string };
 
@@ -150,8 +151,28 @@ async function toFormValue(
     return { value };
 }
 
-/** The value as the agent reads it: a summary for a block, the ID and label of a selected option. */
+/**
+ * The value as the agent reads it: a summary for a block, the ID and label of a selected option, the value and label of
+ * a selected select option, and a date as set_<entity>_form_values takes it.
+ */
 function summarizeValue(field: AiModeFormField, value: unknown) {
+    if (field.type === "date") {
+        return toLocalIsoDate(value);
+    }
+    if (field.type === "select" || field.type === "multiSelect") {
+        const findOption = (optionValue: unknown) => field.options.find((candidate) => candidate.value === optionValue);
+        const summarizeOption = (optionValue: unknown) => {
+            const option = findOption(optionValue);
+            return option ? { value: option.value, label: option.label } : optionValue;
+        };
+        if (Array.isArray(value)) {
+            return value.map(summarizeOption);
+        }
+        if (findOption(value) === undefined && (value === undefined || value === null || value === "")) {
+            return null;
+        }
+        return summarizeOption(value);
+    }
     if (field.type === "block") {
         return summarizeBlockStateForAiMode(field.block, value, { route: field.name });
     }
@@ -167,7 +188,7 @@ function summarizeValue(field: AiModeFormField, value: unknown) {
 
 /**
  * The tools of an entity's create or edit form: `get_<entity>_form_state` and `set_<entity>_form_values`, for a form with a
- * reference field `get_<entity>_form_options`, and for a form with a block field `edit_<entity>_form_blocks`. Like
+ * reference or select field `get_<entity>_form_options`, and for a form with a block field `edit_<entity>_form_blocks`. Like
  * `edit_page_blocks`, they change the form as unsaved changes, which the user saves.
  */
 export function createFormTools({
@@ -193,6 +214,9 @@ export function createFormTools({
     const editableBlockFields = blockFields.filter((field): field is EditableBlockField => field.schemaBlockName !== undefined);
     const readOnlyBlockFields = blockFields.filter((field) => field.schemaBlockName === undefined);
     const referenceFields = fields.filter((field): field is ReferenceField => field.type === "reference");
+    const selectFields = fields.filter((field): field is SelectField => field.type === "select" || field.type === "multiSelect");
+    const dateFields = fields.filter((field) => field.type === "date");
+    const optionFields = [...referenceFields, ...selectFields];
     const listNames = (list: AiModeFormField[]) => list.map(({ name }) => name).join(", ");
 
     return [
@@ -204,8 +228,14 @@ export function createFormTools({
                     blockFields.length > 0
                         ? `The block fields (${listNames(blockFields)}) are summarized: their structure with the route of every block in a list, the fields of every block by name, the texts that aren't a field, files, and links. `
                         : ""
+                }${referenceFields.length > 0 ? `The fields ${listNames(referenceFields)} have the ID and label of the selected option. ` : ""}${
+                    selectFields.length > 0
+                        ? `The fields ${listNames(selectFields)} have the value and label of the selected options; get_${entityName}_form_options lists all their options. `
+                        : ""
                 }${
-                    referenceFields.length > 0 ? `The fields ${listNames(referenceFields)} have the ID and label of the selected option. ` : ""
+                    dateFields.length > 0
+                        ? `The fields ${listNames(dateFields)} are dates in the format YYYY-MM-DD, as the user sees them in the form and as set_${entityName}_form_values takes them. `
+                        : ""
                 }To change the fields, use set_${entityName}_form_values.`,
             inputSchema: { type: "object", properties: {} },
             readOnlyHint: true,
@@ -218,21 +248,26 @@ export function createFormTools({
                 };
             },
         },
-        ...(referenceFields.length > 0
+        ...(optionFields.length > 0
             ? [
                   {
                       name: `get_${entityName}_form_options`,
-                      description: `List the options of a field of the ${entityLabel} form that selects other entities (${listNames(referenceFields)}), with their IDs and labels, to set the field with set_${entityName}_form_values.`,
+                      description: `List the options of a field of the ${entityLabel} form that has options (${listNames(optionFields)}), with their labels and what set_${entityName}_form_values takes: ${
+                          referenceFields.length > 0 ? `the IDs of the options of ${listNames(referenceFields)}, ` : ""
+                      }${selectFields.length > 0 ? `the values of the options of ${listNames(selectFields)}, ` : ""}by which the field is set.`,
                       inputSchema: {
                           type: "object",
-                          properties: { field: { type: "string", enum: referenceFields.map(({ name }) => name) } },
+                          properties: { field: { type: "string", enum: optionFields.map(({ name }) => name) } },
                           required: ["field"],
                       },
                       readOnlyHint: true,
                       handler: async (args: Record<string, unknown>) => {
-                          const field = referenceFields.find((candidate) => candidate.name === args.field);
+                          const field = optionFields.find((candidate) => candidate.name === args.field);
                           if (!field) {
-                              throw new Error(`"${String(args.field)}" is no field with options. These have: ${listNames(referenceFields)}.`);
+                              throw new Error(`"${String(args.field)}" is no field with options. These have: ${listNames(optionFields)}.`);
+                          }
+                          if (field.type !== "reference") {
+                              return field.options.map(({ value, label }) => ({ value, label }));
                           }
                           const options = await field.loadOptions(form.getState().values);
                           return options.map((option) => ({ id: option.id, label: field.getOptionLabel(option) }));

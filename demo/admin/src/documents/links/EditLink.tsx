@@ -13,7 +13,15 @@ import {
     useStackApi,
 } from "@dextinity/admin";
 import { ArrowLeft } from "@dextinity/admin-icons";
-import { BlockAdminComponentRoot, ContentScopeIndicator, createUsePage, PageName, TranslateContentMenuItem } from "@dextinity/cms-admin";
+import {
+    type AiModeBlockRoot,
+    BlockAdminComponentRoot,
+    ContentScopeIndicator,
+    createUsePage,
+    PageName,
+    TranslateContentMenuItem,
+    useAiModePageTreeDocumentToolset,
+} from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { LinkBlock } from "@src/common/blocks/LinkBlock";
 import { useIntl } from "react-intl";
@@ -32,6 +40,7 @@ const usePage = createUsePage({
                 id
                 name
                 slug
+                path
                 parentId
                 document {
                     ... on DocumentInterface {
@@ -57,6 +66,8 @@ const usePage = createUsePage({
     `,
 });
 
+const aiModeRootBlocks: AiModeBlockRoot[] = [{ name: "content", block: LinkBlock, schemaBlockName: "Link" }];
+
 interface Props {
     id: string;
 }
@@ -67,6 +78,7 @@ export const EditLink = ({ id }: Props) => {
 
     const {
         pageState: linkState,
+        setPageState: setLinkState,
         rootBlocksApi,
         hasChanges,
         loading,
@@ -76,6 +88,14 @@ export const EditLink = ({ id }: Props) => {
         translateContent,
     } = usePage({
         pageId: id,
+    });
+
+    useAiModePageTreeDocumentToolset({
+        pageTreeNodeId: id,
+        pageState: linkState,
+        setPageState: setLinkState,
+        hasChanges,
+        rootBlocks: aiModeRootBlocks,
     });
 
     const handleSaveAction = async () => {

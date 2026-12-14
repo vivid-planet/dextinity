@@ -44,7 +44,7 @@ describe("open_page_tree_node", () => {
     it("doesn't claim the page is open, as the user may decide to stay on a page with unsaved changes", () => {
         const { call } = getPageTreeNavigationTool("open_page_tree_node");
 
-        expect(call({ id: nodeId, category: "topMenu" })).toContain("check with get_page_state");
+        expect(call({ id: nodeId, category: "topMenu" })).toContain('"pageTreeNodeId" in the context of the editor\'s toolset');
     });
 
     it("refuses an ID that is no UUID, so it cannot reach another path", () => {

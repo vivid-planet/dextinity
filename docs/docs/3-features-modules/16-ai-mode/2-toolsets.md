@@ -48,7 +48,7 @@ Every tool of the admin's navigation is in the chat on every page, so it only ge
 
 The agent needs to see what the user edits, including unsaved changes, which exist only in the state of the page. Pushing the content with every change would cost too many tokens: the block state of a page is tens of kilobytes of JSON and changes with every keystroke. Pulling it only on demand leaves the agent unaware of what is open and whether it changed. So split it:
 
-- **Push** what keeps the agent oriented in the toolset's context: e.g. for a page editor, the IDs of the page and its page tree node, its path, the active tab, the selected block, and whether it has unsaved changes. The chat also pushes the content scope, the pathname, and the selected text. This costs a few hundred bytes per update, and the updates are debounced.
+- **Push** what keeps the agent oriented in the toolset's context: e.g. for a page editor, the IDs of the page and its page tree node, its path, the open root block, the selected block, and whether it has unsaved changes. The chat also pushes the content scope, the pathname, and the selected text. This costs a few hundred bytes per update, and the updates are debounced.
 - **Pull** the content with a tool, e.g. `get_page_state`, which computes it when it is called, so it is never stale.
 
 `summarizeBlockStateForAiMode` reduces the state of a block to what the agent can act on, because the full state of a page overflows its context:
@@ -192,6 +192,38 @@ The redirects of `@dextinity/cms-admin` offer their grid and form this way. The 
 ## Admin navigation
 
 `MasterMenuRoutes` registers the toolset of the admin's navigation, which is on every page. Its `open_admin_page` opens a page of the master menu, e.g. the assets or the redirects. The pages are those of the menu the user may open, and their labels are in the tool's description, so the agent needs no call to list them, and can't open a page the menu hides from the user. A route with a parameter in its path is left out unless its menu entry links to it with `to`. The toolset's context is the page of the menu that is open, also when the user is below it, e.g. on an edit page.
+
+## Page tree documents
+
+`useAiModePageTreeDocumentToolset` gives the editor of a page tree document tools named after its document type, e.g. `get_page_state` and `edit_page_blocks` for a page, or `get_link_state` and `edit_link_blocks` for a link. Call it in the editor with what `usePage` returns and the root blocks passed to `createUsePage`, each named by its key in the document:
+
+```tsx
+const { pageState, setPageState, hasChanges } = usePage({ pageId: id });
+
+useAiModePageTreeDocumentToolset({
+    pageTreeNodeId: id,
+    pageState,
+    setPageState,
+    hasChanges,
+    rootBlocks: [
+        { name: "content", block: PageContentBlock, schemaBlockName: "PageContent" },
+        { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
+        { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
+    ],
+    tabs: [
+        { key: "content", rootBlock: "content" },
+        { key: "stage", rootBlock: "stage" },
+        { key: "config", rootBlock: "seo" },
+        { key: "dependents" },
+        { key: "dependencies" },
+    ],
+});
+```
+
+- The state tool, e.g. `get_page_state`, summarizes every root block with `summarizeBlockStateForAiMode`.
+- The block editing tool, e.g. `edit_page_blocks`, changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope. `schemaNameExamples` names block types whose name in block-meta differs from their type.
+- `tabs` lists the tabs of the editor's `BlockAdminTabs` in their order, with the root block each one shows. The agent gets the open root block and the path of the open block, so it knows what the user is looking at. List every tab, also those without a root block, such as the dependents: the URL of the first tab has no segment of its own, so a segment that isn't the key of a later tab is the key of a block in the first tab. Leave it out for an editor without tabs.
+- The query of `usePage` should fetch the node's `path`, which the agent gets with the state.
 
 ## Page tree
 

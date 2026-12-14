@@ -1,11 +1,14 @@
 import { format, parse } from "date-fns";
 
+const isoDateFormat = "yyyy-MM-dd";
+
 export const getDateValue = (value: string | null | undefined): Date | null => {
     if (!value) {
         return null;
     }
 
-    const date = new Date(value);
+    // `new Date` reads a date without a time as midnight UTC, which is the previous day west of UTC.
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? parse(value, isoDateFormat, new Date()) : new Date(value);
 
     if (isNaN(date.getTime())) {
         throw new Error(`Invalid date value: ${value}`);
@@ -15,7 +18,7 @@ export const getDateValue = (value: string | null | undefined): Date | null => {
 };
 
 export const getIsoDateString = (date: Date) => {
-    return format(date, "yyyy-MM-dd");
+    return format(date, isoDateFormat);
 };
 
 export const isValidDate = (date: Date) => {

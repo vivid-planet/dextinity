@@ -125,18 +125,7 @@ function hasOpenPopup(element: Element) {
  * ```
  */
 export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
-    {
-        value,
-        children,
-        label,
-        renderEditor,
-        onSave,
-        disabled = false,
-        labels: labelsProp,
-        className,
-        slotProps,
-        ...restProps
-    }: TableInlineEditProps<Value>,
+    { value, children, label, renderEditor, onSave, disabled, labels: labelsProp, className, slotProps, ...restProps }: TableInlineEditProps<Value>,
     ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
@@ -144,7 +133,7 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
     const [draft, setDraft] = useState(value);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState(false);
-    const ownerState: TableInlineEditOwnerState = { editing, pending, error, disabled };
+    const ownerState: TableInlineEditOwnerState = { editing, pending, error, disabled: disabled === true };
 
     const rootRef = useRef<HTMLDivElement>(null);
     const mergedRef = useMergedRef(rootRef, ref);

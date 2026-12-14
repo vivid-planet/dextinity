@@ -565,3 +565,22 @@
     block-size: 20px;
     background: var(--dextinity-color-line);
 }
+
+// Variant 1: the quick filters as chips while they fit, else one chip that opens them in a drawer
+.filtersAsChips {
+    display: contents;
+}
+
+.filtersInDrawer {
+    display: none;
+}
+
+@container (max-width: 600px) {
+    .filtersAsChips {
+        display: none;
+    }
+
+    .filtersInDrawer {
+        display: contents;
+    }
+}

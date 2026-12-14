@@ -79,6 +79,8 @@ export interface ViewState {
     filters: FilterCondition[];
     search: string;
     sort: Sort | null;
+    /** The columns to sort by after `sort`, e.g. after Shift+click on a column title. */
+    thenBy?: Sort[];
     columnIds: NewsColumnId[];
 }
 
@@ -171,7 +173,7 @@ export function filterArticles(articles: NewsArticle[], { filters, search }: Pic
 }
 
 export function getViewState(view: NewsView): ViewState {
-    return { filters: view.filters, search: view.search, sort: view.sort, columnIds: view.columnIds };
+    return { filters: view.filters, search: view.search, sort: view.sort, thenBy: view.thenBy, columnIds: view.columnIds };
 }
 
 export function isSameViewState(a: ViewState, b: ViewState) {
@@ -182,7 +184,7 @@ export function isSameViewState(a: ViewState, b: ViewState) {
 export function describeChanges(saved: ViewState, current: ViewState) {
     const changes = [
         JSON.stringify(saved.filters) !== JSON.stringify(current.filters) || saved.search !== current.search ? "filters" : null,
-        JSON.stringify(saved.sort) !== JSON.stringify(current.sort) ? "sorting" : null,
+        JSON.stringify([saved.sort, saved.thenBy ?? []]) !== JSON.stringify([current.sort, current.thenBy ?? []]) ? "sorting" : null,
         JSON.stringify(saved.columnIds) !== JSON.stringify(current.columnIds) ? "columns" : null,
     ].filter((change) => change != null);
     return changes.length > 1 ? `${changes.slice(0, -1).join(", ")} and ${changes.at(-1)}` : (changes[0] ?? "");

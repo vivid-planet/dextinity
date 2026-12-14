@@ -39,13 +39,13 @@ export type TimePickerOwnerState = FieldOwnerState & {
  */
 export interface TimePickerListProps {
     /**
-     * The earliest time that can be chosen, as `HH:mm`. The list of times starts at it. A `value` before it shows no error; validate the
-     * value in the form.
+     * The earliest time that can be chosen, as `HH:mm`. The list of times starts at it and counts its steps from it. A `value` before it
+     * shows no error; validate the value in the form.
      */
     min?: string;
     /**
-     * The latest time that can be chosen, as `HH:mm`. The list of times ends at it. A `value` after it shows no error; validate the value
-     * in the form.
+     * The latest time that can be chosen, as `HH:mm`. The list of times ends at its last step up to it. A `value` after it shows no error;
+     * validate the value in the form.
      */
     max?: string;
     /**

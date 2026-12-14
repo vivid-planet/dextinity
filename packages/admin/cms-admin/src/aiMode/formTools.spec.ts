@@ -297,7 +297,33 @@ describe("a single block field", () => {
         await update({ activeType: "external", attachedBlocks: [{ type: "external", props: { targetUrl: "https://example.org" } }] });
         expect(form.getState().values.target).toEqual({
             activeType: "external",
-            attachedBlocks: [{ type: "external", props: { targetUrl: "https://example.org" } }],
+            attachedBlocks: [
+                { type: "internal", props: { targetPage: null } },
+                { type: "external", props: { targetUrl: "https://example.org" } },
+            ],
+        });
+    });
+
+    it("keeps the attached blocks of the other types when switching the type, as the admin does, so switching back restores them", async () => {
+        const target = {
+            attachedBlocks: [
+                { type: "internal", props: { targetPage: null } },
+                { type: "external", props: { targetUrl: "https://example.org" } },
+            ],
+            activeType: "external",
+        };
+        const { form, update } = createLinkTools({ block: oneOfLinkBlock, target, schemaBlockName: "RedirectsLink" });
+
+        await update({ activeType: "internal" });
+        expect(form.getState().values.target).toEqual({ ...target, activeType: "internal" });
+
+        await update({ attachedBlocks: [{ type: "external", props: { targetUrl: "https://example.com" } }] });
+        expect(form.getState().values.target).toEqual({
+            activeType: "internal",
+            attachedBlocks: [
+                { type: "internal", props: { targetPage: null } },
+                { type: "external", props: { targetUrl: "https://example.com" } },
+            ],
         });
     });
 });

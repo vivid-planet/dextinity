@@ -60,7 +60,7 @@ function createBlockEditOperationsSchema({ stateToolName }: { stateToolName: str
                 props: {
                     type: "object",
                     description:
-                        "insert, update: the block's fields, in the shape the block is saved in ('inputFields'), per the schema the tool's description says how to find. On an update, fields that are left out keep their current value, nested fields included, so only what should change has to be passed; a list, however, is passed whole and replaces the current one.",
+                        "insert, update: the block's fields, in the shape the block is saved in ('inputFields'), per the schema the tool's description says how to find. On an update, fields that are left out keep their current value, nested fields included, so only what should change has to be passed; a list, however, is passed whole and replaces the current one. The 'attachedBlocks' of a one-of block (e.g. a link or media) are merged by their 'type' instead, and the types not passed are kept: to switch the type, pass the new 'activeType', plus an entry for it in 'attachedBlocks' with its props unless the block already has one.",
                 },
                 index: {
                     type: "number",

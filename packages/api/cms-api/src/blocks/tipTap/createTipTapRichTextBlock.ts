@@ -604,13 +604,13 @@ function IsTipTapContent(
         }
 
         if (maxTextBlocks !== undefined && Array.isArray(content.content) && content.content.length > maxTextBlocks) {
-            return `it holds ${content.content.length} top-level nodes, but at most ${maxTextBlocks} are allowed`;
+            return `it holds ${content.content.length} top-level nodes, while at most ${maxTextBlocks} are allowed`;
         }
 
         if (listLevelMax !== undefined) {
             const depth = getListNestingDepth(content);
             if (depth > listLevelMax) {
-                return `it nests lists ${depth} levels deep, but at most ${listLevelMax} are allowed`;
+                return `it nests lists ${depth} levels deep, while at most ${listLevelMax} are allowed`;
             }
         }
 
@@ -666,7 +666,7 @@ function IsTipTapContent(
                     const error =
                         typeof value === "object" && value !== null
                             ? errorsByContent.get(value)
-                            : `it is ${value === null ? "null" : typeof value}, not an object`;
+                            : `it is ${value === null || value === undefined ? String(value) : `a ${typeof value}`}, not an object`;
                     return `tipTapContent must be valid TipTap JSON content${error ? `, but ${error}` : ""}`;
                 },
                 ...validationOptions,

@@ -217,6 +217,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but a text block has a "textBlock", "textBlockStyle", or "textAlign" that the rich text doesn\'t allow, or a list item holds a text block that isn\'t a paragraph. The text blocks are: "paragraph", "heading-1", "heading-2", "heading-3", "heading-4", "heading-5", "heading-6"; the alignments: none',
+            );
         });
 
         it("should reject a heading text block nested deeper inside a list item", async () => {
@@ -306,6 +309,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but it doesn\'t fit the rich text\'s schema: Unknown node type: unknownBlock. An empty rich text is {"type":"doc","content":[{"type":"textBlock","attrs":{"textBlock":"paragraph"}}]}.',
+            );
             expect(errors[0].property).toBe("tipTapContent");
         });
 
@@ -323,6 +329,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                "tipTapContent must be valid TipTap JSON content, but it uses a mark that the rich text doesn't support. Its marks are: bold, italic, strike, superscript, subscript",
+            );
         });
 
         it("should reject a blockquote (disabled in config)", async () => {
@@ -381,6 +390,7 @@ describe("createTipTapRichTextBlock validation", () => {
             const input = block.blockInputFactory({ tipTapContent: null as unknown as TipTapRichTextBlockContent });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe("tipTapContent must be valid TipTap JSON content, but it is null, not an object");
         });
 
         it("should reject a string instead of object", async () => {
@@ -388,6 +398,7 @@ describe("createTipTapRichTextBlock validation", () => {
             const input = block.blockInputFactory({ tipTapContent: "not an object" as unknown as TipTapRichTextBlockContent });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe("tipTapContent must be valid TipTap JSON content, but it is a string, not an object");
         });
 
         it("should reject an empty object", async () => {
@@ -396,31 +407,22 @@ describe("createTipTapRichTextBlock validation", () => {
             expect(errors).toHaveLength(1);
         });
 
-        it("should name an empty document and show a valid one in the error", async () => {
+        it("should reject a document without content", async () => {
             const errors = await validate(block.blockInputFactory({ tipTapContent: { type: "doc", content: [] } }));
+            expect(errors).toHaveLength(1);
             expect(errors[0].constraints?.isTipTapContent).toBe(
                 'tipTapContent must be valid TipTap JSON content, but it is a document without content. A document holds at least one text block, also when it is empty. An empty rich text is {"type":"doc","content":[{"type":"textBlock","attrs":{"textBlock":"paragraph"}}]}.',
             );
         });
 
-        it("should name an empty text node in the error", async () => {
+        it("should reject a text node with an empty text", async () => {
             const errors = await validate(
                 block.blockInputFactory({ tipTapContent: { type: "doc", content: [{ type: "textBlock", content: [{ type: "text", text: "" }] }] } }),
             );
-            expect(errors[0].constraints?.isTipTapContent).toContain('it holds a text node with an empty "text"');
-        });
-
-        it("should name an unknown text block in the error", async () => {
-            const errors = await validate(
-                block.blockInputFactory({ tipTapContent: { type: "doc", content: [{ type: "textBlock", attrs: { textBlock: "unknown" } }] } }),
+            expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but it holds a text node with an empty "text". Leave the node out instead: a text block without text has no "content". An empty rich text is {"type":"doc","content":[{"type":"textBlock","attrs":{"textBlock":"paragraph"}}]}.',
             );
-            expect(errors[0].constraints?.isTipTapContent).toContain('a text block has a "textBlock", "textBlockStyle", or "textAlign"');
-        });
-
-        it("should say that a value is no object in the error", async () => {
-            // Cast required because the typed input rejects invalid content at compile time; here we test the runtime guard.
-            const errors = await validate(block.blockInputFactory({ tipTapContent: "text" as unknown as TipTapRichTextBlockContent }));
-            expect(errors[0].constraints?.isTipTapContent).toBe("tipTapContent must be valid TipTap JSON content, but it is string, not an object");
         });
     });
 
@@ -870,6 +872,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but it uses an inline style that isn\'t one of "highlight", "tag", "heading-accent", or one in a text block that isn\'t in the style\'s appliesTo',
+            );
         });
 
         it("should accept heading-accent in heading-1", async () => {
@@ -1135,6 +1140,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but the "data" of a link mark is no valid input of the link block: attachedBlocks is invalid; activeType must be one of the following values: external',
+            );
         });
     });
 
@@ -1179,6 +1187,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                "tipTapContent must be valid TipTap JSON content, but it holds 3 top-level nodes, while at most 2 are allowed",
+            );
             expect(errors[0].property).toBe("tipTapContent");
         });
 
@@ -1242,6 +1253,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but it uses the placeholder "unknownField", which isn\'t one of: firstName, lastName',
+            );
             expect(errors[0].property).toBe("tipTapContent");
         });
     });
@@ -1367,6 +1381,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                "tipTapContent must be valid TipTap JSON content, but it nests lists 3 levels deep, while at most 2 are allowed",
+            );
             expect(errors[0].property).toBe("tipTapContent");
         });
 
@@ -1709,6 +1726,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but a block node has the "blockType" "UnknownBlock", which isn\'t one of: externalLink',
+            );
             expect(errors[0].property).toBe("tipTapContent");
         });
 
@@ -1718,6 +1738,9 @@ describe("createTipTapRichTextBlock validation", () => {
             });
             const errors = await validate(input);
             expect(errors).toHaveLength(1);
+            expect(errors[0].constraints?.isTipTapContent).toBe(
+                'tipTapContent must be valid TipTap JSON content, but the "data" of the block node of the type "externalLink" is no valid input of its block: Invalid link target',
+            );
         });
 
         it("should reject a child block node when no childBlocks are configured", async () => {

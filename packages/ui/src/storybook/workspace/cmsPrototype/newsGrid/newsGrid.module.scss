@@ -398,6 +398,121 @@
     font-size: var(--dextinity-typography-small-size);
 }
 
+// Variant 4: columns arranged in the header
+.columnHeader {
+    position: relative;
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    min-block-size: var(--dextinity-table-root-header-height);
+    margin-block: calc(-1 * var(--dextinity-table-root-cell-padding-block));
+    margin-inline: calc(-1 * var(--dextinity-table-root-cell-padding-inline));
+    padding-inline: var(--dextinity-table-root-cell-padding-inline) var(--dextinity-space-1);
+    white-space: nowrap;
+
+    &[data-arrangeable] {
+        cursor: grab;
+    }
+
+    &[data-dragging] {
+        opacity: 0.4;
+    }
+
+    &[data-drop]::before {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        inset-block: var(--dextinity-space-2);
+        inline-size: 2px;
+        border-radius: 1px;
+        background: var(--dextinity-color-accent);
+    }
+
+    &[data-drop="before"]::before {
+        inset-inline-start: -1px;
+    }
+
+    &[data-drop="after"]::before {
+        inset-inline-end: -1px;
+    }
+}
+
+.columnGrip {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    position: absolute;
+    inset-inline-start: 2px;
+    color: var(--dextinity-color-text-disabled);
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .columnHeader:hover & {
+        opacity: 1;
+    }
+}
+
+.columnSortButton {
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+
+    display: inline-flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-radius-small);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--dextinity-color-text);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+    }
+}
+
+.columnSortIcon {
+    color: var(--dextinity-color-accent-text);
+}
+
+.columnSortPosition {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 16px;
+    block-size: 16px;
+    padding-inline: 3px;
+    border-radius: 8px;
+    background: var(--dextinity-color-accent-soft);
+    color: var(--dextinity-color-accent-text);
+    font-size: 11px;
+    font-weight: var(--dextinity-font-weight-semibold);
+    line-height: 1;
+}
+
+.columnMenuButton {
+    margin-inline-start: auto;
+    opacity: 0;
+    transition: opacity var(--dextinity-motion-duration-short);
+
+    .columnHeader:is(:hover, :focus-within) &,
+    &[data-popup-open] {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
+}
+
+.columnsPopover {
+    inline-size: min(300px, calc(100vw - 48px));
+}
+
 // Variant 4: filtering by the value of a cell
 .filterableValue {
     display: inline-flex;

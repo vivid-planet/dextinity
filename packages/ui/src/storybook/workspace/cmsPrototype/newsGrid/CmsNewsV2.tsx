@@ -14,7 +14,6 @@ import { Select } from "../../../../components/select/Select";
 import { ToastViewport } from "../../../../components/toast/ToastViewport";
 import { useToasts } from "../../../../components/toast/useToasts";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
-import { TableColumnsButton } from "../../../../table/table/TableColumnsButton";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { ScenarioContent } from "../../../scenario";
 import type { ContentStatus } from "../cmsData";
@@ -30,6 +29,7 @@ import {
     describeChanges,
     filterArticles,
     type FilterFieldId,
+    getSorts,
     getViewState,
     initialTabIds,
     initialViews,
@@ -38,6 +38,7 @@ import {
     type ViewState,
     type ViewVisibility,
     visibilityLabels,
+    withSorts,
 } from "./newsViews";
 import { SortMenu } from "./SortMenu";
 import { useNewsArticles } from "./useNewsArticles";
@@ -80,7 +81,6 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     const [statusChanges, setStatusChanges] = useState<Record<string, ContentStatus>>({});
     const articles = scenarioArticles.map((article) => ({ ...article, status: statusChanges[article.id] ?? article.status }));
     const [openArticleId, setOpenArticleId] = useState<string | null>(null);
-    const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
     const [views, setViews] = useState(initialViews);
     const [tabIds, setTabIds] = useState(initialTabIds);
     const [defaultViewId, setDefaultViewId] = useState("all");
@@ -340,14 +340,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                             onFiltersChange={(filters) => changeCurrent({ ...current, filters })}
                             search={current.search}
                             onSearchChange={(search) => changeCurrent({ ...current, search })}
-                            endActions={
-                                <>
-                                    {direct && !listBesidePreview && (
-                                        <TableColumnsButton table={newsTable} open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen} />
-                                    )}
-                                    <SortMenu sort={current.sort} onSortChange={(sort) => changeCurrent({ ...current, sort, thenBy: undefined })} />
-                                </>
-                            }
+                            endActions={<SortMenu sorts={getSorts(current)} onSortsChange={(sorts) => changeCurrent(withSorts(current, sorts))} />}
                         />
                         <span className={styles.visuallyHidden} role="status">
                             {results.length === 1 ? "1 result" : `${results.length} results`}
@@ -391,6 +384,9 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                 {direct ? (
                                     <NewsTable
                                         table={newsTable}
+                                        view={current}
+                                        onViewChange={changeCurrent}
+                                        arrangeable={!listBesidePreview}
                                         emptyState={emptyState}
                                         openRowId={panel === "article" ? (openArticleId ?? undefined) : undefined}
                                         onOpenRow={openArticle}
@@ -401,7 +397,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                         rows={pageRows}
                                         columnIds={current.columnIds}
                                         sort={current.sort}
-                                        onSortChange={(sort) => changeCurrent({ ...current, sort })}
+                                        onSortChange={(sort) => changeCurrent(withSorts(current, sort != null ? [sort] : []))}
                                         selectedIds={selectedIds}
                                         onSelectionChange={setSelectedIds}
                                         emptyState={emptyState}

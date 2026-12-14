@@ -157,6 +157,7 @@ export function ActionLogsGrid({
                 field: "actions",
                 type: "actions",
                 headerName: "",
+                align: "right",
                 width: 100,
                 sortable: false,
                 filterable: false,

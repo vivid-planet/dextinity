@@ -843,6 +843,15 @@ export const RowReordering: Story = {
         await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
         await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shoes", "Shirts", "Jackets", "Bags"]));
 
+        // With ids from the items, the focus follows the moved row, so the next keyboard move moves it again
+        canvas.getByRole("button", { name: "Move Shirts" }).focus();
+        await userEvent.keyboard(" {ArrowDown} ");
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shoes", "Jackets", "Shirts", "Bags"]));
+        await waitFor(() => expect(canvas.getByRole("button", { name: "Move Shirts" })).toHaveFocus());
+        await userEvent.keyboard(" {Home} ");
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Shoes", "Jackets", "Bags"]));
+        await expect(args.onRowMove).toHaveBeenLastCalledWith({ rowId: "shirts", fromIndex: 2, toIndex: 0 });
+
         // Sorting by a column disables the handles
         await userEvent.click(canvas.getByRole("button", { name: "Name" }));
         const handle = canvas.getByRole("button", { name: "Move Shoes" });

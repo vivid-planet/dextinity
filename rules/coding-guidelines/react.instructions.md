@@ -13,13 +13,18 @@ alwaysApply: false
 ## General
 
 - Children are typed via `PropsWithChildren`, not an explicit `children: ReactNode` field.
-- Folder structure: group by **feature/module**, not by type. Move things until it feels right; avoid top-level `components/`, `hooks/`, `utils/` dumping grounds.
-- One "logical component" per file. Multiple sub-components in the same file are fine for structure/styling when they support the main export.
+- Folder structure: group by **feature/module**, not by type.
+  Move things until it feels right; avoid top-level `components/`, `hooks/`, `utils/` dumping grounds.
+- One "logical component" per file.
+  Multiple sub-components in the same file are fine for structure/styling when they support the main export.
 
 ## Naming
 
-- Components: **PascalCase**. Instances: **camelCase**. Import name must match the component name.
-- File name must match the component name (`Footer.tsx` exports `Footer`). Exception: a file exporting multiple components.
+- Components: **PascalCase**.
+  Instances: **camelCase**.
+  Import name must match the component name.
+- File name must match the component name (`Footer.tsx` exports `Footer`).
+  Exception: a file exporting multiple components.
 - Prefer **meaningful file names** even inside a descriptive folder: `clients/ClientsTable.tsx`, not `clients/Table.tsx`.
 - Private sibling files use the documented suffixes: `ClientsTable.sc.ts` (styled components), `ClientsTable.gql.ts` (GraphQL).
 
@@ -27,8 +32,10 @@ alwaysApply: false
 
 - Props are **camelCase**.
 - Do not reuse DOM-attribute names (`className`, `hidden`, …) as custom-semantic props — pick a non-conflicting name (e.g. `variant`).
-- Boolean flag props are optional (`hidden?: boolean`). A default value is allowed (`{ hidden = false }`), but not required, as they're falsy by default.
-- Exception: a boolean that is the **controlled value** of a component (e.g. `checked` of a switch, `open` of a controlled dialog) is required (`checked: boolean`). Making it optional would let the component silently fall back to uncontrolled mode.
+- Boolean flag props are optional (`hidden?: boolean`).
+  A default value is allowed (`{ hidden = false }`), but not required, as they're falsy by default.
+- Exception: a boolean that is the **controlled value** of a component (e.g. `checked` of a switch, `open` of a controlled dialog) is required (`checked: boolean`).
+  Making it optional would let the component silently fall back to uncontrolled mode.
 - When setting a boolean prop to `true`, omit the value: `<Foo hidden />`, not `<Foo hidden={true} />`.
 
 ## State
@@ -37,7 +44,8 @@ alwaysApply: false
 
 ## Performance pitfalls
 
-- **Never** define components, styled components, or stable helper functions _inside_ another component — they're re-created on every render. Hoist them to module scope.
+- **Never** define components, styled components, or stable helper functions _inside_ another component — they're re-created on every render.
+  Hoist them to module scope.
 
     ```tsx
     // Bad
@@ -55,11 +63,14 @@ alwaysApply: false
 
 ## Conditional rendering
 
-- Do **not** use `cond && <X />` when `cond` is a number — React renders `0`. Compare explicitly (`arr.length > 0 && …`) or use a ternary (`arr.length ? <X /> : null`).
+- Do **not** use `cond && <X />` when `cond` is a number — React renders `0`.
+  Compare explicitly (`arr.length > 0 && …`) or use a ternary (`arr.length ? <X /> : null`).
 
 ## GraphQL — colocate fragments
 
-A component that consumes GraphQL data must define its own fragment and be typed by that fragment. The parent query spreads the fragment. This way the child isn't coupled to the parent's query shape.
+A component that consumes GraphQL data must define its own fragment and be typed by that fragment.
+The parent query spreads the fragment.
+This way the child isn't coupled to the parent's query shape.
 
 ```tsx
 // DisplayName.tsx

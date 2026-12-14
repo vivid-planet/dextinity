@@ -1,5 +1,5 @@
 import { createForm, type FormApi } from "final-form";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BlockContext } from "../blocks/context/BlockContext";
 import type { BlockInterface } from "../blocks/types";
@@ -49,7 +49,12 @@ function findTool(tools: AiModeTool[], name: string) {
 }
 
 it("names the tools after the entity", () => {
-    expect(createTools().tools.map(({ name }) => name)).toEqual(["get_news_form_state", "set_news_form_values", "edit_news_form_blocks"]);
+    expect(createTools().tools.map(({ name }) => name)).toEqual([
+        "get_news_form_state",
+        "get_news_form_options",
+        "set_news_form_values",
+        "edit_news_form_blocks",
+    ]);
 });
 
 describe("get_<entity>_form_state", () => {
@@ -58,10 +63,48 @@ describe("get_<entity>_form_state", () => {
         form.change("title", "");
 
         expect(call("get_news_form_state", {})).toEqual({
-            values: { title: "", date: "2026-01-31", category: "events", image: expect.any(Object) },
+            values: { title: "", date: "2026-01-31", category: { value: "events", label: "Events" }, image: expect.any(Object) },
             changedFields: ["title"],
             invalidFields: ["title"],
         });
+    });
+
+    describe("a date", () => {
+        const originalTimeZone = process.env.TZ;
+        beforeEach(() => {
+            process.env.TZ = "Europe/Vienna";
+        });
+        afterEach(() => {
+            process.env.TZ = originalTimeZone;
+        });
+
+        it.each([
+            ["2026-07-10T22:55:55.649Z", "2026-07-11"],
+            [new Date("2026-07-10T22:55:55.649Z"), "2026-07-11"],
+            ["2026-07-10", "2026-07-10"],
+            [null, null],
+        ])("reads %o as %o, the date the user sees and the format the setter takes", (date, expected) => {
+            const { call } = createTools({ initialValues: { title: "Hello", date, image: DamImageBlock.defaultValues() } });
+
+            expect(call("get_news_form_state", {})).toMatchObject({ values: { date: expected } });
+        });
+    });
+
+    it("reads a select without a value as null", () => {
+        const { call } = createTools({ initialValues: { title: "Hello", image: DamImageBlock.defaultValues() } });
+
+        expect(call("get_news_form_state", {})).toMatchObject({ values: { category: null } });
+    });
+});
+
+describe("get_<entity>_form_options", () => {
+    it("lists the options of a select by value and label", async () => {
+        const { call } = createTools();
+
+        expect(await call("get_news_form_options", { field: "category" })).toEqual([
+            { value: "events", label: "Events" },
+            { value: "awards", label: "Awards" },
+        ]);
     });
 });
 
@@ -381,6 +424,17 @@ describe("fields beyond text", () => {
         const call = (name: string, args: Record<string, unknown>) => findTool(tools, name).handler(args, { clearTextSelection: vi.fn() });
         return { form, tools, call };
     }
+
+    it("reads a multi-select as the values and labels of the selected options", async () => {
+        const { form, call } = createProductTools();
+        form.change("additionalTypes", ["tie"]);
+
+        expect(await call("get_product_form_state", {})).toMatchObject({ values: { additionalTypes: [{ value: "tie", label: "Tie" }] } });
+        expect(await call("get_product_form_options", { field: "additionalTypes" })).toEqual([
+            { value: "cap", label: "Cap" },
+            { value: "tie", label: "Tie" },
+        ]);
+    });
 
     it("lists the options of a reference field by ID and label", async () => {
         const { call } = createProductTools();

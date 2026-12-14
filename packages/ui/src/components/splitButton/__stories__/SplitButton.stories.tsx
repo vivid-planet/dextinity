@@ -196,3 +196,18 @@ export const DisabledAlternative: Story = {
         ],
     },
 };
+
+/**
+ * With a single action, there's no menu, and the button keeps its round corners.
+ */
+export const SingleAction: Story = {
+    args: { actions: [{ id: "save", label: "Save", onClick: fn() }] },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const button = canvas.getByRole("button", { name: "Save" });
+        await expect(canvas.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
+        const { borderStartStartRadius, borderStartEndRadius, borderEndEndRadius } = getComputedStyle(button);
+        await expect(borderStartStartRadius).not.toBe("0px");
+        await expect([borderStartEndRadius, borderEndEndRadius]).toStrictEqual([borderStartStartRadius, borderStartStartRadius]);
+    },
+};

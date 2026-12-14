@@ -1,0 +1,52 @@
+@use "../../theme/layoutSpace";
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-section-header-spacing);
+    min-inline-size: 0;
+    font-family: var(--dextinity-font-family-text);
+    @include layoutSpace.from-attribute("gap", "--_body-gap");
+}
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dextinity-section-header-gap);
+}
+
+.heading {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+}
+
+.title {
+    margin: 0;
+    color: var(--dextinity-section-title-color);
+    font-size: var(--dextinity-section-title-font-size);
+    font-weight: var(--dextinity-section-title-font-weight);
+    line-height: var(--dextinity-section-title-line-height);
+}
+
+.description {
+    margin-block-start: var(--dextinity-section-description-spacing);
+    color: var(--dextinity-section-description-color);
+    font-size: var(--dextinity-section-description-font-size);
+    line-height: var(--dextinity-typography-body-line-height);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dextinity-section-header-gap);
+    margin-inline-start: auto;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--_body-gap);
+    min-inline-size: 0;
+}

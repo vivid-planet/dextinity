@@ -1,0 +1,66 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import * as PageLayoutStories from "./__stories__/PageLayout.stories";
+
+<Meta title="Patterns/Page layout" />
+
+# Page layout
+
+How to arrange the content of a page from the layout components, so every page has the same rhythm and follows the density.
+
+## Start from the page type
+
+Pick the layout of the page first, from the page types: [Overview](?path=/docs/page-types-overview--docs), [List](?path=/docs/page-types-list--docs), [Tree + detail](?path=/docs/page-types-tree-detail--docs), [Edit](?path=/docs/page-types-edit--docs), [Finder](?path=/docs/page-types-finder--docs), or [List + side panel](?path=/docs/page-types-list-side-panel--docs). They place the page header, the panes, and the sticky parts. Arrange the content inside them with the components below. Don't build a page frame from your own elements.
+
+## When to use which component
+
+- [`Stack`](?path=/docs/foundations-layout-stack--docs): content below each other, e.g. the parts in a panel or the sections of a page.
+- [`Inline`](?path=/docs/foundations-layout-inline--docs): content next to each other that wraps, e.g. buttons, chips, or a row with something at each end.
+- [`Grid`](?path=/docs/foundations-layout-grid--docs): items of the same kind in columns that follow the width, e.g. cards, metrics, or fields next to each other.
+- [`Section`](?path=/docs/foundations-layout-section--docs): a titled part of a page or a form, with its description and actions.
+- [`Split`](?path=/docs/foundations-layout-split--docs): main content with an aside, e.g. properties or a status next to a form. The aside moves below on narrow screens.
+- [`Panel`](?path=/docs/building-blocks-panels-cards-metrics-panel--docs) and [`Card`](?path=/docs/building-blocks-panels-cards-metrics-card--docs): the surfaces that hold the content. Put the layout components inside them, not the other way round.
+
+## Which gap
+
+Each layout component takes a `gap` from the [layout spacing](?path=/docs/foundations-layout-overview--docs) scale. Choose it by how closely the content belongs together, not by a size in pixels. The defaults fit most cases.
+
+| Between                                  | Gap       |
+| ---------------------------------------- | --------- |
+| the parts of one thing, e.g. chips       | `related` |
+| buttons and other items in a row         | `items`   |
+| the pieces of content in a panel         | `group`   |
+| form fields                              | `fields`  |
+| cards and panels                         | `block`   |
+| the sections of a page or a form         | `section` |
+
+## Dashboard
+
+Metrics in a `Grid` with `minItemWidth="small"`, cards in a `Grid` with `maxColumns={2}`, both in a `Stack` with `gap="section"`.
+
+<Canvas of={PageLayoutStories.Dashboard} />
+
+## Cards in a section
+
+A `Section` names the cards and holds the action that adds one. The `Grid` fits as many columns as the width allows.
+
+<Canvas of={PageLayoutStories.CardsInASection} />
+
+## Form with an aside
+
+`Split` puts the status next to the form. The form is a `Stack` of `Section`s with `gap="fields"`. Short fields share a row in a `Grid` with `minItemWidth="small"` and `maxColumns={2}`, and the buttons end the form in an `Inline` with `justify="end"`.
+
+<Canvas of={PageLayoutStories.FormWithAside} />
+
+## Content of a panel
+
+A `Stack` holds the parts of the panel. An `Inline` with `justify="spaceBetween"` puts a note at one end of a row and the actions at the other.
+
+<Canvas of={PageLayoutStories.ContentOfAPanel} />
+
+## Rules
+
+- Space comes from the parent: the layout component sets the gap between its children. Don't set a margin on a child to move it away from its siblings.
+- Don't write your own `display: flex` or `display: grid` wrapper for a stack, a row, or columns. Use the layout components, which follow the density.
+- Don't set a gap in pixels. When no gap of the scale fits, the content probably needs another level of nesting.
+- Nest the layout components: a `Stack` of `Section`s, each with a `Grid` or a `Stack` inside.

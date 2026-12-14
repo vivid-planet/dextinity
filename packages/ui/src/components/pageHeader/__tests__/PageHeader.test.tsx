@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { StuckHeaderContext } from "../../../utils/useStuckHeader";
 import { PageHeader } from "../PageHeader";
 
 afterEach(cleanup);
@@ -127,5 +128,17 @@ describe("PageHeader", () => {
         render(<PageHeader title="Photo" secondaryActions={[{ label: "Move to", submenu: <span>Photos</span> }]} />);
 
         expect(screen.getByRole("button", { name: "Move to" }).getAttribute("aria-haspopup")).toBe("menu");
+    });
+
+    it("turns compact while a layout holds it as a stuck header", () => {
+        const { container } = render(
+            <StuckHeaderContext.Provider value>
+                <PageHeader title="Open positions" />
+            </StuckHeaderContext.Provider>,
+        );
+
+        const header = container.firstElementChild as HTMLElement;
+        expect(header.dataset.variant).toBe("compact");
+        expect(header.dataset.held).toBe("");
     });
 });

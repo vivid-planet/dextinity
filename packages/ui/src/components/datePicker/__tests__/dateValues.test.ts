@@ -209,6 +209,17 @@ describe("timesOfDay", () => {
         expect(timesOfDay(90).at(-1)).toEqual({ hours: 22, minutes: 30 });
     });
 
+    it("lists the times from the first time until midnight", () => {
+        const times = timesOfDay(15, { hours: 23, minutes: 10 });
+
+        expect(times).toEqual([
+            { hours: 23, minutes: 10 },
+            { hours: 23, minutes: 25 },
+            { hours: 23, minutes: 40 },
+            { hours: 23, minutes: 55 },
+        ]);
+    });
+
     it("falls back to 15 minutes for a step that isn't at least one minute", () => {
         expect(timesOfDay(Number.NaN)).toHaveLength(96);
         expect(timesOfDay(0)).toHaveLength(96);

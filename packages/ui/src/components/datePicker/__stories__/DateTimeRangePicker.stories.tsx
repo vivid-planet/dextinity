@@ -214,6 +214,23 @@ export const DisabledDates: Story = {
         await userEvent.tab();
         await expect(end).toHaveAccessibleDescription("The range can't include 07/08/2027.");
         await expect(args.onChange).not.toHaveBeenCalled();
+        await userEvent.click(end);
+        await userEvent.keyboard("{Escape}");
+        await expect(end).toHaveValue("06/08/2027");
+
+        const start = canvas.getByRole("textbox", { name: "Availability Start" });
+        await userEvent.clear(start);
+        await userEvent.type(start, "09/08/2027");
+        await userEvent.tab();
+        await expect(start).toHaveAccessibleDescription("The end is before the start.");
+        await userEvent.clear(end);
+        await userEvent.type(end, "13/08/2027");
+        await userEvent.tab();
+        await waitFor(() =>
+            expect(args.onChange).toHaveBeenCalledWith({ start: localInstant(2027, 7, 9, 9, 0), end: localInstant(2027, 7, 13, 17, 0) }),
+        );
+        await expect(args.onChange).toHaveBeenCalledOnce();
+        await expect(start).toHaveAccessibleDescription("Weekdays only, not over a weekend");
     },
 };
 

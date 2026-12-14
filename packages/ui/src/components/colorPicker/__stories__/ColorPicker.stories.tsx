@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, spyOn, userEvent, waitFor, within } from "storybook/test";
 
 import { fieldArgTypes, type FieldStoryArgs, splitFieldArgs, StoryField } from "../../../storybook/fieldStoryArgs";
 import { useControlledArg } from "../../../storybook/storyArgs";
@@ -152,6 +152,58 @@ export const Keyboard: Story = {
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(input).toHaveFocus());
         await expect(input).toHaveValue("#00e600");
+    },
+};
+
+/**
+ * Pressing or dragging in the area or on the hue slider sets the color and focuses the slider's thumb, so the keyboard continues from
+ * there. A drag beyond the edge stops at the end of the slider.
+ */
+export const Pointer: Story = {
+    args: { value: "#ff0000" },
+    play: async ({ args, canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Choose color" }));
+        const hue = await screen.findByRole("slider", { name: "Hue" });
+        const hueTrack = hue.parentElement as HTMLElement;
+        // The browser captures only pointers it pressed itself, not those of dispatched events
+        spyOn(hueTrack, "hasPointerCapture").mockReturnValue(true);
+        const hueRect = hueTrack.getBoundingClientRect();
+        const hueMiddle = hueRect.top + hueRect.height / 2;
+        await userEvent.pointer([
+            { keys: "[MouseLeft>]", target: hueTrack, coords: { clientX: hueRect.left + hueRect.width / 2, clientY: hueMiddle } },
+        ]);
+        await expect(hue).toHaveFocus();
+        await expect(hue).toHaveAttribute("aria-valuenow", "180");
+        // The popup can move while the pointer is pressed, e.g. in the docs-popups check
+        const hueRectWhilePressed = hueTrack.getBoundingClientRect();
+        await userEvent.pointer([
+            { target: hueTrack, coords: { clientX: hueRectWhilePressed.left - 50, clientY: hueMiddle } },
+            { keys: "[/MouseLeft]" },
+        ]);
+        await expect(hue).toHaveAttribute("aria-valuenow", "0");
+        await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith("#ff0000"));
+
+        const area = screen.getByRole("slider", { name: "Saturation and brightness" });
+        const areaTrack = area.parentElement as HTMLElement;
+        spyOn(areaTrack, "hasPointerCapture").mockReturnValue(true);
+        const areaRect = areaTrack.getBoundingClientRect();
+        await userEvent.pointer([
+            {
+                keys: "[MouseLeft>]",
+                target: areaTrack,
+                coords: { clientX: areaRect.left + areaRect.width / 2, clientY: areaRect.top + areaRect.height / 2 },
+            },
+        ]);
+        await expect(area).toHaveFocus();
+        await expect(area).toHaveAttribute("aria-valuetext", "Saturation 50 %, brightness 50 %");
+        const areaRectWhilePressed = areaTrack.getBoundingClientRect();
+        await userEvent.pointer([
+            { target: areaTrack, coords: { clientX: areaRectWhilePressed.left - 50, clientY: areaRectWhilePressed.top - 50 } },
+            { keys: "[/MouseLeft]" },
+        ]);
+        await expect(area).toHaveAttribute("aria-valuetext", "Saturation 0 %, brightness 100 %");
+        await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith("#ffffff"));
+        await expect(canvas.getByRole("textbox", { name: "Accent color" })).toHaveValue("#ffffff");
     },
 };
 

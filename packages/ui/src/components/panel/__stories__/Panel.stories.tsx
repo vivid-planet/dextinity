@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { Field } from "../../field/Field";
 import { Icon } from "../../icon/Icon";
 import { IconButton } from "../../iconButton/IconButton";
+import { Input } from "../../input/Input";
 import { Link } from "../../link/Link";
 import { Panel } from "../Panel";
 import styles from "./Panel.stories.module.scss";
@@ -21,6 +24,15 @@ const actionOptions = {
         </IconButton>
     ),
 };
+
+function StreetField() {
+    const [street, setStreet] = useState("");
+    return (
+        <Field label="Street">
+            <Input name="street" value={street} onChange={(event) => setStreet(event.target.value)} />
+        </Field>
+    );
+}
 
 const meta = {
     component: Panel,
@@ -192,5 +204,36 @@ export const Collapsed: Story = {
         await userEvent.keyboard(" ");
         await waitFor(() => expect(args.onExpandedChange).toHaveBeenLastCalledWith(false));
         await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    },
+};
+
+/**
+ * The content stays mounted while collapsed: what the user entered survives collapsing, and the browser's find in page expands the
+ * panel when it finds a match in the hidden content.
+ */
+export const CollapsibleKeepsContent: Story = {
+    args: { title: "Address", collapsible: true, children: <StreetField /> },
+    render: Collapsible.render,
+    play: async ({ args, canvas, canvasElement, step }) => {
+        const trigger = canvas.getByRole("button", { name: "Address" });
+
+        await step("A value entered survives collapsing and expanding", async () => {
+            await userEvent.type(canvas.getByRole("textbox", { name: "Street" }), "Main Street 1");
+            await userEvent.click(trigger);
+            await waitFor(() => expect(args.onExpandedChange).toHaveBeenLastCalledWith(false));
+            await waitFor(() => expect(canvas.getByRole("textbox", { name: "Street", hidden: true })).not.toBeVisible());
+            await userEvent.click(trigger);
+            await waitFor(() => expect(canvas.getByRole("textbox", { name: "Street" })).toHaveValue("Main Street 1"));
+        });
+
+        await step("Find in page expands the collapsed content", async () => {
+            await userEvent.click(trigger);
+            await waitFor(() => expect(args.onExpandedChange).toHaveBeenLastCalledWith(false));
+            const hiddenContent = canvasElement.querySelector('[hidden="until-found"]');
+            await expect(hiddenContent).toBeInstanceOf(HTMLElement);
+            hiddenContent?.dispatchEvent(new Event("beforematch", { bubbles: true }));
+            await waitFor(() => expect(args.onExpandedChange).toHaveBeenLastCalledWith(true));
+            await waitFor(() => expect(canvas.getByRole("textbox", { name: "Street" })).toBeVisible());
+        });
     },
 };

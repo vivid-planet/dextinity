@@ -172,25 +172,29 @@ export const Loading: Story = {
 type AsyncAction = "save" | "publish";
 
 function AsyncActionsDemo({ onSave, onPublish }: { onSave: () => void; onPublish: () => void }) {
-    const [pendingAction, setPendingAction] = useState<AsyncAction | null>(null);
+    const [pendingActions, setPendingActions] = useState<ReadonlySet<AsyncAction>>(new Set());
     const { toasts, add, dismiss } = useToasts();
 
     const run = async (action: AsyncAction, task: () => Promise<void>, successMessage: string, errorMessage: string) => {
-        setPendingAction(action);
+        setPendingActions((previous) => new Set(previous).add(action));
         try {
             await task();
             add({ message: successMessage });
         } catch {
             add({ message: errorMessage, color: "error" });
         } finally {
-            setPendingAction(null);
+            setPendingActions((previous) => {
+                const next = new Set(previous);
+                next.delete(action);
+                return next;
+            });
         }
     };
 
     return (
         <div className={styles.row}>
             <Button
-                loading={pendingAction === "save"}
+                loading={pendingActions.has("save")}
                 onClick={() =>
                     run(
                         "save",
@@ -209,7 +213,7 @@ function AsyncActionsDemo({ onSave, onPublish }: { onSave: () => void; onPublish
                 variant="outlined"
                 color="secondary"
                 startIcon={<Icon name="cloud-upload" />}
-                loading={pendingAction === "publish"}
+                loading={pendingActions.has("publish")}
                 onClick={() =>
                     run(
                         "publish",
@@ -283,6 +287,17 @@ export const LoadingThenResult: Story = {
         await waitFor(() => expect(canvas.getByRole("alert")).toHaveTextContent("Not published – the connection was lost"));
         await expect(publish).not.toHaveAttribute("aria-busy");
         await expect(onPublish).toHaveBeenCalledTimes(1);
+
+        // Each action keeps its own loading state while the other one runs
+        await userEvent.click(save);
+        await userEvent.click(publish);
+        await expect(save).toHaveAttribute("aria-busy", "true");
+        await expect(publish).toHaveAttribute("aria-busy", "true");
+        await userEvent.click(save);
+        await expect(onSave).toHaveBeenCalledTimes(2);
+        await waitFor(() => expect(save).not.toHaveAttribute("aria-busy"));
+        await expect(publish).toHaveAttribute("aria-busy", "true");
+        await waitFor(() => expect(publish).not.toHaveAttribute("aria-busy"));
     },
 };
 

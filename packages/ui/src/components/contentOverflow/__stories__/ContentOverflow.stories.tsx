@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
+import { updateStoryArgs, useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Card } from "../../card/Card";
 import { Link } from "../../link/Link";
@@ -31,9 +32,25 @@ const meta = {
         children: { control: "text" },
         maxLines: { control: "number" },
         open: { control: "boolean" },
+        onOpenChange: { control: false },
         labels: { control: false },
         className: { control: false },
         slotProps: { control: false },
+    },
+    render: (args, context) => {
+        const [open, setOpen] = useControlledArg(args, "open", context);
+        return (
+            <div className={styles.narrow}>
+                <ContentOverflow
+                    {...args}
+                    open={open}
+                    onOpenChange={(nextOpen) => {
+                        args.onOpenChange?.(nextOpen);
+                        setOpen(nextOpen);
+                    }}
+                />
+            </div>
+        );
     },
 } satisfies Meta<typeof ContentOverflow>;
 
@@ -52,16 +69,16 @@ type Story = StoryObj<typeof meta>;
  */
 export const Default: Story = {
     tags: ["forced-colors"],
-    render: (args) => (
-        <div className={styles.narrow}>
-            <ContentOverflow {...args} />
-        </div>
-    ),
-    play: async ({ args, canvas }) => {
+    play: async ({ args, canvas, id }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Show full description" }));
         const dialog = await screen.findByRole("dialog", { name: "Description" });
         await expect(dialog).toHaveTextContent(longText);
         await expect(args.onOpenChange).toHaveBeenLastCalledWith(true);
+        await userEvent.click(screen.getByRole("button", { name: "Close" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        updateStoryArgs(id, { open: true });
+        await screen.findByRole("dialog", { name: "Description" });
         await userEvent.click(screen.getByRole("button", { name: "Close" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     },
@@ -159,11 +176,6 @@ export const InCard: Story = {
  */
 export const FittingContent: Story = {
     args: { children: "Builds the admin with React." },
-    render: (args) => (
-        <div className={styles.narrow}>
-            <ContentOverflow {...args} />
-        </div>
-    ),
     play: async ({ canvas }) => {
         await expect(canvas.getByText("Builds the admin with React.")).toBeVisible();
         await expect(canvas.queryByRole("button")).toBeNull();
@@ -177,9 +189,4 @@ export const FittingContent: Story = {
  */
 export const MaxLines: Story = {
     args: { maxLines: 1 },
-    render: (args) => (
-        <div className={styles.narrow}>
-            <ContentOverflow {...args} />
-        </div>
-    ),
 };

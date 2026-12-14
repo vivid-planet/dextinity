@@ -90,7 +90,8 @@ function scrolledAwayHeight(element: HTMLElement, isShrunk: (scroller: HTMLEleme
  * The part of an anchored popup that is scrolled away because the popup was shrunk to `--available-height`, the room its
  * positioner found: a part of it that scrolls, in an element held at that height, e.g. the option list in a select's popup. A
  * popup that scrolls because of its own max height, e.g. a long option list, isn't counted, also not when it is shrunk below that
- * max height: then only the part up to its max height counts. Lifts `--available-height` for a moment, which changes its `style`.
+ * max height: then only the part up to its max height counts. Lifts `--available-height` for a moment, which changes its `style`,
+ * and restores the scroll positions the lifted height resets.
  */
 export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     const availableHeight = parseFloat(getComputedStyle(positioner).getPropertyValue("--available-height"));
@@ -117,12 +118,18 @@ export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     const inlineAvailableHeight = style.getPropertyValue("--available-height");
     const inlinePriority = style.getPropertyPriority("--available-height");
     const shownHeight = positioner.offsetHeight;
+    const scrollPositions = [positioner, ...positioner.querySelectorAll<HTMLElement>("*")]
+        .filter((element) => element.scrollTop > 0)
+        .map((element) => ({ element, scrollTop: element.scrollTop }));
     style.setProperty("--available-height", "100000px");
     const unshrunkHeight = positioner.offsetHeight;
     if (inlineAvailableHeight === "") {
         style.removeProperty("--available-height");
     } else {
         style.setProperty("--available-height", inlineAvailableHeight, inlinePriority);
+    }
+    for (const { element, scrollTop } of scrollPositions) {
+        element.scrollTop = scrollTop;
     }
     return Math.min(shrunkHeight, Math.max(0, unshrunkHeight - shownHeight));
 }

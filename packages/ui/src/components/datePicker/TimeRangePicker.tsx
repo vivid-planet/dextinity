@@ -177,8 +177,7 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
     };
 
     const chooseTime = (position: TimeRangePosition, time: TimeOfDay) => {
-        startDraft.reset();
-        endDraft.reset();
+        (position === "start" ? startDraft : endDraft).reset();
         const nextStart = position === "start" ? time : start;
         const nextEnd = position === "end" ? time : end;
         onChange({ start: nextStart == null ? null : toIsoTime(nextStart), end: nextEnd == null ? null : toIsoTime(nextEnd) });

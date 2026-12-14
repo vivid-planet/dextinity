@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "../../components/button/Button";
 import { Menu } from "../../components/menu/Menu";
 import { MenuItem } from "../../components/menu/MenuItem";
 import { Theme } from "../../components/theme/Theme";
-import { DocsPopupRoom } from "../docsPopups";
+import { DocsPopupRoom, shrunkAnchoredPopupHeight } from "../docsPopups";
 
 const levels = ["Page", "Teaser grid", "Teaser 2", "Columns", "Text", "Image", "Gallery", "Video", "Quote", "Accordion", "Table", "Map"];
 
@@ -74,5 +74,28 @@ export const KeepsTheRoomAfterThePopupCloses: Story = {
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
         await expect(frame.getBoundingClientRect().height).toBe(openHeight);
+    },
+};
+
+/**
+ * Measuring a popup held at `--available-height` keeps the reader's place in its scrolled list.
+ */
+export const KeepsTheScrollPositionWhileMeasuring: Story = {
+    render: () => (
+        <div data-testid="positioner" data-side="bottom" style={{ "--available-height": "100px" } as CSSProperties}>
+            <div data-testid="list" style={{ maxHeight: "var(--available-height)", overflowY: "auto" }}>
+                {levels.map((level) => (
+                    <div key={level} style={{ height: 40 }}>
+                        {level}
+                    </div>
+                ))}
+            </div>
+        </div>
+    ),
+    play: async ({ canvas }) => {
+        const list = canvas.getByTestId("list");
+        list.scrollTop = 120;
+        await expect(shrunkAnchoredPopupHeight(canvas.getByTestId("positioner"))).toBeGreaterThan(0);
+        await expect(list.scrollTop).toBe(120);
     },
 };

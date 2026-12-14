@@ -8,7 +8,7 @@ import {
     type SortingState,
 } from "@tanstack/react-table";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { clickTopmostAt } from "../../../storybook/clickTopmostAt";
 import { PageTypeShell, StructureFrame, StructureRegion } from "../../../storybook/pageTypes/PageTypeShell";
@@ -116,14 +116,19 @@ const columns = columnHelper.columns([
     columnHelper.display({ ...actionsColumn(), cell: ({ row }) => <JobAdActionsCell job={row.original} /> }),
 ]);
 
-function JobAdsPage() {
+interface JobAdsPageProps {
+    stickyHeader?: boolean;
+    pageSize?: number;
+}
+
+function JobAdsPage({ stickyHeader, pageSize = 10 }: JobAdsPageProps) {
     const [globalFilter, setGlobalFilter] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
     const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const [sorting, setSorting] = useState<SortingState>([{ id: "title", desc: false }]);
-    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
 
     const table = useTable({
         columns,
@@ -147,6 +152,7 @@ function JobAdsPage() {
 
     return (
         <ListLayout
+            stickyHeader={stickyHeader}
             header={
                 <PageHeader
                     eyebrow="Content · Careers"
@@ -229,6 +235,7 @@ const meta = {
     },
     argTypes: {
         header: { control: false },
+        stickyHeader: { control: "boolean" },
         toolbar: { control: false },
         children: { control: false },
         className: { control: false },
@@ -251,15 +258,28 @@ type Story = StoryObj<typeof meta>;
  * - Don't: edit in the row; show more than seven columns.
  */
 export const Default: Story = {
-    render: () => (
+    render: ({ stickyHeader }) => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage />
+            <JobAdsPage stickyHeader={stickyHeader} />
         </PageTypeShell>
     ),
 };
 
 /**
- * Filtering the list and selecting a row: the bulk action bar appears above the paging.
+ * `stickyHeader` keeps the page header with the primary action in view on long lists. The table's header row sticks below it.
+ * Scroll the page to see both stay in view.
+ */
+export const StickyHeader: Story = {
+    args: { stickyHeader: true },
+    render: ({ stickyHeader }) => (
+        <PageTypeShell currentId="job-ads">
+            <JobAdsPage stickyHeader={stickyHeader} pageSize={50} />
+        </PageTypeShell>
+    ),
+};
+
+/**
+ * Filtering the list and selecting a row with a click next to its checkbox: the bulk action bar appears above the paging.
  */
 export const FilterAndSelect: Story = {
     render: () => (
@@ -271,7 +291,10 @@ export const FilterAndSelect: Story = {
         const grid = canvas.getByRole("table", { name: "Job ads" });
         await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
         await expect(within(grid).getAllByRole("row")).toHaveLength(10);
-        await clickTopmostAt(within(grid).getByRole("checkbox", { name: "Select DevOps Engineer" }));
+        const followLink = fn((event: Event) => event.preventDefault());
+        within(grid).getByRole("link", { name: "DevOps Engineer" }).addEventListener("click", followLink);
+        await clickTopmostAt(within(grid).getByRole("cell", { name: "Select DevOps Engineer" }), { x: 4, y: 4 });
+        await expect(followLink).not.toHaveBeenCalled();
         await waitFor(() => expect(canvas.getByRole("button", { name: "Archive" })).toBeVisible());
         await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
 

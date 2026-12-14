@@ -231,12 +231,6 @@
 
 // News list
 
-.list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dextinity-space-3);
-}
-
 .articleCell {
     display: inline-flex;
     gap: var(--dextinity-space-3);

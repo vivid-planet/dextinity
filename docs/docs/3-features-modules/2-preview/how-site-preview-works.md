@@ -24,14 +24,14 @@ query SitePreviewJwt($scope: JSONObject!, $path: String!, $includeInvisible: Boo
 }
 ```
 
-The `SitePreviewResolver` (in `@dextinity/cms-api`) signs a short-lived JWT (valid for 10 seconds) using a shared secret (`SITE_PREVIEW_SECRET`). The token payload contains:
+The `SitePreviewResolver` (in `@dextinity/cms-api`) signs a short-lived JWT (valid for 10 seconds) using the `sitePreviewSecret` option of `PageTreeModule.forRoot()`. The option is either a string or a function that returns the secret for a content scope, so each scope can use its own secret. The token payload contains:
 
-| Field                        | Description                                    |
-| ---------------------------- | ---------------------------------------------- |
-| `scope`                      | The content scope (e.g. `{ domain, language }`) |
-| `path`                       | The path the preview should open at (e.g. `/`) |
-| `userId`                     | The ID of the currently logged-in editor        |
-| `previewData.includeInvisible` | Whether invisible blocks should be shown       |
+| Field                          | Description                                     |
+| ------------------------------ | ----------------------------------------------- |
+| `scope`                        | The content scope (e.g. `{ domain, language }`) |
+| `path`                         | The path the preview should open at (e.g. `/`)  |
+| `userId`                       | The ID of the currently logged-in editor        |
+| `previewData.includeInvisible` | Whether invisible blocks should be shown        |
 
 ### 2. Admin Navigates the IFrame to the `/site-preview` Route
 
@@ -151,8 +151,8 @@ Editor sees unpublished / invisible content in the iframe
 
 ## Environment Variables
 
-| Variable              | Service | Description                                           |
-| --------------------- | ------- | ----------------------------------------------------- |
-| `SITE_PREVIEW_SECRET` | API     | Secret used to sign site-preview JWTs                 |
-| `SITE_PREVIEW_SECRET` | Site    | Same secret, used to verify the JWTs on the site side |
-| `PREVIEW_DOMAIN`      | Site    | Hostname of the preview domain                        |
+| Variable              | Service | Description                                                                                        |
+| --------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `SITE_PREVIEW_SECRET` | API     | Secret used to sign site-preview JWTs, passed to `sitePreviewSecret` of `PageTreeModule.forRoot()` |
+| `SITE_PREVIEW_SECRET` | Site    | Same secret, used to verify the JWTs on the site side                                              |
+| `PREVIEW_DOMAIN`      | Site    | Hostname of the preview domain                                                                     |

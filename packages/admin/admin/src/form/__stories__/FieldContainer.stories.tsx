@@ -1,42 +1,55 @@
-import { Form } from "react-final-form";
+import { Info } from "@dextinity/admin-icons";
+import { InputBase } from "@mui/material";
+import { type ChangeEvent, useState } from "react";
 
-import { FieldSet } from "../../common/FieldSet";
-import { TextField } from "../../form/fields/TextField";
+import { FieldContainer } from "../FieldContainer";
 
 export default {
-    title: "components/form",
+    title: "Docs/Form/Components/FieldContainer",
 };
 
-export const FieldContainer = () => {
-    return (
-        <Form
-            onSubmit={() => {
-                // do nothing
-            }}
-            render={({ handleSubmit }) => (
-                <form onSubmit={handleSubmit}>
-                    <FieldSet title="HORIZONTAL (Full-width)">
-                        <TextField name="textFieldWithLabelOne" label="TextField label" variant="horizontal" fullWidth />
-                        <TextField name="textFieldWithLabelTwo" label="TextField label" variant="horizontal" fullWidth />
-                        <TextField name="testWithoutLabel" variant="horizontal" placeholder="TextField without label" fullWidth />
-                    </FieldSet>
-                    <FieldSet title="VERTICAL (Full-width)">
-                        <TextField name="textFieldWithLabelOne" label="TextField label" variant="vertical" fullWidth />
-                        <TextField name="textFieldWithLabelTwo" label="TextField label" variant="vertical" fullWidth />
-                        <TextField name="testWithoutLabel" variant="vertical" placeholder="TextField without label" fullWidth />
-                    </FieldSet>
-                    <FieldSet title="HORIZONTAL (auto-width)">
-                        <TextField name="textFieldWithLabelOne" label="TextField label" variant="horizontal" />
-                        <TextField name="textFieldWithLabelTwo" label="TextField label" variant="horizontal" />
-                        <TextField name="testWithoutLabel" variant="horizontal" placeholder="TextField without label" />
-                    </FieldSet>
-                    <FieldSet title="VERTICAL (auto-width)">
-                        <TextField name="textFieldWithLabelOne" label="TextField label" variant="vertical" />
-                        <TextField name="textFieldWithLabelTwo" label="TextField label" variant="vertical" />
-                        <TextField name="testWithoutLabel" variant="vertical" placeholder="TextField without label" />
-                    </FieldSet>
-                </form>
-            )}
-        />
-    );
+export const Basic = {
+    render: () => {
+        const [value, setValue] = useState<string>("");
+
+        function handleChange(e: ChangeEvent<HTMLInputElement>) {
+            setValue(e.target.value);
+        }
+
+        return (
+            <form>
+                <FieldContainer label="Normal">
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" />
+                </FieldContainer>
+                <FieldContainer label="Required" required>
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" />
+                </FieldContainer>
+                <FieldContainer label="Disabled" disabled>
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" disabled />
+                </FieldContainer>
+                <br />
+                <FieldContainer label="Error" error="This is an error">
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" />
+                </FieldContainer>
+                <FieldContainer label="Warning" warning="This is a warning">
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" />
+                </FieldContainer>
+                <FieldContainer label="Helper" helperText="This is a helper">
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" />
+                </FieldContainer>
+                <br />
+                <FieldContainer label="Secondary Helper Text" secondaryHelperText={`${value.length}/100`}>
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" />
+                </FieldContainer>
+                <FieldContainer label="Multiple Helper Texts" helperText="Helper Text" secondaryHelperText={`${value.length}/100`}>
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" />
+                </FieldContainer>
+                <FieldContainer label="Helper Text Icon" helperTextIcon={<Info />} helperText="Helper Text with icon">
+                    <InputBase onChange={handleChange} value={value} placeholder="Placeholder" />
+                </FieldContainer>
+            </form>
+        );
+    },
+
+    name: "FieldContainer",
 };

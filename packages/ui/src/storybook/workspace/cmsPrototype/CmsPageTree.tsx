@@ -36,7 +36,7 @@ import { Typography } from "../../../components/typography/Typography";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { type Scenario, ScenarioContent, useScenario } from "../../scenario";
-import { type ContentStatus, flattenPages, newsArticles, type SitePage } from "./cmsData";
+import { type ContentStatus, contentStatuses, flattenPages, isContentStatus, newsArticles, type SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
 import { MovePageDialog } from "./MovePageDialog";
@@ -157,7 +157,7 @@ function PageActionsMenu({ page, actions, trigger }: { page: SitePage; actions: 
 function PageStatusMenu({ page, isHomePage, onChange }: { page: SitePage; isHomePage: boolean; onChange: (status: ContentStatus) => void }) {
     const [open, setOpen] = useState(false);
     const status = statusOf(page);
-    const statuses = (Object.keys(statusLabels) as ContentStatus[]).filter((value) => !isHomePage || value !== "archived" || status === "archived");
+    const statuses = contentStatuses.filter((value) => !isHomePage || value !== "archived" || status === "archived");
     return (
         <Menu
             open={open}
@@ -174,7 +174,14 @@ function PageStatusMenu({ page, isHomePage, onChange }: { page: SitePage; isHome
             }
         >
             <MenuGroup label="Status">
-                <MenuRadioGroup value={status} onChange={(value) => onChange(value as ContentStatus)}>
+                <MenuRadioGroup
+                    value={status}
+                    onChange={(value) => {
+                        if (isContentStatus(value)) {
+                            onChange(value);
+                        }
+                    }}
+                >
                     {statuses.map((value) => (
                         <MenuRadioItem key={value} value={value} label={statusLabels[value]} icon={<StatusIndicator status={value} decorative />} />
                     ))}
@@ -313,7 +320,7 @@ function SelectionDetail({
             <div className={styles.detail}>
                 <KeyValueList
                     items={[
-                        ...(["published", "unpublished", "archived"] as ContentStatus[]).map((status) => ({
+                        ...contentStatuses.map((status) => ({
                             key: statusLabels[status],
                             value: <StatusIndicator status={status}>{String(countOf(status))}</StatusIndicator>,
                         })),
@@ -382,15 +389,19 @@ export function CmsPageTree() {
 
 function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const { pages, setPages, redirects, setRedirects } = useCmsSite();
-    const [moveDialog, setMoveDialog] = useState({ key: 0, open: false, ids: [] as string[] });
-    const [settingsDialog, setSettingsDialog] = useState({ key: 0, open: false, id: null as string | null });
+    const [moveDialog, setMoveDialog] = useState<{ key: number; open: boolean; ids: string[] }>({ key: 0, open: false, ids: [] });
+    const [settingsDialog, setSettingsDialog] = useState<{ key: number; open: boolean; id: string | null }>({ key: 0, open: false, id: null });
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<ContentStatus | "all">("all");
     const [expandedIds, setExpandedIds] = useState(["home", "products"]);
     const [selectedId, setSelectedId] = useState("products");
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const [copiedIds, setCopiedIds] = useState<string[]>([]);
-    const [newPageDialog, setNewPageDialog] = useState({ key: 0, open: false, parentId: null as string | null });
+    const [newPageDialog, setNewPageDialog] = useState<{ key: number; open: boolean; parentId: string | null }>({
+        key: 0,
+        open: false,
+        parentId: null,
+    });
     const [openBulkMenu, setOpenBulkMenu] = useState<"status" | "menu" | "copy">();
     const [isCopyToScopeOpen, setIsCopyToScopeOpen] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
@@ -832,7 +843,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             onMove={(move) => moveTo(movingIdsFor(move.id), move.targetId, move.position)}
                             filter={matchesFilter}
                             onKeyDown={(event) => {
-                                const id = (event.target as HTMLElement).dataset.id;
+                                const id = event.target instanceof HTMLElement ? event.target.dataset.id : undefined;
                                 const page = id != null ? findInTree(pages, id) : undefined;
                                 if (page == null) {
                                     return;

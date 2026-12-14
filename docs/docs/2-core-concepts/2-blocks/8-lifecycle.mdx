@@ -12,7 +12,8 @@ In this section, we show the different states a block can have.
 
 Blocks are stored as JSON columns in the database.
 Blocks at the root level of the entity are called root blocks.
-To add a block to an entity, the [custom type](https://mikro-orm.io/docs/custom-types) `RootBlockType` needs to be used:
+To add a block to an entity, the [custom type](https://mikro-orm.io/docs/custom-types) `RootBlockType` needs to be used.
+The entity also needs `@RootBlockEntity()` and the property `@RootBlock()`. Without them, the block is missing from `block-meta.json` and the generated block types:
 
 <!-- TODO Add dedicated page for root blocks -->
 

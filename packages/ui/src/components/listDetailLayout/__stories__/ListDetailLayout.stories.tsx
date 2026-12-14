@@ -1,13 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { createColumnHelper } from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PageTypeShell, StructureFrame, StructureRegion } from "../../../storybook/pageTypes/PageTypeShell";
 import { PatternLegend, PatternPage, PatternRules, PatternSection, PatternUses } from "../../../storybook/patterns/PatternPage";
-import { StoryTable, type StoryTableColumn } from "../../../storybook/StoryTable";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { Table } from "../../../table/table/Table";
+import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
 import { Button } from "../../button/Button";
 import { Chip } from "../../chip/Chip";
+import { EmptyState } from "../../emptyState/EmptyState";
 import { Field } from "../../field/Field";
 import { FilterBar } from "../../filterBar/FilterBar";
 import { FilterChip } from "../../filterChip/FilterChip";
@@ -19,6 +22,7 @@ import { Panel } from "../../panel/Panel";
 import { SegmentedControl } from "../../segmentedControl/SegmentedControl";
 import { StatusIndicator } from "../../statusIndicator/StatusIndicator";
 import { Switch } from "../../switch/Switch";
+import { TableRowButton } from "../../table/TableRowButton";
 import { Textarea } from "../../textarea/Textarea";
 import { ListDetailLayout } from "../ListDetailLayout";
 import styles from "./ListDetailLayout.stories.module.scss";
@@ -90,40 +94,6 @@ const initialRedirects: Redirect[] = [
     },
 ];
 
-const columns: StoryTableColumn<Redirect>[] = [
-    { key: "source", header: "Source", render: (redirect) => <span className={styles.mono}>{redirect.source}</span> },
-    {
-        key: "target",
-        header: "Target",
-        render: (redirect) => (
-            <span className={styles.target}>
-                <Icon name={redirect.targetTitle == null ? "window" : "file"} size="small" />
-                <span>
-                    <b>{redirect.targetTitle ?? "External URL"}</b>
-                    <span className={styles.mono}>{redirect.target}</span>
-                </span>
-            </span>
-        ),
-    },
-    { key: "type", header: "Type", render: (redirect) => <span className={styles.muted}>{redirect.type}</span> },
-    {
-        key: "origin",
-        header: "Origin",
-        render: (redirect) => (
-            <Chip size="small" color={redirect.automatic ? "info" : "secondary"} variant={redirect.automatic ? "contained" : "outlined"}>
-                {redirect.automatic ? "Automatic" : "Manual"}
-            </Chip>
-        ),
-    },
-    {
-        key: "status",
-        header: "Status",
-        render: (redirect) => (
-            <StatusIndicator status={redirect.active ? "published" : "unpublished"}>{redirect.active ? "Active" : "Inactive"}</StatusIndicator>
-        ),
-    },
-];
-
 function RedirectForm({ redirect, onClose, onSave }: { redirect: Redirect; onClose: () => void; onSave: (redirect: Redirect) => void }) {
     const [draft, setDraft] = useState(redirect);
     return (
@@ -186,9 +156,57 @@ function RedirectsPage({ initialOpenId }: { initialOpenId?: string }) {
     const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
     const [openId, setOpenId] = useState<string | undefined>(initialOpenId);
 
-    const matches = redirects.filter((redirect) => `${redirect.source} ${redirect.target}`.toLowerCase().includes(search.toLowerCase()));
+    const matches = useMemo(
+        () => redirects.filter((redirect) => `${redirect.source} ${redirect.target}`.toLowerCase().includes(search.toLowerCase())),
+        [redirects, search],
+    );
     const countFor = (value: typeof status) => matches.filter((redirect) => value === "all" || redirect.active === (value === "active")).length;
-    const rows = matches.filter((redirect) => status === "all" || redirect.active === (status === "active"));
+    const rows = useMemo(() => matches.filter((redirect) => status === "all" || redirect.active === (status === "active")), [matches, status]);
+    const columns = useMemo(() => {
+        const columnHelper = createColumnHelper<DefaultTableFeatures, Redirect>();
+        return columnHelper.columns([
+            columnHelper.accessor("source", {
+                header: "Source",
+                minSize: 160,
+                cell: ({ row }) => (
+                    <TableRowButton className={styles.source} onClick={() => setOpenId(row.id)}>
+                        {row.original.source}
+                    </TableRowButton>
+                ),
+            }),
+            columnHelper.accessor("target", {
+                header: "Target",
+                minSize: 240,
+                cell: ({ row }) => (
+                    <span className={styles.target}>
+                        <Icon name={row.original.targetTitle == null ? "window" : "file"} size="small" />
+                        <span>
+                            <b>{row.original.targetTitle ?? "External URL"}</b>
+                            <span className={styles.mono}>{row.original.target}</span>
+                        </span>
+                    </span>
+                ),
+            }),
+            columnHelper.accessor("type", { header: "Type", size: 80, cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span> }),
+            columnHelper.accessor("automatic", {
+                header: "Origin",
+                size: 130,
+                cell: ({ getValue }) => (
+                    <Chip size="small" color={getValue() ? "info" : "secondary"} variant={getValue() ? "contained" : "outlined"}>
+                        {getValue() ? "Automatic" : "Manual"}
+                    </Chip>
+                ),
+            }),
+            columnHelper.accessor("active", {
+                header: "Status",
+                size: 120,
+                cell: ({ getValue }) => (
+                    <StatusIndicator status={getValue() ? "published" : "unpublished"}>{getValue() ? "Active" : "Inactive"}</StatusIndicator>
+                ),
+            }),
+        ]);
+    }, []);
+    const table = useTable({ columns, data: rows, getRowId: (redirect) => redirect.id });
     const open = openId != null;
     const editing = openId === "new" ? undefined : redirects.find((redirect) => redirect.id === openId);
     const blank: Redirect = { id: "new", source: "", target: "", type: "301", automatic: false, active: true, comment: "" };
@@ -241,13 +259,13 @@ function RedirectsPage({ initialOpenId }: { initialOpenId?: string }) {
                 )
             }
         >
-            <StoryTable
+            <Table
+                table={table}
                 aria-label="Redirects"
-                columns={columns}
-                rows={rows}
-                getRowId={(redirect) => redirect.id}
-                getRowLabel={(redirect) => redirect.source}
-                onRowClick={(redirect) => setOpenId(redirect.id)}
+                getRowProps={(row) => (row.id === openId ? { selected: true, "aria-current": true } : {})}
+                emptyState={
+                    <EmptyState icon={<Icon name="search" />} title="No matching redirects" description="Change the search or the status filter." />
+                }
             />
         </ListDetailLayout>
     );

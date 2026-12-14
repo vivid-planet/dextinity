@@ -1,0 +1,78 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import * as FinalFormAutocompleteStories from "./FinalFormAutocomplete.stories";
+import * as FinalFormCheckboxStories from "./FinalFormCheckbox.stories";
+import * as FinalFormInputStories from "./FinalFormInput.stories";
+import * as FinalFormRadioStories from "./FinalFormRadio.stories";
+import * as FinalFormRangeInputStories from "./FinalFormFieldsRangeInput.stories";
+import * as FinalFormSearchTextFieldStories from "./FinalFormSearchTextField.stories";
+import * as FinalFormSelectStories from "./FinalFormSelect.stories";
+import * as FinalFormSwitchStories from "./FinalFormSwitch.stories";
+
+<Meta title="Docs/Form/Components/FinalForm Fields" />
+
+# Dextinity Admin FinalForm Fields
+
+Dextinity Admin provides a set of FinalForm compatible form fields.
+
+## FinalFormInput
+
+`FinalFormInput` is a plain input field.
+You can use it like the HTML input element.
+
+<Canvas of={FinalFormInputStories.Default} />
+
+## FinalFormSearchTextField
+
+`FinalFormSearchTextField` is a prestyled version of [FinalFormInput](#finalforminput).
+You can use it for implementing a search field.
+It doesn't have any built-in search functionality.
+
+<Canvas of={FinalFormSearchTextFieldStories.Default} />
+
+## FinalFormSelect
+
+`FinalFormSelect` provides a select with multiple options.
+For async options, use the special `FinalFormAsyncSelect` component that uses the `useAsyncOptionsProps()` hook internally.
+It expects the value to be an object to be able to display the current value without having to load the async options.
+
+<Canvas of={FinalFormSelectStories.Default} />
+
+## FinalFormAutocomplete
+
+`FinalFormAutocomplete` provides a select with a search field.
+It can be used similarly to [FinalFormSelect](#finalformselect).
+
+<Canvas of={FinalFormAutocompleteStories.Default} />
+
+## FinalFormCheckbox
+
+`FinalFormCheckbox` provides a checkbox.
+It should be used inside a [Material UI `FormControlLabel`](https://v4.mui.com/api/form-control-label/#formcontrollabel-api).
+
+<Canvas of={FinalFormCheckboxStories.Default} />
+
+## FinalFormSwitch
+
+`FinalFormSwitch` provides a switch.
+It should be used inside a [Material UI `FormControlLabel`](https://v4.mui.com/api/form-control-label/#formcontrollabel-api).
+
+<Canvas of={FinalFormSwitchStories.Default} />
+
+## FinalFormRadio
+
+`FinalFormRadio` provides a radio control.
+It should be used inside a [Material UI `FormControlLabel`](https://v4.mui.com/api/form-control-label/#formcontrollabel-api).
+
+Each radio option must be a separate `Field`.
+All the Fields should be wrapped in a `FieldContainer`.
+
+<Canvas of={FinalFormRadioStories.Default} />
+
+## FinalFormRangeInput
+
+`FinalFormRangeInput` adds a range selector.
+It consists of two text input fields and a slider.
+This range input can, for example, be used for filtering products by price.
+
+<Canvas of={FinalFormRangeInputStories.Default} />

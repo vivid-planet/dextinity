@@ -16,7 +16,10 @@ const meta = {
     argTypes: {
         align: { control: "radio", options: ["start", "center", "end"] },
         sort: { control: "radio", options: ["ascending", "descending", "none"] },
+        sortPosition: { control: "number" },
+        sortTooltip: { control: false },
         children: { control: "text" },
+        labels: { control: false },
         className: { control: false },
         slotProps: { control: false },
     },
@@ -50,8 +53,8 @@ export const Sortable: Story = {
                     <TableHeaderCell
                         {...args}
                         sort={sort}
-                        onSort={() => {
-                            args.onSort?.();
+                        onSort={(details) => {
+                            args.onSort?.(details);
                             setSort(sort === "ascending" ? "descending" : sort === "descending" ? "none" : "ascending");
                         }}
                     />

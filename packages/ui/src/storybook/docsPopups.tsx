@@ -89,8 +89,25 @@ function scrolledAwayHeight(element: HTMLElement, isShrunk: (scroller: HTMLEleme
 /**
  * The part of an anchored popup that is scrolled away because the popup was shrunk to `--available-height`, the room its
  * positioner found: a part of it that scrolls, in an element held at that height, e.g. the option list in a select's popup. A
- * popup that scrolls because of its own max height, e.g. a long option list, isn't counted.
+ * popup that scrolls because of its own max height, e.g. a long option list, isn't counted, also not when it is shrunk below that
+ * max height: then only the part up to its max height counts. Lifts `--available-height` for a moment, which changes its `style`,
+ * and restores the scroll positions the lifted height resets.
  */
+const scrollTopsRestoredByProbe = new WeakMap<Element, number>();
+
+/**
+ * Whether a scroll event comes from `shrunkAnchoredPopupHeight` restoring a scroll position, which isn't a change to measure again
+ * for: otherwise a scrolled list in a shrunk popup would be measured again in every frame.
+ */
+export function isScrollRestoredByProbe(event: Event) {
+    const { target } = event;
+    if (!(target instanceof Element) || scrollTopsRestoredByProbe.get(target) !== target.scrollTop) {
+        return false;
+    }
+    scrollTopsRestoredByProbe.delete(target);
+    return true;
+}
+
 export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     const availableHeight = parseFloat(getComputedStyle(positioner).getPropertyValue("--available-height"));
     if (Number.isNaN(availableHeight)) {
@@ -98,7 +115,7 @@ export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     }
     const isHeldAtAvailableHeight = (element: HTMLElement) =>
         Math.abs(parseFloat(getComputedStyle(element).maxHeight) - availableHeight) <= 1 && element.offsetHeight >= availableHeight - 1;
-    return scrolledAwayHeight(positioner, (scroller) => {
+    const shrunkHeight = scrolledAwayHeight(positioner, (scroller) => {
         for (let element: HTMLElement | null = scroller; element !== null; element = element.parentElement) {
             if (isHeldAtAvailableHeight(element)) {
                 return true;
@@ -109,6 +126,28 @@ export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
         }
         return false;
     });
+    if (shrunkHeight === 0) {
+        return 0;
+    }
+    const { style } = positioner;
+    const inlineAvailableHeight = style.getPropertyValue("--available-height");
+    const inlinePriority = style.getPropertyPriority("--available-height");
+    const shownHeight = positioner.offsetHeight;
+    const scrollPositions = [positioner, ...positioner.querySelectorAll<HTMLElement>("*")]
+        .filter((element) => element.scrollTop > 0)
+        .map((element) => ({ element, scrollTop: element.scrollTop }));
+    style.setProperty("--available-height", "100000px");
+    const unshrunkHeight = positioner.offsetHeight;
+    if (inlineAvailableHeight === "") {
+        style.removeProperty("--available-height");
+    } else {
+        style.setProperty("--available-height", inlineAvailableHeight, inlinePriority);
+    }
+    for (const { element, scrollTop } of scrollPositions) {
+        element.scrollTop = scrollTop;
+        scrollTopsRestoredByProbe.set(element, element.scrollTop);
+    }
+    return Math.min(shrunkHeight, Math.max(0, unshrunkHeight - shownHeight));
 }
 
 /**
@@ -224,7 +263,9 @@ function measureNeededRoom(room: HTMLElement, current: ExtraRoom, preferredSide:
         if (fits) {
             continue;
         }
-        if (anchorTop >= 0 && anchorTop + anchorHeight <= window.innerHeight) {
+        // Also while the anchor sticks out of the window a little, e.g. a field box around a trigger that the reader scrolled to the
+        // window's edge
+        if (anchorTop < window.innerHeight && anchorTop + anchorHeight > 0) {
             // The anchor and the popup on the side the story asks for, with room for the offset on both ends of the anchor
             needed.reveal.set(
                 positioner,
@@ -341,6 +382,11 @@ export function DocsPopupRoom({ children, side = "below" }: PropsWithChildren<{ 
         const scheduleMeasure = () => {
             frameRequest ??= requestAnimationFrame(measure);
         };
+        const onScroll = (event: Event) => {
+            if (!isScrollRestoredByProbe(event)) {
+                scheduleMeasure();
+            }
+        };
         scheduleMeasure();
         const observer = new MutationObserver(scheduleMeasure);
         observer.observe(room, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "data-side", "data-open"] });
@@ -349,14 +395,14 @@ export function DocsPopupRoom({ children, side = "below" }: PropsWithChildren<{ 
         room.addEventListener("pointerdown", onReaderInteraction, { capture: true });
         room.addEventListener("keydown", onReaderInteraction, { capture: true });
         // A popup that the window kept from opening as in the app moves once the page scrolls
-        window.addEventListener("scroll", scheduleMeasure, { capture: true, passive: true });
+        window.addEventListener("scroll", onScroll, { capture: true, passive: true });
         return () => {
             observer.disconnect();
             room.removeEventListener("animationend", scheduleMeasure);
             room.removeEventListener("transitionend", scheduleMeasure);
             room.removeEventListener("pointerdown", onReaderInteraction, { capture: true });
             room.removeEventListener("keydown", onReaderInteraction, { capture: true });
-            window.removeEventListener("scroll", scheduleMeasure, { capture: true });
+            window.removeEventListener("scroll", onScroll, { capture: true });
             if (frameRequest !== undefined) {
                 cancelAnimationFrame(frameRequest);
             }

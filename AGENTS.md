@@ -191,10 +191,10 @@ A package that builds on another `@dextinity/*` package at runtime lists it in `
 
 ### Docs & Storybook
 
-| Package               | Description                                           |
-| --------------------- | ----------------------------------------------------- |
-| `dextinity-storybook` | Storybook for all Dextinity components (`storybook/`) |
-| `dextinity-docs`      | Docusaurus documentation site and blog (`docs/`)      |
+| Package               | Description                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `dextinity-storybook` | Storybook that composes the package storybooks and hosts the stories of packages without one (`storybook/`) |
+| `dextinity-docs`      | Docusaurus documentation site and blog (`docs/`)                                                            |
 
 ## Changesets and changelog
 

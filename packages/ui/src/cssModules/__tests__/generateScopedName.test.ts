@@ -14,7 +14,7 @@ describe("generateScopedName", () => {
     });
 
     it("maps `root` in a component module of the table entry point to the component's root class", () => {
-        expect(generateScopedName("root", "/project/packages/ui/src/table/dataTable/DataTable.module.scss")).toBe("dextinityDataTable");
+        expect(generateScopedName("root", "/project/packages/ui/src/table/table/Table.module.scss")).toBe("dextinityTable");
     });
 
     it("maps a non-contract module deterministically", () => {

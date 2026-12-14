@@ -1,4 +1,3 @@
-import { sideNavGroups } from "../../components/sideNav/__stories__/sideNavStoryData";
 import type { SideNavGroup, SideNavItem } from "../../components/sideNav/SideNav";
 import { cmsNavGroups, getCmsAssetFolderTrail, getCmsPageLabel } from "./cmsPrototype/cmsData";
 
@@ -30,16 +29,6 @@ export function humanizePageId(pageId: string) {
 /** For a page whose prototype has no menu, e.g. one that isn't a prototype the workspace knows. */
 export function noPageAncestors(): PageAncestor[] {
     return [];
-}
-
-function findNavItem(items: SideNavItem[], id: string): SideNavItem | undefined {
-    for (const item of items) {
-        const found = item.id === id ? item : findNavItem(item.children ?? [], id);
-        if (found) {
-            return found;
-        }
-    }
-    return undefined;
 }
 
 /** The menu entries above the entry, outermost first, or `undefined` when the menu doesn't have it. */
@@ -80,22 +69,6 @@ function createGetPageAncestors(
     };
 }
 
-function getCareerPortalPageLabel(pageId: string) {
-    return findNavItem(
-        sideNavGroups.flatMap((group) => group.items),
-        pageId,
-    )?.label;
-}
-
-export const careerPortalPrototype: WorkspacePrototype = {
-    storyId: "workspace-prototypes--career-portal",
-    appName: "Career portal",
-    startPageId: "dashboard",
-    designedPageIds: ["dashboard", "page-tree", "job-ads", "redirects", "assets"],
-    getPageLabel: getCareerPortalPageLabel,
-    getPageAncestors: createGetPageAncestors(sideNavGroups, getCareerPortalPageLabel),
-};
-
 export const cmsPrototype: WorkspacePrototype = {
     storyId: "workspace-prototypes--cms",
     appName: "Website CMS",
@@ -134,4 +107,4 @@ export const cmsPrototype: WorkspacePrototype = {
 };
 
 /** The prototypes by their story's id, for the workspace to list their pages. */
-export const workspacePrototypes = new Map([careerPortalPrototype, cmsPrototype].map((prototype) => [prototype.storyId, prototype]));
+export const workspacePrototypes = new Map([cmsPrototype].map((prototype) => [prototype.storyId, prototype]));

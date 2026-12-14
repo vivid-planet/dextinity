@@ -56,7 +56,7 @@ Build admin pages by composing navigation (Stack, StackSwitch), layout (StackToo
 
 ## Patterns Reference
 
-Visual demos of all patterns: [Storybook - Grid and Form Layouts](https://cms-storybook.dextinity.com/?path=/docs/docs-best-practices-grid-and-form-layouts--docs)
+Visual demos of all patterns: [Storybook - Grid and Form Layouts](https://cms-storybook.dextinity.com/?path=/docs/@dextinity/admin_docs-best-practices-grid-and-form-layouts--docs)
 
 Read the relevant pattern file from `references/` based on the use case:
 

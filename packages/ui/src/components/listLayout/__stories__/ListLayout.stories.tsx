@@ -1,24 +1,36 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+    type ColumnFiltersState,
+    type ColumnVisibilityState,
+    createColumnHelper,
+    type PaginationState,
+    type RowSelectionState,
+    type SortingState,
+} from "@tanstack/react-table";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { clickTopmostAt } from "../../../storybook/clickTopmostAt";
 import { PageTypeShell, StructureFrame, StructureRegion } from "../../../storybook/pageTypes/PageTypeShell";
 import { PatternLegend, PatternPage, PatternRules, PatternSection, PatternUses } from "../../../storybook/patterns/PatternPage";
-import { StoryTable, type StoryTableColumn } from "../../../storybook/StoryTable";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { actionsColumn } from "../../../table/table/actionsColumn";
+import { selectionColumn } from "../../../table/table/selectionColumn";
+import { Table } from "../../../table/table/Table";
+import { TableColumnsButton } from "../../../table/table/TableColumnsButton";
+import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
 import { BulkActionBar } from "../../bulkActionBar/BulkActionBar";
 import { Button } from "../../button/Button";
 import { EmptyState } from "../../emptyState/EmptyState";
 import { FilterBar } from "../../filterBar/FilterBar";
 import { FilterChip } from "../../filterChip/FilterChip";
 import { Icon } from "../../icon/Icon";
-import { IconButton } from "../../iconButton/IconButton";
-import { Menu } from "../../menu/Menu";
 import { MenuItem } from "../../menu/MenuItem";
 import { MenuSeparator } from "../../menu/MenuSeparator";
 import { PageHeader } from "../../pageHeader/PageHeader";
-import { Pagination } from "../../pagination/Pagination";
 import { StatusIndicator } from "../../statusIndicator/StatusIndicator";
+import { TableActionsCell } from "../../table/TableActionsCell";
+import { TableRowLink } from "../../table/TableRowLink";
 import { ListLayout } from "../ListLayout";
 import styles from "./ListLayout.stories.module.scss";
 
@@ -48,62 +60,99 @@ const jobs: Job[] = Array.from({ length: 47 }, (_, index) => ({
     updated: updated[index % updated.length],
 }));
 
-const statusFilters: { value: JobStatus | "all"; label: string }[] = [
-    { value: "all", label: "All" },
+const statusFilters: { value: JobStatus | undefined; label: string }[] = [
+    { value: undefined, label: "All" },
     { value: "published", label: "Published" },
     { value: "unpublished", label: "Unpublished" },
     { value: "archived", label: "Archived" },
 ];
 
-const columns: StoryTableColumn<Job>[] = [
-    { key: "title", header: "Title", render: (job) => <span className={styles.title}>{job.title}</span> },
-    { key: "location", header: "Location", render: (job) => <span className={styles.muted}>{job.location}</span> },
-    { key: "department", header: "Department", render: (job) => <span className={styles.muted}>{job.department}</span> },
-    { key: "updated", header: "Updated", render: (job) => <span className={styles.muted}>{job.updated}</span> },
-    { key: "status", header: "Status", render: (job) => <StatusIndicator status={job.status} /> },
-];
-
-function RowMenu({ job }: { job: Job }) {
+function JobAdActionsCell({ job }: { job: Job }) {
     const [open, setOpen] = useState(false);
     return (
-        <Menu
-            open={open}
-            onOpenChange={setOpen}
-            placement="bottom-end"
-            trigger={
-                <IconButton color="secondary" aria-label={`Actions for ${job.title}`} size="small" variant="text">
-                    <Icon name="more-horizontal" />
-                </IconButton>
-            }
-        >
+        <TableActionsCell label={`Actions for ${job.title}`} open={open} onOpenChange={setOpen}>
             <MenuItem label="Edit" icon={<Icon name="edit" />} />
             <MenuItem label="Duplicate" icon={<Icon name="copy" />} />
             <MenuSeparator />
             <MenuItem label="Archive" icon={<Icon name="archive" />} />
-        </Menu>
+        </TableActionsCell>
     );
 }
 
-function JobAdsPage() {
-    const [search, setSearch] = useState("");
-    const [status, setStatus] = useState<JobStatus | "all">("all");
-    const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+const columnHelper = createColumnHelper<DefaultTableFeatures, Job>();
+const columns = columnHelper.columns([
+    columnHelper.display(selectionColumn({ getLabel: (row) => `Select ${row.original.title}` })),
+    columnHelper.accessor("title", {
+        header: "Title",
+        minSize: 200,
+        enableHiding: false,
+        cell: ({ row, getValue }) => (
+            <TableRowLink href={`#${row.id}`} className={styles.title}>
+                {getValue()}
+            </TableRowLink>
+        ),
+    }),
+    columnHelper.accessor("location", { header: "Location", size: 120, cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span> }),
+    columnHelper.accessor("department", {
+        header: "Department",
+        size: 130,
+        enableGlobalFilter: false,
+        cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span>,
+    }),
+    columnHelper.accessor("updated", {
+        header: "Updated",
+        size: 120,
+        enableSorting: false,
+        enableGlobalFilter: false,
+        cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span>,
+    }),
+    columnHelper.accessor("status", {
+        header: "Status",
+        size: 140,
+        enableGlobalFilter: false,
+        filterFn: "equals",
+        cell: ({ getValue }) => <StatusIndicator status={getValue()} />,
+    }),
+    columnHelper.display({ ...actionsColumn(), cell: ({ row }) => <JobAdActionsCell job={row.original} /> }),
+]);
 
-    const matches = jobs.filter((job) => `${job.title} ${job.location}`.toLowerCase().includes(search.toLowerCase()));
-    const countFor = (value: JobStatus | "all") => matches.filter((job) => value === "all" || job.status === value).length;
-    const results = matches.filter((job) => status === "all" || job.status === status).sort((a, b) => a.title.localeCompare(b.title));
-    const pageRows = results.slice((page - 1) * pageSize, page * pageSize);
+interface JobAdsPageProps {
+    stickyHeader?: boolean;
+    pageSize?: number;
+}
+
+function JobAdsPage({ stickyHeader, pageSize = 10 }: JobAdsPageProps) {
+    const [globalFilter, setGlobalFilter] = useState("");
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
+    const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+    const [sorting, setSorting] = useState<SortingState>([{ id: "title", desc: false }]);
+    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
+
+    const table = useTable({
+        columns,
+        data: jobs,
+        getRowId: (job) => job.id,
+        state: { globalFilter, columnFilters, columnVisibility, rowSelection, sorting, pagination },
+        onGlobalFilterChange: setGlobalFilter,
+        onColumnFiltersChange: setColumnFilters,
+        onColumnVisibilityChange: setColumnVisibility,
+        onRowSelectionChange: setRowSelection,
+        onSortingChange: setSorting,
+        onPaginationChange: setPagination,
+    });
+
+    const statusColumn = table.getColumn("status");
 
     function resetFilters() {
-        setSearch("");
-        setStatus("all");
-        setPage(1);
+        table.setGlobalFilter("");
+        table.resetColumnFilters(true);
     }
 
     return (
         <ListLayout
+            stickyHeader={stickyHeader}
             header={
                 <PageHeader
                     eyebrow="Content · Careers"
@@ -115,23 +164,22 @@ function JobAdsPage() {
             }
             toolbar={
                 <FilterBar
-                    searchValue={search}
-                    onSearchChange={(value) => {
-                        setSearch(value);
-                        setPage(1);
-                    }}
-                    resultCount={results.length}
+                    searchValue={globalFilter}
+                    onSearchChange={(value) => table.setGlobalFilter(value)}
+                    resultCount={table.getRowCount()}
+                    actions={<TableColumnsButton table={table} open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen} />}
                 >
                     {statusFilters.map((filter) => (
                         <FilterChip
-                            key={filter.value}
-                            selected={status === filter.value}
-                            onClick={() => {
-                                setStatus(filter.value);
-                                setPage(1);
-                            }}
-                            count={countFor(filter.value)}
-                            startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
+                            key={filter.label}
+                            selected={statusColumn?.getFilterValue() === filter.value}
+                            onClick={() => statusColumn?.setFilterValue(filter.value)}
+                            count={
+                                filter.value == null
+                                    ? statusColumn?.getFacetedRowModel().rows.length
+                                    : (statusColumn?.getFacetedUniqueValues().get(filter.value) ?? 0)
+                            }
+                            startAdornment={filter.value == null ? undefined : <StatusIndicator status={filter.value} decorative />}
                         >
                             {filter.label}
                         </FilterChip>
@@ -139,51 +187,30 @@ function JobAdsPage() {
                 </FilterBar>
             }
         >
-            <div className={styles.list}>
-                <StoryTable
-                    aria-label="Job ads"
-                    columns={columns}
-                    rows={pageRows}
-                    getRowId={(job) => job.id}
-                    getRowLabel={(job) => job.title}
-                    selectedIds={selectedIds}
-                    onSelectionChange={setSelectedIds}
-                    onRowClick={() => undefined}
-                    rowActions={(job) => <RowMenu job={job} />}
-                    emptyState={
-                        <EmptyState
-                            icon={<Icon name="search" />}
-                            title={`No matches for “${search}”`}
-                            description="Check the spelling or reset the filters."
-                            actions={
-                                <Button variant="outlined" color="secondary" size="small" onClick={resetFilters}>
-                                    Reset filters
-                                </Button>
-                            }
-                        />
-                    }
-                />
-                {selectedIds.length > 0 && (
-                    <BulkActionBar
-                        count={selectedIds.length}
-                        onClear={() => setSelectedIds([])}
-                        actions={[
-                            { label: "Publish", icon: <Icon name="check" />, onClick: () => setSelectedIds([]) },
-                            { label: "Archive", icon: <Icon name="archive" />, onClick: () => setSelectedIds([]) },
-                        ]}
+            <Table
+                aria-label="Job ads"
+                table={table}
+                emptyState={
+                    <EmptyState
+                        icon={<Icon name="search" />}
+                        title={`No matches for “${globalFilter}”`}
+                        description="Check the spelling or reset the filters."
+                        actions={
+                            <Button variant="outlined" color="secondary" size="small" onClick={resetFilters}>
+                                Reset filters
+                            </Button>
+                        }
                     />
-                )}
-                <Pagination
-                    page={page}
-                    pageSize={pageSize}
-                    total={results.length}
-                    onPageChange={setPage}
-                    onPageSizeChange={(nextPageSize) => {
-                        setPageSize(nextPageSize);
-                        setPage(1);
-                    }}
-                />
-            </div>
+                }
+            />
+            <BulkActionBar
+                count={Object.keys(rowSelection).length}
+                onClear={() => setRowSelection({})}
+                actions={[
+                    { label: "Publish", icon: <Icon name="check" />, onClick: () => setRowSelection({}) },
+                    { label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) },
+                ]}
+            />
         </ListLayout>
     );
 }
@@ -197,7 +224,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, and more filters; the table with selection, sorting, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
+                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, more filters, and a menu of the columns; the table with selection, sorting by one or more columns, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
             },
             story: { inline: false, height: "960px" },
         },
@@ -208,6 +235,7 @@ const meta = {
     },
     argTypes: {
         header: { control: false },
+        stickyHeader: { control: "boolean" },
         toolbar: { control: false },
         children: { control: false },
         className: { control: false },
@@ -220,8 +248,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The job ads of the career portal inside the app frame. The table here is a placeholder built from plain markup, `Checkbox`,
- * `BulkActionBar`, and `Pagination`.
+ * The job ads of the career portal inside the app frame, in a `Table` with `selectionColumn`, a `TableRowLink` in the title cell,
+ * and `actionsColumn`. `useTable` searches, filters, sorts, and pages the rows; the `FilterBar` and the `BulkActionBar` are page code. A
+ * change of the search or a filter clears the selection and goes back to the first page. A click with Shift on a second column title,
+ * e.g. Status after Department, sorts the rows by both columns.
  *
  * **Rules**
  *
@@ -229,15 +259,28 @@ type Story = StoryObj<typeof meta>;
  * - Don't: edit in the row; show more than seven columns.
  */
 export const Default: Story = {
-    render: () => (
+    render: ({ stickyHeader }) => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage />
+            <JobAdsPage stickyHeader={stickyHeader} />
         </PageTypeShell>
     ),
 };
 
 /**
- * Filtering the list and selecting a row: the bulk action bar appears above the paging.
+ * `stickyHeader` keeps the page header with the primary action in view on long lists. The table's header row sticks below it.
+ * Scroll the page to see both stay in view.
+ */
+export const StickyHeader: Story = {
+    args: { stickyHeader: true },
+    render: ({ stickyHeader }) => (
+        <PageTypeShell currentId="job-ads">
+            <JobAdsPage stickyHeader={stickyHeader} pageSize={50} />
+        </PageTypeShell>
+    ),
+};
+
+/**
+ * Filtering the list and selecting a row with a click next to its checkbox: the bulk action bar appears above the paging.
  */
 export const FilterAndSelect: Story = {
     render: () => (
@@ -249,8 +292,14 @@ export const FilterAndSelect: Story = {
         const grid = canvas.getByRole("table", { name: "Job ads" });
         await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
         await expect(within(grid).getAllByRole("row")).toHaveLength(10);
-        await userEvent.click(within(grid).getByRole("checkbox", { name: "Select DevOps Engineer" }));
+        const followLink = fn((event: Event) => event.preventDefault());
+        within(grid).getByRole("link", { name: "DevOps Engineer" }).addEventListener("click", followLink);
+        await clickTopmostAt(within(grid).getByRole("cell", { name: "Select DevOps Engineer" }), { x: 4, y: 4 });
+        await expect(followLink).not.toHaveBeenCalled();
         await waitFor(() => expect(canvas.getByRole("button", { name: "Archive" })).toBeVisible());
+        await userEvent.click(canvas.getByRole("button", { name: /^Archived/ }));
+
+        await expect(within(grid).getByRole("checkbox", { name: "Select DevOps Engineer" })).toBeChecked();
     },
 };
 
@@ -278,9 +327,9 @@ export const Structure: Story = {
                     <PatternLegend
                         items={[
                             { title: "Page header", description: "Scope, count, primary action." },
-                            { title: "Toolbar", description: "Search (/), status filters, more filters, export." },
-                            { title: "Table", description: "Selection, sorting, row menu. A row opens the edit page." },
-                            { title: "Footer", description: "Sorting, per page, pages. The bulk action bar appears above it with a selection." },
+                            { title: "Toolbar", description: "Search (/), status filters, more filters, columns, export." },
+                            { title: "Table", description: "Selection, sorting by one or more columns, row menu. A row opens the edit page." },
+                            { title: "Footer", description: "Per page, pages. The bulk action bar appears above it with a selection." },
                         ]}
                     />
                 </div>

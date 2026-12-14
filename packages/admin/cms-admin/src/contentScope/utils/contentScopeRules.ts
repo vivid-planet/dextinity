@@ -3,8 +3,16 @@ import isEqual from "lodash.isequal";
 import { contentScopeAllValues } from "../../userPermissions/user/permissions/contentScope";
 import type { ContentScope } from "../Provider";
 
+function withUndefinedDimensionsAsNull(scope?: object): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(scope ?? {}).map(([dimension, value]) => [dimension, value ?? null]));
+}
+
+/**
+ * A missing dimension stays different from a null one, as in the permission check. Must match `contentScopesAreEqual` in
+ * `@dextinity/cms-api`.
+ */
 export function contentScopesAreEqual(scope1: object | undefined, scope2: object | undefined): boolean {
-    return isEqual(scope1, scope2);
+    return isEqual(withUndefinedDimensionsAsNull(scope1), withUndefinedDimensionsAsNull(scope2));
 }
 
 /**

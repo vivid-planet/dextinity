@@ -138,7 +138,7 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
         isDateDisabled,
         locale,
         weekStartsOn,
-        clearable = false,
+        clearable,
         placeholder,
         timePlaceholder,
         timeStep = 15,

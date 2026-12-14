@@ -4,17 +4,17 @@ import { useSyncExternalStore } from "react";
 import { defaultPageSizeOptions } from "../../components/pagination/Pagination";
 
 export interface StoredTableSettingsOptions {
-    /** The visibility of each column until the user shows or hides it, e.g. `{ updated: false }`. */
+    /** The default column visibility, e.g. `{ updated: false }`. */
     columnVisibility?: ColumnVisibilityState;
     pageSize?: undefined;
 }
 
 export interface StoredPagedTableSettingsOptions extends Omit<StoredTableSettingsOptions, "pageSize"> {
-    /** The page size until the user picks another one. */
+    /** The default page size. */
     pageSize: number;
-    /** The page sizes the table offers. A stored page size that isn't one of them is ignored. */
+    /** A stored page size that is not in this list is ignored. */
     pageSizeOptions?: number[];
-    /** The current page, kept by the app, e.g. in `useState` or the URL. */
+    /** The index of the current page, starting at 0. The hook doesn't store it, so keep it in the app, e.g. in `useState` or the URL. */
     pageIndex: number;
     onPageIndexChange: (pageIndex: number) => void;
 }
@@ -29,13 +29,56 @@ export interface StoredPagedTableSettings extends StoredTableSettings {
     onPaginationChange: OnChangeFn<PaginationState>;
 }
 
+type PaginationSettings = Pick<StoredPagedTableSettings, "pagination" | "onPaginationChange">;
+
 interface UserSettings {
     pageSize?: number;
     columnVisibility?: ColumnVisibilityState;
 }
 
-const storedValuesThatFailedToSave = new Map<string, string | null>();
+const valuesThatFailedToSave = new Map<string, string | null>();
 const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+    listeners.add(listener);
+    window.addEventListener("storage", listener);
+    return () => {
+        listeners.delete(listener);
+        window.removeEventListener("storage", listener);
+    };
+}
+
+function notifyListeners() {
+    for (const listener of listeners) {
+        listener();
+    }
+}
+
+function readStoredValue(key: string): string | null {
+    if (valuesThatFailedToSave.has(key)) {
+        return valuesThatFailedToSave.get(key) ?? null;
+    }
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function writeStoredValue(key: string, value: string | null) {
+    try {
+        if (value === null) {
+            localStorage.removeItem(key);
+        } else {
+            localStorage.setItem(key, value);
+        }
+        valuesThatFailedToSave.delete(key);
+    } catch {
+        // `localStorage` throws when site data is blocked or the storage is full. The value then applies until a reload.
+        valuesThatFailedToSave.set(key, value);
+    }
+    notifyListeners();
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -49,78 +92,95 @@ function isPageSize(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
 
-function readStoredValue(key: string): string | null {
-    if (storedValuesThatFailedToSave.has(key)) {
-        return storedValuesThatFailedToSave.get(key) ?? null;
-    }
-    try {
-        return localStorage.getItem(key);
-    } catch {
-        return null;
-    }
-}
-
 function parseUserSettings(storedValue: string | null): UserSettings {
     try {
         const stored: unknown = JSON.parse(storedValue ?? "{}");
         if (!isRecord(stored)) {
             return {};
         }
-        const { pageSize, columnVisibility } = stored;
         return {
-            pageSize: isPageSize(pageSize) ? pageSize : undefined,
-            columnVisibility: isColumnVisibility(columnVisibility) ? columnVisibility : undefined,
+            pageSize: isPageSize(stored.pageSize) ? stored.pageSize : undefined,
+            columnVisibility: isColumnVisibility(stored.columnVisibility) ? stored.columnVisibility : undefined,
         };
     } catch {
         return {};
     }
 }
 
-function writeUserSettings(key: string, user: UserSettings) {
-    const json = JSON.stringify(user);
-    const storedValue = json === "{}" ? null : json;
-    try {
-        if (storedValue === null) {
-            localStorage.removeItem(key);
-        } else {
-            localStorage.setItem(key, storedValue);
-        }
-        storedValuesThatFailedToSave.delete(key);
-    } catch {
-        // `localStorage` throws when the user blocks site data or the storage is full. The settings then apply until a reload.
-        storedValuesThatFailedToSave.set(key, storedValue);
-    }
-    for (const listener of listeners) {
-        listener();
-    }
+function serializeUserSettings(settings: UserSettings): string | null {
+    const json = JSON.stringify(settings);
+    return json === "{}" ? null : json;
 }
 
-function subscribe(listener: () => void) {
-    listeners.add(listener);
-    window.addEventListener("storage", listener);
-    return () => {
-        listeners.delete(listener);
-        window.removeEventListener("storage", listener);
+function readUserSettings(key: string): UserSettings {
+    return parseUserSettings(readStoredValue(key));
+}
+
+function writeUserSettings(key: string, settings: UserSettings) {
+    writeStoredValue(key, serializeUserSettings(settings));
+}
+
+function mergeColumnVisibility(
+    defaultColumnVisibility: ColumnVisibilityState | undefined,
+    userColumnVisibility: ColumnVisibilityState | undefined,
+): ColumnVisibilityState {
+    return { ...defaultColumnVisibility, ...userColumnVisibility };
+}
+
+function columnVisibilityDifferentFromDefault(
+    defaultColumnVisibility: ColumnVisibilityState | undefined,
+    columnVisibility: ColumnVisibilityState,
+): ColumnVisibilityState | undefined {
+    const changedColumns = Object.entries(columnVisibility).filter(([id, visible]) => visible !== (defaultColumnVisibility?.[id] ?? true));
+    return changedColumns.length > 0 ? Object.fromEntries(changedColumns) : undefined;
+}
+
+function getColumnVisibilitySettings(
+    key: string,
+    userSettings: UserSettings,
+    defaultColumnVisibility: ColumnVisibilityState | undefined,
+): StoredTableSettings {
+    return {
+        columnVisibility: mergeColumnVisibility(defaultColumnVisibility, userSettings.columnVisibility),
+        onColumnVisibilityChange: (updater) => {
+            const latestSettings = readUserSettings(key);
+            const columnVisibility = functionalUpdate(updater, mergeColumnVisibility(defaultColumnVisibility, latestSettings.columnVisibility));
+            writeUserSettings(key, {
+                ...latestSettings,
+                columnVisibility: columnVisibilityDifferentFromDefault(defaultColumnVisibility, columnVisibility),
+            });
+        },
+    };
+}
+
+function getPaginationSettings(key: string, userSettings: UserSettings, options: StoredPagedTableSettingsOptions): PaginationSettings {
+    const { pageSize: defaultPageSize, pageSizeOptions = defaultPageSizeOptions, pageIndex, onPageIndexChange } = options;
+
+    function pageSizeOf(settings: UserSettings): number {
+        return settings.pageSize !== undefined && pageSizeOptions.includes(settings.pageSize) ? settings.pageSize : defaultPageSize;
+    }
+
+    return {
+        pagination: { pageIndex, pageSize: pageSizeOf(userSettings) },
+        onPaginationChange: (updater) => {
+            const latestSettings = readUserSettings(key);
+            const pageSize = pageSizeOf(latestSettings);
+            const next = functionalUpdate(updater, { pageIndex, pageSize });
+            if (next.pageSize !== pageSize) {
+                writeUserSettings(key, { ...latestSettings, pageSize: next.pageSize === defaultPageSize ? undefined : next.pageSize });
+            }
+            if (next.pageIndex !== pageIndex) {
+                onPageIndexChange(next.pageIndex);
+            }
+        },
     };
 }
 
 /**
- * Keeps the page size and the visibility of the columns of a table in `localStorage`. The app keeps the current page:
+ * Stores the page size and the column visibility of a table in `localStorage`.
+ * On the server and during hydration, it returns the defaults.
  *
- * ```tsx
- * const [pageIndex, setPageIndex] = useState(0);
- * const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChange } = useStoredTableSettings("jobAdsTable", {
- *     pageSize: 25,
- *     pageIndex,
- *     onPageIndexChange: setPageIndex,
- * });
- * const table = useTable({ columns, data: jobAds, state: { pagination, columnVisibility }, onPaginationChange, onColumnVisibilityChange });
- * ```
- *
- * Without `pageSize`, the hook keeps only the visibility of the columns. On the server and during hydration, it returns the defaults.
- *
- * @param storageKey The name of the table, unique in the app, e.g. `"jobAdsTable"`.
- * @param options The settings until the user changes them.
+ * @param storageKey A key that is unique in the app, e.g. `"jobAdsTable"`.
  */
 export function useStoredTableSettings(storageKey: string, options: StoredPagedTableSettingsOptions): StoredPagedTableSettings;
 export function useStoredTableSettings(storageKey: string, options?: StoredTableSettingsOptions): StoredTableSettings;
@@ -134,45 +194,11 @@ export function useStoredTableSettings(
         () => readStoredValue(key),
         () => null,
     );
-    const defaultColumnVisibility = options.columnVisibility;
-
-    function columnVisibilityOf(user: UserSettings): ColumnVisibilityState {
-        return { ...defaultColumnVisibility, ...user.columnVisibility };
-    }
-
-    const columnSettings: StoredTableSettings = {
-        columnVisibility: columnVisibilityOf(parseUserSettings(storedValue)),
-        onColumnVisibilityChange: (updater) => {
-            const user = parseUserSettings(readStoredValue(key));
-            const next = functionalUpdate(updater, columnVisibilityOf(user));
-            const changed = Object.entries(next).filter(([id, visible]) => visible !== (defaultColumnVisibility?.[id] ?? true));
-            writeUserSettings(key, { ...user, columnVisibility: changed.length > 0 ? Object.fromEntries(changed) : undefined });
-        },
-    };
+    const userSettings = parseUserSettings(storedValue);
+    const columnVisibilitySettings = getColumnVisibilitySettings(key, userSettings, options.columnVisibility);
 
     if (options.pageSize === undefined) {
-        return columnSettings;
+        return columnVisibilitySettings;
     }
-
-    const { pageSize: defaultPageSize, pageSizeOptions = defaultPageSizeOptions, pageIndex, onPageIndexChange } = options;
-
-    function pageSizeOf(user: UserSettings): number {
-        return user.pageSize !== undefined && pageSizeOptions.includes(user.pageSize) ? user.pageSize : defaultPageSize;
-    }
-
-    return {
-        ...columnSettings,
-        pagination: { pageIndex, pageSize: pageSizeOf(parseUserSettings(storedValue)) },
-        onPaginationChange: (updater) => {
-            const user = parseUserSettings(readStoredValue(key));
-            const pageSize = pageSizeOf(user);
-            const next = functionalUpdate(updater, { pageIndex, pageSize });
-            if (next.pageSize !== pageSize) {
-                writeUserSettings(key, { ...user, pageSize: next.pageSize === defaultPageSize ? undefined : next.pageSize });
-            }
-            if (next.pageIndex !== pageIndex) {
-                onPageIndexChange(next.pageIndex);
-            }
-        },
-    };
+    return { ...columnVisibilitySettings, ...getPaginationSettings(key, userSettings, options) };
 }

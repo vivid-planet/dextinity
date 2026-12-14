@@ -8,6 +8,7 @@ import { useLocation } from "react-router";
 import { useContentScope } from "../contentScope/Provider";
 import { useCurrentUser } from "../userPermissions/hooks/currentUser";
 import type { BridgeElement } from "./aiHubBridge";
+import { getStoredConversationId, storeConversationId } from "./aiModeConversationStorage";
 import { useAiMode, useAiModeChatConfig } from "./AiModeProvider";
 import { useAiModeToolsetsStore } from "./AiModeToolsets";
 import { ScriptLoader } from "./ScriptLoader";
@@ -113,19 +114,29 @@ function AiModeChatSidePanel({
     }, [toolsetsStore, textSelectionStore]);
 
     const registerBridge = useCallback(
-        (element: BridgeElement | null) => {
+        (element: BridgeElement) => {
             bridgeRef.current = element;
             // A new chat has no host tools, so it needs no registration until a toolset offers some.
             registeredToolsSignatureRef.current = JSON.stringify([]);
-            if (!element?.bridge) {
-                return;
+
+            const handleConversationChanged = (event: Event) => {
+                const { conversationId } = (event as ConversationChangedEvent).detail.properties;
+                storeConversationId(user.id, conversationId);
+            };
+            element.addEventListener("chat_conversation_changed", handleConversationChanged);
+
+            if (element.bridge) {
+                element.bridge.registerMcpServers([{ url: mcpServerUrl }]);
+                registerHostTools();
+                pushContextRef.current();
             }
 
-            element.bridge.registerMcpServers([{ url: mcpServerUrl }]);
-            registerHostTools();
-            pushContextRef.current();
+            return () => {
+                element.removeEventListener("chat_conversation_changed", handleConversationChanged);
+                bridgeRef.current = null;
+            };
         },
-        [registerHostTools, mcpServerUrl],
+        [registerHostTools, mcpServerUrl, user.id],
     );
 
     // The selection belongs to the page it was made on. Navigating while the chat has focus changes no selection the
@@ -163,8 +174,7 @@ function AiModeChatSidePanel({
 
     const chatHeight = windowSize.height - headerHeight;
 
-    // Unmounted once closed, so the chat starts over with the next opening. The same Collapse on every screen size, so that
-    // crossing the breakpoint keeps the chat. On desktop, it takes its width in the layout, which narrows the content along
+    // Unmounted once closed. The same Collapse on every screen size, so that crossing the breakpoint keeps the chat. On desktop, it takes its width in the layout, which narrows the content along
     // with the animation. On mobile, it covers the content: anchored to the right edge, its growing width slides the chat in.
     return (
         <PanelCollapse in={isOpen} orientation="horizontal" mountOnEnter unmountOnExit sx={{ top: headerHeight, height: chatHeight }}>
@@ -186,7 +196,10 @@ function AiModeChatSidePanel({
                         widget-id={widgetId}
                         // Only a hint: the AI Hub proxy replaces it with the ID of the user the request was authenticated as.
                         user-id={user.id}
-                        language={intl.locale}
+                        // The chat reads it only when it mounts, so a reload or a navigation keeps the conversation.
+                        initial-conversation-id={getStoredConversationId(user.id)}
+                        // The chat knows only languages without a region, e.g. "en" rather than "en-US".
+                        language={new Intl.Locale(intl.locale).language}
                         width={isMobile ? windowSize.width : desktopWidth}
                         height={chatHeight}
                         integration-location="Dextinity CMS"
@@ -196,6 +209,8 @@ function AiModeChatSidePanel({
         </PanelCollapse>
     );
 }
+
+type ConversationChangedEvent = CustomEvent<{ properties: { conversationId: string | null } }>;
 
 const PanelCollapse = styled(Collapse)(({ theme }) => ({
     position: "fixed",

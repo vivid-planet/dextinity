@@ -1,10 +1,12 @@
 import { RouterMemoryRouter } from "@dextinity/admin";
 import { type ReactNode, useState } from "react";
+import { IntlProvider } from "react-intl";
 import { useLocation, useNavigate } from "react-router";
 import { cleanup, fireEvent, render, screen } from "test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CurrentUserContext, type CurrentUserInterface } from "../userPermissions/hooks/currentUser";
+import { AiModeHeaderItem } from "./AiModeHeaderItem";
 import { AiModeProvider } from "./AiModeProvider";
 import { AiModeSidePanel } from "./AiModeSidePanel";
 import { type AiModeTool, AiModeToolset, useAiModeToolset } from "./AiModeToolsets";
@@ -117,26 +119,34 @@ function getRegisteredTools() {
     return bridge.registerHostTools.mock.lastCall?.[0] as Array<{ name: string; handler: (args: Record<string, unknown>) => unknown }>;
 }
 
-function renderSidePanel({ beforeSidePanel }: { beforeSidePanel?: ReactNode } = {}) {
+function renderSidePanel({ beforeSidePanel, locale = "en" }: { beforeSidePanel?: ReactNode; locale?: string } = {}) {
     return render(
-        <RouterMemoryRouter initialEntries={["/main/en/pages/pagetree/main-navigation"]}>
-            <CurrentUserContext.Provider value={{ currentUser, isAllowed: () => true }}>
-                <AiModeProvider
-                    webComponentScriptSrc={scriptSrc}
-                    widgetId="widget-1"
-                    aiHubProxyUrl="https://admin.test/api/ai-hub"
-                    mcpServerUrl="https://admin.test/api/mcp"
-                >
-                    <AiModeToolset id="pageTree" description="The page tree" tools={[createTool("open_page_tree_node")]}>
-                        {beforeSidePanel}
-                        <AiModeSidePanel />
-                        <OpenTopMenuButton />
-                        <OpenablePage />
-                    </AiModeToolset>
-                </AiModeProvider>
-            </CurrentUserContext.Provider>
-        </RouterMemoryRouter>,
+        <IntlProvider locale={locale}>
+            <RouterMemoryRouter initialEntries={["/main/en/pages/pagetree/main-navigation"]}>
+                <CurrentUserContext.Provider value={{ currentUser, isAllowed: () => true }}>
+                    <AiModeProvider
+                        webComponentScriptSrc={scriptSrc}
+                        widgetId="widget-1"
+                        aiHubProxyUrl="https://admin.test/api/ai-hub"
+                        mcpServerUrl="https://admin.test/api/mcp"
+                    >
+                        <AiModeToolset id="pageTree" description="The page tree" tools={[createTool("open_page_tree_node")]}>
+                            {beforeSidePanel}
+                            <AiModeSidePanel />
+                            <OpenTopMenuButton />
+                            <OpenablePage />
+                        </AiModeToolset>
+                    </AiModeProvider>
+                </CurrentUserContext.Provider>
+            </RouterMemoryRouter>
+        </IntlProvider>,
     );
+}
+
+function changeConversation(conversationId: string | null) {
+    document
+        .querySelector("ai-hub-chat")
+        ?.dispatchEvent(new CustomEvent("chat_conversation_changed", { bubbles: true, composed: true, detail: { properties: { conversationId } } }));
 }
 
 function selectInTextField(value: string, { start, end }: { start: number; end: number }) {
@@ -173,6 +183,7 @@ describe("AiModeSidePanel", () => {
     afterEach(() => {
         cleanup();
         localStorage.clear();
+        sessionStorage.clear();
         document.getElementById(scriptSrc)?.remove();
         vi.useRealTimers();
     });
@@ -185,6 +196,52 @@ describe("AiModeSidePanel", () => {
         expect(chat).toHaveAttribute("widget-id", "widget-1");
         expect(chat).toHaveAttribute("user-id", "user-1");
         expect(chat).not.toHaveAttribute("api-key");
+    });
+
+    it("passes the language of the admin without its region, the only form the chat knows", () => {
+        const { container } = renderSidePanel({ locale: "de-AT" });
+
+        expect(container.querySelector("ai-hub-chat")).toHaveAttribute("language", "de");
+    });
+
+    it("opens the conversation of the user again that the chat had open before a reload", () => {
+        renderSidePanel();
+        changeConversation("conversation-1");
+        cleanup();
+
+        const { container } = renderSidePanel();
+
+        expect(container.querySelector("ai-hub-chat")).toHaveAttribute("initial-conversation-id", "conversation-1");
+    });
+
+    it("starts a new conversation when the chat started over before the reload", () => {
+        renderSidePanel();
+        changeConversation("conversation-1");
+        changeConversation(null);
+        cleanup();
+
+        const { container } = renderSidePanel();
+
+        expect(container.querySelector("ai-hub-chat")).not.toHaveAttribute("initial-conversation-id");
+    });
+
+    it("doesn't open the conversation of another user", () => {
+        sessionStorage.setItem("dextinity.aiMode.conversation", JSON.stringify({ userId: "user-2", conversationId: "conversation-1" }));
+
+        const { container } = renderSidePanel();
+
+        expect(container.querySelector("ai-hub-chat")).not.toHaveAttribute("initial-conversation-id");
+    });
+
+    it("starts a new conversation once the user closes the chat with the switch", () => {
+        const { container } = renderSidePanel({ beforeSidePanel: <AiModeHeaderItem /> });
+        changeConversation("conversation-1");
+        const aiModeSwitch = screen.getByRole("switch", { name: "AI Companion" });
+
+        fireEvent.click(aiModeSwitch);
+        fireEvent.click(aiModeSwitch);
+
+        expect(container.querySelector("ai-hub-chat")).not.toHaveAttribute("initial-conversation-id");
     });
 
     it("registers the MCP server of the API and the host tools once, and pushes the new location on navigation", () => {

@@ -83,7 +83,7 @@ export const Default: Story = {
 
 /**
  * Each end is typed like in the `TimePicker`. An end before the start stays in its input with an error, until it or the start is
- * corrected.
+ * corrected, typed or chosen in the list.
  */
 export const Typing: Story = {
     args: { locale: "en-GB" },
@@ -101,6 +101,15 @@ export const Typing: Story = {
         await userEvent.tab();
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "07:30", end: "08:30" }));
         await expect(end).toHaveValue("08:30");
+
+        await userEvent.clear(end);
+        await userEvent.type(end, "7:00{Enter}");
+        await expect(end).toHaveAccessibleDescription("The end is before the start.");
+        await userEvent.click(canvas.getByRole("button", { name: "Choose start time" }));
+        const startList = await screen.findByRole("listbox", { name: "Opening hours Start" });
+        await userEvent.click(within(startList).getByRole("option", { name: "06:30" }));
+        await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith({ start: "06:30", end: "07:00" }));
+        await expect(end).toHaveValue("07:00");
     },
 };
 

@@ -174,7 +174,12 @@ export const Pointer: Story = {
         ]);
         await expect(hue).toHaveFocus();
         await expect(hue).toHaveAttribute("aria-valuenow", "180");
-        await userEvent.pointer([{ target: hueTrack, coords: { clientX: hueRect.left - 50, clientY: hueMiddle } }, { keys: "[/MouseLeft]" }]);
+        // The popup can move while the pointer is pressed, e.g. in the docs-popups check
+        const hueRectWhilePressed = hueTrack.getBoundingClientRect();
+        await userEvent.pointer([
+            { target: hueTrack, coords: { clientX: hueRectWhilePressed.left - 50, clientY: hueMiddle } },
+            { keys: "[/MouseLeft]" },
+        ]);
         await expect(hue).toHaveAttribute("aria-valuenow", "0");
         await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith("#ff0000"));
 
@@ -191,8 +196,9 @@ export const Pointer: Story = {
         ]);
         await expect(area).toHaveFocus();
         await expect(area).toHaveAttribute("aria-valuetext", "Saturation 50 %, brightness 50 %");
+        const areaRectWhilePressed = areaTrack.getBoundingClientRect();
         await userEvent.pointer([
-            { target: areaTrack, coords: { clientX: areaRect.left - 50, clientY: areaRect.top - 50 } },
+            { target: areaTrack, coords: { clientX: areaRectWhilePressed.left - 50, clientY: areaRectWhilePressed.top - 50 } },
             { keys: "[/MouseLeft]" },
         ]);
         await expect(area).toHaveAttribute("aria-valuetext", "Saturation 0 %, brightness 100 %");

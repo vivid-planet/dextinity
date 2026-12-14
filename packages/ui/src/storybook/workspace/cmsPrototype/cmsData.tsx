@@ -20,6 +20,7 @@ export const cmsNavGroups: SideNavGroup[] = [
                 children: [
                     { id: "news", label: "News", href: "#news" },
                     { id: "news-v1", label: "News v1", href: "#news-v1" },
+                    { id: "news-v1b", label: "News v1b", href: "#news-v1b" },
                     { id: "news-v2", label: "News v2", href: "#news-v2" },
                     { id: "news-v3", label: "News v3", href: "#news-v3" },
                     { id: "news-v4", label: "News v4", href: "#news-v4" },

@@ -111,17 +111,23 @@ const columns = columnHelper.columns([
 ]);
 
 interface JobAdsPageProps {
+    storageKey: string;
     stickyHeader?: boolean;
     pageSize?: number;
 }
 
-function JobAdsPage({ stickyHeader, pageSize = 10 }: JobAdsPageProps) {
+function JobAdsPage({ storageKey, stickyHeader, pageSize = 10 }: JobAdsPageProps) {
     const [globalFilter, setGlobalFilter] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const [sorting, setSorting] = useState<SortingState>([{ id: "title", desc: false }]);
-    const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChange } = useStoredTableSettings("jobAdsTable", { pageSize });
+    const [pageIndex, setPageIndex] = useState(0);
+    const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChange } = useStoredTableSettings(storageKey, {
+        pageSize,
+        pageIndex,
+        onPageIndexChange: setPageIndex,
+    });
 
     const table = useTable({
         columns,
@@ -255,7 +261,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
     render: ({ stickyHeader }) => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage stickyHeader={stickyHeader} />
+            <JobAdsPage storageKey="listLayoutDefault" stickyHeader={stickyHeader} />
         </PageTypeShell>
     ),
 };
@@ -268,7 +274,7 @@ export const StickyHeader: Story = {
     args: { stickyHeader: true },
     render: ({ stickyHeader }) => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage stickyHeader={stickyHeader} pageSize={50} />
+            <JobAdsPage storageKey="listLayoutStickyHeader" stickyHeader={stickyHeader} pageSize={50} />
         </PageTypeShell>
     ),
 };
@@ -279,7 +285,7 @@ export const StickyHeader: Story = {
 export const FilterAndSelect: Story = {
     render: () => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage />
+            <JobAdsPage storageKey="listLayoutFilterAndSelect" />
         </PageTypeShell>
     ),
     play: async ({ canvas }) => {

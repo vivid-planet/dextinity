@@ -61,11 +61,16 @@ TanStack's column definitions have a `meta` field for settings of your own. `Tab
 `useStoredTableSettings` keeps the page size and the hidden columns of a table in `localStorage`. Give each table its own key:
 
 ```tsx
-const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChange } = useStoredTableSettings("jobAdsTable", { pageSize: 25 });
+const [pageIndex, setPageIndex] = useState(0);
+const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChange } = useStoredTableSettings("jobAdsTable", {
+    pageSize: 25,
+    pageIndex,
+    onPageIndexChange: setPageIndex,
+});
 const table = useTable({ columns, data: jobAds, state: { pagination, columnVisibility }, onPaginationChange, onColumnVisibilityChange });
 ```
 
-The table starts on the first page after a reload. On the server and during hydration, the hook returns the defaults.
+The app keeps the current page, e.g. in `useState` or the URL. Without `pageSize`, the hook keeps only the hidden columns. On the server and during hydration, the hook returns the defaults.
 
 ## More TanStack features
 

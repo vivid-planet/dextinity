@@ -1,6 +1,10 @@
 import { useState } from "react";
 
 import { BulkActionBar } from "../../../../components/bulkActionBar/BulkActionBar";
+import { Button } from "../../../../components/button/Button";
+import { CheckboxGroup } from "../../../../components/checkboxGroup/CheckboxGroup";
+import { Drawer } from "../../../../components/drawer/Drawer";
+import { Field } from "../../../../components/field/Field";
 import { FilterBar } from "../../../../components/filterBar/FilterBar";
 import { FilterChip } from "../../../../components/filterChip/FilterChip";
 import { Icon } from "../../../../components/icon/Icon";
@@ -11,6 +15,7 @@ import { MenuItem } from "../../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../../components/pageHeader/PageHeader";
 import { Pagination } from "../../../../components/pagination/Pagination";
+import { RadioGroup } from "../../../../components/radioGroup/RadioGroup";
 import { StatusIndicator } from "../../../../components/statusIndicator/StatusIndicator";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { ScenarioContent } from "../../../scenario";
@@ -85,7 +90,8 @@ function MultiValueFilter({
 
 /**
  * News, variant 1: a search and quick filters for the most common cuts, above a sortable table. The statuses are chips; fields
- * with many values, such as the category, are chips with a menu.
+ * with many values, such as the category, are chips with a menu. Where they don't fit, e.g. on a phone, a single chip opens all
+ * filters in a drawer.
  */
 export function CmsNewsV1() {
     const { articles, scenario } = useNewsArticles();
@@ -95,6 +101,8 @@ export function CmsNewsV1() {
     const [authors, setAuthors] = useState<string[]>([]);
     const authorOptions = [...new Set(articles.map((article) => article.author))].sort();
     const [sort, setSort] = useState<Sort | null>(null);
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const activeFilterCount = (status === "all" ? 0 : 1) + categories.length + authors.length;
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
@@ -141,39 +149,100 @@ export function CmsNewsV1() {
                         }}
                         resultCount={results.length}
                     >
-                        {statusFilters.map((filter) => (
-                            <FilterChip
-                                key={filter.value}
-                                selected={status === filter.value}
-                                onClick={() => {
-                                    setStatus(filter.value);
+                        <span className={styles.filtersAsChips}>
+                            {statusFilters.map((filter) => (
+                                <FilterChip
+                                    key={filter.value}
+                                    selected={status === filter.value}
+                                    onClick={() => {
+                                        setStatus(filter.value);
+                                        setPage(1);
+                                    }}
+                                    count={countFor(filter.value)}
+                                    startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
+                                >
+                                    {filter.label}
+                                </FilterChip>
+                            ))}
+                            <span className={styles.filterDivider} aria-hidden />
+                            <MultiValueFilter
+                                label="Category"
+                                options={newsCategories}
+                                values={categories}
+                                onChange={(values) => {
+                                    setCategories(values);
                                     setPage(1);
                                 }}
-                                count={countFor(filter.value)}
-                                startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
+                            />
+                            <MultiValueFilter
+                                label="Author"
+                                options={authorOptions}
+                                values={authors}
+                                onChange={(values) => {
+                                    setAuthors(values);
+                                    setPage(1);
+                                }}
+                            />
+                        </span>
+                        <span className={styles.filtersInDrawer}>
+                            <FilterChip
+                                selected={activeFilterCount > 0}
+                                onClick={() => setFiltersOpen(true)}
+                                count={activeFilterCount > 0 ? activeFilterCount : undefined}
+                                startAdornment={<Icon name="filter" />}
                             >
-                                {filter.label}
+                                Filters
                             </FilterChip>
-                        ))}
-                        <span className={styles.filterDivider} aria-hidden />
-                        <MultiValueFilter
-                            label="Category"
-                            options={newsCategories}
-                            values={categories}
-                            onChange={(values) => {
-                                setCategories(values);
-                                setPage(1);
-                            }}
-                        />
-                        <MultiValueFilter
-                            label="Author"
-                            options={authorOptions}
-                            values={authors}
-                            onChange={(values) => {
-                                setAuthors(values);
-                                setPage(1);
-                            }}
-                        />
+                        </span>
+                        <Drawer
+                            open={filtersOpen}
+                            onOpenChange={setFiltersOpen}
+                            title="Filters"
+                            footer={
+                                <>
+                                    <Button variant="outlined" onClick={resetFilters} disabled={activeFilterCount === 0}>
+                                        Reset
+                                    </Button>
+                                    <Button onClick={() => setFiltersOpen(false)}>
+                                        {results.length === 1 ? "Show 1 result" : `Show ${results.length} results`}
+                                    </Button>
+                                </>
+                            }
+                        >
+                            <Field label="Status" layout="group">
+                                <RadioGroup
+                                    options={statusFilters.map((filter) => ({
+                                        value: filter.value,
+                                        label: `${filter.label} (${countFor(filter.value)})`,
+                                    }))}
+                                    value={status}
+                                    onChange={(value) => {
+                                        setStatus(value);
+                                        setPage(1);
+                                    }}
+                                />
+                            </Field>
+                            <Field label="Category" layout="group">
+                                <CheckboxGroup
+                                    options={newsCategories.map((category) => ({ value: category, label: category }))}
+                                    value={categories}
+                                    onChange={(values) => {
+                                        setCategories(values);
+                                        setPage(1);
+                                    }}
+                                />
+                            </Field>
+                            <Field label="Author" layout="group">
+                                <CheckboxGroup
+                                    options={authorOptions.map((author) => ({ value: author, label: author }))}
+                                    value={authors}
+                                    onChange={(values) => {
+                                        setAuthors(values);
+                                        setPage(1);
+                                    }}
+                                />
+                            </Field>
+                        </Drawer>
                     </FilterBar>
                 }
             >

@@ -1,4 +1,31 @@
 @mixin tokens {
     // Opacity of the rows while the table loads new ones, e.g. after a change of the page
     --dextinity-table-loading-row-opacity: 0.5;
+
+    // Width of the column of `reorderColumn`
+    --dextinity-table-reorder-column-width: calc(var(--dextinity-table-reorder-handle-width) + 2 * var(--dextinity-table-root-cell-padding-inline));
+    // Width of the handle that moves a row
+    --dextinity-table-reorder-handle-width: 18px;
+    // Height of the handle that moves a row
+    --dextinity-table-reorder-handle-height: 28px;
+    // Corner radius of the handle that moves a row
+    --dextinity-table-reorder-handle-radius: var(--dextinity-radius-small);
+    // Color of the handle that moves a row
+    --dextinity-table-reorder-handle-foreground: var(--dextinity-color-text-disabled);
+    // Opacity of the handle until its row is hovered or has focus
+    --dextinity-table-reorder-handle-idle-opacity: 0;
+    // Fill of the handle while its row is picked up with the keyboard
+    --dextinity-table-reorder-handle-background-picked-up: var(--dextinity-color-accent-soft);
+    // Color of the handle while its row is picked up with the keyboard
+    --dextinity-table-reorder-handle-foreground-picked-up: var(--dextinity-color-accent);
+    // Opacity of the cells of a row while it is dragged or picked up
+    --dextinity-table-dragging-row-opacity: var(--dextinity-opacity-dragging);
+    // Color of the line showing where a dragged row lands
+    --dextinity-table-drop-indicator: var(--dextinity-color-accent);
+    // Stacking level of the line showing where a dragged row lands, above the cells of the next row
+    --dextinity-table-drop-indicator-layer: 1;
+}
+
+@mixin high-contrast-tokens {
+    --dextinity-table-reorder-handle-idle-opacity: 1;
 }

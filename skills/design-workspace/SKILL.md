@@ -21,14 +21,14 @@ Keep each change that is meant for review on its own branch, so it can become it
 
 ## Prototypes
 
-A prototype is one story whose pages are the live examples of the page types, so it shows what the design system documents. The career portal (`CareerPortal` in `WorkspacePrototypes.stories.tsx`) is the pattern to follow:
+A prototype is one story whose pages are the live examples of the page types, so it shows what the design system documents. The CMS (`CmsPrototype` in `src/storybook/workspace/cmsPrototype/`, the story `Cms` in `WorkspacePrototypes.stories.tsx`) is the pattern to follow:
 
-- `pages` maps navigation ids of `sideNavGroups` to composed stories (`composeStories` from `@storybook/react-vite`; importing `@storybook/react` breaks the lint).
+- `PrototypeApp` takes the prototype's navigation (`navGroups`) and `renderPage`, which maps a page id such as `news` or `news/article-1` to its page; each page renders inside `PageTypeShell` with its `currentId`.
 - The page is the frame's location hash, so a reload keeps it and the workspace can open a page by setting the hash.
-- `PrototypeNavigationContext` connects `PageTypeShell`'s navigation to the prototype.
+- `PrototypeNavigationContext` connects `PageTypeShell`'s navigation to the prototype, so links open pages with `usePrototypeNavigation()?.navigate(id)`.
 - Navigation entries without a page show `PageNotInPrototype`.
 
-To add a page, add it to `pages` and to `designedPageIds` in `prototypes.ts` — the workspace lists exactly those under the prototype. To add a prototype, add a story to `Workbench/Prototypes` and its `WorkspacePrototype` to `workspacePrototypes`; its `storyId` is the id in the story index (`workspace-prototypes--<story-name-in-kebab-case>`; the stories keep the ids from before the rename to Workbench).
+To add a page, add it to `renderPage` and to `designedPageIds` in `prototypes.ts` — the workspace lists exactly those under the prototype. To add a prototype, add a story to `Workbench/Prototypes` and its `WorkspacePrototype` to `workspacePrototypes`; its `storyId` is the id in the story index (`workspace-prototypes--<story-name-in-kebab-case>`; the stories keep the ids from before the rename to Workbench).
 
 ## The link
 

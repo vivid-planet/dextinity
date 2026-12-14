@@ -44,6 +44,9 @@ export { Checkbox, type CheckboxOwnerState, type CheckboxProps, type CheckboxSlo
 export { CheckboxGroup, type CheckboxGroupOption, type CheckboxGroupOwnerState } from "./components/checkboxGroup/CheckboxGroup";
 export { type CheckboxGroupProps, type CheckboxGroupSlotProps } from "./components/checkboxGroup/CheckboxGroup";
 export { Chip, type ChipOwnerState, type ChipProps } from "./components/chip/Chip";
+export { ColorPicker, type ColorPickerLabels, type ColorPickerOwnerState, type ColorPickerPreset } from "./components/colorPicker/ColorPicker";
+export { type ColorPickerProps } from "./components/colorPicker/ColorPicker";
+export { type HsvColor } from "./components/colorPicker/colorValues";
 export { Combobox, type ComboboxLabels, type ComboboxOwnerState, type ComboboxProps } from "./components/combobox/Combobox";
 export { type ComboboxValue } from "./components/combobox/Combobox";
 export { CommandPalette, type CommandPaletteGroup, type CommandPaletteItem } from "./components/commandPalette/CommandPalette";

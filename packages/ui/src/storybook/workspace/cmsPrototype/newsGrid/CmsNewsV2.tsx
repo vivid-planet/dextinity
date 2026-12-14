@@ -14,16 +14,17 @@ import { Select } from "../../../../components/select/Select";
 import { ToastViewport } from "../../../../components/toast/ToastViewport";
 import { useToasts } from "../../../../components/toast/useToasts";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
+import { TableColumnsButton } from "../../../../table/table/TableColumnsButton";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { ScenarioContent } from "../../../scenario";
 import type { ContentStatus } from "../cmsData";
 import { ArticlePeek } from "./ArticlePeek";
-import { DensityMenu, type TableDensity } from "./DensityMenu";
 import { FilterField } from "./FilterField";
 import { type NewsColumnId, sortArticles } from "./newsColumns";
 import { NewsDataGrid } from "./NewsDataGrid";
 import { NewsEmptyState } from "./NewsEmptyState";
 import styles from "./newsGrid.module.scss";
+import { NewsTable, useNewsTable } from "./NewsTable";
 import {
     currentUser,
     describeChanges,
@@ -46,12 +47,12 @@ import { ViewTabs } from "./ViewTabs";
 
 let nextViewNumber = 1;
 
+const listColumnIds: NewsColumnId[] = ["title", "status"];
+
 /**
  * News, variant 2: saved views as tabs, one field to search and filter, and a panel next to the table to manage the views and change
  * the columns of the one shown.
  */
-const listColumnIds: NewsColumnId[] = ["title", "status"];
-
 export function CmsNewsV2() {
     return <NewsWithViews pageId="news-v2" viewSwitcher="tabs" />;
 }
@@ -79,7 +80,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     const [statusChanges, setStatusChanges] = useState<Record<string, ContentStatus>>({});
     const articles = scenarioArticles.map((article) => ({ ...article, status: statusChanges[article.id] ?? article.status }));
     const [openArticleId, setOpenArticleId] = useState<string | null>(null);
-    const [density, setDensity] = useState<TableDensity>("standard");
+    const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
     const [views, setViews] = useState(initialViews);
     const [tabIds, setTabIds] = useState(initialTabIds);
     const [defaultViewId, setDefaultViewId] = useState("all");
@@ -100,8 +101,23 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     const saved = getViewState(activeView);
     const dirty = !isSameViewState(saved, current);
     const mine = activeView.owner === currentUser;
-    const results = sortArticles(filterArticles(articles, current), current.sort);
+    const results = sortArticles(filterArticles(articles, current), current.sort, current.thenBy);
     const pageRows = results.slice((page - 1) * pageSize, page * pageSize);
+    const newsTable = useNewsTable({
+        rows: pageRows,
+        total: results.length,
+        view: current,
+        columnIdsOverride: listBesidePreview ? listColumnIds : undefined,
+        onViewChange: changeCurrent,
+        pagination: { pageIndex: page - 1, pageSize },
+        onPaginationChange: (pagination) => {
+            setPage(pagination.pageIndex + 1);
+            setPageSize(pagination.pageSize);
+        },
+        selectedIds,
+        onSelectionChange: setSelectedIds,
+    });
+    const emptyState = <NewsEmptyState hasArticles={articles.length > 0} onReset={() => changeCurrent(saved)} />;
     const countFor = (view: NewsView) => filterArticles(articles, view).length;
 
     function changeCurrent(state: ViewState) {
@@ -326,8 +342,10 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                             onSearchChange={(search) => changeCurrent({ ...current, search })}
                             endActions={
                                 <>
-                                    {direct && <DensityMenu density={density} onDensityChange={setDensity} />}
-                                    <SortMenu sort={current.sort} onSortChange={(sort) => changeCurrent({ ...current, sort })} />
+                                    {direct && !listBesidePreview && (
+                                        <TableColumnsButton table={newsTable} open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen} />
+                                    )}
+                                    <SortMenu sort={current.sort} onSortChange={(sort) => changeCurrent({ ...current, sort, thenBy: undefined })} />
                                 </>
                             }
                         />
@@ -369,26 +387,26 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                 </div>
                             ))}
                         <ScenarioContent scenario={scenario}>
-                            <div className={styles.grid} data-dextinity-density={direct ? density : undefined}>
-                                <NewsDataGrid
-                                    rows={pageRows}
-                                    columnIds={listBesidePreview ? listColumnIds : current.columnIds}
-                                    sort={current.sort}
-                                    onSortChange={(sort) => changeCurrent({ ...current, sort })}
-                                    selectedIds={selectedIds}
-                                    onSelectionChange={setSelectedIds}
-                                    emptyState={<NewsEmptyState hasArticles={articles.length > 0} onReset={() => changeCurrent(saved)} />}
-                                    {...(direct
-                                        ? {
-                                              onColumnIdsChange: listBesidePreview
-                                                  ? undefined
-                                                  : (columnIds: NewsColumnId[]) => changeCurrent({ ...current, columnIds }),
-                                              onFilterByValue: filterByValue,
-                                              onOpenRow: openArticle,
-                                              openRowId: panel === "article" ? (openArticleId ?? undefined) : undefined,
-                                          }
-                                        : {})}
-                                />
+                            <div className={styles.grid}>
+                                {direct ? (
+                                    <NewsTable
+                                        table={newsTable}
+                                        emptyState={emptyState}
+                                        openRowId={panel === "article" ? (openArticleId ?? undefined) : undefined}
+                                        onOpenRow={openArticle}
+                                        onFilterByValue={filterByValue}
+                                    />
+                                ) : (
+                                    <NewsDataGrid
+                                        rows={pageRows}
+                                        columnIds={current.columnIds}
+                                        sort={current.sort}
+                                        onSortChange={(sort) => changeCurrent({ ...current, sort })}
+                                        selectedIds={selectedIds}
+                                        onSelectionChange={setSelectedIds}
+                                        emptyState={emptyState}
+                                    />
+                                )}
                                 {selectedIds.length > 0 && (
                                     <BulkActionBar
                                         count={selectedIds.length}
@@ -399,16 +417,18 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                         ]}
                                     />
                                 )}
-                                <Pagination
-                                    page={page}
-                                    pageSize={pageSize}
-                                    total={results.length}
-                                    onPageChange={setPage}
-                                    onPageSizeChange={(nextPageSize) => {
-                                        setPageSize(nextPageSize);
-                                        setPage(1);
-                                    }}
-                                />
+                                {!direct && (
+                                    <Pagination
+                                        page={page}
+                                        pageSize={pageSize}
+                                        total={results.length}
+                                        onPageChange={setPage}
+                                        onPageSizeChange={(nextPageSize) => {
+                                            setPageSize(nextPageSize);
+                                            setPage(1);
+                                        }}
+                                    />
+                                )}
                             </div>
                         </ScenarioContent>
                     </div>

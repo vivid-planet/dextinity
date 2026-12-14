@@ -109,9 +109,16 @@ export function getNextSort(sort: Sort | null, columnId: NewsColumnId): Sort | n
 /** The order without a sorted column: newest first. */
 export const defaultSort: Sort = { columnId: "date", direction: "descending" };
 
-export function sortArticles(articles: NewsArticle[], sort: Sort | null) {
-    const { columnId, direction } = sort ?? defaultSort;
-    const { getSortValue } = findColumn(columnId);
-    const factor = direction === "ascending" ? 1 : -1;
-    return [...articles].sort((a, b) => factor * getSortValue(a).localeCompare(getSortValue(b)));
+export function sortArticles(articles: NewsArticle[], sort: Sort | null, thenBy: Sort[] = []) {
+    const sorts = [sort ?? defaultSort, ...thenBy];
+    return [...articles].sort((a, b) => {
+        for (const { columnId, direction } of sorts) {
+            const { getSortValue } = findColumn(columnId);
+            const difference = getSortValue(a).localeCompare(getSortValue(b));
+            if (difference !== 0) {
+                return direction === "ascending" ? difference : -difference;
+            }
+        }
+        return 0;
+    });
 }

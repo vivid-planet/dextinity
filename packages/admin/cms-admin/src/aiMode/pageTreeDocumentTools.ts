@@ -24,13 +24,13 @@ export const createPageTreeDocumentTools = ({
     state,
     getDocumentSummary,
     editableBlocks,
-    editRequests,
+    useCaseExamples,
 }: {
     state: AiModePageTreeDocumentState;
     getDocumentSummary: () => Record<string, unknown>;
     editableBlocks: AiModeEditableBlocks;
     /** See `useAiModePageTreeDocumentToolset`. */
-    editRequests?: string;
+    useCaseExamples?: string;
 }): AiModeTool[] => {
     const documentLabel = getDocumentTypeLabel(state.documentType);
     const { stateToolName, editBlocksToolName } = getPageTreeDocumentToolNames(state.documentType);
@@ -51,7 +51,7 @@ export const createPageTreeDocumentTools = ({
             name: editBlocksToolName,
             description:
                 `Change any block of the ${documentLabel} currently open in the editor — any of its root blocks (${rootNames}): insert, update, remove, move, hide, and show blocks, and update the fields of any block, however deeply it is nested. ` +
-                `Use this tool whenever the user asks for anything in the ${documentLabel} to be written, changed, or rearranged — e.g. ${editRequests ?? "to write or rewrite a text, shorten, translate, or correct it, change a headline, button, link, or image, add or remove a section, or reorder blocks"}.`,
+                `Use this tool whenever the user asks for anything in the ${documentLabel} to be written, changed, or rearranged — e.g. ${useCaseExamples ?? "to write or rewrite a text, shorten, translate, or correct it, change a headline, button, link, or image, add or remove a section, or reorder blocks"}.`,
             contentName: `the ${documentLabel}`,
             stateToolName,
         }),

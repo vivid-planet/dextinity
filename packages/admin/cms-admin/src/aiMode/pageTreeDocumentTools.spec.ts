@@ -109,12 +109,12 @@ it("names the tools and the content after the document type", () => {
 });
 
 it("describes the requests the block editing tool is for as those of a page, unless the editor passes its own", () => {
-    const createEditTool = (editRequests?: string) =>
+    const createEditTool = (useCaseExamples?: string) =>
         createPageTreeDocumentTools({
             state,
             getDocumentSummary: () => ({}),
             editableBlocks: createEditableBlocks().editableBlocks,
-            editRequests,
+            useCaseExamples,
         })[1];
 
     expect(createEditTool().description).toContain("add or remove a section, or reorder blocks.");

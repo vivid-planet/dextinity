@@ -38,7 +38,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     hasChanges = false,
     rootBlocks,
     tabs,
-    editRequests,
+    useCaseExamples,
 }: {
     pageTreeNodeId: string;
     pageState?: PageState;
@@ -57,7 +57,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
      * e.g. "to switch a link from internal to external, or to change the page, URL, or email address it links to". By default, they
      * are those of a page, e.g. to rewrite a text, change a headline or an image, or add or remove a section.
      */
-    editRequests?: string;
+    useCaseExamples?: string;
 }) {
     const routeUrl = useCurrentRouteMatch()?.url ?? "";
     const { pathname } = useLocation();
@@ -99,7 +99,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
                   context: state,
                   tools: createPageTreeDocumentTools({
                       state,
-                      editRequests,
+                      useCaseExamples,
                       getDocumentSummary: () =>
                           Object.fromEntries(
                               rootBlocks.map(({ name, block }) => [name, summarizeBlockStateForAiMode(block, document[name], { route: name })]),

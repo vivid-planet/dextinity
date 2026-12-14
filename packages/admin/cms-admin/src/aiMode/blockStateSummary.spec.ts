@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { createSeoBlock } from "../blocks/createSeoBlock";
 import { createCompositeBlock } from "../blocks/factories/createCompositeBlock";
-import { createBlockSkeleton } from "../blocks/helpers/createBlockSkeleton";
 import { createCompositeBlockSwitchField } from "../blocks/helpers/createCompositeBlockSwitchField";
 import { createCompositeBlockTextField } from "../blocks/helpers/createCompositeBlockTextField";
 import type { BlockInterface } from "../blocks/types";
@@ -259,24 +258,5 @@ describe("summarizeBlockStateForAiMode with fields", () => {
             blocks: [],
             files: [{ id: "file-1", name: "og.jpg" }],
         });
-    });
-});
-
-describe("summarizeBlockStateForAiMode with a block without its own extractTextContents", () => {
-    afterEach(() => {
-        vi.unstubAllEnvs();
-        vi.restoreAllMocks();
-    });
-
-    it("doesn't warn in development that the block's texts are left out, because its fields are reported", () => {
-        vi.stubEnv("NODE_ENV", "development");
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        const ButtonBlock = { ...createBlockSkeleton(), name: "Button" } as unknown as BlockInterface;
-        const ContentBlock = createCompositeBlock({ name: "Content", displayName: "Content", blocks: { button: { block: ButtonBlock } } });
-
-        expect(summarizeBlockStateForAiMode(ContentBlock, { button: { label: "Read more" } })).toMatchObject({
-            fields: { button: { label: "Read more" } },
-        });
-        expect(warn).not.toHaveBeenCalled();
     });
 });

@@ -55,17 +55,6 @@ export type BlockDependency = { targetGraphqlObjectType: string; id: string; dat
 
 export type ReplaceDependencyObject = { originalId: string; replaceWithId: string | undefined; type: string };
 
-export interface ExtractTextContentsOptions {
-    includeInvisibleContent: boolean;
-    /**
-     * Whether a block without its own `extractTextContents` warns in development that its texts are left out. Turn it off for a caller
-     * that reads the texts of a block's fields itself.
-     *
-     * @default true
-     */
-    warnIfNotImplemented?: boolean;
-}
-
 export interface BlockMethods<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     InputApi = any,
@@ -101,7 +90,7 @@ export interface BlockMethods<
     dependencies?: (state: State) => BlockDependency[];
     replaceDependenciesInOutput: (output: OutputApi, replacements: ReplaceDependencyObject[]) => OutputApi;
     resolveDependencyPath: (state: State, jsonPath: string) => string;
-    extractTextContents?: (state: State, options: ExtractTextContentsOptions) => string[];
+    extractTextContents?: (state: State, options: { includeInvisibleContent: boolean }) => string[];
     /**
      * Translates all translatable text content within a block's state.
      * Each block decides what is translatable (e.g., RTE content, plain text fields)

@@ -95,6 +95,7 @@ const ProductTeaserBlock: BlockInterface<ProductTeaserBlockData, State, ProductT
     previewContent: (state) => (state.product ? [{ type: "text", content: state.product.title }] : []),
 
     icon: () => <Image color="primary" />,
+    extractTextContents: () => [],
 };
 
 export { ProductTeaserBlock };

@@ -31,8 +31,8 @@ const changeDetails = {} as GridCallbackDetails;
 
 const stateChangeTimeoutMs = 2000;
 
-// Each change handler of `useDataGridRemote` writes the URL from the search params of its render, so a second change
-// before the grid rendered the first one would undo it.
+// A change, such as the page, is applied to the state of the grid's latest render, so it has to wait until the grid
+// rendered the change before it.
 async function waitUntil(isApplied: () => boolean) {
     const start = Date.now();
     while (!isApplied()) {

@@ -27,17 +27,49 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => {
     return prototype === Object.prototype || prototype === null;
 };
 
+type AttachedBlock = { type: string; props?: unknown };
+
+const isAttachedBlockList = (value: unknown): value is AttachedBlock[] =>
+    Array.isArray(value) && value.every((item) => isPlainObject(item) && typeof item.type === "string");
+
+const isOneOfBlockOutput = (value: Record<string, unknown>): boolean => "activeType" in value && isAttachedBlockList(value.attachedBlocks);
+
+/**
+ * The attached blocks of a one-of block are keyed by their type rather than ordered, and the admin keeps the variants that aren't
+ * active, e.g. the external link of a link switched to an internal one, so that switching back restores them. They are merged by
+ * type, as switching the type by hand does.
+ */
+function mergeAttachedBlocks(current: AttachedBlock[], patch: AttachedBlock[]): AttachedBlock[] {
+    const merged = current.map((attachedBlock) => {
+        const patchedBlock = patch.find(({ type }) => type === attachedBlock.type);
+        if (!patchedBlock) {
+            return attachedBlock;
+        }
+        return isPlainObject(patchedBlock.props)
+            ? { ...attachedBlock, props: mergeBlockProps(attachedBlock.props, patchedBlock.props) }
+            : patchedBlock;
+    });
+    const addedBlocks = patch.filter(({ type }) => !current.some((attachedBlock) => attachedBlock.type === type));
+    return [...merged, ...addedBlocks];
+}
+
 /**
  * Merges the fields the agent supplied into the block's current saved shape, so it can change one
- * field without restating the whole block. Nested objects merge the same way; everything else —
- * arrays included — replaces what is there, which is also the only way to shorten a list.
+ * field without restating the whole block. Nested objects merge the same way, and so do the attached
+ * blocks of a one-of block, by their type; everything else — arrays included — replaces what is
+ * there, which is also the only way to shorten a list.
  */
 export function mergeBlockProps(current: unknown, patch: Record<string, unknown>): Record<string, unknown> {
     const merged: Record<string, unknown> = isPlainObject(current) ? { ...current } : {};
+    const isOneOfBlock = isOneOfBlockOutput(merged);
 
     for (const [fieldName, value] of Object.entries(patch)) {
         const currentValue = merged[fieldName];
-        merged[fieldName] = isPlainObject(value) && isPlainObject(currentValue) ? mergeBlockProps(currentValue, value) : value;
+        if (isOneOfBlock && fieldName === "attachedBlocks" && isAttachedBlockList(currentValue) && isAttachedBlockList(value)) {
+            merged[fieldName] = mergeAttachedBlocks(currentValue, value);
+        } else {
+            merged[fieldName] = isPlainObject(value) && isPlainObject(currentValue) ? mergeBlockProps(currentValue, value) : value;
+        }
     }
     return merged;
 }
@@ -162,7 +194,7 @@ export async function toBlockState({
     if (detached) {
         throw new Error(
             `${capitalize(blockName)} has the "activeType" "${detached.activeType}", but its "attachedBlocks" ${detached.attachedTypes.length > 0 ? `only hold ${listFields(detached.attachedTypes)}` : "are empty"}. ` +
-                `To switch the type, also pass "attachedBlocks" with an entry of the type "${detached.activeType}" and its props. To get its fields, ${schemaLookup}.`,
+                `To switch the type, also pass "attachedBlocks" with an entry of the type "${detached.activeType}" and its props; the entries of the other types are kept. To get its fields, ${schemaLookup}.`,
         );
     }
 

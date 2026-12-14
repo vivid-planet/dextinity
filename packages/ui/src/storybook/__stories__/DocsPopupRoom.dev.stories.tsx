@@ -6,7 +6,7 @@ import { Button } from "../../components/button/Button";
 import { Menu } from "../../components/menu/Menu";
 import { MenuItem } from "../../components/menu/MenuItem";
 import { Theme } from "../../components/theme/Theme";
-import { DocsPopupRoom, shrunkAnchoredPopupHeight } from "../docsPopups";
+import { DocsPopupRoom, isScrollRestoredByProbe, shrunkAnchoredPopupHeight } from "../docsPopups";
 
 const levels = ["Page", "Teaser grid", "Teaser 2", "Columns", "Text", "Image", "Gallery", "Video", "Quote", "Accordion", "Table", "Map"];
 
@@ -95,7 +95,15 @@ export const KeepsTheScrollPositionWhileMeasuring: Story = {
     play: async ({ canvas }) => {
         const list = canvas.getByTestId("list");
         list.scrollTop = 120;
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const scrollEvents: Event[] = [];
+        list.addEventListener("scroll", (event) => scrollEvents.push(event));
         await expect(shrunkAnchoredPopupHeight(canvas.getByTestId("positioner"))).toBeGreaterThan(0);
         await expect(list.scrollTop).toBe(120);
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await expect(scrollEvents.every(isScrollRestoredByProbe)).toBe(true);
+        list.scrollTop = 160;
+        await waitFor(() => expect(scrollEvents.length).toBeGreaterThan(0));
+        await expect(isScrollRestoredByProbe(scrollEvents[scrollEvents.length - 1])).toBe(false);
     },
 };

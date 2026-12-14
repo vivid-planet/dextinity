@@ -1,8 +1,9 @@
 import type { BaseUIEvent } from "@base-ui/react/types";
 import { clsx } from "clsx";
-import { type ChangeEvent, forwardRef, Fragment, type HTMLAttributes, type ReactElement, type ReactNode, useState } from "react";
+import { type ChangeEvent, forwardRef, Fragment, type HTMLAttributes, type ReactElement, type ReactNode, useContext, useState } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { StuckHeaderContext } from "../../utils/useStuckHeader";
 import { Button } from "../button/Button";
 import { Icon } from "../icon/Icon";
 import { IconButton, type IconButtonProps } from "../iconButton/IconButton";
@@ -63,7 +64,10 @@ export interface PageHeaderAction {
  * The resolved configuration that influences the component's appearance or behavior.
  */
 export type PageHeaderOwnerState = {
+    /** The variant in use: `compact` while the header is held in place, whatever the `variant` prop. */
     variant: PageHeaderVariant;
+    /** Whether the header is held in place in a layout's sticky header, e.g. `ListLayout` with `stickyHeader`. */
+    held: boolean;
     hasBack: boolean;
     hasActions: boolean;
     titleEditable: boolean;
@@ -105,7 +109,8 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLElement>, "clas
     onTitleChange?: (title: string) => void;
     /**
      * `compact` for editors, where the content needs the room: a smaller title, a tighter label line, and the actions centered next to
-     * the title.
+     * the title. In the sticky header of a layout, e.g. `ListLayout` with `stickyHeader`, the header turns `compact` while the page
+     * scrolls past it.
      *
      * @defaultValue `"default"`
      */
@@ -277,7 +282,14 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
     const hasActions = primaryAction != null || secondaryActions.length > 0 || actionStatus != null;
     // `false` and empty text render nothing, e.g. from `status={archived && <StatusIndicator … />}`, so they don't count as a status
     const hasStatus = status != null && status !== false && status !== "";
-    const ownerState: PageHeaderOwnerState = { variant, hasBack: back != null, hasActions, titleEditable: onTitleChange != null };
+    const held = useContext(StuckHeaderContext);
+    const ownerState: PageHeaderOwnerState = {
+        variant: held ? "compact" : variant,
+        held,
+        hasBack: back != null,
+        hasActions,
+        titleEditable: onTitleChange != null,
+    };
 
     const headingProps = resolveSlotProps<PageHeaderOwnerState, "div", "div">({
         ownProps: { className: styles.heading },
@@ -317,6 +329,7 @@ export const PageHeader = forwardRef<HTMLElement, PageHeaderProps>(function Page
             {...restProps}
             ref={ref}
             data-variant={ownerState.variant}
+            data-held={ownerState.held ? "" : undefined}
             data-has-back={ownerState.hasBack ? "" : undefined}
             data-has-actions={ownerState.hasActions ? "" : undefined}
             data-title-editable={ownerState.titleEditable ? "" : undefined}

@@ -56,6 +56,8 @@
     --dextinity-table-root-sort-icon-gap: var(--dextinity-space-1);
     // Color of the arrow of an unsorted column, shown on hover and focus, and always on a touch screen
     --dextinity-table-root-sort-icon-hint-foreground: var(--dextinity-color-text-disabled);
+    // Size of the number after the arrow that shows the position of a column among several sorted columns
+    --dextinity-table-root-sort-position-font-size: var(--dextinity-typography-caption-size);
 
     // Minimum height of a row; rows grow with their content
     --dextinity-table-root-row-height: var(--dextinity-density-table-row-height);

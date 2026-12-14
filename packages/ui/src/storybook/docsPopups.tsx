@@ -93,6 +93,21 @@ function scrolledAwayHeight(element: HTMLElement, isShrunk: (scroller: HTMLEleme
  * max height: then only the part up to its max height counts. Lifts `--available-height` for a moment, which changes its `style`,
  * and restores the scroll positions the lifted height resets.
  */
+const scrollTopsRestoredByProbe = new WeakMap<Element, number>();
+
+/**
+ * Whether a scroll event comes from `shrunkAnchoredPopupHeight` restoring a scroll position, which isn't a change to measure again
+ * for: otherwise a scrolled list in a shrunk popup would be measured again in every frame.
+ */
+export function isScrollRestoredByProbe(event: Event) {
+    const { target } = event;
+    if (!(target instanceof Element) || scrollTopsRestoredByProbe.get(target) !== target.scrollTop) {
+        return false;
+    }
+    scrollTopsRestoredByProbe.delete(target);
+    return true;
+}
+
 export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     const availableHeight = parseFloat(getComputedStyle(positioner).getPropertyValue("--available-height"));
     if (Number.isNaN(availableHeight)) {
@@ -130,6 +145,7 @@ export function shrunkAnchoredPopupHeight(positioner: HTMLElement) {
     }
     for (const { element, scrollTop } of scrollPositions) {
         element.scrollTop = scrollTop;
+        scrollTopsRestoredByProbe.set(element, element.scrollTop);
     }
     return Math.min(shrunkHeight, Math.max(0, unshrunkHeight - shownHeight));
 }
@@ -366,6 +382,11 @@ export function DocsPopupRoom({ children, side = "below" }: PropsWithChildren<{ 
         const scheduleMeasure = () => {
             frameRequest ??= requestAnimationFrame(measure);
         };
+        const onScroll = (event: Event) => {
+            if (!isScrollRestoredByProbe(event)) {
+                scheduleMeasure();
+            }
+        };
         scheduleMeasure();
         const observer = new MutationObserver(scheduleMeasure);
         observer.observe(room, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "data-side", "data-open"] });
@@ -374,14 +395,14 @@ export function DocsPopupRoom({ children, side = "below" }: PropsWithChildren<{ 
         room.addEventListener("pointerdown", onReaderInteraction, { capture: true });
         room.addEventListener("keydown", onReaderInteraction, { capture: true });
         // A popup that the window kept from opening as in the app moves once the page scrolls
-        window.addEventListener("scroll", scheduleMeasure, { capture: true, passive: true });
+        window.addEventListener("scroll", onScroll, { capture: true, passive: true });
         return () => {
             observer.disconnect();
             room.removeEventListener("animationend", scheduleMeasure);
             room.removeEventListener("transitionend", scheduleMeasure);
             room.removeEventListener("pointerdown", onReaderInteraction, { capture: true });
             room.removeEventListener("keydown", onReaderInteraction, { capture: true });
-            window.removeEventListener("scroll", scheduleMeasure, { capture: true });
+            window.removeEventListener("scroll", onScroll, { capture: true });
             if (frameRequest !== undefined) {
                 cancelAnimationFrame(frameRequest);
             }

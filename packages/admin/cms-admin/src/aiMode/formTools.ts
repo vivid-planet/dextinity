@@ -160,14 +160,18 @@ function summarizeValue(field: AiModeFormField, value: unknown) {
         return toLocalIsoDate(value);
     }
     if (field.type === "select" || field.type === "multiSelect") {
+        const findOption = (optionValue: unknown) => field.options.find((candidate) => candidate.value === optionValue);
         const summarizeOption = (optionValue: unknown) => {
-            const option = field.options.find((candidate) => candidate.value === optionValue);
+            const option = findOption(optionValue);
             return option ? { value: option.value, label: option.label } : optionValue;
         };
         if (Array.isArray(value)) {
             return value.map(summarizeOption);
         }
-        return value === undefined || value === null || value === "" ? null : summarizeOption(value);
+        if (findOption(value) === undefined && (value === undefined || value === null || value === "")) {
+            return null;
+        }
+        return summarizeOption(value);
     }
     if (field.type === "block") {
         return summarizeBlockStateForAiMode(field.block, value, { route: field.name });

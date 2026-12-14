@@ -24,18 +24,19 @@ const fields: AiModeFormField[] = [
 ];
 
 function createTools({
+    fields: toolFields = fields,
     initialValues = { title: "Hello", date: "2026-01-31", category: "events", image: DamImageBlock.defaultValues() },
-}: { initialValues?: Record<string, unknown> } = {}) {
+}: { fields?: AiModeFormField[]; initialValues?: Record<string, unknown> } = {}) {
     const form = createForm<Record<string, unknown>>({
         onSubmit: vi.fn(),
         initialValues,
         validate: (values) => (values.title ? {} : { title: "Required" }),
     });
     // A field is part of the form state only while it is registered, as it is while the form renders it.
-    for (const { name } of fields) {
+    for (const { name } of toolFields) {
         form.registerField(name, () => undefined, { value: true, dirty: true });
     }
-    const tools = createFormTools({ entityName: "news", entityLabel: "news article", fields, form, blockContext: {} as BlockContext });
+    const tools = createFormTools({ entityName: "news", entityLabel: "news article", fields: toolFields, form, blockContext: {} as BlockContext });
     const call = (name: string, args: Record<string, unknown>) => findTool(tools, name).handler(args, { clearTextSelection: vi.fn() });
     return { form, tools, call };
 }
@@ -94,6 +95,15 @@ describe("get_<entity>_form_state", () => {
         const { call } = createTools({ initialValues: { title: "Hello", image: DamImageBlock.defaultValues() } });
 
         expect(call("get_news_form_state", {})).toMatchObject({ values: { category: null } });
+    });
+
+    it("reads a selected option with an empty value with its label", () => {
+        const { call } = createTools({
+            fields: [{ name: "category", label: "Category", type: "select", options: [{ value: "", label: "None" }] }],
+            initialValues: { category: "" },
+        });
+
+        expect(call("get_news_form_state", {})).toMatchObject({ values: { category: { value: "", label: "None" } } });
     });
 });
 

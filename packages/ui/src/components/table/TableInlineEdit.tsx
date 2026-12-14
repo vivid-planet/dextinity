@@ -78,7 +78,8 @@ export interface TableInlineEditProps<Value> extends Omit<HTMLAttributes<HTMLDiv
     renderEditor: (props: TableInlineEditEditorProps<Value>) => ReactNode;
     /**
      * Saves a changed value, on Enter or when the focus leaves the editor. While a returned promise is pending, the editor shows a
-     * spinner and is read-only. When the promise rejects, the editor stays open with an error. Not called when the value is unchanged.
+     * spinner, is read-only, and Escape doesn't close it. When the promise rejects, the editor stays open with an error. Not called when
+     * the value is unchanged.
      */
     onSave: (value: Value) => void | Promise<void>;
     /**
@@ -152,6 +153,8 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
     const blurTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
     const mounted = useRef(true);
     const descriptionId = useId();
+    const generatedControlId = useId();
+    const controlId = slotProps?.field?.controlId ?? generatedControlId;
     const hasValue = hasRenderableContent(children);
 
     useEffect(() => {
@@ -164,7 +167,8 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
 
     useLayoutEffect(() => {
         if (editing) {
-            const control = rootRef.current?.querySelector<HTMLElement>(focusableSelector);
+            const root = rootRef.current;
+            const control = root?.ownerDocument.getElementById(controlId) ?? root?.querySelector<HTMLElement>(focusableSelector);
             control?.focus();
             if (control instanceof HTMLInputElement) {
                 control.select();
@@ -173,7 +177,7 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
             focusTriggerAfterEditing.current = false;
             triggerRef.current?.focus();
         }
-    }, [editing]);
+    }, [editing, controlId]);
 
     function startEditing() {
         setDraft(value);
@@ -200,7 +204,7 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
         try {
             await onSave(draft);
             if (mounted.current) {
-                stopEditing(focusTrigger);
+                stopEditing(focusTrigger && isFocusInEditorOrLost());
             }
         } catch {
             if (mounted.current) {
@@ -213,10 +217,21 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
         }
     }
 
+    function isFocusInEditorOrLost() {
+        const activeElement = document.activeElement;
+        return activeElement == null || activeElement === document.body || rootRef.current?.contains(activeElement) === true;
+    }
+
     function handleEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
         const target = event.target;
         // Keys from a portaled popup of the editor, e.g. the options of a `Select`, bubble through React's tree but belong to the popup
-        if (event.defaultPrevented || !(target instanceof Element) || !rootRef.current?.contains(target) || hasOpenPopup(target)) {
+        if (
+            event.defaultPrevented ||
+            event.nativeEvent.isComposing ||
+            !(target instanceof Element) ||
+            !rootRef.current?.contains(target) ||
+            hasOpenPopup(target)
+        ) {
             return;
         }
         if (event.key === "Enter" && !(target instanceof HTMLTextAreaElement)) {
@@ -225,7 +240,9 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
         } else if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
-            stopEditing(true);
+            if (!pending) {
+                stopEditing(true);
+            }
         }
     }
 
@@ -294,6 +311,7 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
                 size="small"
                 {...slotProps?.field}
                 className={clsx(styles.field, slotProps?.field?.className)}
+                controlId={controlId}
                 state={error ? "error" : "default"}
                 validationMessage={error ? labels.saveError : undefined}
                 readOnly={pending}

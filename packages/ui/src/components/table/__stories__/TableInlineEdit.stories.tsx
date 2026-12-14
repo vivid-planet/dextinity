@@ -180,6 +180,81 @@ export const FailedSave: Story = {
     },
 };
 
+/**
+ * While a save is pending, Escape doesn't close the editor, and moving on to another cell keeps the focus there when the save finishes.
+ */
+export const PendingSave: Story = {
+    args: {
+        onSave: fn(() => new Promise<void>((resolve) => setTimeout(resolve, 500))),
+    },
+    play: async ({ args, canvas, step }) => {
+        await step("Enter doesn't save while an input method is composing text", async () => {
+            await userEvent.click(canvas.getByRole("button", { name: "Senior UX Designer" }));
+            await userEvent.keyboard("Lead UX Designer");
+            const input = canvas.getByRole("textbox", { name: "Title of Senior UX Designer" });
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true }));
+            await expect(args.onSave).not.toHaveBeenCalled();
+            await expect(input).toHaveFocus();
+        });
+
+        await step("Escape doesn't close the editor while the save is pending", async () => {
+            await userEvent.keyboard("{Enter}");
+            await expect(args.onSave).toHaveBeenCalledWith("Lead UX Designer");
+            await userEvent.keyboard("{Escape}");
+            await expect(canvas.getByRole("textbox", { name: "Title of Senior UX Designer" })).toHaveAttribute("readonly");
+            await waitFor(() => expect(canvas.getByRole("button", { name: "Lead UX Designer" })).toHaveFocus());
+        });
+
+        await step("Moving on while the save is pending keeps the focus on the next cell", async () => {
+            await userEvent.keyboard("{Enter}");
+            await userEvent.keyboard("Principal UX Designer{Enter}");
+            await userEvent.tab();
+            const nextTrigger = canvas.getByRole("button", { name: "Frontend Developer" });
+            await expect(nextTrigger).toHaveFocus();
+            await expect(await canvas.findByRole("button", { name: "Principal UX Designer" })).toBeVisible();
+            await expect(nextTrigger).toHaveFocus();
+        });
+    },
+};
+
+/**
+ * A `Select` with `multiple` gets the focus when the editor opens, not the buttons of its chips before it.
+ */
+export const SeveralValues: Story = {
+    parameters: { controls: { disable: true } },
+    render: function Render() {
+        const [locations, setLocations] = useState(["Vienna", "Graz"]);
+        const options = ["Vienna", "Graz", "Linz"].map((location) => ({ value: location, label: location }));
+        return (
+            <Panel>
+                <TableRoot aria-label="Job ads" columnWidths={[{ minWidth: 320 }]}>
+                    <TableHeader>
+                        <TableHeaderCell>Locations</TableHeaderCell>
+                    </TableHeader>
+                    <TableBody>
+                        <TableRow>
+                            <TableCell>
+                                <TableInlineEdit
+                                    value={locations}
+                                    label="Locations of Senior UX Designer"
+                                    renderEditor={(props) => <Select {...props} name="locations" options={options} multiple />}
+                                    onSave={setLocations}
+                                >
+                                    {locations.join(", ")}
+                                </TableInlineEdit>
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                </TableRoot>
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Vienna, Graz" }));
+        await expect(canvas.getByRole("combobox", { name: /^Locations of Senior UX Designer/ })).toHaveFocus();
+    },
+};
+
 export const Disabled: Story = {
     args: { disabled: true },
 };

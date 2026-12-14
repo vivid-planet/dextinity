@@ -50,7 +50,7 @@ A block is addressed by its **route**: the root's name, followed by the segments
 
 A key alone isn't enough, because it is unique only within its list, and the definition of a nested block is known only to its parent. The blocks therefore report their children and replace a child's state themselves (`children` of a block), and a list of blocks adds, removes, reorders, shows, and hides its items itself, as its admin component does. The blocks of the block factories implement this. A block written without them reports no children unless it implements `children` itself, and the blocks inside it are changed by updating it as a whole.
 
-A route that doesn't resolve fails and names the children of the last block it reached. A route uses keys rather than indexes, because an index from an earlier summary goes stale as soon as anything else changes the list, and would silently pick a block the agent didn't mean.
+A route that doesn't resolve fails and names the children of the last block it reached. A route that names a field of a block rather than a child fails and tells the agent to update the block with the field in its props. A route uses keys rather than indexes, because an index from an earlier summary goes stale as soon as anything else changes the list, and would silently pick a block the agent didn't mean.
 
 ## Batches
 
@@ -71,7 +71,9 @@ The conversions are awaited and can query the API, and the user can keep typing 
 
 Fields left out of an update keep their current value, nested fields included, so the agent can change a headline without restating the block's layout and media. A list is replaced as a whole, which is also the only way to shorten one. The tool therefore tells the agent to update the block closest to the change.
 
-To merge, the block's current state is converted to the saved shape, the agent's fields are merged in, and the result is converted back. Starting from the editor's state rather than the saved document keeps the user's unsaved changes to other fields. The round trip drops the states of the inactive variants of a one-of block inside the updated block, because they aren't part of the saved shape. An updated block keeps its key, position, and visibility.
+The `attachedBlocks` of a one-of block, e.g. a link, are merged by their type instead: the types the agent leaves out are kept. When the user switches the type by hand, the admin keeps the content of the other types, so that switching back restores it, and the agent's switch keeps it the same way. To switch to a type the block has no attached block of yet, the agent passes one with the new `activeType`.
+
+To merge, the block's current state is converted to the saved shape, the agent's fields are merged in, and the result is converted back. Starting from the editor's state rather than the saved document keeps the user's unsaved changes to other fields. An updated block keeps its key, position, and visibility.
 
 An optional block that was never turned on, such as the Open Graph image of the SEO settings, starts from the block's default values: the agent turns it on by updating the optional block with `visible` and fills it in through `block`.
 

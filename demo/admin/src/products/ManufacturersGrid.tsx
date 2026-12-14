@@ -86,6 +86,14 @@ export function ManufacturersGrid() {
                 valueGetter: (params, row) => row.address?.zip,
             },
             {
+                field: "address.country",
+                // The address is stored as JSON, which the API can't filter or sort by.
+                filterable: false,
+                sortable: false,
+                headerName: intl.formatMessage({ id: "manufacturers.country", defaultMessage: "Country" }),
+                valueGetter: (params, row) => row.address?.country,
+            },
+            {
                 field: "address.alternativeAddress.street",
                 filterable: false,
                 sortable: false,

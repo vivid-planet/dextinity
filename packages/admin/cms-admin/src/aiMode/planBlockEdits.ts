@@ -159,8 +159,7 @@ async function planOperation({
             const target = resolveBlockRoute({ roots, states, route: edit.route });
             const patch = asBlockProps(edit.props);
             // Starting from the editor state rather than from what was last saved keeps the user's unsaved changes to the
-            // fields the agent doesn't touch. The round trip drops the states of the inactive variants of the one-of blocks
-            // inside the block, as those aren't part of the saved shape, so it is confined to the block being updated.
+            // fields the agent doesn't touch.
             const { state, warnings } = await toBlockState({
                 block: target.block,
                 blockName: `the block at "${target.route}"`,

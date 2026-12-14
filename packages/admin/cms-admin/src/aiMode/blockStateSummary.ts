@@ -23,17 +23,27 @@ type BlockOutline = {
     links?: LinkReference[];
     videos?: VideoReference[];
     fields?: BlockFields;
+    childBlocks?: ChildBlocks;
     textContents?: string[];
     blocks?: BlockOutline[];
 };
 
 type ScalarValue = string | number | boolean;
 
-/** A block's scalar fields by name, and those of the blocks in its block fields by their route segments, e.g. `{ title: { text: "…" } }`. */
-type BlockFields = { [name: string]: ScalarValue | Array<ScalarValue | Record<string, ScalarValue>> | BlockFields };
+/** A block's own fields by name, which an update of the block sets in its props. */
+type BlockFields = { [name: string]: ScalarValue | Array<ScalarValue | Record<string, ScalarValue>> };
+
+/**
+ * The blocks inside a block that aren't in a list, e.g. of a block field or the active variant of a one-of block, by the segment that
+ * continues the route below the block, e.g. `{ title: { route: "content/<key>/title", fields: { text: "…" } } }`.
+ */
+type ChildBlocks = { [segment: string]: ChildBlockDetails };
+
+type ChildBlockDetails = { route?: string; fields?: BlockFields; childBlocks?: ChildBlocks };
 
 type BlockDetails = {
     fields?: BlockFields;
+    childBlocks?: ChildBlocks;
     /** The texts of `extractTextContents` that aren't the value of a field, e.g. of rich text. */
     textContents?: string[];
 };
@@ -218,9 +228,6 @@ const collectFieldTexts = (fields: BlockFields): string[] =>
         if (Array.isArray(value)) {
             return value.flatMap((item) => (typeof item === "string" ? [item] : Object.values(item).filter((entry) => typeof entry === "string")));
         }
-        if (typeof value === "object") {
-            return collectFieldTexts(value);
-        }
         return [];
     });
 
@@ -233,18 +240,27 @@ const isInactiveChild = (state: Record<string, unknown>, segment: string): boole
     (isOneOfBlockState(state) && segment !== state.activeType) || (isOptionalBlockState(state) && !state.visible);
 
 /**
- * Collects the fields of the block and of the blocks below it, walking the children its definition reports. The fields of a block in a
- * list, which has an outline, are its own, by its state. Those of any other child, e.g. of a block field or of the active variant of a
- * one-of block, are nested in its parent's fields by the child's segment, as in its route.
+ * Collects the fields of the block and of the blocks below it, walking the children its definition reports. The details of a block in a
+ * list, which has an outline, are reported next to its outline. Any other child, e.g. of a block field or the active variant of a
+ * one-of block, is reported in its parent's child blocks by its segment, apart from the parent's own fields, so that the agent doesn't
+ * take a field for a block it can address by a route, or the other way round.
  */
-const collectDetails = (
-    block: BlockInterface,
-    state: unknown,
-    outlinedBlockStates: WeakSet<object>,
-    detailsByState: WeakMap<object, BlockDetails>,
-): { fields: BlockFields; texts: string[]; allTexts: string[] } => {
+const collectDetails = ({
+    block,
+    state,
+    route,
+    outlinedBlockStates,
+    detailsByState,
+}: {
+    block: BlockInterface;
+    state: unknown;
+    route?: string;
+    outlinedBlockStates: WeakSet<object>;
+    detailsByState: WeakMap<object, BlockDetails>;
+}): { fields: BlockFields; childBlocks: ChildBlocks; texts: string[]; allTexts: string[] } => {
     const fields = collectOwnFields(state);
     const ownFieldTexts = collectFieldTexts(fields);
+    const childBlocks: ChildBlocks = {};
     const childTexts: string[] = [];
     const nestedTexts: string[] = [];
 
@@ -252,13 +268,22 @@ const collectDetails = (
         if (isPlainDataObject(state) && isInactiveChild(state, child.segment)) {
             continue;
         }
+        const childRoute = route !== undefined ? `${route}/${child.segment}` : undefined;
         if (isPlainDataObject(child.state) && outlinedBlockStates.has(child.state)) {
-            detailsByState.set(child.state, toBlockDetails(child.block, child.state, outlinedBlockStates, detailsByState));
+            detailsByState.set(
+                child.state,
+                toBlockDetails({ block: child.block, state: child.state, route: childRoute, outlinedBlockStates, detailsByState }),
+            );
             childTexts.push(...extractTexts(child.block, child.state));
         } else {
-            const nested = collectDetails(child.block, child.state, outlinedBlockStates, detailsByState);
-            if (Object.keys(nested.fields).length > 0) {
-                fields[child.segment] = nested.fields;
+            const nested = collectDetails({ block: child.block, state: child.state, route: childRoute, outlinedBlockStates, detailsByState });
+            const childBlock: ChildBlockDetails = {
+                ...(childRoute !== undefined ? { route: childRoute } : {}),
+                ...(Object.keys(nested.fields).length > 0 ? { fields: nested.fields } : {}),
+                ...(Object.keys(nested.childBlocks).length > 0 ? { childBlocks: nested.childBlocks } : {}),
+            };
+            if (Object.keys(childBlock).length > 0) {
+                childBlocks[child.segment] = childBlock;
             }
             childTexts.push(...nested.allTexts);
             nestedTexts.push(...nested.texts);
@@ -269,7 +294,7 @@ const collectDetails = (
     // is in its fields already. A field of another block may have the same value, e.g. a title the same as a rich text.
     const ownTexts = subtractTexts(extractTexts(block, state), childTexts);
     const ownTextsOutsideFields = subtractTexts(ownTexts, ownFieldTexts);
-    return { fields, texts: [...ownTextsOutsideFields, ...nestedTexts], allTexts: [...childTexts, ...ownTexts] };
+    return { fields, childBlocks, texts: [...ownTextsOutsideFields, ...nestedTexts], allTexts: [...childTexts, ...ownTexts] };
 };
 
 const subtractTexts = (texts: string[], textsToRemove: string[]): string[] => {
@@ -284,15 +309,11 @@ const subtractTexts = (texts: string[], textsToRemove: string[]): string[] => {
     });
 };
 
-const toBlockDetails = (
-    block: BlockInterface,
-    state: unknown,
-    outlinedBlockStates: WeakSet<object>,
-    detailsByState: WeakMap<object, BlockDetails>,
-): BlockDetails => {
-    const { fields, texts: textContents } = collectDetails(block, state, outlinedBlockStates, detailsByState);
+const toBlockDetails = (options: Parameters<typeof collectDetails>[0]): BlockDetails => {
+    const { fields, childBlocks, texts: textContents } = collectDetails(options);
     return {
         ...(Object.keys(fields).length > 0 ? { fields } : {}),
+        ...(Object.keys(childBlocks).length > 0 ? { childBlocks } : {}),
         ...(textContents.length > 0 ? { textContents } : {}),
     };
 };
@@ -300,7 +321,7 @@ const toBlockDetails = (
 // The full block output of a page is easily tens of kilobytes of JSON (mostly styling, media metadata,
 // and rich text internals), which overflows the agent's context. Reduce it to what the agent can act on:
 // the block structure (so block keys can be matched against the selected block route), the fields of every
-// block by name, the texts that aren't a field (e.g. of rich text), the referenced DAM files, link targets
+// block by name, apart from the blocks inside it and their routes, the texts that aren't a field (e.g. of rich text), the referenced DAM files, link targets
 // (pages, URLs, email addresses, phone numbers), and platform videos (usable with the MCP server's DAM and
 // page tree tools).
 /** @experimental */
@@ -308,7 +329,13 @@ export const summarizeBlockStateForAiMode = (block: BlockInterface, state: unkno
     const outlinedStates: OutlinedStates = new WeakMap();
     const { blocks, files, links, videos } = collectOutlines(state, new WeakSet(), outlinedStates);
     const detailsByState = new WeakMap<object, BlockDetails>();
-    const rootDetails = toBlockDetails(block, state, new WeakSet(collectOutlinedStates(blocks, outlinedStates)), detailsByState);
+    const rootDetails = toBlockDetails({
+        block,
+        state,
+        route,
+        outlinedBlockStates: new WeakSet(collectOutlinedStates(blocks, outlinedStates)),
+        detailsByState,
+    });
     const details = { outlinedStates, detailsByState };
     return {
         ...rootDetails,

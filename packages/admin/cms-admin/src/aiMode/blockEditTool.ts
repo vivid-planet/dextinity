@@ -60,7 +60,7 @@ function createBlockEditOperationsSchema({ stateToolName }: { stateToolName: str
                 props: {
                     type: "object",
                     description:
-                        "insert, update: the block's fields, in the shape the block is saved in ('inputFields'), per the schema the tool's description says how to find. On an update, fields that are left out keep their current value, nested fields included, so only what should change has to be passed; a list, however, is passed whole and replaces the current one.",
+                        "insert, update: the block's fields, in the shape the block is saved in ('inputFields'), per the schema the tool's description says how to find. On an update, fields that are left out keep their current value, nested fields included, so only what should change has to be passed; a list, however, is passed whole and replaces the current one. The 'attachedBlocks' of a one-of block (e.g. a link or media) are merged by their 'type' instead, and the types not passed are kept: to switch the type, pass the new 'activeType', plus an entry for it in 'attachedBlocks' with its props unless the block already has one.",
                 },
                 index: {
                     type: "number",
@@ -165,7 +165,7 @@ function describeBlockEditBatch({ stateToolName }: { stateToolName: string }) {
     return (
         "Pass every change a request needs as one batch. The operations are applied in the order given, each one seeing the content as the preceding ones left it, and they either all apply or none do: an operation that fails — an unknown block type, a route that does not resolve, props that do not fit — leaves the content untouched and says what was wrong, so nothing is left half-changed. " +
         `Blocks are addressed by their 'route', which ${stateToolName} reports for every block in a list, e.g. 'content/<key>'. A route continues below a block by the segments of its saved shape: the name of a field holding a block, the key of an item in a list, the type of a one-of block's variant (e.g. 'image' below a media field), or 'block' below an optional block. ` +
-        "Any block can be updated, e.g. a single field of a block nested deep inside another one, so update the block closest to the change rather than its parent. Only the blocks of a list, such as the content's, can be inserted, removed, moved, shown, and hidden. A block inserted by the batch cannot be addressed by a later operation in it, because its key is generated on insertion; its route is in the result. "
+        "Any block can be updated, e.g. a single field of a block nested deep inside another one, so update the block closest to the change rather than its parent. A name in a block's 'fields' is set in the props of an update of that block, and is no segment of a route; a block under 'childBlocks' is addressed by its route. Only the blocks of a list, such as the content's, can be inserted, removed, moved, shown, and hidden. A block inserted by the batch cannot be addressed by a later operation in it, because its key is generated on insertion; its route is in the result. "
     );
 }
 

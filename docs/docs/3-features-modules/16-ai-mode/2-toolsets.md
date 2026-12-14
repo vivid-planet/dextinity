@@ -75,7 +75,8 @@ The agent needs to see what the user edits, including unsaved changes, which exi
 
 - the nested blocks with their keys, types, and visibility, and the route of every block in a list, which is what the [tool that edits blocks](./3-editing-blocks.md) takes,
 - the DAM files, links (page tree node, URL, email address, or phone number), and YouTube and Vimeo videos, attached to the block that references them, whose IDs the agent can pass to the tools of the MCP server,
-- the fields of every block by name: its strings, numbers, and booleans, and lists of them, such as the alternative links of the SEO block. A request like "improve my meta description" or "make this heading an h3" needs to know which field holds what. The fields of a block in a list are next to it, those of the root block at the top. The fields of a block that isn't in a list, e.g. of a composite block's block field or the active variant of a one-of block, are nested in its parent's fields by the segment of its route, e.g. `{ title: { text: "…" } }`. Unset fields are left out,
+- the fields of every block by name: its strings, numbers, and booleans, and lists of them, such as the alternative links of the SEO block. A request like "improve my meta description" or "make this heading an h3" needs to know which field holds what. The fields of a block in a list are next to it, those of the root block at the top. Unset fields are left out,
+- the blocks inside a block that aren't in a list, e.g. of a composite block's block field or the active variant of a one-of block, under `childBlocks` by the segment of their route, with the route and their own fields, e.g. `{ title: { route: "content/<key>/title", fields: { text: "…" } } }`. They are kept apart from the block's own fields, because the agent sets a field in the props of an update of the block, but addresses a block by its route. A field such as the copyright notice of a footer is otherwise easily taken for a block, and the other way round,
 - the texts of `extractTextContents` that aren't the value of a field, e.g. of rich text, attached to the block they belong to.
 
 Hidden blocks are listed with their fields, texts, files, links, and videos, and marked as hidden, so that the agent can edit them. The inactive variants of a one-of block contribute nothing. Links inside rich text are included. Media and DAM metadata, rich text internals, and nested objects that aren't blocks are left out. The fields are found through the blocks' `children`; below a block without them, only the block's own fields are reported. This covers every block, the SEO block and a project's own blocks alike.
@@ -132,7 +133,7 @@ The tools are named after the entity, so that the tools of different entities ne
 
 The tools read and change what the user sees rather than calling the API themselves, which keeps the permissions where they are: the grid's query goes through the API's guards, as it does without the AI Mode.
 
-Don't use it for a grid that loads its rows without the grid's filter, sorting, and page, e.g. one that loads all rows sorted by position: changing the view would change nothing the user sees.
+Don't use it for a grid that loads its rows without the grid's filter, sorting, and page: changing the view would change nothing the user sees. A grid that shows all its rows on one page, e.g. one whose rows are reordered by dragging, passes `onPaginationModelChange: undefined` in `dataGridProps`. The tools then offer no page, and refuse one.
 
 ## Forms
 
@@ -192,9 +193,9 @@ Don't use it for a grid that loads its rows without the grid's filter, sorting, 
 
 The form gets these tools:
 
-- `get_<entity>_form_state` returns the values of the fields, which fields the user changed, and which are invalid. A block field is summarized like the content of a page.
+- `get_<entity>_form_state` returns the values of the fields, which fields the user changed, and which are invalid. A block field is summarized like the content of a page. A `date` field is read as `YYYY-MM-DD` in the user's time zone, as the date picker shows it, also when the form holds a date-time, e.g. one loaded from the API. A selected option is read with its label.
 - `set_<entity>_form_values` sets fields as unsaved changes, which the user saves. It refuses a value that doesn't fit its field before it changes any field.
-- `get_<entity>_form_options` lists the options of a `reference` field by ID and label. The agent sets the field by ID. The options are loaded for the form's current values, so an option that depends on another field is refused when that field is set in the same call: the agent sets the other field first.
+- `get_<entity>_form_options` lists the options of a `select` and `multiSelect` field by value and label, and those of a `reference` field by ID and label. The agent sets the field by value or ID. The options are loaded for the form's current values, so an option that depends on another field is refused when that field is set in the same call: the agent sets the other field first.
 - `edit_<entity>_form_blocks` changes the block fields, with routes that start with the field's name.
 
 What to keep in mind for the fields:
@@ -241,6 +242,7 @@ useAiModePageTreeDocumentToolset({
 
 - The state tool, e.g. `get_page_state`, summarizes every root block with `summarizeBlockStateForAiMode`.
 - The block editing tool, e.g. `edit_page_blocks`, changes any block of the root blocks, as `createAiModeEditBlocksTool` does (see [Editing blocks](./3-editing-blocks.md)). The blocks an insertion may add are those `isBlockSupported` of the blocks config allows in the content scope.
+- The description of the block editing tool gives examples of the requests it is for, by default those of a page, e.g. to rewrite a text or to add a section. Pass `useCaseExamples` for a document that isn't a page with sections, e.g. for a link: `"to switch the link to another type, e.g. from an internal to an external link, or to change what it links to"`.
 - `tabs` lists the tabs of the editor's `BlockAdminTabs` in their order, with the root block each one shows. The agent gets the open root block and the path of the open block, so it knows what the user is looking at. List every tab, also those without a root block, such as the dependents: the URL of the first tab has no segment of its own, so a segment that isn't the key of a later tab is the key of a block in the first tab. Leave it out for an editor without tabs.
 - The query of `usePage` should fetch the node's `path`, which the agent gets with the state.
 

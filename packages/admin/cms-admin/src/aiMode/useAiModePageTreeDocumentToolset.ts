@@ -43,6 +43,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     hasChanges = false,
     rootBlocks,
     tabs,
+    useCaseExamples,
 }: {
     pageTreeNodeId: string;
     pageState?: PageState;
@@ -55,6 +56,13 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
      * has open. List every tab, as the URL of the first tab has no segment of its own. Leave it out for an editor without tabs.
      */
     tabs?: AiModePageTreeDocumentTab[];
+    /**
+     * Examples of the requests the block editing tool is for, completing "Use this tool whenever the user asks for anything in the
+     * <document type> to be written, changed, or rearranged — e.g. …". Pass them for a document that isn't a page with sections,
+     * e.g. "to switch a link from internal to external, or to change the page, URL, or email address it links to". By default, they
+     * are those of a page, e.g. to rewrite a text, change a headline or an image, or add or remove a section.
+     */
+    useCaseExamples?: string;
 }) {
     const routeUrl = useCurrentRouteMatch()?.url ?? "";
     const { pathname } = useLocation();
@@ -96,6 +104,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
                   context: state,
                   tools: createPageTreeDocumentTools({
                       state,
+                      useCaseExamples,
                       getDocumentSummary: () =>
                           Object.fromEntries(
                               rootBlocks.map(({ name, block }) => [name, summarizeBlockStateForAiMode(block, document[name], { route: name })]),

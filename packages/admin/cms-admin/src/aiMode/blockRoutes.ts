@@ -70,6 +70,11 @@ export function resolveBlockRoute({
         }
 
         const next = children.find((candidate) => candidate.segment === segment);
+        if (!next && isField(block, state, segment)) {
+            throw new Error(
+                `"${segment}" is a field of the block at "${parentRoute}", not a block that a route can address. To change it, update "${parentRoute}" with "${segment}" in its props.`,
+            );
+        }
         if (!next) {
             throw new Error(
                 `"${parentRoute}" holds no block "${segment}". The blocks it holds: ${children.length > 0 ? children.map((candidate) => `"${candidate.segment}"`).join(", ") : "none"}.`,
@@ -84,6 +89,15 @@ export function resolveBlockRoute({
 
     return { root, route: joinRoute([root.name, ...segments]), block, state, child, ancestors };
 }
+
+const isField = (block: BlockInterface, state: unknown, name: string): boolean => {
+    try {
+        const output = block.state2Output(state);
+        return output !== null && typeof output === "object" && name in output;
+    } catch {
+        return false;
+    }
+};
 
 /**
  * Returns the state of the block's root with the block's state replaced. Each block on the route replaces its child's state in its

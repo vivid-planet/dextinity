@@ -165,6 +165,7 @@ export function ProductsGrid() {
             {
                 field: "price",
                 headerName: "Price",
+                description: intl.formatMessage({ id: "products.price.description", defaultMessage: "In euros (EUR)" }),
                 minWidth: 100,
                 flex: 1,
                 type: "number",

@@ -39,13 +39,16 @@ function createTools({
     forms = { openEditForm: vi.fn(), openAddForm: vi.fn() },
     gridColumns = columns,
     gridRows = rows,
+    isPaged = true,
 }: {
     isLoading?: boolean;
+    isPaged?: boolean;
     forms?: { openEditForm?: (id: string) => void; openAddForm?: () => void };
     gridColumns?: GridColDef[];
     gridRows?: Array<Record<string, unknown>>;
 } = {}) {
-    const grid = createGridState();
+    const gridState = createGridState();
+    const grid = isPaged ? gridState : { getState: () => ({ ...gridState.getState(), onPaginationModelChange: undefined }) };
     const tools = createDataGridTools({
         entityName: "news",
         entityLabel: "news articles",
@@ -99,6 +102,18 @@ describe("get_<entity>_grid_rows", () => {
         expect(call("get_news_grid_rows")).toMatchObject({ rows: [{ id: "1", "address.zip": "1010" }, { id: "2" }] });
     });
 
+    it("names each column with its header and its description, so that the agent knows e.g. the currency of a price", () => {
+        const { tools } = createTools({
+            gridColumns: [
+                { field: "title", headerName: "Title" },
+                { field: "price", headerName: "Price", description: "In euros" },
+                { field: "slug" },
+            ],
+        });
+
+        expect(findTool(tools, "get_news_grid_rows").description).toContain("title (Title), price (Price: In euros), slug that are");
+    });
+
     it("says that the rows are still loading rather than returning those of the previous view", () => {
         const { call } = createTools({ isLoading: true });
 
@@ -107,6 +122,15 @@ describe("get_<entity>_grid_rows", () => {
 });
 
 describe("set_<entity>_grid_view", () => {
+    it("offers no page for a grid without paging, and refuses one", async () => {
+        const { tools, call } = createTools({ isPaged: false });
+        const setView = findTool(tools, "set_news_grid_view");
+
+        expect(setView.inputSchema.properties).not.toHaveProperty("page");
+        expect(call("get_news_grid_rows")).not.toHaveProperty("page");
+        await expect(call("set_news_grid_view", { page: 1 })).rejects.toThrow('leave out "page"');
+    });
+
     it("lists the filterable columns with their operators", () => {
         const { tools } = createTools();
         const { description } = findTool(tools, "set_news_grid_view");

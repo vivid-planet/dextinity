@@ -96,6 +96,8 @@ export const EditLink = ({ id }: Props) => {
         setPageState: setLinkState,
         hasChanges,
         rootBlocks: aiModeRootBlocks,
+        useCaseExamples:
+            "to switch the link to another type, e.g. from an internal to an external link, or to change what it links to: the page, the URL, the file, the news, the email address, or the phone number",
     });
 
     const handleSaveAction = async () => {

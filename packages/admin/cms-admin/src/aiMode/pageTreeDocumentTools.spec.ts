@@ -109,6 +109,20 @@ it("names the tools and the content after the document type", () => {
     expect(tools[1].description).toContain("Change any block of the predefined page currently open in the editor");
 });
 
+it("describes the requests the block editing tool is for as those of a page, unless the editor passes its own", () => {
+    const createEditTool = (useCaseExamples?: string) =>
+        createPageTreeDocumentTools({
+            state,
+            getDocumentSummary: () => ({}),
+            editableBlocks: createEditableBlocks().editableBlocks,
+            useCaseExamples,
+        })[1];
+
+    expect(createEditTool().description).toContain("add or remove a section, or reorder blocks.");
+    expect(createEditTool("to change the URL it links to").description).toContain("rearranged — e.g. to change the URL it links to.");
+    expect(createEditTool("to change the URL it links to").description).not.toContain("add or remove a section");
+});
+
 describe("edit_page_blocks", () => {
     it("is not read-only, so the chat asks the user to approve every call", () => {
         const { tool } = getPageTool("edit_page_blocks");

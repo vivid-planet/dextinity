@@ -80,7 +80,20 @@ describe("EditFooterPage", () => {
         renderEditFooterPage();
 
         expect(aiModeToolset.current?.context).toEqual({ hasChanges: false });
-        expect(callTool("get_footer_state")).toMatchObject({ hasChanges: false, content: { fields: { copyrightNotice: "© Old" } } });
+        expect(callTool("get_footer_state")).toMatchObject({
+            hasChanges: false,
+            content: { fields: { copyrightNotice: "© Old" }, childBlocks: { linkList: { route: "content/linkList" } } },
+        });
+    });
+
+    it("tells the agent to update the content when it addresses a field by a route", async () => {
+        renderEditFooterPage();
+
+        await expect(
+            callTool("edit_footer_blocks", { operations: [{ operation: "update", route: "content/copyrightNotice", props: { value: "© New" } }] }),
+        ).rejects.toThrow(
+            '"copyrightNotice" is a field of the block at "content", not a block that a route can address. To change it, update "content"',
+        );
     });
 
     it("marks the tool's edits as unsaved changes, which the user saves", async () => {

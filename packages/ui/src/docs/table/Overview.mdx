@@ -58,7 +58,7 @@ TanStack's column definitions have a `meta` field for settings of your own. `Tab
 
 ## Remember the page size and the hidden columns
 
-`useStoredTableSettings` keeps the page size and the hidden columns of a table in `localStorage`. Give each table its own key. The app keeps the current page, e.g. in `useState` or the URL:
+`useStoredTableSettings` keeps the page size and the hidden columns of a table. Give each table its own key. The app keeps the current page, e.g. in `useState` or the URL:
 
 ```tsx
 const [pageIndex, setPageIndex] = useState(0);
@@ -68,6 +68,14 @@ const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChan
     onPageIndexChange: setPageIndex,
 });
 const table = useTable({ columns, data: jobAds, state: { pagination, columnVisibility }, onPaginationChange, onColumnVisibilityChange });
+```
+
+By default, the settings are kept per browser in `localStorage`. To keep them per user, pass a `store`; it reads from memory, so load the user profile before the app shows a table:
+
+```tsx
+function useAppTableSettings(key, options) {
+    return useStoredTableSettings(key, { ...options, store: userProfileTableSettingsStore });
+}
 ```
 
 ## More TanStack features

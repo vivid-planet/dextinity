@@ -1,12 +1,24 @@
 import { type ColumnVisibilityState, functionalUpdate, type OnChangeFn, type PaginationState } from "@tanstack/react-table";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { defaultPageSizeOptions } from "../../components/pagination/Pagination";
+
+/** Where `useStoredTableSettings` keeps the settings of each table. */
+export interface TableSettingsStore {
+    /** Called on every render, so return a value from memory. */
+    get(key: string): string | null;
+    /** `null` removes the settings. */
+    set(key: string, value: string | null): void;
+    /** Call `onChange` whenever `get` would return another value, also after `set`. */
+    subscribe(onChange: () => void): () => void;
+}
 
 export interface StoredTableSettingsOptions {
     /** The default column visibility, e.g. `{ updated: false }`. */
     columnVisibility?: ColumnVisibilityState;
     pageSize?: undefined;
+    /** Where the settings are kept. By default, in `localStorage`. */
+    store?: TableSettingsStore;
 }
 
 export interface StoredPagedTableSettingsOptions extends Omit<StoredTableSettingsOptions, "pageSize"> {
@@ -36,6 +48,7 @@ interface UserSettings {
     columnVisibility?: ColumnVisibilityState;
 }
 
+const localStorageKeyPrefix = "@dextinity/ui/table:";
 const valuesThatFailedToSave = new Map<string, string | null>();
 const listeners = new Set<() => void>();
 
@@ -59,7 +72,7 @@ function readStoredValue(key: string): string | null {
         return valuesThatFailedToSave.get(key) ?? null;
     }
     try {
-        return localStorage.getItem(key);
+        return localStorage.getItem(localStorageKeyPrefix + key);
     } catch {
         return null;
     }
@@ -68,9 +81,9 @@ function readStoredValue(key: string): string | null {
 function writeStoredValue(key: string, value: string | null) {
     try {
         if (value === null) {
-            localStorage.removeItem(key);
+            localStorage.removeItem(localStorageKeyPrefix + key);
         } else {
-            localStorage.setItem(key, value);
+            localStorage.setItem(localStorageKeyPrefix + key, value);
         }
         valuesThatFailedToSave.delete(key);
     } catch {
@@ -79,6 +92,8 @@ function writeStoredValue(key: string, value: string | null) {
     }
     notifyListeners();
 }
+
+const localStorageTableSettingsStore: TableSettingsStore = { get: readStoredValue, set: writeStoredValue, subscribe };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -112,12 +127,12 @@ function serializeUserSettings(settings: UserSettings): string | null {
     return json === "{}" ? null : json;
 }
 
-function readUserSettings(key: string): UserSettings {
-    return parseUserSettings(readStoredValue(key));
+function readUserSettings(store: TableSettingsStore, key: string): UserSettings {
+    return parseUserSettings(store.get(key));
 }
 
-function writeUserSettings(key: string, settings: UserSettings) {
-    writeStoredValue(key, serializeUserSettings(settings));
+function writeUserSettings(store: TableSettingsStore, key: string, settings: UserSettings) {
+    store.set(key, serializeUserSettings(settings));
 }
 
 function mergeColumnVisibility(
@@ -139,6 +154,7 @@ function columnVisibilityDifferentFromDefault(
 }
 
 function getColumnVisibilitySettings(
+    store: TableSettingsStore,
     key: string,
     userSettings: UserSettings,
     defaultColumnVisibility: ColumnVisibilityState | undefined,
@@ -146,9 +162,9 @@ function getColumnVisibilitySettings(
     return {
         columnVisibility: mergeColumnVisibility(defaultColumnVisibility, userSettings.columnVisibility),
         onColumnVisibilityChange: (updater) => {
-            const latestSettings = readUserSettings(key);
+            const latestSettings = readUserSettings(store, key);
             const columnVisibility = functionalUpdate(updater, mergeColumnVisibility(defaultColumnVisibility, latestSettings.columnVisibility));
-            writeUserSettings(key, {
+            writeUserSettings(store, key, {
                 ...latestSettings,
                 columnVisibility: columnVisibilityDifferentFromDefault(defaultColumnVisibility, columnVisibility),
             });
@@ -162,6 +178,7 @@ function pageSizeOf(settings: UserSettings, options: StoredPagedTableSettingsOpt
 }
 
 function getPaginationSettings(
+    store: TableSettingsStore,
     key: string,
     userSettings: UserSettings,
     options: StoredPagedTableSettingsOptions,
@@ -172,13 +189,13 @@ function getPaginationSettings(
     return {
         pagination: { pageIndex, pageSize: pageSizeOf(userSettings, options) },
         onPaginationChange: (updater) => {
-            const latestSettings = readUserSettings(key);
+            const latestSettings = readUserSettings(store, key);
             const pageSize = pageSizeOf(latestSettings, options);
             const next = functionalUpdate(updater, { pageIndex, pageSize });
             if (next.pageSize !== pageSize) {
                 const storedPageSize = next.pageSize === defaultPageSize ? undefined : next.pageSize;
                 onStoredPageSizeWrite(storedPageSize);
-                writeUserSettings(key, { ...latestSettings, pageSize: storedPageSize });
+                writeUserSettings(store, key, { ...latestSettings, pageSize: storedPageSize });
             }
             if (next.pageIndex !== pageIndex) {
                 onPageIndexChange(next.pageIndex);
@@ -188,11 +205,13 @@ function getPaginationSettings(
 }
 
 interface StoredPageSize {
+    store: TableSettingsStore;
     key: string;
     pageSize: number | undefined;
 }
 
 function useFirstPageWhenStoredPageSizeChanges(
+    store: TableSettingsStore,
     key: string,
     options: StoredTableSettingsOptions | StoredPagedTableSettingsOptions,
 ): (storedPageSize: number | undefined) => void {
@@ -201,20 +220,20 @@ function useFirstPageWhenStoredPageSizeChanges(
         if (options.pageSize === undefined) {
             return;
         }
-        const pageSize = readUserSettings(key).pageSize;
+        const pageSize = readUserSettings(store, key).pageSize;
         const last = lastStoredPageSize.current;
-        if (last !== undefined && last.key === key && last.pageSize !== pageSize && options.pageIndex !== 0) {
+        if (last !== undefined && last.store === store && last.key === key && last.pageSize !== pageSize && options.pageIndex !== 0) {
             options.onPageIndexChange(0);
         }
-        lastStoredPageSize.current = { key, pageSize };
+        lastStoredPageSize.current = { store, key, pageSize };
     });
     return (storedPageSize) => {
-        lastStoredPageSize.current = { key, pageSize: storedPageSize };
+        lastStoredPageSize.current = { store, key, pageSize: storedPageSize };
     };
 }
 
 /**
- * Stores the page size and the column visibility of a table in `localStorage`.
+ * Stores the page size and the column visibility of a table, by default in `localStorage`.
  * On the server and during hydration, it returns the defaults.
  *
  * @param storageKey A key that is unique in the app, e.g. `"jobAdsTable"`.
@@ -225,18 +244,18 @@ export function useStoredTableSettings(
     storageKey: string,
     options: StoredTableSettingsOptions | StoredPagedTableSettingsOptions = {},
 ): StoredTableSettings | StoredPagedTableSettings {
-    const key = `@dextinity/ui/table:${storageKey}`;
+    const { store = localStorageTableSettingsStore } = options;
     const storedValue = useSyncExternalStore(
-        subscribe,
-        () => readStoredValue(key),
+        useCallback((onChange: () => void) => store.subscribe(onChange), [store]),
+        () => store.get(storageKey),
         () => null,
     );
-    const onStoredPageSizeWrite = useFirstPageWhenStoredPageSizeChanges(key, options);
+    const onStoredPageSizeWrite = useFirstPageWhenStoredPageSizeChanges(store, storageKey, options);
     const userSettings = parseUserSettings(storedValue);
-    const columnVisibilitySettings = getColumnVisibilitySettings(key, userSettings, options.columnVisibility);
+    const columnVisibilitySettings = getColumnVisibilitySettings(store, storageKey, userSettings, options.columnVisibility);
 
     if (options.pageSize === undefined) {
         return columnVisibilitySettings;
     }
-    return { ...columnVisibilitySettings, ...getPaginationSettings(key, userSettings, options, onStoredPageSizeWrite) };
+    return { ...columnVisibilitySettings, ...getPaginationSettings(store, storageKey, userSettings, options, onStoredPageSizeWrite) };
 }

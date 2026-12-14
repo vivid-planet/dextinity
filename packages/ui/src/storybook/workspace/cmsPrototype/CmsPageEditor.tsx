@@ -469,7 +469,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             undoToast.perform({
                 run: () => setBlocks((current) => mapBlocks(current, (block) => (previous.has(block.id) ? { ...block, visible } : block))),
                 undo: () => setBlocks((current) => mapBlocks(current, (block) => ({ ...block, visible: previous.get(block.id) ?? block.visible }))),
-                message: visible ? `${subject} shown` : `${subject} hidden · stays saved, but isn’t live`,
+                message: visible ? `${subject} shown` : `${subject} hidden · kept, but not live`,
                 undoneMessage: visible ? `${subject} hidden again` : `${subject} shown again`,
                 icon: <Icon name={visible ? "eye" : "eye-off"} />,
             });

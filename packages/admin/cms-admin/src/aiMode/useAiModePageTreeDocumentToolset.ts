@@ -25,6 +25,8 @@ export type AiModePageTreeDocumentTab = {
 };
 
 type PageTreeDocumentPageState = {
+    /** The ID of the page tree node the state was loaded for. Select it in the query of `createUsePage`. */
+    id: string;
     path?: string;
     document?: ({ __typename: string; id: string } & Record<string, unknown>) | null;
 };
@@ -70,7 +72,8 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     const { isBlockSupported } = useBlocksConfig();
     const { scope } = useContentScope();
 
-    const document = pageState?.document;
+    // The editor stays mounted when it opens another node, and keeps the previous node's state until the new one has loaded.
+    const document = pageState?.id === pageTreeNodeId ? pageState.document : undefined;
 
     // Read by the block editing tool after planning, when the render's document may be outdated.
     const latestDocumentRef = useRef(document);

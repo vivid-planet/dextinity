@@ -14,6 +14,7 @@ vi.mock("../contentScope/Provider", () => ({ useContentScope: () => ({ scope: {}
 const { ContentBlock, StageBlock } = createTestBlocks();
 
 type PageState = {
+    id: string;
     path: string;
     document: {
         __typename: string;
@@ -33,14 +34,15 @@ function CaptureStore({ children }: PropsWithChildren) {
 
 const tabs: AiModePageTreeDocumentTab[] = [{ key: "content", rootBlock: "content" }, { key: "stage", rootBlock: "stage" }, { key: "dependents" }];
 
-function EditPage({ hasTabs = true }: { hasTabs?: boolean }) {
+function EditPage({ hasTabs = true, pageTreeNodeId = "node-id" }: { hasTabs?: boolean; pageTreeNodeId?: string }) {
     const [pageState, setPageState] = useState<PageState | undefined>({
+        id: "node-id",
         path: "/about-us",
         document: { __typename: "Page", id: "document-id", content: { blocks: [textItem("a")] }, stage: { blocks: [stageItem("s")] } },
     });
     latestPageState = pageState;
     useAiModePageTreeDocumentToolset({
-        pageTreeNodeId: "node-id",
+        pageTreeNodeId,
         pageState,
         setPageState,
         hasChanges: false,
@@ -55,13 +57,13 @@ function EditPage({ hasTabs = true }: { hasTabs?: boolean }) {
     return null;
 }
 
-function renderEditPage(path: string, { hasTabs }: { hasTabs?: boolean } = {}) {
+function renderEditPage(path: string, { hasTabs, pageTreeNodeId }: { hasTabs?: boolean; pageTreeNodeId?: string } = {}) {
     render(
         <AiModeToolsetsProvider>
             <CaptureStore>
                 <MemoryRouter initialEntries={[path]}>
                     <Routes>
-                        <Route path="/pages/:id/edit/*" element={<EditPage hasTabs={hasTabs} />} />
+                        <Route path="/pages/:id/edit/*" element={<EditPage hasTabs={hasTabs} pageTreeNodeId={pageTreeNodeId} />} />
                     </Routes>
                 </MemoryRouter>
             </CaptureStore>
@@ -84,6 +86,13 @@ describe("useAiModePageTreeDocumentToolset", () => {
             selectedBlockRoute: "/a/blocks",
             hasChanges: false,
         });
+    });
+
+    // The editor stays mounted when it opens another node, so that open_page_tree_node doesn't return with the previous document.
+    it("registers nothing while the state of the previous node is still loaded", () => {
+        renderEditPage("/pages/other-node-id/edit", { pageTreeNodeId: "other-node-id" });
+
+        expect(store.getToolsets()).toEqual([]);
     });
 
     it("reports the root block of the first tab when nothing is open", () => {

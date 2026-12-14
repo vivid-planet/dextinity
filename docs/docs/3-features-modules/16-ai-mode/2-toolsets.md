@@ -215,7 +215,7 @@ The redirects of `@dextinity/cms-admin` offer their grid and form this way. The 
 
 ## Page tree documents
 
-`useAiModePageTreeDocumentToolset` gives the editor of a page tree document tools named after its document type, e.g. `get_page_state` and `edit_page_blocks` for a page, or `get_link_state` and `edit_link_blocks` for a link. Call it in the editor with what `usePage` returns and the root blocks passed to `createUsePage`, each named by its key in the document:
+`useAiModePageTreeDocumentToolset` gives the editor of a page tree document tools named after its document type, e.g. `get_page_state` and `edit_page_blocks` for a page, or `get_link_state` and `edit_link_blocks` for a link. Call it in the editor with what `usePage` returns and the root blocks passed to `createUsePage`, each named by its key in the document. The query of `createUsePage` must select the `id` of the page tree node: the editor stays mounted when it opens another node and keeps the previous node's state until the new one has loaded, so the toolset registers only once the state belongs to `pageTreeNodeId`.
 
 ```tsx
 const { pageState, setPageState, hasChanges } = usePage({ pageId: id });

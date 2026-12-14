@@ -77,7 +77,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         rows = 3,
         autoResize = true,
         maxRows = 12,
-        showCount = false,
+        showCount,
         id,
         value,
         maxLength,

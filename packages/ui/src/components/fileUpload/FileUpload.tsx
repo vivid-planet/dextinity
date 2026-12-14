@@ -167,7 +167,7 @@ export const FileUpload = forwardRef<HTMLDivElement, FileUploadProps>(function F
         name,
         accept,
         maxSize,
-        multiple = false,
+        multiple,
         maxFiles,
         description,
         disabled: disabledProp,
@@ -197,7 +197,14 @@ export const FileUpload = forwardRef<HTMLDivElement, FileUploadProps>(function F
         "aria-invalid": ariaInvalid,
     });
     const { disabled, readOnly, required } = control;
-    const ownerState: FileUploadOwnerState = { invalid: control["aria-invalid"] === true, multiple, required, disabled, readOnly, uploading };
+    const ownerState: FileUploadOwnerState = {
+        invalid: control["aria-invalid"] === true,
+        multiple: multiple === true,
+        required,
+        disabled,
+        readOnly,
+        uploading,
+    };
 
     // Uploads can finish before the parent passes the new value, so each one adds to the latest value it knows of
     const latestValue = useRef(value);

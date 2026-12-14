@@ -60,7 +60,7 @@ export interface TreeViewExpandButtonsProps extends Omit<HTMLAttributes<HTMLDivE
  * The "Expand all" and "Collapse all" buttons of a `TreeView`, e.g. at the end of the toolbar above the page tree.
  */
 export const TreeViewExpandButtons = forwardRef<HTMLDivElement, TreeViewExpandButtonsProps>(function TreeViewExpandButtons(
-    { onExpandAll, onCollapseAll, expandAllDisabled = false, collapseAllDisabled = false, labels: labelsProp, className, slotProps, ...restProps },
+    { onExpandAll, onCollapseAll, expandAllDisabled, collapseAllDisabled, labels: labelsProp, className, slotProps, ...restProps },
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };

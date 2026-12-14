@@ -142,13 +142,13 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
         nav,
         topBar,
         children,
-        navCollapsed = false,
+        navCollapsed,
         onNavCollapsedChange,
         assistant,
-        assistantOpen = false,
+        assistantOpen,
         onAssistantOpenChange,
         environment,
-        disableKeyboardShortcuts = false,
+        disableKeyboardShortcuts,
         labels: labelsProp,
         className,
         slotProps,
@@ -165,8 +165,8 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     const hasAssistant = assistant != null;
     const ownerState: AppShellOwnerState = {
         layout,
-        navCollapsed,
-        assistantOpen: hasAssistant && assistantOpen,
+        navCollapsed: navCollapsed === true,
+        assistantOpen: hasAssistant && assistantOpen === true,
         hasEnvironment: environment != null,
     };
     const [navDrawerOpen, setNavDrawerOpen] = useState(false);
@@ -209,7 +209,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     }, [assistantOpen]);
 
     const isMedium = layout === "medium";
-    const columnNavCollapsed = isMedium ? !navOverlayOpen : navCollapsed;
+    const columnNavCollapsed = isMedium ? !navOverlayOpen : navCollapsed === true;
     const changeColumnNavCollapsed = isMedium ? (collapsed: boolean) => setNavOverlayOpen(!collapsed) : onNavCollapsedChange;
     const navCollapseShortcutEnabled = !disableKeyboardShortcuts && layout !== "narrow" && changeColumnNavCollapsed != null && hasNav;
     useKeyboardShortcut(navCollapseKeyboardShortcut, () => changeColumnNavCollapsed?.(!columnNavCollapsed), {
@@ -367,7 +367,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             </AppShellContext.Provider>
             {hasAssistant &&
                 (layout === "narrow" ? (
-                    <BaseDialog.Root open={assistantOpen} onOpenChange={(open) => changeAssistantOpen(open)}>
+                    <BaseDialog.Root open={assistantOpen === true} onOpenChange={(open) => changeAssistantOpen(open)}>
                         <BaseDialog.Portal container={container} keepMounted>
                             <BaseDialog.Backdrop className={styles.backdrop} />
                             <BaseDialog.Popup

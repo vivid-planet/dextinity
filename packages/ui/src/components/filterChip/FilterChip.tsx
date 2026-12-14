@@ -74,10 +74,10 @@ export interface FilterChipProps extends Omit<
  * A quick filter above a list, with the number of matching items. Toggles the filter, or opens a menu to pick its value.
  */
 export const FilterChip = forwardRef<HTMLButtonElement, FilterChipProps>(function FilterChip(
-    { children, selected, onClick, count, startAdornment, endAdornment, hasMenu = false, disabled = false, className, slotProps, ...restProps },
+    { children, selected, onClick, count, startAdornment, endAdornment, hasMenu, disabled, className, slotProps, ...restProps },
     ref,
 ) {
-    const ownerState: FilterChipOwnerState = { selected, disabled, hasMenu };
+    const ownerState: FilterChipOwnerState = { selected, disabled: disabled === true, hasMenu: hasMenu === true };
 
     const startAdornmentProps = resolveSlotProps<FilterChipOwnerState, "span", "span">({
         ownProps: { className: styles.startAdornment },

@@ -139,7 +139,7 @@ export const Select = forwardRef(function Select<Multiple extends boolean = fals
         isOptionEqualToValue,
         getKey = defaultGetKey,
         multiple,
-        searchable = false,
+        searchable,
         placeholder,
         labels: labelsProp,
         id,

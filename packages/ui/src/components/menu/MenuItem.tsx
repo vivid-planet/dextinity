@@ -83,7 +83,7 @@ export const MenuItem: <IconElement extends ElementType = "span">(props: MenuIte
             icon,
             keyboardShortcut,
             color = "default",
-            disabled = false,
+            disabled,
             disabledReason,
             className,
             slots,
@@ -92,7 +92,7 @@ export const MenuItem: <IconElement extends ElementType = "span">(props: MenuIte
         }: MenuItemProps<IconElement>,
         ref: ForwardedRef<HTMLDivElement>,
     ) {
-        const ownerState: MenuItemOwnerState = { color, disabled };
+        const ownerState: MenuItemOwnerState = { color, disabled: disabled === true };
         const IconSlot: ElementType = slots?.icon ?? "span";
         const reasonId = useId();
         const showsReason = ownerState.disabled && disabledReason != null;

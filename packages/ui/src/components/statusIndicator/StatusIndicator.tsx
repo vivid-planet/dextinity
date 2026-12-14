@@ -78,20 +78,10 @@ export interface StatusIndicatorProps<Dot extends ElementType = "span"> extends 
  */
 export const StatusIndicator: <Dot extends ElementType = "span">(props: StatusIndicatorProps<Dot> & RefAttributes<HTMLSpanElement>) => ReactNode =
     forwardRef(function StatusIndicator<Dot extends ElementType = "span">(
-        {
-            status,
-            children,
-            dotOnly = false,
-            decorative = false,
-            labels: labelsProp,
-            className,
-            slots,
-            slotProps,
-            ...restProps
-        }: StatusIndicatorProps<Dot>,
+        { status, children, dotOnly, decorative, labels: labelsProp, className, slots, slotProps, ...restProps }: StatusIndicatorProps<Dot>,
         ref: ForwardedRef<HTMLSpanElement>,
     ) {
-        const ownerState: StatusIndicatorOwnerState = { status, dotOnly: dotOnly || decorative, decorative };
+        const ownerState: StatusIndicatorOwnerState = { status, dotOnly: dotOnly === true || decorative === true, decorative: decorative === true };
         const systemWord = labelsProp?.[ownerState.status] ?? defaultStatusIndicatorLabels[ownerState.status];
         const label = children ?? systemWord;
 

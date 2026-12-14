@@ -152,8 +152,8 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
         accept,
         maxSize,
         multiple = true,
-        disabled = false,
-        overlay = false,
+        disabled,
+        overlay,
         children,
         description,
         error,
@@ -169,7 +169,7 @@ export const Dropzone = forwardRef<HTMLDivElement, DropzoneProps>(function Dropz
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
-    const ownerState: DropzoneOwnerState = { overlay, disabled, error: error != null };
+    const ownerState: DropzoneOwnerState = { overlay: overlay === true, disabled: disabled === true, error: error != null };
     const inputRef = useRef<HTMLInputElement>(null);
     const dragDepth = useRef(0);
     const [dragging, setDragging] = useState(false);

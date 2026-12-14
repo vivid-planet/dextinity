@@ -116,7 +116,7 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
         asideLabel,
         paneSwitch,
         pane = "editor",
-        loading = false,
+        loading,
         stickyHeader = true,
         className,
         slotProps,
@@ -124,13 +124,21 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
     },
     ref,
 ) {
-    const showsPreview = variant !== "form" && (preview != null || loading);
+    const showsPreview = variant !== "form" && (preview != null || loading === true);
     const showsAside = variant === "form" && aside != null;
     const rootRef = useRef<HTMLDivElement>(null);
     const setRootRef = useMergedRef(rootRef, ref);
     const headerRef = useRef<HTMLDivElement>(null);
     const headerStuck = useStuckHeader(rootRef, headerRef, stickyHeader);
-    const ownerState: EditLayoutOwnerState = { variant, pane, preview: showsPreview, aside: showsAside, loading, stickyHeader, headerStuck };
+    const ownerState: EditLayoutOwnerState = {
+        variant,
+        pane,
+        preview: showsPreview,
+        aside: showsAside,
+        loading: loading === true,
+        stickyHeader,
+        headerStuck,
+    };
 
     const headerProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
         ownProps: { className: styles.header },

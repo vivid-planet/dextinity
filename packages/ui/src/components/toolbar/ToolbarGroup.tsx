@@ -30,10 +30,10 @@ export interface ToolbarGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, 
  * Related controls inside a `Toolbar`, e.g. bold and italic. Separate groups with `ToolbarSeparator`.
  */
 export const ToolbarGroup = forwardRef<HTMLDivElement, ToolbarGroupProps>(function ToolbarGroup(
-    { children, disabled = false, className, ...restProps },
+    { children, disabled, className, ...restProps },
     ref,
 ) {
-    const ownerState: ToolbarGroupOwnerState = { disabled };
+    const ownerState: ToolbarGroupOwnerState = { disabled: disabled === true };
     return (
         <BaseToolbar.Group {...restProps} ref={ref} disabled={ownerState.disabled} className={clsx(styles.root, className)}>
             {children}

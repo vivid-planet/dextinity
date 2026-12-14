@@ -158,7 +158,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(fu
         onQueryChange,
         groups,
         filter = true,
-        disableGlobalKeyboardShortcut = false,
+        disableGlobalKeyboardShortcut,
         labels: labelsProp,
         className,
         slotProps,

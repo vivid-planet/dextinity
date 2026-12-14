@@ -12,7 +12,7 @@ export const StuckHeaderContext = createContext(false);
  * held in `--_header-natural-block-size`, so the layout can keep the room of a header that gets smaller while held. Listens to
  * scrolling in any scroll container, so it also works when the page scrolls in an element instead of the window.
  */
-export function useStuckHeader(rootRef: RefObject<HTMLElement | null>, headerRef: RefObject<HTMLElement | null>, enabled: boolean) {
+export function useStuckHeader(rootRef: RefObject<HTMLElement | null>, headerRef: RefObject<HTMLElement | null>, enabled?: boolean) {
     const [stuck, setStuck] = useState(false);
     const stuckRef = useRef(false);
     useEffect(() => {

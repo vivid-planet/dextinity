@@ -68,8 +68,8 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
         keyboardShortcut,
         selected,
         onSelectedChange,
-        disabled = false,
-        keepFocus = false,
+        disabled,
+        keepFocus,
         className,
         slotProps,
         onClick,
@@ -78,7 +78,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
     },
     ref,
 ) {
-    const ownerState: ToolbarButtonOwnerState = { toggle: selected !== undefined, selected: selected === true, disabled };
+    const ownerState: ToolbarButtonOwnerState = { toggle: selected !== undefined, selected: selected === true, disabled: disabled === true };
     return (
         <BaseToolbar.Button
             ref={ref}

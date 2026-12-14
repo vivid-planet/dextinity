@@ -88,7 +88,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         children,
         footer,
         width = "default",
-        modal = false,
+        modal,
         initialFocus,
         labels: labelsProp,
         className,
@@ -97,7 +97,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     },
     ref,
 ) {
-    const ownerState: DrawerOwnerState = { width, modal };
+    const ownerState: DrawerOwnerState = { width, modal: modal === true };
     const labels = { ...defaultLabels, ...labelsProp };
     const { anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
 

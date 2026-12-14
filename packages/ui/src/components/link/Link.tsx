@@ -78,10 +78,10 @@ export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>,
  * A text link that says where it goes. Its icon nudges in the direction of travel on hover.
  */
 export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
-    { children, color = "secondary", external = false, startIcon, endIcon, labels: labelsProp, className, slotProps, render, ...restProps },
+    { children, color = "secondary", external, startIcon, endIcon, labels: labelsProp, className, slotProps, render, ...restProps },
     ref,
 ) {
-    const ownerState: LinkOwnerState = { color, external };
+    const ownerState: LinkOwnerState = { color, external: external === true };
     const labels = { ...defaultLabels, ...labelsProp };
     const resolvedEndIcon = endIcon ?? (external ? <Icon name="window" /> : undefined);
 

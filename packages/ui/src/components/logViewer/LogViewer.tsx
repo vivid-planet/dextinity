@@ -135,9 +135,9 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
         title,
         actions,
         lineNumbers = true,
-        wrap = false,
-        follow = false,
-        loading = false,
+        wrap,
+        follow,
+        loading,
         getLineColor,
         onCopy,
         labels: labelsProp,
@@ -149,7 +149,7 @@ export const LogViewer = forwardRef<HTMLDivElement, LogViewerProps>(function Log
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
-    const ownerState: LogViewerOwnerState = { lineNumbers, wrap, follow, loading };
+    const ownerState: LogViewerOwnerState = { lineNumbers, wrap: wrap === true, follow: follow === true, loading: loading === true };
     const lines = useMemo(() => splitLines(content), [content]);
     const lineKeys = useMemo(() => keysByContent(lines), [lines]);
     const viewportRef = useRef<HTMLDivElement>(null);

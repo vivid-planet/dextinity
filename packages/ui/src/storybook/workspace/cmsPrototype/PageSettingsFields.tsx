@@ -83,8 +83,8 @@ export function PageSettingsFields({
     onChange,
     parentPath,
     errors,
-    isHomePage = false,
-    autoFocus = false,
+    isHomePage,
+    autoFocus,
     parentField,
 }: {
     form: PageSettingsForm;

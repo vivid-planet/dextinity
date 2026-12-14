@@ -101,7 +101,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
         isDateDisabled,
         locale,
         weekStartsOn,
-        clearable = false,
+        clearable,
         placeholder,
         labels: labelsProp,
         id,

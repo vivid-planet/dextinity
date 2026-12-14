@@ -61,10 +61,10 @@ export interface InlineProps extends Omit<HTMLAttributes<HTMLElement>, "classNam
  * narrow. Use it instead of custom styles for any horizontal row, e.g. buttons, chips, or a title with its meta.
  */
 export const Inline = forwardRef<HTMLElement, InlineProps>(function Inline(
-    { gap = "items", align = "center", justify = "start", singleLine = false, className, children, render, ...restProps },
+    { gap = "items", align = "center", justify = "start", singleLine, className, children, render, ...restProps },
     ref,
 ) {
-    const ownerState: InlineOwnerState = { gap, align, justify, singleLine };
+    const ownerState: InlineOwnerState = { gap, align, justify, singleLine: singleLine === true };
 
     return useRender({
         render,

@@ -79,7 +79,7 @@ export interface FieldActionsProps extends Omit<HTMLAttributes<HTMLSpanElement>,
  */
 export const FieldActions = forwardRef<HTMLSpanElement, FieldActionsProps>(function FieldActions(
     {
-        translate = false,
+        translate,
         targetLocales = [],
         onTranslate,
         onTranslateSuggest,
@@ -91,7 +91,7 @@ export const FieldActions = forwardRef<HTMLSpanElement, FieldActionsProps>(funct
     },
     ref,
 ) {
-    const ownerState: FieldActionsOwnerState = { translate };
+    const ownerState: FieldActionsOwnerState = { translate: translate === true };
     const labels = { ...defaultLabels, ...labelsProp };
     const field = useFieldContext();
     const setActionPending = field?.setActionPending;

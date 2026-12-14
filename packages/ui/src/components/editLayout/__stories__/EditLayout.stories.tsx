@@ -296,7 +296,7 @@ function EditPage({
     variant,
     pane: initialPane,
     inShell = true,
-    loading = false,
+    loading,
     stickyHeader,
 }: {
     variant: Variant;

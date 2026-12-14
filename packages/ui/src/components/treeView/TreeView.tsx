@@ -274,11 +274,11 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
         selectedId,
         onSelect,
         onOpen,
-        checkable = false,
+        checkable,
         checkedIds = [],
         onCheckedChange,
         filter,
-        draggable = false,
+        draggable,
         onMove,
         canDrop,
         guideLines = true,
@@ -292,7 +292,7 @@ export const TreeView = forwardRef<HTMLUListElement, TreeViewProps>(function Tre
     ref,
 ) {
     const labels = { ...defaultTreeViewLabels, ...labelsProp };
-    const ownerState: TreeViewOwnerState = { checkable, draggable, filtered: filter != null, guideLines };
+    const ownerState: TreeViewOwnerState = { checkable: checkable === true, draggable: draggable === true, filtered: filter != null, guideLines };
     const baseId = useId();
     const rootRef = useRef<HTMLUListElement>(null);
     const setRootRef = useMergedRef(rootRef, ref);

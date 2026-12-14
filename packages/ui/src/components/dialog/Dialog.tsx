@@ -107,7 +107,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
         footer,
         size = "default",
         role = "dialog",
-        hideCloseButton = false,
+        hideCloseButton,
         dismissible = true,
         initialFocus,
         labels: labelsProp,

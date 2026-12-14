@@ -79,7 +79,7 @@ export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, "
  * Shows how far a task is, e.g. an upload or an import. Without a known value, the bar moves to show that the task is running.
  */
 export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(function ProgressBar(
-    { value, min = 0, max = 100, label, showValue = false, format, locale, color = "accent", size = "default", className, slotProps, ...restProps },
+    { value, min = 0, max = 100, label, showValue, format, locale, color = "accent", size = "default", className, slotProps, ...restProps },
     ref,
 ) {
     const ownerState: ProgressBarOwnerState = { color, size, indeterminate: value === null };

@@ -70,21 +70,10 @@ export interface MenuCheckboxItemProps<IconElement extends ElementType = "span">
 export const MenuCheckboxItem: <IconElement extends ElementType = "span">(
     props: MenuCheckboxItemProps<IconElement> & RefAttributes<HTMLDivElement>,
 ) => ReactNode = forwardRef(function MenuCheckboxItem<IconElement extends ElementType = "span">(
-    {
-        label,
-        checked,
-        onChange,
-        icon,
-        disabled = false,
-        closeOnClick = false,
-        className,
-        slots,
-        slotProps,
-        ...restProps
-    }: MenuCheckboxItemProps<IconElement>,
+    { label, checked, onChange, icon, disabled, closeOnClick, className, slots, slotProps, ...restProps }: MenuCheckboxItemProps<IconElement>,
     ref: ForwardedRef<HTMLDivElement>,
 ) {
-    const ownerState: MenuCheckboxItemOwnerState = { checked, disabled };
+    const ownerState: MenuCheckboxItemOwnerState = { checked, disabled: disabled === true };
     const IconSlot: ElementType = slots?.icon ?? "span";
 
     const iconProps = resolveSlotProps<MenuCheckboxItemOwnerState, IconElement, "span">({

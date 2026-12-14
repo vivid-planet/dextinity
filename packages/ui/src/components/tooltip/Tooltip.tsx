@@ -106,14 +106,14 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
         open,
         onOpenChange,
         closeOnClick = true,
-        disabled = false,
+        disabled,
         className,
         slotProps,
         ...restProps
     },
     ref,
 ) {
-    const ownerState: TooltipOwnerState = { placement, disabled };
+    const ownerState: TooltipOwnerState = { placement, disabled: disabled === true };
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLElement>();
     const themeDelay = useMemo(() => readTooltipDelay(anchor), [anchor]);
 

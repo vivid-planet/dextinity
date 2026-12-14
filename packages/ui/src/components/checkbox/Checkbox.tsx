@@ -78,9 +78,9 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
         children,
         checked,
         onChange,
-        indeterminate = false,
-        disabled = false,
-        readOnly = false,
+        indeterminate,
+        disabled,
+        readOnly,
         name,
         value,
         "aria-label": ariaLabel,
@@ -97,9 +97,9 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
     useSingleChoiceFieldWarning("Checkbox", children != null);
     const ownerState: CheckboxOwnerState = {
         checked,
-        indeterminate,
-        disabled: fieldControl != null ? fieldControl.disabled : disabled,
-        readOnly: fieldControl != null ? fieldControl.readOnly : readOnly,
+        indeterminate: indeterminate === true,
+        disabled: fieldControl != null ? fieldControl.disabled : disabled === true,
+        readOnly: fieldControl != null ? fieldControl.readOnly : readOnly === true,
         required: fieldControl?.required === true,
         invalid: isAriaInvalid(ariaInvalid) || fieldControl?.["aria-invalid"] === true,
     };

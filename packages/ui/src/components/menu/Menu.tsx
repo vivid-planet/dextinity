@@ -55,10 +55,10 @@ export interface MenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "classNa
  * A list of actions at a trigger. Arrow keys move through the items, Enter selects, Escape closes.
  */
 export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(
-    { trigger, children, open, onOpenChange, placement = "bottom-start", disabled = false, className, slotProps, ...restProps },
+    { trigger, children, open, onOpenChange, placement = "bottom-start", disabled, className, slotProps, ...restProps },
     ref,
 ) {
-    const ownerState: MenuOwnerState = { placement, disabled };
+    const ownerState: MenuOwnerState = { placement, disabled: disabled === true };
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLElement>();
     const [side, align] = ownerState.placement.split("-") as ["bottom" | "top", "start" | "end"];
     const topBarPositioning = useTopBarPopupPositioning(anchor, side);

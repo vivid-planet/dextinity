@@ -56,10 +56,10 @@ export interface MenuSubmenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "
  * An item of a `Menu` that opens a nested menu, on hover, click, or the arrow key towards it.
  */
 export const MenuSubmenu = forwardRef<HTMLDivElement, MenuSubmenuProps>(function MenuSubmenu(
-    { label, children, icon, open, onOpenChange, disabled = false, className, slotProps, ...restProps },
+    { label, children, icon, open, onOpenChange, disabled, className, slotProps, ...restProps },
     ref,
 ) {
-    const ownerState: MenuSubmenuOwnerState = { disabled };
+    const ownerState: MenuSubmenuOwnerState = { disabled: disabled === true };
     const { anchorRef, container } = useThemePortalContainer<HTMLElement>();
 
     const iconProps = resolveSlotProps<MenuSubmenuOwnerState, "span", "span">({

@@ -198,14 +198,14 @@ function hasContent(node: ReactNode) {
 export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
     {
         label,
-        required = false,
+        required,
         info,
         description,
         validationMessage,
         state: stateProp = "default",
-        disabled = false,
-        readOnly = false,
-        loading = false,
+        disabled,
+        readOnly,
+        loading,
         size = "default",
         prefix,
         suffix,
@@ -241,9 +241,9 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
     const ownerState: FieldOwnerState = {
         state,
         size,
-        required,
-        disabled,
-        readOnly,
+        required: required === true,
+        disabled: disabled === true,
+        readOnly: readOnly === true,
         loading: loading || actionPending || controlReport.pending === true,
         layout,
     };
@@ -262,9 +262,9 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
         "aria-invalid": state === "error" ? true : undefined,
         "aria-required": required ? true : undefined,
         "aria-busy": ownerState.loading ? true : undefined,
-        disabled,
-        readOnly,
-        required,
+        disabled: disabled === true,
+        readOnly: readOnly === true,
+        required: required === true,
     };
 
     const contextValue: FieldContextValue = {

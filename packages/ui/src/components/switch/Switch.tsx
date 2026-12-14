@@ -86,8 +86,8 @@ export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
         description,
         checked,
         onChange,
-        disabled = false,
-        readOnly = false,
+        disabled,
+        readOnly,
         size = "default",
         name,
         "aria-label": ariaLabel,
@@ -105,8 +105,8 @@ export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
     const ownerState: SwitchOwnerState = {
         size,
         checked,
-        disabled: fieldControl != null ? fieldControl.disabled : disabled,
-        readOnly: fieldControl != null ? fieldControl.readOnly : readOnly,
+        disabled: fieldControl != null ? fieldControl.disabled : disabled === true,
+        readOnly: fieldControl != null ? fieldControl.readOnly : readOnly === true,
         required: fieldControl?.required === true,
         invalid: isAriaInvalid(ariaInvalid) || fieldControl?.["aria-invalid"] === true,
     };

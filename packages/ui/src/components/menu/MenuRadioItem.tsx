@@ -67,10 +67,10 @@ export interface MenuRadioItemProps<IconElement extends ElementType = "span"> ex
 export const MenuRadioItem: <IconElement extends ElementType = "span">(
     props: MenuRadioItemProps<IconElement> & RefAttributes<HTMLDivElement>,
 ) => ReactNode = forwardRef(function MenuRadioItem<IconElement extends ElementType = "span">(
-    { value, label, icon, disabled = false, closeOnClick = true, className, slots, slotProps, ...restProps }: MenuRadioItemProps<IconElement>,
+    { value, label, icon, disabled, closeOnClick = true, className, slots, slotProps, ...restProps }: MenuRadioItemProps<IconElement>,
     ref: ForwardedRef<HTMLDivElement>,
 ) {
-    const ownerState: MenuRadioItemOwnerState = { disabled };
+    const ownerState: MenuRadioItemOwnerState = { disabled: disabled === true };
     const IconSlot: ElementType = slots?.icon ?? "span";
 
     const iconProps = resolveSlotProps<MenuRadioItemOwnerState, IconElement, "span">({

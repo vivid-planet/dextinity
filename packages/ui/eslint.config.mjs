@@ -9,6 +9,7 @@ export default defineConfig([
     {
         rules: {
             "@dextinity/no-other-module-relative-import": "off",
+            "@dextinity/no-false-prop-default": "error",
         },
     },
     ...storybook.configs["flat/recommended"],

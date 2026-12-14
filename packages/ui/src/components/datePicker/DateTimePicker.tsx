@@ -102,7 +102,7 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
         isDateDisabled,
         locale,
         weekStartsOn,
-        clearable = false,
+        clearable,
         placeholder,
         timePlaceholder,
         timeStep = 15,

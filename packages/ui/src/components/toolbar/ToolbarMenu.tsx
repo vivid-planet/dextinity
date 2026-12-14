@@ -59,10 +59,10 @@ export interface ToolbarMenuProps extends Omit<ButtonHTMLAttributes<HTMLButtonEl
  * A trigger in a `Toolbar` that opens a menu, e.g. the text style of an editor or an insert menu.
  */
 export const ToolbarMenu = forwardRef<HTMLButtonElement, ToolbarMenuProps>(function ToolbarMenu(
-    { children, label, icon, "aria-label": ariaLabel, open, onOpenChange, placement, disabled = false, className, slotProps, ...restProps },
+    { children, label, icon, "aria-label": ariaLabel, open, onOpenChange, placement, disabled, className, slotProps, ...restProps },
     ref,
 ) {
-    const ownerState: ToolbarMenuOwnerState = { open, disabled };
+    const ownerState: ToolbarMenuOwnerState = { open, disabled: disabled === true };
 
     const iconProps = resolveSlotProps<ToolbarMenuOwnerState, "span", "span">({
         ownProps: { className: styles.icon, "aria-hidden": true },

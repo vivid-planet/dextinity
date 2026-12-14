@@ -112,7 +112,7 @@ export const AssetThumbnail = forwardRef<HTMLDivElement, AssetThumbnailProps>(fu
         duration,
         title,
         meta,
-        selected = false,
+        selected,
         labels: labelsProp,
         className,
         slotProps,
@@ -121,7 +121,7 @@ export const AssetThumbnail = forwardRef<HTMLDivElement, AssetThumbnailProps>(fu
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
-    const ownerState: AssetThumbnailOwnerState = { type, ratio, selected };
+    const ownerState: AssetThumbnailOwnerState = { type, ratio, selected: selected === true };
 
     const previewProps = resolveSlotProps<AssetThumbnailOwnerState, "div", "div">({
         ownProps: { className: styles.preview },

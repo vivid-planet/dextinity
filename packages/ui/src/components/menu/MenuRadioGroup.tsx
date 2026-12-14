@@ -32,10 +32,10 @@ export interface MenuRadioGroupProps extends Omit<HTMLAttributes<HTMLDivElement>
  * A choice of one option in a `Menu`, e.g. the color scheme. The checked option shows a check mark.
  */
 export const MenuRadioGroup = forwardRef<HTMLDivElement, MenuRadioGroupProps>(function MenuRadioGroup(
-    { value, onChange, children, disabled = false, className, ...restProps },
+    { value, onChange, children, disabled, className, ...restProps },
     ref,
 ) {
-    const ownerState: MenuRadioGroupOwnerState = { disabled };
+    const ownerState: MenuRadioGroupOwnerState = { disabled: disabled === true };
 
     return (
         <BaseMenu.RadioGroup

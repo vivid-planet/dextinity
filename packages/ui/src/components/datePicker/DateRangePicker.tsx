@@ -110,7 +110,7 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
         isDateDisabled,
         locale,
         weekStartsOn,
-        clearable = false,
+        clearable,
         placeholder,
         months = 2,
         labels: labelsProp,

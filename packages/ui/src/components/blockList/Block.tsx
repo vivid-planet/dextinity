@@ -127,9 +127,9 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
         onVisibleChange,
         expanded,
         onExpandedChange,
-        selected = false,
+        selected,
         onSelect,
-        invalid = false,
+        invalid,
         invalidReason,
         checked,
         onCheckedChange,
@@ -148,10 +148,10 @@ export const Block = forwardRef<HTMLLIElement, BlockProps>(function Block(
     const titleId = useId();
     const ownerState: BlockOwnerState = {
         visible,
-        selected,
+        selected: selected === true,
         expanded: expanded ?? false,
         expandable: expanded != null,
-        invalid,
+        invalid: invalid === true,
         checkable: checked != null,
         checked: checked ?? false,
     };

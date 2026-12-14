@@ -87,7 +87,7 @@ export const ConfirmDialog = forwardRef<HTMLDivElement, ConfirmDialogProps>(func
         secondaryLabel,
         onSecondary,
         color = "default",
-        loading = false,
+        loading,
         labels: labelsProp,
         className,
         slotProps,

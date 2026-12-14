@@ -51,14 +51,14 @@ export interface ListLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
  * filters, then the list.
  */
 export const ListLayout = forwardRef<HTMLDivElement, ListLayoutProps>(function ListLayout(
-    { header, toolbar, stickyHeader = false, children, className, slotProps, ...restProps },
+    { header, toolbar, stickyHeader, children, className, slotProps, ...restProps },
     ref,
 ) {
     const rootRef = useRef<HTMLDivElement>(null);
     const setRootRef = useMergedRef(rootRef, ref);
     const headerRef = useRef<HTMLDivElement>(null);
     const headerStuck = useStuckHeader(rootRef, headerRef, stickyHeader);
-    const ownerState: ListLayoutOwnerState = { toolbar: toolbar != null, stickyHeader, headerStuck };
+    const ownerState: ListLayoutOwnerState = { toolbar: toolbar != null, stickyHeader: stickyHeader === true, headerStuck };
 
     const headerProps = resolveSlotProps<ListLayoutOwnerState, "div", "div">({
         ownProps: { className: styles.header },

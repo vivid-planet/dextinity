@@ -40,10 +40,10 @@ export interface ToolbarProps extends Omit<HTMLAttributes<HTMLDivElement>, "clas
  * its controls.
  */
 export const Toolbar = forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar(
-    { children, orientation = "horizontal", disabled = false, className, ...restProps },
+    { children, orientation = "horizontal", disabled, className, ...restProps },
     ref,
 ) {
-    const ownerState: ToolbarOwnerState = { orientation, disabled };
+    const ownerState: ToolbarOwnerState = { orientation, disabled: disabled === true };
     return (
         <BaseToolbar.Root
             {...restProps}

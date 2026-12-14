@@ -110,7 +110,7 @@ export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps
         value,
         onChange,
         ratios = defaultRatios,
-        auto = false,
+        auto,
         disabled: disabledProp,
         readOnly: readOnlyProp,
         labels: labelsProp,
@@ -137,7 +137,7 @@ export const FocalPointPicker = forwardRef<HTMLDivElement, FocalPointPickerProps
     });
     const { disabled, readOnly } = control;
     const editable = !disabled && !readOnly;
-    const ownerState: FocalPointPickerOwnerState = { auto, disabled, readOnly, invalid: control["aria-invalid"] === true };
+    const ownerState: FocalPointPickerOwnerState = { auto: auto === true, disabled, readOnly, invalid: control["aria-invalid"] === true };
     const markerRef = useRef<HTMLSpanElement>(null);
     const objectPosition = `${toPercent(value.x)} ${toPercent(value.y)}`;
 

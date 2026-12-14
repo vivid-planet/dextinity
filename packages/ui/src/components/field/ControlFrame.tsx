@@ -233,8 +233,8 @@ function ControlFrameContent({
 export function ControlFrame({
     controlName,
     id,
-    disabled = false,
-    readOnly = false,
+    disabled,
+    readOnly,
     layout = "inline",
     error,
     errorInput,

@@ -12,7 +12,7 @@ export interface DocsDemoProps {
 /**
  * A demo block on a docs page, rendered in the brand, color scheme, and density picked in the toolbar.
  */
-export function DocsDemo({ lightField = false, children }: PropsWithChildren<DocsDemoProps>) {
+export function DocsDemo({ lightField, children }: PropsWithChildren<DocsDemoProps>) {
     return (
         <ToolbarThemed>
             <div className={clsx("sb-unstyled", styles.demo, lightField && styles.lightField)}>{children}</div>

@@ -62,22 +62,11 @@ export interface DialogFormActionsProps extends Omit<HTMLAttributes<HTMLDivEleme
  * dialog's content and the form library keeps handling the submit.
  */
 export const DialogFormActions = forwardRef<HTMLDivElement, DialogFormActionsProps>(function DialogFormActions(
-    {
-        formId,
-        submitLabel,
-        onCancel,
-        submitting = false,
-        submitDisabled = false,
-        secondaryActions,
-        labels: labelsProp,
-        className,
-        slotProps,
-        ...restProps
-    },
+    { formId, submitLabel, onCancel, submitting, submitDisabled, secondaryActions, labels: labelsProp, className, slotProps, ...restProps },
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
-    const ownerState: DialogFormActionsOwnerState = { submitting };
+    const ownerState: DialogFormActionsOwnerState = { submitting: submitting === true };
 
     return (
         <div {...restProps} ref={ref} data-submitting={ownerState.submitting ? "" : undefined} className={clsx(styles.root, className)}>

@@ -40,7 +40,7 @@ export function AiModeAdminNavigationToolset({
     return (
         <AiModeToolset
             id="adminNavigation"
-            description={`The navigation of the Dextinity admin in the current content scope. The agent opens the pages of its main navigation with open_admin_page${pageTreeNavigationTools.length > 0 ? ", and the editor of a page of the page tree with open_page_tree_node" : ""}.`}
+            description={`The navigation of the Dextinity admin in the current content scope. The agent opens the pages of its main navigation with open_admin_page${pageTreeNavigationTools.length > 0 ? ", and the editor of a page of the page tree with open_page_tree_node" : ""}. Tell the user only what the tools returned: when they don't show something, say so instead of assuming it.`}
             context={{ openPage: findOpenAdminPage(pages, pathname.slice(routeUrl.length)) }}
             tools={[...createAdminPageNavigationTools({ pages, navigate: (path) => void navigate(path), routeUrl }), ...pageTreeNavigationTools]}
         >

@@ -157,6 +157,7 @@ export function createPageTreeTools({
             name: "list_page_tree_nodes",
             description: `List the page tree nodes of a scope.
 Returns per node its id, name, slug, path, visibility (Published, Unpublished or Archived), document type, parent id, category, and whether it is hidden in the menu, plus the total count.
+With a category or a document type, only the matching nodes are returned: no nodes means that none match, not that the page tree or the category is empty.
 Use get_page_tree_node with a returned id for the node's children and attached document.`,
             inputSchema: listPageTreeNodesParameters,
             annotations: { readOnlyHint: true },

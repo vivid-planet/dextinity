@@ -15,6 +15,7 @@ export const createAdminPageNavigationTools = ({
         name: "open_admin_page",
         description:
             "Open a page of the admin's main navigation in the current content scope, e.g. when the user asks to go to the assets or the redirects, or for something only that page offers. " +
+            "Open a page only when the user asks for it, or after telling them that you open it and why. " +
             "Each page offers its own tools: once it is open, the context's 'toolsets' list them. Unsaved changes of the page that is open are not lost silently: the user is asked whether to discard them, and may stay on it.",
         inputSchema: {
             type: "object",

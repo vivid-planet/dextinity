@@ -244,6 +244,24 @@ describe("AiModeSidePanel", () => {
         expect(container.querySelector("ai-hub-chat")).not.toHaveAttribute("initial-conversation-id");
     });
 
+    it("doesn't store a conversation that the chat reports while it closes", () => {
+        const { container } = renderSidePanel({ beforeSidePanel: <AiModeHeaderItem /> });
+        const aiModeSwitch = screen.getByRole("switch", { name: "AI Companion" });
+        const chat = container.querySelector("ai-hub-chat");
+
+        fireEvent.click(aiModeSwitch);
+        chat?.dispatchEvent(
+            new CustomEvent("chat_conversation_changed", {
+                bubbles: true,
+                composed: true,
+                detail: { properties: { conversationId: "conversation-1" } },
+            }),
+        );
+        fireEvent.click(aiModeSwitch);
+
+        expect(container.querySelector("ai-hub-chat")).not.toHaveAttribute("initial-conversation-id");
+    });
+
     it("registers the MCP server of the API and the host tools once, and pushes the new location on navigation", () => {
         renderSidePanel();
 

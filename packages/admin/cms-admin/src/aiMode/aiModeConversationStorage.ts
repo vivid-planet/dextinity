@@ -12,8 +12,25 @@ function isStoredConversation(value: unknown): value is StoredConversation {
     );
 }
 
+let isPageLoadChecked = false;
+
+// A tab opened from another one, e.g. with `window.open`, starts with a copy of the other tab's session storage. Only a
+// reload or a return with the browser's history keeps the conversation, not a new page load.
+function forgetConversationOfOpener() {
+    if (isPageLoadChecked) {
+        return;
+    }
+    isPageLoadChecked = true;
+
+    const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    if (navigation?.type === "navigate") {
+        forgetStoredConversation();
+    }
+}
+
 /** The conversation the chat had open for the user, to open it again when the chat mounts. */
 export function getStoredConversationId(userId: string): string | undefined {
+    forgetConversationOfOpener();
     try {
         const stored: unknown = JSON.parse(window.sessionStorage.getItem(storageKey) ?? "null");
         // Another user may have been logged in before in the same tab.

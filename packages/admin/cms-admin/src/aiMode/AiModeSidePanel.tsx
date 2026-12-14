@@ -79,6 +79,11 @@ function AiModeChatSidePanel({
 
     const registeredToolsSignatureRef = useRef<string | null>(null);
 
+    // The chat stays mounted until the side panel has finished closing, and closing with the switch has already forgotten
+    // the conversation, which a late change of the chat mustn't store again.
+    const isOpenRef = useRef(isOpen);
+    isOpenRef.current = isOpen;
+
     // Each call replaces the tools the chat had, so it gets the tools of every mounted toolset. Only a change the agent
     // sees registers them again: the handlers are looked up when a tool is called.
     const registerHostTools = useCallback(() => {
@@ -120,6 +125,9 @@ function AiModeChatSidePanel({
             registeredToolsSignatureRef.current = JSON.stringify([]);
 
             const handleConversationChanged = (event: Event) => {
+                if (!isOpenRef.current) {
+                    return;
+                }
                 const { conversationId } = (event as ConversationChangedEvent).detail.properties;
                 storeConversationId(user.id, conversationId);
             };

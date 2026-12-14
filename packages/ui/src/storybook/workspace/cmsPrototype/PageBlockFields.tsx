@@ -3,6 +3,7 @@ import { createContext, type CSSProperties, type KeyboardEvent, type ReactNode, 
 import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
 import { BlockListHeader } from "../../../components/blockList/BlockListHeader";
+import { BulkActionBar, type BulkActionBarAction } from "../../../components/bulkActionBar/BulkActionBar";
 import { Button } from "../../../components/button/Button";
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
@@ -18,7 +19,6 @@ import { SegmentedControl } from "../../../components/segmentedControl/Segmented
 import { Select } from "../../../components/select/Select";
 import { Slider } from "../../../components/slider/Slider";
 import { Textarea } from "../../../components/textarea/Textarea";
-import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { AssetDialog } from "./AssetDialog";
 import type { Asset } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
@@ -155,16 +155,6 @@ function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPl
     );
 }
 
-function BulkAction({ label, icon, disabled, onClick }: { label: string; icon: ReactNode; disabled: boolean; onClick: () => void }) {
-    return (
-        <Tooltip content={label}>
-            <IconButton variant="text" color="secondary" size="small" aria-label={label} disabled={disabled} onClick={onClick}>
-                {icon}
-            </IconButton>
-        </Tooltip>
-    );
-}
-
 function BlockIcon({ block }: { block: PageBlock }) {
     const thumbnail = blockThumbnail(block);
     return thumbnail != null ? <img className={styles.blockThumbnail} src={thumbnail} alt="" /> : blockTypes[block.type].icon;
@@ -218,97 +208,80 @@ export function BlockListEditor({ address, list, blocks }: { address: ListAddres
         }
     }
 
+    const bulkActions: BulkActionBarAction[] = [
+        { label: "Show", icon: <Icon name="eye" />, onClick: () => actions.setVisible(selectedIds, true) },
+        { label: "Hide", icon: <Icon name="eye-off" />, onClick: () => actions.setVisible(selectedIds, false) },
+        { label: "Copy", icon: <Icon name="copy" />, onClick: () => actions.copy(selectedBlocks) },
+        ...(canChange
+            ? [
+                  {
+                      label: pastable.length > 0 ? `Paste below (${pastable.length})` : "Paste below",
+                      icon: <Icon name="paste-add" />,
+                      disabled: pastable.length === 0,
+                      disabledReason: "Copy a block that fits here first",
+                      onClick: () => actions.paste(address, pasteIndex, list),
+                  },
+                  { label: "Duplicate", icon: <Icon name="duplicate" />, onClick: () => actions.duplicate(address, selectedIds) },
+                  { label: "Delete", icon: <Icon name="trash" />, color: "error" as const, onClick: removeSelected },
+              ]
+            : []),
+    ];
+
     return (
-        <BlockList
-            aria-label={list.label}
-            labels={{ add: `Add ${noun}`, insert: `Insert ${noun} here` }}
-            onKeyDown={onKeyDown}
-            header={
-                <BlockListHeader
-                    count={blocks.length}
-                    selectedCount={selectedIds.length}
-                    onSelectAllChange={(selected) => setCheckedIds(selected ? blockIds : [])}
-                    labels={{
-                        selectAll: `Select all ${noun}s`,
-                        count: (count) => `${count} ${count === 1 ? noun : `${noun}s`}`,
-                    }}
-                    actions={
-                        <>
-                            <BulkAction
-                                label="Show selected"
-                                icon={<Icon name="eye" />}
-                                disabled={!hasSelection}
-                                onClick={() => actions.setVisible(selectedIds, true)}
-                            />
-                            <BulkAction
-                                label="Hide selected"
-                                icon={<Icon name="eye-off" />}
-                                disabled={!hasSelection}
-                                onClick={() => actions.setVisible(selectedIds, false)}
-                            />
-                            <BulkAction
-                                label="Copy selected"
-                                icon={<Icon name="copy" />}
-                                disabled={!hasSelection}
-                                onClick={() => actions.copy(selectedBlocks)}
-                            />
-                            {canChange && (
-                                <>
-                                    <BulkAction
-                                        label={pastable.length > 0 ? `Paste (${pastable.length})` : "Paste"}
-                                        icon={<Icon name="paste-add" />}
-                                        disabled={pastable.length === 0}
-                                        onClick={() => actions.paste(address, pasteIndex, list)}
-                                    />
-                                    <BulkAction
-                                        label="Duplicate selected"
-                                        icon={<Icon name="duplicate" />}
-                                        disabled={!hasSelection}
-                                        onClick={() => actions.duplicate(address, selectedIds)}
-                                    />
-                                    <BulkAction
-                                        label="Delete selected"
-                                        icon={<Icon name="trash" />}
-                                        disabled={!hasSelection}
-                                        onClick={removeSelected}
-                                    />
-                                </>
-                            )}
-                        </>
-                    }
-                />
-            }
-            onReorder={canChange ? (fromIndex, toIndex) => actions.reorder(address, fromIndex, toIndex) : undefined}
-            onAdd={canChange ? (index) => actions.add(address, index, list) : undefined}
-        >
-            {blocks.map((block, index) => {
-                const error = blockError(block);
-                return (
-                    <Block
-                        key={block.id}
-                        ref={rowRef(block.id)}
-                        data-block-id={block.id}
-                        data-hovered={hoveredIds.includes(block.id) ? "" : undefined}
-                        className={styles.blockRow}
-                        onMouseEnter={() => actions.hover(block.id)}
-                        onMouseLeave={() => actions.hover(null)}
-                        title={blockTitle(block)}
-                        summary={blockSummary(block)}
-                        icon={<BlockIcon block={block} />}
-                        onSelect={() => actions.open(block.id)}
-                        visible={block.visible}
-                        onVisibleChange={(visible) => actions.setVisible([block.id], visible)}
-                        invalid={showErrors && error != null}
-                        invalidReason={error}
-                        checked={selectedIds.includes(block.id)}
-                        onCheckedChange={(checked) =>
-                            setCheckedIds((current) => (checked ? [...current, block.id] : current.filter((id) => id !== block.id)))
-                        }
-                        actions={<BlockMenu block={block} place={{ address, list, index, count: blocks.length }} hasEdit />}
+        <>
+            <BlockList
+                aria-label={list.label}
+                labels={{ add: `Add ${noun}`, insert: `Insert ${noun} here` }}
+                onKeyDown={onKeyDown}
+                header={
+                    <BlockListHeader
+                        count={blocks.length}
+                        selectedCount={selectedIds.length}
+                        onSelectAllChange={(selected) => setCheckedIds(selected ? blockIds : [])}
+                        labels={{
+                            selectAll: `Select all ${noun}s`,
+                            count: (count) => `${count} ${count === 1 ? noun : `${noun}s`}`,
+                        }}
                     />
-                );
-            })}
-        </BlockList>
+                }
+                onReorder={canChange ? (fromIndex, toIndex) => actions.reorder(address, fromIndex, toIndex) : undefined}
+                onAdd={canChange ? (index) => actions.add(address, index, list) : undefined}
+            >
+                {blocks.map((block, index) => {
+                    const error = blockError(block);
+                    return (
+                        <Block
+                            key={block.id}
+                            ref={rowRef(block.id)}
+                            data-block-id={block.id}
+                            data-hovered={hoveredIds.includes(block.id) ? "" : undefined}
+                            className={styles.blockRow}
+                            onMouseEnter={() => actions.hover(block.id)}
+                            onMouseLeave={() => actions.hover(null)}
+                            title={blockTitle(block)}
+                            summary={blockSummary(block)}
+                            icon={<BlockIcon block={block} />}
+                            onSelect={() => actions.open(block.id)}
+                            visible={block.visible}
+                            onVisibleChange={(visible) => actions.setVisible([block.id], visible)}
+                            invalid={showErrors && error != null}
+                            invalidReason={error}
+                            checked={selectedIds.includes(block.id)}
+                            onCheckedChange={(checked) =>
+                                setCheckedIds((current) => (checked ? [...current, block.id] : current.filter((id) => id !== block.id)))
+                            }
+                            actions={<BlockMenu block={block} place={{ address, list, index, count: blocks.length }} hasEdit />}
+                        />
+                    );
+                })}
+            </BlockList>
+            <BulkActionBar
+                count={selectedIds.length}
+                onClear={() => setCheckedIds([])}
+                actions={bulkActions}
+                labels={{ count: (count) => `${count} ${count === 1 ? noun : `${noun}s`} selected` }}
+            />
+        </>
     );
 }
 

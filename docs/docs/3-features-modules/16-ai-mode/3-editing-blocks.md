@@ -31,7 +31,6 @@ summarizeBlockStateForAiMode(FooterContentBlock, state.content, { route: "conten
 - `isBlockInsertable` narrows the blocks an insertion may add, e.g. to those `isBlockSupported` allows in the content scope.
 - `getStates` returns the latest states of the roots, e.g. from a ref, rather than those of a render (see [Batches](#batches)).
 - `updateStates` applies the changed roots in one update, so that the content is marked as changed once, and the preview refreshes once.
-- `schemaNameExamples` names block types whose name in block-meta differs from their type, e.g. `'image' is the 'DamImage' block`.
 
 The block fields of a form are changed the same way, with `edit_<entity>_form_blocks` of `AiModeFormToolset`.
 

@@ -37,7 +37,6 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     setPageState,
     hasChanges = false,
     rootBlocks,
-    schemaNameExamples,
     tabs,
 }: {
     pageTreeNodeId: string;
@@ -46,11 +45,6 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     hasChanges?: boolean;
     /** The root blocks of the document, each named by its key in the document, e.g. "content". */
     rootBlocks: AiModeBlockRoot[];
-    /**
-     * Block types whose name in block-meta differs from their type, for the agent's schema lookup, e.g. "'image' is the
-     * 'DamImage' block".
-     */
-    schemaNameExamples?: string;
     /**
      * The tabs of the editor's `BlockAdminTabs`, in their order, so that the agent knows which root block and which block the user
      * has open. List every tab, as the URL of the first tab has no segment of its own. Leave it out for an editor without tabs.
@@ -116,7 +110,6 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
                                   previous?.document ? { ...previous, document: { ...previous.document, ...changedStates } } : previous,
                               ),
                       },
-                      schemaNameExamples,
                   }),
               }
             : null,

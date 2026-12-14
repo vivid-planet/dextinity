@@ -68,7 +68,6 @@ function getPageTool(name: string, { editableBlocks = createEditableBlocks().edi
         state,
         getDocumentSummary: () => ({ content: { blocks: [] } }),
         editableBlocks,
-        schemaNameExamples: "'media' is the 'StandaloneMedia' block",
     }).find((candidate) => candidate.name === name);
     if (!tool) {
         throw new Error(`No page tool "${name}"`);
@@ -120,7 +119,6 @@ describe("edit_page_blocks", () => {
         const { tool } = getPageTool("edit_page_blocks");
 
         expect(tool.description).toContain("The routes start with 'content', the 'PageContent' block, 'seo', the 'Seo' block.");
-        expect(tool.description).toContain("'media' is the 'StandaloneMedia' block");
     });
 
     it("applies the operations to the page's root blocks in one update and counts the changes", async () => {

@@ -20,6 +20,7 @@ const rows = [
     { id: "shared", type: "Shared", text: "contact", requiredPermission: ["shared"], scopes: [{ domain: "main", language: null }] },
     { id: "product", type: "Product", text: "contact", requiredPermission: ["products"], scopes: null },
     { id: "main-file", type: "DamFile", text: "contact", requiredPermission: ["dam"], scopes: [{ domain: "main" }] },
+    { id: "shared-file", type: "DamFile", text: "contact", requiredPermission: ["dam"], scopes: [{ domain: "main" }, { domain: "secondary" }] },
     { id: "Media", type: "Product", text: "Video blocks, image blocks and more blocks", requiredPermission: ["products"], scopes: null },
     { id: "Video", type: "Product", text: "Play blocks", requiredPermission: ["products"], scopes: null },
     { id: "Video blocks guide", type: "Product", text: "How to", requiredPermission: ["products"], scopes: null },
@@ -136,8 +137,9 @@ describe("FullTextSearchResolver", () => {
     it("finds entities whose scope has fewer dimensions than the requested scope", async () => {
         const damUser: CurrentUser = { ...user, permissions: [{ permission: "dam", contentScopes: [{ domain: "main", language: "en" }] }] };
 
-        expect(await findIds({ domain: "main", language: "en" }, damUser)).toEqual(["main-file"]);
-        expect(await findIds({ domain: "secondary", language: "en" }, damUser)).toEqual([]);
+        expect(await findIds({ domain: "main", language: "en" }, damUser)).toEqual(["main-file", "shared-file"]);
+        expect(await findIds({ domain: "secondary", language: "en" }, damUser)).toEqual(["shared-file"]);
+        expect(await findIds({ domain: "other", language: "en" }, damUser)).toEqual([]);
     });
 
     it("counts the results per type", async () => {

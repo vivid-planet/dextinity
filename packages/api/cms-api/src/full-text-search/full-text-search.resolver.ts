@@ -84,11 +84,23 @@ function buildWhere({
 
     if (scope) {
         // The view exposes a `scopes` array, so match rows whose scopes contain the requested scope. Unscoped entities are part of every scope.
-        // Entities whose scope has fewer dimensions, such as DAM files scoped by domain only, are part of every scope that contains their scopes.
+        // Entities whose scope has fewer dimensions, such as DAM files scoped by domain only, are part of every scope that contains theirs.
         // The scope only filters the results, the permission condition decides what the user may see.
         // GraphQL sends the scope object with a null prototype, which breaks MikroORM's internal hasOwnProperty calls.
         // Spreading into a plain object fixes this. See https://github.com/mikro-orm/mikro-orm/issues/2846.
-        conditions.push({ $or: [{ scopes: null }, { scopes: { $contains: [{ ...scope }] } }, { scopes: { $contained: [{ ...scope }] } }] });
+        conditions.push({
+            $or: [
+                { scopes: null },
+                { scopes: { $contains: [{ ...scope }] } },
+                // An entity with several scopes matches when one of them lies within the requested scope, which MikroORM's operators can't express
+                {
+                    [raw(
+                        (alias) => `EXISTS (SELECT 1 FROM jsonb_array_elements(${alias}."scopes") AS s WHERE ?::jsonb @> s.value)`,
+                        [JSON.stringify(scope)],
+                    )]: true,
+                },
+            ],
+        });
     }
 
     return {

@@ -13,6 +13,7 @@ import { CmsPageTree } from "./CmsPageTree";
 import { CmsRedirects } from "./CmsRedirects";
 import { CmsSiteProvider, useCmsSite } from "./CmsSiteContext";
 import { CmsNewsV1 } from "./newsGrid/CmsNewsV1";
+import { CmsNewsV1b } from "./newsGrid/CmsNewsV1b";
 import { CmsNewsV2, CmsNewsV3, CmsNewsV4 } from "./newsGrid/CmsNewsV2";
 import { findInTree, findTrail } from "./pageTreeState";
 
@@ -53,6 +54,8 @@ function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string)
             return <CmsNews />;
         case "news-v1":
             return <CmsNewsV1 />;
+        case "news-v1b":
+            return <CmsNewsV1b />;
         case "news-v2":
             return <CmsNewsV2 />;
         case "news-v3":

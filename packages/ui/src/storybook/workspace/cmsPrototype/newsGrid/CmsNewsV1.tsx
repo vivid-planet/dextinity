@@ -27,7 +27,7 @@ import styles from "./newsGrid.module.scss";
 import { defaultColumnIds } from "./newsViews";
 import { useNewsArticles } from "./useNewsArticles";
 
-const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
+export const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
     { value: "all", label: "All" },
     { value: "published", label: "Published" },
     { value: "unpublished", label: "Unpublished" },
@@ -43,7 +43,7 @@ function describePicked(label: string, values: string[]) {
 }
 
 /** A quick filter that opens a menu to pick one or more of many values, e.g. the categories, so they don't each take a chip. */
-function MultiValueFilter({
+export function MultiValueFilter({
     label,
     options,
     values,

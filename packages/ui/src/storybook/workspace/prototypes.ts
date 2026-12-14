@@ -80,6 +80,7 @@ export const cmsPrototype: WorkspacePrototype = {
         "news",
         "news/article-1",
         "news-v1",
+        "news-v1b",
         "news-v2",
         "news-v3",
         "news-v4",

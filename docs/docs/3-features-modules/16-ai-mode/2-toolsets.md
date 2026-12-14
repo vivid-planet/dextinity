@@ -113,7 +113,7 @@ The tools are named after the entity, so that the tools of different entities ne
 
 The tools read and change what the user sees rather than calling the API themselves, which keeps the permissions where they are: the grid's query goes through the API's guards, as it does without the AI Mode.
 
-Don't use it for a grid that loads its rows without the grid's filter, sorting, and page, e.g. one that loads all rows sorted by position: changing the view would change nothing the user sees.
+Don't use it for a grid that loads its rows without the grid's filter, sorting, and page: changing the view would change nothing the user sees. A grid that shows all its rows on one page, e.g. one whose rows are reordered by dragging, passes `onPaginationModelChange: undefined` in `dataGridProps`. The tools then offer no page, and refuse one.
 
 ## Forms
 
@@ -173,9 +173,9 @@ Don't use it for a grid that loads its rows without the grid's filter, sorting, 
 
 The form gets these tools:
 
-- `get_<entity>_form_state` returns the values of the fields, which fields the user changed, and which are invalid. A block field is summarized like the content of a page.
+- `get_<entity>_form_state` returns the values of the fields, which fields the user changed, and which are invalid. A block field is summarized like the content of a page. A `date` field is read as `YYYY-MM-DD` in the user's time zone, as the date picker shows it, also when the form holds a date-time, e.g. one loaded from the API. A selected option is read with its label.
 - `set_<entity>_form_values` sets fields as unsaved changes, which the user saves. It refuses a value that doesn't fit its field before it changes any field.
-- `get_<entity>_form_options` lists the options of a `reference` field by ID and label. The agent sets the field by ID. The options are loaded for the form's current values, so an option that depends on another field is refused when that field is set in the same call: the agent sets the other field first.
+- `get_<entity>_form_options` lists the options of a `select` and `multiSelect` field by value and label, and those of a `reference` field by ID and label. The agent sets the field by value or ID. The options are loaded for the form's current values, so an option that depends on another field is refused when that field is set in the same call: the agent sets the other field first.
 - `edit_<entity>_form_blocks` changes the block fields, with routes that start with the field's name.
 
 What to keep in mind for the fields:

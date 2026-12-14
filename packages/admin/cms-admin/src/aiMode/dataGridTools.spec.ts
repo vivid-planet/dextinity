@@ -38,13 +38,16 @@ function createTools({
     forms = { openEditForm: vi.fn(), openAddForm: vi.fn() },
     gridColumns = columns,
     gridRows = rows,
+    isPaged = true,
 }: {
     isLoading?: boolean;
+    isPaged?: boolean;
     forms?: { openEditForm?: (id: string) => void; openAddForm?: () => void };
     gridColumns?: GridColDef[];
     gridRows?: Array<Record<string, unknown>>;
 } = {}) {
-    const grid = createGridState();
+    const gridState = createGridState();
+    const grid = isPaged ? gridState : { getState: () => ({ ...gridState.getState(), onPaginationModelChange: undefined }) };
     const tools = createDataGridTools({
         entityName: "news",
         entityLabel: "news articles",
@@ -116,6 +119,15 @@ describe("get_<entity>_grid_rows", () => {
 });
 
 describe("set_<entity>_grid_view", () => {
+    it("offers no page for a grid without paging, and refuses one", async () => {
+        const { tools, call } = createTools({ isPaged: false });
+        const setView = findTool(tools, "set_news_grid_view");
+
+        expect(setView.inputSchema.properties).not.toHaveProperty("page");
+        expect(call("get_news_grid_rows")).not.toHaveProperty("page");
+        await expect(call("set_news_grid_view", { page: 1 })).rejects.toThrow('leave out "page"');
+    });
+
     it("lists the filterable columns with their operators", () => {
         const { tools } = createTools();
         const { description } = findTool(tools, "set_news_grid_view");

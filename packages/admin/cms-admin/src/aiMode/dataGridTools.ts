@@ -230,15 +230,17 @@ export function createDataGridTools({
 }): AiModeTool[] {
     const dataColumns = columns.filter(isDataColumn);
     const formTool = createOpenFormTool({ entityName, entityLabel, openEditForm, openAddForm });
+    // A grid without paging, e.g. one whose rows are reordered by dragging, shows all its rows on one page.
+    const isPaged = getState().onPaginationModelChange !== undefined;
 
     return [
         {
             name: `get_${entityName}_grid_rows`,
             description:
-                `Get the ${entityLabel} the grid open in the admin shows: the rows of the current page, the total number of rows, and the grid's search, filters, sorting, and page. ` +
+                `Get the ${entityLabel} the grid open in the admin shows: the rows${isPaged ? " of the current page" : ""}, the total number of rows, and the grid's search, filters, sorting${isPaged ? ", and page" : ""}. ` +
                 `A row has its ID and the values of the columns ${dataColumns.map(describeColumn).join(", ")} that are text, numbers, or booleans, and nothing else: if an answer needs data that isn't in them, say that the grid doesn't show it instead of concluding from the rows. ` +
                 `Numbers are raw values: name a unit or currency only if the column's description gives it. With a search or filters, the rows and the total are only those that match them. ` +
-                `To search, filter, sort, or page, use set_${entityName}_grid_view${openEditForm ? `; to open a row, use open_${entityName}_form` : ""}.`,
+                `To search, filter, ${isPaged ? "sort, or page" : "or sort"}, use set_${entityName}_grid_view${openEditForm ? `; to open a row, use open_${entityName}_form` : ""}.`,
             inputSchema: { type: "object", properties: {} },
             readOnlyHint: true,
             handler: () => {
@@ -252,16 +254,16 @@ export function createDataGridTools({
                     search: state.filterModel.quickFilterValues?.join(" ") ?? "",
                     filters: state.filterModel.items.map(({ field, operator, value }) => ({ field, operator, value })),
                     sort: state.sortModel.map(({ field, sort }) => ({ field, direction: sort })),
-                    page: state.paginationModel.page,
-                    pageSize: state.paginationModel.pageSize,
+                    ...(isPaged ? { page: state.paginationModel.page, pageSize: state.paginationModel.pageSize } : {}),
                 };
             },
         },
         {
             name: `set_${entityName}_grid_view`,
             description:
-                `Change what the ${entityLabel} grid open in the admin shows: its search, filters, sorting, or page. Each argument that is passed replaces the grid's current one; one that is left out stays. ` +
-                `Changing the search or the filters goes back to the first page. Afterwards, read the rows with get_${entityName}_grid_rows. ` +
+                `Change what the ${entityLabel} grid open in the admin shows: its search, filters, ${isPaged ? "sorting, or page" : "or sorting"}. Each argument that is passed replaces the grid's current one; one that is left out stays. ${
+                    isPaged ? "Changing the search or the filters goes back to the first page. " : ""
+                }Afterwards, read the rows with get_${entityName}_grid_rows. ` +
                 `The filterable columns and their operators are: ${dataColumns
                     .filter((column) => column.filterable !== false)
                     .map((column) => {
@@ -291,7 +293,7 @@ export function createDataGridTools({
                             required: ["field", "direction"],
                         },
                     },
-                    page: { type: "number", description: "The page to show, counted from 0." },
+                    ...(isPaged ? { page: { type: "number", description: "The page to show, counted from 0." } } : {}),
                 },
             },
             // Changing the view changes no data, so the chat runs it without asking.
@@ -301,6 +303,9 @@ export function createDataGridTools({
                 const filterItems = args.filters === undefined ? undefined : asFilterItems(args.filters, columns);
                 const sortModel = args.sort === undefined ? undefined : asSortModel(args.sort, columns);
                 const search = args.search === undefined ? undefined : String(args.search);
+                if (args.page !== undefined && !isPaged) {
+                    throw new Error(`The ${entityLabel} grid has no pages: it shows all its rows at once, so leave out "page".`);
+                }
                 const requestedPage = args.page === undefined ? undefined : Number(args.page);
                 if (requestedPage !== undefined && (!Number.isInteger(requestedPage) || requestedPage < 0)) {
                     throw new Error(`"page" must be a page number counted from 0, but is ${String(args.page)}.`);
@@ -331,7 +336,7 @@ export function createDataGridTools({
                 }
                 // A new search or filter starts on the first page, as it does in the grid, so that it doesn't show an empty page.
                 const page = requestedPage ?? (hasNewFilter ? 0 : undefined);
-                if (page !== undefined && page !== initialState.paginationModel.page) {
+                if (isPaged && page !== undefined && page !== initialState.paginationModel.page) {
                     changes.push({
                         apply: (state) => state.onPaginationModelChange?.({ ...state.paginationModel, page }, changeDetails),
                         getModel: (state) => state.paginationModel,

@@ -40,9 +40,9 @@ export class ActionLogsService implements OnModuleInit {
                 );
             }
 
-            if (!hasSingleUuidPrimaryKey(metadata)) {
+            if (metadata.primaryKeys.length !== 1) {
                 throw new Error(
-                    `${entity.name} is decorated with @ActionLogs() but doesn't have a single uuid primary key. The action log stores the ID of the entity in a uuid column.`,
+                    `${entity.name} is decorated with @ActionLogs() but doesn't have a single primary key. The action log stores one ID per entity.`,
                 );
             }
         }
@@ -92,10 +92,6 @@ function toScopes(scope: ContentScope | Array<ContentScope | null | undefined> |
 function hasOnlyEmptyDimensions(scope: ContentScope): boolean {
     const dimensions = Object.values(scope);
     return dimensions.length > 0 && dimensions.every((dimension) => dimension == null);
-}
-
-function hasSingleUuidPrimaryKey(metadata: EntityMetadata): boolean {
-    return metadata.primaryKeys.length === 1 && metadata.properties[metadata.primaryKeys[0]]?.columnTypes?.[0] === "uuid";
 }
 
 function hasScope(entity: object, metadata: EntityMetadata): boolean {

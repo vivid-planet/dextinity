@@ -85,7 +85,7 @@ const createAclService = ({
             discoverTargetEntities: () =>
                 [News, Product, PublicEntity].map((entity) => ({
                     entity,
-                    metadata: { primaryKeys: ["id"], properties: { id: { columnTypes: ["uuid"] } } },
+                    metadata: { primaryKeys: ["id"], properties: {} },
                 })) as never,
         }),
     );

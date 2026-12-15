@@ -66,21 +66,10 @@ const createService = (discoverService: DiscoverService = createMock<DiscoverSer
 describe("ActionLogsService.onModuleInit", () => {
     const initWith = (
         entity: Type<unknown>,
-        {
-            hasScopeProperty = false,
-            primaryKeyProperties = { id: { columnTypes: ["uuid"] } },
-        }: { hasScopeProperty?: boolean; primaryKeyProperties?: Record<string, { columnTypes: string[] }> } = {},
+        { hasScopeProperty = false, primaryKeys = ["id"] }: { hasScopeProperty?: boolean; primaryKeys?: string[] } = {},
     ) =>
         createService({
-            discoverTargetEntities: () => [
-                {
-                    entity,
-                    metadata: {
-                        primaryKeys: Object.keys(primaryKeyProperties),
-                        properties: { ...primaryKeyProperties, ...(hasScopeProperty ? { scope: {} } : {}) },
-                    },
-                },
-            ],
+            discoverTargetEntities: () => [{ entity, metadata: { primaryKeys, properties: hasScopeProperty ? { scope: {} } : {} } }],
         } as unknown as DiscoverService).onModuleInit();
 
     it("accepts an entity with a scope property", () => {
@@ -107,16 +96,8 @@ describe("ActionLogsService.onModuleInit", () => {
         expect(() => initWith(WithoutPermission)).toThrow(/missing a @RequiredPermission/);
     });
 
-    it("rejects an entity whose primary key isn't a uuid", () => {
-        expect(() => initWith(SkipsScopeCheck, { primaryKeyProperties: { id: { columnTypes: ["serial"] } } })).toThrow(
-            /SkipsScopeCheck.*single uuid primary key/,
-        );
-    });
-
     it("rejects an entity with a composite primary key", () => {
-        expect(() =>
-            initWith(SkipsScopeCheck, { primaryKeyProperties: { firstId: { columnTypes: ["uuid"] }, secondId: { columnTypes: ["uuid"] } } }),
-        ).toThrow(/SkipsScopeCheck.*single uuid primary key/);
+        expect(() => initWith(SkipsScopeCheck, { primaryKeys: ["firstId", "secondId"] })).toThrow(/SkipsScopeCheck.*single primary key/);
     });
 });
 

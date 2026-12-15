@@ -27,7 +27,7 @@ type ActionLog {
 input ActionLogFilter {
   and: [ActionLogFilter!]
   createdAt: DateTimeFilter
-  entityId: IdFilter
+  entityId: StringFilter
   entityName: StringFilter
   or: [ActionLogFilter!]
   scope: ActionLogScopeFilter

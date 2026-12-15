@@ -71,8 +71,7 @@ const createActionLogsService = (entities: unknown[]): ActionLogsService => {
     const service = new ActionLogsService(
         createMock(),
         createMock<DiscoverService>({
-            discoverTargetEntities: () =>
-                entities.map((entity) => ({ entity, metadata: { primaryKeys: ["id"], properties: { id: { columnTypes: ["uuid"] } } } })) as never,
+            discoverTargetEntities: () => entities.map((entity) => ({ entity, metadata: { primaryKeys: ["id"], properties: {} } })) as never,
         }),
     );
     service.onModuleInit();

@@ -85,7 +85,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
         }
 
         const user = this.userStorageService.has("user") ? this.userStorageService.get("user") : undefined;
-        const entityId = changeSet.entity[entityMetadata.primaryKeys[0]];
+        const entityId = String(changeSet.entity[entityMetadata.primaryKeys[0]]);
         if (!user) {
             this.logger.warn(`No user is stored for the change of ${entityName} ${entityId}, it is logged with the user ID "${unknownUserId}"`);
         }

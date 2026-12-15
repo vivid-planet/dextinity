@@ -2,7 +2,7 @@ import { type FormApi, getIn } from "final-form";
 
 import type { BlockContext } from "../blocks/context/BlockContext";
 import type { BlockInterface } from "../blocks/types";
-import type { AiModeTool } from "./AiModeToolsets";
+import { type AiModeTool, aiModeToolApprovalDescription } from "./AiModeToolsets";
 import { createAiModeEditBlocksTool } from "./blockEditTool";
 import type { AiModeBlockRoot } from "./blockRoutes";
 import { summarizeBlockStateForAiMode } from "./blockStateSummary";
@@ -279,7 +279,7 @@ export function createFormTools({
             name: `set_${entityName}_form_values`,
             description:
                 `Change fields of the ${entityLabel} form open in the admin. Use this whenever the user asks for a field of the ${entityLabel} to be written or changed, e.g. to write a title or pick a category, rather than writing the value into the chat. ` +
-                `The chat asks the user to approve every call before it runs, so call the tool instead of asking for permission in the chat first. ` +
+                `${aiModeToolApprovalDescription} ` +
                 `The values are set as unsaved changes, exactly as if the user had typed them, so the user sees them in the form, and saves or discards them; afterwards, tell the user briefly what was changed and that it still has to be saved. ` +
                 `Pass only the fields to change. All of them are set, or none is when one doesn't fit.${
                     editableBlockFields.length > 0

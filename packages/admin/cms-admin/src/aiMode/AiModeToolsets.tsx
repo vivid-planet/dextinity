@@ -26,6 +26,11 @@ export type AiModeTool = {
     handler: (args: Record<string, unknown>, helpers: AiModeToolHelpers) => Promise<unknown> | unknown;
 };
 
+/** For the description of a tool that isn't read-only, whose calls the user approves or rejects in the chat. */
+export const aiModeToolApprovalDescription =
+    "The chat asks the user to approve every call before it runs, so call the tool instead of asking for permission in the chat first. " +
+    "A rejected call is the user's decision, not an error: don't call the tool again unless the user asks, and ask what they want instead.";
+
 /** @experimental */
 export type AiModeToolsetOptions = {
     /** Names the toolset in the context pushed to the agent, e.g. "pageTree". */

@@ -79,7 +79,7 @@ The descriptions are where the agent learns how to use the tools, so they say mo
 
 ### Approval
 
-The chat runs a tool without asking only if its `readOnlyHint` is `true`, and shows the call with an approve and a reject button otherwise. The description of a tool that isn't read-only should tell the agent about the approval, so that the agent calls the tool instead of asking for permission in the chat first, which would ask the user twice.
+The chat runs a tool without asking only if its `readOnlyHint` is `true`, and shows the call with an approve and a reject button otherwise. The description of a tool that isn't read-only should tell the agent about the approval, so that the agent calls the tool instead of asking for permission in the chat first, which would ask the user twice. It should also tell the agent that a rejected call is the user's decision rather than a failure, so that the agent asks what the user wants instead of calling the tool again with the same arguments. `aiModeToolApprovalDescription` says both.
 
 Mark a tool that only navigates or changes what a page shows as read-only too, e.g. `open_admin_page` or the tools that change a grid's view and open a form. It changes no data, and an approval for every step slows the agent down without protecting anything. Unsaved changes aren't lost by it, because the admin asks the user before it leaves a page with unsaved changes.
 

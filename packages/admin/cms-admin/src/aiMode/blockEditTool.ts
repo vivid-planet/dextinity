@@ -1,6 +1,6 @@
 import type { BlockContext } from "../blocks/context/BlockContext";
 import type { BlockInterface } from "../blocks/types";
-import type { AiModeTool, AiModeToolHelpers } from "./AiModeToolsets";
+import { type AiModeTool, aiModeToolApprovalDescription, type AiModeToolHelpers } from "./AiModeToolsets";
 import { describeType } from "./blockProps";
 import type { AiModeBlockRoot, BlockRootStates } from "./blockRoutes";
 import { type BlockEditOperation, type BlockEditResult, describeOperation, isBlockEditChange, planBlockEdits } from "./planBlockEdits";
@@ -264,7 +264,7 @@ export function createAiModeEditBlocksTool({
         name,
         description:
             `${description} ` +
-            `Make the change with this tool rather than writing the new text into the chat or telling the user how to make it by hand. The chat asks the user to approve every call before it runs, so call the tool instead of asking for permission in the chat first. ` +
+            `Make the change with this tool rather than writing the new text into the chat or telling the user how to make it by hand. ${aiModeToolApprovalDescription} ` +
             `The changes are applied as unsaved changes, exactly as if the user had made them by hand, so the user sees them in the admin, and saves or discards them. ` +
             `A request about 'this text' is about the text in the context's 'selection': change only that part of the block's text and keep the rest. ` +
             `Typical flow: ${stateToolName} for the routes and types of the blocks, get_block_schema for the fields of the blocks to change (see below), then one ${name} call; afterwards, tell the user briefly what was changed and that ${contentName} still has to be saved. ${describeBlockEditBatch(

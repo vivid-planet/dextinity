@@ -151,7 +151,8 @@ OAUTH2_PROXY_SKIP_AUTH_PREFLIGHT=true
 
 ## Remove `useAuthProxy` from API
 
-Remove all instances of `USE_AUTHPROXY`/`useAuthProxy` so that local dev and deployed instances just work the same. This includes the `UserService`, so pass the same injected `UserService` in all environments:
+Remove all instances of `USE_AUTHPROXY`/`useAuthProxy` so that local dev and deployed instances just work the same.
+This includes the `UserService`, so pass the same injected `UserService` in all environments:
 
 ```diff api/src/app.module.ts
 UserPermissionsModule.forRootAsync({

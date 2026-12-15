@@ -131,7 +131,10 @@ function columnVisibilityDifferentFromDefault(
     defaultColumnVisibility: ColumnVisibilityState | undefined,
     columnVisibility: ColumnVisibilityState,
 ): ColumnVisibilityState | undefined {
-    const changedColumns = Object.entries(columnVisibility).filter(([id, visible]) => visible !== (defaultColumnVisibility?.[id] ?? true));
+    const columnIds = new Set([...Object.keys(defaultColumnVisibility ?? {}), ...Object.keys(columnVisibility)]);
+    const changedColumns = Array.from(columnIds, (id): [string, boolean] => [id, columnVisibility[id] ?? true]).filter(
+        ([id, visible]) => visible !== (defaultColumnVisibility?.[id] ?? true),
+    );
     return changedColumns.length > 0 ? Object.fromEntries(changedColumns) : undefined;
 }
 

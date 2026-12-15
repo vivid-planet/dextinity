@@ -97,6 +97,14 @@ describe("useStoredTableSettings", () => {
         expect(result.current.columnVisibility).toEqual({ updated: true });
     });
 
+    it("shows a column that is hidden by default when the column visibility is reset to an empty object", () => {
+        const { result } = renderHook(() => useStoredTableSettings("jobAdsTable", { columnVisibility: { updated: false } }));
+
+        act(() => result.current.onColumnVisibilityChange({}));
+
+        expect(result.current.columnVisibility).toEqual({ updated: true });
+    });
+
     it("keeps the page size that another tab stored when this tab hides a column", () => {
         const { result } = renderHook(() => useStoredTableSettings("jobAdsTable", { ...page, pageSize: 10 }));
         localStorage.setItem("@dextinity/ui/table:jobAdsTable", JSON.stringify({ pageSize: 25 }));

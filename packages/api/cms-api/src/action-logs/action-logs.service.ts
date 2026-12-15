@@ -39,6 +39,12 @@ export class ActionLogsService implements OnModuleInit {
                     `${entity.name} is decorated with @ActionLogs() and its @RequiredPermission checks the scope, but ${entity.name} has no scope. Add a scope property or @ScopedEntity, or set skipScopeCheck in @RequiredPermission.`,
                 );
             }
+
+            if (!hasSingleUuidPrimaryKey(metadata)) {
+                throw new Error(
+                    `${entity.name} is decorated with @ActionLogs() but doesn't have a single uuid primary key. The action log stores the ID of the entity in a uuid column.`,
+                );
+            }
         }
     }
 
@@ -86,6 +92,10 @@ function toScopes(scope: ContentScope | Array<ContentScope | null | undefined> |
 function hasOnlyEmptyDimensions(scope: ContentScope): boolean {
     const dimensions = Object.values(scope);
     return dimensions.length > 0 && dimensions.every((dimension) => dimension == null);
+}
+
+function hasSingleUuidPrimaryKey(metadata: EntityMetadata): boolean {
+    return metadata.primaryKeys.length === 1 && metadata.properties[metadata.primaryKeys[0]]?.columnTypes?.[0] === "uuid";
 }
 
 function hasScope(entity: object, metadata: EntityMetadata): boolean {

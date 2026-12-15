@@ -84,10 +84,6 @@ export class ActionLogsSubscriber implements EventSubscriber {
             return null;
         }
 
-        if (entityMetadata.primaryKeys.length != 1) {
-            this.logger.error(`Entity '${entityMetadata.className}' doesn't have a single primary key`);
-            return null;
-        }
         const user = this.userStorageService.has("user") ? this.userStorageService.get("user") : undefined;
         const entityId = changeSet.entity[entityMetadata.primaryKeys[0]];
         if (!user) {

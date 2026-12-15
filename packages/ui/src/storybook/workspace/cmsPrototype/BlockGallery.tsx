@@ -75,8 +75,14 @@ interface BlockGalleryProps {
     onDragTypeChange: (type: PageBlockType | null) => void;
 }
 
+function startDrag(event: DragEvent<HTMLButtonElement>, type: PageBlockType, onDragTypeChange: (type: PageBlockType | null) => void) {
+    event.dataTransfer.setData(blockTypeDragFormat, type);
+    event.dataTransfer.effectAllowed = "copy";
+    onDragTypeChange(type);
+}
+
 /**
- * The blocks to add, as cards with a sketch of each: the user's favorites and recent types first, then by category. Each card can be
+ * The blocks to add, as cards with a sketch of each: the latest types the user added and their favorites first, then by category. Each card can be
  * clicked, or dragged to its place in the preview.
  */
 export function BlockGallery({
@@ -100,7 +106,7 @@ export function BlockGallery({
     });
     const isBrowsing = words.length === 0 && category == null;
     const favorites = preferences.favoriteTypes.filter((type) => types.includes(type));
-    const recent = preferences.recentTypes.filter((type) => types.includes(type) && !favorites.includes(type));
+    const latest = preferences.recentTypes.filter((type) => types.includes(type)).slice(0, 4);
     const categories = blockCategories.filter(({ value }) => types.some((type) => blockTypes[type].category === value));
     const isGrid = preferences.galleryView === "grid";
 
@@ -166,6 +172,28 @@ export function BlockGallery({
                     ))}
                 </div>
             )}
+            {isBrowsing && latest.length > 0 && (
+                <section className={styles.gallerySection} aria-label="Latest blocks">
+                    <h3 className={styles.galleryHeading}>Latest blocks</h3>
+                    <ul className={styles.latestBlocks}>
+                        {latest.map((type) => (
+                            <li key={type}>
+                                <button
+                                    type="button"
+                                    className={styles.latestBlock}
+                                    draggable
+                                    onDragStart={(event) => startDrag(event, type, onDragTypeChange)}
+                                    onDragEnd={() => onDragTypeChange(null)}
+                                    onClick={() => onSelect(type)}
+                                >
+                                    {blockTypes[type].icon}
+                                    {blockTypes[type].label}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
             {children}
             {isBrowsing && snippets.length > 0 && (
                 <section className={styles.gallerySection} aria-label="My snippets">
@@ -203,7 +231,6 @@ export function BlockGallery({
             {isBrowsing ? (
                 <>
                     {section("Favorites", favorites)}
-                    {section("Recently used", recent)}
                     {categories.map(({ value, label }) => (
                         <Fragment key={value}>
                             {section(
@@ -242,19 +269,13 @@ function GalleryCard({
 }) {
     const { label, description, icon } = blockTypes[type];
 
-    function onDragStart(event: DragEvent<HTMLButtonElement>) {
-        event.dataTransfer.setData(blockTypeDragFormat, type);
-        event.dataTransfer.effectAllowed = "copy";
-        onDragTypeChange(type);
-    }
-
     return (
         <li className={styles.galleryCard}>
             <button
                 type="button"
                 className={styles.galleryCardButton}
                 draggable
-                onDragStart={onDragStart}
+                onDragStart={(event) => startDrag(event, type, onDragTypeChange)}
                 onDragEnd={() => onDragTypeChange(null)}
                 onClick={onSelect}
             >

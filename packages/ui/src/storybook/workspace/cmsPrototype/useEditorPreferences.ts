@@ -24,7 +24,7 @@ export interface EditorPreferences {
 
 const defaultPreferences: EditorPreferences = {
     favoriteTypes: ["heading", "richText"],
-    recentTypes: [],
+    recentTypes: ["contentGroup", "heading", "richText", "image", "space"],
     shouldEditAfterAdding: true,
     galleryView: "grid",
     isFocusMode: false,
@@ -37,7 +37,9 @@ const storageKey = "dextinity-cms-prototype-editor-preferences";
 function readPreferences(): EditorPreferences {
     try {
         const stored = localStorage.getItem(storageKey);
-        return stored != null ? { ...defaultPreferences, ...JSON.parse(stored) } : defaultPreferences;
+        const preferences: EditorPreferences = stored != null ? { ...defaultPreferences, ...JSON.parse(stored) } : defaultPreferences;
+        // An editor who hasn't added a block yet still gets the latest blocks, from the types most pages start with
+        return preferences.recentTypes.length > 0 ? preferences : { ...preferences, recentTypes: defaultPreferences.recentTypes };
     } catch {
         return defaultPreferences;
     }

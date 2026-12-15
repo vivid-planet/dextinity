@@ -56,6 +56,20 @@ TanStack's column definitions have a `meta` field for settings of your own. `Tab
 - `width`: the width of the column in any CSS unit, see above.
 - `rendersOwnCell`: `cell` returns the whole table cell, e.g. a `TableActionsCell`. Without it, `cell` returns only what goes into the cell.
 
+## Remember the page size and the hidden columns
+
+`useStoredTableSettings` keeps the page size and the hidden columns of a table in `localStorage`. Give each table its own key. The app keeps the current page, e.g. in `useState` or the URL:
+
+```tsx
+const [pageIndex, setPageIndex] = useState(0);
+const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChange } = useStoredTableSettings("jobAdsTable", {
+    pageSize: 25,
+    pageIndex,
+    onPageIndexChange: setPageIndex,
+});
+const table = useTable({ columns, data: jobAds, state: { pagination, columnVisibility }, onPaginationChange, onColumnVisibilityChange });
+```
+
 ## More TanStack features
 
 `useTable` adds the TanStack features that `Table` reads, and the features for a search, filters per column, and the counts of a `FilterChip`. To use more, add them to `defaultTableFeatures` and pass the table from TanStack's `useTable`:

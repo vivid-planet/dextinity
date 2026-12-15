@@ -2337,8 +2337,8 @@ importers:
         specifier: ^10.6.6
         version: 10.6.6
       openai:
-        specifier: ^7.72.0
-        version: 7.72.0(@aws-sdk/credential-provider-node@3.972.102)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@8.1.1))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.74.0
+        version: 7.74.0(@aws-sdk/credential-provider-node@3.972.102)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@8.1.1))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
       probe-image-size:
         specifier: ^7.5.0
         version: 7.5.0(supports-color@8.1.1)
@@ -15323,8 +15323,8 @@ packages:
     resolution: {integrity: sha512-7x81NCL719oNbsq/3mh+hVrAWmFuEYUqrq/Iw3kUzH8ReypT9QQ0BLoJS7/G9k6N81XjW4qHWtjWwe/9eLy1EQ==}
     engines: {node: '>=12'}
 
-  openai@7.72.0:
-    resolution: {integrity: sha512-/izgOUJSZyWCQSiQ5rQRVDC2MUUm7cb7+nONaInzetMQ6/XObIXceVcbNUNFqsdCY4rMYqfkpffrfgo8sZv1jg==}
+  openai@7.74.0:
+    resolution: {integrity: sha512-oXCaHYpjeG8YjWS6IwO885iX3895x+b7Dfbo2McTyuhMVjPJVvhy8ptjk3jlVYjRE8Pw6Z19UoDhtLfimzrQww==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
@@ -33845,7 +33845,7 @@ snapshots:
       is-docker: 2.2.1
       is-wsl: 2.2.0
 
-  openai@7.72.0(@aws-sdk/credential-provider-node@3.972.102)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@8.1.1))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7):
+  openai@7.74.0(@aws-sdk/credential-provider-node@3.972.102)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@8.1.1))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.972.102
       '@smithy/signature-v4': 5.7.6

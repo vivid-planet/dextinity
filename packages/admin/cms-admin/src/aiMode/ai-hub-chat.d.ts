@@ -4,6 +4,7 @@ type AiHubChatAttributes = React.DetailedHTMLProps<React.HTMLAttributes<HTMLElem
     "api-url"?: string;
     "widget-id"?: string;
     "user-id"?: string;
+    "initial-conversation-id"?: string;
     language?: string;
     height?: number;
     width?: number;

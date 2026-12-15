@@ -3,7 +3,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { useStoredTableSettings } from "../useStoredTableSettings";
+import { type TableSettingsStore, useStoredTableSettings } from "../useStoredTableSettings";
 
 afterEach(() => {
     localStorage.clear();
@@ -11,6 +11,27 @@ afterEach(() => {
 });
 
 const page = { pageIndex: 0, onPageIndexChange: () => {} };
+
+function createMemoryStore(values: Record<string, string>): TableSettingsStore {
+    const listeners = new Set<() => void>();
+    return {
+        get: (key) => values[key] ?? null,
+        set: (key, value) => {
+            if (value === null) {
+                delete values[key];
+            } else {
+                values[key] = value;
+            }
+            for (const listener of listeners) {
+                listener();
+            }
+        },
+        subscribe: (onChange) => {
+            listeners.add(onChange);
+            return () => listeners.delete(onChange);
+        },
+    };
+}
 
 describe("useStoredTableSettings", () => {
     it("keeps the page size and the hidden columns after a remount with the same key", () => {
@@ -196,6 +217,39 @@ describe("useStoredTableSettings", () => {
 
         expect(result.current.pagination.pageSize).toBe(10);
         expect(result.current.columnVisibility).toEqual({});
+    });
+
+    it("reads and writes the settings in the given store instead of localStorage", () => {
+        const values = { jobAdsTable: JSON.stringify({ pageSize: 25 }) };
+        const store = createMemoryStore(values);
+        const { result } = renderHook(() => useStoredTableSettings("jobAdsTable", { ...page, pageSize: 10, store }));
+        expect(result.current.pagination.pageSize).toBe(25);
+
+        act(() => result.current.onColumnVisibilityChange({ location: false }));
+
+        expect(result.current.columnVisibility).toEqual({ location: false });
+        expect(values).toEqual({ jobAdsTable: JSON.stringify({ pageSize: 25, columnVisibility: { location: false } }) });
+        expect(localStorage.length).toBe(0);
+    });
+
+    it("shows the page size that the given store changes, e.g. after it loaded the user profile", () => {
+        const store = createMemoryStore({});
+        const { result } = renderHook(() => useStoredTableSettings("jobAdsTable", { ...page, pageSize: 10, store }));
+
+        act(() => store.set("jobAdsTable", JSON.stringify({ pageSize: 25 })));
+
+        expect(result.current.pagination.pageSize).toBe(25);
+    });
+
+    it("goes to the first page when the given store changes the page size", () => {
+        const store = createMemoryStore({});
+        const onPageIndexChange = vi.fn();
+        const { result } = renderHook(() => useStoredTableSettings("jobAdsTable", { pageIndex: 4, onPageIndexChange, pageSize: 10, store }));
+
+        act(() => store.set("jobAdsTable", JSON.stringify({ pageSize: 25 })));
+
+        expect(result.current.pagination.pageSize).toBe(25);
+        expect(onPageIndexChange).toHaveBeenCalledWith(0);
     });
 
     it("hydrates the defaults of the server without a mismatch and shows the stored page size afterwards", async () => {

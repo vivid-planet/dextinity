@@ -13,6 +13,7 @@ export {
     type StoredPagedTableSettingsOptions,
     type StoredTableSettings,
     type StoredTableSettingsOptions,
+    type TableSettingsStore,
     useStoredTableSettings,
 } from "./table/useStoredTableSettings";
 export { type DefaultTableFeatures, defaultTableFeatures, useTable } from "./table/useTable";

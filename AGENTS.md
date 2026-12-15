@@ -191,6 +191,28 @@ Every process loads `.env.local` itself: the demo packages and `dev:*` scripts r
 | `dextinity-storybook` | Storybook for all Dextinity components (`storybook/`) |
 | `dextinity-docs`      | Docusaurus documentation site and blog (`docs/`)      |
 
+## Documentation
+
+Code and its documentation change in the same pull request. When you add, rename, remove or change the behavior of an API, prop, option, default value, command or file path, search for it outside the code and update every match:
+
+```bash
+grep -rn "<identifier>" docs/docs skills rules demo storybook
+```
+
+Where documentation lives:
+
+- `docs/docs/`: features, guides and admin components for people using Dextinity. Exclude the migration guides of released majors in `docs/docs/7-migration-guide/`, which describe the state of their version.
+- `skills/` and `rules/`: skills and rules that AI agents in Dextinity projects follow, published with `@dextinity/agent-features`. Agents copy their code examples, so an outdated example produces broken code in projects. Changes need a changeset for `@dextinity/agent-features`.
+- `docs/docs/11-agent-skills/`: describes the skills in `skills/`. Update it when a skill's scope or output changes.
+- `rules/coding-guidelines/` and `docs/docs/9-coding-guidelines/`: the same coding guidelines, once for agents and once for people. A change to one needs the matching change in the other.
+- `AGENTS.md`: see [Keeping This File Up to Date](#keeping-this-file-up-to-date).
+
+When writing or changing documentation:
+
+- Check every identifier, prop, option and command against the code. Don't write them from memory.
+- Don't copy details the reader finds in the code, Storybook or the generated API types, such as complete prop lists or default values. Copies go out of date without anyone noticing. Link to the source instead.
+- Describe the current state. Don't describe how it was before the change; that belongs in the changeset or the migration guide.
+
 ## Changesets and changelog
 
 - We use Changesets for tracking changes. Create a non-empty changeset file when making relevant user-facing/package changes (not for docs-only, demo-only or internal-only updates).

@@ -426,7 +426,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     function insertBlock(type: PageBlockType, { address, index }: PickerTarget) {
         const block = createBlock(type);
         setBlocks((current) => insertIntoList(current, address, index, [block]));
-        updatePreferences((current) => ({ recentTypes: [type, ...current.recentTypes.filter((recent) => recent !== type)].slice(0, 4) }));
+        updatePreferences((current) => ({ recentTypes: [type, ...current.recentTypes.filter((recent) => recent !== type)].slice(0, 6) }));
         if (preferences.shouldEditAfterAdding) {
             open(block.id);
             setPane("editor");

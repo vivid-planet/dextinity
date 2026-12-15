@@ -19,6 +19,7 @@ import { SegmentedControl } from "../../../components/segmentedControl/Segmented
 import { Select } from "../../../components/select/Select";
 import { Slider } from "../../../components/slider/Slider";
 import { Textarea } from "../../../components/textarea/Textarea";
+import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { AssetDialog } from "./AssetDialog";
 import type { Asset } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
@@ -50,6 +51,9 @@ export interface PageBlockActions {
     reorder: (address: ListAddress, fromIndex: number, toIndex: number) => void;
     duplicate: (address: ListAddress, ids: string[]) => void;
     copy: (blocks: PageBlock[]) => void;
+    /** Copies the blocks and removes them, to paste them somewhere else. */
+    cut: (address: ListAddress, blocks: PageBlock[]) => void;
+    saveSnippet: (blocks: PageBlock[]) => void;
     paste: (address: ListAddress, index: number, list: BlockListDefinition) => void;
     remove: (address: ListAddress, ids: string[]) => void;
     setVisible: (ids: string[], visible: boolean) => void;
@@ -66,6 +70,8 @@ interface BlockEditorState {
     /** The device of the preview, for values that depend on it. */
     device: PreviewDevice;
     showErrors: boolean;
+    /** The blocks changed since saving, marked while the user wants to see them. */
+    changedIds: Set<string>;
     /** Keeps the rows by block ID, to scroll the block selected in the preview into view. */
     rowRef: (id: string) => (element: HTMLElement | null) => void;
 }
@@ -94,6 +100,9 @@ export interface BlockPlace {
     list: BlockListDefinition;
     index: number;
     count: number;
+    /** The blocks before and after it in its list, to go through them without going up. */
+    previousId?: string;
+    nextId?: string;
 }
 
 function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPlace; hasEdit?: boolean }) {
@@ -130,6 +139,14 @@ function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPl
             <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} disabled={isFixed} onClick={() => actions.duplicate(address, [block.id])} />
             <MenuItem label="Copy" icon={<Icon name="copy" />} keyboardShortcut="mod+c" onClick={() => actions.copy([block])} />
             <MenuItem
+                label="Cut"
+                icon={<Icon name="cut" />}
+                keyboardShortcut="mod+x"
+                disabled={isFixed}
+                disabledReason="This list has a fixed number of items"
+                onClick={() => actions.cut(address, [block])}
+            />
+            <MenuItem
                 label={pastable.length > 0 ? `Paste below (${pastable.length})` : "Paste below"}
                 icon={<Icon name="paste-add" />}
                 keyboardShortcut="mod+v"
@@ -142,6 +159,7 @@ function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPl
                 icon={<Icon name={block.visible ? "eye-off" : "eye"} />}
                 onClick={() => actions.setVisible([block.id], !block.visible)}
             />
+            <MenuItem label="Save as snippet" icon={<Icon name="save" />} onClick={() => actions.saveSnippet([block])} />
             <MenuSeparator />
             <MenuItem
                 label="Delete"
@@ -173,7 +191,7 @@ function isCopyOrPasteTarget(event: KeyboardEvent) {
  * list, ⌘C copies the checked blocks or the focused one, and ⌘V pastes below the focused block.
  */
 export function BlockListEditor({ address, list, blocks }: { address: ListAddress; list: BlockListDefinition; blocks: PageBlock[] }) {
-    const { actions, clipboard, hoveredIds, showErrors, rowRef } = useBlockEditor();
+    const { actions, clipboard, hoveredIds, showErrors, changedIds, rowRef } = useBlockEditor();
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
     const selectedIds = checkedIds.filter((id) => blockIds.includes(id));
@@ -191,16 +209,22 @@ export function BlockListEditor({ address, list, blocks }: { address: ListAddres
 
     function onKeyDown(event: KeyboardEvent<HTMLElement>) {
         const isCopy = matchesKeyboardShortcut(event, "mod+c");
+        const isCut = matchesKeyboardShortcut(event, "mod+x");
         const isPaste = matchesKeyboardShortcut(event, "mod+v");
-        if ((!isCopy && !isPaste) || !isCopyOrPasteTarget(event)) {
+        if ((!isCopy && !isCut && !isPaste) || !isCopyOrPasteTarget(event)) {
             return;
         }
         const focusedId = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-block-id]")?.dataset.blockId : undefined;
-        if (isCopy) {
+        if (isCopy || isCut) {
             const copied = hasSelection ? selectedBlocks : blocks.filter((block) => block.id === focusedId);
-            if (copied.length > 0) {
+            if (copied.length > 0 && !(isCut && list.isFixed)) {
                 event.preventDefault();
-                actions.copy(copied);
+                if (isCut) {
+                    actions.cut(address, copied);
+                    setCheckedIds([]);
+                } else {
+                    actions.copy(copied);
+                }
             }
         } else if (pastable.length > 0) {
             event.preventDefault();
@@ -212,6 +236,7 @@ export function BlockListEditor({ address, list, blocks }: { address: ListAddres
         { label: "Show", icon: <Icon name="eye" />, onClick: () => actions.setVisible(selectedIds, true) },
         { label: "Hide", icon: <Icon name="eye-off" />, onClick: () => actions.setVisible(selectedIds, false) },
         { label: "Copy", icon: <Icon name="copy" />, onClick: () => actions.copy(selectedBlocks) },
+        { label: "Save as snippet", icon: <Icon name="save" />, onClick: () => actions.saveSnippet(selectedBlocks) },
         ...(canChange
             ? [
                   {
@@ -222,6 +247,14 @@ export function BlockListEditor({ address, list, blocks }: { address: ListAddres
                       onClick: () => actions.paste(address, pasteIndex, list),
                   },
                   { label: "Duplicate", icon: <Icon name="duplicate" />, onClick: () => actions.duplicate(address, selectedIds) },
+                  {
+                      label: "Cut",
+                      icon: <Icon name="cut" />,
+                      onClick: () => {
+                          actions.cut(address, selectedBlocks);
+                          setCheckedIds([]);
+                      },
+                  },
                   { label: "Delete", icon: <Icon name="trash" />, color: "error" as const, onClick: removeSelected },
               ]
             : []),
@@ -255,6 +288,7 @@ export function BlockListEditor({ address, list, blocks }: { address: ListAddres
                             ref={rowRef(block.id)}
                             data-block-id={block.id}
                             data-hovered={hoveredIds.includes(block.id) ? "" : undefined}
+                            data-changed={changedIds.has(block.id) ? "" : undefined}
                             className={styles.blockRow}
                             onMouseEnter={() => actions.hover(block.id)}
                             onMouseLeave={() => actions.hover(null)}
@@ -480,6 +514,32 @@ export function PageBlockFields({ block, place, isHiddenByParent }: { block: Pag
                     {block.visible ? "Hide" : "Show"}
                 </Button>
                 <BlockMenu block={block} place={place} />
+                <span className={styles.siblingNavigation}>
+                    <Tooltip content="Previous block · ⌥↑">
+                        <IconButton
+                            variant="text"
+                            color="secondary"
+                            size="small"
+                            aria-label="Previous block"
+                            disabled={place.previousId == null}
+                            onClick={() => place.previousId != null && actions.open(place.previousId)}
+                        >
+                            <Icon name="chevron-up" />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip content="Next block · ⌥↓">
+                        <IconButton
+                            variant="text"
+                            color="secondary"
+                            size="small"
+                            aria-label="Next block"
+                            disabled={place.nextId == null}
+                            onClick={() => place.nextId != null && actions.open(place.nextId)}
+                        >
+                            <Icon name="chevron-down" />
+                        </IconButton>
+                    </Tooltip>
+                </span>
             </div>
             {block.type === "space" && <SpaceFields block={block} />}
             {shownFields.map((field) => (

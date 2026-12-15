@@ -10,6 +10,8 @@ import { ActionLogType } from "../dto/action-log-type.enum.js";
 @Entity()
 @ObjectType()
 @Index({ properties: ["entityName", "entityId", "version"] })
+@Index({ name: "ActionLog_createdAt_index", properties: ["createdAt"] })
+@Index({ name: "ActionLog_entityName_createdAt_index", properties: ["entityName", "createdAt"] })
 export class ActionLog extends BaseEntity {
     [PrimaryKeyProp]?: "id";
     [OptionalProps]?: "createdAt";

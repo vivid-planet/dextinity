@@ -196,8 +196,8 @@ importers:
         specifier: workspace:*
         version: link:packages/cli
       '@formatjs/cli':
-        specifier: ^6.23.3
-        version: 6.23.3
+        specifier: ^6.23.4
+        version: 6.23.4
       '@types/node':
         specifier: ^24.19.5
         version: 24.19.5
@@ -347,8 +347,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/eslint-config
       '@formatjs/cli':
-        specifier: ^6.23.3
-        version: 6.23.3
+        specifier: ^6.23.4
+        version: 6.23.4
       '@graphql-codegen/add':
         specifier: ^5.0.3
         version: 5.0.3(graphql@16.15.0)
@@ -622,8 +622,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/eslint-config
       '@formatjs/cli':
-        specifier: ^6.23.3
-        version: 6.23.3
+        specifier: ^6.23.4
+        version: 6.23.4
       '@nestjs/cli':
         specifier: ^11.0.24
         version: 11.0.24(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/node@24.19.5)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.34)(prettier@3.10.2)(uglify-js@3.19.3)
@@ -724,8 +724,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/site/site-nextjs
       '@formatjs/cli':
-        specifier: ^6.23.3
-        version: 6.23.3
+        specifier: ^6.23.4
+        version: 6.23.4
       '@google-cloud/recaptcha-enterprise':
         specifier: ^7.4.0
         version: 7.4.0(supports-color@8.1.1)
@@ -4945,6 +4945,9 @@ packages:
   '@emnapi/core@2.0.0-beta.3':
     resolution: {integrity: sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg==}
 
+  '@emnapi/core@2.0.0-beta.5':
+    resolution: {integrity: sha512-j/U3gt61ObgCsoGDK9A6BhfgSjQJXXliyUrwha3IS79Sx3RmH4f2vUR88L/YlPc9GoIr8CAL3hZUFEHCaNrt4w==}
+
   '@emnapi/runtime@1.11.0':
     resolution: {integrity: sha512-55coeOFKHv1ywEcUXJtWU5f+Jr/W5tZDvZig8DLKSwUN1JpROQ4rk/SNOQiFWmaR/VKF4zuFyW1B8JduOSv6Pg==}
 
@@ -4965,6 +4968,9 @@ packages:
 
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
+
+  '@emnapi/wasi-threads@2.3.0':
+    resolution: {integrity: sha512-fROxOJj+d7zgWn3oX53EV7ivZoHXQh6JxmtKKp5WmbiymusFC9aZSEujS1LjHHgxxCwxLhGn2Mtb+KknBq1ICw==}
 
   '@emotion/babel-plugin@11.13.5':
     resolution: {integrity: sha512-pxHCpT2ex+0q+HH91/zsdHkw/lXd468DIN2zvfvLtPKLLMo6gQj7oLObq8PhkrxOZb/gGCq03S3Z7PDhS8pduQ==}
@@ -5474,8 +5480,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@formatjs/cli@6.23.3':
-    resolution: {integrity: sha512-T6c1DcsQQPxCXk6YMhLdX047lgNd+8vHWScFRixjSO+2MHOnutfu/p2qhuMLILph7xVNVm6CDmKFMZRm+lCA6g==}
+  '@formatjs/cli@6.23.4':
+    resolution: {integrity: sha512-h9oBqBaDS3FFOJ5pCj6+IWTKJco8RpxrFdXv5Gv+qAbLsvxfj8iikmrAlfs/5+9PtwBLbaWH/cdpjeMoeyTqCA==}
     engines: {node: '>= 20.12.0'}
     hasBin: true
     peerDependencies:
@@ -22116,6 +22122,12 @@ snapshots:
     dependencies:
       '@emnapi/wasi-threads': 2.2.0
       tslib: 2.9.1
+    optional: true
+
+  '@emnapi/core@2.0.0-beta.5':
+    dependencies:
+      '@emnapi/wasi-threads': 2.3.0
+      tslib: 2.9.1
 
   '@emnapi/runtime@1.11.0':
     dependencies:
@@ -22147,6 +22159,11 @@ snapshots:
     optional: true
 
   '@emnapi/wasi-threads@2.2.0':
+    dependencies:
+      tslib: 2.9.1
+    optional: true
+
+  '@emnapi/wasi-threads@2.3.0':
     dependencies:
       tslib: 2.9.1
 
@@ -22538,9 +22555,9 @@ snapshots:
   '@formatjs/cli-native-win32-x64@1.1.43':
     optional: true
 
-  '@formatjs/cli@6.23.3':
+  '@formatjs/cli@6.23.4':
     dependencies:
-      '@emnapi/core': 2.0.0-beta.3
+      '@emnapi/core': 2.0.0-beta.5
       '@emnapi/runtime': 2.0.0-beta.3
     optionalDependencies:
       '@formatjs/cli-native-darwin-arm64': 1.1.42

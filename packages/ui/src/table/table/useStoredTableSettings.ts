@@ -1,5 +1,5 @@
 import { type ColumnVisibilityState, functionalUpdate, type OnChangeFn, type PaginationState } from "@tanstack/react-table";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { defaultPageSizeOptions } from "../../components/pagination/Pagination";
 
@@ -153,26 +153,60 @@ function getColumnVisibilitySettings(
     };
 }
 
-function getPaginationSettings(key: string, userSettings: UserSettings, options: StoredPagedTableSettingsOptions): PaginationSettings {
-    const { pageSize: defaultPageSize, pageSizeOptions = defaultPageSizeOptions, pageIndex, onPageIndexChange } = options;
+function pageSizeOf(settings: UserSettings, options: StoredPagedTableSettingsOptions): number {
+    const { pageSize: defaultPageSize, pageSizeOptions = defaultPageSizeOptions } = options;
+    return settings.pageSize !== undefined && pageSizeOptions.includes(settings.pageSize) ? settings.pageSize : defaultPageSize;
+}
 
-    function pageSizeOf(settings: UserSettings): number {
-        return settings.pageSize !== undefined && pageSizeOptions.includes(settings.pageSize) ? settings.pageSize : defaultPageSize;
-    }
+function getPaginationSettings(
+    key: string,
+    userSettings: UserSettings,
+    options: StoredPagedTableSettingsOptions,
+    onStoredPageSizeWrite: (storedPageSize: number | undefined) => void,
+): PaginationSettings {
+    const { pageSize: defaultPageSize, pageIndex, onPageIndexChange } = options;
 
     return {
-        pagination: { pageIndex, pageSize: pageSizeOf(userSettings) },
+        pagination: { pageIndex, pageSize: pageSizeOf(userSettings, options) },
         onPaginationChange: (updater) => {
             const latestSettings = readUserSettings(key);
-            const pageSize = pageSizeOf(latestSettings);
+            const pageSize = pageSizeOf(latestSettings, options);
             const next = functionalUpdate(updater, { pageIndex, pageSize });
             if (next.pageSize !== pageSize) {
-                writeUserSettings(key, { ...latestSettings, pageSize: next.pageSize === defaultPageSize ? undefined : next.pageSize });
+                const storedPageSize = next.pageSize === defaultPageSize ? undefined : next.pageSize;
+                onStoredPageSizeWrite(storedPageSize);
+                writeUserSettings(key, { ...latestSettings, pageSize: storedPageSize });
             }
             if (next.pageIndex !== pageIndex) {
                 onPageIndexChange(next.pageIndex);
             }
         },
+    };
+}
+
+interface StoredPageSize {
+    key: string;
+    pageSize: number | undefined;
+}
+
+function useFirstPageWhenStoredPageSizeChanges(
+    key: string,
+    options: StoredTableSettingsOptions | StoredPagedTableSettingsOptions,
+): (storedPageSize: number | undefined) => void {
+    const lastStoredPageSize = useRef<StoredPageSize | undefined>(undefined);
+    useEffect(() => {
+        if (options.pageSize === undefined) {
+            return;
+        }
+        const pageSize = readUserSettings(key).pageSize;
+        const last = lastStoredPageSize.current;
+        if (last !== undefined && last.key === key && last.pageSize !== pageSize && options.pageIndex !== 0) {
+            options.onPageIndexChange(0);
+        }
+        lastStoredPageSize.current = { key, pageSize };
+    });
+    return (storedPageSize) => {
+        lastStoredPageSize.current = { key, pageSize: storedPageSize };
     };
 }
 
@@ -194,11 +228,12 @@ export function useStoredTableSettings(
         () => readStoredValue(key),
         () => null,
     );
+    const onStoredPageSizeWrite = useFirstPageWhenStoredPageSizeChanges(key, options);
     const userSettings = parseUserSettings(storedValue);
     const columnVisibilitySettings = getColumnVisibilitySettings(key, userSettings, options.columnVisibility);
 
     if (options.pageSize === undefined) {
         return columnVisibilitySettings;
     }
-    return { ...columnVisibilitySettings, ...getPaginationSettings(key, userSettings, options) };
+    return { ...columnVisibilitySettings, ...getPaginationSettings(key, userSettings, options, onStoredPageSizeWrite) };
 }

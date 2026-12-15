@@ -610,6 +610,84 @@ export const ServerSide: Story = {
 };
 
 /**
+ * For a server that doesn't count its rows, leave out `rowCount` and set `pageCount` to `-1` until the last page.
+ */
+export const UnknownTotal: Story = {
+    parameters: { popupRoom: { side: "above" } },
+    render: function Render(args: TableStoryArgs) {
+        interface ChangeLogEntry {
+            id: string;
+            change: string;
+            author: string;
+        }
+        interface ChangeLogPage {
+            pagination: PaginationState;
+            entries: ChangeLogEntry[];
+            hasNextPage: boolean;
+        }
+        const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
+        const [result, setResult] = useState<ChangeLogPage>();
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, ChangeLogEntry>();
+            return columnHelper.columns([
+                columnHelper.accessor("change", { header: "Change", minSize: 200 }),
+                columnHelper.accessor("author", { header: "Author", size: 160 }),
+            ]);
+        }, []);
+
+        useEffect(() => {
+            async function fetchChangeLog(): Promise<ChangeLogPage> {
+                const allEntries = Array.from({ length: 63 }, (_, index) => ({
+                    id: String(index + 1),
+                    change: `Change ${index + 1}`,
+                    author: ["Anna Berger", "Jonas Huber", "Lena Wagner"][index % 3],
+                }));
+                await new Promise((resolve) => setTimeout(resolve, 400));
+                const start = pagination.pageIndex * pagination.pageSize;
+                const end = start + pagination.pageSize;
+                return { pagination, entries: allEntries.slice(start, end), hasNextPage: end < allEntries.length };
+            }
+            let current = true;
+            void fetchChangeLog().then((nextResult) => {
+                if (current) {
+                    setResult(nextResult);
+                }
+            });
+            return () => {
+                current = false;
+            };
+        }, [pagination]);
+
+        const table = useTable({
+            columns,
+            data: result?.entries ?? [],
+            getRowId: (entry) => entry.id,
+            manualPagination: true,
+            pageCount: result?.hasNextPage ? -1 : pagination.pageIndex + 1,
+            state: { pagination },
+            onPaginationChange: setPagination,
+        });
+
+        return (
+            <Panel>
+                <Table {...args} aria-label="Change log" table={table} loading={result?.pagination !== pagination} />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(await canvas.findByRole("button", { name: "Next page" }, { timeout: 3000 }));
+        await expect(await canvas.findByRole("row", { name: /Change 26\b/ }, { timeout: 3000 })).toBeVisible();
+        await userEvent.dblClick(canvas.getByRole("button", { name: "Next page" }));
+
+        await expect(await canvas.findByRole("row", { name: /Change 51\b/ }, { timeout: 3000 })).toBeVisible();
+        await expect(canvas.getByText("51–63")).toBeVisible();
+        const nextPageButton = canvas.getByRole("button", { name: "Next page" });
+        await expect(nextPageButton).toHaveAttribute("aria-disabled", "true");
+        await expect(nextPageButton).toHaveFocus();
+    },
+};
+
+/**
  * A column with `actionsColumn()` and a `cell` that returns the row's `TableActionsCell`.
  */
 export const RowMenu: Story = {

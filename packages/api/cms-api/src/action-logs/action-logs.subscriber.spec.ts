@@ -56,7 +56,7 @@ describe("ActionLogsSubscriber", () => {
         );
         entityManager = orm.em.fork();
         subscriber = new ActionLogsSubscriber(
-            entityManager as never,
+            orm.em as never,
             { getScopeFromEntity: async () => null } as unknown as ActionLogsService,
             { has: () => true, get: () => "system-user" } as unknown as UserStorageService,
         );
@@ -71,9 +71,18 @@ describe("ActionLogsSubscriber", () => {
         const item = entityManager.create(Item, { id: ITEM_ID, name: "Last name", parent: entityManager.getReference(Parent, PARENT_ID) });
         const changeSet = new ChangeSet<AnyEntity>(item, ChangeSetType.DELETE, {}, entityManager.getMetadata(Item) as EntityMetadata<AnyEntity>);
 
-        const actionLog = await subscriber.createLog(changeSet);
+        const actionLog = await subscriber.createLog(changeSet, entityManager);
 
         expect(actionLog?.type).toBe(ActionLogType.deleted);
         expect(actionLog?.snapshot).toMatchObject({ id: ITEM_ID, name: "Last name", parent: PARENT_ID });
+    });
+
+    // The subscriber is registered with the global entity manager, which can't be used outside a request context,
+    // for instance when a script flushes a fork of it.
+    it("creates the entry with the entity manager that is flushed", async () => {
+        const item = entityManager.create(Item, { id: ITEM_ID, name: "Name", parent: entityManager.getReference(Parent, PARENT_ID) });
+        const changeSet = new ChangeSet<AnyEntity>(item, ChangeSetType.UPDATE, {}, entityManager.getMetadata(Item) as EntityMetadata<AnyEntity>);
+
+        await expect(subscriber.createLog(changeSet, entityManager)).resolves.toBeInstanceOf(ActionLog);
     });
 });

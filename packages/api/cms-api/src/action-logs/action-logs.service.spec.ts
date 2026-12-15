@@ -1,4 +1,5 @@
 import { createMock } from "@golevelup/ts-vitest";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { Logger, type Type } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -60,8 +61,7 @@ class DisablesPermissionCheck {}
 @ActionLogs()
 class WithoutPermission {}
 
-const createService = (discoverService: DiscoverService = createMock<DiscoverService>()) =>
-    new ActionLogsService(createMock(), createMock(), discoverService);
+const createService = (discoverService: DiscoverService = createMock<DiscoverService>()) => new ActionLogsService(createMock(), discoverService);
 
 describe("ActionLogsService.onModuleInit", () => {
     const initWith = (entity: Type<unknown>, { hasScopeProperty = false }: { hasScopeProperty?: boolean } = {}) =>
@@ -96,46 +96,47 @@ describe("ActionLogsService.onModuleInit", () => {
 
 describe("ActionLogsService.getScopeFromEntity", () => {
     const service = createService();
+    const getScope = (entity: object) => service.getScopeFromEntity(entity, createMock<EntityManager>());
 
     afterEach(() => {
         vi.restoreAllMocks();
     });
 
     it("reads the scope from the scope property", async () => {
-        await expect(service.getScopeFromEntity(new WithScopeProperty())).resolves.toEqual([{ domain: "main", language: "de" }]);
+        await expect(getScope(new WithScopeProperty())).resolves.toEqual([{ domain: "main", language: "de" }]);
     });
 
     it("reads the scope from the @ScopedEntity of the entity class", async () => {
-        await expect(service.getScopeFromEntity(new ScopedByCallback())).resolves.toEqual([{ domain: "main", language: "en" }]);
+        await expect(getScope(new ScopedByCallback())).resolves.toEqual([{ domain: "main", language: "en" }]);
     });
 
     it("returns undefined for an entity without a scope", async () => {
-        await expect(service.getScopeFromEntity(new WithoutScope())).resolves.toBeUndefined();
+        await expect(getScope(new WithoutScope())).resolves.toBeUndefined();
     });
 
     it("returns undefined when the scope property is empty", async () => {
-        await expect(service.getScopeFromEntity(Object.assign(new WithScopeProperty(), { scope: undefined }))).resolves.toBeUndefined();
-        await expect(service.getScopeFromEntity(Object.assign(new WithScopeProperty(), { scope: null }))).resolves.toBeUndefined();
+        await expect(getScope(Object.assign(new WithScopeProperty(), { scope: undefined }))).resolves.toBeUndefined();
+        await expect(getScope(Object.assign(new WithScopeProperty(), { scope: null }))).resolves.toBeUndefined();
     });
 
     it("returns undefined when @ScopedEntity resolves to nothing", async () => {
-        await expect(service.getScopeFromEntity(new ScopedByCallbackReturningNothing())).resolves.toBeUndefined();
-        await expect(service.getScopeFromEntity(new ScopedByCallbackReturningEmptyList())).resolves.toBeUndefined();
+        await expect(getScope(new ScopedByCallbackReturningNothing())).resolves.toBeUndefined();
+        await expect(getScope(new ScopedByCallbackReturningEmptyList())).resolves.toBeUndefined();
     });
 
     it("returns undefined when every dimension of the resolved scope is empty", async () => {
-        await expect(service.getScopeFromEntity(new ScopedByCallbackReturningEmptyDimensions())).resolves.toBeUndefined();
+        await expect(getScope(new ScopedByCallbackReturningEmptyDimensions())).resolves.toBeUndefined();
     });
 
     it("keeps a scope without dimensions", async () => {
-        await expect(service.getScopeFromEntity(new ScopedByCallbackReturningScopeWithoutDimensions())).resolves.toEqual([{}]);
+        await expect(getScope(new ScopedByCallbackReturningScopeWithoutDimensions())).resolves.toEqual([{}]);
     });
 
     it("returns undefined and logs the error when the scope lookup throws", async () => {
         const logError = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
 
-        await expect(service.getScopeFromEntity(new ScopedByThrowingCallback())).resolves.toBeUndefined();
-        await expect(service.getScopeFromEntity(new ScopedByRejectingCallback())).resolves.toBeUndefined();
+        await expect(getScope(new ScopedByThrowingCallback())).resolves.toBeUndefined();
+        await expect(getScope(new ScopedByRejectingCallback())).resolves.toBeUndefined();
 
         expect(logError).toHaveBeenCalledTimes(2);
         expect(logError).toHaveBeenCalledWith(expect.stringContaining("ScopedByThrowingCallback"), expect.any(String));
@@ -143,8 +144,6 @@ describe("ActionLogsService.getScopeFromEntity", () => {
     });
 
     it("drops empty entries from the resolved scopes", async () => {
-        await expect(service.getScopeFromEntity(new ScopedByCallbackReturningListWithEmptyEntry())).resolves.toEqual([
-            { domain: "main", language: "en" },
-        ]);
+        await expect(getScope(new ScopedByCallbackReturningListWithEmptyEntry())).resolves.toEqual([{ domain: "main", language: "en" }]);
     });
 });

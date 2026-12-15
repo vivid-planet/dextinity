@@ -81,7 +81,6 @@ const createAclService = ({
 } = {}): ActionLogsAclService => {
     const actionLogsService = new ActionLogsService(
         createMock(),
-        createMock(),
         createMock<DiscoverService>({
             discoverTargetEntities: () => [News, Product, PublicEntity].map((entity) => ({ entity, metadata: { properties: {} } })) as never,
         }),

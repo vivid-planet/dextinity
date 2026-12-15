@@ -1,4 +1,4 @@
-import { type AnyEntity, EntityManager, type EntityMetadata, type EntityName } from "@mikro-orm/postgresql";
+import type { AnyEntity, EntityManager, EntityMetadata, EntityName } from "@mikro-orm/postgresql";
 import { Injectable, Logger, type OnModuleInit, type Type } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 
@@ -17,7 +17,6 @@ export class ActionLogsService implements OnModuleInit {
 
     constructor(
         private readonly moduleRef: ModuleRef,
-        private readonly entityManager: EntityManager,
         private readonly discoverService: DiscoverService,
     ) {}
 
@@ -47,7 +46,7 @@ export class ActionLogsService implements OnModuleInit {
         return this.loggedEntities;
     }
 
-    async getScopeFromEntity<T extends AnyEntity>(entity: T): Promise<ContentScope[] | undefined> {
+    async getScopeFromEntity<T extends AnyEntity>(entity: T, entityManager: EntityManager): Promise<ContentScope[] | undefined> {
         if ("scope" in entity) {
             return toScopes(entity.scope);
         }
@@ -58,7 +57,7 @@ export class ActionLogsService implements OnModuleInit {
                     scoped,
                     entity: entity.constructor as EntityName<AnyEntity>,
                     row: entity,
-                    entityManager: this.entityManager,
+                    entityManager,
                     moduleRef: this.moduleRef,
                 });
                 return toScopes(scopedEntityScope);

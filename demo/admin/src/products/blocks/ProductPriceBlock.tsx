@@ -109,6 +109,7 @@ const ProductPriceBlock: BlockInterface<ProductPriceBlockData, State, ProductPri
             : [],
 
     icon: () => <Tag color="primary" />,
+    extractTextContents: () => [],
 };
 
 export { ProductPriceBlock };

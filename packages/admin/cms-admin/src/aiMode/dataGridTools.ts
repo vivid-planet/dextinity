@@ -239,7 +239,8 @@ export function createDataGridTools({
             name: `get_${entityName}_grid_rows`,
             description:
                 `Get the ${entityLabel} the grid open in the admin shows: the rows${isPaged ? " of the current page" : ""}, the total number of rows, and the grid's search, filters, sorting${isPaged ? ", and page" : ""}. ` +
-                `A row has its ID and the values of the columns ${dataColumns.map(describeColumn).join(", ")} that are text, numbers, or booleans. ` +
+                `A row has its ID and the values of the columns ${dataColumns.map(describeColumn).join(", ")} that are text, numbers, or booleans, and nothing else: if an answer needs data that isn't in them, say that the grid doesn't show it instead of concluding from the rows. ` +
+                `Numbers are raw values: name a unit or currency only if the column's description gives it. With a search or filters, the rows and the total are only those that match them. ` +
                 `To search, filter, ${isPaged ? "sort, or page" : "or sort"}, use set_${entityName}_grid_view${openEditForm ? `; to open a row, use open_${entityName}_form` : ""}.`,
             inputSchema: { type: "object", properties: {} },
             readOnlyHint: true,
@@ -382,7 +383,7 @@ function createOpenFormTool({
 
     return {
         name: `open_${entityName}_form`,
-        description: `Open ${opens.join(", ")}. Once it is open, the form offers its own tools to read and fill it in.`,
+        description: `Open ${opens.join(", ")}. Once it is open, the form offers its own tools to read and fill it in. Open it only when the user asks for it, or after telling them that you open it and why.`,
         inputSchema: {
             type: "object",
             properties: openEditForm

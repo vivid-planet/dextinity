@@ -3,6 +3,7 @@ import { createContext, type PropsWithChildren, useCallback, useContext, useMemo
 
 import { useUserPermissionCheck } from "../userPermissions/hooks/currentUser";
 import { isAiHubConfigured } from "./aiHubConfig";
+import { forgetStoredConversation } from "./aiModeConversationStorage";
 import { AiModeToolsetsProvider, useHasAiModeToolsets } from "./AiModeToolsets";
 
 /** @experimental */
@@ -65,8 +66,11 @@ function AiModeStateProvider({ isEnabled, children }: PropsWithChildren<{ isEnab
     const isOpen = isEnabled && isAvailable && isStoredOpen;
 
     const toggle = useCallback(() => {
-        setIsOpen((value) => !value);
-    }, [setIsOpen]);
+        if (isStoredOpen) {
+            forgetStoredConversation();
+        }
+        setIsOpen(!isStoredOpen);
+    }, [isStoredOpen, setIsOpen]);
 
     const value = useMemo(() => ({ isEnabled, isAvailable, isOpen, toggle }), [isEnabled, isAvailable, isOpen, toggle]);
 

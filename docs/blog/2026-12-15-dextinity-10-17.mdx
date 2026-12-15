@@ -71,7 +71,7 @@ For your own tools, `KubernetesJob` has the new fields `attempts`, `failureReaso
 - **`dextinity-upload-build-assets`:** Storage credentials no longer need to be command-line arguments, which tools like npm can print to build logs. Each storage option falls back to an environment variable, such as `BUILD_ASSETS_S3_SECRET_ACCESS_KEY` or `BUILD_ASSETS_AZURE_ACCOUNT_KEY`. A flag still takes precedence over its variable. [#7882](https://github.com/vivid-planet/dextinity/pull/7882)
 
     ```bash
-    export BUILD_ASSETS_S3_BUCKET=<bucket> BUILD_ASSETS_S3_ACCESS_KEY_ID=<id> BUILD_ASSETS_S3_SECRET_ACCESS_KEY=<key>
+    export BUILD_ASSETS_S3_BUCKET="your-bucket" BUILD_ASSETS_S3_ACCESS_KEY_ID="your-access-key-id" BUILD_ASSETS_S3_SECRET_ACCESS_KEY="your-secret-access-key"
     npx dextinity-upload-build-assets --driver s3 --storage-key-prefix my-project
     ```
 

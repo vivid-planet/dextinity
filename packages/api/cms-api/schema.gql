@@ -225,6 +225,13 @@ type KubernetesJob {
   attempts: [KubernetesJobAttempt!]!
 }
 
+enum KubernetesJobStatus {
+  pending
+  active
+  succeeded
+  failed
+}
+
 """
 A single attempt (Pod) of a Job. A Job has multiple attempts if it was retried.
 """
@@ -238,13 +245,6 @@ type KubernetesJobAttempt {
   """
   terminationReason: String
   exitCode: Int
-}
-
-enum KubernetesJobStatus {
-  pending
-  active
-  succeeded
-  failed
 }
 
 type PaginatedDamMediaAlternatives {

@@ -14,7 +14,7 @@ export {
 export { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
 export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
 export { summarizeBlockStateForAiMode } from "./aiMode/blockStateSummary";
-export { type AiModeFormField, isAiModeFormOpen } from "./aiMode/formTools";
+export type { AiModeFormField } from "./aiMode/formTools";
 export { useAiModeDataGridToolset } from "./aiMode/useAiModeDataGridToolset";
 export { type AiModePageTreeDocumentTab, useAiModePageTreeDocumentToolset } from "./aiMode/useAiModePageTreeDocumentToolset";
 export { AnchorBlock } from "./blocks/AnchorBlock";

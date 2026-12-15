@@ -14,11 +14,7 @@ type ReferenceOption = Record<string, unknown> & { id: string };
 
 export const getAiModeFormToolsetId = (entityName: string) => `${entityName}_form`;
 
-/**
- * Whether the form of the entity with the ID is open, or with an ID of null, the form for a new one, for `isOpen` of `waitForOpenedPage`.
- *
- * @experimental
- */
+/** Whether the form of the entity with the ID is open, or with an ID of null, the form for a new one, for `isOpen` of `waitForOpenedPage`. */
 export const isAiModeFormOpen = ({ toolsets }: AiModeOpenedPageState, { entityName, id }: { entityName: string; id: string | null }) =>
     toolsets.some((toolset) => toolset.id === getAiModeFormToolsetId(entityName) && toolset.context?.id === id);
 

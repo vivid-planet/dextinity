@@ -55,10 +55,12 @@ handler: (args, { waitForOpenedPage }) => {
     openEditForm(id);
     return waitForOpenedPage({
         result: `Opened the form of the row ${id}.`,
-        isOpen: (state) => isAiModeFormOpen(state, { entityName: "news", id }),
+        isOpen: ({ toolsets }) => toolsets.some((toolset) => toolset.id === "news_form" && toolset.context?.id === id),
     });
 },
 ```
+
+`AiModeFormToolset` registers its toolset as `<entityName>_form`, with the ID of the entity in its context, or `null` in the form for a new one.
 
 It resolves once `isOpen` returns true for the mounted toolsets and the pathname. A tool that knows what it opens waits for that toolset: `open_<entity>_form` and `open_dam_file` for the form of the entity with that ID, `open_dam_folder` for the DAM grid in that folder, and `open_page_tree_node` for the editor of that node. `open_admin_page` knows nothing of the page it opens, which may register its toolsets once its data has loaded, or none. It waits for the route to change, and then with `quietPeriodMs` until no toolset has changed for a second, so a page without tools needs no flag in the menu.
 

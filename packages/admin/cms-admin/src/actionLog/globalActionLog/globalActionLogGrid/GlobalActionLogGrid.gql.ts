@@ -15,6 +15,10 @@ const globalActionLogGridFragment = gql`
             id
             name
         }
+        snapshotUser {
+            id
+            name
+        }
         ...ActionLogShowVersionDialog
     }
     ${actionLogShowVersionDialogFragment}

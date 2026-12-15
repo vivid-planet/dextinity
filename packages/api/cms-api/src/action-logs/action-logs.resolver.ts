@@ -226,4 +226,14 @@ export class ActionLogsResolver {
     async user(@Parent() actionLog: ActionLog): Promise<ActionLogsUser> {
         return this.actionLogsUserLoader.load(actionLog.userId);
     }
+
+    @ResolveField(() => ActionLogsUser, {
+        nullable: true,
+        description:
+            "The user that the entry's snapshot refers to with `userId`, for instance the user of a permission. Null when the snapshot has no `userId`.",
+    })
+    async snapshotUser(@Parent() actionLog: ActionLog): Promise<ActionLogsUser | null> {
+        const userId = actionLog.snapshot?.userId;
+        return typeof userId === "string" ? this.actionLogsUserLoader.load(userId) : null;
+    }
 }

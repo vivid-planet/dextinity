@@ -28,6 +28,7 @@ import { ActionLogDialog } from "../../actionLog/actionLogDialog/ActionLogDialog
 import { ActionLogShowVersionDialog } from "../../actionLog/actionLogShowVersionDialog/ActionLogShowVersionDialog";
 import { ActionLogTypeChip } from "../../components/actionLogTypeChip/ActionLogTypeChip";
 import { useActionLogTypeValueOptions } from "../../components/actionLogTypeChip/useActionLogTypeValueOptions";
+import { getEntitySecondaryText } from "../../components/entitySecondaryText/getEntitySecondaryText";
 import { ScopeCell } from "../../components/scopeCell/ScopeCell";
 import { UserCell } from "../../components/userCell/UserCell";
 import { globalActionLogEntityNamesQuery, globalActionLogGridQuery } from "./GlobalActionLogGrid.gql";
@@ -142,7 +143,7 @@ export function GlobalActionLogGrid() {
                 sortable: false,
                 filterable: false,
                 renderCell: ({ row }) => (
-                    <GridCellContent primaryText={row.displayName ?? row.entityId} secondaryText={row.displayName ? row.entityId : undefined} />
+                    <GridCellContent primaryText={row.displayName ?? row.entityId} secondaryText={getEntitySecondaryText(row)} />
                 ),
             },
             {

@@ -114,7 +114,7 @@ describe("ActionLogsResolver", () => {
             createMock<EntityManager<PostgreSqlDriver>>({ findAndCount: findAndCount as never, createQueryBuilder: (() => queryBuilder) as never }),
             userPermissionsService,
             createMock<PreviousActionLogLoaderService>({ load: loadPreviousVersion as never }),
-            createMock<ActionLogsUserLoaderService>(),
+            createMock<ActionLogsUserLoaderService>({ load: async (userId: string) => ({ id: userId, name: `Name of ${userId}` }) }),
             createActionLogsService([LoggedEntity, PublicLoggedEntity, UnscopedLoggedEntity]),
             new ActionLogsAclService(createMock<EntityManager>(), actionLogsService, userPermissionsService, new AccessControlService()),
             new AccessControlService(),
@@ -246,6 +246,23 @@ describe("ActionLogsResolver", () => {
 
         it("returns null for an entry of an entity that is no longer logged", () => {
             expect(resolver.displayName({ entityName: "RemovedEntity", snapshot: { title: "Title" } } as unknown as ActionLog)).toBeNull();
+        });
+    });
+
+    describe("snapshotUser", () => {
+        it("loads the user that the entry's snapshot refers to", async () => {
+            await expect(resolver.snapshotUser({ snapshot: { userId: "user-1", permission: "news" } } as unknown as ActionLog)).resolves.toEqual({
+                id: "user-1",
+                name: "Name of user-1",
+            });
+        });
+
+        it("returns null when the snapshot has no user ID", async () => {
+            await expect(resolver.snapshotUser({ snapshot: { title: "Title" } } as unknown as ActionLog)).resolves.toBeNull();
+        });
+
+        it("returns null when the entry has no snapshot", async () => {
+            await expect(resolver.snapshotUser({} as unknown as ActionLog)).resolves.toBeNull();
         });
     });
 });

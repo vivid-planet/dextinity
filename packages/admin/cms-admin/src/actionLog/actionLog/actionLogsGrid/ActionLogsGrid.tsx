@@ -23,6 +23,7 @@ import { type ContentScope, useContentScope } from "../../../contentScope/Provid
 import { DataGrid } from "../../../dataGrid/DataGrid";
 import { ActionLogTypeChip } from "../../components/actionLogTypeChip/ActionLogTypeChip";
 import { useActionLogTypeValueOptions } from "../../components/actionLogTypeChip/useActionLogTypeValueOptions";
+import { getEntitySecondaryText } from "../../components/entitySecondaryText/getEntitySecondaryText";
 import { UserCell } from "../../components/userCell/UserCell";
 import { ActionLogDialog } from "../actionLogDialog/ActionLogDialog";
 import { ActionLogShowVersionDialog } from "../actionLogShowVersionDialog/ActionLogShowVersionDialog";
@@ -43,7 +44,8 @@ export type ActionLogsGridProps = {
      * Renders the second line of an entry's entity, for instance to name a related entity that the snapshot only holds
      * the ID of. Receives the entry's snapshot.
      *
-     * Defaults to the entity's ID when the entry has a display name.
+     * Defaults to the user that the entry's snapshot refers to with `userId`, otherwise to the entity's ID when the
+     * entry has a display name.
      */
     renderEntitySecondaryText?: (snapshot: Record<string, unknown>, entityId: string) => ReactNode;
 };
@@ -98,11 +100,7 @@ export function ActionLogsGrid({ entity, scope: entityScope, renderEntitySeconda
                 renderCell: ({ row }) => {
                     const snapshot = row.snapshot as Record<string, unknown> | null | undefined;
                     const secondaryText =
-                        renderEntitySecondaryText && snapshot
-                            ? renderEntitySecondaryText(snapshot, row.entityId)
-                            : row.displayName
-                              ? row.entityId
-                              : undefined;
+                        renderEntitySecondaryText && snapshot ? renderEntitySecondaryText(snapshot, row.entityId) : getEntitySecondaryText(row);
                     return <GridCellContent primaryText={row.displayName ?? row.entityId} secondaryText={secondaryText} />;
                 },
             },

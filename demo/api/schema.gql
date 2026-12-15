@@ -19,6 +19,11 @@ type ActionLog {
   previousVersion: ActionLog
   scope: [JSONObject!]
   snapshot: JSONObject
+
+  """
+  The user that the entry's snapshot refers to with `userId`, for instance the user of a permission. Null when the snapshot has no `userId`.
+  """
+  snapshotUser: ActionLogsUser
   type: ActionLogType!
   user: ActionLogsUser!
   version: Int!

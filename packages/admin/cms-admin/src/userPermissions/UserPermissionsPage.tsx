@@ -22,16 +22,11 @@ import { ActionLogsGrid } from "../actionLog/actionLog/actionLogsGrid/ActionLogs
 import { ContentScopeIndicator } from "../contentScope/ContentScopeIndicator";
 import { useContentScopeConfig } from "../contentScope/useContentScopeConfig";
 import { useRoutePathBelowContentScope } from "../contentScope/useRoutePathBelowContentScope";
-import { UserPermissionActionLogUser } from "./actionLog/UserPermissionActionLogUser";
 import { useUserPermissionCheck } from "./hooks/currentUser";
 import { UserPermissionsUserPageBasicDataPanel } from "./user/basicData/UserBasicData";
 import { UserPermissionsUserPagePermissionsPanel } from "./user/permissions/PermissionsPanel";
 import { UserPermissionsUserPageToolbar } from "./user/UserPageToolbar";
 import { UserPermissionsUserGrid } from "./UserGrid";
-
-function renderUserPermissionUser(snapshot: Record<string, unknown>) {
-    return typeof snapshot.userId === "string" ? <UserPermissionActionLogUser userId={snapshot.userId} /> : undefined;
-}
 
 function UserPermissionsMoreActionsMenu() {
     const stackSwitchApi = useStackSwitchApi();
@@ -83,7 +78,7 @@ export const UserPermissionsPage = () => {
                         <ToolbarBackButton />
                         <ToolbarAutomaticTitleItem />
                     </StackToolbar>
-                    <ActionLogsGrid entity="UserPermission" renderEntitySecondaryText={renderUserPermissionUser} />
+                    <ActionLogsGrid entity="UserPermission" />
                 </StackPage>
                 <StackPage name="edit" title={<FormattedMessage id="dextinity.userPermissions.edit" defaultMessage="User" />}>
                     {(userId) => (

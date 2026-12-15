@@ -5,6 +5,7 @@ import {
     type EntityClass,
     EntityManager,
     type EntityProperty,
+    type EventArgs,
     type EventSubscriber,
     type FlushEventArgs,
     PostgreSqlDriver,
@@ -43,6 +44,10 @@ function getReferencedPrimaryKeys(entity: AnyEntity, relations: EntityProperty[]
     return referencedPrimaryKeys;
 }
 
+function isLogged(entity: AnyEntity): boolean {
+    return Reflect.hasOwnMetadata(ACTION_LOGS_METADATA_KEY, entity.constructor.prototype);
+}
+
 @Injectable()
 export class ActionLogsSubscriber implements EventSubscriber {
     private readonly logger = new Logger(ActionLogsSubscriber.name);
@@ -57,15 +62,26 @@ export class ActionLogsSubscriber implements EventSubscriber {
 
     async onFlush(args: FlushEventArgs): Promise<void> {
         const changeSets = args.uow.getChangeSets();
-        for (const changeSet of changeSets.filter((changeSet) =>
-            Reflect.hasOwnMetadata(ACTION_LOGS_METADATA_KEY, changeSet.entity.constructor.prototype),
-        )) {
+        for (const changeSet of changeSets.filter((changeSet) => changeSet.type !== ChangeSetType.CREATE && isLogged(changeSet.entity))) {
             const actionLog = await this.createLog(changeSet, args.em as EntityManager<PostgreSqlDriver>);
             if (!actionLog) {
                 continue;
             }
             args.uow.computeChangeSet(actionLog, ChangeSetType.CREATE);
             args.uow.recomputeSingleChangeSet(actionLog);
+        }
+    }
+
+    // A created entity is logged after its insert, because the database may generate its primary key. The insert
+    // still runs in the transaction of the flush.
+    async afterCreate(args: EventArgs<AnyEntity>): Promise<void> {
+        if (!args.changeSet || !isLogged(args.entity)) {
+            return;
+        }
+        const entityManager = args.em as EntityManager<PostgreSqlDriver>;
+        const actionLog = await this.createLog(args.changeSet, entityManager);
+        if (actionLog) {
+            await entityManager.insert(actionLog);
         }
     }
 

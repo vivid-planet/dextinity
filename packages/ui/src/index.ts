@@ -37,7 +37,7 @@ export {
 } from "./components/bulkActionBar/BulkActionBar";
 export { type BulkActionBarOwnerState, type BulkActionBarProps, defaultBulkActionBarLabels } from "./components/bulkActionBar/BulkActionBar";
 export { type BulkActionBarButtonAction, type BulkActionBarMenuAction } from "./components/bulkActionBar/BulkActionBar";
-export { Button, type ButtonOwnerState, type ButtonProps } from "./components/button/Button";
+export { Button, type ButtonLabels, type ButtonOwnerState, type ButtonProps } from "./components/button/Button";
 export { Card, type CardOwnerState, type CardProps, type CardSlotProps, type CardSlots } from "./components/card/Card";
 export { CardRow, type CardRowOwnerState, type CardRowProps, type CardRowSlotProps } from "./components/card/CardRow";
 export { Checkbox, type CheckboxOwnerState, type CheckboxProps, type CheckboxSlotProps } from "./components/checkbox/Checkbox";

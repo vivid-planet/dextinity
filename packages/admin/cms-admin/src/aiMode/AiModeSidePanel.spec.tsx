@@ -394,7 +394,7 @@ describe("AiModeSidePanel", () => {
         fireEvent.click(screen.getByRole("button", { name: "Finish loading the form" }));
 
         expect(await result).toBe(
-            "Opened the form. The tools available now: open_page_tree_node, set_form_values. The tools of the page that was open before are gone, so don't call them: open_form.",
+            "Opened the form. These tools are available now: set_form_values. The tools of the page that was open before are gone, so don't call them: open_form.",
         );
         expect(getRegisteredTools().map(({ name }) => name)).toEqual(["open_page_tree_node", "set_form_values"]);
     });

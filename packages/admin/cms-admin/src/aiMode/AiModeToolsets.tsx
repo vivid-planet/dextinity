@@ -9,7 +9,7 @@ export type AiModeToolHelpers = {
     clearTextSelection: () => void;
     /**
      * For a tool that opens another page or view, so that the agent gets its result only once it can use the tools there.
-     * Resolves with `result`, the tools available now, and the tools of the previous page that are gone, once `isOpen`
+     * Resolves with `result`, the tools the page added, and the tools of the previous page that are gone, once `isOpen`
      * returns true, or after a timeout with a note on why the page may not show its tools.
      */
     waitForOpenedPage: (options: AiModeWaitForOpenedPageOptions) => Promise<string>;

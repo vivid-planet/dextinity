@@ -86,6 +86,7 @@ export function createWaitForOpenedPage({
         const hasOpened = await waitUntilOpen({ store, pathname, isOpen, quietPeriodMs, timeoutMs });
 
         const toolNames = getToolNames(store);
+        const addedTools = toolNames.filter((name) => !toolNamesBeforeCall.includes(name));
         const removedTools = toolNamesBeforeCall.filter((name) => !toolNames.includes(name));
 
         return [
@@ -93,7 +94,8 @@ export function createWaitForOpenedPage({
             hasOpened
                 ? null
                 : `The admin didn't show it within ${timeoutMs / 1000} seconds. The page may offer no tools of its own, still be loading, or a dialog may be open, e.g. one that asks the user whether to discard unsaved changes.`,
-            `The tools available now: ${toolNames.join(", ")}.`,
+            addedTools.length === 0 && removedTools.length === 0 ? "The tools stay the same." : null,
+            addedTools.length > 0 ? `These tools are available now: ${addedTools.join(", ")}.` : null,
             removedTools.length > 0 ? `The tools of the page that was open before are gone, so don't call them: ${removedTools.join(", ")}.` : null,
         ]
             .filter((sentence) => sentence !== null)

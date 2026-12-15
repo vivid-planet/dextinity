@@ -87,7 +87,7 @@ describe("waitForOpenedPage", () => {
         vi.useRealTimers();
     });
 
-    it("resolves once the page is open, with the tools available now and those of the previous page that are gone", async () => {
+    it("resolves once the page is open, with the tools it added and those of the previous page that are gone", async () => {
         const { waitForOpenedPage } = renderPages();
         const onResolved = vi.fn();
 
@@ -100,7 +100,7 @@ describe("waitForOpenedPage", () => {
         await result;
 
         expect(onResolved).toHaveBeenCalledWith(
-            "Opened the form. The tools available now: open_admin_page, get_form_state, set_form_values. " +
+            "Opened the form. These tools are available now: get_form_state, set_form_values. " +
                 "The tools of the page that was open before are gone, so don't call them: get_grid_rows, open_form.",
         );
     });
@@ -110,7 +110,15 @@ describe("waitForOpenedPage", () => {
 
         click("form");
 
-        expect(await waitForOpenedPage({ result: "Opened the form.", isOpen: isFormOpen })).toMatch(/^Opened the form\. The tools available now/);
+        expect(await waitForOpenedPage({ result: "Opened the form.", isOpen: isFormOpen })).toMatch(
+            /^Opened the form\. These tools are available now/,
+        );
+    });
+
+    it("says that the tools stay the same when the opened page has the tools of the previous one", async () => {
+        const { waitForOpenedPage } = renderPages();
+
+        expect(await waitForOpenedPage({ result: "Opened the folder.", isOpen: () => true })).toBe("Opened the folder. The tools stay the same.");
     });
 
     it("resolves after the timeout with a note on why the page may not be open", async () => {
@@ -123,7 +131,7 @@ describe("waitForOpenedPage", () => {
 
         expect(await result).toBe(
             "Opened the form. The admin didn't show it within 10 seconds. The page may offer no tools of its own, still be loading, " +
-                "or a dialog may be open, e.g. one that asks the user whether to discard unsaved changes. The tools available now: open_admin_page. " +
+                "or a dialog may be open, e.g. one that asks the user whether to discard unsaved changes. " +
                 "The tools of the page that was open before are gone, so don't call them: get_grid_rows, open_form.",
         );
     });
@@ -148,7 +156,7 @@ describe("waitForOpenedPage", () => {
 
         vi.advanceTimersByTime(400);
         await act(async () => undefined);
-        expect(onResolved).toHaveBeenCalledWith(expect.stringMatching(/^Opened the page\. The tools available now: open_admin_page, get_form_state/));
+        expect(onResolved).toHaveBeenCalledWith(expect.stringMatching(/^Opened the page\. These tools are available now: get_form_state/));
     });
 
     it("with a quiet period, resolves for a page without tools of its own", async () => {
@@ -161,7 +169,7 @@ describe("waitForOpenedPage", () => {
         vi.advanceTimersByTime(1000);
 
         expect(await result).toBe(
-            "Opened the page. The tools available now: open_admin_page. The tools of the page that was open before are gone, so don't call them: get_grid_rows, open_form.",
+            "Opened the page. The tools of the page that was open before are gone, so don't call them: get_grid_rows, open_form.",
         );
     });
 });

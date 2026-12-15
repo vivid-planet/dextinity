@@ -64,7 +64,7 @@ handler: (args, { waitForOpenedPage }) => {
 
 It resolves once `isOpen` returns true for the mounted toolsets and the pathname. A tool that knows what it opens waits for that toolset: `open_<entity>_form` and `open_dam_file` for the form of the entity with that ID, `open_dam_folder` for the DAM grid in that folder, and `open_page_tree_node` for the editor of that node. `open_admin_page` knows nothing of the page it opens, which may register its toolsets once its data has loaded, or none. It waits for the route to change, and then with `quietPeriodMs` until no toolset has changed for a second, so a page without tools needs no flag in the menu.
 
-The result tells the agent the tools available now and which tools of the page that was open before are gone. If the admin doesn't show the page within 10 seconds, the call still succeeds, with a note that the page may offer no tools of its own, still be loading, or that a dialog may be open, e.g. the one that asks the user whether to discard unsaved changes.
+The result tells the agent which tools the page added and which tools of the page that was open before are gone, or that the tools stay the same. If the admin doesn't show the page within 10 seconds, the call still succeeds, with a note that the page may offer no tools of its own, still be loading, or that a dialog may be open, e.g. the one that asks the user whether to discard unsaved changes.
 
 ### Context
 

@@ -3,7 +3,6 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { isFuture, isPast } from "date-fns";
 import type { Request } from "express";
-import getUuid from "uuid-by-string";
 
 import { AbstractAccessControlService } from "./access-control.service.js";
 import {
@@ -18,6 +17,7 @@ import { UserContentScopes } from "./entities/user-content-scopes.entity.js";
 import { UserPermission, UserPermissionSource } from "./entities/user-permission.entity.js";
 import type { ContentScope } from "./interfaces/content-scope.interface.js";
 import type { User } from "./interfaces/user.js";
+import { stringToUuid } from "./string-to-uuid.js";
 import { ACCESS_CONTROL_SERVICE, USER_PERMISSIONS_OPTIONS, USER_PERMISSIONS_USER_SERVICE } from "./user-permissions.constants.js";
 import {
     type AccessControlServiceInterface,
@@ -198,7 +198,7 @@ export class UserPermissionsService {
                 }
                 for (const p of permissionsByRule) {
                     const permission = new UserPermission();
-                    permission.id = getUuid(JSON.stringify(p));
+                    permission.id = stringToUuid(JSON.stringify(p));
                     permission.source = UserPermissionSource.BY_RULE;
                     permission.userId = user.id;
                     permission.overrideContentScopes = !!p.contentScopes;

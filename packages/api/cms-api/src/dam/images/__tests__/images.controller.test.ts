@@ -3,6 +3,7 @@ import { plainToInstance } from "class-transformer";
 import type { Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
+import type { BlobStorageBackendService } from "../../../blob-storage/backends/blob-storage-backend.service.js";
 import type { ScaledImagesCacheService } from "../../../blob-storage/cache/scaled-images-cache.service.js";
 import { FocalPoint } from "../../../file-utils/focal-point.enum.js";
 import { ImgproxyBuilder } from "../../../imgproxy/imgproxy.builder.js";
@@ -14,6 +15,7 @@ import { HashImageParams } from "../dto/image.params.js";
 import type { ImageCropArea } from "../entities/image-crop-area.entity.js";
 import { createImagesController } from "../images.controller.js";
 import { ImagesService } from "../images.service.js";
+import { ScaledImagesService } from "../scaled-images.service.js";
 
 interface ImagesControllerForTest {
     smartCroppedImage(params: HashImageParams, accept: string, res: Response): Promise<void>;
@@ -53,14 +55,15 @@ function createController({
     } as unknown as ScaledImagesCacheService;
     const blobStorageBackendService = { getBackendFilePathPrefix: () => "" };
 
+    const scaledImagesService = new ScaledImagesService(config, imgproxyService, blobStorageBackendService as unknown as BlobStorageBackendService);
+
     const ImagesController = createImagesController({ damBasePath });
     return new (ImagesController as unknown as new (...dependencies: unknown[]) => ImagesControllerForTest)(
-        config,
-        imgproxyService,
         filesService,
         new ImagesService(config),
+        scaledImagesService,
+        imgproxyService,
         cacheService,
-        blobStorageBackendService,
         null,
     );
 }

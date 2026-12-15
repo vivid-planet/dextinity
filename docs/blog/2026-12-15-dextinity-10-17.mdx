@@ -1,0 +1,177 @@
+---
+slug: dextinity-10-17
+title: "Dextinity 10.17: Decorative videos, license tags in file fields and retried cron jobs"
+description: Dextinity 10.17 lets editors mark videos as decorative, shows license problems wherever a file is used, explains retried and killed cron jobs and closes several content-scope gaps.
+authors: [dextinity]
+tags: [release]
+image: /img/blog/release-10-17/dextinity-10-17-poster.jpg
+---
+
+<video
+    src="/img/blog/release-10-17/dextinity-10-17.mp4"
+    poster="/img/blog/release-10-17/dextinity-10-17-poster.jpg"
+    autoPlay
+    muted
+    loop
+    playsInline
+    controls
+    style={{ width: "100%", borderRadius: 12 }}
+/>
+
+Dextinity 10.17 is out. Editors can hide background videos from screen readers, see expiring licenses right in the block where they use a file, and the Cron Jobs page finally tells you why a job was retried. The release also closes content-scope gaps in the page tree API and fixes a long list of things in search, the Asset Manager, the block preview and the TipTap editor.
+
+<!-- truncate -->
+
+## Highlights
+
+### Mark videos as decorative
+
+A background video in a stage is pure decoration, but screen readers still announced it. The video blocks gave you no way to hide it from assistive technology (WCAG 1.1.1).
+
+`DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` now have a "Decorative video" switch. When it's on, the site renders the video with `aria-hidden="true"`. YouTube and Vimeo players are also taken out of the tab order. The play/pause button stays accessible.
+
+<video src="/img/blog/release-10-17/decorative-video.mp4" autoPlay muted loop playsInline controls style={{ width: "100%", borderRadius: 12 }} />
+
+The switch is only available while "Show controls" is off: `aria-hidden` would also hide the controls from screen reader users. Turning on the controls resets the switch, and the site ignores the option for a video with controls.
+
+![The video block settings with "Show controls" off and "Decorative video" on.](/img/blog/release-10-17/decorative-video.webp)
+
+There's nothing to do in your project: update `@dextinity/cms-api`, `@dextinity/cms-admin` and `@dextinity/site-react` (or `@dextinity/site-nextjs`), and editors get the switch. A block created with `createDamVideoBlock` has it when `controls` is enabled. [#7718](https://github.com/vivid-planet/dextinity/pull/7718)
+
+### License problems where a file is used
+
+Editors only saw in the Asset Manager that a file's license expires soon, has expired or isn't valid yet. Nothing warned them when they picked the file in a block, so they found out when the file was no longer delivered.
+
+With the DAM license feature enabled, `FileField` now shows the license tag below the name of the selected file if its license expires within 30 days, has expired or isn't valid yet. Every block that uses `FileField` gets it, for instance the image, video and download link blocks.
+
+<video src="/img/blog/release-10-17/file-field-license.mp4" autoPlay muted loop playsInline controls style={{ width: "100%", borderRadius: 12 }} />
+
+![An image block whose file shows the red "License expired" tag.](/img/blog/release-10-17/file-field-license.webp)
+
+The tags only appear when `enableLicenseFeature` is set in the DAM config of the API and the admin. [#7609](https://github.com/vivid-planet/dextinity/pull/7609)
+
+### See why a cron job was retried
+
+When a job's Pod runs out of memory, Kubernetes retries it. The Cron Jobs page showed such a job as one run, its log mixed both attempts without a separator, and the reason a Pod ended (OOMKilled, deadline) appeared nowhere in the admin.
+
+The status column of the job runs now shows how many attempts a retried job had, why attempts ended abnormally and why the job failed, for example `2 attempts • 2× OOMKilled (exit 137) • Retry limit exceeded`. The tooltip adds the message of the Job's `Failed` condition. The logs are sorted by attempt, and each attempt starts and ends with a line that names the Pod and why it ended.
+
+<video src="/img/blog/release-10-17/cron-jobs.mp4" autoPlay muted loop playsInline controls style={{ width: "100%", borderRadius: 12 }} />
+
+![The job runs of a cron job: a pending job after an OOM kill, a job that failed after two OOM kills with its tooltip, and a job that exceeded its deadline.](/img/blog/release-10-17/cron-jobs.webp)
+
+A job waiting for its retry is now `pending` instead of `failed`. Kubernetes waits a few seconds to minutes before it retries a job, and during that time the admin reported the job as failed, so a cron job or a build could be started a second time while the retry was pending.
+
+For your own tools, `KubernetesJob` has the new fields `attempts`, `failureReason` and `failureMessage`. [#7022](https://github.com/vivid-planet/dextinity/pull/7022)
+
+## Security
+
+- **Content scopes in the page tree:** `PageTreeService` didn't check scope IDs nested inside input objects. An editor restricted to one scope could read and overwrite documents of another scope, for instance by passing a foreign `pageId` to `savePage` or a foreign `parentId` to `movePageTreeNodesByPos`. Attaching a document that belongs to another node and placing a node below a parent in a different scope are now rejected. Update `@dextinity/cms-api`. [#6564](https://github.com/vivid-planet/dextinity/pull/6564)
+- **Sentry:** Errors reported by `SentryModule` included the `Authorization` header, cookies and, for GraphQL requests, the whole GraphQL context. The default integrations no longer send them. If you pass your own `integrations`, configure `requestDataIntegration` with headers and cookies disabled. [#7876](https://github.com/vivid-planet/dextinity/pull/7876)
+- **`dextinity-upload-build-assets`:** Storage credentials no longer need to be command-line arguments, which tools like npm can print to build logs. Each storage option falls back to an environment variable, such as `BUILD_ASSETS_S3_SECRET_ACCESS_KEY` or `BUILD_ASSETS_AZURE_ACCOUNT_KEY`. A flag still takes precedence over its variable. [#7882](https://github.com/vivid-planet/dextinity/pull/7882)
+
+    ```bash
+    export BUILD_ASSETS_S3_BUCKET=<bucket> BUILD_ASSETS_S3_ACCESS_KEY_ID=<id> BUILD_ASSETS_S3_SECRET_ACCESS_KEY=<key>
+    npx dextinity-upload-build-assets --driver s3 --storage-key-prefix my-project
+    ```
+
+## Fixes editors will notice
+
+### Pages are found by their name
+
+Searching for a page by its name often found nothing: the name of a new page was only indexed after it was saved again, and nodes without a document, such as links, were missing from the search entirely. Both are now found right away, existing pages included, without saving them again.
+
+<video src="/img/blog/release-10-17/page-search.mp4" autoPlay muted loop playsInline controls style={{ width: "100%", borderRadius: 12 }} />
+
+![Before: searching for "Page 1" shows "No results found". After: the pages are found by their name.](/img/blog/release-10-17/page-search.webp)
+
+[#7432](https://github.com/vivid-planet/dextinity/pull/7432)
+
+### Licenses that start in the future
+
+The License column of the Asset Manager showed "Valid until: …" for a license that starts in the future, so the file looked fine. It now shows "License not valid yet", like the file's edit page.
+
+<video src="/img/blog/release-10-17/dam-license-column.mp4" autoPlay muted loop playsInline controls style={{ width: "100%", borderRadius: 12 }} />
+
+![Before: astronaut.png shows "Valid until: Jan 4, 2028". After: it shows "License not valid yet".](/img/blog/release-10-17/dam-license-column.webp)
+
+[#7614](https://github.com/vivid-planet/dextinity/pull/7614)
+
+### Licenses are valid on their last day
+
+A file got the "File license has expired" warning on the last day of its license, although the DAM still delivers it that day. It now gets "File license expires soon" instead. [#7606](https://github.com/vivid-planet/dextinity/pull/7606)
+
+![Before: the warnings grid shows "File license has expired" with high severity. After: "File license expires soon" with medium severity.](/img/blog/release-10-17/license-warning.webp)
+
+### The block preview no longer crashes on an unknown device
+
+All apps on the same origin share `localStorage`, for instance several projects running on `localhost:8000`. When the stored preview device was a value the block preview didn't know, every page with a block preview crashed with "Cannot read properties of undefined (reading 'outerFrame')". The preview now falls back to the responsive view.
+
+<video src="/img/blog/release-10-17/preview-fallback.mp4" autoPlay muted loop playsInline controls style={{ width: "100%", borderRadius: 12 }} />
+
+![Before: the footer page shows an error. After: it shows the block preview in the responsive view.](/img/blog/release-10-17/preview-fallback.webp)
+
+[#7952](https://github.com/vivid-planet/dextinity/pull/7952)
+
+### More fixes in the admin
+
+- **Assigned content scopes:** A scope that was both assigned manually and granted by a rule couldn't be removed and was dropped when another scope changed. It's now shown as "Manual" and kept. [#6354](https://github.com/vivid-planet/dextinity/pull/6354)
+- **Date pickers:** `DatePicker` and `DateRangePicker` showed the previous day in time zones west of UTC, e.g. July 9 for a saved July 10 in New York. [#7989](https://github.com/vivid-planet/dextinity/pull/7989)
+- **Block preview boxes:** A block with a hidden element, such as a desktop-only image on mobile, got a box that stretched to the top left corner [#7490](https://github.com/vivid-planet/dextinity/pull/7490), and a mail block with several root elements got one box per element [#7491](https://github.com/vivid-planet/dextinity/pull/7491).
+- **TipTap rich text:** Non-breaking spaces survive copy and paste, and typed ones are marked in the editor [#7561](https://github.com/vivid-planet/dextinity/pull/7561). Pasted lists nested deeper than `listLevelMax` keep their text [#7832](https://github.com/vivid-planet/dextinity/pull/7832). The toolbar works with the keyboard and screen readers [#7831](https://github.com/vivid-planet/dextinity/pull/7831), and disabled buttons show their tooltip [#7769](https://github.com/vivid-planet/dextinity/pull/7769).
+- **Table block:** Dropping a column outside the table no longer changes the saved column order. [#7585](https://github.com/vivid-planet/dextinity/pull/7585)
+- **Draft.js rich text:** Pasting HTML without content, such as an empty table cell, no longer crashes the block. [#7687](https://github.com/vivid-planet/dextinity/pull/7687)
+- **Heading blocks:** The block type select shows the standard block type for unstyled text instead of an empty value. [#7775](https://github.com/vivid-planet/dextinity/pull/7775)
+- **`FieldSet`:** A button in `endAdornment` no longer toggles the `FieldSet` when clicked. [#7777](https://github.com/vivid-planet/dextinity/pull/7777)
+
+## For developers and ops
+
+- **`newWindowHint` for links:** `ExternalLinkBlock` and `DamFileDownloadLinkBlock` add the visually hidden text "(opens in new window)" to links that open in a new window (WCAG 2.4.4). Pass a translation with the new prop. [#7704](https://github.com/vivid-planet/dextinity/pull/7704)
+
+    ```tsx
+    <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
+        {children}
+    </ExternalLinkBlock>
+    ```
+
+- **Video play button:** `playButtonAriaLabel` is now set on the play `<button>` of the preview image, so it also has a name with a custom `previewImageIcon`. [#7701](https://github.com/vivid-planet/dextinity/pull/7701)
+- **TipTap in `createTextImageBlock`:** The admin factory accepts any text block, and its types follow the passed block. `TipTapRichTextBlockInterface` is exported. [#7243](https://github.com/vivid-planet/dextinity/pull/7243)
+
+    ```tsx
+    export const TextImageBlock = createTextImageBlock({ text: TipTapRichTextBlock, image: DamImageBlock });
+    ```
+
+- **`userPermissionsAssignedContentScopes`:** The new query returns the `byRule` and `manual` scopes of a user. `userPermissionsContentScopes` is deprecated. [#6354](https://github.com/vivid-planet/dextinity/pull/6354)
+- **Table cells are indexed:** Dependencies, search text and block warnings now include the content of table cells. Dependencies are updated when `migrateBlocks` runs after the deployment, the search text when a page is saved, and warnings on save or on the next `check-warnings` run. [#7525](https://github.com/vivid-planet/dextinity/pull/7525)
+- **Performance:** `PageTreeReadApi.getNode` batches concurrent calls into one query, which removes N+1 queries for blocks with many internal links [#7618](https://github.com/vivid-planet/dextinity/pull/7618). User permissions and `allowedContentScopes` are calculated faster for users with many scopes [#6971](https://github.com/vivid-planet/dextinity/pull/6971).
+- **Warnings interfaces:** `BlockWarningsServiceInterface`, `CreateWarningsServiceInterface` and `WarningData` are exported from `@dextinity/cms-api`. [#7641](https://github.com/vivid-planet/dextinity/pull/7641)
+- **Mail:** `createTheme` keeps custom top-level theme keys added via module augmentation [#7692](https://github.com/vivid-planet/dextinity/pull/7692). Images are no longer distorted in Outlook.com [#7852](https://github.com/vivid-planet/dextinity/pull/7852), the Outlook style types ship with the package [#7751](https://github.com/vivid-planet/dextinity/pull/7751), and the Storybook addon supports Storybook 11 [#7811](https://github.com/vivid-planet/dextinity/pull/7811).
+
+    ```ts
+    const theme = createTheme({
+        card: { borderRadius: "8px", padding: { default: 24, mobile: 16 } },
+    });
+
+    declare module "@dextinity/mail-react" {
+        interface Theme {
+            card: { borderRadius: string; padding: ResponsiveValue };
+        }
+    }
+    ```
+
+- **Fewer console warnings:** `Alert`, `Select`, `Table`, `StackLink`, `FinalFormToggleButtonGroup`, several form fields, the DAM and the TipTap block no longer log React, Apollo or Emotion warnings. The `clearable` prop of `AsyncAutocompleteField` never had an effect and is deprecated. [#7765](https://github.com/vivid-planet/dextinity/pull/7765), [#7983](https://github.com/vivid-planet/dextinity/pull/7983), [#7766](https://github.com/vivid-planet/dextinity/pull/7766), [#7778](https://github.com/vivid-planet/dextinity/pull/7778), [#7772](https://github.com/vivid-planet/dextinity/pull/7772), [#7768](https://github.com/vivid-planet/dextinity/pull/7768), [#7770](https://github.com/vivid-planet/dextinity/pull/7770), [#7776](https://github.com/vivid-planet/dextinity/pull/7776), [#7643](https://github.com/vivid-planet/dextinity/pull/7643)
+- **ESLint:** `no-private-sibling-import` lets `X.spec.tsx` and `X.test.tsx` import `./X.gql` and `./X.sc`. [#7638](https://github.com/vivid-planet/dextinity/pull/7638)
+- **Agent skills and rules:** Enums in the CRUD skills use camelCase values [#7634](https://github.com/vivid-planet/dextinity/pull/7634), `dextinity-major-migration` points to the Demo instead of the Starter [#7805](https://github.com/vivid-planet/dextinity/pull/7805), and the coding guideline rules are shorter [#7458](https://github.com/vivid-planet/dextinity/pull/7458). The `postgresql` rule is merged into `api-nestjs`: delete `coding-guidelines/postgresql.instructions.md` from `.agents/rules/`, `.claude/rules/`, `.cursor/rules/` and `.github/instructions/` after updating.
+
+## Dependency updates
+
+| Area                | Notable updates                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 🧱 Frameworks       | Next.js `^16.5.1` · NestJS `^11.2.12` · MikroORM `^6.6.20` · Apollo Server `^5.5.4`                                                              |
+| 🎨 UI & editor      | TipTap `^3.35.2` · react-hook-form `^7.93.0` · react-colorful `^5.9.0` · react-window `^2.5.5`                                                   |
+| 🔒 Security & infra | DOMPurify `^3.5.1` · jose `^6.3.1` · AWS SDK `^3.1189.0` · Sentry `^11.27.0` · nodemailer `^10.6.6` · ioredis `^6.1.1` · OpenTelemetry           |
+| 🛠️ Tooling          | Vite `^8.4.2` · Vitest `5.1.2` · Storybook `^10.6.10` · pnpm `12.29.0` · typescript-eslint `^8.75.0` · Prettier `^3.10.2` · Playwright `^1.66.0` |
+
+The major updates in this release only affect the development setup or internals: helmet 9 in the demo, glob 15 inside `@dextinity/admin-generator` and version 19 of the Chromatic GitHub Action.
+
+All changes are in the [release notes on GitHub](https://github.com/vivid-planet/dextinity/releases/tag/v10.17.0).

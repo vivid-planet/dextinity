@@ -15,11 +15,7 @@ Add components to show the action log
 <ActionLogsGrid entity="Product" />
 ```
 
-`ActionLogsGrid` names each entry by the first non-empty of the snapshot fields `name`, `title`, `label`, `slug` and `description`. Pass `getDisplayName` when the entity is named differently:
-
-```tsx
-<ActionLogsGrid entity="Customer" getDisplayName={(snapshot) => `${snapshot.firstName} ${snapshot.lastName}`} />
-```
+`ActionLogsGrid` names each entry with the `displayName` of the API, which is the `name` of the entity's `@EntityInfo`. An entry without a `displayName` shows only the ID of its entity.
 
 Below the name, the grid shows the entity's ID. Pass `renderEntitySecondaryText` to show something else, for instance the name of a related entity that the snapshot only holds the ID of.
 

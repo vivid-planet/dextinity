@@ -6,15 +6,13 @@ const actionLogsGridFragment = gql`
     fragment ActionLogsGrid on ActionLog {
         id
         entityId
+        displayName
         type
         createdAt
         snapshot
         user {
             id
             name
-        }
-        previousVersion {
-            snapshot
         }
         ...ActionLogShowVersionDialog
     }

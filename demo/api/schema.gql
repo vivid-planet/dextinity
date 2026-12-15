@@ -4,6 +4,11 @@
 
 type ActionLog {
   createdAt: DateTime!
+
+  """
+  Name of the entry's entity: the `name` of the entity's `@EntityInfo`, read from the entry's snapshot. Null when it can't be read from the snapshot.
+  """
+  displayName: String
   entityId: ID!
   entityName: String!
   id: ID!

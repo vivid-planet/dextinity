@@ -28,10 +28,6 @@ const RedirectsExternalLinkBlock = createExternalLinkBlock({ name: "RedirectsExt
     dynamicDisplayName: (state) => state.targetUrl ?? block.displayName,
 }));
 
-function getRedirectDisplayName(snapshot: Record<string, unknown>): string | undefined {
-    return typeof snapshot.source === "string" ? snapshot.source : undefined;
-}
-
 interface RedirectsPageProps {
     redirectPathAfterChange?: string;
 }
@@ -74,7 +70,7 @@ function createRedirectsPage({ linkBlock = createRedirectsLinkBlock() }: CreateR
                             <ToolbarBackButton />
                             <ToolbarAutomaticTitleItem />
                         </StackToolbar>
-                        <ActionLogsGrid entity="Redirect" scope={scope} getDisplayName={getRedirectDisplayName} />
+                        <ActionLogsGrid entity="Redirect" scope={scope} />
                     </StackPage>
                     <StackPage name="edit" title={intl.formatMessage({ id: "dextinity.pages.redirects.edit", defaultMessage: "edit" })}>
                         {(selectedId: string) => {

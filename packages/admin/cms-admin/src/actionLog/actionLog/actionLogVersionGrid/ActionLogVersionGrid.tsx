@@ -110,6 +110,9 @@ export function ActionLogVersionGrid<Row extends GQLActionLogVersionGridFragment
                 pinned: "right",
                 width: 60,
                 renderCell: ({ row }) => {
+                    if (row.type === "deleted") {
+                        return null;
+                    }
                     return (
                         <IconButton
                             color="primary"
@@ -195,6 +198,9 @@ export function ActionLogVersionGrid<Row extends GQLActionLogVersionGridFragment
                 }}
                 loading={loading}
                 onRowClick={({ row }: GridRowParams<Row>) => {
+                    if (row.type === "deleted") {
+                        return;
+                    }
                     if (row.previousVersion) {
                         onCompareVersionsClick(row.previousVersion, row);
                     } else {

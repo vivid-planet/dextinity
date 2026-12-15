@@ -157,22 +157,25 @@ export function ActionLogsGrid({
                 field: "actions",
                 type: "actions",
                 headerName: "",
+                align: "right",
                 width: 100,
                 sortable: false,
                 filterable: false,
                 renderCell: ({ row }) => (
                     <>
-                        <Tooltip title={<FormattedMessage id="dextinity.actionLog.entity.actions.showVersion" defaultMessage="Show version" />}>
-                            <IconButton
-                                color="primary"
-                                onClick={(event) => {
-                                    event.stopPropagation();
-                                    setSelectedRow(row);
-                                }}
-                            >
-                                <View />
-                            </IconButton>
-                        </Tooltip>
+                        {row.type !== "deleted" && (
+                            <Tooltip title={<FormattedMessage id="dextinity.actionLog.entity.actions.showVersion" defaultMessage="Show version" />}>
+                                <IconButton
+                                    color="primary"
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        setSelectedRow(row);
+                                    }}
+                                >
+                                    <View />
+                                </IconButton>
+                            </Tooltip>
+                        )}
                         <Tooltip
                             title={
                                 <FormattedMessage
@@ -226,7 +229,7 @@ export function ActionLogsGrid({
                 rowCount={rowCount}
                 loading={loading}
                 disableRowSelectionOnClick
-                onRowClick={({ row }) => setSelectedRow(row)}
+                onRowClick={({ row }) => row.type !== "deleted" && setSelectedRow(row)}
                 slots={{ toolbar: ActionLogsGridToolbar }}
                 showToolbar
             />

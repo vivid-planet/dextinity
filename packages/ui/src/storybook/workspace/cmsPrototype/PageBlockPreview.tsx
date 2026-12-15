@@ -1,13 +1,30 @@
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
+import {
+    type CSSProperties,
+    type DragEvent,
+    Fragment,
+    type KeyboardEvent,
+    type MouseEvent,
+    type PointerEvent,
+    type ReactNode,
+    useRef,
+    useState,
+} from "react";
 
+import { blockTypeDragFormat } from "./BlockGallery";
 import styles from "./cmsPrototype.module.scss";
 import {
     blockLabel,
+    type BlockListDefinition,
     blockTypes,
     findImage,
     fixedSpaceHeight,
+    inlineTextFields,
+    type ListAddress,
     nearestSpaceSize,
     type PageBlock,
+    type PageBlockType,
+    pageListAddress,
+    pageListDefinition,
     type PreviewDevice,
     previewDevices,
     shownBlocks,
@@ -36,6 +53,21 @@ interface PreviewProps {
     onHover: (id: string | null) => void;
     onSpaceChange: (id: string, fields: Record<string, string>, source: SpaceChangeSource) => void;
     blockRef: (id: string) => (element: HTMLElement | null) => void;
+    /** Dims every block but the selected one and the blocks around it. */
+    isFocusMode: boolean;
+    /** The type dragged from the block gallery: the lists that take it show where it can be dropped. */
+    dragType: PageBlockType | null;
+    onInsert: (address: ListAddress, index: number, list: BlockListDefinition) => void;
+    onDropType: (address: ListAddress, index: number, list: BlockListDefinition, type: PageBlockType) => void;
+    onTextChange: (id: string, fieldKey: string, text: string) => void;
+}
+
+/** What the preview passes down while rendering: the block being edited in place and the selection's path. */
+interface RenderState extends PreviewProps {
+    editingId: string | null;
+    onEditingChange: (id: string | null) => void;
+    selectedPathIds: string[];
+    isInsideSelected: boolean;
 }
 
 function previewChildren(block: PageBlock, listKey: string, isLiveView: boolean) {
@@ -137,8 +169,22 @@ function SpacePreview({ block, device, onChange }: { block: PageBlock; device: P
     );
 }
 
-function BlockContent({ block, ...props }: PreviewProps & { block: PageBlock }): ReactNode {
-    const children = (listKey: string) => <PreviewBlocks blocks={previewChildren(block, listKey, props.isLiveView)} {...props} />;
+function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): ReactNode {
+    const children = (listKey: string) => {
+        const list = blockTypes[block.type].lists?.find(({ key }) => key === listKey);
+        return list == null ? null : (
+            <PreviewBlocks
+                {...props}
+                address={{ parentId: block.id, listKey }}
+                list={list}
+                allBlocks={shownBlocks(block, list)}
+                blocks={previewChildren(block, listKey, props.isLiveView)}
+            />
+        );
+    };
+    const text = (fieldKey: string, as: "h2" | "p" | "strong" | "span", className?: string) => (
+        <InlineText block={block} fieldKey={fieldKey} as={as} className={className} {...props} />
+    );
     switch (block.type) {
         case "contentGroup":
             return children("content");
@@ -148,18 +194,20 @@ function BlockContent({ block, ...props }: PreviewProps & { block: PageBlock }):
             return (
                 <>
                     {block.fields.eyebrow !== "" && <p className={styles.previewEyebrow}>{block.fields.eyebrow}</p>}
-                    <h2 className={styles.previewHeadline}>{block.fields.headline}</h2>
+                    {text("headline", "h2", styles.previewHeadline)}
                 </>
             );
         case "richText":
-            return block.fields.text
-                .split(/\n{2,}/)
-                .filter((paragraph) => paragraph.trim() !== "")
-                .map((paragraph, index) => (
-                    <p key={index} className={styles.previewParagraph}>
-                        {paragraph}
-                    </p>
-                ));
+            return props.editingId === block.id
+                ? text("text", "p", styles.previewParagraph)
+                : block.fields.text
+                      .split(/\n{2,}/)
+                      .filter((paragraph) => paragraph.trim() !== "")
+                      .map((paragraph, index) => (
+                          <p key={index} className={styles.previewParagraph}>
+                              {paragraph}
+                          </p>
+                      ));
         case "columns":
             return (
                 <div
@@ -188,24 +236,136 @@ function BlockContent({ block, ...props }: PreviewProps & { block: PageBlock }):
                     <span className={styles.previewFactIcon} aria-hidden>
                         ◆
                     </span>
-                    <strong className={styles.previewFactLabel}>{block.fields.label}</strong>
+                    {text("label", "strong", styles.previewFactLabel)}
                     <span>{block.fields.description}</span>
                 </>
             );
         case "callToAction":
-            return <span className={styles.siteButton}>{block.fields.label}</span>;
+            return text("label", "span", styles.siteButton);
         case "anchor":
             return <span className={styles.previewAnchor}>#{block.fields.name}</span>;
     }
 }
 
-function PreviewBlocks({ blocks, ...props }: PreviewProps & { blocks: PageBlock[] }) {
-    return blocks.map((block) => <PreviewBlock key={block.id} block={block} {...props} />);
+/**
+ * A text of a block that a double click edits right in the preview. The change is applied when leaving the text; Escape discards it.
+ */
+function InlineText({
+    block,
+    fieldKey,
+    as: Tag,
+    className,
+    editingId,
+    onEditingChange,
+    onTextChange,
+}: RenderState & { block: PageBlock; fieldKey: string; as: "h2" | "p" | "strong" | "span"; className?: string }) {
+    const value = block.fields[fieldKey] ?? "";
+    const isEditing = editingId === block.id && inlineTextFields[block.type] === fieldKey;
+    const isMultiline = block.type === "richText";
+    return (
+        <Tag
+            // A new element after editing, so React doesn't reconcile against the text the user typed into the DOM
+            key={`${isEditing}-${value}`}
+            className={className}
+            data-editing={isEditing ? "" : undefined}
+            contentEditable={isEditing ? "plaintext-only" : undefined}
+            suppressContentEditableWarning
+            ref={(element: HTMLElement | null) => {
+                if (isEditing && element != null && document.activeElement !== element) {
+                    element.focus();
+                    window.getSelection()?.selectAllChildren(element);
+                }
+            }}
+            onBlur={(event) => {
+                if (isEditing) {
+                    const next = event.currentTarget.innerText.replace(/\n$/, "");
+                    onEditingChange(null);
+                    if (next !== value) {
+                        onTextChange(block.id, fieldKey, next);
+                    }
+                }
+            }}
+            onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                    event.currentTarget.innerText = value;
+                    event.currentTarget.blur();
+                } else if (event.key === "Enter" && !isMultiline) {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                }
+            }}
+        >
+            {value}
+        </Tag>
+    );
 }
 
-function PreviewBlock({ block, ...props }: PreviewProps & { block: PageBlock }) {
+function DropZone({ address, index, list, dragType, onDropType }: RenderState & { address: ListAddress; index: number; list: BlockListDefinition }) {
+    const [isOver, setIsOver] = useState(false);
+    if (dragType == null || list.isFixed || !list.allowedTypes.includes(dragType)) {
+        return null;
+    }
+    const accepts = (event: DragEvent) => event.dataTransfer.types.includes(blockTypeDragFormat);
+    return (
+        <div
+            className={styles.dropZone}
+            data-over={isOver ? "" : undefined}
+            onDragOver={(event) => {
+                if (accepts(event)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setIsOver(true);
+                }
+            }}
+            onDragLeave={() => setIsOver(false)}
+            onDrop={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setIsOver(false);
+                onDropType(address, index, list, dragType);
+            }}
+        >
+            <span>
+                {blockTypes[dragType].label} · {list.label}
+            </span>
+        </div>
+    );
+}
+
+function PreviewBlocks({
+    blocks,
+    allBlocks,
+    address,
+    list,
+    ...props
+}: RenderState & { blocks: PageBlock[]; allBlocks: PageBlock[]; address: ListAddress; list: BlockListDefinition }) {
+    return (
+        <>
+            <DropZone {...props} address={address} list={list} index={0} />
+            {blocks.map((block) => {
+                const index = allBlocks.indexOf(block);
+                return (
+                    <Fragment key={block.id}>
+                        <PreviewBlock {...props} block={block} address={address} list={list} index={index} />
+                        <DropZone {...props} address={address} list={list} index={index + 1} />
+                    </Fragment>
+                );
+            })}
+        </>
+    );
+}
+
+function PreviewBlock({
+    block,
+    address,
+    list,
+    index,
+    ...props
+}: RenderState & { block: PageBlock; address: ListAddress; list: BlockListDefinition; index: number }) {
     const isSelected = props.selectedId === block.id;
     const isHovered = props.hoveredId === block.id;
+    const isDimmed = props.isFocusMode && props.selectedId != null && !props.isInsideSelected && !props.selectedPathIds.includes(block.id);
+    const canInsert = isHovered && !props.isLiveView && !list.isFixed && props.dragType == null;
     return (
         // The preview stands in for the website in an iframe: a click picks the innermost block, the block list is the accessible way
         <div
@@ -216,9 +376,17 @@ function PreviewBlock({ block, ...props }: PreviewProps & { block: PageBlock }) 
             data-selected={isSelected ? "" : undefined}
             data-hovered={isHovered ? "" : undefined}
             data-hidden={!block.visible ? "" : undefined}
+            data-dimmed={isDimmed ? "" : undefined}
+            title={inlineTextFields[block.type] != null && !props.isLiveView ? "Double-click to edit the text" : undefined}
             onClick={(event: MouseEvent) => {
                 event.stopPropagation();
                 props.onSelect(block.id);
+            }}
+            onDoubleClick={(event: MouseEvent) => {
+                if (inlineTextFields[block.type] != null && !props.isLiveView) {
+                    event.stopPropagation();
+                    props.onEditingChange(block.id);
+                }
             }}
             onMouseOver={(event: MouseEvent) => {
                 event.stopPropagation();
@@ -229,19 +397,50 @@ function PreviewBlock({ block, ...props }: PreviewProps & { block: PageBlock }) 
         >
             {(isSelected || isHovered) && <span className={styles.previewTag}>{blockLabel(block)}</span>}
             {!block.visible && <span className={styles.previewHiddenBadge}>Hidden</span>}
-            <BlockContent block={block} {...props} />
+            <BlockContent {...props} block={block} isInsideSelected={props.isInsideSelected || isSelected} />
+            {canInsert && (
+                <button
+                    type="button"
+                    className={styles.previewInsert}
+                    aria-label={`Insert into “${list.label}” below`}
+                    title={`Insert into “${list.label}” below`}
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        props.onInsert(address, index + 1, list);
+                    }}
+                >
+                    +
+                </button>
+            )}
         </div>
     );
 }
 
 /**
  * The page's blocks as the website shows them, with the editor's marks: the hovered and the selected block are outlined, hidden blocks
- * hatched, spaces shown with their size. A click selects the innermost block, which opens its fields in the editor.
+ * hatched, spaces shown with their size. A click selects the innermost block, which opens its fields in the editor; a double click
+ * edits its text in place, and + inserts a block below the hovered one.
  */
-export function PageBlockPreview({ blocks, ...props }: PreviewProps & { blocks: PageBlock[] }) {
+export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewProps & { blocks: PageBlock[]; selectedPathIds: string[] }) {
+    const [editingId, setEditingId] = useState<string | null>(null);
     return (
-        <div className={styles.previewPage} data-live={props.isLiveView ? "" : undefined} onMouseLeave={() => props.onHover(null)}>
-            <PreviewBlocks blocks={blocks.filter((block) => block.visible || !props.isLiveView)} {...props} />
+        <div
+            className={styles.previewPage}
+            data-live={props.isLiveView ? "" : undefined}
+            data-dragging={props.dragType != null ? "" : undefined}
+            onMouseLeave={() => props.onHover(null)}
+        >
+            <PreviewBlocks
+                {...props}
+                editingId={editingId}
+                onEditingChange={setEditingId}
+                selectedPathIds={selectedPathIds}
+                isInsideSelected={false}
+                address={pageListAddress}
+                list={pageListDefinition}
+                allBlocks={blocks}
+                blocks={blocks.filter((block) => block.visible || !props.isLiveView)}
+            />
         </div>
     );
 }

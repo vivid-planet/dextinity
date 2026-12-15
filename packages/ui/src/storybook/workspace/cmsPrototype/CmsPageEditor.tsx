@@ -1,9 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { Banner } from "../../../components/banner/Banner";
-import { BlockPicker } from "../../../components/blockPicker/BlockPicker";
 import { Breadcrumbs } from "../../../components/breadcrumbs/Breadcrumbs";
-import { Checkbox } from "../../../components/checkbox/Checkbox";
 import { ConfirmDialog } from "../../../components/confirmDialog/ConfirmDialog";
 import type { DevicePreviewDevice } from "../../../components/devicePreview/DevicePreview";
 import { Drawer } from "../../../components/drawer/Drawer";
@@ -12,7 +10,9 @@ import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
 import { Input } from "../../../components/input/Input";
-import { useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
+import { matchesKeyboardShortcut, useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
+import { Menu } from "../../../components/menu/Menu";
+import { MenuCheckboxItem } from "../../../components/menu/MenuCheckboxItem";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../components/saveState/SaveState";
@@ -28,17 +28,18 @@ import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
+import { BlockFinder, type BlockFinderFilter, isFinding } from "./BlockFinder";
+import { BlockGallery } from "./BlockGallery";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
 import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
 import { PageBlockPreview, type SpaceChangeSource } from "./PageBlockPreview";
 import {
-    blockCategories,
     blockLabel,
     type BlockListDefinition,
     blockTitle,
-    blockTypes,
+    changedBlockIds,
     copyBlocks,
     countHidden,
     countInvalid,
@@ -50,11 +51,12 @@ import {
     flattenBlocks,
     initialPageBlocks,
     insertIntoList,
-    isPageBlockType,
     type ListAddress,
     listDefinition,
     mapBlocks,
     moveInList,
+    outline,
+    type OutlineEntry,
     type PageBlock,
     type PageBlockType,
     pageListAddress,
@@ -86,6 +88,8 @@ import {
     templateFor,
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
+import { useBlockHistory } from "./useBlockHistory";
+import { type BlockSnippet, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
@@ -139,6 +143,15 @@ function trackElement(elements: Map<string, HTMLElement>) {
 
 function blocksNoun(count: number, title: string) {
     return count === 1 ? `“${title}”` : `${count} blocks`;
+}
+
+function isEditableTarget(target: EventTarget | null) {
+    return target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']") != null);
+}
+
+function siblingIds(blocks: PageBlock[], address: ListAddress, index: number) {
+    const siblings = listBlocks(blocks, address);
+    return { previousId: siblings[index - 1]?.id, nextId: siblings[index + 1]?.id };
 }
 
 function toPreviewDevice(device: DevicePreviewDevice): PreviewDevice {
@@ -274,8 +287,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const prototype = usePrototypeNavigation();
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
-    const [blocks, setBlocks] = useState(() => initialPageBlocks(page.label));
+    const history = useBlockHistory(() => initialPageBlocks(page.label));
+    const { blocks, setBlocks } = history;
     const [savedBlocks, setSavedBlocks] = useState(blocks);
+    const [preferences, updatePreferences] = useEditorPreferences();
+    const [findQuery, setFindQuery] = useState("");
+    const [findFilter, setFindFilter] = useState<BlockFinderFilter | null>(null);
+    const [dragType, setDragType] = useState<PageBlockType | null>(null);
+    const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
     const [direction, setDirection] = useState<"forward" | "back" | null>(null);
     const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -283,9 +302,6 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [isLiveView, setIsLiveView] = useState(false);
     const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
     const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
-    const [pickerQuery, setPickerQuery] = useState("");
-    const [recentTypes, setRecentTypes] = useState<string[]>(["heading", "richText"]);
-    const [shouldEditAfterAdding, setShouldEditAfterAdding] = useState(true);
     const [editorWidth, setEditorWidth] = useState(panelWidth.initial);
     const [leave, setLeave] = useState<(() => void) | null>(null);
     const [seoForm, setSeoForm] = useState<SeoForm>(() => ({
@@ -323,6 +339,9 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const openLocation = openBlock != null ? findLocation(blocks, openBlock.id) : null;
     const hiddenCount = countHidden(blocks);
     const previewDevice = toPreviewDevice(device);
+    const changedIds = preferences.showChanges ? changedBlockIds(blocks, savedBlocks) : new Set<string>();
+    const outlineEntries: OutlineEntry[] = outline(blocks);
+    const isFindingBlocks = isFinding({ query: findQuery, filter: findFilter });
 
     useEffect(() => {
         if (openId != null && findPath(blocks, openId) == null) {
@@ -354,6 +373,38 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         }
     });
 
+    useEffect(() => {
+        function onKeyDown(event: globalThis.KeyboardEvent) {
+            if (isEditableTarget(event.target)) {
+                return;
+            }
+            const isRedo = matchesKeyboardShortcut(event, "mod+shift+z") || matchesKeyboardShortcut(event, "mod+y");
+            if (isRedo || matchesKeyboardShortcut(event, "mod+z")) {
+                event.preventDefault();
+                if (isRedo) {
+                    history.redo();
+                } else {
+                    history.undo();
+                }
+            } else if (
+                openBlock != null &&
+                openLocation != null &&
+                event.altKey &&
+                !event.shiftKey &&
+                (event.key === "ArrowUp" || event.key === "ArrowDown")
+            ) {
+                const { previousId, nextId } = siblingIds(blocks, openLocation.address, openLocation.index);
+                const targetId = event.key === "ArrowUp" ? previousId : nextId;
+                if (targetId != null) {
+                    event.preventDefault();
+                    open(targetId);
+                }
+            }
+        }
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    });
+
     function open(id: string | null) {
         const targetIndex = id == null ? -1 : openPath.findIndex((block) => block.id === id);
         const isGoingUp = id == null ? openPath.length > 0 : targetIndex >= 0 && targetIndex < openPath.length - 1;
@@ -375,16 +426,43 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     function insertBlock(type: PageBlockType, { address, index }: PickerTarget) {
         const block = createBlock(type);
         setBlocks((current) => insertIntoList(current, address, index, [block]));
-        setRecentTypes((current) => [type, ...current.filter((recent) => recent !== type)].slice(0, 3));
-        if (shouldEditAfterAdding) {
+        updatePreferences((current) => ({ recentTypes: [type, ...current.recentTypes.filter((recent) => recent !== type)].slice(0, 4) }));
+        if (preferences.shouldEditAfterAdding) {
             open(block.id);
+            setPane("editor");
         }
         setPickerTarget(null);
-        setPickerQuery("");
+    }
+
+    function insertSnippet(snippet: BlockSnippet, { address, index, list }: PickerTarget) {
+        const inserted = copyBlocks(snippet.blocks.filter((block) => list.allowedTypes.includes(block.type)));
+        const insertedIds = inserted.map((block) => block.id);
+        setPickerTarget(null);
+        undoToast.perform({
+            run: () => setBlocks((current) => insertIntoList(current, address, index, inserted)),
+            undo: () => setBlocks((current) => removeFromList(current, address, insertedIds).blocks),
+            message: `Snippet “${snippet.name}” inserted`,
+            undoneMessage: "Snippet removed again",
+            icon: <Icon name="save" />,
+        });
     }
 
     function changeFields(id: string, fields: Record<string, string>) {
-        setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields })));
+        setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields })), `fields:${id}`);
+    }
+
+    function changeText(id: string, fieldKey: string, text: string) {
+        const previous = findPath(blocks, id)?.at(-1)?.fields;
+        if (previous == null) {
+            return;
+        }
+        undoToast.perform({
+            run: () => setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields: { ...block.fields, [fieldKey]: text } }))),
+            undo: () => setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields: previous }))),
+            message: "Text changed",
+            undoneMessage: "Text restored",
+            icon: <Icon name="edit" />,
+        });
     }
 
     const actions: PageBlockActions = {
@@ -434,6 +512,23 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 message: `${blocksNoun(copied.length, copied[0] != null ? blockTitle(copied[0]) : "")} copied · paste here or on another page`,
                 icon: <Icon name="copy" />,
             });
+        },
+        cut: (address, cut) => {
+            setBlockClipboard({ blocks: cut, sourcePageLabel: page.label });
+            const ids = cut.map((block) => block.id);
+            const { removed } = removeFromList(blocks, address, ids);
+            undoToast.perform({
+                run: () => setBlocks((current) => removeFromList(current, address, ids).blocks),
+                undo: () => setBlocks((current) => restoreRemoved(current, removed)),
+                message: `${blocksNoun(cut.length, cut[0] != null ? blockTitle(cut[0]) : "")} cut · paste here or on another page`,
+                undoneMessage: "Cut undone",
+                icon: <Icon name="cut" />,
+            });
+        },
+        saveSnippet: (saved) => {
+            const name = saved.length === 1 ? blockTitle(saved[0]) : `${blockTitle(saved[0])} + ${saved.length - 1}`;
+            updatePreferences((current) => ({ snippets: [{ id: crypto.randomUUID(), name, blocks: copyBlocks(saved) }, ...current.snippets] }));
+            addToast({ message: `Saved as snippet “${name}” · find it under Add block`, icon: <Icon name="save" /> });
         },
         paste: (address, index, list) => {
             const pasted = copyBlocks(clipboard.filter((block) => list.allowedTypes.includes(block.type)));
@@ -544,13 +639,25 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
 
     const pickerBlocks = pickerTarget != null ? listBlocks(blocks, pickerTarget.address) : [];
     const pickerPastable = pickerTarget != null ? clipboard.filter((block) => pickerTarget.list.allowedTypes.includes(block.type)) : [];
-    const pickerItems = (pickerTarget?.list.allowedTypes ?? []).map((type) => {
-        const { label, description, icon, category, keywords } = blockTypes[type];
-        return { value: type, label, description, icon, category, keywords };
-    });
+    const pickerSnippets =
+        pickerTarget != null
+            ? preferences.snippets.filter((snippet) => snippet.blocks.some((block) => pickerTarget.list.allowedTypes.includes(block.type)))
+            : [];
 
     const previewActions = (
         <>
+            <Tooltip content={preferences.isFocusMode ? "Show all blocks evenly" : "Dim all but the selected block"}>
+                <IconButton
+                    variant="text"
+                    color="secondary"
+                    size="small"
+                    aria-label="Focus mode"
+                    aria-pressed={preferences.isFocusMode}
+                    onClick={() => updatePreferences({ isFocusMode: !preferences.isFocusMode })}
+                >
+                    <Icon name="contrast" />
+                </IconButton>
+            </Tooltip>
             {(hiddenCount > 0 || isLiveView) && (
                 <Tooltip
                     content={isLiveView ? "Hidden blocks are left out, as on the website" : `Shows the page without the ${hiddenCount} hidden blocks`}
@@ -618,6 +725,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     <SampleSite url={`example.com${page.path ?? ""}`} hideStage device={device} onDeviceChange={setDevice} actions={previewActions}>
                         <PageBlockPreview
                             blocks={blocks}
+                            selectedPathIds={openPath.map((block) => block.id)}
                             selectedId={openId}
                             hoveredId={hoveredId}
                             device={previewDevice}
@@ -629,6 +737,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                             onHover={setHoveredId}
                             onSpaceChange={changeSpace}
                             blockRef={trackElement(previewElements.current)}
+                            isFocusMode={preferences.isFocusMode}
+                            dragType={dragType}
+                            onInsert={(address, index, list) => actions.add(address, index, list)}
+                            onDropType={(address, index, list, type) => {
+                                setDragType(null);
+                                insertBlock(type, { address, index, list });
+                            }}
+                            onTextChange={changeText}
                         />
                     </SampleSite>
                 }
@@ -665,11 +781,27 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                 hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
                                                 device: previewDevice,
                                                 showErrors: isBlocksSubmitted,
+                                                changedIds,
                                                 rowRef: trackElement(rowElements.current),
                                             }}
                                         >
                                             <div className={styles.blockLevel}>
-                                                <div className={styles.blockNavigation}>
+                                                <BlockFinder
+                                                    entries={outlineEntries}
+                                                    changedIds={changedIds}
+                                                    query={findQuery}
+                                                    onQueryChange={setFindQuery}
+                                                    filter={findFilter}
+                                                    onFilterChange={setFindFilter}
+                                                    hoveredId={hoveredId}
+                                                    onHover={setHoveredId}
+                                                    onOpen={(id) => {
+                                                        setFindQuery("");
+                                                        setFindFilter(null);
+                                                        open(id);
+                                                    }}
+                                                />
+                                                <div className={styles.blockNavigation} hidden={isFindingBlocks}>
                                                     <Tooltip content="Up one level">
                                                         <IconButton
                                                             variant="text"
@@ -691,11 +823,69 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                             ...openPath.map((block) => ({ label: blockLabel(block), onClick: () => open(block.id) })),
                                                         ]}
                                                     />
+                                                    <span className={styles.historyActions}>
+                                                        <Tooltip content="Undo · ⌘Z">
+                                                            <IconButton
+                                                                variant="text"
+                                                                color="secondary"
+                                                                size="small"
+                                                                aria-label="Undo the last change"
+                                                                disabled={history.undoCount === 0}
+                                                                onClick={history.undo}
+                                                            >
+                                                                <Icon name="undo" />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                        <Tooltip content="Redo · ⇧⌘Z">
+                                                            <IconButton
+                                                                variant="text"
+                                                                color="secondary"
+                                                                size="small"
+                                                                aria-label="Redo the change"
+                                                                disabled={history.redoCount === 0}
+                                                                onClick={history.redo}
+                                                            >
+                                                                <Icon name="redo" />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                        <Menu
+                                                            open={isSettingsMenuOpen}
+                                                            onOpenChange={setIsSettingsMenuOpen}
+                                                            placement="bottom-end"
+                                                            trigger={
+                                                                <IconButton
+                                                                    variant="text"
+                                                                    color="secondary"
+                                                                    size="small"
+                                                                    aria-label="Editor settings"
+                                                                >
+                                                                    <Icon name="settings" />
+                                                                </IconButton>
+                                                            }
+                                                        >
+                                                            <MenuCheckboxItem
+                                                                label="Edit after adding"
+                                                                checked={preferences.shouldEditAfterAdding}
+                                                                onChange={(checked) => updatePreferences({ shouldEditAfterAdding: checked })}
+                                                            />
+                                                            <MenuCheckboxItem
+                                                                label="Mark changes since saving"
+                                                                checked={preferences.showChanges}
+                                                                onChange={(checked) => updatePreferences({ showChanges: checked })}
+                                                            />
+                                                            <MenuCheckboxItem
+                                                                label="Focus mode in the preview"
+                                                                checked={preferences.isFocusMode}
+                                                                onChange={(checked) => updatePreferences({ isFocusMode: checked })}
+                                                            />
+                                                        </Menu>
+                                                    </span>
                                                 </div>
                                                 <div
                                                     key={openId ?? "page"}
                                                     className={styles.blockLevelContent}
                                                     data-direction={direction ?? undefined}
+                                                    hidden={isFindingBlocks}
                                                 >
                                                     {openBlock == null || openLocation == null ? (
                                                         <>
@@ -714,6 +904,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                                 list: listDefinition(openLocation.address, blocks),
                                                                 index: openLocation.index,
                                                                 count: listBlocks(blocks, openLocation.address).length,
+                                                                ...siblingIds(blocks, openLocation.address, openLocation.index),
                                                             }}
                                                         />
                                                     )}
@@ -749,49 +940,45 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 onOpenChange={(open) => {
                     if (!open) {
                         setPickerTarget(null);
-                        setPickerQuery("");
+                        setDragType(null);
                     }
                 }}
                 title={`Add ${pickerTarget?.list.itemNoun ?? "block"}`}
             >
-                <BlockPicker
-                    items={pickerItems}
-                    categories={blockCategories.filter((category) => pickerItems.some((item) => item.category === category.value))}
-                    recent={recentTypes.filter((type) => pickerItems.some((item) => item.value === type))}
-                    query={pickerQuery}
-                    onQueryChange={setPickerQuery}
-                    onSelect={(type) => {
-                        if (pickerTarget != null && isPageBlockType(type)) {
-                            insertBlock(type, pickerTarget);
+                {pickerTarget != null && (
+                    <BlockGallery
+                        types={pickerTarget.list.allowedTypes}
+                        preferences={preferences}
+                        onPreferencesChange={updatePreferences}
+                        onSelect={(type) => insertBlock(type, pickerTarget)}
+                        snippets={pickerSnippets}
+                        onInsertSnippet={(snippet) => insertSnippet(snippet, pickerTarget)}
+                        onDeleteSnippet={(deleted) =>
+                            updatePreferences((current) => ({ snippets: current.snippets.filter((snippet) => snippet.id !== deleted.id) }))
                         }
-                    }}
-                >
-                    {pickerTarget != null && pickerPastable.length > 0 && (
-                        <button
-                            type="button"
-                            className={styles.pasteOption}
-                            onClick={() => {
-                                actions.paste(pickerTarget.address, pickerTarget.index, pickerTarget.list);
-                                setPickerTarget(null);
-                                setPickerQuery("");
-                            }}
-                        >
-                            <span className={styles.pasteOptionIcon}>
-                                <Icon name="paste-add" />
-                            </span>
-                            <span className={styles.pasteOptionText}>
-                                <strong>Paste {blocksNoun(pickerPastable.length, blockTitle(pickerPastable[0]))}</strong>
-                                <span>Copied{pastedFrom !== "" ? pastedFrom : " on this page"}</span>
-                            </span>
-                        </button>
-                    )}
-                    <Checkbox checked={shouldEditAfterAdding} onChange={setShouldEditAfterAdding}>
-                        Edit after adding
-                    </Checkbox>
-                    {pickerTarget != null && (
+                        onDragTypeChange={setDragType}
+                    >
+                        {pickerPastable.length > 0 && (
+                            <button
+                                type="button"
+                                className={styles.pasteOption}
+                                onClick={() => {
+                                    actions.paste(pickerTarget.address, pickerTarget.index, pickerTarget.list);
+                                    setPickerTarget(null);
+                                }}
+                            >
+                                <span className={styles.pasteOptionIcon}>
+                                    <Icon name="paste-add" />
+                                </span>
+                                <span className={styles.pasteOptionText}>
+                                    <strong>Paste {blocksNoun(pickerPastable.length, blockTitle(pickerPastable[0]))}</strong>
+                                    <span>Copied{pastedFrom !== "" ? pastedFrom : " on this page"}</span>
+                                </span>
+                            </button>
+                        )}
                         <p className={styles.insertionHint}>{insertionHint(pickerBlocks, pickerTarget.index, pickerTarget.list.label)}</p>
-                    )}
-                </BlockPicker>
+                    </BlockGallery>
+                )}
             </Drawer>
             <ConfirmDialog
                 open={leave != null}

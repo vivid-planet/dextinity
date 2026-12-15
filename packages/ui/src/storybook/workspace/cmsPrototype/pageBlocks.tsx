@@ -311,10 +311,6 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
     },
 };
 
-export function isPageBlockType(value: string): value is PageBlockType {
-    return Object.hasOwn(blockTypes, value);
-}
-
 export function createBlock(type: PageBlockType): PageBlock {
     return newBlock(type);
 }
@@ -662,3 +658,45 @@ export function initialPageBlocks(pageLabel: string): PageBlock[] {
         ]),
     ];
 }
+
+/** A block with the blocks it is in, for the outline and the search over all levels. */
+export interface OutlineEntry {
+    block: PageBlock;
+    ancestors: PageBlock[];
+}
+
+/** Every block of the page, depth first, with the blocks it is in. Unused columns are left out, as the editor doesn't show them. */
+export function outline(blocks: PageBlock[], ancestors: PageBlock[] = []): OutlineEntry[] {
+    return blocks.flatMap((block) => [
+        { block, ancestors },
+        ...(blockTypes[block.type].lists ?? []).flatMap((list) => outline(shownBlocks(block, list), [...ancestors, block])),
+    ]);
+}
+
+/** The texts a search finds a block by: its type, title, and field values. */
+export function blockSearchText(block: PageBlock) {
+    return [blockLabel(block), blockTitle(block), blockSummary(block), ...Object.values(block.fields)].join(" ").toLowerCase();
+}
+
+/** The blocks that are new or whose own fields or visibility differ from the saved page. */
+export function changedBlockIds(blocks: PageBlock[], savedBlocks: PageBlock[]) {
+    const saved = new Map(flattenBlocks(savedBlocks).map((block) => [block.id, block]));
+    return new Set(
+        flattenBlocks(blocks)
+            .filter((block) => {
+                const savedBlock = saved.get(block.id);
+                return (
+                    savedBlock == null || savedBlock.visible !== block.visible || JSON.stringify(savedBlock.fields) !== JSON.stringify(block.fields)
+                );
+            })
+            .map((block) => block.id),
+    );
+}
+
+/** The fields that can be edited right in the preview, by block type. */
+export const inlineTextFields: Partial<Record<PageBlockType, string>> = {
+    heading: "headline",
+    richText: "text",
+    keyFact: "label",
+    callToAction: "label",
+};

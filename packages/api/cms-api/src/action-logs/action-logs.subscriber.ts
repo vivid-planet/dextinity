@@ -48,7 +48,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
     private readonly logger = new Logger(ActionLogsSubscriber.name);
 
     constructor(
-        private readonly entityManager: EntityManager<PostgreSqlDriver>,
+        entityManager: EntityManager<PostgreSqlDriver>,
         private readonly service: ActionLogsService,
         private readonly userStorageService: UserStorageService,
     ) {
@@ -60,7 +60,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
         for (const changeSet of changeSets.filter((changeSet) =>
             Reflect.hasOwnMetadata(ACTION_LOGS_METADATA_KEY, changeSet.entity.constructor.prototype),
         )) {
-            const actionLog = await this.createLog(changeSet);
+            const actionLog = await this.createLog(changeSet, args.em as EntityManager<PostgreSqlDriver>);
             if (!actionLog) {
                 continue;
             }
@@ -69,9 +69,9 @@ export class ActionLogsSubscriber implements EventSubscriber {
         }
     }
 
-    async createLog(changeSet: ChangeSet<AnyEntity>): Promise<ActionLog | null> {
+    async createLog(changeSet: ChangeSet<AnyEntity>, entityManager: EntityManager<PostgreSqlDriver>): Promise<ActionLog | null> {
         const entityName = changeSet.entity.constructor.name;
-        const entityMetadata = this.entityManager.getMetadata(changeSet.entity.constructor as EntityClass<AnyEntity>);
+        const entityMetadata = entityManager.getMetadata(changeSet.entity.constructor as EntityClass<AnyEntity>);
         if (!entityMetadata) {
             return null;
         }
@@ -93,7 +93,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
         if (!user) {
             this.logger.warn(`No user is stored for the change of ${entityName} ${entityId}, it is logged with the user ID "${unknownUserId}"`);
         }
-        const scope = await this.service.getScopeFromEntity(changeSet.entity);
+        const scope = await this.service.getScopeFromEntity(changeSet.entity, entityManager);
 
         // A deletion stores the last state as well, so that a deleted entity can still be named, even without an earlier
         // logged version.
@@ -103,7 +103,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
             ...getReferencedPrimaryKeys(changeSet.entity, entityMetadata.relations),
         };
 
-        return this.entityManager.create(
+        return entityManager.create(
             ActionLog,
             {
                 userId: getActionLogUserId(user),
@@ -112,7 +112,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
                 type: getActionLogType(changeSet.type),
                 snapshot,
                 version: raw(
-                    `(${this.entityManager
+                    `(${entityManager
                         .createQueryBuilder(ActionLog)
                         .select(raw('COALESCE(MAX("version"), 0) + 1'))
                         .where({

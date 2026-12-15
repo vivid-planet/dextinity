@@ -17,7 +17,7 @@ export const createPageTreeNavigationTools = ({
     {
         name: "open_page_tree_node",
         description:
-            "Open the document of a page tree node of the current content scope in the editor, e.g. a node found with list_page_tree_nodes. Unsaved changes of the page that is open are not lost silently: the user is asked whether to discard them.",
+            "Open the document of a page tree node of the current content scope in the editor, e.g. a node found with list_page_tree_nodes. Open it only when the user asks for it, or after telling them that you open it and why. Unsaved changes of the page that is open are not lost silently: the user is asked whether to discard them.",
         inputSchema: {
             type: "object",
             properties: {

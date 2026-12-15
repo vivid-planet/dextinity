@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/cms-admin",
-    "version": "10.16.0",
+    "version": "10.17.0",
     "description": "Dextinity CMS Admin package",
     "repository": {
         "directory": "packages/admin/cms-admin",
@@ -85,7 +85,7 @@
     "devDependencies": {
         "@apollo/client": "^3.14.1",
         "@babel/cli": "^7.29.17",
-        "@babel/core": "^7.29.17",
+        "@babel/core": "^7.29.19",
         "@dextinity/admin-babel-preset": "workspace:*",
         "@dextinity/cli": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
@@ -132,7 +132,7 @@
         "jsdom": "^28.1.0",
         "msw": "^3.0.10",
         "npm-run-all2": "^9.1.0",
-        "playwright": "^1.65.2",
+        "playwright": "^1.66.0",
         "prettier": "^3.10.2",
         "react": "^19.3.1",
         "react-dnd": "^16.0.1",

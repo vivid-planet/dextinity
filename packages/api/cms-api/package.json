@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/cms-api",
-    "version": "10.16.0",
+    "version": "10.17.0",
     "description": "Dextinity CMS API package",
     "repository": {
         "directory": "packages/api/cms-api",
@@ -38,8 +38,8 @@
         "test:watch": "vitest --watch"
     },
     "dependencies": {
-        "@aws-sdk/client-s3": "^3.1187.0",
-        "@aws-sdk/lib-storage": "^3.1187.0",
+        "@aws-sdk/client-s3": "^3.1189.0",
+        "@aws-sdk/lib-storage": "^3.1189.0",
         "@azure-rest/ai-translation-text": "^2.0.0",
         "@azure/storage-blob": "^12.34.0",
         "@fast-csv/parse": "^5.0.8",
@@ -71,18 +71,17 @@
         "mime-db": "^1.54.0",
         "multer": "^2.5.0",
         "nodemailer": "^10.6.6",
-        "openai": "^7.71.0",
+        "openai": "^7.74.0",
         "probe-image-size": "^7.5.0",
         "request-ip": "^3.3.0",
         "rimraf": "^6.1.4",
         "slugify": "^1.6.9",
-        "uuid": "^14.0.3",
-        "uuid-by-string": "^4.1.0"
+        "uuid": "^14.0.3"
     },
     "devDependencies": {
         "@aws-sdk/types": "^3.975.2",
         "@dextinity/eslint-config": "workspace:*",
-        "@electric-sql/pglite": "^0.6.2",
+        "@electric-sql/pglite": "^0.6.3",
         "@golevelup/ts-vitest": "^4.0.1",
         "@kubernetes/client-node": "^2.0.2",
         "@mikro-orm/core": "^6.6.20",
@@ -95,7 +94,7 @@
         "@nestjs/jwt": "^11.0.2",
         "@nestjs/platform-express": "^11.2.12",
         "@nestjs/testing": "^11.2.12",
-        "@sentry/node": "^11.25.0",
+        "@sentry/node": "^11.27.0",
         "@smithy/types": "^4.21.0",
         "@swc/core": "^1.16.30",
         "@types/draft-js": "^0.11.20",

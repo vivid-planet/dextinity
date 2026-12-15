@@ -1,5 +1,13 @@
 # @comet/eslint-plugin
 
+## 10.17.0
+
+### Patch Changes
+
+- 838f076: Allow spec and test files to import the private siblings of the file they test in `no-private-sibling-import`
+
+    `X.spec.tsx` and `X.test.tsx` may now import `./X.gql` and `./X.sc`. Importing the private sibling of another file, e.g. `./Y.gql`, is still reported.
+
 ## 10.16.0
 
 No changes in this release.

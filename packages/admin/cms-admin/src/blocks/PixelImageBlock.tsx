@@ -98,6 +98,7 @@ export const PixelImageBlock: BlockInterface<PixelImageBlockData, ImageBlockStat
                         altText
                         archived
                         image {
+                            id
                             ...PixelImageBlockImage
                         }
                         fileUrl

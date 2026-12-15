@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/admin-rte",
-    "version": "10.16.0",
+    "version": "10.17.0",
     "description": "Dextinity Admin Rich Text Editor component",
     "repository": {
         "directory": "packages/admin/admin-rte",
@@ -53,7 +53,7 @@
     },
     "devDependencies": {
         "@babel/cli": "^7.29.17",
-        "@babel/core": "^7.29.17",
+        "@babel/core": "^7.29.19",
         "@dextinity/admin-babel-preset": "workspace:*",
         "@dextinity/eslint-config": "workspace:*",
         "@mui/material": "^7.3.11",

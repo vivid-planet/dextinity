@@ -16,7 +16,6 @@ import { ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
 import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
 import { useIntl } from "react-intl";
 
-import { getProductHighlightDisplayName } from "./getProductHighlightDisplayName";
 import { ProductHighlightForm } from "./ProductHighlightForm";
 import { ProductHighlightsGrid } from "./ProductHighlightsGrid";
 
@@ -70,7 +69,7 @@ export function ProductHighlightsPage() {
                         <ToolbarBackButton />
                         <ToolbarAutomaticTitleItem />
                     </StackToolbar>
-                    <ActionLogsGrid entity="ProductHighlight" getDisplayName={getProductHighlightDisplayName} />
+                    <ActionLogsGrid entity="ProductHighlight" />
                 </StackPage>
             </StackSwitch>
         </Stack>

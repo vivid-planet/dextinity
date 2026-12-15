@@ -17,7 +17,6 @@ import { useIntl } from "react-intl";
 
 import { ProductCategoriesGrid } from "./categories/ProductCategoriesGrid";
 import { ProductCategoryForm } from "./categories/ProductCategoryForm";
-import { getProductCategoryDisplayName } from "./getProductCategoryDisplayName";
 
 const FormToolbar = ({ id }: { id?: string }) => (
     <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
@@ -67,7 +66,7 @@ export function ProductCategoriesPage() {
                         <ToolbarBackButton />
                         <ToolbarAutomaticTitleItem />
                     </StackToolbar>
-                    <ActionLogsGrid entity="ProductCategory" getDisplayName={getProductCategoryDisplayName} />
+                    <ActionLogsGrid entity="ProductCategory" />
                 </StackPage>
             </StackSwitch>
         </Stack>

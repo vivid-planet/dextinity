@@ -16,6 +16,14 @@ export class Product extends BaseEntity {
 }
 ```
 
+The user is taken from the request. A change without a signed-in user, for instance from a console job, is logged with the user ID `unknown` and writes a warning to the log. To log the changes of console jobs with your system user, run the commands inside `UserStorageService.runWith()` in `console.ts`:
+
+```ts
+await app.get(UserStorageService).runWith({ user: SYSTEM_USER_NAME }, async () => {
+    await CommandFactory.runApplication(app);
+});
+```
+
 The `actionLogs(entity, scope)` query returns the entries of one entity type, and `myActionLogs` returns the entries of all logged entities. Both include the entries of deleted entities and accept a `filter`, for instance by user, date or action (`type`).
 
 Each entry has a `displayName`: the `name` of the entity's `@EntityInfo`, read from the entry's snapshot, so it names the entity after its deletion as well. It is `null` when the `@EntityInfo` is defined by SQL, or when its `name` is a path through a relation, like `product.title`.

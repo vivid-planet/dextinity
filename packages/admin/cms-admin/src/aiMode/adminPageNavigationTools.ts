@@ -1,13 +1,19 @@
 import type { AdminPage } from "./adminPages";
 import type { AiModeTool } from "./AiModeToolsets";
 
+// The admin knows nothing of the page: it may register its toolsets once its data loaded, or none.
+const openedPageQuietPeriodMs = 1000;
+
 export const createAdminPageNavigationTools = ({
     pages,
     navigate,
     routeUrl,
+    pathname,
 }: {
     pages: AdminPage[];
     navigate: (path: string) => void;
+    /** The path that is open in the admin. */
+    pathname: string;
     /** The URL the paths of the pages are relative to, usually the one of the content scope, e.g. "/main/en". */
     routeUrl: string;
 }): AiModeTool[] => [
@@ -29,15 +35,25 @@ export const createAdminPageNavigationTools = ({
         },
         // Navigating changes no data, so the chat runs it without asking.
         readOnlyHint: true,
-        handler: (args) => {
+        handler: (args, { waitForOpenedPage }) => {
             const path = String(args.path ?? "");
             const page = pages.find((candidate) => candidate.path === path);
             if (!page) {
                 throw new Error(`"${path}" is no page the user can open. It must be one of: ${pages.map((candidate) => candidate.path).join(", ")}.`);
             }
 
-            navigate(`${routeUrl}${page.path}`);
-            return `Asked the admin to open "${page.label}". If the page that was open has unsaved changes, the user first decides whether to discard them and may stay on it, so check the context's 'toolsets' for which page is open before you use its tools.`;
+            const pagePath = `${routeUrl}${page.path}`;
+            if (pagePath === pathname) {
+                return `"${page.label}" is open already.`;
+            }
+
+            navigate(pagePath);
+            return waitForOpenedPage({
+                result: `Opened "${page.label}".`,
+                // Not the page's path itself, as the page may redirect to a path below it.
+                isOpen: (state) => state.pathname !== pathname,
+                quietPeriodMs: openedPageQuietPeriodMs,
+            });
         },
     },
 ];

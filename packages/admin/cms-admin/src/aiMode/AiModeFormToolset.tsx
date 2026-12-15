@@ -4,7 +4,7 @@ import { useBlocksConfig } from "../blocks/config/BlocksConfigContext";
 import { useBlockContext } from "../blocks/context/useBlockContext";
 import { useContentScope } from "../contentScope/Provider";
 import { useAiModeToolset } from "./AiModeToolsets";
-import { type AiModeFormField, createFormTools } from "./formTools";
+import { type AiModeFormField, createFormTools, getAiModeFormToolsetId } from "./formTools";
 
 type AiModeFormToolsetProps = {
     /** Names the toolset and the tools, in snake case, e.g. "news" or "product_variant". */
@@ -30,7 +30,7 @@ export function AiModeFormToolset({ entityName, entityLabel, id, fields }: AiMod
     const { scope } = useContentScope();
 
     useAiModeToolset({
-        id: `${entityName}_form`,
+        id: getAiModeFormToolsetId(entityName),
         description: `${
             id ? `The form of the ${entityLabel} with the ID ${id}.` : `The form for a new ${entityLabel}, which is created when the user saves it.`
         } It has only its own fields: read data shown elsewhere, e.g. on another tab, only from a tool that returns it.`,

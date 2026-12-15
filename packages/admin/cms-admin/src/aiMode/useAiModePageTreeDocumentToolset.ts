@@ -9,7 +9,12 @@ import { useContentScope } from "../contentScope/Provider";
 import { useAiModeToolset } from "./AiModeToolsets";
 import type { AiModeBlockRoot } from "./blockRoutes";
 import { summarizeBlockStateForAiMode } from "./blockStateSummary";
-import { type AiModePageTreeDocumentState, createPageTreeDocumentTools, getDocumentTypeLabel } from "./pageTreeDocumentTools";
+import {
+    type AiModePageTreeDocumentState,
+    createPageTreeDocumentTools,
+    getDocumentTypeLabel,
+    pageTreeDocumentToolsetId,
+} from "./pageTreeDocumentTools";
 
 /** @experimental */
 export type AiModePageTreeDocumentTab = {
@@ -20,6 +25,8 @@ export type AiModePageTreeDocumentTab = {
 };
 
 type PageTreeDocumentPageState = {
+    /** The ID of the page tree node the state was loaded for. Select it in the query of `createUsePage`. */
+    id: string;
     path?: string;
     document?: ({ __typename: string; id: string } & Record<string, unknown>) | null;
 };
@@ -65,7 +72,8 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     const { isBlockSupported } = useBlocksConfig();
     const { scope } = useContentScope();
 
-    const document = pageState?.document;
+    // The editor stays mounted when it opens another node, and keeps the previous node's state until the new one has loaded.
+    const document = pageState?.id === pageTreeNodeId ? pageState.document : undefined;
 
     // Read by the block editing tool after planning, when the render's document may be outdated.
     const latestDocumentRef = useRef(document);
@@ -94,7 +102,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
     useAiModeToolset(
         state && document
             ? {
-                  id: "pageTreeDocument",
+                  id: pageTreeDocumentToolsetId,
                   description: `The editor of the ${getDocumentTypeLabel(state.documentType)} open in the page tree. It has its unsaved changes, which the tools of the MCP server don't.`,
                   context: state,
                   tools: createPageTreeDocumentTools({

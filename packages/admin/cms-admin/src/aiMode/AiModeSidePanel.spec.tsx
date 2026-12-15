@@ -1,5 +1,5 @@
 import { RouterMemoryRouter } from "@dextinity/admin";
-import { type ReactNode, useState } from "react";
+import { act, type ReactNode, useState } from "react";
 import { IntlProvider } from "react-intl";
 import { useLocation, useNavigate } from "react-router";
 import { cleanup, fireEvent, render, screen } from "test-utils";
@@ -105,6 +105,41 @@ function SlowPageToolset() {
             },
         ],
     });
+    return null;
+}
+
+// Opens a form that registers its toolset only once its query has loaded.
+function GridWithForm() {
+    const [openPage, setOpenPage] = useState<"grid" | "loadingForm" | "form">("grid");
+
+    return (
+        <>
+            {openPage === "grid" && <GridToolset openForm={() => setOpenPage("loadingForm")} />}
+            {openPage === "form" && <FormToolset />}
+            <button onClick={() => setOpenPage("form")}>Finish loading the form</button>
+        </>
+    );
+}
+
+function GridToolset({ openForm }: { openForm: () => void }) {
+    useAiModeToolset({
+        id: "grid",
+        description: "A grid",
+        tools: [
+            {
+                ...createTool("open_form", (args, { waitForOpenedPage }) => {
+                    openForm();
+                    return waitForOpenedPage({ result: "Opened the form.", isOpen: ({ toolsets }) => toolsets.some(({ id }) => id === "form") });
+                }),
+                readOnlyHint: true,
+            },
+        ],
+    });
+    return null;
+}
+
+function FormToolset() {
+    useAiModeToolset({ id: "form", description: "A form", tools: [createTool("set_form_values")] });
     return null;
 }
 
@@ -343,6 +378,25 @@ describe("AiModeSidePanel", () => {
 
         expect(bridge.registerHostTools).toHaveBeenCalledTimes(2);
         expect(await editPage?.handler({})).toBe("Edited About us");
+    });
+
+    it("answers a tool that opens a page once the chat has the page's tools", async () => {
+        renderSidePanel({ beforeSidePanel: <GridWithForm /> });
+        const onResult = vi.fn();
+
+        const result = getRegisteredTools()
+            .find(({ name }) => name === "open_form")
+            ?.handler({});
+        void Promise.resolve(result).then(onResult);
+        await act(async () => undefined);
+        expect(onResult).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Finish loading the form" }));
+
+        expect(await result).toBe(
+            "Opened the form. These tools are available now: set_form_values. The tools of the page that was open before are gone, so don't call them: open_form.",
+        );
+        expect(getRegisteredTools().map(({ name }) => name)).toEqual(["open_page_tree_node", "set_form_values"]);
     });
 
     it("answers a call of a tool whose page is gone instead of failing", async () => {

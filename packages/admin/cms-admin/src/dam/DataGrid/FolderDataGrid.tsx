@@ -41,7 +41,7 @@ import { useDamConfig } from "../config/damConfig";
 import { useDamAcceptedMimeTypes } from "../config/useDamAcceptedMimeTypes";
 import { useDamScope } from "../config/useDamScope";
 import { useIsDamAiModeEnabled } from "../DamAiModeContext";
-import { createDamTools, type DamAiModeItem } from "../damAiModeTools";
+import { createDamTools, type DamAiModeItem, damGridToolsetId } from "../damAiModeTools";
 import type { DamConfig, DamFilter } from "../DamTable";
 import { licenseTypeLabels } from "../FileForm/licenseType";
 import AddFolder from "../FolderForm/AddFolder";
@@ -461,7 +461,7 @@ const FolderDataGrid = ({
     useAiModeToolset(
         isAiModeEnabled
             ? {
-                  id: "dam_grid",
+                  id: damGridToolsetId,
                   description:
                       "The grid of the DAM, where the user browses the folders and files of the digital asset management and opens a file to edit it.",
                   context: {

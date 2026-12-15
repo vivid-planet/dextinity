@@ -1,6 +1,8 @@
 import type { AiModeTool } from "./AiModeToolsets";
 import { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./blockEditTool";
 
+export const pageTreeDocumentToolsetId = "pageTreeDocument";
+
 export type AiModePageTreeDocumentState = {
     pageTreeNodeId: string;
     documentType: string;

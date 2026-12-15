@@ -12,6 +12,7 @@ import {
 } from "@mui/x-data-grid";
 
 import type { AiModeTool } from "./AiModeToolsets";
+import { isAiModeFormOpen } from "./formTools";
 import { isIsoDate } from "./isoDate";
 
 /** The controlled state of a grid with server-side filtering, sorting, and pagination, as `useDataGridRemote` returns it. */
@@ -399,13 +400,16 @@ function createOpenFormTool({
         },
         // Navigating changes no data, so the chat runs it without asking.
         readOnlyHint: true,
-        handler: (args) => {
+        handler: (args, { waitForOpenedPage }) => {
             if (args.id === undefined) {
                 if (!openAddForm) {
                     throw new Error(`"id" is missing. The ${entityLabel} have no form for a new one, so pass the ID of the row to open.`);
                 }
                 openAddForm();
-                return `Opened the form for a new one of the ${entityLabel}.`;
+                return waitForOpenedPage({
+                    result: `Opened the form for a new one of the ${entityLabel}.`,
+                    isOpen: (state) => isAiModeFormOpen(state, { entityName, id: null }),
+                });
             }
 
             if (!openEditForm) {
@@ -418,7 +422,7 @@ function createOpenFormTool({
                 );
             }
             openEditForm(id);
-            return `Opened the form of the row ${id}.`;
+            return waitForOpenedPage({ result: `Opened the form of the row ${id}.`, isOpen: (state) => isAiModeFormOpen(state, { entityName, id }) });
         },
     };
 }

@@ -6,6 +6,7 @@ import { createBlockSkeleton } from "../blocks/helpers/createBlockSkeleton";
 import { BlockCategory, type BlockInterface } from "../blocks/types";
 import type { AiModeEditableBlocks } from "./blockEditTool";
 import { type AiModePageTreeDocumentState, createPageTreeDocumentTools } from "./pageTreeDocumentTools";
+import { createTestToolHelpers } from "./testToolHelpers";
 
 const state: AiModePageTreeDocumentState = {
     pageTreeNodeId: "1",
@@ -74,7 +75,7 @@ function getPageTool(name: string, { editableBlocks = createEditableBlocks().edi
     }
     return {
         tool,
-        call: (args: Record<string, unknown>) => tool.handler(args, { clearTextSelection }),
+        call: (args: Record<string, unknown>) => tool.handler(args, createTestToolHelpers({ clearTextSelection })),
         clearTextSelection,
     };
 }

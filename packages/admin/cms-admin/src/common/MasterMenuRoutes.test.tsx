@@ -5,6 +5,7 @@ import { cleanup, LocationSpy, render, screen, waitFor } from "test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AiModeToolsetsProvider, type AiModeToolsetsStore, useAiModeToolsetsStore } from "../aiMode/AiModeToolsets";
+import { createTestToolHelpers } from "../aiMode/testToolHelpers";
 import { DextinityConfigProvider } from "../config/DextinityConfigContext";
 import type { PageTreeConfig } from "../pages/pageTreeConfig";
 import type { Permission } from "../userPermissions/hooks/currentUser";
@@ -327,7 +328,7 @@ describe("MasterMenuRoutes", () => {
 
         await screen.findByText(/^Dashboard:/);
         const tool = aiModeToolsetsStore?.getTool("open_page_tree_node");
-        tool?.handler({ id: "aaf2b62f-0bd9-4c7e-bb5a-2d1fd5bcc7d0", category: "mainNavigation" }, { clearTextSelection: vi.fn() });
+        tool?.handler({ id: "aaf2b62f-0bd9-4c7e-bb5a-2d1fd5bcc7d0", category: "mainNavigation" }, createTestToolHelpers());
 
         await waitFor(() => {
             expect(location?.pathname).toBe("/main/en/pages/pagetree/main-navigation/aaf2b62f-0bd9-4c7e-bb5a-2d1fd5bcc7d0/edit");

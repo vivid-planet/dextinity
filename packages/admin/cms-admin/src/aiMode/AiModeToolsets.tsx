@@ -7,6 +7,32 @@ import { createContext, type PropsWithChildren, useContext, useEffect, useState,
  */
 export type AiModeToolHelpers = {
     clearTextSelection: () => void;
+    /**
+     * For a tool that opens another page or view, so that the agent gets its result only once it can use the tools there.
+     * Resolves with `result`, the tools the page added, and the tools of the previous page that are gone, once `isOpen`
+     * returns true, or after a timeout with a note on why the page may not show its tools.
+     */
+    waitForOpenedPage: (options: AiModeWaitForOpenedPageOptions) => Promise<string>;
+};
+
+/** @experimental */
+export type AiModeOpenedPageState = {
+    /** The mounted toolsets, outermost first. */
+    toolsets: AiModeToolsetOptions[];
+    pathname: string;
+};
+
+/** @experimental */
+export type AiModeWaitForOpenedPageOptions = {
+    /** What the tool did, e.g. "Opened the form of the row 1." */
+    result: string;
+    /** Whether the admin shows what the tool opened, e.g. whether the toolset of the opened form is mounted. Checked whenever a toolset or the pathname changes. */
+    isOpen: (state: AiModeOpenedPageState) => boolean;
+    /**
+     * For a page the tool knows nothing of, e.g. any page of the menu: once `isOpen` returns true, the call also waits until
+     * no toolset has changed for this long, so that the page's toolsets have registered.
+     */
+    quietPeriodMs?: number;
 };
 
 /**

@@ -7,6 +7,7 @@ import { DamImageBlock } from "../dam/blocks/DamImageBlock";
 import type { AiModeTool } from "./AiModeToolsets";
 import { type AiModeFormField, createFormTools } from "./formTools";
 import { createTestBlocks, teaserItem, textItem } from "./testBlocks";
+import { createTestToolHelpers } from "./testToolHelpers";
 
 const fields: AiModeFormField[] = [
     { name: "title", label: "Title", type: "text" },
@@ -37,7 +38,7 @@ function createTools({
         form.registerField(name, () => undefined, { value: true, dirty: true });
     }
     const tools = createFormTools({ entityName: "news", entityLabel: "news article", fields: toolFields, form, blockContext: {} as BlockContext });
-    const call = (name: string, args: Record<string, unknown>) => findTool(tools, name).handler(args, { clearTextSelection: vi.fn() });
+    const call = (name: string, args: Record<string, unknown>) => findTool(tools, name).handler(args, createTestToolHelpers());
     return { form, tools, call };
 }
 
@@ -184,7 +185,8 @@ describe("edit_<entity>_form_blocks", () => {
             isBlockInsertable,
         });
         const clearTextSelection = vi.fn();
-        const call = (args: Record<string, unknown>) => findTool(tools, "edit_news_form_blocks").handler(args, { clearTextSelection });
+        const call = (args: Record<string, unknown>) =>
+            findTool(tools, "edit_news_form_blocks").handler(args, createTestToolHelpers({ clearTextSelection }));
         const getContent = () => form.getState().values.content as { blocks: Array<ReturnType<typeof teaserItem>> };
         const getKeys = () => getContent().blocks.map(({ key }) => key);
         return { form, tools, call, getContent, getKeys, clearTextSelection };
@@ -208,7 +210,7 @@ describe("edit_<entity>_form_blocks", () => {
     it("reports the routes of the blocks in the form's state", () => {
         const { tools } = createBlocksTools();
 
-        const state = findTool(tools, "get_news_form_state").handler({}, { clearTextSelection: vi.fn() }) as {
+        const state = findTool(tools, "get_news_form_state").handler({}, createTestToolHelpers()) as {
             values: { content: { blocks: Array<{ key: string; route: string; blocks?: Array<{ route: string }> }> } };
         };
 
@@ -311,7 +313,7 @@ describe("a single block field", () => {
         const update = (props: Record<string, unknown>) =>
             findTool(tools, "edit_redirect_form_blocks").handler(
                 { operations: [{ operation: "update", route: "target", props }] },
-                { clearTextSelection: vi.fn() },
+                createTestToolHelpers(),
             );
         return { form, tools, update };
     }
@@ -457,7 +459,7 @@ describe("fields beyond text", () => {
             form,
             blockContext: {} as BlockContext,
         });
-        const call = (name: string, args: Record<string, unknown>) => findTool(tools, name).handler(args, { clearTextSelection: vi.fn() });
+        const call = (name: string, args: Record<string, unknown>) => findTool(tools, name).handler(args, createTestToolHelpers());
         return { form, tools, call };
     }
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useMediaQuery } from "../../components/appShell/useMediaQuery";
 import { CommandPalette, type CommandPaletteItem } from "../../components/commandPalette/CommandPalette";
 import { Icon } from "../../components/icon/Icon";
 import type { SideNavGroup, SideNavItem } from "../../components/sideNav/SideNav";
@@ -47,6 +48,8 @@ export function ShellCommandPalette({
     disableGlobalKeyboardShortcut,
 }: ShellCommandPaletteProps) {
     const [query, setQuery] = useState("");
+    // Below this width, the AppShell shows the navigation as an overlay or a drawer and ignores `navCollapsed`
+    const navCollapsible = !useMediaQuery("(width < 1280px)");
     return (
         <CommandPalette
             open={open}
@@ -67,12 +70,16 @@ export function ShellCommandPalette({
                 {
                     label: "Commands",
                     items: [
-                        {
-                            id: "toggle-navigation",
-                            label: navCollapsed ? "Expand navigation" : "Collapse navigation",
-                            icon: <Icon name={navCollapsed ? "pin-right" : "pin-left"} />,
-                            onSelect: () => onNavCollapsedChange(!navCollapsed),
-                        },
+                        ...(navCollapsible
+                            ? [
+                                  {
+                                      id: "toggle-navigation",
+                                      label: navCollapsed ? "Expand navigation" : "Collapse navigation",
+                                      icon: <Icon name={navCollapsed ? "pin-right" : "pin-left"} />,
+                                      onSelect: () => onNavCollapsedChange(!navCollapsed),
+                                  },
+                              ]
+                            : []),
                         {
                             id: "open-assistant",
                             label: "Open AI assistant",

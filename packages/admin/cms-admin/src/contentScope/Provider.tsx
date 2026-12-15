@@ -1,10 +1,10 @@
-import isEqual from "lodash.isequal";
 import { createContext, type Dispatch, type ReactNode, type SetStateAction, useCallback, useContext, useMemo, useState } from "react";
 import { type match, Redirect, Route, Switch, useHistory, useRouteMatch } from "react-router";
 
 import { useCurrentUser } from "../userPermissions/hooks/currentUser";
 import { contentScopeLocalStorageKey } from "./ContentScopeSelect";
 import { NoContentScopeFallback } from "./noContentScopeFallback/NoContentScopeFallback";
+import { contentScopesAreEqual } from "./utils/contentScopeRules";
 import { defaultCreatePath } from "./utils/defaultCreatePath";
 
 export interface ContentScope {
@@ -165,7 +165,7 @@ export function ContentScopeProvider({
     if (storedScope && storedScope !== "undefined") {
         const parsedStoredScope = JSON.parse(storedScope);
         // Validate that the stored scope is in the user's allowed scopes
-        const isStoredScopeAllowed = values.some((value) => isEqual(parsedStoredScope, value.scope));
+        const isStoredScopeAllowed = values.some((value) => contentScopesAreEqual(parsedStoredScope, value.scope));
 
         if (isStoredScopeAllowed) {
             defaultUrl = location.createUrl(parsedStoredScope);

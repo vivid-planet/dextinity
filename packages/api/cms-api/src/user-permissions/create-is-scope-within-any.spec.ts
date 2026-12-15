@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isScopeWithin } from "./access-control.service";
+import { isScopeWithin } from "./content-scope-rules";
 import { createIsScopeWithinAny } from "./create-is-scope-within-any";
 import type { ContentScope } from "./interfaces/content-scope.interface";
 

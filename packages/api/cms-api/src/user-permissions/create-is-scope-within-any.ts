@@ -1,4 +1,4 @@
-import { isScopeWithin } from "./access-control.service";
+import { contentScopeWildcard, isScopeWithin } from "./content-scope-rules";
 import type { ContentScope } from "./interfaces/content-scope.interface";
 
 type ScopeValueKey = string | number | boolean | null;
@@ -31,7 +31,7 @@ export function createIsScopeWithinAny(containingScopes: ContentScope[]): (scope
                 const valueKeys = values.map(toScopeValueKey);
                 if (valueKeys.includes(undefined)) {
                     index.linearlyCheckedScopes.push(containingScope);
-                } else if (valueKeys.includes("*")) {
+                } else if (valueKeys.includes(contentScopeWildcard)) {
                     const key = JSON.stringify(valueKeys);
                     if (!seenLinearlyCheckedKeys.has(key)) {
                         seenLinearlyCheckedKeys.add(key);

@@ -33,7 +33,7 @@ import { createHashedPath } from "../../blob-storage/utils/create-hashed-path.ut
 import { DextinityValidationException } from "../../common/errors/validation.exception";
 import { FileUploadInput } from "../../file-utils/file-upload.input";
 import { calculatePartialRanges, slugifyFilename } from "../../file-utils/files.utils";
-import { contentScopesAreEqual } from "../../user-permissions/content-scopes-are-equal";
+import { contentScopesAreEqual } from "../../user-permissions/content-scope-rules";
 import { RequiredPermission } from "../../user-permissions/decorators/required-permission.decorator";
 import { CurrentUser } from "../../user-permissions/dto/current-user";
 import { DamConfig } from "../dam.config";

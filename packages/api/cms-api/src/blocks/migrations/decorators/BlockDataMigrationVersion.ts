@@ -1,4 +1,5 @@
 import type { BlockDataInterface } from "../../block.js";
+import { setMissingNullableFieldsToNull } from "../coreMigrations.js";
 
 interface BlockDataConstructorInterface {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,7 +23,9 @@ export function BlockDataMigrationVersion({ version = 0, vendorVersion = 0, core
             // add version numbers before saving
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             constructor.prototype.transformToSave = function (...args: any[]) {
-                const result = originalTransformToSave.apply(this, args);
+                const transformed = originalTransformToSave.apply(this, args);
+                // Block data that skipped the input validation, e.g. built on the server, may lack optional fields. The core migrations wouldn't add them once the data has $$coreVersion.
+                const result = coreVersion > 0 ? setMissingNullableFieldsToNull(transformed, constructor) : transformed;
 
                 return {
                     ...result,

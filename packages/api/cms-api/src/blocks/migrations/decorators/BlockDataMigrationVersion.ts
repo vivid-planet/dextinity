@@ -5,14 +5,14 @@ interface BlockDataConstructorInterface {
     new (...args: any[]): BlockDataInterface;
 }
 
-// ClassDecorator for BlockData-Class
-// adds the current versions to the returned value in transformToSave
 interface BlockDataMigrationVersionOptions {
     version?: number;
     vendorVersion?: number;
     coreVersion?: number;
 }
 
+// ClassDecorator for BlockData-Class
+// adds the current versions to the returned value in transformToSave
 export function BlockDataMigrationVersion({ version = 0, vendorVersion = 0, coreVersion = 0 }: BlockDataMigrationVersionOptions) {
     return function BlockDataMigrationVersionClassDecorator(constructor: BlockDataConstructorInterface): void {
         if (version > 0 || vendorVersion > 0 || coreVersion > 0) {

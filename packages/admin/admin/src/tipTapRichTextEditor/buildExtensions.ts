@@ -1,3 +1,6 @@
+// Types the extensions' commands for an `Editor` created with `getTipTapRichTextExtensions`, since this file's declarations don't import the extensions.
+import "./commands";
+
 import { Extension, type Extensions } from "@tiptap/core";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";

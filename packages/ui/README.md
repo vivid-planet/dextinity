@@ -114,7 +114,13 @@ Controls take no other HTML attributes than their name, description, `id`, `clas
 
 ### Text
 
-Component source contains no literal text (`react/jsx-no-literals`): every visible or accessible string comes from props, so the consuming application translates it. Where a component needs built-in strings (e.g. "Close"), it takes a `labels` prop with English defaults.
+Component source contains no literal text (`react/jsx-no-literals`): every visible or accessible string comes from props, so the consuming application translates it.
+Where a component needs built-in strings (e.g. "Close"), it takes a `labels` prop with English defaults.
+A label that contains a value is a function of it, e.g. `page: (page: number) => string`.
+
+`LabelsProvider` sets the labels of all components in its subtree, by component name, so an application translates them once.
+A component reads them with `useLabels("<ComponentName>", defaultLabels, labelsProp)`: its own `labels` prop wins over the provider's labels, and these over the English defaults.
+A component that takes `labels` exports its `<ComponentName>Labels` interface and is listed in `ComponentLabels`.
 
 ### Root and primary element props
 
@@ -168,6 +174,10 @@ The contract has two parts: **structural class names** for a component's element
 
 A component renders the same on the server and the client.
 While it renders, it reads no `window`, `localStorage`, `matchMedia`, or other browser state; it reads them only in an effect or through `useSyncExternalStore` with a server snapshot.
+A component may read React context, e.g. the labels of `LabelsProvider`.
+When the application gives the provider the same value on the server and the client, the context doesn't change the hydration.
+Components are not React Server Components, because they use state, effects, and context.
+In an application with React Server Components, render `LabelsProvider` and define its labels in a client component: labels with values are functions, which a Server Component can't pass to a client component.
 
 ### Stories
 

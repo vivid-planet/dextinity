@@ -129,7 +129,7 @@ useAiModeDataGridToolset({
 
 The tools are named after the entity, so that the tools of different entities never have the same name, and each description can name the entity and its fields:
 
-- `get_<entity>_grid_rows` returns the rows of the page the grid shows, with the values of its columns that are text, numbers, or booleans. A column that renders a block preview is left out. While the grid's query is loading, e.g. right after the view changed, the tool says so rather than returning the rows of the previous view.
+- `get_<entity>_grid_rows` returns the rows of the page the grid shows, with the values of its columns that are text, numbers, or booleans. A column with a `valueGetter` gives the value the getter returns, e.g. the name of a related entity. A column that renders a block preview is left out. While the grid's query is loading, e.g. right after the view changed, the tool says so rather than returning the rows of the previous view.
 - `set_<entity>_grid_view` changes the search, the filters, the sorting, or the page. Its description lists the filterable columns with the operators of their type and the options of a select. It refuses any other operator, and a value that doesn't fit the column, rather than letting the API's error replace the grid with an error page. A new search or filter goes back to the first page, as it does in the grid.
 - `open_<entity>_form` opens the form of a row, or the form for a new one. Leave out `openEditForm` for a grid whose rows have no form, and `openAddForm` for a grid without a form for a new entity.
 

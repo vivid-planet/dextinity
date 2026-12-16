@@ -9,6 +9,7 @@ import {
     type GridFilterModel,
     type GridPaginationModel,
     type GridSortModel,
+    type GridValueGetter,
 } from "@mui/x-data-grid";
 
 import type { AiModeTool } from "./AiModeToolsets";
@@ -84,13 +85,32 @@ function getValueAtPath(row: Record<string, unknown>, path: string): unknown {
 }
 
 /**
+ * The value the grid shows, e.g. the name of a manufacturer that a `valueGetter` reads from the row's manufacturer. A
+ * `valueGetter` that returns an object, e.g. the `Date` of a date column, leaves the field's own value, which the agent can read.
+ * The tools have no API of the grid, so a `valueGetter` that needs it fails, and the field's own value is used too.
+ */
+function getCellValue(row: Record<string, unknown>, column: GridColDef): unknown {
+    const value = getValueAtPath(row, column.field);
+    if (!column.valueGetter) {
+        return value;
+    }
+    try {
+        const apiRef = { current: null } as unknown as Parameters<GridValueGetter>[3];
+        const shownValue = column.valueGetter(value as never, row, column, apiRef);
+        return isPrimitive(shownValue) ? shownValue : value;
+    } catch {
+        return value;
+    }
+}
+
+/**
  * The row as the agent gets it: the values of the grid's columns that are text, numbers, or booleans, plus the ID.
  * Block previews and other rendered values are left out, because the agent can't read them.
  */
 function summarizeRow(row: Record<string, unknown>, columns: GridColDef[]) {
     const summary: Record<string, unknown> = { id: row.id };
     for (const column of columns.filter(isDataColumn)) {
-        const value = getValueAtPath(row, column.field);
+        const value = getCellValue(row, column);
         if (isPrimitive(value)) {
             summary[column.field] = value;
         }

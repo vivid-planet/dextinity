@@ -174,6 +174,7 @@ export function AssetTable({ items, sorting, onSortingChange, ...contextValue }:
         // removes the sort order
         sortDescFirst: false,
         enableSortingRemoval: false,
+        enableMultiSort: false,
     });
 
     return (

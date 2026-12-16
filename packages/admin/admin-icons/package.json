@@ -59,7 +59,7 @@
         "prettier": "^3.10.2",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "rimraf": "^6.1.4",
+        "rimraf": "^6.1.5",
         "ts-node": "^10.9.2",
         "typescript": "^5.9.3"
     },

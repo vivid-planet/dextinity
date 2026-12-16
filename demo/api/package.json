@@ -113,7 +113,7 @@
         "eslint-plugin-storybook": "^10.6.10",
         "npm-run-all2": "^9.1.0",
         "prettier": "^3.10.2",
-        "rimraf": "^6.1.4",
+        "rimraf": "^6.1.5",
         "storybook": "^10.6.10",
         "ts-node": "^10.9.2",
         "tsconfig-paths": "^4.2.0",

@@ -16,6 +16,7 @@ import { MasterLayoutContext } from "../MasterLayoutContext";
 
 export default {
     title: "components/mui/MasterLayout",
+    tags: ["development", "!autodocs", "!manifest"],
     parameters: { layout: "fullscreen" },
 };
 

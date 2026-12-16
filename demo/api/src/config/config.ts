@@ -80,6 +80,9 @@ export function createConfig(processEnv: NodeJS.ProcessEnv) {
                         secretAccessKey: envVars.S3_SECRET_ACCESS_KEY,
                     },
                 },
+                gcs: {
+                    bucket: envVars.GCS_BUCKET,
+                },
             },
             storageDirectoryPrefix: envVars.BLOB_STORAGE_DIRECTORY_PREFIX,
         },

@@ -1,5 +1,10 @@
 @use "../../theme/forcedColors" as forced-colors;
 
+// Keeps the margins of the content inside, as `overflow: hidden` did; `:where` lets a class of the caller set another `display`
+:where(.root[data-padding="none"]) {
+    display: flow-root;
+}
+
 .root {
     position: relative;
     box-sizing: border-box;
@@ -26,7 +31,6 @@
     }
 
     &[data-padding="none"] {
-        display: flow-root;
         overflow: clip;
         padding: 0;
 

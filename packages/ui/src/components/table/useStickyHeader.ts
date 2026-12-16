@@ -31,7 +31,8 @@ interface UseStickyHeaderOptions {
 /**
  * Measures the sticky toolbar and header into `--_toolbar-height` and `--_header-height` on the root, which the header's sticky
  * position and the scroll margins of the rows read, and sets `data-stuck` on the toolbar and on the header while they are held in
- * place. They stick to the nearest scroll container around the table, or to the window. While the table scrolls
+ * place. They stick to the nearest scroll container around the table, which `data-inscrollcontainer` on the root marks and whose top
+ * padding goes into `--_scroll-container-padding`, or to the window. While the table scrolls
  * horizontally, its own scrolling area keeps the header from sticking to that container, so this moves the header with the
  * container's scroll through `--_header-shift` on the header.
  */
@@ -73,8 +74,10 @@ export function useStickyHeader({ rootRef, toolbarRef, tableRef, stickyHeader, s
         };
         const measure = () => {
             scrollContainer = getScrollContainer(root);
-            scrollContainerInset =
-                scrollContainer != null ? scrollContainer.clientTop + (parseFloat(getComputedStyle(scrollContainer).paddingTop) || 0) : 0;
+            root.toggleAttribute("data-inscrollcontainer", scrollContainer != null);
+            const scrollContainerPadding = scrollContainer != null ? parseFloat(getComputedStyle(scrollContainer).paddingTop) || 0 : 0;
+            scrollContainerInset = scrollContainer != null ? scrollContainer.clientTop + scrollContainerPadding : 0;
+            root.style.setProperty("--_scroll-container-padding", `${scrollContainerPadding}px`);
             if (stickyHeader) {
                 root.style.setProperty("--_header-height", `${table.tHead?.getBoundingClientRect().height ?? 0}px`);
             }
@@ -103,6 +106,8 @@ export function useStickyHeader({ rootRef, toolbarRef, tableRef, stickyHeader, s
             window.removeEventListener("resize", updateHeader);
             root.style.removeProperty("--_toolbar-height");
             root.style.removeProperty("--_header-height");
+            root.removeAttribute("data-inscrollcontainer");
+            root.style.removeProperty("--_scroll-container-padding");
             toolbar?.removeAttribute("data-stuck");
             table.tHead?.removeAttribute("data-stuck");
             table.tHead?.style.removeProperty("--_header-shift");

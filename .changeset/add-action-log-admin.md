@@ -19,17 +19,7 @@ Add components to show the action log
 
 Below the name, the grid shows the entity's ID. Pass `renderEntitySecondaryText` to show something else, for instance the name of a related entity that the snapshot only holds the ID of.
 
-To open the action log from a `CrudMoreActionsMenu`, add an `ActionLogMenuItem` to its `overallActions`. With `openIn="dialog"`, it opens the versions of the entity, like `ActionLogButton`. This needs an `ActionLogDialogProvider` above the menu, for instance in `App.tsx` inside the `ContentScopeProvider`. With `openIn="page"`, it activates the stack page named `action-log`:
-
-```tsx
-<CrudMoreActionsMenu
-    overallActions={[<ActionLogMenuItem key="actionLog" openIn="dialog" entity="Product" entityId={id} name={product.title} />]}
-/>
-
-<CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
-```
-
-`ActionLogButton`, `ActionLogMenuItem` and `ActionLogsGrid` read the entries in the current content scope. Pass `scope` when the entity's scope differs from it, for instance when the entity has fewer scope dimensions.
+`ActionLogButton` and `ActionLogsGrid` read the entries in the current content scope. Pass `scope` when the entity's scope differs from it, for instance when the entity has fewer scope dimensions.
 
 The redirects page shows the action log of all redirects, and the redirect form shows the versions of the redirect.
 

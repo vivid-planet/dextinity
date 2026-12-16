@@ -33,7 +33,7 @@ export class ActionLog extends BaseEntity {
     entityName: string;
 
     @Field(() => ID)
-    @Property({ type: "uuid" })
+    @Property({ type: "text" })
     entityId: string;
 
     @Field(() => Int)

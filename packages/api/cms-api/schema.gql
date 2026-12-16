@@ -694,7 +694,7 @@ type Query {
 
 input ActionLogFilter {
   userId: StringFilter
-  entityId: IdFilter
+  entityId: StringFilter
   entityName: StringFilter
   version: NumberFilter
   createdAt: DateTimeFilter
@@ -702,12 +702,6 @@ input ActionLogFilter {
   type: ActionLogTypeEnumFilter
   and: [ActionLogFilter!]
   or: [ActionLogFilter!]
-}
-
-input IdFilter {
-  isAnyOf: [ID!]
-  equal: ID
-  notEqual: ID
 }
 
 input NumberFilter {

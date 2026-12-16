@@ -64,9 +64,12 @@ class WithoutPermission {}
 const createService = (discoverService: DiscoverService = createMock<DiscoverService>()) => new ActionLogsService(createMock(), discoverService);
 
 describe("ActionLogsService.onModuleInit", () => {
-    const initWith = (entity: Type<unknown>, { hasScopeProperty = false }: { hasScopeProperty?: boolean } = {}) =>
+    const initWith = (
+        entity: Type<unknown>,
+        { hasScopeProperty = false, primaryKeys = ["id"] }: { hasScopeProperty?: boolean; primaryKeys?: string[] } = {},
+    ) =>
         createService({
-            discoverTargetEntities: () => [{ entity, metadata: { properties: hasScopeProperty ? { scope: {} } : {} } }],
+            discoverTargetEntities: () => [{ entity, metadata: { primaryKeys, properties: hasScopeProperty ? { scope: {} } : {} } }],
         } as unknown as DiscoverService).onModuleInit();
 
     it("accepts an entity with a scope property", () => {
@@ -91,6 +94,10 @@ describe("ActionLogsService.onModuleInit", () => {
 
     it("rejects an entity without @RequiredPermission", () => {
         expect(() => initWith(WithoutPermission)).toThrow(/missing a @RequiredPermission/);
+    });
+
+    it("rejects an entity with a composite primary key", () => {
+        expect(() => initWith(SkipsScopeCheck, { primaryKeys: ["firstId", "secondId"] })).toThrow(/SkipsScopeCheck.*single primary key/);
     });
 });
 

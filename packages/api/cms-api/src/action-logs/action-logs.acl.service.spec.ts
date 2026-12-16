@@ -82,7 +82,11 @@ const createAclService = ({
     const actionLogsService = new ActionLogsService(
         createMock(),
         createMock<DiscoverService>({
-            discoverTargetEntities: () => [News, Product, PublicEntity].map((entity) => ({ entity, metadata: { properties: {} } })) as never,
+            discoverTargetEntities: () =>
+                [News, Product, PublicEntity].map((entity) => ({
+                    entity,
+                    metadata: { primaryKeys: ["id"], properties: {} },
+                })) as never,
         }),
     );
     actionLogsService.onModuleInit();

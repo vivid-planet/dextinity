@@ -31,6 +31,10 @@ export type ErrorBoundaryProps = PropsWithChildren<{
     toggleDetailsOpenedIcon?: ReactNode;
     toggleDetailsClosedIcon?: ReactNode;
     key?: string | number;
+    /**
+     * Clears the error and renders the children again when any of these values changes while an error is shown.
+     */
+    resetKeys?: readonly unknown[];
 }> &
     ThemedComponentBaseProps<{
         alert: typeof MuiAlert;
@@ -48,7 +52,8 @@ type CoreErrorBoundaryProps = ErrorBoundaryProps & {
 };
 
 interface IErrorBoundaryState {
-    error?: Error;
+    hasError?: boolean;
+    error?: unknown;
     errorInfo?: ErrorInfo;
     showDetails?: boolean;
 }
@@ -148,15 +153,30 @@ export const ErrorBoundary = (inProps: ErrorBoundaryProps) => {
     return <CoreErrorBoundary {...props} onError={onError} />;
 };
 
+function haveResetKeysChanged(prevResetKeys: readonly unknown[] = [], resetKeys: readonly unknown[] = []) {
+    return prevResetKeys.length !== resetKeys.length || prevResetKeys.some((key, index) => !Object.is(key, resetKeys[index]));
+}
+
 class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundaryState> {
     constructor(props: CoreErrorBoundaryProps) {
         super(props);
         this.state = {};
     }
 
+    public static getDerivedStateFromError(error: unknown): Partial<IErrorBoundaryState> {
+        return { hasError: true, error };
+    }
+
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-        this.setState((prev) => ({ ...prev, error, errorInfo }));
+        this.setState({ errorInfo });
         this.props.onError?.(error, errorInfo);
+    }
+
+    public componentDidUpdate(prevProps: CoreErrorBoundaryProps, prevState: IErrorBoundaryState) {
+        // Checking prevState instead of this.state ignores a key change in the same update that caused the error
+        if (prevState.hasError && haveResetKeysChanged(prevProps.resetKeys, this.props.resetKeys)) {
+            this.setState({ hasError: false, error: undefined, errorInfo: undefined, showDetails: undefined });
+        }
     }
 
     public render() {
@@ -170,15 +190,16 @@ class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundary
             userErrorMessage,
             key,
             onError,
+            resetKeys,
             ...restProps
         } = this.props;
-        const { error, errorInfo, showDetails } = this.state;
+        const { hasError, error, errorInfo, showDetails } = this.state;
 
         const ownerState: OwnerState = {
             showDetails,
         };
 
-        if (errorInfo != null) {
+        if (hasError) {
             return (
                 <Alert variant={variant} icon={icon} severity="error" {...restProps} {...slotProps?.alert}>
                     <Message {...slotProps?.message}>
@@ -204,11 +225,9 @@ class CoreErrorBoundary extends Component<CoreErrorBoundaryProps, IErrorBoundary
                                 <ExceptionSummaryIconClosed ownerState={ownerState} {...slotProps?.exceptionSummaryIconClosed}>
                                     {toggleDetailsClosedIcon}
                                 </ExceptionSummaryIconClosed>
-                                <ExceptionSummaryTitle {...slotProps?.exceptionSummaryTitle}>
-                                    {error != null && error.toString()}
-                                </ExceptionSummaryTitle>
+                                <ExceptionSummaryTitle {...slotProps?.exceptionSummaryTitle}>{String(error)}</ExceptionSummaryTitle>
                             </ExceptionSummary>
-                            <ExceptionStackTrace {...slotProps?.exceptionStackTrace}>{errorInfo.componentStack}</ExceptionStackTrace>
+                            <ExceptionStackTrace {...slotProps?.exceptionStackTrace}>{errorInfo?.componentStack}</ExceptionStackTrace>
                         </ExceptionDetails>
                     )}
                 </Alert>

@@ -11,12 +11,17 @@ import {
     SwitchField,
     TextField,
     TipTapRichTextEditorField,
+    type TipTapRichTextEditorLink,
     type TipTapRichTextEditorOptions,
     useFormApiRef,
     useStackSwitchApi,
 } from "@dextinity/admin";
 import { type AiModeFormField, AiModeFormToolset, queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
 import { Collapse, Divider } from "@mui/material";
+import { getTipTapRichTextHtmlExtensions } from "@src/common/tipTapRichText/htmlExtensions";
+import { getTipTapRichTextMarkdownExtensions } from "@src/common/tipTapRichText/markdownExtensions";
+import { TipTapRichTextStringField, type TipTapRichTextStringFormat } from "@src/common/tipTapRichText/TipTapRichTextStringField";
+import { type UrlLinkData, UrlLinkForm } from "@src/common/tipTapRichText/UrlLinkForm";
 import { deepEqual } from "fast-equals";
 import type { FormApi } from "final-form";
 import { useMemo } from "react";
@@ -58,6 +63,44 @@ type FormValues = Omit<GQLManufacturerFormDetailsFragment, "address" | "addressA
 
 const descriptionOptions: TipTapRichTextEditorOptions = {
     textBlocks: [{ name: "paragraph", tag: "p", label: <FormattedMessage id="manufacturer.description.paragraph" defaultMessage="Paragraph" /> }],
+};
+
+const urlLink: TipTapRichTextEditorLink<UrlLinkData> = {
+    createInitialData: () => ({ url: "" }),
+    Form: UrlLinkForm,
+};
+
+const descriptionAsMarkdownOptions = {
+    textBlocks: [
+        { name: "paragraph", tag: "p", label: <FormattedMessage id="manufacturer.description.paragraph" defaultMessage="Paragraph" /> },
+        { name: "heading-2", tag: "h2", label: <FormattedMessage id="manufacturer.description.heading2" defaultMessage="Heading 2" /> },
+        { name: "heading-3", tag: "h3", label: <FormattedMessage id="manufacturer.description.heading3" defaultMessage="Heading 3" /> },
+    ],
+    strike: false,
+    sub: false,
+    sup: false,
+    link: urlLink,
+} satisfies TipTapRichTextEditorOptions;
+
+const markdownFormat: TipTapRichTextStringFormat = {
+    extensions: getTipTapRichTextMarkdownExtensions(descriptionAsMarkdownOptions),
+    contentType: "markdown",
+    serialize: (editor) => editor.getMarkdown(),
+};
+
+const descriptionAsHtmlOptions: TipTapRichTextEditorOptions = {
+    ...descriptionAsMarkdownOptions,
+    underline: true,
+    strike: true,
+    sub: true,
+    sup: true,
+    textAlign: true,
+};
+
+const htmlFormat: TipTapRichTextStringFormat = {
+    extensions: getTipTapRichTextHtmlExtensions(descriptionAsHtmlOptions),
+    contentType: "html",
+    serialize: (editor) => editor.getHTML(),
 };
 
 interface FormProps {
@@ -276,6 +319,20 @@ export function ManufacturerForm({ id }: FormProps) {
                             name="description"
                             label={<FormattedMessage id="manufacturer.description" defaultMessage="Description" />}
                             options={descriptionOptions}
+                        />
+                        <TipTapRichTextStringField
+                            fullWidth
+                            name="descriptionAsMarkdown"
+                            label={<FormattedMessage id="manufacturer.descriptionAsMarkdown" defaultMessage="Description (stored as Markdown)" />}
+                            options={descriptionAsMarkdownOptions}
+                            contentFormat={markdownFormat}
+                        />
+                        <TipTapRichTextStringField
+                            fullWidth
+                            name="descriptionAsHtml"
+                            label={<FormattedMessage id="manufacturer.descriptionAsHtml" defaultMessage="Description (stored as HTML)" />}
+                            options={descriptionAsHtmlOptions}
+                            contentFormat={htmlFormat}
                         />
                     </FieldSet>
                     <FieldSet

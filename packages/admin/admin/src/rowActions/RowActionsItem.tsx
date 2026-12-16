@@ -1,4 +1,4 @@
-import { type ElementType, type MouseEventHandler, type ReactElement, type ReactNode, useContext } from "react";
+import { type ElementType, type MouseEventHandler, type PropsWithChildren, type ReactElement, type ReactNode, useContext } from "react";
 
 import { RowActionsIconItem, type RowActionsIconItemComponentsProps, type RowActionsIconItemProps } from "./RowActionsIconItem";
 import { RowActionsListItem, type RowActionsListItemComponentsProps, type RowActionsListItemProps } from "./RowActionsListItem";
@@ -13,9 +13,8 @@ export interface CommonRowActionItemProps {
 type RowActionsItemPropsComponentsProps<T extends ElementType = "li"> = RowActionsIconItemComponentsProps & RowActionsListItemComponentsProps<T>;
 
 export interface RowActionsItemProps<T extends ElementType = "li">
-    extends Omit<RowActionsIconItemProps, "componentsProps">, Omit<RowActionsListItemProps<T>, "componentsProps"> {
+    extends Omit<RowActionsIconItemProps, "componentsProps">, Omit<RowActionsListItemProps<T>, "componentsProps">, PropsWithChildren {
     componentsProps?: RowActionsItemPropsComponentsProps<T>;
-    children?: ReactNode;
 }
 
 export function RowActionsItem<MenuItemComponent extends ElementType = "li">({

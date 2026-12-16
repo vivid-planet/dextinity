@@ -19,7 +19,7 @@ import { Card, CardContent, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { format } from "date-fns";
 import isEqual from "lodash.isequal";
-import { type ReactNode, useCallback } from "react";
+import { type PropsWithChildren, type ReactNode, useCallback } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Link as RouterLink } from "react-router-dom";
 import ReactSplit from "react-split";
@@ -328,7 +328,7 @@ const StickyWrapper = styled("div")`
     top: 140px;
 `;
 
-const StickyScrollWrapper = ({ children }: { children: ReactNode }) => {
+const StickyScrollWrapper = ({ children }: PropsWithChildren) => {
     return (
         <div>
             <FullHeightWrapper>

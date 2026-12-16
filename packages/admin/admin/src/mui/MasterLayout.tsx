@@ -1,6 +1,6 @@
 import { type ComponentsOverrides, CssBaseline } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
-import { type ComponentType, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentType, type CSSProperties, type PropsWithChildren, useEffect, useRef, useState } from "react";
 
 import { AppHeader } from "../appHeader/AppHeader";
 import { AppHeaderMenuButton } from "../appHeader/menuButton/AppHeaderMenuButton";
@@ -43,13 +43,15 @@ const ContentWrapper = createComponentSlot("div")<MasterLayoutClassKey>({
     width: calc(100% - var(--dextinity-admin-master-layout-menu-width));
 `);
 
-export interface MasterLayoutProps extends ThemedComponentBaseProps<{
-    root: "div";
-    header: "div";
-    menuWrapper: "div";
-    contentWrapper: "div";
-}> {
-    children: ReactNode;
+export interface MasterLayoutProps
+    extends
+        ThemedComponentBaseProps<{
+            root: "div";
+            header: "div";
+            menuWrapper: "div";
+            contentWrapper: "div";
+        }>,
+        PropsWithChildren {
     menuComponent: ComponentType;
     headerComponent?: ComponentType;
     openMenuByDefault?: boolean;

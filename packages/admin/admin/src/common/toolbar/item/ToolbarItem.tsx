@@ -1,6 +1,6 @@
 import type { ComponentsOverrides } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 
 import { createComponentSlot } from "../../../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../../../helpers/ThemedComponentBaseProps";
@@ -19,9 +19,7 @@ const Root = createComponentSlot("div")<ToolbarItemClassKey>({
     `,
 );
 
-export interface ToolbarItemProps extends ThemedComponentBaseProps {
-    children?: ReactNode;
-}
+export interface ToolbarItemProps extends ThemedComponentBaseProps, PropsWithChildren {}
 
 export const ToolbarItem = (inProps: ToolbarItemProps) => {
     const { children, ...restProps } = useThemeProps({ props: inProps, name: "DextinityAdminToolbarItem" });

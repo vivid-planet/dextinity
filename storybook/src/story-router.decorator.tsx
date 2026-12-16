@@ -1,11 +1,11 @@
 import { RouterMemoryRouter } from "@dextinity/admin";
 import type { Decorator } from "@storybook/react-vite";
 import type { Action, History, UnregisterCallback } from "history";
-import { type PropsWithChildren, type ReactNode, useEffect } from "react";
+import { type PropsWithChildren, useEffect } from "react";
 import { type MemoryRouterProps, Route, type RouteComponentProps } from "react-router";
 import { action } from "storybook/actions";
 
-const StoryRouter = ({ children, routerProps }: { children: ReactNode; routerProps?: MemoryRouterProps }) => {
+const StoryRouter = ({ children, routerProps }: PropsWithChildren<{ routerProps?: MemoryRouterProps }>) => {
     return (
         <RouterMemoryRouter {...routerProps}>
             <Route render={(props) => <HistoryWatcher {...props}>{children}</HistoryWatcher>} />

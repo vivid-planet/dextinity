@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type PropsWithChildren, useContext, useEffect, useRef, useState } from "react";
 
 import type { FileWithFolderPath } from "./useDamFileUpload";
 
@@ -23,7 +23,7 @@ const FileUploadContext = createContext<FileUploadContextApi>({
 
 export const useFileUploadContext = () => useContext(FileUploadContext);
 
-export const FileUploadContextProvider = ({ children }: { children?: ReactNode }) => {
+export const FileUploadContextProvider = ({ children }: PropsWithChildren) => {
     const timeouts = useRef<NodeJS.Timeout[]>([]);
     const [newlyUploadedItems, setNewlyUploadedItems] = useState<NewlyUploadedItem[]>([]);
 

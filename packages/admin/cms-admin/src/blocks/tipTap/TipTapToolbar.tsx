@@ -40,7 +40,7 @@ import {
 } from "@mui/material";
 import { grey as muiGreyPalette } from "@mui/material/colors";
 import { type Editor, useEditorState } from "@tiptap/react";
-import { type ForwardRefExoticComponent, type MouseEvent, type ReactNode, type RefAttributes, useState } from "react";
+import { type ForwardRefExoticComponent, type MouseEvent, type PropsWithChildren, type ReactNode, type RefAttributes, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import type { BlockInterface, BlockState, LinkBlockInterface } from "../types";
@@ -185,7 +185,7 @@ const toolbarSlotSx = {
     },
 } as const;
 
-const ToolbarGroup = ({ children }: { children: ReactNode }) => <Box sx={toolbarSlotSx}>{children}</Box>;
+const ToolbarGroup = ({ children }: PropsWithChildren) => <Box sx={toolbarSlotSx}>{children}</Box>;
 
 const selectMessages = defineMessages({
     textBlockType: { id: "dextinity.blocks.tipTapRichText.textBlockType", defaultMessage: "Text type" },

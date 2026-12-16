@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, PropsWithChildren, ReactNode } from "react";
 
 import { HtmlInlineLink } from "../../../components/inlineLink/HtmlInlineLink.js";
 import type { BlockTextProps, BlockTypeTextProps } from "../BlockText.js";
@@ -131,12 +131,11 @@ function applyMarks({
     marks,
     path,
     context,
-}: {
-    children: ReactNode;
+}: PropsWithChildren<{
     marks: TipTapMark[];
     path: string;
     context: RenderContext;
-}): ReactNode {
+}>): ReactNode {
     return marks.reduce<ReactNode>((markedChildren, mark, index) => {
         const key = `${path}-mark-${String(index)}`;
 

@@ -2,7 +2,16 @@ import type { ComponentsOverrides } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
 import MuiTab, { type TabProps as MuiTabProps } from "@mui/material/Tab";
 import MuiTabs, { type TabsProps as MuiTabsProps } from "@mui/material/Tabs";
-import { type ChangeEvent, Children, type ComponentType, isValidElement, type ReactElement, type ReactNode, useState } from "react";
+import {
+    type ChangeEvent,
+    Children,
+    type ComponentType,
+    isValidElement,
+    type PropsWithChildren,
+    type ReactElement,
+    type ReactNode,
+    useState,
+} from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
@@ -39,10 +48,9 @@ const Content = createComponentSlot("div")<TabsClassKey, OwnerState>({
     `,
 );
 
-interface TabProps extends Omit<MuiTabProps, "children"> {
+interface TabProps extends Omit<MuiTabProps, "children">, PropsWithChildren {
     label: ReactNode;
     forceRender?: boolean;
-    children: ReactNode;
 }
 
 export const Tab = (props: TabProps) => null;

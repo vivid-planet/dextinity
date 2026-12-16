@@ -1,21 +1,23 @@
 import { type ComponentsOverrides, css, type Theme, Typography, useThemeProps } from "@mui/material";
-import type { ReactNode } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
 
 export type GridCellContentClassKey = "root" | "hasSecondaryText" | "iconContainer" | "textContainer" | "primaryText" | "secondaryText";
 
-export interface GridCellContentProps extends ThemedComponentBaseProps<{
-    root: "div";
-    textContainer: "div";
-    iconContainer: "div";
-    primaryText: typeof Typography;
-    secondaryText: typeof Typography;
-}> {
+export interface GridCellContentProps
+    extends
+        ThemedComponentBaseProps<{
+            root: "div";
+            textContainer: "div";
+            iconContainer: "div";
+            primaryText: typeof Typography;
+            secondaryText: typeof Typography;
+        }>,
+        PropsWithChildren {
     primaryText?: ReactNode;
     secondaryText?: ReactNode;
-    children?: ReactNode;
     icon?: ReactNode;
 }
 

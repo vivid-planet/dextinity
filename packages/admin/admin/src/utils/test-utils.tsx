@@ -4,7 +4,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { render, type RenderOptions, type RenderResult } from "@testing-library/react";
 import { enUS } from "date-fns/locale";
-import type { ReactElement, ReactNode } from "react";
+import type { PropsWithChildren, ReactElement } from "react";
 import { IntlProvider } from "react-intl";
 
 import { MuiThemeProvider } from "../mui/ThemeProvider";
@@ -13,7 +13,7 @@ import { RouterMemoryRouter } from "../router/MemoryRouter";
 const messages = {};
 const theme = createTheme();
 
-function DefaultWrapper({ children }: { children?: ReactNode }) {
+function DefaultWrapper({ children }: PropsWithChildren) {
     return (
         <IntlProvider locale="en" messages={messages}>
             <LocalizationProvider adapterLocale={enUS} dateAdapter={AdapterDateFns}>

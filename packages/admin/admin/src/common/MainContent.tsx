@@ -1,5 +1,5 @@
 import { type ComponentsOverrides, css, type Theme, useThemeProps } from "@mui/material";
-import { type ReactNode, useRef } from "react";
+import { type PropsWithChildren, useRef } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
@@ -75,8 +75,7 @@ const Root = createComponentSlot("main")<MainContentClassKey, OwnerState>({
     `,
 );
 
-export interface MainContentProps extends ThemedComponentBaseProps {
-    children?: ReactNode;
+export interface MainContentProps extends ThemedComponentBaseProps, PropsWithChildren {
     disablePaddingTop?: boolean;
     disablePaddingBottom?: boolean;
     disablePadding?: boolean;

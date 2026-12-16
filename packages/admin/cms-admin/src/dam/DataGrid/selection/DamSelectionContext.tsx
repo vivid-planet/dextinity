@@ -1,6 +1,6 @@
 import { gql, useApolloClient } from "@apollo/client";
 import { downloadFile } from "@dextinity/admin";
-import { createContext, type Dispatch, type ReactNode, type SetStateAction, useCallback, useContext, useState } from "react";
+import { createContext, type Dispatch, type PropsWithChildren, type SetStateAction, useCallback, useContext, useState } from "react";
 
 import { ConfirmDeleteDialog } from "../../FileActions/ConfirmDeleteDialog";
 import { clearDamItemCache } from "../../helpers/clearDamItemCache";
@@ -97,8 +97,7 @@ export const useDamSelectionApi = () => {
     return useContext(DamSelectionContext);
 };
 
-interface DamSelectionProviderProps {
-    children?: ReactNode;
+interface DamSelectionProviderProps extends PropsWithChildren {
     initialSelection?: DamItemSelectionMap;
     onSelectionChange?: (next: DamItemSelectionMap) => void;
 }

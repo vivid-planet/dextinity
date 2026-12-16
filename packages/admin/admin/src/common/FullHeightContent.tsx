@@ -1,5 +1,5 @@
 import { type ComponentsOverrides, css, type Theme, useThemeProps } from "@mui/material";
-import { type ReactNode, useRef } from "react";
+import { type PropsWithChildren, useRef } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
@@ -14,10 +14,10 @@ type OwnerState = {
 
 export type FullHeightContentProps = ThemedComponentBaseProps<{
     root: "div";
-}> & {
-    children?: ReactNode;
-    disableBottomContentSpacing?: boolean;
-};
+}> &
+    PropsWithChildren<{
+        disableBottomContentSpacing?: boolean;
+    }>;
 
 export const FullHeightContent = (inProps: FullHeightContentProps) => {
     const { children, slotProps, disableBottomContentSpacing, ...restProps } = useThemeProps({

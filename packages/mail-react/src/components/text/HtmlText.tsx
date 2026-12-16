@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ComponentPropsWithoutRef, CSSProperties, JSX, ReactNode, TdHTMLAttributes } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, JSX, PropsWithChildren, ReactNode, TdHTMLAttributes } from "react";
 
 import { registerStyles } from "../../styles/registerStyles.js";
 import { getDefaultOrUndefined } from "../../theme/responsiveValue.js";
@@ -39,11 +39,10 @@ interface HtmlTextOwnProps {
     bottomSpacing?: boolean;
 }
 
-interface HtmlTextImplementationProps extends HtmlTextOwnProps {
+interface HtmlTextImplementationProps extends HtmlTextOwnProps, PropsWithChildren {
     element?: keyof JSX.IntrinsicElements;
     className?: string;
     style?: CSSProperties;
-    children?: ReactNode;
     [key: string]: unknown;
 }
 

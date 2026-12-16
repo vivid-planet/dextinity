@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 import { Route, useRouteMatch } from "react-router";
 
-export const HiddenInSubroute = ({ children }: { children?: ReactNode }) => {
+export const HiddenInSubroute = ({ children }: PropsWithChildren) => {
     const match = useRouteMatch();
 
     return (

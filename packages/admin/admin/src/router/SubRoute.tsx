@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type PropsWithChildren, type ReactNode, useContext } from "react";
 import { __RouterContext, matchPath, Route, type RouteChildrenProps, useLocation, useRouteMatch } from "react-router";
 
 interface SubRoutesContext {
@@ -21,7 +21,7 @@ export function SubRouteIndexRoute({ children }: { children?: ReactNode | ((prop
     );
 }
 
-export function SubRoute({ children, path }: { children?: ReactNode; path: string }) {
+export function SubRoute({ children, path }: PropsWithChildren<{ path: string }>) {
     const subRoutePrefix = useSubRoutePrefix();
     if (path.startsWith("./")) {
         path = subRoutePrefix + path.substring(1);

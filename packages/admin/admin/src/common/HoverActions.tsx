@@ -1,17 +1,19 @@
 import { type ComponentsOverrides, css, Grow, type Theme, useThemeProps } from "@mui/material";
-import { type ReactNode, useState } from "react";
+import { type PropsWithChildren, type ReactNode, useState } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
 
-export interface HoverActionsProps extends ThemedComponentBaseProps<{
-    root: "div";
-    hoverAreaExpansion: "div";
-    actions: "div";
-    children: "div";
-}> {
+export interface HoverActionsProps
+    extends
+        ThemedComponentBaseProps<{
+            root: "div";
+            hoverAreaExpansion: "div";
+            actions: "div";
+            children: "div";
+        }>,
+        PropsWithChildren {
     actions?: ReactNode;
-    children?: ReactNode;
 }
 
 export type HoverActionsClassKey = "root" | "hoverAreaExpansion" | "actions" | "children";

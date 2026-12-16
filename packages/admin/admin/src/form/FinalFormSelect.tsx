@@ -1,6 +1,6 @@
 import { Error } from "@dextinity/admin-icons";
 import { InputAdornment, LinearProgress, MenuItem, Select, type SelectProps, Typography } from "@mui/material";
-import type { ReactNode } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import type { FieldRenderProps } from "react-final-form";
 import { FormattedMessage } from "react-intl";
 
@@ -8,12 +8,11 @@ import { ClearInputAdornment } from "../common/ClearInputAdornment";
 import type { AsyncOptionsProps } from "../hooks/useAsyncOptionsProps";
 import { LinearLoadingContainer, MenuItemDisabledOverrideOpacity } from "./FinalFormSelect.sc";
 
-export interface FinalFormSelectProps<T> {
+export interface FinalFormSelectProps<T> extends PropsWithChildren {
     noOptionsText?: ReactNode;
     errorText?: ReactNode;
     getOptionLabel?: (option: T) => string;
     getOptionValue?: (option: T) => string;
-    children?: ReactNode;
     required?: boolean;
     loadingError?: Error | null;
 }

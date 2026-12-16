@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type PropsWithChildren, useContext } from "react";
 import type { FieldMetaState } from "react-final-form";
 
 export interface FinalFormContext {
@@ -15,9 +15,7 @@ const defaultFinalFormContext: FinalFormContext = {
 
 const FinalFormContext = createContext<FinalFormContext>(defaultFinalFormContext);
 
-export interface FinalFormContextProviderProps extends Partial<FinalFormContext> {
-    children?: ReactNode;
-}
+export interface FinalFormContextProviderProps extends Partial<FinalFormContext>, PropsWithChildren {}
 
 export function FinalFormContextProvider({ children, ...rest }: FinalFormContextProviderProps) {
     return <FinalFormContext.Provider value={{ ...defaultFinalFormContext, ...rest }}>{children}</FinalFormContext.Provider>;

@@ -1,7 +1,7 @@
 import { Info } from "@dextinity/admin-icons";
 import { type ComponentsOverrides, Divider, Typography } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
-import { type ComponentProps, isValidElement, type ReactElement, type ReactNode } from "react";
+import { type ComponentProps, isValidElement, type PropsWithChildren, type ReactElement, type ReactNode } from "react";
 
 import { Tooltip } from "../common/Tooltip";
 import { createComponentSlot } from "../helpers/createComponentSlot";
@@ -9,16 +9,18 @@ import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBasePro
 
 export type SectionHeadlineClassKey = "root" | "header" | "titleContainer" | "headline" | "divider" | "supportText" | "infoTooltip";
 
-export interface SectionHeadlineProps extends ThemedComponentBaseProps<{
-    root: "div";
-    header: "div";
-    titleContainer: "div";
-    headline: typeof Typography;
-    infoTooltip: typeof Tooltip;
-    supportText: typeof Typography;
-    divider: typeof Divider;
-}> {
-    children: ReactNode;
+export interface SectionHeadlineProps
+    extends
+        ThemedComponentBaseProps<{
+            root: "div";
+            header: "div";
+            titleContainer: "div";
+            headline: typeof Typography;
+            infoTooltip: typeof Tooltip;
+            supportText: typeof Typography;
+            divider: typeof Divider;
+        }>,
+        PropsWithChildren {
     divider?: boolean;
     supportText?: ReactNode;
     infoTooltip?: ReactNode | Omit<ComponentProps<typeof InfoTooltip>, "children">;

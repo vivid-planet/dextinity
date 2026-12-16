@@ -1,5 +1,5 @@
 import { type ComponentsOverrides, type Drawer as MuiDrawer, type Theme, useThemeProps } from "@mui/material";
-import { Children, cloneElement, type ReactNode, useContext, useEffect, useMemo, useRef } from "react";
+import { Children, cloneElement, type PropsWithChildren, useContext, useEffect, useMemo, useRef } from "react";
 import { useHistory } from "react-router";
 
 import type { ThemedComponentBaseProps } from "../../helpers/ThemedComponentBaseProps";
@@ -13,11 +13,13 @@ import { type MainNavigationClassKey, type OwnerState, PermanentDrawer, Temporar
 export const DEFAULT_DRAWER_WIDTH = 300;
 export const DEFAULT_DRAWER_WIDTH_COLLAPSED = 60;
 
-export interface MainNavigationProps extends ThemedComponentBaseProps<{
-    temporaryDrawer: typeof MuiDrawer;
-    permanentDrawer: typeof MuiDrawer;
-}> {
-    children: ReactNode;
+export interface MainNavigationProps
+    extends
+        ThemedComponentBaseProps<{
+            temporaryDrawer: typeof MuiDrawer;
+            permanentDrawer: typeof MuiDrawer;
+        }>,
+        PropsWithChildren {
     variant?: "permanent" | "temporary";
     drawerWidth?: number;
     drawerWidthCollapsed?: number;

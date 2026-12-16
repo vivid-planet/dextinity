@@ -1,6 +1,6 @@
 import { MockedProvider } from "@apollo/client/testing";
 import { createMemoryHistory } from "history";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 import { Router } from "react-router";
 import { cleanup, render, waitFor } from "test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -19,7 +19,7 @@ describe("ContentScopeProvider", () => {
         localStorage.clear();
     });
 
-    function Wrapper({ children, history }: { children: ReactNode; history: ReturnType<typeof createMemoryHistory> }) {
+    function Wrapper({ children, history }: PropsWithChildren<{ history: ReturnType<typeof createMemoryHistory> }>) {
         return (
             <MockedProvider>
                 <CurrentUserContext.Provider

@@ -1,5 +1,5 @@
 import { type ComponentsOverrides, css, type Theme, useThemeProps } from "@mui/material/styles";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 
 import { createComponentSlot } from "../../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../../helpers/ThemedComponentBaseProps";
@@ -29,12 +29,13 @@ const BarWrapper = createComponentSlot("div")<FilterBarClassKey>({
 /**
  * @deprecated Use MUI X Data Grid in combination with `useDataGridRemote` instead.
  */
-export interface FilterBarProps extends ThemedComponentBaseProps<{
-    root: "div";
-    barWrapper: "div";
-}> {
-    children?: ReactNode;
-}
+export interface FilterBarProps
+    extends
+        ThemedComponentBaseProps<{
+            root: "div";
+            barWrapper: "div";
+        }>,
+        PropsWithChildren {}
 
 /**
  * @deprecated Use MUI X Data Grid in combination with `useDataGridRemote` instead.

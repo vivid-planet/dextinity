@@ -1,6 +1,6 @@
 import { type ComponentsOverrides, Tab as MuiTab, type TabProps as MuiTabProps, Tabs, type TabsProps } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
-import { Children, type ComponentType, isValidElement, type ReactElement, type ReactNode, type SyntheticEvent } from "react";
+import { Children, type ComponentType, isValidElement, type PropsWithChildren, type ReactElement, type ReactNode, type SyntheticEvent } from "react";
 import { Route, useHistory, useRouteMatch } from "react-router-dom";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
@@ -44,11 +44,10 @@ function deduplicateSlashesInUrl(url: string) {
     return url.replace(/\/+/g, "/");
 }
 
-interface TabProps extends Omit<MuiTabProps, "children"> {
+interface TabProps extends Omit<MuiTabProps, "children">, PropsWithChildren {
     path: string;
     label: ReactNode;
     forceRender?: boolean;
-    children: ReactNode;
 }
 
 export const RouterTab = (props: TabProps) => null;

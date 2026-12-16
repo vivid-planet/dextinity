@@ -1,18 +1,17 @@
-import type { ReactNode } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { ErrorText } from "./ErrorText";
 import styles from "./FieldContainer.module.scss";
 import { HelperText } from "./HelperText";
 
-type FieldContainerProps = {
+type FieldContainerProps = PropsWithChildren<{
     label?: ReactNode;
     required?: boolean;
     errorText?: ReactNode;
     helperText?: ReactNode;
-    children: ReactNode;
     htmlFor?: string;
-};
+}>;
 
 export type FieldContainerFieldProps = Pick<FieldContainerProps, "label" | "helperText">;
 

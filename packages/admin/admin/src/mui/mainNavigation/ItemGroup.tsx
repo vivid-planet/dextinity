@@ -1,5 +1,5 @@
 import { type ComponentsOverrides, css, type Theme, Typography, useThemeProps } from "@mui/material";
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode, useMemo } from "react";
+import { Children, cloneElement, isValidElement, type PropsWithChildren, type ReactElement, type ReactNode, useMemo } from "react";
 import { FormattedMessage, type MessageDescriptor, useIntl } from "react-intl";
 
 import { Tooltip as CommonTooltip } from "../../common/Tooltip";
@@ -94,17 +94,19 @@ const ShortTitle = createComponentSlot(Typography)<MainNavigationItemGroupClassK
     `,
 );
 
-export interface MainNavigationItemGroupProps extends ThemedComponentBaseProps<{
-    root: "div";
-    tooltip: typeof CommonTooltip;
-    titleContainer: "div";
-    title: typeof Typography;
-    shortTitle: typeof Typography;
-}> {
+export interface MainNavigationItemGroupProps
+    extends
+        ThemedComponentBaseProps<{
+            root: "div";
+            tooltip: typeof CommonTooltip;
+            titleContainer: "div";
+            title: typeof Typography;
+            shortTitle: typeof Typography;
+        }>,
+        PropsWithChildren {
     title: ReactNode;
     shortTitle?: ReactNode;
     helperIcon?: ReactNode;
-    children?: ReactNode;
     isMenuOpen?: boolean;
 }
 

@@ -1,12 +1,12 @@
 import { type IRteReadOnlyOptions, makeRteApi, RteReadOnly } from "@dextinity/admin-rte";
 import { Box, Card, CardContent } from "@mui/material";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 
 import { exampleContent, PrintEditorState } from "./helper";
 
 const [useRteApi] = makeRteApi();
 
-const GreenCustomHeader = ({ children }: { children?: ReactNode }) => <span style={{ color: "green" }}>{children}</span>;
+const GreenCustomHeader = ({ children }: PropsWithChildren) => <span style={{ color: "green" }}>{children}</span>;
 
 const rteOptions: IRteReadOnlyOptions = {
     blocktypeMap: {

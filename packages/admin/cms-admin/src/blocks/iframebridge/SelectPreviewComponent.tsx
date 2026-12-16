@@ -1,9 +1,9 @@
-import { type ReactNode, useEffect } from "react";
+import { type PropsWithChildren, useEffect } from "react";
 import { useLocation } from "react-router";
 
 import { useIFrameBridge } from "./useIFrameBridge";
 
-export const SelectPreviewComponent = ({ children }: { children?: ReactNode }) => {
+export const SelectPreviewComponent = ({ children }: PropsWithChildren) => {
     const location = useLocation();
     const iFrameBridge = useIFrameBridge();
 

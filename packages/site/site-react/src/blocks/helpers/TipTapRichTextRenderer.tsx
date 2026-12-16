@@ -1,19 +1,17 @@
-import { cloneElement, type CSSProperties, isValidElement, type ReactNode } from "react";
+import { cloneElement, type CSSProperties, isValidElement, type PropsWithChildren, type ReactNode } from "react";
 
 import type { TipTapMark, TipTapNode } from "../../blocks.generated";
 
 export type { TipTapMark, TipTapNode };
 
-export interface TipTapNodeHandlerProps {
+export interface TipTapNodeHandlerProps extends PropsWithChildren {
     node: TipTapNode;
     parent?: TipTapNode;
-    children: ReactNode;
 }
 
-export interface TipTapMarkHandlerProps {
+export interface TipTapMarkHandlerProps extends PropsWithChildren {
     mark: TipTapMark;
     node: TipTapNode;
-    children: ReactNode;
 }
 
 export type TipTapNodeHandler = (props: TipTapNodeHandlerProps) => ReactNode;

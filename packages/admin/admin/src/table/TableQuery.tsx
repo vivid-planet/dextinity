@@ -1,7 +1,7 @@
 import type { ApolloError } from "@apollo/client";
 import { type ComponentsOverrides, Paper } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Loading } from "../common/Loading";
@@ -66,15 +66,17 @@ const LoadingPaper = createComponentSlot(Paper)<TableQueryClassKey>({
     width: 100px;
 `);
 
-export interface TableQueryProps extends ThemedComponentBaseProps<{
-    root: "div";
-    loadingContainer: "div";
-    loadingPaper: typeof Paper;
-}> {
+export interface TableQueryProps
+    extends
+        ThemedComponentBaseProps<{
+            root: "div";
+            loadingContainer: "div";
+            loadingPaper: typeof Paper;
+        }>,
+        PropsWithChildren {
     api: ITableQueryApi;
     loading: boolean;
     error?: ApolloError;
-    children?: ReactNode;
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { ComponentsOverrides } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, PropsWithChildren, ReactNode } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
@@ -10,12 +10,14 @@ export type FormSectionClassKey = "root" | "disableMarginBottom" | "title" | "ch
 
 type OwnerState = Pick<FormSectionProps, "disableMarginBottom">;
 
-export interface FormSectionProps extends ThemedComponentBaseProps<{
-    root: "div";
-    title: typeof SectionHeadline;
-    children: "div";
-}> {
-    children: ReactNode;
+export interface FormSectionProps
+    extends
+        ThemedComponentBaseProps<{
+            root: "div";
+            title: typeof SectionHeadline;
+            children: "div";
+        }>,
+        PropsWithChildren {
     title?: ReactNode;
     disableMarginBottom?: boolean;
     infoTooltip?: ComponentProps<typeof Title>["infoTooltip"];

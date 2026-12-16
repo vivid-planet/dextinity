@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 const breakpoints = {
     xs: 0,
@@ -48,7 +48,7 @@ function isInDisabledRange(width: number, ranges: Array<[number, number]>) {
     return ranges.some(([min, max]) => width >= min && width < max);
 }
 
-export function AnimateGroup({ children, disabledBreakpoints = [] }: { children: ReactNode; disabledBreakpoints?: BreakpointKey[] }) {
+export function AnimateGroup({ children, disabledBreakpoints = [] }: PropsWithChildren<{ disabledBreakpoints?: BreakpointKey[] }>) {
     const [visible, setVisible] = useState(false);
     // null until measured: the width is only known on the client, and rendering it into the markup would break hydration.
     const [disabled, setDisabled] = useState<boolean | null>(null);

@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type PropsWithChildren, useContext } from "react";
 
 import type { BlockInterface, ReadOnlyBlockRenderInterface } from "../types";
 
@@ -8,7 +8,7 @@ type TableBlockContextValue = {
 
 const TableBlockContext = createContext<TableBlockContextValue | undefined>(undefined);
 
-export const TableBlockContextProvider = ({ RichTextBlock, children }: TableBlockContextValue & { children: ReactNode }) => (
+export const TableBlockContextProvider = ({ RichTextBlock, children }: TableBlockContextValue & PropsWithChildren) => (
     <TableBlockContext.Provider value={{ RichTextBlock }}>{children}</TableBlockContext.Provider>
 );
 

@@ -2,13 +2,13 @@
 import { MuiThemeProvider, SnackbarProvider } from "@dextinity/admin";
 import { createTheme } from "@mui/material";
 import { render as testingLibraryRender, type RenderOptions, type RenderResult } from "@testing-library/react";
-import type { ReactElement, ReactNode } from "react";
+import type { PropsWithChildren, ReactElement } from "react";
 import { IntlProvider } from "react-intl";
 
 const messages = {};
 const theme = createTheme();
 
-function DefaultWrapper({ children }: { children?: ReactNode }) {
+function DefaultWrapper({ children }: PropsWithChildren) {
     return (
         <IntlProvider locale="en" messages={messages}>
             <MuiThemeProvider theme={theme}>

@@ -1,7 +1,7 @@
 import { type ApolloClient, type RefetchQueriesOptions, useApolloClient } from "@apollo/client";
 import { Copy, Delete as DeleteIcon, Domain, Paste, Remove as RemoveIcon, ThreeDotSaving } from "@dextinity/admin-icons";
 import { type ComponentsOverrides, Divider, Snackbar, type Theme, useThemeProps } from "@mui/material";
-import { type ReactNode, useState } from "react";
+import { type PropsWithChildren, type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Alert } from "../alert/Alert";
@@ -19,16 +19,19 @@ import { useSnackbarApi } from "../snackbar/SnackbarProvider";
 export type CrudContextMenuClassKey =
     "root" | "itemsMenu" | "copyUrlItem" | "deleteItem" | "copyItem" | "pasteItem" | "itemsDivider" | "deleteDialog";
 
-export interface CrudContextMenuProps<CopyData> extends ThemedComponentBaseProps<{
-    root: typeof RowActionsMenu;
-    itemsMenu: typeof RowActionsMenu;
-    copyUrlItem: typeof RowActionsItem;
-    copyItem: typeof RowActionsItem;
-    pasteItem: typeof RowActionsItem;
-    itemsDivider: typeof Divider;
-    deleteItem: typeof RowActionsItem;
-    deleteDialog: typeof CommonDeleteDialog;
-}> {
+export interface CrudContextMenuProps<CopyData>
+    extends
+        ThemedComponentBaseProps<{
+            root: typeof RowActionsMenu;
+            itemsMenu: typeof RowActionsMenu;
+            copyUrlItem: typeof RowActionsItem;
+            copyItem: typeof RowActionsItem;
+            pasteItem: typeof RowActionsItem;
+            itemsDivider: typeof Divider;
+            deleteItem: typeof RowActionsItem;
+            deleteDialog: typeof CommonDeleteDialog;
+        }>,
+        PropsWithChildren {
     iconMapping?: {
         copyUrl?: ReactNode;
         copy?: ReactNode;
@@ -50,10 +53,6 @@ export interface CrudContextMenuProps<CopyData> extends ThemedComponentBaseProps
 
     refetchQueries?: RefetchQueriesOptions<any, unknown>["include"];
     copyData?: () => Promise<CopyData> | CopyData;
-    /**
-     * Render custom `RowActionsItem` components to be added to the menu.
-     */
-    children?: ReactNode;
 }
 
 export function CrudContextMenu<CopyData>(inProps: CrudContextMenuProps<CopyData>) {

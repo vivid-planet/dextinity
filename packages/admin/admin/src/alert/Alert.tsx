@@ -2,18 +2,21 @@ import { Close } from "@dextinity/admin-icons";
 // eslint-disable-next-line no-restricted-imports
 import { Alert as MuiAlert, alertClasses, AlertTitle, IconButton, Typography } from "@mui/material";
 import { css, useTheme, useThemeProps } from "@mui/material/styles";
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef, type PropsWithChildren, type ReactNode } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
 
-export interface AlertProps extends ThemedComponentBaseProps<{
-    root: typeof MuiAlert;
-    title: typeof AlertTitle;
-    text: typeof Typography;
-    action: "div";
-    closeIcon: typeof IconButton;
-}> {
+export interface AlertProps
+    extends
+        ThemedComponentBaseProps<{
+            root: typeof MuiAlert;
+            title: typeof AlertTitle;
+            text: typeof Typography;
+            action: "div";
+            closeIcon: typeof IconButton;
+        }>,
+        PropsWithChildren {
     /**
      * The severity level of the alert
      * - 'info' (default): For general information or neutral messages
@@ -23,7 +26,6 @@ export interface AlertProps extends ThemedComponentBaseProps<{
      */
     severity?: "info" | "warning" | "error" | "success";
     title?: ReactNode;
-    children?: ReactNode;
 
     /**
      * Callback fired when the close icon is clicked.

@@ -1,7 +1,7 @@
 import { type IMakeRteApiProps, type IRteApiProps, type IRteOptions, type IRteRef, LinkDecorator, makeRteApi, Rte } from "@dextinity/admin-rte";
 import { Box, Card, CardContent, Typography } from "@mui/material";
 import { convertFromRaw, convertToRaw } from "draft-js";
-import { type ReactNode, useRef } from "react";
+import { type PropsWithChildren, useRef } from "react";
 
 import { exampleContent, PrintEditorState, useAutoFocus } from "./helper";
 
@@ -25,12 +25,12 @@ export const apiOptions: IRteApiProps<ContentFormat> = {
     debounceDelay: 400, // delay when onDebouncedContentChange after editor content changed
 };
 
-const RedCustomHeader = ({ children }: { children?: ReactNode }) => (
+const RedCustomHeader = ({ children }: PropsWithChildren) => (
     <Typography variant="h1" style={{ color: "red" }}>
         {children}
     </Typography>
 );
-const GreenCustomHeader = ({ children }: { children?: ReactNode }) => <h2 style={{ color: "green" }}>{children}</h2>;
+const GreenCustomHeader = ({ children }: PropsWithChildren) => <h2 style={{ color: "green" }}>{children}</h2>;
 
 export const rteOptions: IRteOptions = {
     supports: [

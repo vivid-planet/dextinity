@@ -1,6 +1,6 @@
 import { MockedProvider } from "@apollo/client/testing";
 import { RouterMemoryRouter } from "@dextinity/admin";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 import { renderHook } from "test-utils";
 import { describe, expect, it } from "vitest";
 
@@ -11,7 +11,7 @@ import type { PageTreeConfig } from "../pageTreeConfig";
 import { usePageTreeScope } from "./usePageTreeScope";
 
 describe("usePageTreeScope", () => {
-    function Providers({ children }: { children: ReactNode }) {
+    function Providers({ children }: PropsWithChildren) {
         return (
             <MockedProvider>
                 <CurrentUserContext.Provider

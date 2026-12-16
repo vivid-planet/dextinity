@@ -1,6 +1,6 @@
 import { type ComponentsOverrides, Paper, Toolbar as MuiToolbar } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
-import { type ReactNode, useContext } from "react";
+import { type PropsWithChildren, type ReactNode, useContext } from "react";
 
 import { createComponentSlot } from "../../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../../helpers/ThemedComponentBaseProps";
@@ -10,17 +10,19 @@ import { ToolbarBreadcrumbs } from "./ToolbarBreadcrumbs";
 
 export type ToolbarClassKey = "root" | "topBar" | "bottomBar" | "mainContentContainer" | "breadcrumbs" | "scopeIndicator" | "topBarActions";
 
-export interface ToolbarProps extends ThemedComponentBaseProps<{
-    root: typeof Paper;
-    bottomBar: typeof MuiToolbar;
-    mainContentContainer: "div";
-    topBar: "div";
-    breadcrumbs: typeof ToolbarBreadcrumbs;
-    scopeIndicator: "div";
-    topBarActions: "div";
-}> {
+export interface ToolbarProps
+    extends
+        ThemedComponentBaseProps<{
+            root: typeof Paper;
+            bottomBar: typeof MuiToolbar;
+            mainContentContainer: "div";
+            topBar: "div";
+            breadcrumbs: typeof ToolbarBreadcrumbs;
+            scopeIndicator: "div";
+            topBarActions: "div";
+        }>,
+        PropsWithChildren {
     elevation?: number;
-    children?: ReactNode;
     scopeIndicator?: ReactNode;
     topBarActions?: ReactNode;
     hideTopBar?: boolean;

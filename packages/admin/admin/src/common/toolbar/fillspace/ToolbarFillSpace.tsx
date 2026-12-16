@@ -1,15 +1,13 @@
 import type { ComponentsOverrides } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 
 import { createComponentSlot } from "../../../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../../../helpers/ThemedComponentBaseProps";
 
 export type ToolbarFillSpaceClassKey = "root";
 
-export interface ToolbarFillSpaceProps extends ThemedComponentBaseProps {
-    children?: ReactNode;
-}
+export interface ToolbarFillSpaceProps extends ThemedComponentBaseProps, PropsWithChildren {}
 
 const Root = createComponentSlot("div")<ToolbarFillSpaceClassKey>({
     componentName: "ToolbarFillSpace",

@@ -1,0 +1,41 @@
+---
+slug: dextinity-8-34-1
+title: "Dextinity 8.34.1: Pasting empty HTML no longer crashes the rich text block"
+description: Dextinity 8.34.1 is a maintenance release for version 8 that stops the rich text block from throwing when you paste HTML without content.
+authors: [dextinity]
+tags: [release]
+image: /img/blog/release-8-34-1/dextinity-8-34-1-poster.jpg
+---
+
+<video
+    src="/img/blog/release-8-34-1/dextinity-8-34-1.mp4"
+    poster="/img/blog/release-8-34-1/dextinity-8-34-1-poster.jpg"
+    autoPlay
+    muted
+    loop
+    playsInline
+    controls
+    style={{ width: "100%", borderRadius: 12 }}
+/>
+
+Dextinity 8.34.1 is a maintenance release for projects on version 8, whose packages are still published as `@comet/*`. It brings one fix that version 10 already got in 10.17: the rich text block no longer throws an error when you paste HTML that has no content.
+
+<!-- truncate -->
+
+## For developers and ops
+
+### Pasting empty HTML no longer crashes the rich text block
+
+Some clipboard contents hold HTML but no text, for instance an empty table cell copied from a spreadsheet, or a fragment that only contains a `<meta>` tag. Pasting such content into a block created with `createRichTextBlock` threw `Cannot read properties of undefined (reading 'getLength')`. The error ended up in the browser console and in error tracking such as Sentry, where one project saw it in production.
+
+The block now ignores such a paste: the text stays as it was and no error is thrown. Pasting HTML with content works as before.
+
+![Before: pasting `<meta charset="utf-8">` throws an uncaught TypeError. After: the paste is ignored and the text stays as it was.](/img/blog/release-8-34-1/paste-without-content.webp)
+
+There's nothing to configure: update `@comet/cms-admin`. [#7689](https://github.com/vivid-planet/dextinity/pull/7689)
+
+## Dependency updates
+
+This release contains no dependency updates.
+
+All changes are in the [release notes on GitHub](https://github.com/vivid-planet/dextinity/releases/tag/v8.34.1).

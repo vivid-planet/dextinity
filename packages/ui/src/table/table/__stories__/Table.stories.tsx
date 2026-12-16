@@ -616,8 +616,8 @@ export const ServerSide: Story = {
  * The page, the sorting, and the search are kept in the URL, here in a `URLSearchParams` state in place of the app's router. A click
  * on a column title sorts and then goes back to the first page, in two changes in the same event. So each change starts from the URL
  * of the change before it, not from the URL of the render, and the second change replaces the history entry of the first, so that Back
- * undoes the whole click. `autoResetPageIndex: false` keeps the table on the page from the URL when Back restores the sorting. Validate
- * the values from the URL before sending them to a server.
+ * undoes the whole click. Each typed character of the search replaces the history entry too. `autoResetPageIndex: false` keeps the
+ * table on the page from the URL when Back restores the sorting. Validate the values from the URL before sending them to a server.
  */
 export const StateInUrl: Story = {
     parameters: { popupRoom: { side: "above" } },
@@ -673,12 +673,16 @@ export const StateInUrl: Story = {
 
         let latestSearch = search;
 
-        function change<TValue>(read: (search: URLSearchParams) => TValue, write: (next: URLSearchParams, value: TValue) => void) {
+        function change<TValue>(
+            read: (search: URLSearchParams) => TValue,
+            write: (next: URLSearchParams, value: TValue) => void,
+            { replaceHistory = false } = {},
+        ) {
             return (updater: Updater<TValue>) => {
                 const next = new URLSearchParams(latestSearch);
                 write(next, functionalUpdate(updater, read(latestSearch)));
                 if (next.toString() !== latestSearch.toString()) {
-                    navigate(next, { replace: latestSearch !== search });
+                    navigate(next, { replace: replaceHistory || latestSearch !== search });
                     latestSearch = next;
                 }
             };
@@ -704,6 +708,7 @@ export const StateInUrl: Story = {
             onGlobalFilterChange: change(
                 (search) => search.get("q") ?? "",
                 (next, query: string) => (query === "" ? next.delete("q") : next.set("q", query)),
+                { replaceHistory: true },
             ),
         });
 
@@ -737,6 +742,10 @@ export const StateInUrl: Story = {
 
         await expect(canvas.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
         await expect(canvas.getAllByRole("row")[1]).toHaveAccessibleName(/^Job ad 37\b/);
+        await expect(canvas.getByRole("button", { name: "Back" })).toBeDisabled();
+
+        await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "12");
+
         await expect(canvas.getByRole("button", { name: "Back" })).toBeDisabled();
     },
 };

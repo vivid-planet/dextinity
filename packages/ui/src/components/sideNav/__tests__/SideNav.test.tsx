@@ -31,16 +31,7 @@ describe("getSideNavAncestorIds", () => {
 
 describe("SideNav render contract", () => {
     it("marks the level, the current entry, and its ancestors", () => {
-        render(
-            <SideNav
-                title="App"
-                groups={groups}
-                currentId="jobs"
-                expandedIds={["website", "careers"]}
-                onExpandedIdsChange={vi.fn()}
-                onNavigate={vi.fn()}
-            />,
-        );
+        render(<SideNav groups={groups} currentId="jobs" expandedIds={["website", "careers"]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />);
 
         const nav = screen.getByRole("navigation");
         expect(nav.className).toContain("dextinitySideNav");
@@ -53,7 +44,7 @@ describe("SideNav render contract", () => {
     });
 
     it("keeps closed sub-entries out of the tab order", () => {
-        render(<SideNav title="App" groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />);
+        render(<SideNav groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />);
 
         const website = screen.getByRole("button", { name: "Website" });
         expect(document.getElementById(website.getAttribute("aria-controls") ?? "")?.hasAttribute("inert")).toBe(true);
@@ -63,7 +54,7 @@ describe("SideNav render contract", () => {
         const onNavCollapsedChange = vi.fn();
         render(
             <AppShellContext.Provider value={{ navCollapsed: true, onNavCollapsedChange }}>
-                <SideNav title="App" groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />
+                <SideNav groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />
             </AppShellContext.Provider>,
         );
 
@@ -75,7 +66,7 @@ describe("SideNav render contract", () => {
     it("announces the AppShell's collapse shortcut on the collapse button", () => {
         render(
             <AppShellContext.Provider value={{ navCollapsed: false, onNavCollapsedChange: vi.fn(), navCollapseKeyboardShortcut: "mod+\\" }}>
-                <SideNav title="App" groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />
+                <SideNav groups={groups} currentId="dashboard" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />
             </AppShellContext.Provider>,
         );
 

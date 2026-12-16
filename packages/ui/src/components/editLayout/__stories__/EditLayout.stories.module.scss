@@ -55,12 +55,6 @@
     grid-column: 1 / -1;
 }
 
-.aside {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dextinity-space-panel-gap);
-}
-
 .asideBody {
     display: flex;
     flex-direction: column;

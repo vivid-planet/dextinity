@@ -43,7 +43,7 @@ Positional parameters are fine when their meaning is obvious from the function n
 - Use named exports only (Exception: Default exports are allowed only if technically required)  
   **Reason:** They are harder to locate and refactor.
 
-- Whether an import may be relative is checked by the ESLint rule `@dextinity/no-other-module-relative-import`; its autofix rewrites a reported import to `@src/…`
+- Whether an import may be relative is checked by the lint rule `@dextinity/no-other-module-relative-import` (in `@dextinity/eslint-config` and `@dextinity/oxlint-config`); its autofix rewrites a reported import to `@src/…`
 
 - Prefer async/await over callbacks
 

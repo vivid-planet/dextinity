@@ -1,6 +1,16 @@
 import { MikroORM, NotFoundError } from "@mikro-orm/postgresql";
 import type { Client } from "@modelcontextprotocol/client";
-import { type CanActivate, type ExecutionContext, type INestApplication, Injectable, Module, type Provider, type Type } from "@nestjs/common";
+import {
+    type CanActivate,
+    type ExecutionContext,
+    type INestApplication,
+    Injectable,
+    type MiddlewareConsumer,
+    Module,
+    type NestModule,
+    type Provider,
+    type Type,
+} from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { connectMcpClient } from "@nestjs/mcp/testing";
 import { Test } from "@nestjs/testing";
@@ -22,6 +32,8 @@ import { UserPermissionsGuard } from "../../user-permissions/auth/user-permissio
 import { ContentScopeService } from "../../user-permissions/content-scope.service.js";
 import type { CurrentUser } from "../../user-permissions/dto/current-user.js";
 import { ACCESS_CONTROL_SERVICE, USER_PERMISSIONS_OPTIONS } from "../../user-permissions/user-permissions.constants.js";
+import { UserStorageMiddleware } from "../../user-permissions/user-storage.middleware.js";
+import { UserStorageService } from "../../user-permissions/user-storage.service.js";
 import { AiModeMcpModule, type AiModeMcpModuleOptions } from "../ai-mode-mcp.module.js";
 
 // The app of the specs covers what a direct call to a tool method doesn't go through: the user the authentication puts
@@ -103,6 +115,7 @@ const accessControlService = {
 
 const permissionProviders: Provider[] = [
     ContentScopeService,
+    UserStorageService,
     { provide: ACCESS_CONTROL_SERVICE, useValue: accessControlService },
     { provide: USER_PERMISSIONS_OPTIONS, useValue: { systemUsers: ["system-user"] } },
     { provide: DiscoverService, useValue: { discoverRootBlocks: () => rootBlocks } },
@@ -137,9 +150,14 @@ export function createOrmProvider(rowsByEntity: Map<unknown, { id: string }[]>):
     };
 }
 
-// The services the tools get from the app's modules.
+// The services the tools get from the app's modules, and the middleware that starts the user storage of a request, as
+// `UserPermissionsModule` applies it.
 @Module({})
-class AppServicesModule {}
+class AppServicesModule implements NestModule {
+    configure(consumer: MiddlewareConsumer) {
+        consumer.apply(UserStorageMiddleware).forRoutes("*path");
+    }
+}
 
 /**
  * Builds the app with the services the spec provides for the tools it calls. The module serves the blocks `PageContent`
@@ -183,16 +201,20 @@ export async function createMcpTestApp({ providers = [], options = {} }: { provi
     app.useGlobalFilters(new ExceptionFilter(false));
     await app.listen(0);
     const clients: Record<string, Client> = {};
+    const userStorageService = app.get(UserStorageService);
+    // The test client calls the MCP endpoint in memory, past the middleware that starts the user storage of a request.
+    const withUserStorage = <T>(call: () => Promise<T>) =>
+        new Promise<T>((resolve, reject) => userStorageService.run(() => void call().then(resolve, reject)));
 
     return {
         endpoint: `${await app.getUrl()}/api/mcp`.replace("[::1]", "127.0.0.1"),
         async listTools(user = "editor") {
             clients[user] ??= await connectMcpClient(app, { headers: { "x-test-user": user } });
-            return (await clients[user].listTools()).tools;
+            return (await withUserStorage(() => clients[user].listTools())).tools;
         },
         async callTool(name: string, args: Record<string, unknown>, user = "editor") {
             clients[user] ??= await connectMcpClient(app, { headers: { "x-test-user": user } });
-            const result = await clients[user].callTool({ name, arguments: args });
+            const result = await withUserStorage(() => clients[user].callTool({ name, arguments: args }));
             const [content] = result.content as { type: "text"; text: string }[];
             return { text: content.text, isError: result.isError === true };
         },

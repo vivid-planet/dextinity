@@ -21,14 +21,14 @@ Keep each change that is meant for review on its own branch, so it can become it
 
 ## Prototypes
 
-A prototype is one story whose pages are the live examples of the page types, so it shows what the design system documents. The career portal (`CareerPortal` in `WorkspacePrototypes.stories.tsx`) is the pattern to follow:
+A prototype is one story whose pages are the live examples of the page types, so it shows what the design system documents. The CMS (`CmsPrototype` in `src/storybook/workspace/cmsPrototype/`, the story `Cms` in `WorkspacePrototypes.stories.tsx`) is the pattern to follow:
 
-- `pages` maps navigation ids of `sideNavGroups` to composed stories (`composeStories` from `@storybook/react-vite`; importing `@storybook/react` breaks the lint).
+- `PrototypeApp` takes the prototype's navigation (`navGroups`) and `renderPage`, which maps a page id such as `news` or `news/article-1` to its page; each page renders inside `PageTypeShell` with its `currentId`.
 - The page is the frame's location hash, so a reload keeps it and the workspace can open a page by setting the hash.
-- `PrototypeNavigationContext` connects `PageTypeShell`'s navigation to the prototype.
+- `PrototypeNavigationContext` connects `PageTypeShell`'s navigation to the prototype, so links open pages with `usePrototypeNavigation()?.navigate(id)`.
 - Navigation entries without a page show `PageNotInPrototype`.
 
-To add a page, add it to `pages` and to `designedPageIds` in `prototypes.ts` — the workspace lists exactly those under the prototype. To add a prototype, add a story to `Workbench/Prototypes` and its `WorkspacePrototype` to `workspacePrototypes`; its `storyId` is the id in the story index (`workspace-prototypes--<story-name-in-kebab-case>`; the stories keep the ids from before the rename to Workbench).
+To add a page, add it to `renderPage` and to `designedPageIds` in `prototypes.ts` — the workspace lists exactly those under the prototype. To add a prototype, add a story to `Workbench/Prototypes` and its `WorkspacePrototype` to `workspacePrototypes`; its `storyId` is the id in the story index (`workspace-prototypes--<story-name-in-kebab-case>`; the stories keep the ids from before the rename to Workbench).
 
 ## The link
 
@@ -65,11 +65,12 @@ The link needs a build with few files and stable file names, so that an update s
 
     Check that each option ended up in the config: if `main.ts` changed and an option went missing, the build still succeeds, but with hashed names and hundreds of files.
 
-3. Build with `pnpm exec storybook build -c .storybook-static-build -o <build directory> --quiet`, empty the build directory first, and delete `.storybook-static-build` afterwards. The build should have about 330 files.
+3. Build with `pnpm exec storybook build -c .storybook-static-build -o <build directory> --quiet`, empty the build directory first, and delete `.storybook-static-build` afterwards. The build should have about 330 files, plus about 300 icons in `assets/` (see step 6).
 4. Rename `index.html` in the build to `storybook.html`: the launcher is the link's start page, and the workspace's Storybook tab embeds Storybook's own UI from `storybook.html`.
 5. The Artifact upload refuses the character U+FFFD. Replace it in the build's `.js` files with the escape `\uFFFD`, which stands for the same character in a JavaScript string.
-6. Write `status.json` into the build for the launcher's banner (see [When `next` moved](#when-next-moved)).
-7. Compare the checksums with the ones from step 1: a changed or new file goes into `files` as `{"<path>": "<path>"}`, a removed one as `{"<path>": null}`.
+6. The icons are CSS masks that `assets/style.css` references as `url(./<name>.svg#icon)`, and the build leaves them as files, as they carry a fragment. With them, the build has more files than one version of the link can hold. Replace these references with a base64 `data:image/svg+xml` URL of the file, without the fragment (`#icon` is the id of the SVG's root element, so the image is the same). Leave a reference and its file in place when `assets/iframe.js` names the file, such as the Dextinity logos, whose stories check the file name of the image. Then delete the inlined SVGs from the build. Without this step, the link shows no icons.
+7. Write `status.json` into the build for the launcher's banner (see [When `next` moved](#when-next-moved)).
+8. Compare the checksums with the ones from step 1: a changed or new file goes into `files` as `{"<path>": "<path>"}`, a removed one as `{"<path>": null}`.
 
 ### When `next` moved
 
@@ -101,5 +102,4 @@ Open a pull request only when the designer asks for one. A designer usually does
 
 - Branch from `next`. When the change builds on a branch whose pull request isn't merged yet, branch from that branch and open the pull request against it, so the diff shows only the new change. Once the pull request below is merged, change the base to `next`.
 - Open it as a draft and keep it a draft until the designer says to set it to ready for review. Greptile doesn't review drafts, so don't wait for its review before then. Once it reviews, fix its findings until it scores 5/5, and reply to its threads.
-- Add screenshots of every visual change, at the widths you checked it at. Upload them to the `pr-screenshots` branch, which has no shared history with the code, in a folder named after the pull request, and link them by commit, e.g. `https://raw.githubusercontent.com/vivid-planet/dextinity/<commit>/<pull request number>/<name>.png`, so a later push to the branch doesn't change the images.
 - Changes to the workspace and the prototypes are Storybook-only and need no changeset; a change to a component does.

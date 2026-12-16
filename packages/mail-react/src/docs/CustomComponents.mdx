@@ -45,7 +45,7 @@ A short label with a color variant, also called a tag. The colors come from the 
 
 Give the badge a text variant of its own. Without a variant, `HtmlText` uses the default variant, and the responsive styles of that variant change the badge on mobile.
 
-The badge is a table cell, not a `<span>`: classic Outlook ignores the padding of a `<span>`. The cell also has a `bgcolor` attribute next to the `background-color` style, for the clients that ignore the style. React's types do not have `bgcolor` on a `<td>`, so it is passed as a spread. Classic Outlook shows the badge with square corners.
+The badge is a table cell, not a `<span>`: classic Outlook ignores the padding of a `<span>`. The cell also has a `bgcolor` attribute next to the `background-color` style, for the clients that ignore the style. Classic Outlook shows the badge with square corners.
 
 The table needs a `<td>` around it, like every table in a mail.
 

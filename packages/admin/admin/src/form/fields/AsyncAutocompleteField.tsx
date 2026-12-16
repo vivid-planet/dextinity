@@ -10,6 +10,9 @@ export type AsyncAutocompleteFieldProps<
 > = FieldProps<T, HTMLInputElement | HTMLTextAreaElement> & {
     loadOptions: (search?: string) => Promise<T[]>;
 } & Omit<AutocompleteProps<T, Multiple, true, FreeSolo>, "options" | "renderInput" | "disableClearable"> & {
+        /**
+         * @deprecated Has no effect. The field is clearable unless it's required, disabled or read-only.
+         */
         clearable?: boolean;
     };
 
@@ -17,6 +20,6 @@ export function AsyncAutocompleteField<
     T extends Record<string, any>,
     Multiple extends boolean | undefined = false,
     FreeSolo extends boolean | undefined = false,
->(props: AsyncAutocompleteFieldProps<T, Multiple, FreeSolo>) {
+>({ clearable, ...props }: AsyncAutocompleteFieldProps<T, Multiple, FreeSolo>) {
     return <Field component={FinalFormAsyncAutocomplete} {...props} />;
 }

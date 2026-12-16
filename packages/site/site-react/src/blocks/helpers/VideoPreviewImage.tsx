@@ -22,7 +22,7 @@ export const VideoPreviewImage = ({
     sizes = "100vw",
     fill,
     playButtonAriaLabel = "Play video",
-    icon = <PlayIcon playButtonAriaLabel={playButtonAriaLabel} />,
+    icon = <PlayIcon />,
     className,
     renderImage,
 }: VideoPreviewImageProps & {
@@ -31,15 +31,11 @@ export const VideoPreviewImage = ({
     return (
         <div className={clsx(styles.root, fill && styles.fill, className)}>
             {renderImage({ data: image, aspectRatio, sizes, fill })}
-            <button className={styles.iconWrapper} onClick={onPlay}>
+            <button className={styles.iconWrapper} onClick={onPlay} aria-label={playButtonAriaLabel}>
                 {icon}
             </button>
         </div>
     );
 };
 
-interface PlayIconProps {
-    playButtonAriaLabel: string;
-}
-
-const PlayIcon = ({ playButtonAriaLabel }: PlayIconProps) => <span className={styles.playIcon} aria-label={playButtonAriaLabel} />;
+const PlayIcon = () => <span className={styles.playIcon} aria-hidden="true" />;

@@ -13,7 +13,10 @@ export default defineConfig({
         emptyOutDir: false,
         minify: false,
         lib: {
-            entry: "./src/index.ts",
+            entry: {
+                index: "./src/index.ts",
+                "table/index": "./src/table/index.ts",
+            },
             formats: ["es"],
             cssFileName: "style",
         },

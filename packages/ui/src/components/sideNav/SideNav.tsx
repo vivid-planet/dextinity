@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type ElementType, forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode, useId, useState } from "react";
+import { type ElementType, forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode, useId, useMemo, useState } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useAppShellContext } from "../appShell/appShellContext";
@@ -12,6 +12,7 @@ import { MenuGroup } from "../menu/MenuGroup";
 import { MenuItem } from "../menu/MenuItem";
 import { Tooltip } from "../tooltip/Tooltip";
 import styles from "./SideNav.module.scss";
+import { SideNavContext } from "./sideNavContext";
 
 /**
  * An entry of the navigation, up to three levels deep.
@@ -80,17 +81,8 @@ export interface SideNavSlotProps {
 }
 
 export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children" | "title"> {
-    /** The product logo at the top. */
-    logo?: ReactNode;
-    /** The product's sign, shown instead of the logo while collapsed. */
-    logoMark?: ReactNode;
-    /**
-     * The app name, shown large below the logo. Leave it out when the logo names the product. The app name appears only here, never in
-     * the top bar.
-     */
-    title?: string;
-    /** Tenant and environment, shown small below the app name, e.g. "Example Ltd · Production". */
-    subtitle?: string;
+    /** The top of the navigation, usually a `SideNavHeader` with the product logo. */
+    header?: ReactNode;
     /** The groups and their entries. */
     groups: SideNavGroup[];
     /** The id of the current page's entry. Its ancestors are highlighted. */
@@ -314,16 +306,13 @@ function CollapsedEntry({
 }
 
 /**
- * The main navigation: app header with logo, app name, and tenant, then groups with entries up to three levels deep. Collapses to an
+ * The main navigation: a header, usually a `SideNavHeader`, then groups with entries up to three levels deep. Collapses to an
  * icon rail whose sub-entries open as a menu. In an `AppShell` with an `environment`, the header shows the instance's label in its top right
  * corner, or only its first letter while collapsed.
  */
 export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
     {
-        logo,
-        logoMark,
-        title,
-        subtitle,
+        header,
         groups,
         currentId,
         expandedIds,
@@ -346,6 +335,7 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
     const ownerState: SideNavOwnerState = { collapsed: collapsedProp ?? shell?.navCollapsed ?? false };
     const onCollapsedChange = onCollapsedChangeProp ?? shell?.onNavCollapsedChange;
     const groupId = useId();
+    const sideNavContext = useMemo(() => ({ collapsed: ownerState.collapsed }), [ownerState.collapsed]);
     const [flyoutId, setFlyoutId] = useState<string | null>(null);
 
     const context: EntryContext = {
@@ -374,79 +364,75 @@ export const SideNav = forwardRef<HTMLElement, SideNavProps>(function SideNav(
     });
 
     return (
-        <nav
-            aria-label={labels.navigation}
-            {...restProps}
-            ref={ref}
-            data-collapsed={ownerState.collapsed ? "" : undefined}
-            className={clsx(styles.root, className)}
-        >
-            <div {...headerProps}>
-                {ownerState.collapsed ? (
-                    logoMark != null && <span className={styles.logoMark}>{logoMark}</span>
-                ) : (
-                    <>
-                        {logo != null && <span className={styles.logo}>{logo}</span>}
-                        {title != null && <span className={styles.title}>{title}</span>}
-                        {subtitle != null && <span className={styles.subtitle}>{subtitle}</span>}
-                    </>
-                )}
-                {environment != null && (
-                    <EnvironmentLabel
-                        label={environment.label}
-                        color={environment.color}
-                        variant={ownerState.collapsed ? "compact" : "default"}
-                        className={styles.environment}
-                    />
-                )}
-            </div>
-            <div className={styles.scroll}>
-                {groups.map((group, index) => (
-                    <div key={group.label} role="group" aria-labelledby={`${groupId}-${index}`} className={styles.group}>
-                        <span id={`${groupId}-${index}`} className={styles.groupLabel}>
-                            {group.label}
-                        </span>
-                        <ul className={styles.list}>
-                            {group.items.map((item) =>
-                                ownerState.collapsed ? (
-                                    <CollapsedEntry
-                                        key={item.id}
-                                        item={item}
-                                        context={context}
-                                        flyoutOpen={flyoutId === item.id}
-                                        onFlyoutOpenChange={(open) => setFlyoutId(open ? item.id : null)}
-                                    />
-                                ) : (
-                                    <SideNavEntry key={item.id} item={item} level={1} context={context} />
-                                ),
-                            )}
-                        </ul>
+        <SideNavContext.Provider value={sideNavContext}>
+            <nav
+                aria-label={labels.navigation}
+                {...restProps}
+                ref={ref}
+                data-collapsed={ownerState.collapsed ? "" : undefined}
+                className={clsx(styles.root, className)}
+            >
+                {(header != null || environment != null) && (
+                    <div {...headerProps}>
+                        {header}
+                        {environment != null && (
+                            <EnvironmentLabel
+                                label={environment.label}
+                                color={environment.color}
+                                variant={ownerState.collapsed ? "compact" : "default"}
+                                className={styles.environment}
+                            />
+                        )}
                     </div>
-                ))}
-            </div>
-            {onCollapsedChange != null && (
-                <div {...footerProps}>
-                    <Tooltip
-                        content={ownerState.collapsed ? labels.expand : labels.collapse}
-                        keyboardShortcut={shell?.navCollapseKeyboardShortcut}
-                        placement="right"
-                        // Expanded, the button shows its label, so a tooltip only adds something when there's a shortcut to name
-                        disabled={!ownerState.collapsed && shell?.navCollapseKeyboardShortcut == null}
-                    >
-                        <button
-                            type="button"
-                            className={styles.collapseButton}
-                            aria-label={ownerState.collapsed ? labels.expand : undefined}
-                            aria-expanded={!ownerState.collapsed}
-                            aria-keyshortcuts={collapseKeyShortcuts}
-                            onClick={() => onCollapsedChange(!ownerState.collapsed)}
-                        >
-                            <Icon name={ownerState.collapsed ? "pin-right" : "pin-left"} />
-                            {!ownerState.collapsed && <span>{labels.collapse}</span>}
-                        </button>
-                    </Tooltip>
+                )}
+                <div className={styles.scroll}>
+                    {groups.map((group, index) => (
+                        <div key={group.label} role="group" aria-labelledby={`${groupId}-${index}`} className={styles.group}>
+                            <span id={`${groupId}-${index}`} className={styles.groupLabel}>
+                                {group.label}
+                            </span>
+                            <ul className={styles.list}>
+                                {group.items.map((item) =>
+                                    ownerState.collapsed ? (
+                                        <CollapsedEntry
+                                            key={item.id}
+                                            item={item}
+                                            context={context}
+                                            flyoutOpen={flyoutId === item.id}
+                                            onFlyoutOpenChange={(open) => setFlyoutId(open ? item.id : null)}
+                                        />
+                                    ) : (
+                                        <SideNavEntry key={item.id} item={item} level={1} context={context} />
+                                    ),
+                                )}
+                            </ul>
+                        </div>
+                    ))}
                 </div>
-            )}
-        </nav>
+                {onCollapsedChange != null && (
+                    <div {...footerProps}>
+                        <Tooltip
+                            content={ownerState.collapsed ? labels.expand : labels.collapse}
+                            keyboardShortcut={shell?.navCollapseKeyboardShortcut}
+                            placement="right"
+                            // Expanded, the button shows its label, so a tooltip only adds something when there's a shortcut to name
+                            disabled={!ownerState.collapsed && shell?.navCollapseKeyboardShortcut == null}
+                        >
+                            <button
+                                type="button"
+                                className={styles.collapseButton}
+                                aria-label={ownerState.collapsed ? labels.expand : undefined}
+                                aria-expanded={!ownerState.collapsed}
+                                aria-keyshortcuts={collapseKeyShortcuts}
+                                onClick={() => onCollapsedChange(!ownerState.collapsed)}
+                            >
+                                <Icon name={ownerState.collapsed ? "pin-right" : "pin-left"} />
+                                {!ownerState.collapsed && <span>{labels.collapse}</span>}
+                            </button>
+                        </Tooltip>
+                    </div>
+                )}
+            </nav>
+        </SideNavContext.Provider>
     );
 });

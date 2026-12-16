@@ -21,7 +21,7 @@ Security must be considered from the very beginning by all project participants.
 - Canonicalization:
     - For email addresses (A@b.com vs. a@b.com) to prevent duplicate accounts and thereby prevent many other attacks (email spoofing or exploiting bugs where email addresses are compared canonically).
     - For URLs (https://www.a.com vs. https://www.a.com/ vs. https://www.a.com:443/) e.g., to prevent bypassing Allow or Deny lists.
-- Generate random numbers only with cryptographically secure means (e.g., [Node.js v24.2.0 Crypto Documentation](https://nodejs.org/api/crypto.html)).
+- Generate random numbers only with cryptographically secure means (e.g., [Node.js v24.2.0 Crypto Documentation](https://nodejs.org/api/crypto.html) on the server, [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues) in the browser).
 
 ## Privacy by Design
 

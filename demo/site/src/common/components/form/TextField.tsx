@@ -34,6 +34,7 @@ export const TextField = <TFieldValues extends FieldValues>({
                         {...inputProps}
                         {...field}
                         id={id}
+                        aria-required={required}
                         className={clsx(styles.input, fieldState.error && styles["input--error"])}
                     />
                 </FieldContainer>

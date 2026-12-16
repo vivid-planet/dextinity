@@ -110,7 +110,7 @@ Read the relevant field file when determining how to handle each property in inp
 
 ### Step 4 — Register permission in AppPermission enum
 
-The permission string used in `@RequiredPermission` must be registered in the `AppPermission` enum. Locate it in the api package's auth folder — in a typical starter it is `api/src/auth/app-permission.enum.ts`. Add a new entry to the `AppPermission` enum for the entity's permission. Use the plural, camelCase entity name (e.g. `weatherStations`) for both the enum key and the value.
+The permission string used in `@RequiredPermission` must be registered in the `AppPermission` enum. Locate it in the api package's auth folder — in a typical Dextinity project it is `api/src/auth/app-permission.enum.ts`. Add a new entry to the `AppPermission` enum for the entity's permission. Use the plural, camelCase entity name (e.g. `weatherStations`) for both the enum key and the value.
 
 Example — if the resolver uses `@RequiredPermission(["weatherStations"])`:
 
@@ -128,7 +128,7 @@ Add the resolver (and any generated services) to the module's `providers` array.
 
 ### Step 6 — Lint & schema refresh
 
-First, locate the API package (typically `api/` in a starter project; it may differ — e.g. `demo/api` in the Dextinity monorepo) and detect the package manager from the lockfile (`pnpm-lock.yaml` → pnpm, `package-lock.json` → npm, `yarn.lock` → yarn). Then, from the API package folder:
+First, locate the API package (typically `api/` in a Dextinity project; it may differ — e.g. `demo/api` in the Dextinity monorepo) and detect the package manager from the lockfile (`pnpm-lock.yaml` → pnpm, `package-lock.json` → npm, `yarn.lock` → yarn). Then, from the API package folder:
 
 1. Run the project's `lint:fix` script (fixes ESLint + Prettier issues), e.g. `pnpm run lint:fix`.
 2. Run `lint:tsc` to verify the API compiles without errors, e.g. `pnpm run lint:tsc`.

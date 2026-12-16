@@ -57,13 +57,16 @@ class UserService implements UserPermissionsUserServiceInterface {
     findUserForLogin?: (id: string) => Promise<User | null> | User | null;
     findUserForLoginOrThrow?: (id: string) => Promise<User> | User;
     findUsers: (args: FindUsersArgs) => Promise<Users> | Users;
+    findUsersByIds?: (ids: string[]) => Promise<Array<User | null>> | Array<User | null>;
     getAccountUrl?: (user: User) => Promise<string> | string;
 }
 ```
 
 When an auth service authenticates a request by the user ID only, the user is loaded with `findUserForLoginOrThrow`, falling back to `findUserOrThrow`. Implement the login-specific methods only if loading the user for the login needs a different code path.
 
-The JWT auth service created with `createJwtAuthService` builds the user from the JWT itself (`sub`, `name` and `email`) by default. Use its `convertJwtToUser` option to convert the JWT yourself, or `shouldInvokeUserService` to load the user from the User Service instead.
+`findUsersByIds` is optional. Implement it to look up several users with one call, for instance one request to the identity provider. Dextinity uses it where it resolves many users in one request, such as the users of the action log entries. Without it, Dextinity calls `findUser` once per user ID.
+
+The JWT auth service created with `createJwtAuthService` builds the user from the JWT itself (`sub`, `name` and `email`) by default. If the JWT has no `name` or `email` string, it loads the user from the User Service instead. Use its `convertJwtToUser` option to convert the JWT yourself, or `shouldInvokeUserService` to load the user from the User Service instead.
 
 :::info
 There may exist ready-to-use UserService-libraries that support the identity provider of your choice.
@@ -107,4 +110,4 @@ getContentScopesForUser(user: User): ContentScopesForUser {
 
 ## Admin
 
-Add the `UserPermissionsPage` component. It can't be customized.
+Add the `UserPermissionsPage` component. It takes no props. To customize the page, build your own from the components it is made of, which `@dextinity/cms-admin` exports as well: `UserPermissionsUserGrid`, `UserPermissionsUserPageToolbar`, `UserPermissionsUserPageBasicDataPanel` and `UserPermissionsUserPagePermissionsPanel`.

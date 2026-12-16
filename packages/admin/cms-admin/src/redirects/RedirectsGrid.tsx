@@ -21,7 +21,7 @@ import {
     usePersistentColumnState,
     useStackSwitchApi,
 } from "@dextinity/admin";
-import { Add as AddIcon, Delete as DeleteIcon, Edit } from "@dextinity/admin-icons";
+import { Add as AddIcon, Delete as DeleteIcon, Edit, Time } from "@dextinity/admin-icons";
 import { IconButton, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import {
@@ -60,6 +60,8 @@ interface RedirectsGridToolbarProps extends GridToolbarProps {
 }
 
 function RedirectsGridToolbar({ selectedIds = [], onDeleteSelected }: RedirectsGridToolbarProps) {
+    const stackSwitchApi = useStackSwitchApi();
+
     return (
         <DataGridToolbar>
             <GridToolbarQuickFilter />
@@ -67,6 +69,13 @@ function RedirectsGridToolbar({ selectedIds = [], onDeleteSelected }: RedirectsG
             <FillSpace />
             <CrudMoreActionsMenu
                 selectionSize={selectedIds.length}
+                overallActions={[
+                    {
+                        label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                        icon: <Time />,
+                        onClick: () => stackSwitchApi.activatePage("action-log", "action-log"),
+                    },
+                ]}
                 selectiveActions={[
                     {
                         label: <FormattedMessage id="dextinity.pages.redirects.deleteSelected" defaultMessage="Delete" />,
@@ -75,7 +84,7 @@ function RedirectsGridToolbar({ selectedIds = [], onDeleteSelected }: RedirectsG
                     },
                 ]}
             />
-            <Button startIcon={<AddIcon />} component={StackLink} nativeButton={false} pageName="add" payload="add">
+            <Button startIcon={<AddIcon />} component={StackLink} pageName="add" payload="add">
                 <FormattedMessage id="dextinity.pages.redirects.add" defaultMessage="New redirect" />
             </Button>
         </DataGridToolbar>
@@ -232,7 +241,7 @@ export function RedirectsGrid({ linkBlock, scope }: Props): JSX.Element {
             headerName: "",
             renderCell: (params) => (
                 <IconWrapper>
-                    <IconButton color="primary" component={StackLink} nativeButton={false} pageName="edit" payload={params.id.toString()}>
+                    <IconButton color="primary" component={StackLink} pageName="edit" payload={params.id.toString()}>
                         <Edit />
                     </IconButton>
                     <TableDeleteButton

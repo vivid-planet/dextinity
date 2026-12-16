@@ -1,0 +1,35 @@
+.stage {
+    box-sizing: border-box;
+    display: flex;
+    gap: 18px;
+    block-size: 420px;
+    padding: 18px;
+    background:
+        radial-gradient(60% 50% at 10% 0%, var(--dextinity-material-field-1), transparent),
+        radial-gradient(60% 60% at 90% 20%, var(--dextinity-material-field-2), transparent), var(--dextinity-color-canvas);
+}
+
+.customerLogo {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--dextinity-color-text);
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.customerMark {
+    inline-size: 28px;
+}
+
+.partnerLogo {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    color: var(--dextinity-color-text);
+    font-weight: 700;
+}
+
+.partnerMark {
+    inline-size: 12px;
+}

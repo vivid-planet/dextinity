@@ -16,6 +16,7 @@ export class VimeoVideoBlockFixtureService {
             autoplay,
             loop: faker.datatype.boolean(),
             showControls: !autoplay,
+            isDecorative: autoplay && faker.datatype.boolean(),
             vimeoIdentifier: faker.helpers.arrayElement(identifier),
             previewImage: await this.pixelImageBlockFixtureService.generateBlockInput(),
         };

@@ -8,12 +8,14 @@ import { TopBar } from "../TopBar";
 afterEach(cleanup);
 
 describe("TopBar render contract", () => {
-    it("renders search, the app's actions, scope, and user menu in order", () => {
+    it("renders search, the app's actions, scope, assistant switch, info menu, and user menu in order", () => {
         render(
             <TopBar
                 onSearchClick={vi.fn()}
                 browseActions={<button type="button">Builds</button>}
                 scope={<button type="button">Scope</button>}
+                assistantSwitch={<button type="button">Assistant</button>}
+                infoMenu={<button type="button">Help</button>}
                 userMenu={<button type="button">User</button>}
             />,
         );
@@ -24,6 +26,8 @@ describe("TopBar render contract", () => {
             "Search, jump, create …",
             "Builds",
             "Scope",
+            "Assistant",
+            "Help",
             "User",
         ]);
     });

@@ -14,7 +14,8 @@ import styles from "./Pagination.module.scss";
  */
 export type PaginationOwnerState = {
     page: number;
-    pageCount: number;
+    /** `undefined` without `total`. */
+    pageCount: number | undefined;
 };
 
 export interface PaginationLabels {
@@ -24,6 +25,8 @@ export interface PaginationLabels {
     pageSize: string;
     /** The visible range of entries, e.g. "1–10 of 47". */
     range: (from: number, to: number, total: number) => string;
+    /** The visible range of entries without `total`, e.g. "26–50". */
+    rangeWithoutTotal: (from: number, to: number) => string;
     /** The accessible name of the "previous page" button. */
     previous: string;
     /** The accessible name of the "next page" button. */
@@ -36,6 +39,7 @@ export const defaultPaginationLabels: PaginationLabels = {
     navigation: "Pagination",
     pageSize: "Per page",
     range: (from, to, total) => `${from}–${to} of ${total}`,
+    rangeWithoutTotal: (from, to) => `${from}–${to}`,
     previous: "Previous page",
     next: "Next page",
     page: (page) => `Page ${page}`,
@@ -50,13 +54,11 @@ export interface PaginationSlotProps {
     pages?: SlotPropsValue<PaginationOwnerState, "div">;
 }
 
-export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children"> {
+interface PaginationBaseProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children"> {
     /** The current page, starting at 1. */
     page: number;
     /** Entries per page. */
     pageSize: number;
-    /** The number of all entries. */
-    total: number;
     /** Called with the new page. */
     onPageChange: (page: number) => void;
     /**
@@ -77,6 +79,24 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, "clas
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
     slotProps?: PaginationSlotProps;
 }
+
+export interface PaginationKnownTotalProps extends PaginationBaseProps {
+    /** The number of all entries. */
+    total: number;
+    hasNextPage?: never;
+    pageEntryCount?: never;
+}
+
+/** For a server that only says whether there is a next page. */
+export interface PaginationUnknownTotalProps extends PaginationBaseProps {
+    total?: undefined;
+    /** Enables the "next page" button. Set it to `false` while a page loads. */
+    hasNextPage: boolean;
+    /** The number of entries on the current page. Without it, the range is hidden. */
+    pageEntryCount?: number;
+}
+
+export type PaginationProps = PaginationKnownTotalProps | PaginationUnknownTotalProps;
 
 type PageItem = number | "gap-start" | "gap-end";
 
@@ -103,7 +123,7 @@ function getPageItems(page: number, pageCount: number): PageItem[] {
 }
 
 const ellipsis = "…";
-const defaultPageSizeOptions = [10, 25, 50, 100];
+export const defaultPageSizeOptions = [10, 25, 50, 100];
 
 /**
  * Pages through a long list, with an adjustable number of entries per page.
@@ -113,6 +133,8 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
         page,
         pageSize,
         total,
+        hasNextPage,
+        pageEntryCount,
         onPageChange,
         onPageSizeChange,
         pageSizeOptions = defaultPageSizeOptions,
@@ -124,12 +146,12 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
     ref,
 ) {
     const labels = { ...defaultPaginationLabels, ...labelsProp };
-    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const pageCount = total != null ? Math.max(1, Math.ceil(total / pageSize)) : undefined;
     const ownerState: PaginationOwnerState = { page, pageCount };
     const [pageSizeMenuOpen, setPageSizeMenuOpen] = useState(false);
 
-    const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
-    const to = Math.min(page * pageSize, total);
+    const from = total === 0 || pageEntryCount === 0 ? 0 : (page - 1) * pageSize + 1;
+    const to = total != null ? Math.min(page * pageSize, total) : Math.max(0, from + (pageEntryCount ?? pageSize) - 1);
 
     const pageSizeProps = resolveSlotProps<PaginationOwnerState, "div", "div">({
         ownProps: { className: styles.pageSize },
@@ -137,7 +159,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
         ownerState,
     });
     const rangeProps = resolveSlotProps<PaginationOwnerState, "span", "span">({
-        ownProps: { className: styles.range },
+        ownProps: { className: clsx(styles.range, total == null && pageEntryCount == null && styles.rangeUnknown) },
         slotProps: slotProps?.range,
         ownerState,
     });
@@ -178,7 +200,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
                     </Menu>
                 </div>
             )}
-            <span {...rangeProps}>{labels.range(from, to, total)}</span>
+            <span {...rangeProps}>{total != null ? labels.range(from, to, total) : labels.rangeWithoutTotal(from, to)}</span>
             <div {...pagesProps}>
                 <IconButton
                     variant="text"
@@ -190,7 +212,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
                 >
                     <Icon name="chevron-left" />
                 </IconButton>
-                {getPageItems(page, pageCount).map((item) =>
+                {(pageCount != null ? getPageItems(page, pageCount) : []).map((item) =>
                     typeof item === "number" ? (
                         <button
                             key={item}
@@ -213,7 +235,8 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
                     color="secondary"
                     size="small"
                     aria-label={labels.next}
-                    disabled={page >= pageCount}
+                    disabled={pageCount != null ? page >= pageCount : hasNextPage !== true}
+                    focusableWhenDisabled={pageCount == null}
                     onClick={() => onPageChange(page + 1)}
                 >
                     <Icon name="chevron-right" />

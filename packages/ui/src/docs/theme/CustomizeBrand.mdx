@@ -6,11 +6,14 @@ import * as CustomizeBrandStories from "./__stories__/CustomizeBrand.stories";
 
 # Customize brand
 
-The brand tokens set the hues, the fonts, and the shape of all components. Every color derives from a hue and a chroma: the color scales are computed from them on a fixed lightness curve, so a brand sets two numbers per color instead of a scale, and all color schemes follow.
+The brand tokens set the hues, the fonts, and the shape of all components.
+Every color derives from a hue and a chroma: the color scales are computed from them on a fixed lightness curve, so a brand sets two numbers per color instead of a scale, and all color schemes follow.
 
-`@dextinity/ui` has the brands `dextinity` and `ai-hub`. To add your own:
+`@dextinity/ui` has the brands `dextinity` and `ai-hub`.
+To add your own:
 
-1. Create a global stylesheet. Put its rules outside any cascade layer.
+1. Create a global stylesheet.
+   Put its rules outside any cascade layer.
 2. In a rule on `[data-dextinity-brand="<name>"]`, set the brand tokens that you want to change.
 3. Import the stylesheet once in your application.
 4. Pass the name to the `brand` prop of `Theme`.
@@ -44,7 +47,8 @@ If your styles use cascade layers, put the rules in a layer after the layer of t
 
 ## Brand tokens
 
-A hue is an OKLCH hue angle from 0 to 360, and a chroma is the OKLCH chroma of the most saturated step, for example `0.2`. For all tokens with their current values, see [Tokens](?path=/docs/foundations-tokens--docs).
+A hue is an OKLCH hue angle from 0 to 360, and a chroma is the OKLCH chroma of the most saturated step, for example `0.2`.
+For all tokens with their current values, see [Tokens](?path=/docs/foundations-tokens--docs).
 
 ```text
 --dextinity-brand-primary-hue, --dextinity-brand-primary-chroma
@@ -67,11 +71,14 @@ A hue is an OKLCH hue angle from 0 to 360, and a chroma is the OKLCH chroma of t
 --dextinity-brand-radius-factor
 ```
 
-`--dextinity-brand-radius-control` is the corner radius of controls. `--dextinity-brand-radius-factor` scales all other corner radii: `0` makes them square, `1` keeps them.
+`--dextinity-brand-radius-control` is the corner radius of controls.
+`--dextinity-brand-radius-factor` scales all other corner radii: `0` makes them square, `1` keeps them.
 
 ## Replace the font
 
-The components take their font from a brand token, not from the font of the page. Load your font, and set the token to it. If your font loader gives you a CSS variable instead of a font name, set that variable on the `html` element.
+The components take their font from a brand token, not from the font of the page.
+Load your font, and set the token to it.
+If your font loader gives you a CSS variable instead of a font name, set that variable on the `html` element.
 
 ```css
 [data-dextinity-brand="acme"] {
@@ -82,7 +89,8 @@ The components take their font from a brand token, not from the font of the page
 
 ## Replace icons
 
-A brand can also replace icons: set their variables in the same rule. See [Customize icons](?path=/docs/foundations-icons-customize-icons--docs).
+A brand can also replace icons: set their variables in the same rule.
+See [Customize icons](?path=/docs/foundations-icons-customize-icons--docs).
 
 ```css
 [data-dextinity-brand="acme"] {
@@ -92,7 +100,8 @@ A brand can also replace icons: set their variables in the same rule. See [Custo
 
 ## Customize a part of the application
 
-To use another brand in one part of your application, wrap that part in another `Theme` with its own `brand`. A nested `Theme` resolves all tokens against its own brand, color scheme, and density.
+To use another brand in one part of your application, wrap that part in another `Theme` with its own `brand`.
+A nested `Theme` resolves all tokens against its own brand, color scheme, and density.
 
 This example uses a custom brand, with its own hues, font, corner radii, and two icons, inside the default brand:
 

@@ -23,6 +23,7 @@ type TransformResponse = {
     autoplay?: boolean;
     loop?: boolean;
     showControls?: boolean;
+    isDecorative?: boolean;
 };
 
 @Injectable()
@@ -34,6 +35,7 @@ export class DamVideoBlockTransformerService implements BlockTransformerServiceI
             autoplay: block.autoplay,
             loop: block.loop,
             showControls: block.showControls,
+            isDecorative: block.isDecorative,
             previewImage: block.previewImage,
         };
 

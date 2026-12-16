@@ -230,7 +230,7 @@ function FormEditor({ withBlocks }: { withBlocks: boolean }) {
 function StatusAside() {
     const [published, setPublished] = useState(true);
     return (
-        <div className={styles.aside}>
+        <>
             <Panel title="Status">
                 <div className={styles.asideBody}>
                     <Switch
@@ -260,7 +260,7 @@ function StatusAside() {
                     </Button>
                 </div>
             </Panel>
-        </div>
+        </>
     );
 }
 

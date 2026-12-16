@@ -11,7 +11,7 @@ import { densitySetting } from "../density";
 import { scenarioSetting } from "../scenario";
 import { textLengthSetting } from "../textLength";
 import styles from "./CompareCanvas.module.scss";
-import { findElementByPath, getElementPath } from "./frameElements";
+import { findElementByPath, getElementPath, toElement } from "./frameElements";
 import { usePopupOpen } from "./usePopupOpen";
 import type { WorkspaceZoom } from "./workspaceState";
 
@@ -70,9 +70,7 @@ function getFrameSrc(storyUrl: string, page: string, variant: Variant = {}) {
 
 /** The element a frame scrolls in: the document, or a scroll container of the page, e.g. the main area of an app layout. */
 function getScrollElement(target: EventTarget | null, frameDocument: Document) {
-    // The frame's elements come from its own window, so `instanceof Element` of the workspace's window doesn't match them
-    const node = target as Node | null;
-    return node?.nodeType === Node.ELEMENT_NODE ? (node as Element) : frameDocument.scrollingElement;
+    return toElement(target) ?? frameDocument.scrollingElement;
 }
 
 function scrollRatio(element: Element) {

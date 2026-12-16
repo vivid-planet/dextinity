@@ -1,11 +1,11 @@
 import { greyPalette, useContentTranslationService, useErrorDialog } from "@dextinity/admin";
 import { Box, type SvgIconProps } from "@mui/material";
-import { styled } from "@mui/material/styles";
+import { css, styled } from "@mui/material/styles";
 import { Extension, type Extensions } from "@tiptap/core";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { skipTrailingNodeMeta } from "@tiptap/extensions";
-import { EditorContent, type JSONContent, useEditor } from "@tiptap/react";
+import { type Editor, EditorContent, type JSONContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { deepEqual } from "fast-equals";
 import {
@@ -14,6 +14,7 @@ import {
     type HTMLAttributes,
     type ReactNode,
     type RefAttributes,
+    useCallback,
     useEffect,
     useRef,
     useState,
@@ -36,7 +37,7 @@ import { resolveTextAlign, type TipTapTextAlign } from "./extensions/textBlockAt
 import { createTextBlockList } from "./extensions/TextBlockList";
 import { TextBlockListItem } from "./extensions/TextBlockListItem";
 import { InlineStyleContext } from "./InlineStyleContext";
-import { createListLevelMaxExtension, getListNestingDepthFromJson, trimListNesting } from "./listLevelMaxHelpers";
+import { createListLevelMaxExtension, limitListNesting } from "./listLevelMax";
 import { TextBlockContext } from "./TextBlockContext";
 import {
     allHeadingLevels,
@@ -572,15 +573,18 @@ export function buildTipTapExtensions({
     ];
 }
 
-const ReadOnlyContent = styled("div")({
-    ".tiptap > :first-child, .tiptap > :first-child > :first-child": {
-        marginTop: 0,
-    },
+// The admin isn't rendered on the server, so the selectors Emotion warns about for server-side rendering are safe.
+const ReadOnlyContent = styled("div")(css`
+    .tiptap > :first-child /* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */,
+    .tiptap > :first-child > :first-child /* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */ {
+        margin-top: 0;
+    }
 
-    ".tiptap > :last-child, .tiptap > :last-child > :last-child": {
-        marginBottom: 0,
-    },
-});
+    .tiptap > :last-child,
+    .tiptap > :last-child > :last-child {
+        margin-bottom: 0;
+    }
+`);
 
 export interface TipTapEditorProps {
     state: TipTapRichTextBlockState;
@@ -595,6 +599,12 @@ export interface TipTapEditorProps {
     minHeight?: number;
     readOnly?: boolean;
 }
+
+/**
+ * Applies the limits the schema can't express to content that doesn't come in through a transaction.
+ */
+const normalizeContent = (content: JSONContent, listLevelMax: number | undefined) =>
+    listLevelMax === undefined ? content : limitListNesting(content, listLevelMax);
 
 export const TipTapEditor = ({
     state,
@@ -631,9 +641,17 @@ export const TipTapEditor = ({
         unorderedList: resolvedOptions.unorderedList,
     };
 
+    const latestUpdateState = useRef(updateState);
+    latestUpdateState.current = updateState;
+    const emitContent = useCallback((editorWithContent: Editor) => {
+        const content = editorWithContent.getJSON();
+        contentEmittedByEditor.current.push(content);
+        latestUpdateState.current({ tipTapContent: content });
+    }, []);
+
     const editor = useEditor({
         extensions,
-        content: state.tipTapContent,
+        content: normalizeContent(state.tipTapContent, listLevelMax),
         editable: !readOnly,
         onUpdate: ({ editor }) => {
             if (maxTextBlocks !== undefined && editor.state.doc.childCount > maxTextBlocks) {
@@ -650,22 +668,22 @@ export const TipTapEditor = ({
                 return;
             }
 
-            if (listLevelMax !== undefined) {
-                const json = editor.getJSON();
-                const currentDepth = getListNestingDepthFromJson(json);
-                if (currentDepth > listLevelMax) {
-                    // Trim nested lists that exceed the limit (e.g. from paste)
-                    const trimmed = trimListNesting(json, listLevelMax);
-                    editor.commands.setContent(trimmed);
-                    return;
-                }
-            }
-
-            const content = editor.getJSON();
-            contentEmittedByEditor.current.push(content);
-            updateState({ tipTapContent: content });
+            emitContent(editor);
         },
     });
+
+    // The editor was created with the content normalized, which the state doesn't hold yet. Without it, the
+    // state would keep content the API rejects until the next edit.
+    useEffect(() => {
+        if (editor && !deepEqual(normalizeContent(state.tipTapContent, listLevelMax), state.tipTapContent)) {
+            // Content passed at creation skips the plugins, so they couldn't correct it yet, e.g. the style of an item moved into another list.
+            const { state: editorState } = editor;
+            editor.view.dispatch(editorState.tr.replaceWith(0, editorState.doc.content.size, editorState.doc.content).setMeta("addToHistory", false));
+            emitContent(editor);
+        }
+        // Only at creation: later values are normalized when they're synced into the editor below.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [editor]);
 
     // useEditor applies its content once, at creation, so content set from outside needs re-syncing here.
     useEffect(() => {
@@ -689,9 +707,13 @@ export const TipTapEditor = ({
 
         // setContent replaces the whole document, which moves the caret to the end.
         const { from, to } = editor.state.selection;
-        editor.commands.setContent(state.tipTapContent, { emitUpdate: false });
+        const normalizedContent = normalizeContent(state.tipTapContent, listLevelMax);
+        editor.commands.setContent(normalizedContent, { emitUpdate: false });
         editor.commands.setTextSelection({ from, to });
-    }, [editor, state.tipTapContent]);
+        if (!deepEqual(normalizedContent, state.tipTapContent)) {
+            emitContent(editor);
+        }
+    }, [editor, state.tipTapContent, listLevelMax, emitContent]);
 
     const translationContext = useContentTranslationService();
     const canTranslate = translationContext.enabled && resolvedOptions.contentTranslation;

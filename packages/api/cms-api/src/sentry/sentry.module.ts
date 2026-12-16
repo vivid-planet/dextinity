@@ -28,7 +28,10 @@ export class SentryModule {
     static async forRootAsync({ shouldReportException, ...options }: Options): Promise<DynamicModule> {
         const Sentry = await import("@sentry/node");
 
-        const integrations = options.integrations ?? [Sentry.httpIntegration()];
+        const integrations = options.integrations ?? [
+            Sentry.httpIntegration(),
+            Sentry.requestDataIntegration({ include: { headers: false, cookies: false } }),
+        ];
 
         Sentry.init({
             ...options,

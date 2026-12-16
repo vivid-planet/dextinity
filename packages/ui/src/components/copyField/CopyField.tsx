@@ -1,10 +1,11 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, useEffect, useState } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import { IconButton, type IconButtonProps } from "../iconButton/IconButton";
 import styles from "./CopyField.module.scss";
+import { useCopyToClipboard } from "./useCopyToClipboard";
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -57,31 +58,12 @@ export interface CopyFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, "cl
  * A read-only value in mono with a button that copies it, e.g. the URL of a page. The button confirms the copy in place.
  */
 export const CopyField = forwardRef<HTMLDivElement, CopyFieldProps>(function CopyField(
-    { value, onCopy, copiedDuration = 1600, labels: labelsProp, className, slotProps, ...restProps },
+    { value, onCopy, copiedDuration, labels: labelsProp, className, slotProps, ...restProps },
     ref,
 ) {
-    const [copied, setCopied] = useState(false);
+    const { copied, copy } = useCopyToClipboard({ onCopy, copiedDuration });
     const ownerState: CopyFieldOwnerState = { copied };
     const labels = { ...defaultLabels, ...labelsProp };
-
-    useEffect(() => {
-        if (!copied) {
-            return;
-        }
-        const timeout = window.setTimeout(() => setCopied(false), copiedDuration);
-        return () => window.clearTimeout(timeout);
-    }, [copied, copiedDuration]);
-
-    async function copy() {
-        try {
-            await navigator.clipboard.writeText(value);
-        } catch {
-            // Without clipboard permission, the button stays as it is rather than confirming a copy that didn't happen
-            return;
-        }
-        setCopied(true);
-        onCopy?.(value);
-    }
 
     const valueProps = resolveSlotProps<CopyFieldOwnerState, "span", "span">({
         ownProps: { className: styles.value, title: value },
@@ -104,7 +86,7 @@ export const CopyField = forwardRef<HTMLDivElement, CopyFieldProps>(function Cop
                 {...slotProps?.button}
                 className={clsx(styles.button, slotProps?.button?.className)}
                 aria-label={copied ? labels.copied : labels.copy}
-                onClick={() => void copy()}
+                onClick={() => void copy(value)}
             >
                 <Icon name={copied ? "check" : "copy"} />
             </IconButton>

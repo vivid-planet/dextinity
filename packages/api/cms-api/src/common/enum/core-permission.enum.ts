@@ -13,4 +13,5 @@ export enum CorePermission {
     blockPreview = "blockPreview",
     fullTextSearch = "fullTextSearch",
     aiMode = "aiMode",
+    actionLog = "actionLog",
 }

@@ -1,7 +1,8 @@
 import { clsx } from "clsx";
-import { type ButtonHTMLAttributes, forwardRef, type MouseEvent, type ReactNode, useCallback } from "react";
+import { type ButtonHTMLAttributes, forwardRef, type MouseEvent, type ReactNode } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useMergedRef } from "../../utils/useMergedRef";
 import { useAppShellContext } from "../appShell/appShellContext";
 import { Icon } from "../icon/Icon";
 import { useAriaKeyShortcuts } from "../keyboardShortcut/useAriaKeyShortcuts";
@@ -95,21 +96,7 @@ export const AiAssistantSwitch = forwardRef<HTMLButtonElement, AiAssistantSwitch
     const keyboardShortcut = keyboardShortcutProp ?? (shell == null ? "mod+j" : shell.assistantKeyboardShortcut);
     const ownerState: AiAssistantSwitchOwnerState = { checked, iconOnly };
     const ariaKeyShortcuts = useAriaKeyShortcuts(keyboardShortcut);
-    const shellSwitchRef = shell?.assistantSwitchRef;
-
-    const ref = useCallback(
-        (node: HTMLButtonElement | null) => {
-            if (shellSwitchRef != null) {
-                shellSwitchRef.current = node;
-            }
-            if (typeof forwardedRef === "function") {
-                forwardedRef(node);
-            } else if (forwardedRef != null) {
-                forwardedRef.current = node;
-            }
-        },
-        [forwardedRef, shellSwitchRef],
-    );
+    const ref = useMergedRef(shell?.assistantSwitchRef, forwardedRef);
 
     const iconProps = resolveSlotProps<AiAssistantSwitchOwnerState, "span", "span">({
         ownProps: { className: styles.icon, "aria-hidden": true },

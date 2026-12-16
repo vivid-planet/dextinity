@@ -1,9 +1,25 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TreeDetailLayout } from "../TreeDetailLayout";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+function stubNarrowLayout() {
+    vi.stubGlobal(
+        "ResizeObserver",
+        class {
+            constructor(private readonly callback: ResizeObserverCallback) {}
+            observe() {
+                this.callback([{ contentRect: { width: 390 } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+            }
+            disconnect() {}
+        },
+    );
+}
 
 describe("TreeDetailLayout", () => {
     it("renders each region as its contract part, with the detail as a named complementary region", () => {
@@ -54,5 +70,16 @@ describe("TreeDetailLayout", () => {
             </TreeDetailLayout>,
         );
         expect(root.dataset.surface).toBe("none");
+    });
+
+    it("names the detail's bottom sheet with its label when no detailLabel is given", async () => {
+        stubNarrowLayout();
+        render(
+            <TreeDetailLayout header="Header" detail="Detail" detailOpen onDetailOpenChange={() => {}} labels={{ detail: "Page details" }}>
+                Tree
+            </TreeDetailLayout>,
+        );
+
+        expect((await screen.findByRole("dialog", { name: "Page details" })).textContent).toContain("Detail");
     });
 });

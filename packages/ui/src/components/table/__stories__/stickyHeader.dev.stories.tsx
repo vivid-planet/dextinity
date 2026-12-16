@@ -2,7 +2,12 @@ import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
 
 import { Panel } from "../../panel/Panel";
-import { TableRoot } from "../TableRoot";
+import { TableBody } from "../TableBody";
+import { TableCell } from "../TableCell";
+import { TableHeader } from "../TableHeader";
+import { TableHeaderCell } from "../TableHeaderCell";
+import { TableRoot, type TableRootProps } from "../TableRoot";
+import { TableRow } from "../TableRow";
 import horizontalScrollStyles from "./horizontalScroll.module.scss";
 import scrollContainerStyles from "./scrollContainer.module.scss";
 import tableRootMeta, { ScrollContainer, StickyHeader } from "./TableRoot.stories";
@@ -18,6 +23,25 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+const jobAds = Array.from({ length: 24 }, (_, index) => ({ id: String(index + 1), title: `Job ad ${index + 1}` }));
+
+function JobAdsTable(props: TableRootProps) {
+    return (
+        <TableRoot {...props}>
+            <TableHeader>
+                <TableHeaderCell>Title</TableHeaderCell>
+            </TableHeader>
+            <TableBody>
+                {jobAds.map((jobAd) => (
+                    <TableRow key={jobAd.id}>
+                        <TableCell>{jobAd.title}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </TableRoot>
+    );
+}
 
 const narrowDecorator: Decorator = (Story) => (
     <div className={horizontalScrollStyles.narrow}>
@@ -113,15 +137,12 @@ export const StickyHeaderFollowsScrollContainerWhileTableScrollsHorizontally: St
 };
 
 export const StickyHeaderFollowsPageInPanelWithoutPadding: Story = {
-    args: StickyHeader.args,
-    decorators: [
-        (Story) => (
-            <Panel title="Job ads" padding="none">
-                <Story />
-            </Panel>
-        ),
-    ],
-    render: StickyHeader.render,
+    args: { columnWidths: [{ minWidth: 200 }] },
+    render: (args) => (
+        <Panel title="Job ads" padding="none">
+            <JobAdsTable {...args} />
+        </Panel>
+    ),
     play: async ({ canvas }) => {
         const header = canvas.getByRole("columnheader", { name: "Title" });
         const stickyOffset = parseFloat(getComputedStyle(header).getPropertyValue("--dextinity-table-root-sticky-offset"));
@@ -135,15 +156,12 @@ export const StickyHeaderFollowsPageInPanelWithoutPadding: Story = {
 };
 
 export const StickyHeaderFollowsPageInCollapsiblePanel: Story = {
-    args: StickyHeader.args,
-    decorators: [
-        (Story) => (
-            <Panel title="Job ads" collapsible>
-                <Story />
-            </Panel>
-        ),
-    ],
-    render: StickyHeader.render,
+    args: { columnWidths: [{ minWidth: 200 }] },
+    render: (args) => (
+        <Panel title="Job ads" collapsible>
+            <JobAdsTable {...args} />
+        </Panel>
+    ),
     play: async ({ canvas }) => {
         const header = canvas.getByRole("columnheader", { name: "Title" });
         const stickyOffset = parseFloat(getComputedStyle(header).getPropertyValue("--dextinity-table-root-sticky-offset"));

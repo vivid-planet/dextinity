@@ -103,6 +103,8 @@ The descriptions are where the agent learns how to use the tools, so they say mo
 
 The chat runs a tool without asking only if its `readOnlyHint` is `true`, and shows the call with an approve and a reject button otherwise. The description of a tool that isn't read-only should tell the agent about the approval, so that the agent calls the tool instead of asking for permission in the chat first, which would ask the user twice.
 
+While the chat waits for the approval, the user can open another entity, whose page has a tool of the same name, e.g. `set_news_form_values`. Give a toolset whose tools change one entity its `targetId`, e.g. the ID of the entity. Every tool of the toolset that isn't read-only then takes the `targetId` as an argument, and the chat refuses a call whose `targetId` isn't that of the toolset when the call runs. `AiModeFormToolset` and `useAiModePageTreeDocumentToolset` set it to the ID of the entity and of the page tree node. A form for a new entity gets a random `targetId` when it opens, so that an edit made for it doesn't run in another form for a new entity.
+
 Mark a tool that only navigates or changes what a page shows as read-only too, e.g. `open_admin_page` or the tools that change a grid's view and open a form. It changes no data, and an approval for every step slows the agent down without protecting anything. Unsaved changes aren't lost by it, because the admin asks the user before it leaves a page with unsaved changes.
 
 ## Grids

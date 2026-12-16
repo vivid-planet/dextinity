@@ -59,7 +59,7 @@ On desktop, the side panel is part of the layout rather than an overlay: it open
 
 ## Registering the host tools
 
-Each `registerHostTools` call of the bridge replaces the tools the chat had, so the side panel passes the tools of all mounted toolsets whenever a toolset mounts, unmounts, or changes a tool's definition. It registers them right away rather than debounced, so that the agent doesn't call a tool of a page that is gone. The chat itself refuses a tool it no longer has with `Unknown client tool`, e.g. when the user leaves the page while the chat waits for the approval of an edit.
+Each `registerHostTools` call of the bridge replaces the tools the chat had, so the side panel passes the tools of all mounted toolsets whenever a toolset mounts, unmounts, or changes a tool's definition. It registers them right away rather than debounced, so that the agent doesn't call a tool of a page that is gone. The chat itself refuses a tool it no longer has with `Unknown client tool`, e.g. when the user leaves the page while the chat waits for the approval of an edit. When the user opens another entity on a page with the same tools instead, the chat still has the tool, so the side panel refuses a call whose `targetId` isn't that of the toolset (see [Approval](./2-toolsets.md#approval)).
 
 The toolsets are kept in a store the side panel subscribes to, not in React context state, so that block edits don't re-render the side panel. A page registers its toolset again on every render, so that the store always has the handlers of the latest render, but only a change the agent sees notifies the side panel: the handlers are looked up when a tool is called.
 

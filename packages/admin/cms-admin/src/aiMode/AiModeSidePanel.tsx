@@ -10,7 +10,7 @@ import { useCurrentUser } from "../userPermissions/hooks/currentUser";
 import type { BridgeElement } from "./aiHubBridge";
 import { getStoredConversationId, storeConversationId } from "./aiModeConversationStorage";
 import { useAiMode, useAiModeChatConfig } from "./AiModeProvider";
-import { useAiModeToolsetsStore } from "./AiModeToolsets";
+import { type AiModeTool, useAiModeToolsetsStore } from "./AiModeToolsets";
 import { ScriptLoader } from "./ScriptLoader";
 import { useTextSelectionStore } from "./textSelection";
 import { createWaitForOpenedPage } from "./waitForOpenedPage";
@@ -124,7 +124,11 @@ function AiModeChatSidePanel({
             return;
         }
 
-        const definitions = toolsetsStore.getTools().map(({ handler: _handler, ...definition }) => definition);
+        const definitions = toolsetsStore
+            .getTools()
+            .map(({ handler: _handler, ...definition }) =>
+                bindToTarget(definition, toolsetsStore.getToolRegistration(definition.name)?.toolset.targetId),
+            );
         const signature = JSON.stringify(definitions);
         if (signature === registeredToolsSignatureRef.current) {
             return;
@@ -139,7 +143,11 @@ function AiModeChatSidePanel({
                     if (!registration) {
                         return `${definition.name} isn't available on the page that is open in the admin anymore.`;
                     }
-                    const result = await registration.tool.handler(args, {
+                    const { targetId, ...toolArgs } = args;
+                    if (!registration.tool.readOnlyHint && targetId !== registration.toolset.targetId) {
+                        return `${definition.name} didn't run: the call was for ${describeTarget(targetId)}, but the admin now shows ${describeTarget(registration.toolset.targetId)}. Read the state of what is open in the admin again before you retry.`;
+                    }
+                    const result = await registration.tool.handler(toolArgs, {
                         clearTextSelection: textSelectionStore.clear,
                         waitForOpenedPage: createWaitForOpenedPage({ store: toolsetsStore, pathname: pathnameStore, timeoutMs: openedPageTimeoutMs }),
                     });
@@ -291,3 +299,36 @@ const Panel = styled("aside")(({ theme }) => ({
 const ErrorAlert = styled(Alert)(({ theme }) => ({
     margin: theme.spacing(2),
 }));
+
+type HostToolDefinition = Omit<AiModeTool, "handler">;
+
+/**
+ * The chat asks the user to approve a call of a tool that isn't read-only before it runs, and the tool has the same name for every
+ * entity, e.g. `set_news_form_values`. So the call takes the `targetId` of the toolset it was made for, and is refused if the user
+ * has opened another entity in the meantime.
+ */
+function bindToTarget(definition: HostToolDefinition, targetId: string | undefined): HostToolDefinition {
+    if (definition.readOnlyHint || targetId === undefined) {
+        return definition;
+    }
+    const { properties, required } = definition.inputSchema as { properties?: Record<string, unknown>; required?: string[] };
+    return {
+        ...definition,
+        inputSchema: {
+            ...definition.inputSchema,
+            properties: {
+                ...properties,
+                targetId: {
+                    type: "string",
+                    const: targetId,
+                    description: "What the call changes. The call is refused if the admin shows something else when it runs.",
+                },
+            },
+            required: [...(required ?? []), "targetId"],
+        },
+    };
+}
+
+function describeTarget(targetId: unknown) {
+    return targetId === undefined ? "no targetId" : `the targetId ${JSON.stringify(targetId)}`;
+}

@@ -62,6 +62,12 @@ export type AiModeToolsetOptions = {
     context?: Record<string, unknown>;
     /** The tool names must be unique across all toolsets that are mounted at the same time. */
     tools?: AiModeTool[];
+    /**
+     * Identifies what the toolset's tools change, e.g. the entity of a form. Every call of a tool that isn't read-only then takes it
+     * as the argument `targetId`, and is refused if the toolset has another one when the call runs, e.g. because the user opened
+     * another entity while the chat waited for the approval of the call.
+     */
+    targetId?: string;
 };
 
 type Registration = {
@@ -86,7 +92,7 @@ export type AiModeToolsetsStore = {
      * Like `getTool`, with whether the toolset that has the tool is still mounted, e.g. after an async handler: a page
      * that closes while one of its tools runs takes the changes the tool made to its state with it.
      */
-    getToolRegistration: (name: string) => { tool: AiModeTool; isMounted: () => boolean } | undefined;
+    getToolRegistration: (name: string) => { tool: AiModeTool; toolset: AiModeToolsetOptions; isMounted: () => boolean } | undefined;
     register: (token: symbol, depth: number, toolset: AiModeToolsetOptions) => void;
     unregister: (token: symbol) => void;
     /** Notifies when a toolset mounts or unmounts, or its description, context, or tool definitions change. */
@@ -94,8 +100,8 @@ export type AiModeToolsetsStore = {
 };
 
 // The handlers are left out: a page creates them anew on every render, and only what the agent sees counts as a change.
-function getSignature(depth: number, { id, description, context, tools = [] }: AiModeToolsetOptions) {
-    return JSON.stringify({ depth, id, description, context, tools: tools.map(getToolDefinition) });
+function getSignature(depth: number, { id, description, context, tools = [], targetId }: AiModeToolsetOptions) {
+    return JSON.stringify({ depth, id, description, context, tools: tools.map(getToolDefinition), targetId });
 }
 
 function getToolDefinition({ handler: _handler, ...definition }: AiModeTool) {
@@ -140,7 +146,7 @@ function createAiModeToolsetsStore(): AiModeToolsetsStore {
             const tool = toolset.tools?.find((candidate) => candidate.name === name);
             if (tool) {
                 const token = tokensByToolset.get(toolset);
-                return { tool, isMounted: () => token !== undefined && registrations.has(token) };
+                return { tool, toolset, isMounted: () => token !== undefined && registrations.has(token) };
             }
         }
         return undefined;

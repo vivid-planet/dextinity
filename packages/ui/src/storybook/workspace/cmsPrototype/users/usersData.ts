@@ -157,17 +157,19 @@ export function findRole(id: RoleId) {
     return roles.find((role) => role.id === id) as Role;
 }
 
-export interface RoleAssignment {
-    roleId: RoleId;
-    scope: ContentScope;
-}
-
-/** A right given to or taken from one user, on top of their roles. */
+/** A right given or taken away on one access, on top of its role. */
 export interface PermissionOverride {
     permissionId: string;
     effect: "grant" | "revoke";
     by: string;
     date: string;
+}
+
+/** An access of a user: a role as the base, the sites it applies to, and the rights adjusted for exactly this combination. */
+export interface RoleAssignment {
+    roleId: RoleId;
+    scope: ContentScope;
+    overrides: PermissionOverride[];
 }
 
 export type UserSource = "zitadel" | "entra";
@@ -183,12 +185,15 @@ export interface CmsUser {
     source: UserSource;
     status: UserStatus;
     roles: RoleAssignment[];
-    overrides: PermissionOverride[];
     /** For users from Entra ID: the groups that gave them their roles. */
     groups?: string[];
     lastSignIn?: string;
     created: string;
     lastSync?: string;
+}
+
+export function today() {
+    return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** The user who is signed in to the prototype. */
@@ -201,8 +206,7 @@ export const cmsUsers: CmsUser[] = [
         email: "max.mustermann@pixelwerk.example",
         source: "zitadel",
         status: "active",
-        roles: [{ roleId: "administrator", scope: allSites }],
-        overrides: [],
+        roles: [{ roleId: "administrator", scope: allSites, overrides: [] }],
         lastSignIn: "Just now",
         created: "12 Jan 2025",
     },
@@ -212,8 +216,13 @@ export const cmsUsers: CmsUser[] = [
         email: "anna.klein@pixelwerk.example",
         source: "zitadel",
         status: "active",
-        roles: [{ roleId: "editor", scope: allSites }],
-        overrides: [{ permissionId: "Page.delete", effect: "revoke", by: "Max Mustermann", date: "3 Nov 2026" }],
+        roles: [
+            {
+                roleId: "editor",
+                scope: allSites,
+                overrides: [{ permissionId: "Page.delete", effect: "revoke", by: "Max Mustermann", date: "3 Nov 2026" }],
+            },
+        ],
         lastSignIn: "12 min ago",
         created: "4 Mar 2025",
     },
@@ -223,8 +232,13 @@ export const cmsUsers: CmsUser[] = [
         email: "jonas.weber@pixelwerk.example",
         source: "zitadel",
         status: "active",
-        roles: [{ roleId: "author", scope: layers({ country: ["at"] }) }],
-        overrides: [{ permissionId: "News.publish", effect: "grant", by: "Max Mustermann", date: "18 Nov 2026" }],
+        roles: [
+            {
+                roleId: "author",
+                scope: layers({ country: ["at"] }),
+                overrides: [{ permissionId: "News.publish", effect: "grant", by: "Max Mustermann", date: "18 Nov 2026" }],
+            },
+        ],
         lastSignIn: "Yesterday, 16:40",
         created: "22 Aug 2025",
     },
@@ -234,8 +248,7 @@ export const cmsUsers: CmsUser[] = [
         email: "sophie.gruber@pixelwerk.example",
         source: "zitadel",
         status: "active",
-        roles: [{ roleId: "translator", scope: layers({ country: ["ch"], language: ["fr"] }) }],
-        overrides: [],
+        roles: [{ roleId: "translator", scope: layers({ country: ["ch"], language: ["fr"] }), overrides: [] }],
         lastSignIn: "2 Dec 2026",
         created: "9 Feb 2026",
     },
@@ -246,10 +259,9 @@ export const cmsUsers: CmsUser[] = [
         source: "zitadel",
         status: "active",
         roles: [
-            { roleId: "editor", scope: layers({ brand: ["nordlicht"] }) },
-            { roleId: "translator", scope: pickedSites("alpina-at-en", "nordlicht-de-en") },
+            { roleId: "editor", scope: layers({ brand: ["nordlicht"] }), overrides: [] },
+            { roleId: "translator", scope: pickedSites("alpina-at-en", "nordlicht-de-en"), overrides: [] },
         ],
-        overrides: [],
         lastSignIn: "28 Nov 2026",
         created: "17 Jun 2025",
     },
@@ -259,8 +271,7 @@ export const cmsUsers: CmsUser[] = [
         email: "eva.steiner@kunde.example",
         source: "entra",
         status: "active",
-        roles: [{ roleId: "editor", scope: allSites }],
-        overrides: [],
+        roles: [{ roleId: "editor", scope: allSites, overrides: [] }],
         groups: ["CMS-Editors"],
         lastSignIn: "Today, 09:12",
         created: "1 Oct 2026",
@@ -272,8 +283,7 @@ export const cmsUsers: CmsUser[] = [
         email: "thomas.bauer@kunde.example",
         source: "entra",
         status: "active",
-        roles: [{ roleId: "administrator", scope: allSites }],
-        overrides: [],
+        roles: [{ roleId: "administrator", scope: allSites, overrides: [] }],
         groups: ["CMS-Admins"],
         lastSignIn: "5 Dec 2026",
         created: "1 Oct 2026",
@@ -286,10 +296,9 @@ export const cmsUsers: CmsUser[] = [
         source: "entra",
         status: "active",
         roles: [
-            { roleId: "author", scope: allSites },
-            { roleId: "viewer", scope: allSites },
+            { roleId: "author", scope: allSites, overrides: [] },
+            { roleId: "viewer", scope: allSites, overrides: [] },
         ],
-        overrides: [],
         groups: ["CMS-Authors", "CMS-Viewers"],
         lastSignIn: "1 Dec 2026",
         created: "14 Oct 2026",
@@ -301,8 +310,7 @@ export const cmsUsers: CmsUser[] = [
         email: "felix.lang@pixelwerk.example",
         source: "zitadel",
         status: "invited",
-        roles: [{ roleId: "author", scope: allSites }],
-        overrides: [],
+        roles: [{ roleId: "author", scope: allSites, overrides: [] }],
         created: "8 Dec 2026",
     },
     {
@@ -311,27 +319,35 @@ export const cmsUsers: CmsUser[] = [
         email: "clara.hofer@pixelwerk.example",
         source: "zitadel",
         status: "deactivated",
-        roles: [{ roleId: "editor", scope: layers({ brand: ["alpina"], country: ["at"] }) }],
-        overrides: [],
+        roles: [{ roleId: "editor", scope: layers({ brand: ["alpina"], country: ["at"] }), overrides: [] }],
         lastSignIn: "14 Jul 2026",
         created: "3 Mar 2025",
     },
 ];
 
+/** Whether an access allows a right: by its role, unless the right was adjusted for this access. */
+export function getAssignmentGrant(assignment: RoleAssignment, permissionId: string) {
+    const roleAllows = findRole(assignment.roleId).permissionIds.includes(permissionId);
+    const override = assignment.overrides.find((candidate) => candidate.permissionId === permissionId);
+    return { roleAllows, override, allowed: override != null ? override.effect === "grant" : roleAllows };
+}
+
 /** Where a user's permission comes from. */
 export interface PermissionGrant {
     permission: Permission;
     allowed: boolean;
-    /** The user's roles that grant it. */
-    fromRoles: RoleAssignment[];
-    override?: PermissionOverride;
+    /** The accesses that allow it. */
+    fromAssignments: RoleAssignment[];
+    /** Whether an adjusted right on an access changes the result compared to the roles alone. */
+    adjusted: boolean;
 }
 
 export function getPermissionGrant(user: CmsUser, permission: Permission): PermissionGrant {
-    const fromRoles = user.roles.filter((assignment) => findRole(assignment.roleId).permissionIds.includes(permission.id));
-    const override = user.overrides.find((candidate) => candidate.permissionId === permission.id);
-    const allowed = override != null ? override.effect === "grant" : fromRoles.length > 0;
-    return { permission, allowed, fromRoles, override };
+    const grants = user.roles.map((assignment) => ({ assignment, ...getAssignmentGrant(assignment, permission.id) }));
+    const fromAssignments = grants.filter((grant) => grant.allowed).map((grant) => grant.assignment);
+    const allowed = fromAssignments.length > 0;
+    const allowedByRoles = grants.some((grant) => grant.roleAllows);
+    return { permission, allowed, fromAssignments, adjusted: grants.some((grant) => grant.override != null) && allowed !== allowedByRoles };
 }
 
 export function can(user: CmsUser, permissionId: string) {
@@ -344,24 +360,15 @@ function caslConditions(scope: ContentScope) {
     return condition === "" ? "" : `, ${condition}`;
 }
 
-/** The user's abilities as the API defines them with CASL. */
+/** The user's abilities as the API defines them with CASL: one block per access, its role's rights adjusted for its sites. */
 export function getCaslRules(user: CmsUser) {
     const lines: string[] = [];
     for (const assignment of user.roles) {
-        lines.push(`// Role: ${findRole(assignment.roleId).label} · ${formatScope(assignment.scope)}`);
-        for (const permissionId of findRole(assignment.roleId).permissionIds) {
-            const permission = findPermission(permissionId);
-            if (permission != null) {
+        const adjusted = assignment.overrides.length > 0 ? `, ${assignment.overrides.length} adjusted` : "";
+        lines.push(`// ${findRole(assignment.roleId).label} · ${formatScope(assignment.scope)}${adjusted}`);
+        for (const permission of allPermissions) {
+            if (getAssignmentGrant(assignment, permission.id).allowed) {
                 lines.push(`can("${permission.action}", "${permission.subject}"${caslConditions(assignment.scope)});`);
-            }
-        }
-    }
-    if (user.overrides.length > 0) {
-        lines.push(`// Rights of ${user.name} only`);
-        for (const override of user.overrides) {
-            const permission = findPermission(override.permissionId);
-            if (permission != null) {
-                lines.push(`${override.effect === "grant" ? "can" : "cannot"}("${permission.action}", "${permission.subject}");`);
             }
         }
     }

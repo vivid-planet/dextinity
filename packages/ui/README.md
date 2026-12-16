@@ -32,6 +32,8 @@ Changesets and migration guide entries are not created for changes within this p
 
 ## Component conventions
 
+The Storybook's [Components](https://next--6adb09e1f667e1e0e9a4a772.chromatic.com/?path=/docs/foundations-components--docs) page tells consumers what these conventions mean for them. A change to a convention that consumers see also updates that page.
+
 ### Exports
 
 - Props are exported as an interface named `<ComponentName>Props`, never a type alias. Only when variants take different props is `<ComponentName>Props` a union of exported interfaces, one per group of variants with the same props.
@@ -79,6 +81,8 @@ export interface ButtonProps {
 ```
 
 An exported component that takes `children` declares the prop in its props interface with TSDoc, as `Button` does above, so the props table shows its description. The interface omits `children` from the props it extends and doesn't use `PropsWithChildren`, and the component comment doesn't describe `children`. The prop is required when the component shows nothing useful without it.
+
+The docs page of a component lists its slots: the TSDoc of a member of `<ComponentName>SlotProps` is the slot's description, and the `@defaultValue` of a member of `<ComponentName>Slots` is the slot's element. A slot without a `@defaultValue` shows the component or Base UI part that the type of its `slotProps` is for.
 
 A change that makes a comment inaccurate updates it in the same change.
 
@@ -159,6 +163,11 @@ The contract has two parts: **structural class names** for a component's element
 
 - A component with no single dominant element names no class `root`.
 - Owner-state styles use attribute selectors nested under `.root` with `&` (`.root { &[data-variant="contained"] { … } }`).
+
+### Server rendering
+
+A component renders the same on the server and the client.
+While it renders, it reads no `window`, `localStorage`, `matchMedia`, or other browser state; it reads them only in an effect or through `useSyncExternalStore` with a server snapshot.
 
 ### Stories
 
@@ -349,11 +358,17 @@ A brand is a CSS block on `[data-dextinity-brand="<name>"]` that sets the `--dex
 
 ### Selecting a color scheme, brand, and density
 
-`Theme` selects the color scheme, brand, and density. It stays a pure function of its props — reading no `window`, `localStorage`, or `matchMedia` — so it renders the same on server and client; switching, OS-scheme resolution, and preventing the first-paint flash on SSR stay in consumer code.
+`Theme` selects the color scheme, brand, and density.
+It reads only its props (see [Server rendering](#server-rendering)), so switching, OS-scheme resolution, and preventing the first-paint flash on SSR stay in consumer code.
 
 ## Icons
 
-`Icon` shows an SVG file from [`svg/`](svg) as a CSS mask, filled with the current text color. [`icons.css`](icons.css) defines one variable per icon, `--dextinity-icon-<name>`, and projects override these variables in their own stylesheet, like the other tokens — for the whole application, for a brand, or for one part of the page. An icon that keeps its own colors, such as a logo, uses `--dextinity-colored-icon-<name>` instead, and `Icon` shows it as a background image, ignoring the text color. The Dextinity mark comes in both forms: `dextinity` in the text color, `dextinity-color` in the brand colors. So does the filled mark, the app icon like the favicon: `dextinity-filled`, a rounded square in the text color with the mark cut out, and `dextinity-filled-color`, the white mark on the brand gradient. In the high-contrast color scheme and in forced colors, `icons.css` unsets `--dextinity-colored-icon-dextinity-color` and `--dextinity-colored-icon-dextinity-filled-color` and points `--dextinity-icon-dextinity-color` and `--dextinity-icon-dextinity-filled-color` to their flat forms, so the logo follows the text color; do the same for a colored icon of your own that has a flat form. `Icon` reads no React context, so it also renders in React Server Components.
+`Icon` shows an SVG file from [`svg/`](svg) as a CSS mask, filled with the current text color.
+[`icons.css`](icons.css) defines one variable per icon, `--dextinity-icon-<name>`, and projects override these variables in their own stylesheet, like the other tokens — for the whole application, for a brand, or for one part of the page.
+An icon that keeps its own colors, such as a logo, uses `--dextinity-colored-icon-<name>` instead, and `Icon` shows it as a background image, ignoring the text color.
+The Dextinity mark comes in both forms: `dextinity` in the text color, `dextinity-color` in the brand colors.
+So does the filled mark, the app icon like the favicon: `dextinity-filled`, a rounded square in the text color with the mark cut out, and `dextinity-filled-color`, the white mark on the brand gradient.
+In the high-contrast color scheme and in forced colors, `icons.css` unsets `--dextinity-colored-icon-dextinity-color` and `--dextinity-colored-icon-dextinity-filled-color` and points `--dextinity-icon-dextinity-color` and `--dextinity-icon-dextinity-filled-color` to their flat forms, so the logo follows the text color; do the same for a colored icon of your own that has a flat form.
 
 `icons.css` ships as it is, outside the Vite build: Vite's library mode puts every file that a `url()` refers to into the CSS as a `data:` URL, so all icons would be in every application's CSS. The application's bundler resolves the URLs instead, and the browser loads only the icons that it shows. Each URL ends in `#icon`, because the application's Vite doesn't inline a file whose URL has a fragment either.
 

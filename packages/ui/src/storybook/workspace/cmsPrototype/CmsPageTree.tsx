@@ -36,7 +36,7 @@ import { Typography } from "../../../components/typography/Typography";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { type Scenario, ScenarioContent, useScenario } from "../../scenario";
-import { type ContentStatus, flattenPages, newsArticles, type SitePage } from "./cmsData";
+import { type ContentStatus, contentStatuses, flattenPages, isContentStatus, newsArticles, type SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
 import { MovePageDialog } from "./MovePageDialog";
@@ -113,7 +113,15 @@ interface PageActions {
     homePageId: string | undefined;
 }
 
-function PageActionsMenu({ page, actions, trigger }: { page: SitePage; actions: PageActions; trigger: ReactElement }) {
+interface PageActionsMenuProps {
+    page: SitePage;
+    actions: PageActions;
+    trigger: ReactElement;
+    /** Shows the page's detail without leaving the tree, which keyboard users reach no other way on narrow windows: Enter opens the editor. */
+    onShowDetail?: (page: SitePage) => void;
+}
+
+function PageActionsMenu({ page, actions, trigger, onShowDetail }: PageActionsMenuProps) {
     const [open, setOpen] = useState(false);
     const status = statusOf(page);
     const isHomePage = page.id === actions.homePageId;
@@ -121,6 +129,7 @@ function PageActionsMenu({ page, actions, trigger }: { page: SitePage; actions: 
         <Menu open={open} onOpenChange={setOpen} placement="bottom-end" trigger={trigger}>
             <MenuGroup label={page.label}>
                 <MenuLinkItem label="Edit" icon={<Icon name="edit" />} href={`#page-tree/${page.id}`} />
+                {onShowDetail != null && <MenuItem label="Details" icon={<Icon name="info" />} onClick={() => onShowDetail(page)} />}
                 <MenuItem label="Settings…" icon={<Icon name="gear" />} onClick={() => actions.onSettings(page)} />
                 <MenuItem label="Preview" icon={<Icon name="eye" />} onClick={() => actions.onPreview(page)} />
                 <MenuItem label="Add subpage" icon={<Icon name="plus" />} onClick={() => actions.onAddSubpage(page)} />
@@ -157,7 +166,7 @@ function PageActionsMenu({ page, actions, trigger }: { page: SitePage; actions: 
 function PageStatusMenu({ page, isHomePage, onChange }: { page: SitePage; isHomePage: boolean; onChange: (status: ContentStatus) => void }) {
     const [open, setOpen] = useState(false);
     const status = statusOf(page);
-    const statuses = (Object.keys(statusLabels) as ContentStatus[]).filter((value) => !isHomePage || value !== "archived" || status === "archived");
+    const statuses = contentStatuses.filter((value) => !isHomePage || value !== "archived" || status === "archived");
     return (
         <Menu
             open={open}
@@ -174,7 +183,14 @@ function PageStatusMenu({ page, isHomePage, onChange }: { page: SitePage; isHome
             }
         >
             <MenuGroup label="Status">
-                <MenuRadioGroup value={status} onChange={(value) => onChange(value as ContentStatus)}>
+                <MenuRadioGroup
+                    value={status}
+                    onChange={(value) => {
+                        if (isContentStatus(value)) {
+                            onChange(value);
+                        }
+                    }}
+                >
                     {statuses.map((value) => (
                         <MenuRadioItem key={value} value={value} label={statusLabels[value]} icon={<StatusIndicator status={value} decorative />} />
                     ))}
@@ -313,7 +329,7 @@ function SelectionDetail({
             <div className={styles.detail}>
                 <KeyValueList
                     items={[
-                        ...(["published", "unpublished", "archived"] as ContentStatus[]).map((status) => ({
+                        ...contentStatuses.map((status) => ({
                             key: statusLabels[status],
                             value: <StatusIndicator status={status}>{String(countOf(status))}</StatusIndicator>,
                         })),
@@ -382,15 +398,31 @@ export function CmsPageTree() {
 
 function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const { pages, setPages, redirects, setRedirects } = useCmsSite();
-    const [moveDialog, setMoveDialog] = useState({ key: 0, open: false, ids: [] as string[] });
-    const [settingsDialog, setSettingsDialog] = useState({ key: 0, open: false, id: null as string | null });
+    const [moveDialog, setMoveDialog] = useState<{ key: number; open: boolean; ids: string[] }>({ key: 0, open: false, ids: [] });
+    const [settingsDialog, setSettingsDialog] = useState<{ key: number; open: boolean; id: string | null }>({ key: 0, open: false, id: null });
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<ContentStatus | "all">("all");
     const [expandedIds, setExpandedIds] = useState(["home", "products"]);
     const [selectedId, setSelectedId] = useState("products");
+    const [detailOpen, setDetailOpen] = useState(false);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
+    // The checks at the time the row's Details action asked for one page; any change of the checks shows their summary again
+    const [pageDetailCheckedIds, setPageDetailCheckedIds] = useState<string[]>();
+    const showDetail = (id: string) => {
+        setSelectedId(id);
+        setDetailOpen(true);
+        setPageDetailCheckedIds(undefined);
+    };
+    const showPageDetail = (id: string) => {
+        showDetail(id);
+        setPageDetailCheckedIds(checkedIds);
+    };
     const [copiedIds, setCopiedIds] = useState<string[]>([]);
-    const [newPageDialog, setNewPageDialog] = useState({ key: 0, open: false, parentId: null as string | null });
+    const [newPageDialog, setNewPageDialog] = useState<{ key: number; open: boolean; parentId: string | null }>({
+        key: 0,
+        open: false,
+        parentId: null,
+    });
     const [openBulkMenu, setOpenBulkMenu] = useState<"status" | "menu" | "copy">();
     const [isCopyToScopeOpen, setIsCopyToScopeOpen] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
@@ -401,6 +433,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const selected = allPages.find((page) => page.id === selectedId) ?? allPages[0];
     const settingsPage = allPages.find((page) => page.id === settingsDialog.id);
     const checkedPages = allPages.filter((page) => checkedIds.includes(page.id));
+    const showsSelectionDetail = checkedPages.length > 1 && pageDetailCheckedIds !== checkedIds;
     const expandableIds = getExpandableTreeNodeIds(pages);
     const matchesSearch = (page: TreeNode) => page.label.toLowerCase().includes(search.trim().toLowerCase());
     const matchesStatus = (page: TreeNode, value: ContentStatus | "all") => value === "all" || statusOf(page) === value;
@@ -770,7 +803,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     </FilterBar>
                 }
                 detail={
-                    checkedPages.length > 1 ? (
+                    showsSelectionDetail ? (
                         <SelectionDetail
                             selected={checkedPages}
                             pages={pages}
@@ -781,7 +814,9 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         selected != null && <PageDetail page={selected} pages={pages} actions={pageActions} />
                     )
                 }
-                detailLabel={checkedPages.length > 1 ? `${checkedPages.length} pages selected` : (selected?.label ?? "Page")}
+                detailLabel={showsSelectionDetail ? `${checkedPages.length} pages selected` : (selected?.label ?? "Page")}
+                detailOpen={detailOpen}
+                onDetailOpenChange={setDetailOpen}
             >
                 <ScenarioContent scenario={scenario}>
                     {pages.length === 0 ? (
@@ -820,7 +855,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             expandedIds={expandedIds}
                             onExpandedChange={setExpandedIds}
                             selectedId={selected?.id}
-                            onSelect={setSelectedId}
+                            onSelect={showDetail}
                             onOpen={(id) => {
                                 window.location.hash = `page-tree/${id}`;
                             }}
@@ -832,7 +867,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             onMove={(move) => moveTo(movingIdsFor(move.id), move.targetId, move.position)}
                             filter={matchesFilter}
                             onKeyDown={(event) => {
-                                const id = (event.target as HTMLElement).dataset.id;
+                                const id = event.target instanceof HTMLElement ? event.target.dataset.id : undefined;
                                 const page = id != null ? findInTree(pages, id) : undefined;
                                 if (page == null) {
                                     return;
@@ -871,6 +906,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                             <PageActionsMenu
                                                 page={page}
                                                 actions={pageActions}
+                                                onShowDetail={(page) => showPageDetail(page.id)}
                                                 trigger={
                                                     <IconButton aria-label="Actions" variant="text" color="secondary" size="small">
                                                         <Icon name="more-horizontal" />

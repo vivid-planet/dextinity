@@ -66,11 +66,7 @@ function Story({ tableData }: StoryProps) {
         <>
             <TableFilterFinalForm filterApi={filterApi}>
                 <Typography variant="h5">FilterBar</Typography>
-                <Box
-                    sx={{
-                        marginTop: 2,
-                    }}
-                >
+                <Box marginTop={2}>
                     <FilterBar>
                         <Field name="query" component={FinalFormSearchTextField} />
                         <FilterBarPopoverFilter label="Owner">

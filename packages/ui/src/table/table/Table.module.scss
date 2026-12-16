@@ -1,0 +1,54 @@
+@use "../../components/table/cell";
+
+.root {
+    tbody > tr:not(.placeholderRow) {
+        transition: opacity var(--dextinity-motion-duration-short);
+    }
+
+    &[data-loading] tbody > tr:not(.placeholderRow) {
+        opacity: var(--dextinity-table-loading-row-opacity);
+    }
+
+    .placeholderRow {
+        > [data-align="center"] > * {
+            margin-inline: auto;
+        }
+
+        > [data-align="end"] > * {
+            margin-inline-start: auto;
+        }
+    }
+
+    .emptyState {
+        @include cell.cell;
+    }
+
+    td:has(> .selectionCheckbox) {
+        position: relative;
+    }
+
+    .selectionCheckbox {
+        position: absolute;
+        inset: 0;
+        // Shift+click would select text instead of toggling the checkbox
+        user-select: none;
+
+        > :global(.dextinityCheckbox__row) {
+            flex: 1;
+            justify-content: center;
+        }
+    }
+
+    .hiddenTitle {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .pagination {
+        /* No styles of its own: the comment keeps Sass from dropping the rule, which holds the contract class */
+    }
+}

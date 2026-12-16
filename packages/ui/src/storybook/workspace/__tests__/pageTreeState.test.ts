@@ -9,7 +9,16 @@ import {
     findRedirectedPaths,
     pastePages,
     redirectsAfterPathChanges,
+    slugify,
 } from "../cmsPrototype/pageTreeState";
+
+describe("slugify", () => {
+    it("keeps the trailing hyphen of a slug being typed", () => {
+        expect(slugify("about-", { keepTrailingHyphen: true })).toBe("about-");
+        expect(slugify("about ", { keepTrailingHyphen: true })).toBe("about-");
+        expect(slugify("About ")).toBe("about");
+    });
+});
 
 describe("changePageSettings", () => {
     it("keeps every path when the home page is renamed", () => {
@@ -37,6 +46,18 @@ describe("changePageSettings", () => {
 
         expect(pathChanges).toContainEqual({ pageId: "commerce", from: "/products/commerce", to: "/solutions/commerce" });
         expect(pathChanges).toHaveLength(4);
+    });
+
+    it("saves a slug without the trailing hyphen it was typed with", () => {
+        const { pages } = changePageSettings(siteTree, "products", {
+            name: "Solutions",
+            slug: "solutions-",
+            linkTarget: "",
+            documentType: "page",
+            hiddenInMenu: false,
+        });
+
+        expect(findInTree(pages, "products")?.path).toBe("/solutions");
     });
 
     it("redirects the old address of a page that becomes a link, and the redirects to it, to the link's URL", () => {
@@ -215,12 +236,12 @@ describe("redirectsAfterPathChanges", () => {
 });
 
 function applySteps(steps: Array<(pages: SitePage[]) => ReturnType<typeof changePageSettings>>) {
-    return steps.reduce(
+    return steps.reduce<{ pages: SitePage[]; redirects: Redirect[] }>(
         ({ pages, redirects }, step) => {
             const change = step(pages);
             return { pages: change.pages, redirects: redirectsAfterPathChanges(redirects, change.pathChanges, "", change) };
         },
-        { pages: siteTree, redirects: [] as Redirect[] },
+        { pages: siteTree, redirects: [] },
     );
 }
 

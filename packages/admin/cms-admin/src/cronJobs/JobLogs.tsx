@@ -55,19 +55,11 @@ export function JobLogs(props: { jobName: string }) {
                 }
             />
             {logs ? (
-                <Box
-                    sx={{
-                        paddingLeft: 4,
-                    }}
-                >
+                <Box paddingLeft={4}>
                     <LogsContainer>{logs}</LogsContainer>
                 </Box>
             ) : (
-                <Box
-                    sx={{
-                        padding: 4,
-                    }}
-                >
+                <Box padding={4}>
                     <Typography>
                         <FormattedMessage
                             id="dextinity.cronJobs.noLogs"

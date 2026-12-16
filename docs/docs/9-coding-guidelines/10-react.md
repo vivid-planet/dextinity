@@ -128,7 +128,8 @@ type BarProps = {
 
 ## Defining boolean props
 
-Boolean flag props should generally be optional and not have a default value, as they are falsy by default.
+Boolean flag props should generally be optional.
+They may have a default value, for instance, to make the default explicit.
 
 :::warning Bad
 
@@ -138,8 +139,16 @@ type FooProps = {
 };
 ```
 
+:::
+
+:::tip Good
+
 ```tsx
-const Bar = ({ hidden = false }: BarProps) => {
+type BarProps = {
+    hidden?: boolean;
+};
+
+const Bar = ({ hidden }: BarProps) => {
     if (hidden) {
         // ...
     }
@@ -147,16 +156,12 @@ const Bar = ({ hidden = false }: BarProps) => {
 };
 ```
 
-:::
-
-:::tip Good
-
 ```tsx
 type BazProps = {
     hidden?: boolean;
 };
 
-const Baz = ({ hidden }: BazProps) => {
+const Baz = ({ hidden = false }: BazProps) => {
     if (hidden) {
         // ...
     }

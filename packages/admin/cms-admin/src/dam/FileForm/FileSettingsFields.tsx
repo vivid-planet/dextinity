@@ -226,9 +226,6 @@ export const FileSettingsFields = ({ file }: SettingsFormProps) => {
                         component={FinalFormSelect}
                         options={licenseTypeArray}
                         getOptionLabel={(option: LicenseType) => licenseTypeLabels[option]}
-                        getOptionSelected={(option: LicenseType, selectedOption: LicenseType) => {
-                            return option === selectedOption;
-                        }}
                         name="license.type"
                         label={<FormattedMessage id="dextinity.dam.file.type" defaultMessage="Type" />}
                         fullWidth

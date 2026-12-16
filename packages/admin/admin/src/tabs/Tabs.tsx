@@ -78,7 +78,7 @@ export function Tabs(inProps: TabsProps) {
         tabComponent: TabComponent = MuiTab,
         defaultIndex,
         tabsState,
-        slots,
+        ScrollButtonComponent = TabScrollButton,
         slotProps,
         ...restProps
     } = useThemeProps({ props: inProps, name: "DextinityAdminTabs" });
@@ -115,7 +115,7 @@ export function Tabs(inProps: TabsProps) {
             <StyledTabs
                 value={value}
                 onChange={handleChange}
-                slots={{ scrollButtons: TabScrollButton, ...slots }}
+                ScrollButtonComponent={ScrollButtonComponent}
                 scrollButtons="auto"
                 variant="scrollable"
                 {...slotProps?.tabs}

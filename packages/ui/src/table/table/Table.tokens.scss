@@ -1,0 +1,4 @@
+@mixin tokens {
+    // Opacity of the rows while the table loads new ones, e.g. after a change of the page
+    --dextinity-table-loading-row-opacity: 0.5;
+}

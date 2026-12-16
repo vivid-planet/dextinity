@@ -155,12 +155,13 @@ describe("TableRoot", () => {
     it.each([
         { slot: "root", className: "dextinityTableRoot" },
         { slot: "toolbar", className: "dextinityTableRoot__toolbar" },
+        { slot: "footer", className: "dextinityTableRoot__footer" },
         { slot: "scroller", className: "dextinityTableRoot__scroller" },
         { slot: "skipTarget", className: "dextinityTableRoot__skipTarget" },
     ] as const)("passes the slot ref of $slot to its element", ({ slot, className }) => {
         const ref = createRef<HTMLElement>();
         render(
-            <TableRoot aria-label="Job ads" columnWidths={columnWidths} toolbar="24 job ads" slotProps={{ [slot]: { ref } }}>
+            <TableRoot aria-label="Job ads" columnWidths={columnWidths} toolbar="24 job ads" footer="Page 1 of 3" slotProps={{ [slot]: { ref } }}>
                 <TableBody>
                     <TableRow>
                         <TableCell>Senior UX Designer</TableCell>

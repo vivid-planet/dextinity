@@ -274,7 +274,7 @@
 
 .body {
     block-size: var(--collapsible-panel-height);
-    overflow: hidden;
+    overflow: clip;
     transition: block-size var(--dextinity-motion-duration-medium) var(--dextinity-motion-easing);
 
     &[data-starting-style],

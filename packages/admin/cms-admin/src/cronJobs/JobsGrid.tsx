@@ -15,7 +15,7 @@ import type {
     GQLKubernetesJobsQuery,
     GQLKubernetesJobsQueryVariables,
 } from "./JobsGrid.generated";
-import { JobStatus } from "./JobStatus";
+import { JobStatusCell, jobStatusCellFragment } from "./JobStatusCell";
 
 const disableFieldOptions = {
     filterable: false,
@@ -40,9 +40,10 @@ const jobsQuery = gql`
             name
             startTime
             completionTime
-            status
+            ...JobStatusCell
         }
     }
+    ${jobStatusCellFragment}
 `;
 
 function JobsToolbar(props: { cronJobName: string }) {
@@ -107,9 +108,9 @@ export function JobsGrid(props: JobsGridProps) {
                         {
                             field: "status",
                             headerName: intl.formatMessage({ id: "dextinity.pages.publisher.status", defaultMessage: "Status" }),
-                            flex: 1,
+                            flex: 2,
                             ...disableFieldOptions,
-                            renderCell: ({ row }) => <JobStatus status={row.status}>{row.status}</JobStatus>,
+                            renderCell: ({ row }) => <JobStatusCell job={row} />,
                         },
                         {
                             field: "runtime",
@@ -137,7 +138,7 @@ export function JobsGrid(props: JobsGridProps) {
                             headerName: "",
                             renderCell: ({ row }) => (
                                 <Tooltip title={<FormattedMessage id="dextinity.pages.jobs.showLogs" defaultMessage="Show logs" />}>
-                                    <IconButton component={StackLink} nativeButton={false} pageName="logs" payload={row.name}>
+                                    <IconButton component={StackLink} pageName="logs" payload={row.name}>
                                         <List color="primary" />
                                     </IconButton>
                                 </Tooltip>

@@ -231,12 +231,6 @@
 
 // News list
 
-.list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dextinity-space-3);
-}
-
 .articleCell {
     display: inline-flex;
     gap: var(--dextinity-space-3);
@@ -461,8 +455,8 @@
     align-items: center;
 }
 
-// On a phone the names need the room: the status shows as its dot, the button still names it, and only the active row keeps its
-// actions menu, which also holds "Add subpage"
+// On a phone the names need the room: the status shows as its dot, the button still names it, and only the active or focused row
+// keeps its actions menu, which also holds "Add subpage" and, for keyboard users, the only way to the detail without opening the editor
 @media (width < 600px) {
     .statusTrigger {
         inline-size: auto;
@@ -476,7 +470,8 @@
     .rowButtons {
         display: none;
 
-        :global(.dextinityTreeView__row[data-selected]) & {
+        :global(.dextinityTreeView__row[data-selected]) &,
+        :global(.dextinityTreeView__row):focus-within & {
             display: inline-flex;
         }
     }

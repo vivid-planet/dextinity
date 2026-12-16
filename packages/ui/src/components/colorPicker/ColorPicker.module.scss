@@ -1,0 +1,199 @@
+@use "../../theme/forcedColors" as forced-colors;
+@use "../datePicker/dateField";
+
+@mixin swatch {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dextinity-color-picker-swatch-radius);
+    background: var(--dextinity-color-picker-color);
+    box-shadow: var(--dextinity-color-picker-swatch-shadow);
+    cursor: pointer;
+
+    // The swatch shows the color itself, which forced colors would replace
+    @media (forced-colors: active) {
+        forced-color-adjust: none;
+    }
+
+    @include forced-colors.edge;
+
+    &[data-empty] {
+        background:
+            linear-gradient(
+                to top right,
+                transparent calc(50% - 1px),
+                var(--dextinity-color-picker-empty-line-color) calc(50% - 1px) calc(50% + 1px),
+                transparent calc(50% + 1px)
+            ),
+            var(--dextinity-color-picker-empty-background);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-color-picker-swatch-shadow), var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+    }
+}
+
+.trigger {
+    @include swatch;
+
+    flex: none;
+    inline-size: var(--dextinity-color-picker-swatch-size);
+    block-size: var(--dextinity-color-picker-swatch-size);
+    margin-inline-start: calc(-1 * var(--dextinity-space-1));
+}
+
+.input {
+    @include dateField.input;
+
+    font-family: var(--dextinity-font-family-mono);
+
+    &::placeholder {
+        color: var(--dextinity-color-picker-placeholder-color);
+    }
+}
+
+.positioner {
+    // The layer of the other popups, e.g. `Menu`, so the popup opens above a `Dialog` or `Drawer` that holds the field
+    z-index: var(--dextinity-layer-popup);
+    outline: none;
+}
+
+.popup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-color-picker-popup-gap);
+    box-sizing: content-box;
+    inline-size: var(--dextinity-color-picker-popup-width);
+    max-inline-size: var(--available-width);
+    padding: var(--dextinity-color-picker-popup-padding);
+    border-radius: var(--dextinity-color-picker-popup-radius);
+    background: var(--dextinity-color-picker-popup-background);
+    box-shadow: var(--dextinity-color-picker-popup-shadow);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition:
+        opacity var(--dextinity-motion-duration-medium) var(--dextinity-motion-easing),
+        transform var(--dextinity-motion-duration-medium) var(--dextinity-motion-easing);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+        opacity: 0;
+        transform: scale(0.96) translateY(calc(var(--dextinity-motion-distance) * -1));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &[data-starting-style],
+        &[data-ending-style] {
+            transform: none;
+        }
+    }
+
+    @include forced-colors.edge;
+}
+
+@mixin color-track {
+    position: relative;
+    border-radius: var(--dextinity-color-picker-area-radius);
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+
+    // The track shows the colors themselves, which forced colors would replace
+    @media (forced-colors: active) {
+        forced-color-adjust: none;
+    }
+
+    @include forced-colors.edge;
+}
+
+@mixin thumb {
+    position: absolute;
+    box-sizing: border-box;
+    inline-size: var(--dextinity-color-picker-thumb-size);
+    block-size: var(--dextinity-color-picker-thumb-size);
+    translate: -50% -50%;
+    border: var(--dextinity-color-picker-thumb-border);
+    border-radius: 50%;
+    box-shadow: var(--dextinity-color-picker-thumb-shadow);
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-color-picker-thumb-shadow), var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
+    }
+}
+
+// The area and the hue slider draw the color model; their axes are physical, so they keep left and top in right-to-left text
+.area {
+    @include color-track;
+
+    block-size: var(--dextinity-color-picker-area-height);
+    // stylelint-disable function-disallowed-list, color-named -- The gradients draw the color model, not a design decision
+    background: linear-gradient(to top, black, transparent), linear-gradient(to right, white, hsl(var(--dextinity-color-picker-hue) 100% 50%));
+    // stylelint-enable function-disallowed-list, color-named
+}
+
+.areaThumb {
+    @include thumb;
+
+    left: var(--dextinity-color-picker-saturation);
+    top: calc(100% - var(--dextinity-color-picker-brightness));
+}
+
+.hue {
+    @include color-track;
+
+    block-size: var(--dextinity-color-picker-hue-height);
+    // stylelint-disable function-disallowed-list -- The gradient draws the hues, not a design decision
+    background: linear-gradient(
+        to right,
+        hsl(0 100% 50%),
+        hsl(60 100% 50%),
+        hsl(120 100% 50%),
+        hsl(180 100% 50%),
+        hsl(240 100% 50%),
+        hsl(300 100% 50%),
+        hsl(359 100% 50%)
+    );
+    // stylelint-enable function-disallowed-list
+}
+
+.hueThumb {
+    @include thumb;
+
+    left: var(--dextinity-color-picker-hue-position);
+    top: 50%;
+}
+
+.presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-color-picker-preset-gap);
+}
+
+.preset {
+    @include swatch;
+
+    inline-size: var(--dextinity-color-picker-preset-size);
+    block-size: var(--dextinity-color-picker-preset-size);
+
+    &[aria-pressed="true"] {
+        box-shadow: var(--dextinity-color-picker-swatch-shadow), var(--dextinity-color-picker-preset-shadow-selected);
+
+        @media (forced-colors: active) {
+            outline: 2px solid Highlight;
+            outline-offset: 2px;
+        }
+    }
+
+    &[aria-pressed="true"]:focus-visible {
+        box-shadow: var(--dextinity-color-picker-swatch-shadow), var(--dextinity-focus-ring);
+    }
+}

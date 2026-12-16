@@ -1,5 +1,11 @@
 # @comet/admin
 
+## 8.34.1
+
+### Patch Changes
+
+- @comet/admin-icons@8.34.1
+
 ## 8.34.0
 
 ### Patch Changes

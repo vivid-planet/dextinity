@@ -1,6 +1,6 @@
 {
     "name": "@comet/cms-api",
-    "version": "8.34.0",
+    "version": "8.34.1",
     "description": "Comet CMS API package",
     "repository": {
         "directory": "packages/api/cms-api",

@@ -1,5 +1,17 @@
 # @comet/cms-admin
 
+## 8.34.1
+
+### Patch Changes
+
+- 6d0af62: Prevent a crash in `createRichTextBlock` when pasting HTML that contains no content
+
+    Pasting HTML without text, for instance an empty table cell or a clipboard fragment holding only a `<meta>` tag, threw `Cannot read properties of undefined (reading 'getLength')`. The paste is now ignored.
+    - @comet/admin@8.34.1
+    - @comet/admin-date-time@8.34.1
+    - @comet/admin-icons@8.34.1
+    - @comet/admin-rte@8.34.1
+
 ## 8.34.0
 
 ### Minor Changes

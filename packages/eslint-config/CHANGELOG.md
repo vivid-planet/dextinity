@@ -1,5 +1,11 @@
 # @comet/eslint-config
 
+## 8.34.1
+
+### Patch Changes
+
+- @comet/eslint-plugin@8.34.1
+
 ## 8.34.0
 
 ### Patch Changes

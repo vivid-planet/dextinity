@@ -1,5 +1,15 @@
 # @comet/brevo-admin
 
+## 8.34.1
+
+### Patch Changes
+
+- Updated dependencies [6d0af62]
+    - @comet/cms-admin@8.34.1
+    - @comet/admin@8.34.1
+    - @comet/admin-date-time@8.34.1
+    - @comet/admin-icons@8.34.1
+
 ## 8.34.0
 
 ### Patch Changes

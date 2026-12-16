@@ -1,6 +1,7 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
 
+import { Panel } from "../../panel/Panel";
 import { TableRoot } from "../TableRoot";
 import horizontalScrollStyles from "./horizontalScroll.module.scss";
 import scrollContainerStyles from "./scrollContainer.module.scss";
@@ -108,5 +109,49 @@ export const StickyHeaderFollowsScrollContainerWhileTableScrollsHorizontally: St
         // The table's top is above the container's top but still below the window's top
         container.scrollTop += canvas.getByRole("table").getBoundingClientRect().top - containerTop / 2;
         await waitFor(() => expect(header.getBoundingClientRect().top).toBeCloseTo(containerTop, 0));
+    },
+};
+
+export const StickyHeaderFollowsPageInPanelWithoutPadding: Story = {
+    args: StickyHeader.args,
+    decorators: [
+        (Story) => (
+            <Panel title="Job ads" padding="none">
+                <Story />
+            </Panel>
+        ),
+    ],
+    render: StickyHeader.render,
+    play: async ({ canvas }) => {
+        const header = canvas.getByRole("columnheader", { name: "Title" });
+        const stickyOffset = parseFloat(getComputedStyle(header).getPropertyValue("--dextinity-table-root-sticky-offset"));
+        try {
+            window.scrollTo({ top: window.scrollY + header.getBoundingClientRect().top + 600, behavior: "instant" });
+            await waitFor(() => expect(header.getBoundingClientRect().top).toBeCloseTo(stickyOffset, 0));
+        } finally {
+            window.scrollTo({ top: 0, behavior: "instant" });
+        }
+    },
+};
+
+export const StickyHeaderFollowsPageInCollapsiblePanel: Story = {
+    args: StickyHeader.args,
+    decorators: [
+        (Story) => (
+            <Panel title="Job ads" collapsible>
+                <Story />
+            </Panel>
+        ),
+    ],
+    render: StickyHeader.render,
+    play: async ({ canvas }) => {
+        const header = canvas.getByRole("columnheader", { name: "Title" });
+        const stickyOffset = parseFloat(getComputedStyle(header).getPropertyValue("--dextinity-table-root-sticky-offset"));
+        try {
+            window.scrollTo({ top: window.scrollY + header.getBoundingClientRect().top + 600, behavior: "instant" });
+            await waitFor(() => expect(header.getBoundingClientRect().top).toBeCloseTo(stickyOffset, 0));
+        } finally {
+            window.scrollTo({ top: 0, behavior: "instant" });
+        }
     },
 };

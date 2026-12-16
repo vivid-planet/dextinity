@@ -213,6 +213,7 @@ export function BrevoConfigForm({ scope }: FormProps): ReactElement {
                     input: output,
                 },
             });
+            await refetch();
             if (!event.navigatingBack) {
                 const id = mutationResponse?.createBrevoConfig.id;
                 if (id) {

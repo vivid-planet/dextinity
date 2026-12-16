@@ -6,6 +6,7 @@ import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { FieldContextReset } from "../field/fieldContext";
+import { TopBarContextReset, useTopBarPopupPositioning } from "../topBar/topBarPopupPositioning";
 import styles from "./Menu.module.scss";
 
 export type MenuPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
@@ -58,11 +59,12 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(
     ref,
 ) {
     const ownerState: MenuOwnerState = { placement, disabled };
-    const { anchorRef, container } = useThemePortalContainer<HTMLElement>();
+    const { anchor, anchorRef, container } = useThemePortalContainer<HTMLElement>();
     const [side, align] = ownerState.placement.split("-") as ["bottom" | "top", "start" | "end"];
+    const topBarPositioning = useTopBarPopupPositioning(anchor, side);
 
     const positionerProps = resolveSlotProps<MenuOwnerState, typeof BaseMenu.Positioner, typeof BaseMenu.Positioner>({
-        ownProps: { side, align, sideOffset: 6, collisionPadding: popupCollisionPadding, className: styles.positioner },
+        ownProps: { side, align, sideOffset: 6, collisionPadding: popupCollisionPadding, ...topBarPositioning, className: styles.positioner },
         slotProps: slotProps?.positioner,
         ownerState,
     });
@@ -72,11 +74,13 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(
             <BaseMenu.Trigger ref={anchorRef} render={trigger} disabled={ownerState.disabled} />
             <BaseMenu.Portal container={container}>
                 <FieldContextReset>
-                    <BaseMenu.Positioner {...positionerProps}>
-                        <BaseMenu.Popup {...restProps} ref={ref} data-placement={ownerState.placement} className={clsx(styles.root, className)}>
-                            {children}
-                        </BaseMenu.Popup>
-                    </BaseMenu.Positioner>
+                    <TopBarContextReset>
+                        <BaseMenu.Positioner {...positionerProps}>
+                            <BaseMenu.Popup {...restProps} ref={ref} data-placement={ownerState.placement} className={clsx(styles.root, className)}>
+                                {children}
+                            </BaseMenu.Popup>
+                        </BaseMenu.Positioner>
+                    </TopBarContextReset>
                 </FieldContextReset>
             </BaseMenu.Portal>
         </BaseMenu.Root>

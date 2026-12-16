@@ -178,11 +178,7 @@ const EditMainMenuItem = ({ item }: EditMainMenuItemProps) => {
                                         }}
                                     />
                                     <HiddenInSubroute>
-                                        <Box
-                                            sx={{
-                                                mb: 4,
-                                            }}
-                                        />
+                                        <Box mb={4} />
                                         <Button variant="destructive" startIcon={<Delete />} onClick={handleRemoveContentClick}>
                                             <FormattedMessage id="mainMenu.removeContent" defaultMessage="Remove content" />
                                         </Button>

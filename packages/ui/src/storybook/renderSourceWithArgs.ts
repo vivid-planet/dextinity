@@ -11,8 +11,8 @@ type RenderSourceContext = {
         writtenMappingOptions?: Record<string, Record<string, ShownArg>>;
     };
     args: Record<string, unknown>;
+    unmappedArgs: Record<string, unknown>;
     initialArgs: Record<string, unknown>;
-    argTypes: Record<string, { mapping?: Record<string, unknown> }>;
 };
 
 const childrenPlaceholderPattern = new RegExp(`>${childrenPlaceholder}(</[\\w.]+>)`, "g");
@@ -28,7 +28,7 @@ export function renderSourceWithArgs(storybookSource: string, context: RenderSou
     }
     const shownArgs: Record<string, ShownArg> = {};
     for (const name of Object.keys(args)) {
-        const shownArg = shownArgOf(name, args[name], context);
+        const shownArg = shownArgOf(name, context);
         if (shownArg === undefined) {
             return storybookSource;
         }
@@ -37,12 +37,13 @@ export function renderSourceWithArgs(storybookSource: string, context: RenderSou
     return renderSourceWithShownArgs(parameters.renderSource, shownArgs);
 }
 
-function shownArgOf(name: string, value: unknown, { parameters, initialArgs, argTypes }: RenderSourceContext) {
-    const mapping = argTypes[name]?.mapping;
-    if (mapping && typeof value === "string" && value in mapping) {
-        return parameters.writtenMappingOptions?.[name]?.[value] ?? shownValueOf(mapping[value]);
+function shownArgOf(name: string, { parameters, args, unmappedArgs, initialArgs }: RenderSourceContext) {
+    const value = args[name];
+    const unmappedValue = unmappedArgs[name];
+    if (typeof unmappedValue === "string" && unmappedValue !== value) {
+        return parameters.writtenMappingOptions?.[name]?.[unmappedValue] ?? shownValueOf(value);
     }
-    const writtenArg = value === initialArgs[name] ? parameters.writtenArgs?.[name] : undefined;
+    const writtenArg = unmappedValue === initialArgs[name] ? parameters.writtenArgs?.[name] : undefined;
     return writtenArg ?? shownValueOf(value);
 }
 

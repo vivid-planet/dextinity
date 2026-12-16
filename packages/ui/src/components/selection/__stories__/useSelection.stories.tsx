@@ -81,7 +81,7 @@ type Story = StoryObj<typeof meta>;
  *
  * **Rules**
  *
- * - The selection survives filtering; the count includes hidden items.
+ * - Clear the selection when the search or a filter changes.
  * - Clicking the row opens the item, the checkbox selects it.
  */
 export const Default: Story = {

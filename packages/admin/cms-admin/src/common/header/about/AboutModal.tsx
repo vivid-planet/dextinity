@@ -27,7 +27,7 @@ export function AboutModal({ open, onClose, logo = <DextinityLogo sx={{ fontSize
     const buildInformation = useBuildInformation();
 
     return (
-        <Modal open={open} onClose={onClose} closeAfterTransition slots={{ backdrop: Backdrop }}>
+        <Modal open={open} onClose={onClose} closeAfterTransition BackdropComponent={Backdrop}>
             <Dialog open onClose={onClose}>
                 <DialogTitle>
                     <DialogTitleContent>
@@ -43,11 +43,7 @@ export function AboutModal({ open, onClose, logo = <DextinityLogo sx={{ fontSize
                 <DialogContent>
                     <LogoContainer>{logo}</LogoContainer>
                     <VersionContainer>
-                        <Typography
-                            sx={{
-                                fontWeight: 500,
-                            }}
-                        >{`v${version}`}</Typography>
+                        <Typography fontWeight={500}>{`v${version}`}</Typography>
                         {buildInformation?.number && buildInformation.commitHash && (
                             <Typography>
                                 <FormattedMessage

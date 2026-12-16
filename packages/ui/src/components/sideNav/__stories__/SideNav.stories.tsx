@@ -4,6 +4,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { ProductLogo, ProductSign } from "../../../storybook/ProductLogo";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { SideNavHeader } from "../../sideNavHeader/SideNavHeader";
 import { getSideNavAncestorIds, SideNav } from "../SideNav";
 import styles from "./SideNav.stories.module.scss";
 import { sideNavGroups } from "./sideNavStoryData";
@@ -51,8 +52,7 @@ const meta = {
         );
     },
     args: {
-        logo: <ProductLogo />,
-        logoMark: <ProductSign />,
+        header: <SideNavHeader logo={<ProductLogo />} logoMark={<ProductSign />} />,
         groups: sideNavGroups,
         currentId: "job-ads",
         expandedIds: getSideNavAncestorIds(sideNavGroups, "job-ads"),
@@ -62,8 +62,7 @@ const meta = {
     },
     argTypes: {
         collapsed: { control: "boolean" },
-        logo: { control: false },
-        logoMark: { control: false },
+        header: { control: false },
         groups: { control: false },
         labels: { control: false },
         className: { control: false },
@@ -102,12 +101,12 @@ export const Default: Story = {
 };
 
 /**
- * With the app name and the tenant below the logo, for when the logo names only the company, not the app.
+ * With the app name and the tenant below the logo, for when the logo names only the company, not the app. `SideNavHeader` shows the
+ * other variants of the header.
  */
 export const WithAppName: Story = {
     args: {
-        title: "Career portal",
-        subtitle: "Example Ltd · Production",
+        header: <SideNavHeader logo={<ProductLogo />} logoMark={<ProductSign />} title="Career portal" subtitle="Example Ltd · Production" />,
     },
 };
 

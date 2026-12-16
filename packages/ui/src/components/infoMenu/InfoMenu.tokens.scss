@@ -1,0 +1,66 @@
+@mixin tokens {
+    // Width of the popup
+    --dextinity-info-menu-width: 340px;
+    // Vertical space between the content and its footer
+    --dextinity-info-menu-section-gap: var(--dextinity-space-4);
+    // Line above the footer
+    --dextinity-info-menu-separator-color: var(--dextinity-color-line);
+    // Vertical space between the contacts' cards
+    --dextinity-info-menu-contact-gap: var(--dextinity-space-2);
+    // Fill of a contact's card; translucent, so it takes on the tint of the glass behind it
+    --dextinity-info-menu-contact-background: var(--dextinity-color-fill-subtle);
+    // Corner radius of a contact's card
+    --dextinity-info-menu-contact-radius: var(--dextinity-radius-row);
+    // Padding inside a contact's card
+    --dextinity-info-menu-contact-padding: var(--dextinity-space-3);
+    // Vertical space between a contact's header and the ways to reach it
+    --dextinity-info-menu-contact-content-gap: var(--dextinity-space-2);
+    // Color of what a contact is for, the eyebrow above its name
+    --dextinity-info-menu-contact-label-color: var(--dextinity-color-text-subtle);
+    // Color of a contact's name
+    --dextinity-info-menu-contact-name-color: var(--dextinity-color-text);
+    // Weight of a contact's name
+    --dextinity-info-menu-contact-name-font-weight: var(--dextinity-font-weight-semibold);
+    // Size of the status below a contact's name
+    --dextinity-info-menu-status-font-size: var(--dextinity-typography-small-size);
+    // Gap between the icon, the text, and the copy button of a way to reach a contact
+    --dextinity-info-menu-channel-gap: var(--dextinity-space-2);
+    // Size of the icon before a way to reach a contact and before a link in the footer; also the width of their column
+    --dextinity-info-menu-channel-icon-size: var(--dextinity-icon-size-small);
+    // Color of the icon before a way to reach a contact
+    --dextinity-info-menu-channel-icon-color: var(--dextinity-color-text-subtle);
+    // Color of a contact's opening hours and their icon
+    --dextinity-info-menu-hours-color: var(--dextinity-color-text-subtle);
+    // Size of a contact's opening hours
+    --dextinity-info-menu-hours-font-size: var(--dextinity-typography-caption-size);
+    // Size of the icon before a contact's opening hours, centered in the column of the other icons
+    --dextinity-info-menu-hours-icon-size: var(--dextinity-icon-size-xsmall);
+    // The copy button's icon while it confirms the copy
+    --dextinity-info-menu-copied-color: var(--dextinity-copy-field-copied-color);
+    // Color of "What's new" above the version when the release is shown without tabs
+    --dextinity-info-menu-release-name-color: var(--dextinity-color-text-subtle);
+    // Color of the version
+    --dextinity-info-menu-release-title-color: var(--dextinity-color-text);
+    // Color of the release date, next to the version
+    --dextinity-info-menu-release-date-color: var(--dextinity-color-text-subtle);
+    // Vertical space between the version and the groups of changes, and between the groups
+    --dextinity-info-menu-change-group-gap: var(--dextinity-space-4);
+    // Color of the heading of a group of changes
+    --dextinity-info-menu-change-group-title-color: var(--dextinity-color-text);
+    // Weight of the heading of a group of changes
+    --dextinity-info-menu-change-group-title-font-weight: var(--dextinity-font-weight-semibold);
+    // Width of the column with the dot before a group's heading and the bullets before its changes
+    --dextinity-info-menu-change-marker-width: var(--dextinity-space-4);
+    // Diameter of the dot before a group's heading
+    --dextinity-info-menu-change-dot-size: var(--dextinity-status-indicator-dot-size);
+    // Dot before the heading of the new features
+    --dextinity-info-menu-change-new-color: var(--dextinity-color-success);
+    // Dot before the heading of the improvements
+    --dextinity-info-menu-change-improved-color: var(--dextinity-color-info);
+    // Dot before the heading of the fixes
+    --dextinity-info-menu-change-fix-color: var(--dextinity-color-warning);
+    // Diameter of the bullet before a change
+    --dextinity-info-menu-change-bullet-size: var(--dextinity-space-1);
+    // Bullet before a change
+    --dextinity-info-menu-change-marker-color: var(--dextinity-color-text-subtle);
+}

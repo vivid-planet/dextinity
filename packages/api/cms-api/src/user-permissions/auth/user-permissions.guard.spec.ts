@@ -3,7 +3,7 @@ import { Entity, PrimaryKey, ReflectMetadataProvider } from "@mikro-orm/decorato
 import { BaseEntity, defineConfig, MikroORM } from "@mikro-orm/postgresql";
 import type { ExecutionContext } from "@nestjs/common";
 import { type ModuleRef, Reflector } from "@nestjs/core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { DISABLE_DEXTINITY_GUARDS_METADATA_KEY } from "../../auth/decorators/disable-dextinity-guards.decorator.js";
 import { DextinityValidationException } from "../../common/errors/validation.exception.js";
@@ -16,6 +16,7 @@ import { REQUIRED_PERMISSION_METADATA_KEY, type RequiredPermissionMetadata } fro
 import { SCOPED_ENTITY_METADATA_KEY, type ScopedEntityMeta } from "../decorators/scoped-entity.decorator.js";
 import type { CurrentUser } from "../dto/current-user.js";
 import type { Permission } from "../user-permissions.types.js";
+import { UserStorageService } from "../user-storage.service.js";
 import { UserPermissionsGuard } from "./user-permissions.guard.js";
 
 const permissions = {
@@ -51,7 +52,26 @@ describe("UserPermissionsGuard", () => {
     let orm: MikroORM;
     let contentScopeService: ContentScopeService;
     let accessControlService: AccessControlService;
+    let userStorageService: UserStorageService;
     let moduleRef: ModuleRef;
+
+    /**
+     * Helper to run tests within AsyncLocalStorage context
+     */
+    const testWithAls = (name: string, fn: () => void) => {
+        test(name, async () => {
+            await new Promise<void>((resolve, reject) => {
+                userStorageService.runWith({ user: "jest" }, async () => {
+                    try {
+                        await fn();
+                        resolve();
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+            });
+        });
+    };
 
     const mockAnnotations = (annotations: {
         requiredPermission?: RequiredPermissionMetadata;
@@ -129,21 +149,22 @@ describe("UserPermissionsGuard", () => {
         moduleRef = createMock<ModuleRef>();
         contentScopeService = new ContentScopeService(reflector, orm, moduleRef);
         accessControlService = new AccessControlService();
-        guard = new UserPermissionsGuard(reflector, contentScopeService, accessControlService, {});
+        userStorageService = new UserStorageService();
+        guard = new UserPermissionsGuard(reflector, contentScopeService, accessControlService, {}, userStorageService);
     });
 
-    it("allows bypassing", async () => {
+    test("allows bypassing", async () => {
         mockAnnotations({
             disableDextinityGuards: true,
         });
         expect(await guard.canActivate(mockContext())).toBe(true);
     });
 
-    it("denies if no user is provided", async () => {
+    test("denies if no user is provided", async () => {
         expect(await guard.canActivate(mockContext())).toBe(false);
     });
 
-    it("allows user with exact permission", async () => {
+    testWithAls("allows user with exact permission", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -159,7 +180,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("allows user with at least one permission", async () => {
+    testWithAls("allows user with at least one permission", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -178,7 +199,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies user with a wrong permission", async () => {
+    testWithAls("denies user with a wrong permission", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -194,7 +215,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("denies user with only a partial permission", async () => {
+    testWithAls("denies user with only a partial permission", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -210,7 +231,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("denies user with empty permission", async () => {
+    testWithAls("denies user with empty permission", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -226,7 +247,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("denies user without permissions", async () => {
+    testWithAls("denies user without permissions", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -242,7 +263,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows user with at least one of the required permissions", async () => {
+    testWithAls("allows user with at least one of the required permissions", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1, permissions.p2], // One of the permissions is required
@@ -258,7 +279,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies user without one of the required permissions", async () => {
+    testWithAls("denies user without one of the required permissions", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1, permissions.p2], // One of the permissions is required
@@ -274,7 +295,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows user with scope", async () => {
+    testWithAls("allows user with scope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -291,7 +312,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("allows user with scope when submitted scope is partial", async () => {
+    testWithAls("allows user with scope when submitted scope is partial", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -324,7 +345,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false); // null !== undefined
     });
 
-    it("allows user with scope when submitted scope is empty", async () => {
+    testWithAls("allows user with scope when submitted scope is empty", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -341,7 +362,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true); // It is explicitly allowed to have a partial scope (e.g. for operations using ScopeParts). To prevent allowing empty objects, the shape of the content scope object must be checked in another place (e.g. in the Input-Object of a graphql-resolver)
     });
 
-    it("denies user with wrong scope", async () => {
+    testWithAls("denies user with wrong scope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -358,7 +379,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("denies user with a partial scope", async () => {
+    testWithAls("denies user with a partial scope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -375,7 +396,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows user by affected entity", async () => {
+    testWithAls("allows user by affected entity", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -397,7 +418,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies user with wrong scope by affected entity", async () => {
+    testWithAls("denies user with wrong scope by affected entity", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -419,7 +440,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows user by multiple affected entities", async () => {
+    testWithAls("allows user by multiple affected entities", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -441,7 +462,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies user without all requried scopes by multiple affected entities", async () => {
+    testWithAls("denies user without all requried scopes by multiple affected entities", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -463,7 +484,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows user by affected entity with uuid primary key and valid uuid id", async () => {
+    testWithAls("allows user by affected entity with uuid primary key and valid uuid id", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -482,7 +503,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("fails for malformed uuid id of affected entity with uuid primary key", async () => {
+    testWithAls("fails for malformed uuid id of affected entity with uuid primary key", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -501,7 +522,7 @@ describe("UserPermissionsGuard", () => {
         ).rejects.toThrowError(DextinityValidationException);
     });
 
-    it("fails for malformed uuid id of affected entity with uuid column type", async () => {
+    testWithAls("fails for malformed uuid id of affected entity with uuid column type", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -520,7 +541,7 @@ describe("UserPermissionsGuard", () => {
         ).rejects.toThrowError(DextinityValidationException);
     });
 
-    it("fails for one malformed uuid id among multiple ids of affected entity with uuid primary key", async () => {
+    testWithAls("fails for one malformed uuid id among multiple ids of affected entity with uuid primary key", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -539,7 +560,7 @@ describe("UserPermissionsGuard", () => {
         ).rejects.toThrowError(DextinityValidationException);
     });
 
-    it("does not apply uuid validation for affected entity without uuid primary key", async () => {
+    testWithAls("does not apply uuid validation for affected entity without uuid primary key", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -558,7 +579,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("allows user by affected entity with valid uuid pageTreeNodeId", async () => {
+    testWithAls("allows user by affected entity with valid uuid pageTreeNodeId", async () => {
         const pageTreeService = {
             createReadApi: () => ({
                 getNode: (id: string) => ({ id, scope: { a: "a" } }),
@@ -569,6 +590,7 @@ describe("UserPermissionsGuard", () => {
             new ContentScopeService(reflector, orm, moduleRef, pageTreeService),
             accessControlService,
             {},
+            userStorageService,
         );
         mockAnnotations({
             requiredPermission: {
@@ -587,7 +609,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("fails for malformed uuid pageTreeNodeId", async () => {
+    testWithAls("fails for malformed uuid pageTreeNodeId", async () => {
         const pageTreeService = {
             createReadApi: () => ({
                 getNode: () => undefined,
@@ -598,6 +620,7 @@ describe("UserPermissionsGuard", () => {
             new ContentScopeService(reflector, orm, moduleRef, pageTreeService),
             accessControlService,
             {},
+            userStorageService,
         );
         mockAnnotations({
             requiredPermission: {
@@ -616,7 +639,7 @@ describe("UserPermissionsGuard", () => {
         ).rejects.toThrowError(DextinityValidationException);
     });
 
-    it("allows user by scoped entity", async () => {
+    testWithAls("allows user by scoped entity", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -636,7 +659,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies user with wrong scope by scoped entity", async () => {
+    testWithAls("denies user with wrong scope by scoped entity", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -656,7 +679,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows user by multiple scopes from one scoped entity", async () => {
+    testWithAls("allows user by multiple scopes from one scoped entity", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -676,7 +699,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies user with wrong scope by multiple scopes from one scoped entity", async () => {
+    testWithAls("denies user with wrong scope by multiple scopes from one scoped entity", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -696,7 +719,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("fails when RequiredPermission decorator is missing", async () => {
+    testWithAls("fails when RequiredPermission decorator is missing", async () => {
         mockAnnotations({});
         await expect(async () =>
             guard.canActivate(
@@ -707,7 +730,7 @@ describe("UserPermissionsGuard", () => {
         ).rejects.toThrowError("RequiredPermission decorator is missing");
     });
 
-    it("fails when RequiredPermission decorator has empty permissions", async () => {
+    testWithAls("fails when RequiredPermission decorator has empty permissions", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [],
@@ -723,7 +746,7 @@ describe("UserPermissionsGuard", () => {
         ).rejects.toThrowError("RequiredPermission decorator has empty permissions");
     });
 
-    it("fails when Content Scope cannot be acquired", async () => {
+    testWithAls("fails when Content Scope cannot be acquired", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -740,7 +763,7 @@ describe("UserPermissionsGuard", () => {
         ).rejects.toThrowError("Could not get content scope");
     });
 
-    it("allows user by AffectedScope", async () => {
+    testWithAls("allows user by AffectedScope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -776,7 +799,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("allows user by multidimensional AffectedScope", async () => {
+    testWithAls("allows user by multidimensional AffectedScope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -799,7 +822,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies by wrong AffectedScope", async () => {
+    testWithAls("denies by wrong AffectedScope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -835,7 +858,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows scope parts submitted by AffectedScope", async () => {
+    testWithAls("allows scope parts submitted by AffectedScope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -871,7 +894,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies by wrong multidimensional AffectedScope", async () => {
+    testWithAls("denies by wrong multidimensional AffectedScope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -920,7 +943,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows user by AffectedScope returning multiple scopes when user has all scopes", async () => {
+    testWithAls("allows user by AffectedScope returning multiple scopes when user has all scopes", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -943,7 +966,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(true);
     });
 
-    it("denies by AffectedScope returning multiple scopes when user is missing any scope", async () => {
+    testWithAls("denies by AffectedScope returning multiple scopes when user is missing any scope", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -979,7 +1002,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
 
-    it("allows user by AffectedScope returning multiple multidimensional scopes when user has all scopes", async () => {
+    testWithAls("allows user by AffectedScope returning multiple multidimensional scopes when user has all scopes", async () => {
         mockAnnotations({
             requiredPermission: {
                 requiredPermission: [permissions.p1],
@@ -1023,7 +1046,7 @@ describe("UserPermissionsGuard", () => {
         ).toBe(false);
     });
     describe("MCP calls", () => {
-        it("allows user with permission for the scope of the tool input", async () => {
+        testWithAls("allows user with permission for the scope of the tool input", async () => {
             mockAnnotations({ requiredPermission: { requiredPermission: [permissions.p1], options: { skipScopeCheck: false } } });
             expect(
                 await guard.canActivate(
@@ -1035,7 +1058,7 @@ describe("UserPermissionsGuard", () => {
             ).toBe(true);
         });
 
-        it("denies user without permission for the scope of the tool input", async () => {
+        testWithAls("denies user without permission for the scope of the tool input", async () => {
             mockAnnotations({ requiredPermission: { requiredPermission: [permissions.p1], options: { skipScopeCheck: false } } });
             expect(
                 await guard.canActivate(
@@ -1047,7 +1070,7 @@ describe("UserPermissionsGuard", () => {
             ).toBe(false);
         });
 
-        it("allows user by affected entity of the tool input", async () => {
+        testWithAls("allows user by affected entity of the tool input", async () => {
             mockAnnotations({
                 requiredPermission: { requiredPermission: [permissions.p1], options: { skipScopeCheck: false } },
                 affectedEntities: [{ entity: TestEntity, options: { idArg: "id" } }],
@@ -1066,7 +1089,7 @@ describe("UserPermissionsGuard", () => {
             ).toBe(true);
         });
 
-        it("denies user by affected entity of the tool input in another scope", async () => {
+        testWithAls("denies user by affected entity of the tool input in another scope", async () => {
             mockAnnotations({
                 requiredPermission: { requiredPermission: [permissions.p1], options: { skipScopeCheck: false } },
                 affectedEntities: [{ entity: TestEntity, options: { idArg: "id" } }],
@@ -1085,7 +1108,7 @@ describe("UserPermissionsGuard", () => {
             ).toBe(false);
         });
 
-        it("denies if no user is provided", async () => {
+        test("denies if no user is provided", async () => {
             mockAnnotations({ requiredPermission: { requiredPermission: [permissions.p1], options: { skipScopeCheck: true } } });
             expect(await guard.canActivate(mockMcpContext({}))).toBe(false);
         });

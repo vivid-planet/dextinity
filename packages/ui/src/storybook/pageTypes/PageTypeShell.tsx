@@ -4,12 +4,14 @@ import { AiAssistantSwitch } from "../../components/aiAssistantSwitch/AiAssistan
 import { AppShell } from "../../components/appShell/AppShell";
 import { sideNavGroups } from "../../components/sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav } from "../../components/sideNav/SideNav";
-import { StoryScopeSwitcher, StoryUserMenu } from "../../components/topBar/__stories__/topBarStoryParts";
+import { SideNavHeader } from "../../components/sideNavHeader/SideNavHeader";
+import { StoryInfoMenu, StoryScopeSwitcher, StoryUserMenu } from "../../components/topBar/__stories__/topBarStoryParts";
 import { TopBar } from "../../components/topBar/TopBar";
 import { ProductLogo, ProductSign } from "../ProductLogo";
 import { StoryAssistant } from "../StoryAssistant";
 import styles from "./PageTypeShell.module.scss";
 import { usePrototypeNavigation } from "./prototypeNavigation";
+import { ShellCommandPalette } from "./ShellCommandPalette";
 
 function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
     const prototype = usePrototypeNavigation();
@@ -18,8 +20,7 @@ function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
     const [expandedIds, setExpandedIds] = useState(getSideNavAncestorIds(groups, initialCurrentId));
     return (
         <SideNav
-            logo={<ProductLogo />}
-            logoMark={<ProductSign />}
+            header={<SideNavHeader logo={<ProductLogo />} logoMark={<ProductSign />} />}
             groups={groups}
             currentId={currentId}
             expandedIds={expandedIds}
@@ -55,15 +56,17 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
     const [ownAssistantOpen, setOwnAssistantOpen] = useState(false);
     const assistantOpen = prototype?.assistantOpen ?? ownAssistantOpen;
     const setAssistantOpen = prototype?.onAssistantOpenChange ?? setOwnAssistantOpen;
+    const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     return (
         <>
             <AppShell
                 nav={<ShellNav initialCurrentId={currentId} />}
                 topBar={
                     <TopBar
-                        onSearchClick={() => undefined}
+                        onSearchClick={() => setCommandPaletteOpen(true)}
                         scope={<StoryScopeSwitcher />}
                         assistantSwitch={<AiAssistantSwitch />}
+                        infoMenu={<StoryInfoMenu />}
                         userMenu={<StoryUserMenu />}
                     />
                 }
@@ -76,6 +79,16 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
             >
                 {children}
             </AppShell>
+            <ShellCommandPalette
+                open={commandPaletteOpen}
+                onOpenChange={setCommandPaletteOpen}
+                navGroups={prototype?.navGroups ?? []}
+                onNavigate={(id) => prototype?.navigate(id, "navigation")}
+                navCollapsed={navCollapsed}
+                onNavCollapsedChange={setNavCollapsed}
+                onAssistantOpen={() => setAssistantOpen(true)}
+                disableGlobalKeyboardShortcut={prototype == null}
+            />
             {overlay}
         </>
     );

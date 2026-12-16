@@ -31,11 +31,7 @@ export const AllPickers = {
         };
 
         return (
-            <Box
-                sx={{
-                    width: 550,
-                }}
-            >
+            <Box width={550}>
                 <Form<FormValues>
                     onSubmit={() => {}}
                     initialValues={

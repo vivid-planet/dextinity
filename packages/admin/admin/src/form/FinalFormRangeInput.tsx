@@ -98,6 +98,8 @@ export function FinalFormRangeInput(inProps: FinalFormRangeInputProps) {
         disableSlider,
         sliderProps,
         input: { name, onChange, value: fieldValue },
+        meta,
+        fullWidth,
         slotProps,
         disabled,
         ...restProps

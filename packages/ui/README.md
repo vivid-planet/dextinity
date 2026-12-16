@@ -1,6 +1,6 @@
 # @dextinity/ui
 
-An **experimental**, UI-only React component library. It contains no routing, forms, data fetching, or other non-UI logic, and it is not specific to the admin: any React application can use it.
+An **experimental** React component library. Its main entry contains only UI, and it is not specific to the admin: any React application can use it.
 
 It builds on an unstyled foundation rather than evolving the MUI-based components of `@dextinity/admin`; `@base-ui/react` is the chosen foundation.
 
@@ -18,7 +18,7 @@ Changesets and migration guide entries are not created for changes within this p
 
 ## Non-goals
 
-- **No non-UI logic.** Forms (`final-form`, `react-hook-form`), routing (`react-router`), data fetching (Apollo), and similar concerns stay out.
+- **Logic in the main entry.** Logic that is not UI goes into its own entry point, which the main entry never imports. Its libraries are optional peer dependencies.
 - **No dependency on `@mui/material`, `@mui/system`, Emotion, or any other part of the existing `@dextinity/admin` styling stack.** This package is a fresh foundation; cross-imports reintroduce the competing system it removes.
 
 ## Folder and file names
@@ -31,6 +31,8 @@ Changesets and migration guide entries are not created for changes within this p
 - **Unit tests**: `__tests__/<ComponentName>.test.tsx` or `__tests__/<featureName>.test.ts`, in a `__tests__/` folder next to the code they test (see [Testing](#testing)).
 
 ## Component conventions
+
+The Storybook's [Components](https://next--6adb09e1f667e1e0e9a4a772.chromatic.com/?path=/docs/foundations-components--docs) page tells consumers what these conventions mean for them. A change to a convention that consumers see also updates that page.
 
 ### Exports
 
@@ -79,6 +81,8 @@ export interface ButtonProps {
 ```
 
 An exported component that takes `children` declares the prop in its props interface with TSDoc, as `Button` does above, so the props table shows its description. The interface omits `children` from the props it extends and doesn't use `PropsWithChildren`, and the component comment doesn't describe `children`. The prop is required when the component shows nothing useful without it.
+
+The docs page of a component lists its slots: the TSDoc of a member of `<ComponentName>SlotProps` is the slot's description, and the `@defaultValue` of a member of `<ComponentName>Slots` is the slot's element. A slot without a `@defaultValue` shows the component or Base UI part that the type of its `slotProps` is for.
 
 A change that makes a comment inaccurate updates it in the same change.
 
@@ -159,6 +163,11 @@ The contract has two parts: **structural class names** for a component's element
 
 - A component with no single dominant element names no class `root`.
 - Owner-state styles use attribute selectors nested under `.root` with `&` (`.root { &[data-variant="contained"] { … } }`).
+
+### Server rendering
+
+A component renders the same on the server and the client.
+While it renders, it reads no `window`, `localStorage`, `matchMedia`, or other browser state; it reads them only in an effect or through `useSyncExternalStore` with a server snapshot.
 
 ### Stories
 
@@ -319,9 +328,9 @@ Every derived token is declared on each theme boundary (`[data-dextinity-color-s
 
 ### Component tokens
 
-Each component declares the decisions a theme may override — colors, radius, heights, paddings, shadows — in a `tokens` mixin in `src/components/<feature>/<ComponentName>.tokens.scss`, next to its `<ComponentName>.module.scss`, named `--dextinity-<component>-<property>`, and its module stylesheet reads only those plus generic tokens such as the focus ring and motion. [`src/theme/_components.scss`](src/theme/_components.scss) `@use`s each tokens file and includes its mixin in the `scope.component-tokens` block. A token is defined in the folder of the component its name starts with, and other components can read it: `IconButton` uses the `--dextinity-button-…` colors from `Button.tokens.scss`. A `//` comment directly above a token becomes its description in the docs.
+Each component declares the decisions a theme may override — colors, radius, heights, paddings, shadows — in a `tokens` mixin in `src/components/<feature>/<ComponentName>.tokens.scss` (or `src/table/<feature>/` for a component of the `@dextinity/ui/table` entry point), next to its `<ComponentName>.module.scss`, named `--dextinity-<component>-<property>`, and its module stylesheet reads only those plus generic tokens such as the focus ring and motion. [`src/theme/_components.scss`](src/theme/_components.scss) `@use`s each tokens file and includes its mixin in the `scope.component-tokens` block. A token is defined in the folder of the component its name starts with, and other components can read it: `IconButton` uses the `--dextinity-button-…` colors from `Button.tokens.scss`. A `//` comment directly above a token becomes its description in the docs.
 
-The docs page lists the tokens of the component's stylesheet and of the internal parts it imports, and the tokens that their values read. [`.storybook/componentTokens.ts`](.storybook/componentTokens.ts) reads them from the compiled stylesheets. It follows the component's imports of modules that [`src/index.ts`](src/index.ts) doesn't export a value from, such as `Calendar`, and stops at exported components, which list their tokens on their own page. The MCP server gives agents the same list in the component's description. A page whose tokens no component tokens file declares, such as the theme's font tokens on the Typography page, lists them in `parameters.tokens` instead. An internal part holds only what all its users need; an extra that only some components use is its own part, which only those components import.
+The docs page lists the tokens of the component's stylesheet and of the internal parts it imports, and the tokens that their values read. [`.storybook/componentTokens.ts`](.storybook/componentTokens.ts) reads them from the compiled stylesheets. It follows the component's imports of modules that no entry point ([`src/index.ts`](src/index.ts), [`src/table/index.ts`](src/table/index.ts)) exports a value from, such as `Calendar`, and stops at exported components, which list their tokens on their own page. The MCP server gives agents the same list in the component's description. A page whose tokens no component tokens file declares, such as the theme's font tokens on the Typography page, lists them in `parameters.tokens` instead. An internal part holds only what all its users need; an extra that only some components use is its own part, which only those components import.
 
 A component token whose value is a shared decision points at the semantic token instead of repeating its value, e.g. `var(--dextinity-opacity-disabled)`, `var(--dextinity-color-fill-hover)`, or `var(--dextinity-material-edge-shadow)`, so a theme that changes the decision changes it everywhere. Styles that several module stylesheets share are mixins: the eyebrow label in [`src/theme/_textStyles.scss`](src/theme/_textStyles.scss) and shared animations in [`src/theme/_keyframes.scss`](src/theme/_keyframes.scss).
 
@@ -349,11 +358,17 @@ A brand is a CSS block on `[data-dextinity-brand="<name>"]` that sets the `--dex
 
 ### Selecting a color scheme, brand, and density
 
-`Theme` selects the color scheme, brand, and density. It stays a pure function of its props — reading no `window`, `localStorage`, or `matchMedia` — so it renders the same on server and client; switching, OS-scheme resolution, and preventing the first-paint flash on SSR stay in consumer code.
+`Theme` selects the color scheme, brand, and density.
+It reads only its props (see [Server rendering](#server-rendering)), so switching, OS-scheme resolution, and preventing the first-paint flash on SSR stay in consumer code.
 
 ## Icons
 
-`Icon` shows an SVG file from [`svg/`](svg) as a CSS mask, filled with the current text color. [`icons.css`](icons.css) defines one variable per icon, `--dextinity-icon-<name>`, and projects override these variables in their own stylesheet, like the other tokens — for the whole application, for a brand, or for one part of the page. An icon that keeps its own colors, such as a logo, uses `--dextinity-colored-icon-<name>` instead, and `Icon` shows it as a background image, ignoring the text color. The Dextinity mark comes in both forms: `dextinity` in the text color, `dextinity-color` in the brand colors. So does the filled mark, the app icon like the favicon: `dextinity-filled`, a rounded square in the text color with the mark cut out, and `dextinity-filled-color`, the white mark on the brand gradient. In the high-contrast color scheme and in forced colors, `icons.css` unsets `--dextinity-colored-icon-dextinity-color` and `--dextinity-colored-icon-dextinity-filled-color` and points `--dextinity-icon-dextinity-color` and `--dextinity-icon-dextinity-filled-color` to their flat forms, so the logo follows the text color; do the same for a colored icon of your own that has a flat form. `Icon` reads no React context, so it also renders in React Server Components.
+`Icon` shows an SVG file from [`svg/`](svg) as a CSS mask, filled with the current text color.
+[`icons.css`](icons.css) defines one variable per icon, `--dextinity-icon-<name>`, and projects override these variables in their own stylesheet, like the other tokens — for the whole application, for a brand, or for one part of the page.
+An icon that keeps its own colors, such as a logo, uses `--dextinity-colored-icon-<name>` instead, and `Icon` shows it as a background image, ignoring the text color.
+The Dextinity mark comes in both forms: `dextinity` in the text color, `dextinity-color` in the brand colors.
+So does the filled mark, the app icon like the favicon: `dextinity-filled`, a rounded square in the text color with the mark cut out, and `dextinity-filled-color`, the white mark on the brand gradient.
+In the high-contrast color scheme and in forced colors, `icons.css` unsets `--dextinity-colored-icon-dextinity-color` and `--dextinity-colored-icon-dextinity-filled-color` and points `--dextinity-icon-dextinity-color` and `--dextinity-icon-dextinity-filled-color` to their flat forms, so the logo follows the text color; do the same for a colored icon of your own that has a flat form.
 
 `icons.css` ships as it is, outside the Vite build: Vite's library mode puts every file that a `url()` refers to into the CSS as a `data:` URL, so all icons would be in every application's CSS. The application's bundler resolves the URLs instead, and the browser loads only the icons that it shows. Each URL ends in `#icon`, because the application's Vite doesn't inline a file whose URL has a fragment either.
 

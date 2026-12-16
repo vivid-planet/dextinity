@@ -1,0 +1,38 @@
+@mixin tokens {
+    // Gap between the logo, the app name, and the customer's area
+    --dextinity-side-nav-header-gap: var(--dextinity-space-3);
+    // Height of the logo
+    --dextinity-side-nav-header-logo-height: 29px;
+    // Height of the product's sign in the `inline` layout, where it stands next to the app name and the short text
+    --dextinity-side-nav-header-inline-logo-height: 36px;
+    // Text color of the app name
+    --dextinity-side-nav-header-title-color: var(--dextinity-color-text);
+    // Text size of the app name
+    --dextinity-side-nav-header-title-font-size: 22px;
+    // Text size of the app name in the `inline` layout
+    --dextinity-side-nav-header-inline-title-font-size: 17px;
+    // Line height of the app name
+    --dextinity-side-nav-header-title-line-height: 1.15;
+    // Tracking of the app name
+    --dextinity-side-nav-header-title-letter-spacing: -0.025em;
+    // Text color of the short text below the app name
+    --dextinity-side-nav-header-subtitle-color: var(--dextinity-color-text-subtle);
+    // Size of the short text
+    --dextinity-side-nav-header-subtitle-font-size: 12px;
+    // Fill of the short text as a tag
+    --dextinity-side-nav-header-tag-background: var(--dextinity-color-fill-subtle);
+    // Text color of the short text as a tag
+    --dextinity-side-nav-header-tag-foreground: var(--dextinity-color-text);
+    // Size of the short text as a tag
+    --dextinity-side-nav-header-tag-font-size: 11.5px;
+    // Line above the customer's logo
+    --dextinity-side-nav-header-customer-border-color: var(--dextinity-side-nav-separator-color);
+    // Height of the customer's logo
+    --dextinity-side-nav-header-customer-logo-height: 26px;
+    // Text color of the line with the partner's logo
+    --dextinity-side-nav-header-managed-by-color: var(--dextinity-color-text-subtle);
+    // Text size of the line with the partner's logo
+    --dextinity-side-nav-header-managed-by-font-size: 12px;
+    // Height of the partner's logo
+    --dextinity-side-nav-header-partner-logo-height: 14px;
+}

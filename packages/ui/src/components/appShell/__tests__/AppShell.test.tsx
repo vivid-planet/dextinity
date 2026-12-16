@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -41,7 +41,7 @@ function renderShell({
     return render(
         <KeyboardShortcutProvider platform={platform}>
             <AppShell
-                nav={<SideNav title="App" groups={groups} currentId="jobs" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />}
+                nav={<SideNav groups={groups} currentId="jobs" expandedIds={[]} onExpandedIdsChange={vi.fn()} onNavigate={vi.fn()} />}
                 topBar={<TopBar assistantSwitch={withAssistant ? <AiAssistantSwitch /> : undefined} />}
                 navCollapsed={navCollapsed}
                 disableKeyboardShortcuts={disableKeyboardShortcuts}
@@ -141,6 +141,15 @@ describe("AppShell", () => {
         act(() => screen.getByLabelText("Open navigation").click());
         expect(screen.getByRole("dialog", { name: "Navigation" })).toBeTruthy();
         expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(false);
+    });
+
+    it("closes the navigation drawer with its close button, as the drawer can cover the whole window", async () => {
+        windowWidth = 600;
+        renderShell();
+
+        act(() => screen.getByLabelText("Open navigation").click());
+        act(() => screen.getByRole("button", { name: "Close navigation" }).click());
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull());
     });
 
     it("leaves out the top bar's menu button on narrow windows when there is no navigation to open", () => {

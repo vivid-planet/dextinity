@@ -11,6 +11,7 @@ import {
 import type { LinkBlockData } from "@src/blocks.generated";
 import { NewsLinkBlock } from "@src/news/blocks/NewsLinkBlock";
 import type { AnchorHTMLAttributes, PropsWithChildren } from "react";
+import { useIntl } from "react-intl";
 
 import { InternalLinkBlock } from "./InternalLinkBlock";
 
@@ -18,6 +19,9 @@ interface LinkBlockProps extends PropsWithChildren<PropsWithData<LinkBlockData>>
 
 export const LinkBlock = withPreview(
     ({ data, children, ...anchorProps }: LinkBlockProps) => {
+        const intl = useIntl();
+        const newWindowHint = intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" });
+
         const supportedBlocks: SupportedBlocks = {
             internal: ({ children, ...props }) => (
                 <InternalLinkBlock data={props} {...anchorProps}>
@@ -25,7 +29,7 @@ export const LinkBlock = withPreview(
                 </InternalLinkBlock>
             ),
             external: ({ children, ...props }) => (
-                <ExternalLinkBlock data={props} {...anchorProps}>
+                <ExternalLinkBlock data={props} newWindowHint={newWindowHint} {...anchorProps}>
                     {children}
                 </ExternalLinkBlock>
             ),
@@ -35,7 +39,7 @@ export const LinkBlock = withPreview(
                 </NewsLinkBlock>
             ),
             damFileDownload: ({ children, ...props }) => (
-                <DamFileDownloadLinkBlock data={props} {...anchorProps}>
+                <DamFileDownloadLinkBlock data={props} newWindowHint={newWindowHint} {...anchorProps}>
                     {children}
                 </DamFileDownloadLinkBlock>
             ),

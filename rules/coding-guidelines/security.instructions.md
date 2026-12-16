@@ -10,7 +10,7 @@ alwaysApply: false
 
 - Validate input as precisely as possible. Prefer `IsUrl`, `IsEmail`, `IsUUID`, etc. over `IsString`. Narrow validators limit the damage of downstream bugs (e.g. XSS).
 - Canonicalize before comparing: lowercase emails, normalize URL trailing slashes and default ports. This prevents duplicate accounts and Allow/Deny list bypasses.
-- Generate random values only via `node:crypto`. Never use `Math.random` for tokens, IDs, secrets, or nonces.
+- Generate random values with a cryptographically secure source: `node:crypto` on the server, the Web Crypto API (`crypto.randomUUID()`, `crypto.getRandomValues()`) in the browser. Never use `Math.random` for tokens, IDs, secrets, or nonces.
 
 ## Privacy
 

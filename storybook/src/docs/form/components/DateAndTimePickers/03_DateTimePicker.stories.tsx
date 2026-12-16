@@ -119,7 +119,7 @@ export const FinalForm = () => {
                             label="Custom placeholders"
                             fullWidth
                             component={FinalFormDateTimePicker}
-                            componentsProps={{
+                            slotProps={{
                                 datePicker: { placeholder: "Date placeholder" },
                                 timePicker: { placeholder: "Time Placeholder" },
                             }}
@@ -136,7 +136,7 @@ export const FinalForm = () => {
                             label="Custom date format"
                             fullWidth
                             component={FinalFormDateTimePicker}
-                            componentsProps={{
+                            slotProps={{
                                 datePicker: {
                                     formatDateOptions: {
                                         month: "long",

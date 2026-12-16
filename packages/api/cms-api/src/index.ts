@@ -1,6 +1,9 @@
 import "reflect-metadata";
 
 export { AccessLogModule } from "./access-log/access-log.module.js";
+export { ActionLogs } from "./action-logs/action-logs.decorator.js";
+export { ActionLogsModule } from "./action-logs/action-logs.module.js";
+export { ActionLogType } from "./action-logs/dto/action-log-type.enum.js";
 export type { AiHubProxyConfig } from "./ai-hub/ai-hub-proxy.config.js";
 export { AiHubProxyModule } from "./ai-hub/ai-hub-proxy.module.js";
 export { AiModeMcpModule, type AiModeMcpModuleOptions } from "./ai-mode-mcp/ai-mode-mcp.module.js";
@@ -220,6 +223,10 @@ export type { FileUploadInput, FileUploadInterface } from "./file-utils/file-upl
 export { createFileUploadInputFromUrl, slugifyFilename } from "./file-utils/files.utils.js";
 export { FocalPoint } from "./file-utils/focal-point.enum.js";
 export { getCenteredPosition, getMaxDimensionsFromArea, type ImageDimensionsAndCoordinates } from "./file-utils/images.util.js";
+export { FullTextSearchArgs } from "./full-text-search/dto/full-text-search.args.js";
+export { FullTextSearchHighlight, FullTextSearchResult, FullTextSearchSnippet } from "./full-text-search/dto/full-text-search-result.object.js";
+export { FullTextSearchResults, FullTextSearchTypeCount } from "./full-text-search/dto/full-text-search-results.object.js";
+export { FullTextSearchType } from "./full-text-search/dto/full-text-search-type.object.js";
 export { PaginatedEntityInfo } from "./full-text-search/dto/paginated-entity-info.js";
 export { EntityInfoFullTextObject } from "./full-text-search/entities/entity-info-full-text.object.js";
 export { FullTextSearchModule } from "./full-text-search/full-text-search.module.js";
@@ -313,6 +320,7 @@ export {
     type UserPermissionsUserServiceInterface,
     type Users,
 } from "./user-permissions/user-permissions.types.js";
+export { UserStorageService } from "./user-permissions/user-storage.service.js";
 export { CreateWarnings, type CreateWarningsServiceInterface } from "./warnings/decorators/create-warnings.decorator.js";
 export type { WarningData } from "./warnings/dto/warning-data.js";
 export { WarningsModule } from "./warnings/warning.module.js";

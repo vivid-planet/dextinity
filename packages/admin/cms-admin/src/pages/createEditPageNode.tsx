@@ -345,6 +345,7 @@ export function createEditPageNode<AdditionalFormValues extends object = object>
                                         }}
                                     </Field>
                                 )}
+
                                 <FormSpy subscription={{ values: true, dirtyFields: true }}>
                                     {({ values, dirtyFields }) => {
                                         if (!values.slug) {
@@ -371,11 +372,7 @@ export function createEditPageNode<AdditionalFormValues extends object = object>
                                                     </Typography>
                                                 </FieldContainer>
                                                 {mode === "edit" && dirtyFields.slug && isRedirectSourceAvailable && (
-                                                    <Box
-                                                        sx={{
-                                                            mt: 3,
-                                                        }}
-                                                    >
+                                                    <Box mt={3}>
                                                         <FieldContainer
                                                             variant="horizontal"
                                                             label={
@@ -407,12 +404,7 @@ export function createEditPageNode<AdditionalFormValues extends object = object>
                                                                             </>
                                                                         }
                                                                     >
-                                                                        <Box
-                                                                            component="span"
-                                                                            sx={{
-                                                                                marginLeft: 1,
-                                                                            }}
-                                                                        >
+                                                                        <Box component="span" marginLeft={1}>
                                                                             <IconButton>
                                                                                 <Info />
                                                                             </IconButton>
@@ -424,12 +416,7 @@ export function createEditPageNode<AdditionalFormValues extends object = object>
                                                             <CheckboxField
                                                                 initialValue={isActivePage}
                                                                 label={
-                                                                    <Typography
-                                                                        sx={{
-                                                                            display: "flex",
-                                                                            alignItems: "center",
-                                                                        }}
-                                                                    >
+                                                                    <Typography display="flex" alignItems="center">
                                                                         <div>
                                                                             <Typography variant="body1">
                                                                                 <FormattedMessage
@@ -442,12 +429,7 @@ export function createEditPageNode<AdditionalFormValues extends object = object>
                                                                                 />
                                                                             </Typography>
                                                                             {numberOfDescendants > 0 && (
-                                                                                <Typography
-                                                                                    variant="body2"
-                                                                                    sx={{
-                                                                                        color: "rgba(0, 0, 0, 0.6)",
-                                                                                    }}
-                                                                                >
+                                                                                <Typography variant="body2" color="rgba(0, 0, 0, 0.6)">
                                                                                     <FormattedMessage
                                                                                         tagName="span"
                                                                                         id="dextinity.pages.pages.page.createAutomaticRedirects.labelSubline"
@@ -477,13 +459,11 @@ export function createEditPageNode<AdditionalFormValues extends object = object>
                                         );
                                     }}
                                 </FormSpy>
-                                <Box
-                                    sx={{
-                                        marginY: 6,
-                                    }}
-                                >
+
+                                <Box marginY={6}>
                                     <Divider />
                                 </Box>
+
                                 <Field
                                     label={intl.formatMessage({
                                         id: "dextinity.pages.pages.page.documentType",
@@ -518,6 +498,7 @@ export function createEditPageNode<AdditionalFormValues extends object = object>
                                         variant="horizontal"
                                     />
                                 )}
+
                                 {additionalFormFields}
                             </>
                         );

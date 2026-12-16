@@ -1,5 +1,14 @@
 import { type RefObject, useEffect, useState } from "react";
 
+/** The target if it is an element. Works for elements of a frame, which `instanceof Element` of this window doesn't recognize. */
+export function toElement(target: EventTarget | null): Element | null {
+    return isElement(target) ? target : null;
+}
+
+function isElement(target: EventTarget | null): target is Element {
+    return target != null && "nodeType" in target && target.nodeType === Node.ELEMENT_NODE;
+}
+
 /**
  * Where an element sits in its document, as the child positions from `body` down. Frames that show the same page at the same size
  * have the same structure, so the path finds the same element in another frame, or in the same frame after a reload.

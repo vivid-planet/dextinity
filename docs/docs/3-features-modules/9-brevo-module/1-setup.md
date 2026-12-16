@@ -508,7 +508,7 @@ export const getBrevoContactConfig = (intl: IntlShape): BrevoContactConfig => {
                 <TextField
                     label={
                         <FormattedMessage
-                            id="brevoContact.fields.salutation"
+                            id="brevoContact.fields.firstName"
                             defaultMessage="First name"
                         />
                     }
@@ -518,7 +518,7 @@ export const getBrevoContactConfig = (intl: IntlShape): BrevoContactConfig => {
                 <TextField
                     label={
                         <FormattedMessage
-                            id="brevoContact.fields.salutation"
+                            id="brevoContact.fields.lastName"
                             defaultMessage="Last name"
                         />
                     }
@@ -814,7 +814,7 @@ const getMasterMenuData = ({
                     type: "route",
                     primary: (
                         <FormattedMessage
-                            id="menu.newsletter.emailCampaigns"
+                            id="menu.newsletter.contacts"
                             defaultMessage="Contacts"
                         />
                     ),

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -6,11 +6,12 @@ import { compile } from "sass";
 import ts from "typescript";
 
 import { parseTokens, type TokenDefinition } from "../src/storybook/docs/parseTokens";
-import { findProperty, metaComponentNameOf, metaObjectOf, parseStoryFile } from "./storyFile";
+import { metaComponentOf, parseModule, resolveImport } from "./componentFile";
+import { findProperty, metaObjectOf, parseStoryFile } from "./storyFile";
 
 const sourceDirectory = path.resolve(import.meta.dirname, "../src");
-const indexFile = path.join(sourceDirectory, "index.ts");
-const componentsDirectory = path.join(sourceDirectory, "components");
+const entryFiles = [path.join(sourceDirectory, "index.ts"), path.join(sourceDirectory, "table/index.ts")];
+const componentDirectories = [path.join(sourceDirectory, "components"), path.join(sourceDirectory, "table")];
 const tokenReferencePattern = /var\(\s*(--dextinity-[a-z0-9-]+)/g;
 
 type DeclaredToken = TokenDefinition & { tokensFile: string };
@@ -31,7 +32,7 @@ export function componentTokensOf(storyFilePath: string): ComponentTokens | unde
     if (listedTokens !== undefined) {
         return { tokens: parseTokens(listedTokens), sourceFiles: [storyFilePath] };
     }
-    const componentFile = metaComponentFileOf(storyFilePath);
+    const componentFile = metaComponentOf(storyFilePath)?.file;
     if (componentFile === undefined) {
         return undefined;
     }
@@ -43,7 +44,7 @@ export function componentTokensOf(storyFilePath: string): ComponentTokens | unde
     return {
         tokens: tokensReadThrough(readNames, declaredTokens, path.dirname(componentFile)),
         sourceFiles: [
-            indexFile,
+            ...entryFiles,
             ...moduleFiles,
             ...compiledStylesheets.flatMap((compiled) => compiled.loadedUrls.map((url) => fileURLToPath(url))),
             ...new Set(declaredTokens.map(({ tokensFile }) => tokensFile)),
@@ -77,44 +78,20 @@ function stringValueOf(expression: ts.Expression, storyFile: ts.SourceFile): str
     return declaration?.initializer && stringValueOf(declaration.initializer, storyFile);
 }
 
-function metaComponentFileOf(storyFilePath: string) {
-    const storyFile = parseStoryFile(readFileSync(storyFilePath, "utf-8"), storyFilePath);
-    const componentName = metaComponentNameOf(storyFile);
-    if (componentName === undefined) {
-        return undefined;
-    }
-    const importDeclaration = storyFile.statements
-        .filter(ts.isImportDeclaration)
-        .find((statement) => importedNamesOf(statement).includes(componentName));
-    return importDeclaration && resolveImport(importDeclaration, storyFilePath);
-}
-
-function importedNamesOf(importDeclaration: ts.ImportDeclaration) {
-    const namedBindings = importDeclaration.importClause?.namedBindings;
-    return namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements.map((element) => element.name.text) : [];
-}
-
-function resolveImport(declaration: ts.ImportDeclaration | ts.ExportDeclaration, fromFile: string) {
-    const specifier = declaration.moduleSpecifier;
-    if (!specifier || !ts.isStringLiteral(specifier) || !specifier.text.startsWith(".")) {
-        return undefined;
-    }
-    const basePath = path.resolve(path.dirname(fromFile), specifier.text);
-    return [basePath, `${basePath}.tsx`, `${basePath}.ts`].find((candidate) => path.extname(candidate) !== "" && existsSync(candidate));
-}
-
 /**
- * The modules that `src/index.ts` exports a value from. Their components have their own docs page, so a component that imports one
- * doesn't list its tokens.
+ * The modules that an entry point (`src/index.ts`, `src/table/index.ts`) exports a value from. Their components have their own docs
+ * page, so a component that imports one doesn't list its tokens.
  */
 function exportedModuleFiles() {
-    const index = ts.createSourceFile(indexFile, readFileSync(indexFile, "utf-8"), ts.ScriptTarget.Latest, true);
     return new Set(
-        index.statements
-            .filter(ts.isExportDeclaration)
-            .filter((statement) => !statement.isTypeOnly && exportsValue(statement))
-            .map((statement) => resolveImport(statement, indexFile))
-            .filter((file) => file !== undefined),
+        entryFiles.flatMap((entryFile) =>
+            ts
+                .createSourceFile(entryFile, readFileSync(entryFile, "utf-8"), ts.ScriptTarget.Latest, true)
+                .statements.filter(ts.isExportDeclaration)
+                .filter((statement) => !statement.isTypeOnly && exportsValue(statement))
+                .map((statement) => resolveImport(statement, entryFile))
+                .filter((file) => file !== undefined),
+        ),
     );
 }
 
@@ -132,7 +109,7 @@ function stylesheetsOf(componentFile: string, exportedModules: Set<string>) {
             continue;
         }
         moduleFiles.add(moduleFile);
-        const sourceFile = ts.createSourceFile(moduleFile, readFileSync(moduleFile, "utf-8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+        const sourceFile = parseModule(moduleFile);
         for (const statement of sourceFile.statements.filter(ts.isImportDeclaration)) {
             const importedFile = resolveImport(statement, moduleFile);
             if (importedFile === undefined || statement.importClause?.isTypeOnly) {
@@ -153,14 +130,17 @@ function tokenNamesIn(css: string) {
 }
 
 function declaredComponentTokens(): DeclaredToken[] {
-    return readdirSync(componentsDirectory, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .flatMap((directory) => {
-            const directoryPath = path.join(componentsDirectory, directory.name);
-            return readdirSync(directoryPath)
+    return componentDirectories
+        .flatMap((componentDirectory) =>
+            readdirSync(componentDirectory, { withFileTypes: true })
+                .filter((entry) => entry.isDirectory())
+                .map((directory) => path.join(componentDirectory, directory.name)),
+        )
+        .flatMap((directoryPath) =>
+            readdirSync(directoryPath)
                 .filter((fileName) => fileName.endsWith(".tokens.scss"))
-                .map((fileName) => path.join(directoryPath, fileName));
-        })
+                .map((fileName) => path.join(directoryPath, fileName)),
+        )
         .sort()
         .flatMap((tokensFile) => parseTokens(readFileSync(tokensFile, "utf-8")).map((token) => ({ ...token, tokensFile })));
 }

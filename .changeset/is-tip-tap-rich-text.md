@@ -16,7 +16,7 @@ class UrlLinkData {
 export class ManufacturerInput {
     @IsNullable()
     @IsTipTapRichText({ link: UrlLinkData })
-    @Field(() => GraphQLJSONObject, { nullable: true })
+    @Field(() => GraphQLJSONObject, { nullable: true, defaultValue: null })
     description?: TipTapRichTextContent;
 }
 ```

@@ -1039,7 +1039,7 @@ input ManufacturerInput {
   address: AddressInput
   addressAsEmbeddable: AddressAsEmbeddableInput!
   coordinates: CoordinatesInput
-  description: JSONObject
+  description: JSONObject = null
   name: String!
   productType: ProductType = null
 }

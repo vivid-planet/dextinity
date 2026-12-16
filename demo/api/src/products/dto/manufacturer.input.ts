@@ -34,7 +34,7 @@ export class ManufacturerInput {
     productType?: ProductType;
     @IsNullable()
     @IsTipTapRichText({ textBlocks: [{ name: "paragraph", tag: "p" }] })
-    @Field(() => GraphQLJSONObject, { nullable: true })
+    @Field(() => GraphQLJSONObject, { nullable: true, defaultValue: null })
     description?: TipTapRichTextContent;
 }
 @InputType()

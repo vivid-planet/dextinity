@@ -674,7 +674,7 @@ On the API, store the content in a JSON property and validate it in the input wi
 export class ManufacturerInput {
     @IsNullable()
     @IsTipTapRichText({ textBlocks: [{ name: "paragraph", tag: "p" }] })
-    @Field(() => GraphQLJSONObject, { nullable: true })
+    @Field(() => GraphQLJSONObject, { nullable: true, defaultValue: null })
     description?: TipTapRichTextContent;
 }
 ```

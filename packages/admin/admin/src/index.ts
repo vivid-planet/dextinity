@@ -220,11 +220,7 @@ export { MasterLayoutContext } from "./mui/MasterLayoutContext";
 export { MuiThemeProvider } from "./mui/ThemeProvider";
 export { renderFinalFormChildren } from "./renderFinalFormChildren";
 // Keeps the editor's TipTap commands typed for an `Editor` created with `getTipTapRichTextExtensions`, since the declaration files don't import the extensions otherwise.
-import "./tipTapRichTextEditor/extensions/InlineStyleMark";
-import "./tipTapRichTextEditor/extensions/Link";
-import "./tipTapRichTextEditor/extensions/NonBreakingSpace";
-import "./tipTapRichTextEditor/extensions/Placeholder";
-import "./tipTapRichTextEditor/extensions/SoftHyphen";
+import "./tipTapRichTextEditor/commands";
 
 export { RouterBrowserRouter, type RouterBrowserRouterProps } from "./router/BrowserRouter";
 export { RouterConfirmationDialog, type RouterConfirmationDialogClassKey, type RouterConfirmationDialogProps } from "./router/ConfirmationDialog";

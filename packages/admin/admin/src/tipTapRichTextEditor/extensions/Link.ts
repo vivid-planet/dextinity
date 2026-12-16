@@ -2,15 +2,6 @@ import { Mark, mergeAttributes } from "@tiptap/core";
 
 import { createJsonDataAttribute, parseJsonData } from "./jsonDataAttribute";
 
-declare module "@tiptap/core" {
-    interface Commands<ReturnType> {
-        richTextEditorLink: {
-            setLinkData: (attrs: { data: any }) => ReturnType;
-            unsetLinkData: () => ReturnType;
-        };
-    }
-}
-
 export const Link = Mark.create({
     name: "link",
     inclusive: false,

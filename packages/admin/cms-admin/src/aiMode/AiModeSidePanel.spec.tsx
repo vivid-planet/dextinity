@@ -143,6 +143,27 @@ function FormToolset() {
     return null;
 }
 
+function ArticleForms() {
+    const [id, setId] = useState("a");
+
+    return (
+        <>
+            <ArticleFormToolset id={id} />
+            <button onClick={() => setId("b")}>Open article b</button>
+        </>
+    );
+}
+
+function ArticleFormToolset({ id }: { id: string }) {
+    useAiModeToolset({
+        id: "articleForm",
+        description: "The form of an article",
+        targetId: id,
+        tools: [createTool("set_article_values", () => `Changed article ${id}`)],
+    });
+    return null;
+}
+
 // Registers its toolset in the commit that navigates to the top menu, like a page whose data is cached.
 function TopMenuToolset() {
     const { pathname } = useLocation();
@@ -151,7 +172,11 @@ function TopMenuToolset() {
 }
 
 function getRegisteredTools() {
-    return bridge.registerHostTools.mock.lastCall?.[0] as Array<{ name: string; handler: (args: Record<string, unknown>) => unknown }>;
+    return bridge.registerHostTools.mock.lastCall?.[0] as Array<{
+        name: string;
+        inputSchema: Record<string, unknown>;
+        handler: (args: Record<string, unknown>) => unknown;
+    }>;
 }
 
 function renderSidePanel({
@@ -407,6 +432,19 @@ describe("AiModeSidePanel", () => {
         fireEvent.click(screen.getByRole("button", { name: "Toggle page" }));
 
         expect(await editPage?.handler({})).toBe("edit_page isn't available on the page that is open in the admin anymore.");
+    });
+
+    it("binds a call of a tool that isn't read-only to the entity it was made for", async () => {
+        renderSidePanel({ beforeSidePanel: <ArticleForms /> });
+        const setArticleValues = getRegisteredTools().find(({ name }) => name === "set_article_values");
+        expect(setArticleValues?.inputSchema).toMatchObject({ properties: { targetId: { const: "a" } }, required: ["targetId"] });
+
+        fireEvent.click(screen.getByRole("button", { name: "Open article b" }));
+
+        expect(await setArticleValues?.handler({ targetId: "a" })).toBe(
+            `set_article_values didn't run: the call was for the targetId "a", but the admin now shows the targetId "b". Read the state of what is open in the admin again before you retry.`,
+        );
+        expect(await setArticleValues?.handler({ targetId: "b" })).toBe("Changed article b");
     });
 
     it("reports the changes of a tool as lost when its page closes while the call runs", async () => {

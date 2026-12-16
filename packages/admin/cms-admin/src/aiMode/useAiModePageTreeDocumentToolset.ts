@@ -105,6 +105,7 @@ export function useAiModePageTreeDocumentToolset<PageState extends PageTreeDocum
                   id: pageTreeDocumentToolsetId,
                   description: `The editor of the ${getDocumentTypeLabel(state.documentType)} open in the page tree. It has its unsaved changes, which the tools of the MCP server don't.`,
                   context: state,
+                  targetId: pageTreeNodeId,
                   tools: createPageTreeDocumentTools({
                       state,
                       useCaseExamples,

@@ -35,6 +35,7 @@ export function AiModeFormToolset({ entityName, entityLabel, id, fields }: AiMod
             id ? `The form of the ${entityLabel} with the ID ${id}.` : `The form for a new ${entityLabel}, which is created when the user saves it.`
         } It has only its own fields: read data shown elsewhere, e.g. on another tab, only from a tool that returns it.`,
         context: { id: id ?? null, hasChanges: dirty },
+        targetId: id,
         tools: createFormTools({
             entityName,
             entityLabel,

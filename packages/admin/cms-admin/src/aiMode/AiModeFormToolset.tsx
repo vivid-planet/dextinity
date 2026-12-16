@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useForm, useFormState } from "react-final-form";
+import { v4 as uuid } from "uuid";
 
 import { useBlocksConfig } from "../blocks/config/BlocksConfigContext";
 import { useBlockContext } from "../blocks/context/useBlockContext";
@@ -30,7 +31,7 @@ export function AiModeFormToolset({ entityName, entityLabel, id, fields }: AiMod
     const { isBlockSupported } = useBlocksConfig();
     const { scope } = useContentScope();
     // Every form for a new entity has no ID, so an edit made for one of them mustn't run in another one the user opens later.
-    const [newEntityTargetId] = useState(() => `new-${crypto.randomUUID()}`);
+    const [newEntityTargetId] = useState(() => `new-${uuid()}`);
 
     useAiModeToolset({
         id: getAiModeFormToolsetId(entityName),

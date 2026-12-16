@@ -196,16 +196,3 @@ export const MediaBlock = createOneOfBlock({ supportedBlocks: { image: DamImageB
 ```
 
 Keys in `supportedBlocks` must be **camelCase** and **identical** across all layers (API, Admin, Site).
-
----
-
-## Naming conventions (API layer)
-
-| Element                               | Convention                          | Example                 |
-| ------------------------------------- | ----------------------------------- | ----------------------- |
-| File name                             | kebab-case ending in `.block.ts`    | `product-card.block.ts` |
-| `BlockData` class                     | `{BlockName}BlockData`              | `ProductCardBlockData`  |
-| `BlockInput` class                    | `{BlockName}BlockInput`             | `ProductCardBlockInput` |
-| Exported constant                     | `{BlockName}Block`                  | `ProductCardBlock`      |
-| Block name (3rd arg of `createBlock`) | PascalCase, **no** "Block" suffix   | `"ProductCard"`         |
-| Enum values                           | camelCase matching the string value | `left = "left"`         |

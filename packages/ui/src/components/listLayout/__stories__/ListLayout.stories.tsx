@@ -1,12 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-    type ColumnFiltersState,
-    type ColumnVisibilityState,
-    createColumnHelper,
-    type PaginationState,
-    type RowSelectionState,
-    type SortingState,
-} from "@tanstack/react-table";
+import { type ColumnFiltersState, createColumnHelper, type RowSelectionState, type SortingState } from "@tanstack/react-table";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -18,6 +11,7 @@ import { actionsColumn } from "../../../table/table/actionsColumn";
 import { selectionColumn } from "../../../table/table/selectionColumn";
 import { Table } from "../../../table/table/Table";
 import { TableColumnsButton } from "../../../table/table/TableColumnsButton";
+import { useStoredTableSettings } from "../../../table/table/useStoredTableSettings";
 import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
 import { BulkActionBar } from "../../bulkActionBar/BulkActionBar";
 import { Button } from "../../button/Button";
@@ -117,18 +111,23 @@ const columns = columnHelper.columns([
 ]);
 
 interface JobAdsPageProps {
+    storageKey: string;
     stickyHeader?: boolean;
     pageSize?: number;
 }
 
-function JobAdsPage({ stickyHeader, pageSize = 10 }: JobAdsPageProps) {
+function JobAdsPage({ storageKey, stickyHeader, pageSize = 10 }: JobAdsPageProps) {
     const [globalFilter, setGlobalFilter] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-    const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
     const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
     const [sorting, setSorting] = useState<SortingState>([{ id: "title", desc: false }]);
-    const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
+    const [pageIndex, setPageIndex] = useState(0);
+    const { pagination, onPaginationChange, columnVisibility, onColumnVisibilityChange } = useStoredTableSettings(storageKey, {
+        pageSize,
+        pageIndex,
+        onPageIndexChange: setPageIndex,
+    });
 
     const table = useTable({
         columns,
@@ -137,10 +136,10 @@ function JobAdsPage({ stickyHeader, pageSize = 10 }: JobAdsPageProps) {
         state: { globalFilter, columnFilters, columnVisibility, rowSelection, sorting, pagination },
         onGlobalFilterChange: setGlobalFilter,
         onColumnFiltersChange: setColumnFilters,
-        onColumnVisibilityChange: setColumnVisibility,
+        onColumnVisibilityChange,
         onRowSelectionChange: setRowSelection,
         onSortingChange: setSorting,
-        onPaginationChange: setPagination,
+        onPaginationChange,
     });
 
     const statusColumn = table.getColumn("status");
@@ -224,7 +223,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, more filters, and a menu of the columns; the table with selection, sorting, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
+                    "Structured content of one type as a table: the page header with scope, count, and primary action; a toolbar with search, status filters, more filters, and a menu of the columns; the table with selection, sorting by one or more columns, row menu, and paging. A row opens the edit page; with a selection, the bulk action bar appears above the paging.",
             },
             story: { inline: false, height: "960px" },
         },
@@ -250,7 +249,9 @@ type Story = StoryObj<typeof meta>;
 /**
  * The job ads of the career portal inside the app frame, in a `Table` with `selectionColumn`, a `TableRowLink` in the title cell,
  * and `actionsColumn`. `useTable` searches, filters, sorts, and pages the rows; the `FilterBar` and the `BulkActionBar` are page code. A
- * change of the search or a filter clears the selection and goes back to the first page.
+ * change of the search or a filter clears the selection and goes back to the first page. A click with Shift on a second column title,
+ * e.g. Status after Department, sorts the rows by both columns. `useStoredTableSettings` keeps the page size and the hidden columns after
+ * a reload.
  *
  * **Rules**
  *
@@ -260,7 +261,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
     render: ({ stickyHeader }) => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage stickyHeader={stickyHeader} />
+            <JobAdsPage storageKey="listLayoutDefault" stickyHeader={stickyHeader} />
         </PageTypeShell>
     ),
 };
@@ -273,7 +274,7 @@ export const StickyHeader: Story = {
     args: { stickyHeader: true },
     render: ({ stickyHeader }) => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage stickyHeader={stickyHeader} pageSize={50} />
+            <JobAdsPage storageKey="listLayoutStickyHeader" stickyHeader={stickyHeader} pageSize={50} />
         </PageTypeShell>
     ),
 };
@@ -284,7 +285,7 @@ export const StickyHeader: Story = {
 export const FilterAndSelect: Story = {
     render: () => (
         <PageTypeShell currentId="job-ads">
-            <JobAdsPage />
+            <JobAdsPage storageKey="listLayoutFilterAndSelect" />
         </PageTypeShell>
     ),
     play: async ({ canvas }) => {
@@ -327,7 +328,7 @@ export const Structure: Story = {
                         items={[
                             { title: "Page header", description: "Scope, count, primary action." },
                             { title: "Toolbar", description: "Search (/), status filters, more filters, columns, export." },
-                            { title: "Table", description: "Selection, sorting, row menu. A row opens the edit page." },
+                            { title: "Table", description: "Selection, sorting by one or more columns, row menu. A row opens the edit page." },
                             { title: "Footer", description: "Per page, pages. The bulk action bar appears above it with a selection." },
                         ]}
                     />

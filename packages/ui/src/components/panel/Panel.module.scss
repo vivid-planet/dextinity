@@ -26,6 +26,7 @@
     }
 
     &[data-padding="none"] {
+        display: flow-root;
         overflow: clip;
         padding: 0;
 

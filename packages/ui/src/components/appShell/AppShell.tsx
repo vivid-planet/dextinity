@@ -16,6 +16,8 @@ import { createPortal } from "react-dom";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import type { EnvironmentLabelColor } from "../environmentLabel/EnvironmentLabel";
+import { Icon } from "../icon/Icon";
+import { IconButton } from "../iconButton/IconButton";
 import { useKeyboardShortcut } from "../keyboardShortcut/useKeyboardShortcut";
 import styles from "./AppShell.module.scss";
 import { AppShellContext, type AppShellContextValue } from "./appShellContext";
@@ -31,12 +33,15 @@ type AppShellLayout = "wide" | "medium" | "narrow";
 export interface AppShellLabels {
     /** Accessible name of the navigation drawer on narrow windows. */
     navigation: string;
+    /** Accessible name of the button that closes the navigation drawer. */
+    closeNavigation: string;
     /** Accessible name of the assistant column and of the assistant sheet on narrow windows. */
     assistant: string;
 }
 
 const defaultLabels: AppShellLabels = {
     navigation: "Navigation",
+    closeNavigation: "Close navigation",
     assistant: "AI assistant",
 };
 
@@ -331,6 +336,18 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
                             <BaseDialog.Backdrop className={styles.backdrop} />
                             <BaseDialog.Popup aria-label={labels.navigation} className={styles.navDrawer}>
                                 {nav}
+                                <BaseDialog.Close
+                                    render={
+                                        <IconButton
+                                            variant="text"
+                                            color="secondary"
+                                            aria-label={labels.closeNavigation}
+                                            className={styles.navDrawerClose}
+                                        >
+                                            <Icon name="close" />
+                                        </IconButton>
+                                    }
+                                />
                             </BaseDialog.Popup>
                         </BaseDialog.Portal>
                     </BaseDialog.Root>

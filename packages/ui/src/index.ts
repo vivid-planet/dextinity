@@ -44,6 +44,9 @@ export { Checkbox, type CheckboxOwnerState, type CheckboxProps, type CheckboxSlo
 export { CheckboxGroup, type CheckboxGroupOption, type CheckboxGroupOwnerState } from "./components/checkboxGroup/CheckboxGroup";
 export { type CheckboxGroupProps, type CheckboxGroupSlotProps } from "./components/checkboxGroup/CheckboxGroup";
 export { Chip, type ChipOwnerState, type ChipProps } from "./components/chip/Chip";
+export { ColorPicker, type ColorPickerLabels, type ColorPickerOwnerState, type ColorPickerPreset } from "./components/colorPicker/ColorPicker";
+export { type ColorPickerProps } from "./components/colorPicker/ColorPicker";
+export { type HsvColor } from "./components/colorPicker/colorValues";
 export { Combobox, type ComboboxLabels, type ComboboxOwnerState, type ComboboxProps } from "./components/combobox/Combobox";
 export { type ComboboxValue } from "./components/combobox/Combobox";
 export { CommandPalette, type CommandPaletteGroup, type CommandPaletteItem } from "./components/commandPalette/CommandPalette";
@@ -51,6 +54,13 @@ export { type CommandPaletteLabels, type CommandPaletteOwnerState } from "./comp
 export { type CommandPaletteProps, type CommandPaletteSlotProps } from "./components/commandPalette/CommandPalette";
 export { ConfirmDialog, type ConfirmDialogOwnerState, type ConfirmDialogProps } from "./components/confirmDialog/ConfirmDialog";
 export { type ConfirmDialogSlotProps } from "./components/confirmDialog/ConfirmDialog";
+export {
+    ContentOverflow,
+    type ContentOverflowLabels,
+    type ContentOverflowOwnerState,
+    type ContentOverflowProps,
+    type ContentOverflowSlotProps,
+} from "./components/contentOverflow/ContentOverflow";
 export {
     CopyField,
     type CopyFieldLabels,
@@ -125,6 +135,14 @@ export {
     type FocalPointPickerProps,
     type FocalPointPickerSlotProps,
 } from "./components/focalPointPicker/FocalPointPicker";
+export { Grid, type GridOwnerState, type GridProps } from "./components/grid/Grid";
+export {
+    HoverActions,
+    type HoverActionsOwnerState,
+    type HoverActionsPlacement,
+    type HoverActionsProps,
+    type HoverActionsSlotProps,
+} from "./components/hoverActions/HoverActions";
 export { Icon, type IconOwnerState, type IconProps } from "./components/icon/Icon";
 export type { DefaultIconName, DefaultIconRegistry, DeprecatedIconAlias, IconName, IconRegistry } from "./components/icon/iconRegistry";
 export { IconButton, type IconButtonOwnerState, type IconButtonProps } from "./components/iconButton/IconButton";
@@ -132,6 +150,7 @@ export { type IconButtonSlotProps, type IconButtonSlots } from "./components/ico
 export { InfoMenu, type InfoMenuContact, type InfoMenuLabels, type InfoMenuOwnerState, type InfoMenuProps } from "./components/infoMenu/InfoMenu";
 export { type InfoMenuRelease, type InfoMenuReleaseChange, type InfoMenuReleaseChangeType } from "./components/infoMenu/InfoMenu";
 export { type InfoMenuSlotProps, type InfoMenuStatusColor } from "./components/infoMenu/InfoMenu";
+export { Inline, type InlineOwnerState, type InlineProps } from "./components/inline/Inline";
 export { Input, type InputOwnerState, type InputProps } from "./components/input/Input";
 export {
     describeKeyboardShortcut,
@@ -203,7 +222,12 @@ export {
     type PageHeaderSlotProps,
 } from "./components/pageHeader/PageHeader";
 export { defaultPaginationLabels, Pagination, type PaginationLabels, type PaginationSlotProps } from "./components/pagination/Pagination";
-export { type PaginationOwnerState, type PaginationProps } from "./components/pagination/Pagination";
+export {
+    type PaginationKnownTotalProps,
+    type PaginationOwnerState,
+    type PaginationProps,
+    type PaginationUnknownTotalProps,
+} from "./components/pagination/Pagination";
 export { Panel, type PanelOwnerState, type PanelProps, type PanelSlotProps, type PanelSlots } from "./components/panel/Panel";
 export { Picker, type PickerLabels, type PickerOwnerState, type PickerProps } from "./components/picker/Picker";
 export { Popover, type PopoverOwnerState, type PopoverPlacement, type PopoverProps } from "./components/popover/Popover";
@@ -213,6 +237,8 @@ export { QuickLook, type QuickLookItem, type QuickLookOwnerState, type QuickLook
 export { type QuickLookSlotProps } from "./components/quickLook/QuickLook";
 export { RadioGroup, type RadioGroupOption, type RadioGroupOwnerState } from "./components/radioGroup/RadioGroup";
 export { type RadioGroupProps, type RadioGroupSlotProps } from "./components/radioGroup/RadioGroup";
+export { type NumberRange, RangeInput, type RangeInputLabels, type RangeInputOwnerState } from "./components/rangeInput/RangeInput";
+export { type RangeInputProps, type RangeInputSlotProps } from "./components/rangeInput/RangeInput";
 export {
     RichTextEditor,
     type RichTextEditorFormat,
@@ -233,6 +259,7 @@ export {
 export { type SaveStateValue } from "./components/saveState/SaveState";
 export { ScopeSwitcher, type ScopeSwitcherDimension, type ScopeSwitcherLabels } from "./components/scopeSwitcher/ScopeSwitcher";
 export { type ScopeSwitcherOption, type ScopeSwitcherOwnerState, type ScopeSwitcherProps } from "./components/scopeSwitcher/ScopeSwitcher";
+export { Section, type SectionOwnerState, type SectionProps, type SectionSlotProps, type SectionSlots } from "./components/section/Section";
 export { SegmentedControl, type SegmentedControlOption, type SegmentedControlOwnerState } from "./components/segmentedControl/SegmentedControl";
 export { type SegmentedControlProps, type SegmentedControlSlotProps } from "./components/segmentedControl/SegmentedControl";
 export { Select, type SelectLabels, type SelectOption, type SelectOwnerState, type SelectProps } from "./components/select/Select";
@@ -244,8 +271,14 @@ export { type SideNavSlotProps, type SideNavSlots } from "./components/sideNav/S
 export { SideNavHeader, type SideNavHeaderLabels, type SideNavHeaderOwnerState } from "./components/sideNavHeader/SideNavHeader";
 export { type SideNavHeaderProps, type SideNavHeaderSlotProps } from "./components/sideNavHeader/SideNavHeader";
 export { Skeleton, type SkeletonOwnerState, type SkeletonProps, type SkeletonSlotProps } from "./components/skeleton/Skeleton";
+export { RangeSlider, type RangeSliderLabels, type RangeSliderOwnerState, type RangeSliderProps } from "./components/slider/RangeSlider";
+export { type RangeSliderSlotProps, type SliderRange } from "./components/slider/RangeSlider";
 export { Slider, type SliderOwnerState, type SliderProps, type SliderSlotProps } from "./components/slider/Slider";
 export { Spinner, type SpinnerOwnerState, type SpinnerProps } from "./components/spinner/Spinner";
+export { Split, type SplitOwnerState, type SplitProps, type SplitSlotProps } from "./components/split/Split";
+export { defaultSplitButtonLabels, SplitButton, type SplitButtonAction, type SplitButtonLabels } from "./components/splitButton/SplitButton";
+export { type SplitButtonOwnerState, type SplitButtonProps, type SplitButtonSlotProps } from "./components/splitButton/SplitButton";
+export { Stack, type StackOwnerState, type StackProps } from "./components/stack/Stack";
 export { StatTile, type StatTileLabels, type StatTileOwnerState, type StatTileProps, type StatTileSlotProps } from "./components/statTile/StatTile";
 export { type StatTileTrend } from "./components/statTile/StatTile";
 export { StatusIndicator, type StatusIndicatorOwnerState, type StatusIndicatorProps } from "./components/statusIndicator/StatusIndicator";
@@ -260,6 +293,7 @@ export { TableCell, type TableCellOwnerState, type TableCellProps } from "./comp
 export { TableHeader, type TableHeaderOwnerState, type TableHeaderProps, type TableHeaderSlotProps } from "./components/table/TableHeader";
 export {
     TableHeaderCell,
+    type TableHeaderCellLabels,
     type TableHeaderCellOwnerState,
     type TableHeaderCellProps,
     type TableHeaderCellSlotProps,
@@ -292,7 +326,7 @@ export {
 } from "./components/tooltip/Tooltip";
 export { TopBar, type TopBarLabels, type TopBarOwnerState, type TopBarProps } from "./components/topBar/TopBar";
 export { TreeDetailLayout, type TreeDetailLayoutOwnerState, type TreeDetailLayoutProps } from "./components/treeDetailLayout/TreeDetailLayout";
-export { type TreeDetailLayoutSlotProps } from "./components/treeDetailLayout/TreeDetailLayout";
+export { type TreeDetailLayoutLabels, type TreeDetailLayoutSlotProps } from "./components/treeDetailLayout/TreeDetailLayout";
 export { type TreeNode, TreeView, type TreeViewLabels, type TreeViewMove, type TreeViewSlotProps } from "./components/treeView/TreeView";
 export { defaultTreeViewLabels, getExpandableTreeNodeIds, type TreeViewOwnerState, type TreeViewProps } from "./components/treeView/TreeView";
 export { TreeViewExpandButtons, type TreeViewExpandButtonsLabels } from "./components/treeViewExpandButtons/TreeViewExpandButtons";
@@ -304,5 +338,5 @@ export {
 export { Typography, type TypographyOwnerState, type TypographyProps } from "./components/typography/Typography";
 export { type UndoableAction, type UndoToastLabels, type UndoToastOptions, useUndoToast } from "./components/undoToast/useUndoToast";
 export { UserMenu, type UserMenuLabels, type UserMenuOwnerState, type UserMenuProps } from "./components/userMenu/UserMenu";
-export type { ThemeBrand, ThemeColorScheme, ThemeDensity } from "./theme/types";
+export type { LayoutSpace, ThemeBrand, ThemeColorScheme, ThemeDensity } from "./theme/types";
 export { useThemePortalContainer } from "./utils/themePortalContainer";

@@ -76,12 +76,7 @@ export const VimeoVideoBlock: BlockInterface<VimeoVideoBlockData, State, VimeoVi
         const isInPaper = useBlockAdminComponentPaper();
 
         return (
-            <Box
-                sx={{
-                    padding: isInPaper ? 3 : 0,
-                    pb: 0,
-                }}
-            >
+            <Box padding={isInPaper ? 3 : 0} pb={0}>
                 <SelectPreviewComponent>
                     <BlocksFinalForm onSubmit={updateState} initialValues={state}>
                         <Field

@@ -1,0 +1,14 @@
+@mixin tokens {
+    // Height of the fade at the end of cut-off content
+    --dextinity-content-overflow-fade-size: 1lh;
+    // How far the button's hover background and focus ring reach beyond the content
+    --dextinity-content-overflow-button-outset: var(--dextinity-space-1);
+    // Corner radius of the button's hover background and focus ring
+    --dextinity-content-overflow-button-radius: var(--dextinity-radius-small);
+    // Background of the cut-off content on hover
+    --dextinity-content-overflow-button-background-hover: var(--dextinity-color-fill-hover);
+    // Color of the icon that marks cut-off content
+    --dextinity-content-overflow-icon-color: var(--dextinity-color-text-subtle);
+    // Color of the icon on hover
+    --dextinity-content-overflow-icon-color-hover: var(--dextinity-color-text);
+}

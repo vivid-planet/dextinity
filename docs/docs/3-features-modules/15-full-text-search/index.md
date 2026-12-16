@@ -101,13 +101,17 @@ PageTreeModule.forRoot({
 }),
 ```
 
-#### 4. Grant the permission
+#### 4. DAM files
+
+DAM files are always part of the search. Their file name, title and alt text are indexed, so a user with the `dam` permission finds them by these texts.
+
+#### 5. Grant the permission
 
 The `myFullTextSearch` GraphQL query requires the `fullTextSearch` permission. Add it to the appropriate roles in your user permissions configuration.
 
 A user only finds entities in the content scopes they have the required permission for. Entities without a scope only need the permission. The `scope` argument only filters the results, so it can never return entities the user has no permission for. The search checks the content scopes returned by `getContentScopesForUser` and `getPermissionsForUser`, and doesn't call `isAllowed`, so a check in an overridden `isAllowed` doesn't apply to it.
 
-#### 5. The GraphQL query
+#### 6. The GraphQL query
 
 Once the module is set up, the following query is available:
 
@@ -151,21 +155,21 @@ Ids are only unique per entity. With Apollo Client, use `fetchPolicy: "no-cache"
 
 Block content is indexed by extracting all text from the block tree and weighting it by heading level:
 
-| HTML heading | PostgreSQL weight |
-| ------------ | ----------------- |
-| `h1`         | A (highest)       |
-| `h2`         | B                 |
-| `h3`         | C                 |
-| `h4`–`h6`, other text | D (lowest) |
+| HTML heading          | PostgreSQL weight |
+| --------------------- | ----------------- |
+| `h1`                  | A (highest)       |
+| `h2`                  | B                 |
+| `h3`                  | C                 |
+| `h4`–`h6`, other text | D (lowest)        |
 
 Pass block data directly to `entityToMikroOrmFullText` as additional arguments after the weighted fields object:
 
 ```typescript
 entityToMikroOrmFullText(
     { A: news.title, D: news.slug }, // plain text fields with explicit weights
-    news.content,                    // block data — text extracted and weighted automatically
-    news.teaser,                     // additional blocks can be added
-)
+    news.content, // block data — text extracted and weighted automatically
+    news.teaser, // additional blocks can be added
+);
 ```
 
 Text extraction works by traversing the block tree depth-first and calling `searchText()` on each visible block. Built-in blocks such as `createRichTextBlock` already implement this method. For custom blocks, implement `searchText()` on the `BlockData` class to return the text that should be indexed:
@@ -198,7 +202,12 @@ Child blocks do not need to collect their children's text manually — the trave
 `@dextinity/cms-admin` exports a ready-to-use `SearchHeaderItem` component. Add it to your application's `Header`:
 
 ```tsx title="MasterHeader.tsx"
-import { ContentScopeControls, Header, SearchHeaderItem, UserHeaderItem } from "@dextinity/cms-admin";
+import {
+    ContentScopeControls,
+    Header,
+    SearchHeaderItem,
+    UserHeaderItem,
+} from "@dextinity/cms-admin";
 
 const MasterHeader = () => {
     return (
@@ -211,7 +220,7 @@ const MasterHeader = () => {
 };
 ```
 
-The search opens in a dialog, also with Ctrl+K or ⌘K. It groups the results by type. It labels a type and shows its icon with the `displayName` and `icon` of the type in [`entityMeta`](../../2-core-concepts/7-dependencies/index.md#entities) or with the `displayName` and `menuIcon` of the page tree document type, and opens a result with the `resolvePath()` of its entity in `entityMeta`. Results of entities that aren't registered in `entityMeta` can't be opened.
+The search opens in a dialog, also with Ctrl+K or ⌘K. The arrow keys move through the results, and Enter opens the active one. It groups the results by type. It labels a type and shows its icon with the `displayName` and `icon` of the type in [`entityMeta`](../../2-core-concepts/7-dependencies/index.md#entities) or with the `displayName` and `menuIcon` of the page tree document type, and opens a result with the `resolvePath()` of its entity in `entityMeta`. Results of entities that aren't registered in `entityMeta` can't be opened.
 
 ### Site
 
@@ -263,11 +272,15 @@ export class SiteFullTextSearchResolver {
             where.scopes = { $contains: [{ ...scope }] };
         }
 
-        const [matches, totalCount] = await this.entityManager.findAndCount(EntityInfoFullTextObject, where, {
-            offset,
-            limit,
-            populate: ["entityInfo"],
-        });
+        const [matches, totalCount] = await this.entityManager.findAndCount(
+            EntityInfoFullTextObject,
+            where,
+            {
+                offset,
+                limit,
+                populate: ["entityInfo"],
+            },
+        );
 
         return new PaginatedEntityInfo(
             matches.map((match) => match.entityInfo),
@@ -304,7 +317,11 @@ class FullTextSearchBlockInput extends BlockInput {
     }
 }
 
-export const FullTextSearchBlock = createBlock(FullTextSearchBlockData, FullTextSearchBlockInput, "FullTextSearch");
+export const FullTextSearchBlock = createBlock(
+    FullTextSearchBlockData,
+    FullTextSearchBlockInput,
+    "FullTextSearch",
+);
 ```
 
 Add it to your page content block's `supportedBlocks` map:

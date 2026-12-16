@@ -6,7 +6,7 @@ import { SegmentedControl } from "../../../../components/segmentedControl/Segmen
 import { Select } from "../../../../components/select/Select";
 import { Switch } from "../../../../components/switch/Switch";
 import styles from "./assetLibrary.module.scss";
-import type { LibraryLocation, LibrarySortKey, SmartFilter } from "./AssetLibraryContext";
+import { getLibrarySort, type LibraryLocation, type LibrarySortKey, type SmartFilter } from "./AssetLibraryContext";
 import type { AssetKind } from "./assetLibraryData";
 
 export const kindFilters: { value: AssetKind | null; label: string }[] = [
@@ -51,6 +51,7 @@ export function LibraryFilterDrawer({
     canIncludeSubfolders,
     onReset,
 }: LibraryFilterDrawerProps) {
+    const columnSort = getLibrarySort(location.sorting);
     return (
         <Drawer
             open={open}
@@ -72,15 +73,15 @@ export function LibraryFilterDrawer({
                     <Field label="Field">
                         <Select
                             name="sort"
-                            value={location.sort.key}
-                            onChange={(key) => key != null && onChange({ sort: { ...location.sort, key: key as LibrarySortKey } })}
+                            value={columnSort.id}
+                            onChange={(id) => id != null && onChange({ sorting: [{ ...columnSort, id }] })}
                             options={(Object.keys(sortLabels) as LibrarySortKey[]).map((key) => ({ value: key, label: sortLabels[key] }))}
                         />
                     </Field>
                     <SegmentedControl
                         aria-label="Order"
-                        value={location.sort.direction}
-                        onChange={(direction) => onChange({ sort: { ...location.sort, direction } })}
+                        value={columnSort.desc ? "descending" : "ascending"}
+                        onChange={(direction) => onChange({ sorting: [{ ...columnSort, desc: direction === "descending" }] })}
                         options={[
                             { value: "ascending", label: "Ascending" },
                             { value: "descending", label: "Descending" },

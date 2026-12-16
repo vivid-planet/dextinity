@@ -21,26 +21,14 @@ export const TablePagination = ({ totalCount, pagingInfo, rowName }: IProps) => 
     return (
         <TableCell colSpan={1000}>
             <Toolbar>
-                <Grid
-                    container
-                    sx={{
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                    }}
-                >
+                <Grid container justifyContent="space-between" alignItems="center">
                     <Grid>
                         <Typography color="textPrimary" variant="body2">
                             <FormattedNumber value={totalCount} /> {rowName}
                         </Typography>
                     </Grid>
                     <Grid>
-                        <Grid
-                            container
-                            spacing={2}
-                            sx={{
-                                alignItems: "center",
-                            }}
-                        >
+                        <Grid container alignItems="center" spacing={2}>
                             {pagingInfo.totalPages && pagingInfo.currentPage && (
                                 <Grid>
                                     <Typography color="textSecondary" variant="body2">

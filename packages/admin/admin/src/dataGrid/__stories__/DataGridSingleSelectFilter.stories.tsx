@@ -53,11 +53,7 @@ export const BasicSingleSelect = {
                 <Box component="h4" sx={{ mb: 2 }}>
                     Basic SingleSelect Filter
                 </Box>
-                <Box
-                    sx={{
-                        height: 500,
-                    }}
-                >
+                <Box height={500}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -121,11 +117,7 @@ export const WithCustomLabels = {
                 <Box component="h4" sx={{ mb: 2 }}>
                     SingleSelect with Custom Labels
                 </Box>
-                <Box
-                    sx={{
-                        height: 500,
-                    }}
-                >
+                <Box height={500}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -180,11 +172,7 @@ export const WithLongLabels = {
                 <Box component="h4" sx={{ mb: 2 }}>
                     SingleSelect with Long Labels
                 </Box>
-                <Box
-                    sx={{
-                        height: 500,
-                    }}
-                >
+                <Box height={500}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -242,11 +230,7 @@ export const WithManyOptions = {
                 <Box component="h4" sx={{ mb: 2 }}>
                     SingleSelect with Many Options
                 </Box>
-                <Box
-                    sx={{
-                        height: 500,
-                    }}
-                >
+                <Box height={500}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -304,11 +288,7 @@ export const WithCustomCellContent = {
                 <Box component="h4" sx={{ mb: 2 }}>
                     SingleSelect with Custom Cell Content
                 </Box>
-                <Box
-                    sx={{
-                        height: 500,
-                    }}
-                >
+                <Box height={500}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -375,11 +355,7 @@ export const MultipleSingleSelectColumns = {
                 <Box component="h4" sx={{ mb: 2 }}>
                     Multiple SingleSelect Columns
                 </Box>
-                <Box
-                    sx={{
-                        height: 500,
-                    }}
-                >
+                <Box height={500}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -457,11 +433,7 @@ export const DifferentDensityModes = {
                 <Box component="h4" sx={{ mb: 2 }}>
                     SingleSelect Filter - {density} Density
                 </Box>
-                <Box
-                    sx={{
-                        height: 500,
-                    }}
-                >
+                <Box height={500}>
                     <DataGrid
                         density={density}
                         rows={rows}

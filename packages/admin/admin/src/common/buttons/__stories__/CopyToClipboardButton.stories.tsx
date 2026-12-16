@@ -32,12 +32,7 @@ export const Basic = {
                         <Card>
                             <CardContent sx={{ textAlign: "center" }}>
                                 <Typography>Copy to the clipboard:</Typography>
-                                <Typography
-                                    sx={{
-                                        fontWeight: fontWeightMedium,
-                                        marginBottom: 4,
-                                    }}
-                                >
+                                <Typography fontWeight={fontWeightMedium} sx={{ marginBottom: 4 }}>
                                     “{text}”
                                 </Typography>
                                 <CopyToClipboardButton copyText={text} />

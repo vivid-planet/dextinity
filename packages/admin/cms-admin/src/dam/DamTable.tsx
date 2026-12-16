@@ -1,6 +1,6 @@
 import { useQuery } from "@apollo/client/react";
 import { type IFilterApi, Stack, StackMainContent, StackPage, StackSwitch, Toolbar, useStackApi, useTableQueryFilter } from "@dextinity/admin";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { CurrentDamFolderProvider } from "./CurrentDamFolderProvider";
@@ -65,21 +65,27 @@ const Folder = ({ id, filterApi, renderWithFullHeightMainContent, ...props }: Fo
                     <DamSettings contentScopeIndicator={props.contentScopeIndicator} />
                 </StackPage>
                 <StackPage name="folder" title={data?.damFolder.name}>
-                    {(selectedId) => {
-                        setSelectedFolderId(selectedId);
-                        return (
-                            <Folder
-                                id={selectedId}
-                                filterApi={filterApi}
-                                renderWithFullHeightMainContent={renderWithFullHeightMainContent}
-                                {...props}
-                            />
-                        );
-                    }}
+                    {(selectedId: string) => (
+                        <SubFolder
+                            id={selectedId}
+                            onFolderIdChange={setSelectedFolderId}
+                            filterApi={filterApi}
+                            renderWithFullHeightMainContent={renderWithFullHeightMainContent}
+                            {...props}
+                        />
+                    )}
                 </StackPage>
             </StackSwitch>
         </CurrentDamFolderProvider>
     );
+};
+
+const SubFolder = ({ onFolderIdChange, ...props }: FolderProps & { id: string; onFolderIdChange: (id: string) => void }) => {
+    useEffect(() => {
+        onFolderIdChange(props.id);
+    }, [onFolderIdChange, props.id]);
+
+    return <Folder {...props} />;
 };
 
 export interface DamConfig {

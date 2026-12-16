@@ -18,11 +18,7 @@ export default {
 export const _FinalFormFileSelect = {
     render: () => {
         return (
-            <Box
-                sx={{
-                    maxWidth: 1600,
-                }}
-            >
+            <Box maxWidth={1600}>
                 <Form<FormValues>
                     onSubmit={(values) => {
                         //

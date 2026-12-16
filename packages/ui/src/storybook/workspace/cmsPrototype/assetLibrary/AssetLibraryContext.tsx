@@ -1,3 +1,4 @@
+import type { SortingState } from "@tanstack/react-table";
 import { createContext, type Dispatch, type PropsWithChildren, type SetStateAction, useContext, useState } from "react";
 
 import { ToastViewport } from "../../../../components/toast/ToastViewport";
@@ -10,12 +11,23 @@ export type LibraryView = "tiles" | "list";
 export type LibrarySortKey = "name" | "modified" | "size" | "kind";
 export type SmartFilter = "unused" | "archived";
 
+export function isLibrarySortKey(value: string): value is LibrarySortKey {
+    return value === "name" || value === "modified" || value === "size" || value === "kind";
+}
+
+/** The column that `sorting` sorts the items by, and its direction. */
+export function getLibrarySort(sorting: SortingState): { id: LibrarySortKey; desc: boolean } {
+    const columnSort = sorting.at(0);
+    return columnSort != null && isLibrarySortKey(columnSort.id) ? { id: columnSort.id, desc: columnSort.desc } : { id: "name", desc: false };
+}
+
 /** What the library shows; kept while the user visits an asset's detail page, so that "Assets" leads back to the same place. */
 export interface LibraryLocation {
     folderId: string | null;
     view: LibraryView;
     tileSize: number;
-    sort: { key: LibrarySortKey; direction: "ascending" | "descending" };
+    /** The column the items are sorted by, as the only entry. */
+    sorting: SortingState;
     page: number;
     pageSize: number;
     kind: AssetKind | null;
@@ -30,7 +42,7 @@ const initialLocation: LibraryLocation = {
     folderId: null,
     view: "tiles",
     tileSize: 168,
-    sort: { key: "name", direction: "ascending" },
+    sorting: [{ id: "name", desc: false }],
     page: 1,
     pageSize: 100,
     kind: null,

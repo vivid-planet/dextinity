@@ -12,6 +12,7 @@ import { StoryAssistant } from "../StoryAssistant";
 import styles from "./PageTypeShell.module.scss";
 import { usePrototypeNavigation } from "./prototypeNavigation";
 import { usePrototypeSession } from "./prototypeSession";
+import { ShellCommandPalette } from "./ShellCommandPalette";
 
 function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
     const prototype = usePrototypeNavigation();
@@ -57,13 +58,14 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
     const [ownAssistantOpen, setOwnAssistantOpen] = useState(false);
     const assistantOpen = prototype?.assistantOpen ?? ownAssistantOpen;
     const setAssistantOpen = prototype?.onAssistantOpenChange ?? setOwnAssistantOpen;
+    const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     return (
         <>
             <AppShell
                 nav={<ShellNav initialCurrentId={currentId} />}
                 topBar={
                     <TopBar
-                        onSearchClick={() => undefined}
+                        onSearchClick={() => setCommandPaletteOpen(true)}
                         scope={
                             <StoryScopeSwitcher
                                 key={`scope-${session?.userName}`}
@@ -86,6 +88,16 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                 {session?.banner != null && <div className={styles.sessionBanner}>{session.banner}</div>}
                 {children}
             </AppShell>
+            <ShellCommandPalette
+                open={commandPaletteOpen}
+                onOpenChange={setCommandPaletteOpen}
+                navGroups={prototype?.navGroups ?? []}
+                onNavigate={(id) => prototype?.navigate(id, "navigation")}
+                navCollapsed={navCollapsed}
+                onNavCollapsedChange={setNavCollapsed}
+                onAssistantOpen={() => setAssistantOpen(true)}
+                disableGlobalKeyboardShortcut={prototype == null}
+            />
             {overlay}
         </>
     );

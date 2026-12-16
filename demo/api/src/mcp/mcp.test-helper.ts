@@ -12,6 +12,7 @@ import {
     PageTreeNodeDocumentEntityScopeService,
     PageTreeService,
     UserPermissionsModule,
+    UserStorageService,
 } from "@dextinity/cms-api";
 import { EntityManager, MikroORM, NotFoundError } from "@mikro-orm/postgresql";
 import type { Client } from "@modelcontextprotocol/client";
@@ -88,6 +89,7 @@ if (!discoverServiceToken) {
 const permissionProviders: Provider[] = [
     PageTreeNodeDocumentEntityScopeService,
     contentScopeServiceProvider,
+    UserStorageService,
     { provide: "access-control-service", useValue: accessControlService },
     { provide: "user-permissions-options", useValue: { systemUsers: ["system-user"] } },
 ];
@@ -159,16 +161,20 @@ export async function createMcpTestApp(providers: Provider[] = []) {
     app.useGlobalFilters(new ExceptionFilter(false));
     await app.listen(0);
     const clients: Record<string, Client> = {};
+    const userStorageService = app.get(UserStorageService);
+    // The test client calls the MCP endpoint in memory, past the middleware that starts the user storage of a request.
+    const withUserStorage = <T>(call: () => Promise<T>) =>
+        new Promise<T>((resolve, reject) => userStorageService.run(() => void call().then(resolve, reject)));
 
     return {
         endpoint: `${await app.getUrl()}/api/mcp`.replace("[::1]", "127.0.0.1"),
         async listTools(user = "editor") {
             clients[user] ??= await connectMcpClient(app, { headers: { "x-test-user": user } });
-            return (await clients[user].listTools()).tools;
+            return (await withUserStorage(() => clients[user].listTools())).tools;
         },
         async callTool(name: string, args: Record<string, unknown>, user = "editor") {
             clients[user] ??= await connectMcpClient(app, { headers: { "x-test-user": user } });
-            const result = await clients[user].callTool({ name, arguments: args });
+            const result = await withUserStorage(() => clients[user].callTool({ name, arguments: args }));
             const [content] = result.content as { type: "text"; text: string }[];
             return { text: content.text, isError: result.isError === true };
         },

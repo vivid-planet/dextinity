@@ -133,6 +133,7 @@ beforeAll(async () => {
             provide: EntityManager,
             useValue: {
                 findOne: async (_: unknown, id: string) => (id === aboutPage.id ? aboutPage : (pages.find((page) => page.id === id) ?? null)),
+                getUnitOfWork: () => ({ getPersistStack: () => new Set() }),
             },
         },
         { provide: PagesService, useValue: pagesService },

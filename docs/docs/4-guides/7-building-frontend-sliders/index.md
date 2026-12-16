@@ -9,7 +9,8 @@ This guide explains how to build sliders (also called carousels) in the site wit
 A project should use only one slider library.
 Decide which one at the start of the project, based on the sliders in the design.
 
-We use Embla by default. It's lightweight, comes without styles, and is sufficient for most sliders.
+We use Embla by default.
+It's lightweight, comes without styles, and is sufficient for most sliders.
 The [Demo](https://github.com/vivid-planet/dextinity/tree/main/demo) uses Embla.
 
 Use Swiper instead of Embla only if the project needs features that would take a lot of effort to build with Embla, for example:
@@ -51,7 +52,8 @@ It wraps Embla and its accessibility plugin, and adds what the plugin is missing
 </Carousel>
 ```
 
-For examples, see `MediaGalleryBlock` (`demo/site/src/common/blocks/`) and `SliderBlock` (`demo/site/src/documents/pages/blocks/`) in the Demo. `SliderBlock` also uses dots (`CarouselDots`).
+For examples, see `MediaGalleryBlock` (`demo/site/src/common/blocks/`) and `SliderBlock` (`demo/site/src/documents/pages/blocks/`) in the Demo.
+`SliderBlock` also uses dots (`CarouselDots`).
 
 Use this one component for all sliders in the project instead of setting up Embla in every block.
 Accessibility, keyboard navigation and the controls depend on it, so they are built and tested once.
@@ -74,8 +76,10 @@ Test the slider with the keyboard only and with a screen reader afterwards (see 
 
 ### Things to keep in mind
 
-- Style disabled buttons with `[aria-disabled="true"]` and visible slides with `:not([aria-hidden="true"])`. The accessibility plugin sets these attributes, not `disabled` or a class.
-- With `align: "center"`, Embla calculates the offset of the first slide on the client, so the slides jump sideways after loading. When you use it, apply the same offset in CSS, so the layout rendered by the server already matches.
+- Style disabled buttons with `[aria-disabled="true"]` and visible slides with `:not([aria-hidden="true"])`.
+  The accessibility plugin sets these attributes, not `disabled` or a class.
+- With `align: "center"`, Embla calculates the offset of the first slide on the client, so the slides jump sideways after loading.
+  When you use it, apply the same offset in CSS, so the layout rendered by the server already matches.
 
 ## Swiper
 
@@ -91,7 +95,8 @@ Import the CSS of Swiper and of every module you use, and override the `.swiper-
 
 ### Accessibility
 
-Swiper's accessibility isn't complete out of the box. Wrap Swiper in one shared component that sets up the following, and use it for all Swiper sliders in the project:
+Swiper's accessibility isn't complete out of the box.
+Wrap Swiper in one shared component that sets up the following, and use it for all Swiper sliders in the project:
 
 - **`A11y` module:** Enable it and pass translated messages:
 
@@ -143,8 +148,10 @@ Swiper's accessibility isn't complete out of the box. Wrap Swiper in one shared 
     };
     ```
 
-- **Arrow keys:** The `Keyboard` module reacts to the arrow keys anywhere on the page, so all carousels in view move at once. Handle the arrow keys on the element of each carousel instead and call `swiper.slidePrev()` and `swiper.slideNext()`, like `useArrowKeyNavigation` of the Embla `Carousel` component.
-- **Hidden slides:** Swiper doesn't make hidden slides unfocusable. Set `inert` on all slides that aren't visible when the slider initializes, and update it whenever the visible slides change, for example on the `slideChange` and `resize` events.
+- **Arrow keys:** The `Keyboard` module reacts to the arrow keys anywhere on the page, so all carousels in view move at once.
+  Handle the arrow keys on the element of each carousel instead and call `swiper.slidePrev()` and `swiper.slideNext()`, like `useArrowKeyNavigation` of the Embla `Carousel` component.
+- **Hidden slides:** Swiper doesn't make hidden slides unfocusable.
+  Set `inert` on all slides that aren't visible when the slider initializes, and update it whenever the visible slides change, for example on the `slideChange` and `resize` events.
 - **Reduced motion:** Set `speed` to `0` for users who prefer reduced motion, and don't start the `Autoplay` module for them.
 
 ## Testing
@@ -156,4 +163,5 @@ Test every slider, with Embla and with Swiper:
 - Check with one slide, with exactly as many slides as fit into the viewport, and with many slides: the controls are hidden when all slides fit.
 - Reload the page: the slider doesn't jump, also with centered slides.
 - Enable reduced motion in the operating system: there are no animations, and autoplay doesn't start.
-- Automated tools such as Stark or axe often report wrong contrast errors for text on images. Check these manually.
+- Automated tools such as Stark or axe often report wrong contrast errors for text on images.
+  Check these manually.

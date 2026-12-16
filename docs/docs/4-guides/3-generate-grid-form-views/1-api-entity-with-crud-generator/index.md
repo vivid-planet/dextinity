@@ -4,7 +4,9 @@ title: API Entity with CRUD Generator
 
 ## Generating an entity with the API-Generator
 
-Since we are building the API first, we will start by generating a new entity. Navigate to the `api` folder and create a new directory, for example, `api/src/customer`. Inside this directory, create a new file `customer.entity.ts` with the following content:
+Since we are building the API first, we will start by generating a new entity.
+Navigate to the `api` folder and create a new directory, for example, `api/src/customer`.
+Inside this directory, create a new file `customer.entity.ts` with the following content:
 
 ```typescript
 import { CrudField, CrudGenerator } from "@dextinity/cms-api";
@@ -47,11 +49,13 @@ cd api
 npm run api-generator
 ```
 
-The **API Generator** will generate multiple files inside the specified `../generated` output directory. It will contain a `customer.resolver.ts` and some DTO-related files (`customer.filter.ts`, `customer.input.ts`, `customer.sort.ts`, `customer.args.ts`, `paginated-customer.ts`).
+The **API Generator** will generate multiple files inside the specified `../generated` output directory.
+It will contain a `customer.resolver.ts` and some DTO-related files (`customer.filter.ts`, `customer.input.ts`, `customer.sort.ts`, `customer.args.ts`, `paginated-customer.ts`).
 
 ![CustomerGeneratedDirectoryStructure](./images/customerDirectoryStructure.png)
 
-To integrate the new entity into the application, you have to add a new NestJS module. Create a new file `customer.module.ts` in the `api/src/customer` directory with the following content:
+To integrate the new entity into the application, you have to add a new NestJS module.
+Create a new file `customer.module.ts` in the `api/src/customer` directory with the following content:
 
 ```typescript
 import { MikroOrmModule } from "@mikro-orm/nestjs";

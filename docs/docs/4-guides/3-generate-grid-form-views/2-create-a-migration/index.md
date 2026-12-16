@@ -2,7 +2,8 @@
 title: Create a migration
 ---
 
-Now it's time to create a simple migration that will create an empty table in the database for the newly created Customer entity. First of all, create a migration with the following command:
+Now it's time to create a simple migration that will create an empty table in the database for the newly created Customer entity.
+First of all, create a migration with the following command:
 
 ```
 npx mikro-orm migration:create
@@ -10,7 +11,9 @@ npx mikro-orm migration:create
 
 ![CreateMigration](./images/createMigration.png)
 
-Mikro ORM will create a Migrations file in the `api/migrations` directory. Revise the migrations and clean unnecessary SQL statements. The migrations to create the Customer table should then look something like:
+Mikro ORM will create a Migrations file in the `api/migrations` directory.
+Revise the migrations and clean unnecessary SQL statements.
+The migrations to create the Customer table should then look something like:
 
 ```typescript
 import { Migration } from "@mikro-orm/migrations";

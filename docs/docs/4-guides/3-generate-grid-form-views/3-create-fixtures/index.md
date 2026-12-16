@@ -2,7 +2,11 @@
 title: Create fixtures
 ---
 
-To insert some data into the database, we will use fixtures. Fixtures are a way to insert data into the database. The fixtures are defined in the `db/fixtures/generators` directory in the `api` directory. To generate fixtures, it's often useful to generate a lot of data. [@faker-js/faker](https://github.com/faker-js/faker) is often a good choice for generating a lot of random data.
+To insert some data into the database, we will use fixtures.
+Fixtures are a way to insert data into the database.
+The fixtures are defined in the `db/fixtures/generators` directory in the `api` directory.
+To generate fixtures, it's often useful to generate a lot of data.
+[@faker-js/faker](https://github.com/faker-js/faker) is often a good choice for generating a lot of random data.
 
 ## Create Fixtures
 
@@ -62,7 +66,8 @@ export class FixturesCommand extends CommandRunner {
 
 ## Execute Fixtures
 
-Everything should be set up now. To execute the fixtures, run the following command:
+Everything should be set up now.
+To execute the fixtures, run the following command:
 
 ```bash
 cd api

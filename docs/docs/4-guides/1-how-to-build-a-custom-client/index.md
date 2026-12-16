@@ -76,7 +76,8 @@ As said before, we are working with page content attached to a page tree node.
 The page tree is a tree structure that contains all the pages in the system.
 Each page tree node has an `id` that can be used to fetch the page data from the API.
 
-> **Note:** Blocks can also be attached to other data (e.g., structured data, news, ...). Loading and rendering will be similar, but also a bit different depending on the use case.
+> **Note:** Blocks can also be attached to other data (e.g., structured data, news, ...).
+> Loading and rendering will be similar, but also a bit different depending on the use case.
 
 To fetch the corresponding data, we will make use of the `pageTreeNode` field in the `Query` type.
 The `pageTreeNode` field returns a PageTreeNode object that contains the necessary page data.
@@ -387,7 +388,8 @@ Which root blocks are available depends on the page type and the configuration o
 Another root block, which is not requested in this example, would be the `seo` field.
 This root block will contain all the necessary and available SEO information for the page in a block data structure.
 
-The following JSON structure represents a `HeadlineBlock` in the page content. This block is used to display a headline with optional additional text (eyebrow) and a specific headline level:
+The following JSON structure represents a `HeadlineBlock` in the page content.
+This block is used to display a headline with optional additional text (eyebrow) and a specific headline level:
 
 Example:
 
@@ -431,7 +433,8 @@ Example:
     - `level`: The level of the headline, e.g., "header-one"
 - `userGroup`: Specifies the user group that can view the block, e.g., "All"
 
-This block data structure is an example. The block data is very flexible and can look different depending on the block type and implementation in the project.
+This block data structure is an example.
+The block data is very flexible and can look different depending on the block type and implementation in the project.
 
 #### Special block types
 

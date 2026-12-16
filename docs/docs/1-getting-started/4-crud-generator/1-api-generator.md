@@ -8,8 +8,8 @@ The API Generator can be used to generate the usual CRUD operations in GraphQL f
 
 ## Annotate entity
 
-The API Generator uses the entity and the fields defined within it to generate resolvers, services, inputs, and other
-DTOs for the feature. For this, the entity must be annotated with the `CrudGenerator` decorator:
+The API Generator uses the entity and the fields defined within it to generate resolvers, services, inputs, and other DTOs for the feature.
+For this, the entity must be annotated with the `CrudGenerator` decorator:
 
 ```ts
 @CrudGenerator({ requiredPermission: "products" })
@@ -19,8 +19,8 @@ export class Product extends BaseEntity {
 ```
 
 :::info
-For features that should exist only once per scope (e.g., a footer), there is the special `CrudSingleGenerator`
-decorator. The usage of both decorators is the same.
+For features that should exist only once per scope (e.g., a footer), there is the special `CrudSingleGenerator` decorator.
+The usage of both decorators is the same.
 :::
 
 ### `@CrudGenerator()` options
@@ -37,8 +37,8 @@ decorator. The usage of both decorators is the same.
 
 ## Annotate field
 
-By default, all entities' fields are used for search, filtering, sorting, and input. If you want to change this for a
-specific field (e.g., making `description` not filterable), you can adjust it with the `@CrudField` decorator.
+By default, all entities' fields are used for search, filtering, sorting, and input.
+If you want to change this for a specific field (e.g., making `description` not filterable), you can adjust it with the `@CrudField` decorator.
 
 ```ts
 @CrudField({
@@ -63,8 +63,8 @@ description: string;
 
 ## Generating code
 
-After the entity has been successfully annotated, you can run the API Generator. Newer projects should already have an
-`api-generator` npm script.
+After the entity has been successfully annotated, you can run the API Generator.
+Newer projects should already have an `api-generator` npm script.
 If it's still missing, you can add it to `api/package.json`:
 
 ```json
@@ -77,15 +77,18 @@ If it's still missing, you can add it to `api/package.json`:
 }
 ```
 
-Now you can run the generator with `npm run api-generator`. The generated files are located in `generated/` folders.
+Now you can run the generator with `npm run api-generator`.
+The generated files are located in `generated/` folders.
 
 :::info
-Although this is generated code, it should still be checked into the repository. This enables a quick start of the API.
+Although this is generated code, it should still be checked into the repository.
+This enables a quick start of the API.
 :::
 
 ### Watch Mode
 
-The api-generator script also supports the `-w` or `--watch` flag. This will watch for changes in the .entity.ts files and regenerate the corresponding files.
+The api-generator script also supports the `-w` or `--watch` flag.
+This will watch for changes in the .entity.ts files and regenerate the corresponding files.
 
 ```json
 {
@@ -124,7 +127,8 @@ export class ProductsModule {}
 Depending on the magic fields of the entity (e.g., `position`), the service might not be generated.
 :::
 
-Done! The CRUD operations now appear in the GraphQL schema and can be used.
+Done!
+The CRUD operations now appear in the GraphQL schema and can be used.
 
 :::warning
 **The generated code must be viewed as a self-contained unit and can change incompatibly even between minor versions.**
@@ -134,8 +138,7 @@ You should not reference the generated code externally (except, of course, to pr
 
 ## Changing the entity
 
-When making changes (e.g., adding a new field) to an entity annotated with the CrudGenerator, the API Generator must be
-run again: `npm run api-generator`.
+When making changes (e.g., adding a new field) to an entity annotated with the CrudGenerator, the API Generator must be run again: `npm run api-generator`.
 
 ## Magic fields
 
@@ -143,8 +146,8 @@ The API generator supports the following magic fields:
 
 ### position
 
-Adding a `position` field enables item ordering. The generated code ensures unique positions and updates them during
-create, update, or delete actions.
+Adding a `position` field enables item ordering.
+The generated code ensures unique positions and updates them during create, update, or delete actions.
 
 ```ts
 @Field(() => Int)
@@ -172,8 +175,8 @@ A `status` field lets you filter items by status in the list query.
 
 ### scope
 
-The API generator treats a `scope` as a [Dextinity content scope](/docs/core-concepts/content-scope/). A `scope` arg is added to the list
-and create operations, ensuring the [scope check](/docs/core-concepts/user-permissions/access-control/#scope-check) can be made.
+The API generator treats a `scope` as a [Dextinity content scope](/docs/core-concepts/content-scope/).
+A `scope` arg is added to the list and create operations, ensuring the [scope check](/docs/core-concepts/user-permissions/access-control/#scope-check) can be made.
 
 If no `scope` field is present, the scope check is skipped for all operations.
 
@@ -184,7 +187,8 @@ Adding a `slug` field generates a `entityBySlug` operation in the API.
 ## Customizing
 
 :::warning
-Don't make any changes in the generated files! They will be overwritten during the next run of the API Generator.
+Don't make any changes in the generated files!
+They will be overwritten during the next run of the API Generator.
 :::
 
 If the generated code does not meet your requirements, there are two ways to add custom functionality:
@@ -198,8 +202,8 @@ If the generated code does not meet your requirements, there are two ways to add
 
 #### Resolver
 
-You can't add custom code to the generated resolver directly. Instead, the recommended way is to create a second,
-non-generated resolver for specific functionality:
+You can't add custom code to the generated resolver directly.
+Instead, the recommended way is to create a second, non-generated resolver for specific functionality:
 
 ```ts
 // products/generated/product.resolver.ts
@@ -221,7 +225,8 @@ export class CustomProductResolver {
 
 GraphQL will automatically "merge" the resolvers if the returned entities in `@Resolver(() => Entity)` is identical.
 
-While it is generally discouraged to extend the generated resolvers, it is possible to do so. This can be useful if you need to modify small parts of the resolver or your custom code needs to reuse code from the generated resolver.
+While it is generally discouraged to extend the generated resolvers, it is possible to do so.
+This can be useful if you need to modify small parts of the resolver or your custom code needs to reuse code from the generated resolver.
 
 ```ts
 @Resolver(() => Product)
@@ -236,8 +241,8 @@ Only add the CustomProductResolver to the module if you extend the generated res
 
 #### Service
 
-You can't add custom code to the generated service directly. Instead, the recommended way is to create a second,
-non-generated service for specific functionality:
+You can't add custom code to the generated service directly.
+Instead, the recommended way is to create a second, non-generated service for specific functionality:
 
 ```ts
 // products/generated/products.service.ts
@@ -309,7 +314,8 @@ export class ProductService implements CrudGeneratorHooksService {
 }
 ```
 
-The API Generator inspects the hooks service using ts-morph at generation time to detect which hooks are defined and which options (e.g., `currentUser`, `scope`, `args`) are used. Only the hooks that are defined in the service class are called in the generated resolver.
+The API Generator inspects the hooks service using ts-morph at generation time to detect which hooks are defined and which options (e.g., `currentUser`, `scope`, `args`) are used.
+Only the hooks that are defined in the service class are called in the generated resolver.
 
 #### Available hooks and their options
 
@@ -318,11 +324,13 @@ The API Generator inspects the hooks service using ts-morph at generation time t
 | `validateCreateInput` | `currentUser`, `scope` (if entity has scope), `args` (for each dedicated resolver arg) | Called before a new entity is persisted.     |
 | `validateUpdateInput` | `currentUser`, `entity` (the existing entity)                                          | Called before an existing entity is updated. |
 
-Each hook returns `Promise<MutationError[]>`. Return an empty array when validation passes.
+Each hook returns `Promise<MutationError[]>`.
+Return an empty array when validation passes.
 
 #### Mutation response with a hooks service
 
-When a `hooksService` is provided, the generated mutations no longer return the entity directly. Instead, they return a payload object that contains both the entity and any validation errors:
+When a `hooksService` is provided, the generated mutations no longer return the entity directly.
+Instead, they return a payload object that contains both the entity and any validation errors:
 
 ```graphql
 type CreateProductPayload {
@@ -362,7 +370,8 @@ export class ProductsModule {}
 
 ### Scaffolding
 
-If the generated code doesn't fit your needs at all, you can "scaffold" the code. To do this, you must
+If the generated code doesn't fit your needs at all, you can "scaffold" the code.
+To do this, you must
 
 1. Remove the `@Crud\*` decorators from the entity
 
@@ -400,9 +409,9 @@ Now the code is completely under your control and can be adjusted as needed.
 :::warning
 **Scaffolding is all or nothing!**
 
-If you decide to scaffold, you must remove all code from the /generated folder. It's not possible to "split" the code,
-e.g. by scaffolding only the resolver and keeping the DTOs generated. This will likely lead to major issues during the
-next major update (maybe even after minor updates).
+If you decide to scaffold, you must remove all code from the /generated folder.
+It's not possible to "split" the code, e.g. by scaffolding only the resolver and keeping the DTOs generated.
+This will likely lead to major issues during the next major update (maybe even after minor updates).
 :::
 
 ### FAQ: Extend or scaffold?
@@ -419,7 +428,8 @@ Instead, create a second, custom resolver [as described above](#resolver).
 
 #### I need custom logic only in my create mutation
 
-If you need validation or pre-processing logic in the create mutation, consider using a [hooks service](#hooks-service). This keeps the rest of the CRUD operations generated and adds a strongly-typed way to return validation errors.
+If you need validation or pre-processing logic in the create mutation, consider using a [hooks service](#hooks-service).
+This keeps the rest of the CRUD operations generated and adds a strongly-typed way to return validation errors.
 
 If a hooks service is not sufficient (e.g., you need to change the mutation signature), you can deactivate `create` in the `@CrudGenerator` decorator:
 
@@ -433,5 +443,5 @@ export class Product extends BaseEntity<Product, "id"> {
 }
 ```
 
-Then create a second, custom resolver and implement the create mutation there. This way, the other CRUD operations are
-still managed by the generator.
+Then create a second, custom resolver and implement the create mutation there.
+This way, the other CRUD operations are still managed by the generator.

@@ -30,7 +30,8 @@ cd dextinity
 
 The script installs the Node.js version and the dependencies, and creates the local configuration files.
 
-The script switches to the Node.js version only inside its own shell. Switch to it in your terminal as well, then build the packages:
+The script switches to the Node.js version only inside its own shell.
+Switch to it in your terminal as well, then build the packages:
 
 ```bash
 nvm use
@@ -54,13 +55,17 @@ pnpm exec dev-pm start @demo
 | API     | http://localhost:4000/api/graphql |
 | Site    | http://localhost:3000             |
 
-The admin requires a login. Choose the user "Admin" on the login page. See [How to reach the services](application-structure#how-to-reach-the-services) for how the login works.
+The admin requires a login.
+Choose the user "Admin" on the login page.
+See [How to reach the services](application-structure#how-to-reach-the-services) for how the login works.
 
-If another application already uses these ports, run `pnpm run assign-ports` before starting the Demo. It moves all ports by the same offset, for example the admin to http://localhost:8100.
+If another application already uses these ports, run `pnpm run assign-ports` before starting the Demo.
+It moves all ports by the same offset, for example the admin to http://localhost:8100.
 
 ## Add example content
 
-The database is empty at first. Once the API is running, fill it with example content:
+The database is empty at first.
+Once the API is running, fill it with example content:
 
 ```bash
 pnpm --filter dextinity-demo-api run fixtures

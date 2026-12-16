@@ -21,7 +21,8 @@ Used to integrate Dextinity into a NestJS application.
 
 ### @dextinity/brevo-api
 
-Integrates the newsletter and email marketing service Brevo into the API. See [Brevo Module](../3-features-modules/9-brevo-module/index.md).
+Integrates the newsletter and email marketing service Brevo into the API.
+See [Brevo Module](../3-features-modules/9-brevo-module/index.md).
 
 ## Admin {#adminPackage}
 
@@ -35,13 +36,16 @@ Documentation and usage examples of the individual components and tools from `@d
 
 :::
 
-This is the core package that is used to build your Admin. Together with its accompanying packages `@dextinity/admin-*`, it provides components and tools for creating and managing the Admin's UI, routing, forms, and more.
+This is the core package that is used to build your Admin.
+Together with its accompanying packages `@dextinity/admin-*`, it provides components and tools for creating and managing the Admin's UI, routing, forms, and more.
 
 Components for use in forms generally have an accompanying component, optimized for use with [react-final-form](https://final-form.org/react), indicated by the component's name being prefixed with "FinalForm".
 
 Navigation and routing are managed by [react-router](https://reactrouter.com/).
 
-Using the `createDextinityTheme` function, you can create a theme that contains all the default styling for your admin. Custom options and styles can be added the same way as with MUI's [createTheme](https://mui.com/material-ui/customization/theming/#api) function. The resulting theme can simply be used with MUI's [ThemeProvider](https://mui.com/material-ui/customization/theming/#theme-provider).
+Using the `createDextinityTheme` function, you can create a theme that contains all the default styling for your admin.
+Custom options and styles can be added the same way as with MUI's [createTheme](https://mui.com/material-ui/customization/theming/#api) function.
+The resulting theme can simply be used with MUI's [ThemeProvider](https://mui.com/material-ui/customization/theming/#theme-provider).
 
 #### @dextinity/admin-icons
 
@@ -56,7 +60,8 @@ Provides a customizable rich-text-editor component to allow advanced formatting 
 
 :::warning Deprecated
 
-This package is deprecated. Its components have been replaced by date and time pickers in `@dextinity/admin`.
+This package is deprecated.
+Its components have been replaced by date and time pickers in `@dextinity/admin`.
 See the [migration guide](../7-migration-guide/migration-from-v8-to-v9.md#replacement-of-cometadmin-date-time) for the replacement for each component.
 
 :::
@@ -83,13 +88,15 @@ Used to integrate Dextinity into a Next.js application.
 
 ### @dextinity/site-react
 
-Provides the framework-independent React components and helpers for the site, e.g., for rendering blocks. `@dextinity/site-nextjs` builds on this package and re-exports its components and helpers.
+Provides the framework-independent React components and helpers for the site, e.g., for rendering blocks.
+`@dextinity/site-nextjs` builds on this package and re-exports its components and helpers.
 
 ## Other packages {#otherPackages}
 
 ### @dextinity/mail-react
 
-Provides utilities for building HTML emails with React and [MJML](https://mjml.io/). See [Building HTML emails](../3-features-modules/13-building-html-emails/index.md).
+Provides utilities for building HTML emails with React and [MJML](https://mjml.io/).
+See [Building HTML emails](../3-features-modules/13-building-html-emails/index.md).
 
 ### @dextinity/cli
 
@@ -97,8 +104,10 @@ Provides the `dextinity` CLI, e.g., for generating block types from the API's bl
 
 ### @dextinity/agent-features
 
-Contains the agent skills and rules for Dextinity projects. See [Installing agent features](../4-guides/5-installing-agent-features.md).
+Contains the agent skills and rules for Dextinity projects.
+See [Installing agent features](../4-guides/5-installing-agent-features.md).
 
 ### @dextinity/eslint-config and @dextinity/eslint-plugin
 
-Provide the ESLint configurations for the API, Admin, and Site of Dextinity projects. `@dextinity/eslint-plugin` contains the custom ESLint rules that `@dextinity/eslint-config` uses.
+Provide the ESLint configurations for the API, Admin, and Site of Dextinity projects.
+`@dextinity/eslint-plugin` contains the custom ESLint rules that `@dextinity/eslint-config` uses.

@@ -25,7 +25,8 @@ Hooks for some cookie platforms are already implemented:
 - `useCookieBotCookieApi` for [CookieBot](https://www.cookiebot.com/)
 - `useLocalStorageCookieApi` This should never be used in production, only for local development and other environments that cannot embed the real cookie platform.
 
-For other platforms, a custom hook can be created. It must take no arguments and return a `CookieApi`.
+For other platforms, a custom hook can be created.
+It must take no arguments and return a `CookieApi`.
 
 ### LocalStorage Cookie Api
 

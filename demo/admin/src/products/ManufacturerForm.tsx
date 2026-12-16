@@ -10,13 +10,17 @@ import {
     messages,
     SwitchField,
     TextField,
+    type TipTapRichTextContent,
     TipTapRichTextEditorField,
+    type TipTapRichTextEditorLink,
     type TipTapRichTextEditorOptions,
     useFormApiRef,
     useStackSwitchApi,
 } from "@dextinity/admin";
 import { type AiModeFormField, AiModeFormToolset, queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
-import { Collapse, Divider } from "@mui/material";
+import { Collapse, Divider, TextField as MuiTextField } from "@mui/material";
+import { createTipTapRichTextHtmlConverter, type UrlLinkData } from "@src/common/tipTapRichText/htmlConversion";
+import { createTipTapRichTextMarkdownConverter } from "@src/common/tipTapRichText/markdownConversion";
 import { deepEqual } from "fast-equals";
 import type { FormApi } from "final-form";
 import { useMemo } from "react";
@@ -33,8 +37,10 @@ import type {
     GQLUpdateManufacturerMutationVariables,
 } from "./ManufacturerForm.gql.generated";
 
-type FormValues = Omit<GQLManufacturerFormDetailsFragment, "address" | "addressAsEmbeddable"> & {
+type FormValues = Omit<GQLManufacturerFormDetailsFragment, "address" | "addressAsEmbeddable" | "descriptionAsMarkdown" | "descriptionAsHtml"> & {
     useAlternativeAddress: boolean;
+    descriptionAsMarkdown: TipTapRichTextContent | null;
+    descriptionAsHtml: TipTapRichTextContent | null;
     address:
         | (Omit<NonNullable<GQLManufacturerFormDetailsFragment["address"]>, "streetNumber" | "alternativeAddress"> & {
               streetNumber: string | null;
@@ -59,6 +65,42 @@ type FormValues = Omit<GQLManufacturerFormDetailsFragment, "address" | "addressA
 const descriptionOptions: TipTapRichTextEditorOptions = {
     textBlocks: [{ name: "paragraph", tag: "p", label: <FormattedMessage id="manufacturer.description.paragraph" defaultMessage="Paragraph" /> }],
 };
+
+const urlLink: TipTapRichTextEditorLink<UrlLinkData> = {
+    createInitialData: () => ({ url: "" }),
+    Form: ({ data, onChange }) => (
+        <MuiTextField
+            fullWidth
+            type="url"
+            label={<FormattedMessage id="manufacturer.description.link.url" defaultMessage="URL" />}
+            value={data.url}
+            onChange={(event) => onChange({ url: event.target.value })}
+        />
+    ),
+};
+
+const descriptionAsMarkdownOptions: TipTapRichTextEditorOptions = {
+    textBlocks: [
+        { name: "paragraph", tag: "p", label: <FormattedMessage id="manufacturer.description.paragraph" defaultMessage="Paragraph" /> },
+        { name: "heading-2", tag: "h2", label: <FormattedMessage id="manufacturer.description.heading2" defaultMessage="Heading 2" /> },
+        { name: "heading-3", tag: "h3", label: <FormattedMessage id="manufacturer.description.heading3" defaultMessage="Heading 3" /> },
+    ],
+    strike: false,
+    sub: false,
+    sup: false,
+    link: urlLink,
+};
+const markdownConverter = createTipTapRichTextMarkdownConverter(descriptionAsMarkdownOptions);
+
+const descriptionAsHtmlOptions: TipTapRichTextEditorOptions = {
+    ...descriptionAsMarkdownOptions,
+    underline: true,
+    strike: true,
+    sub: true,
+    sup: true,
+    textAlign: true,
+};
+const htmlConverter = createTipTapRichTextHtmlConverter(descriptionAsHtmlOptions);
 
 interface FormProps {
     id?: string;
@@ -131,6 +173,8 @@ export function ManufacturerForm({ id }: FormProps) {
         }
         return {
             ...filteredData,
+            descriptionAsMarkdown: filteredData.descriptionAsMarkdown ? markdownConverter.fromMarkdown(filteredData.descriptionAsMarkdown) : null,
+            descriptionAsHtml: filteredData.descriptionAsHtml ? htmlConverter.fromHtml(filteredData.descriptionAsHtml) : null,
             useAlternativeAddress: !!filteredData.address?.alternativeAddress,
             address: filteredData.address
                 ? {
@@ -176,6 +220,8 @@ export function ManufacturerForm({ id }: FormProps) {
         }
         const output = {
             ...formValues,
+            descriptionAsMarkdown: formValues.descriptionAsMarkdown ? markdownConverter.toMarkdown(formValues.descriptionAsMarkdown) : null,
+            descriptionAsHtml: formValues.descriptionAsHtml ? htmlConverter.toHtml(formValues.descriptionAsHtml) : null,
             address: formValues.address
                 ? {
                       ...formValues.address,
@@ -276,6 +322,18 @@ export function ManufacturerForm({ id }: FormProps) {
                             name="description"
                             label={<FormattedMessage id="manufacturer.description" defaultMessage="Description" />}
                             options={descriptionOptions}
+                        />
+                        <TipTapRichTextEditorField
+                            fullWidth
+                            name="descriptionAsMarkdown"
+                            label={<FormattedMessage id="manufacturer.descriptionAsMarkdown" defaultMessage="Description (stored as Markdown)" />}
+                            options={descriptionAsMarkdownOptions}
+                        />
+                        <TipTapRichTextEditorField
+                            fullWidth
+                            name="descriptionAsHtml"
+                            label={<FormattedMessage id="manufacturer.descriptionAsHtml" defaultMessage="Description (stored as HTML)" />}
+                            options={descriptionAsHtmlOptions}
                         />
                     </FieldSet>
                     <FieldSet

@@ -36,6 +36,14 @@ export class ManufacturerInput {
     @IsTipTapRichText({ textBlocks: [{ name: "paragraph", tag: "p" }] })
     @Field(() => GraphQLJSONObject, { nullable: true, defaultValue: null })
     description?: TipTapRichTextContent;
+    @IsNullable()
+    @IsString()
+    @Field(() => String, { nullable: true, defaultValue: null })
+    descriptionAsMarkdown?: string;
+    @IsNullable()
+    @IsString()
+    @Field(() => String, { nullable: true, defaultValue: null })
+    descriptionAsHtml?: string;
 }
 @InputType()
 export class ManufacturerUpdateInput extends PartialType(ManufacturerInput) {}

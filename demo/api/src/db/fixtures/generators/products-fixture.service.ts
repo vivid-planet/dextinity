@@ -61,6 +61,8 @@ export class ProductsFixtureService {
                         },
                     ],
                 },
+                descriptionAsMarkdown: `**${faker.company.catchPhrase()}** ${faker.lorem.sentence()}`,
+                descriptionAsHtml: `<p><strong>${faker.company.catchPhrase()}</strong> ${faker.lorem.sentence()}</p>`,
             });
 
             this.entityManager.persist(manufacturer);

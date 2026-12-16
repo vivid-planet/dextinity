@@ -7,7 +7,8 @@ sidebar_position: -5
 
 - Follow the best practices described in the [official React documentation](https://react.dev/).
 - Prefer Function Components over Class Components.
-- Create one file per "logical component." Multiple Function Components per file are allowed for structuring, styling, etc.
+- Create one file per "logical component."
+  Multiple Function Components per file are allowed for structuring, styling, etc.
 - Always use JSX (use React's `createElement` only to render a component taken from a prop or variable).
 - Use React's `PropsWithChildren` instead of defining children manually.
 - How to structure folders: "Move files around until it feels right."
@@ -128,7 +129,8 @@ type BarProps = {
 
 ## Defining boolean props
 
-Boolean flag props should generally be optional and not have a default value, as they are falsy by default.
+Boolean flag props should generally be optional.
+They may have a default value, for instance, to make the default explicit.
 
 :::warning Bad
 
@@ -138,8 +140,16 @@ type FooProps = {
 };
 ```
 
+:::
+
+:::tip Good
+
 ```tsx
-const Bar = ({ hidden = false }: BarProps) => {
+type BarProps = {
+    hidden?: boolean;
+};
+
+const Bar = ({ hidden }: BarProps) => {
     if (hidden) {
         // ...
     }
@@ -147,16 +157,12 @@ const Bar = ({ hidden = false }: BarProps) => {
 };
 ```
 
-:::
-
-:::tip Good
-
 ```tsx
 type BazProps = {
     hidden?: boolean;
 };
 
-const Baz = ({ hidden }: BazProps) => {
+const Baz = ({ hidden = false }: BazProps) => {
     if (hidden) {
         // ...
     }
@@ -284,43 +290,19 @@ import Icon from "../assets/icon.svg"
 
 :::
 
-**Background:** SVGs imported as modules end up in the JS bundle, which increases download and compile time. Additionally, when used as `<img>` tags, they cannot be manipulated (e.g., changing path color).
+**Background:** SVGs imported as modules end up in the JS bundle, which increases download and compile time.
+Additionally, when used as `<img>` tags, they cannot be manipulated (e.g., changing path color).
 
 ## Common Bugs
 
 :::info
-These are common pitfalls, not strict rules that must always be followed. The exception is the array index as `key`, which you must never use.
-:::
-
-### Never use the array index as `key`
-
-Use a unique identifier as the key, such as the item's `id`.
-
-Explanation: [Index as a key is considered an anti-pattern](https://robinpokorny.medium.com/index-as-a-key-is-an-anti-pattern-e0349aece318)
-
-:::warning Bad
-
-```tsx
-{
-    todos.map((todo, index) => <Todo {...todo} key={index} />);
-}
-```
-
-:::
-
-:::tip Good
-
-```tsx
-{
-    todos.map((todo) => <Todo {...todo} key={todo.id} />);
-}
-```
-
+These are common pitfalls, not strict rules that must always be followed.
 :::
 
 ### Conditional rendering
 
-Don't use the `&&` syntax when rendering, depending on a number. The value `0` will be rendered by React.
+Don't use the `&&` syntax when rendering, depending on a number.
+The value `0` will be rendered by React.
 
 Instead, compare the value to 0 or use the ternary operator (`? :`).
 
@@ -380,7 +362,8 @@ const Foo = (jobs) => {
 
 :::
 
-**Explanation:** They are recreated on every render and can lead to performance issues. (See also [Hooks API Reference – React](https://legacy.reactjs.org/docs/hooks-reference.html#usecallback))
+**Explanation:** They are recreated on every render and can lead to performance issues.
+(See also [Hooks API Reference – React](https://legacy.reactjs.org/docs/hooks-reference.html#usecallback))
 
 :::tip Good
 
@@ -485,8 +468,8 @@ function UserDetail({ id }: { id: string }) {
 
 :::
 
-**Explanation:** The child component should define for itself which fields of a GraphQL object it needs (and not rely on the parent component’s query!). This way,
-the child component is not directly affected by changes in the parent query, for example if a field is no longer queried.
+**Explanation:** The child component should define for itself which fields of a GraphQL object it needs (and not rely on the parent component’s query!).
+This way, the child component is not directly affected by changes in the parent query, for example if a field is no longer queried.
 
 ## Further reading / sources:
 

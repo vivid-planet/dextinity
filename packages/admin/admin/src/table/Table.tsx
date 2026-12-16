@@ -217,7 +217,7 @@ export class Table<TRow extends IRow> extends Component<ITableProps<TRow>> {
                 <TableBody>
                     {data.map((row, index) => {
                         const isSelected = this.isSelected(row.id);
-                        const renderTableRow = this.props.renderTableRow || ((props) => <DefaultTableRow {...props} />);
+                        const renderTableRow = this.props.renderTableRow || (({ key, ...props }) => <DefaultTableRow key={key} {...props} />);
                         return renderTableRow({
                             index,
                             row,

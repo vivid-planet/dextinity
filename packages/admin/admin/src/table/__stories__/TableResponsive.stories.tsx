@@ -48,7 +48,7 @@ export const Responsive: Story = {
             <Table
                 data={data}
                 totalCount={data.length}
-                renderTableRow={(props) => <ExampleTableRow {...props} showSecondRow={showSecondRow} />}
+                renderTableRow={({ key, ...props }) => <ExampleTableRow key={key} {...props} showSecondRow={showSecondRow} />}
                 columns={[
                     {
                         name: "foo1",

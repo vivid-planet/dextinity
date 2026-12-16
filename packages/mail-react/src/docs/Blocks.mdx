@@ -206,7 +206,9 @@ Options of `createTipTapRichTextBlock`:
 Rendering:
 
 - Each list item renders with the style of its text block. A numbered list keeps counting across items with different styles.
-- **Placeholders render as their literal `{{name}}` text**, for the sending system to substitute. Declare them in the CMS block's `placeholders` option instead of letting authors type the braces.
+- **Placeholders render as their literal `{{name}}` text**, for the sending system to substitute in the rendered HTML.
+  The value does not pass through React, so **the sending system must HTML-escape each value it substitutes**.
+  Declare the placeholders in the CMS block's `placeholders` option instead of letting authors type the braces.
 - **Child blocks don't render in the mail**, so don't enable `childBlocks` on a CMS block that mails use.
 
 ### Draft-js Content

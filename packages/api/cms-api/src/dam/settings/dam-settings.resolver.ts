@@ -4,7 +4,7 @@ import { Args, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/g
 
 import { DextinityEntityNotFoundException } from "../../common/errors/entity-not-found.exception";
 import { DextinityValidationException } from "../../common/errors/validation.exception";
-import { contentScopesAreEqual } from "../../user-permissions/content-scopes-are-equal";
+import { contentScopesAreEqual } from "../../user-permissions/content-scope-rules";
 import { RequiredPermission } from "../../user-permissions/decorators/required-permission.decorator";
 import { EmptyDamScope } from "../files/dto/empty-dam-scope";
 import { FileInterface } from "../files/entities/file.entity";

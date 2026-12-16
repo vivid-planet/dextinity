@@ -45,7 +45,6 @@ export class SentryInterceptor implements NestInterceptor {
             scope.setExtra("body", request.body);
             scope.setExtra("query", request.query);
             scope.setExtra("params", request.params);
-            scope.setExtra("headers", request.headers);
         } else if (type === "graphql") {
             const gqlContext = GqlExecutionContext.create(context);
             const request = gqlContext.getContext().req;
@@ -56,7 +55,6 @@ export class SentryInterceptor implements NestInterceptor {
 
             scope.setExtra("args", gqlContext.getArgs());
             scope.setExtra("root", gqlContext.getRoot());
-            scope.setExtra("context", gqlContext.getContext());
             scope.setExtra("info", gqlContext.getInfo());
         }
     }

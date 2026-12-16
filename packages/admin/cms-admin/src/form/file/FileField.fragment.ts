@@ -14,6 +14,7 @@ export const damFileFieldFragment = gql`
         altText
         archived
         image {
+            id
             ...DamFileThumbnail
             ...PixelImageBlockImage
         }

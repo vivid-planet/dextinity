@@ -17,6 +17,7 @@ export function FinalFormFileSelect(inProps: FinalFormFileSelectProps) {
         maxSize,
         input: { onChange, value: fieldValue, multiple },
         meta,
+        fullWidth,
         ...restProps
     } = useThemeProps({
         props: inProps,

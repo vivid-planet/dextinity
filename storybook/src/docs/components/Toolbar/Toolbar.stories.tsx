@@ -501,7 +501,7 @@ export const SearchAutocomplete = () => {
                     ]}
                     getOptionLabel={(option) => option.name}
                     style={{ width: 350 }}
-                    renderInput={({ InputProps, ...restParams }) => (
+                    renderInput={({ InputProps, InputLabelProps, ...restParams }) => (
                         <InputBase
                             {...restParams}
                             {...InputProps}

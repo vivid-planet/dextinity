@@ -27,13 +27,11 @@ const RootPage = ({ counter }: RootPageProps) => {
         <>
             <StackBreadcrumbs />
             <h1>Nested Site {counter}</h1>
-            <p>
-                Go at least one page down.
-                <ul>
-                    <li>When using the &apos;Open Dialog Without Deselect&apos;, the stack goes back one page after pressing enter</li>
-                    <li>When using the new &apos;Open Dialog With Deselect&apos;, the stack doesn&apos;t go back</li>
-                </ul>
-            </p>
+            <p>Go at least one page down.</p>
+            <ul>
+                <li>When using the &apos;Open Dialog Without Deselect&apos;, the stack goes back one page after pressing enter</li>
+                <li>When using the new &apos;Open Dialog With Deselect&apos;, the stack doesn&apos;t go back</li>
+            </ul>
             <p>
                 <StackLink pageName="nested" payload={String(counter + 1)}>
                     To next page

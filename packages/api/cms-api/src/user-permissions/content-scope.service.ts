@@ -8,7 +8,7 @@ import { DextinityValidationException } from "../common/errors/validation.except
 import { PageTreeService } from "../page-tree/page-tree.service";
 import { SCOPED_ENTITY_METADATA_KEY, ScopedEntityMeta } from "../user-permissions/decorators/scoped-entity.decorator";
 import { ContentScope } from "../user-permissions/interfaces/content-scope.interface";
-import { contentScopesAreEqual } from "./content-scopes-are-equal";
+import { contentScopesAreEqual } from "./content-scope-rules";
 import { AFFECTED_ENTITY_METADATA_KEY, AffectedEntityMeta } from "./decorators/affected-entity.decorator";
 import { AFFECTED_SCOPE_METADATA_KEY, AffectedScopeMeta } from "./decorators/affected-scope.decorator";
 import { getScopesForScopedEntity } from "./get-scopes-for-scoped-entity";

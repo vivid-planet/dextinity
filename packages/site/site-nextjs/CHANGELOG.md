@@ -1,5 +1,57 @@
 # @comet/site-nextjs
 
+## 10.17.0
+
+### Minor Changes
+
+- 2162b2e: Announce links that open in a new window in `ExternalLinkBlock` and `DamFileDownloadLinkBlock`
+
+    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users know about it (WCAG 2.4.4).
+    Pass a translated text with the new `newWindowHint` prop:
+
+    ```tsx
+    <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
+        {children}
+    </ExternalLinkBlock>
+    ```
+
+- c814c5c: Read the storage options of `dextinity-upload-build-assets` from environment variables
+
+    Each storage option falls back to an environment variable, so the credentials no longer have to be passed as command-line arguments, where tools that print their arguments can write them to build logs:
+
+    | Option                | Environment variable                |
+    | --------------------- | ----------------------------------- |
+    | `--bucket`            | `BUILD_ASSETS_S3_BUCKET`            |
+    | `--region`            | `BUILD_ASSETS_S3_REGION`            |
+    | `--endpoint`          | `BUILD_ASSETS_S3_ENDPOINT`          |
+    | `--access-key-id`     | `BUILD_ASSETS_S3_ACCESS_KEY_ID`     |
+    | `--secret-access-key` | `BUILD_ASSETS_S3_SECRET_ACCESS_KEY` |
+    | `--account-name`      | `BUILD_ASSETS_AZURE_ACCOUNT_NAME`   |
+    | `--account-key`       | `BUILD_ASSETS_AZURE_ACCOUNT_KEY`    |
+    | `--container`         | `BUILD_ASSETS_AZURE_CONTAINER`      |
+
+    An option passed on the command line takes precedence over its environment variable.
+
+    **Example**
+
+    ```bash
+    export BUILD_ASSETS_S3_BUCKET=<bucket> BUILD_ASSETS_S3_ACCESS_KEY_ID=<id> BUILD_ASSETS_S3_SECRET_ACCESS_KEY=<key>
+    npx dextinity-upload-build-assets --driver s3 --storage-key-prefix my-project
+    ```
+
+### Patch Changes
+
+- 40f22f2: Name the play button on the preview image of `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` for screen readers
+
+    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via `previewImageIcon`. The default icon is hidden from assistive technology.
+
+- Updated dependencies [0a218e4]
+- Updated dependencies [d65999b]
+- Updated dependencies [2162b2e]
+- Updated dependencies [15b3b55]
+- Updated dependencies [40f22f2]
+    - @dextinity/site-react@10.17.0
+
 ## 10.16.0
 
 ### Minor Changes

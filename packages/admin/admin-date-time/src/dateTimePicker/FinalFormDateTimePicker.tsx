@@ -12,6 +12,11 @@ type FinalFormDateTimePickerInternalProps = FieldRenderProps<Date, HTMLInputElem
  *
  * @see {@link DateTimeField} – preferred for typical form use. Use this only if no Field wrapper is needed.
  */
-export const FinalFormDateTimePicker = ({ meta, input, ...restProps }: FinalFormDateTimePickerProps & FinalFormDateTimePickerInternalProps) => {
+export const FinalFormDateTimePicker = ({
+    meta,
+    input,
+    fullWidth,
+    ...restProps
+}: FinalFormDateTimePickerProps & FinalFormDateTimePickerInternalProps) => {
     return <DateTimePicker {...input} {...restProps} />;
 };

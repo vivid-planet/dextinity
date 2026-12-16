@@ -32,8 +32,9 @@ import { AddPreviewImageMigration } from "./migrations/1-add-preview-image.migra
  */
 interface CreateDamVideoBlockOptions {
     /**
-     * The playback options autoplay, loop and show controls. Bundled because autoplay and show controls
-     * depend on each other (a video with neither can't be played), so they're all offered or none.
+     * The playback options autoplay, loop, show controls and decorative. Bundled because they depend on each other
+     * (a video with neither autoplay nor controls can't be played, a video with controls can't be decorative), so
+     * they're all offered or none.
      * @default true
      */
     controls?: boolean;
@@ -49,6 +50,7 @@ export interface DamVideoBlockDataInterface extends BlockDataInterface {
     autoplay?: boolean;
     showControls?: boolean;
     loop?: boolean;
+    isDecorative?: boolean;
     previewImage?: BlockDataInterface;
 }
 
@@ -57,6 +59,7 @@ interface DamVideoBlockInputInterface extends SimpleBlockInputInterface {
     autoplay?: boolean;
     showControls?: boolean;
     loop?: boolean;
+    isDecorative?: boolean;
     previewImage?: ExtractBlockInput<typeof PixelImageBlock>;
 }
 
@@ -82,6 +85,8 @@ export function createDamVideoBlock(
         showControls?: boolean;
 
         loop?: boolean;
+
+        isDecorative?: boolean;
 
         previewImage?: BlockDataInterface;
 
@@ -112,6 +117,8 @@ export function createDamVideoBlock(
 
         loop?: boolean;
 
+        isDecorative?: boolean;
+
         previewImage?: ExtractBlockInput<typeof PixelImageBlock>;
 
         @IsOptional()
@@ -127,6 +134,7 @@ export function createDamVideoBlock(
                 data.autoplay = this.autoplay;
                 data.showControls = this.showControls;
                 data.loop = this.loop;
+                data.isDecorative = this.isDecorative;
             }
 
             if (supportsPreviewImage) {
@@ -140,7 +148,7 @@ export function createDamVideoBlock(
     // Applied imperatively, so that a disabled option has no field at all: it is absent from the block meta, and
     // the whitelist validation rejects input for it. The order they are applied in is the order of the block meta.
     if (supportsControls) {
-        for (const field of ["autoplay", "showControls", "loop"]) {
+        for (const field of ["autoplay", "showControls", "loop", "isDecorative"]) {
             BlockField({ type: "boolean", nullable: true })(DamVideoBlockData.prototype, field);
 
             BlockField({ type: "boolean", nullable: true })(DamVideoBlockInput.prototype, field);

@@ -1,10 +1,10 @@
 import { readClipboardText, writeClipboardText } from "@dextinity/admin";
-import isEqual from "lodash.isequal";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { useProgressDialog } from "../../common/useProgressDialog";
 import { type ContentScope, useContentScope } from "../../contentScope/Provider";
+import { contentScopesAreEqual } from "../../contentScope/utils/contentScopeRules";
 import { useDamScopeFromContentScope } from "../../dam/config/useDamScope";
 import { copyDamFilesToScope, type DamFileToCopy } from "../../dam/copyFilesToScope/copyDamFilesToScope";
 import { damFileFromDependency, isDamFileDependency } from "../../dam/copyFilesToScope/damFileDependencies";
@@ -105,7 +105,7 @@ function useBlockClipboard({ supports }: UseBlockClipboardOptions): BlockClipboa
 
         const files = blocks
             .flatMap((block) => block.dependencies ?? [])
-            .filter((dependency) => dependency.targetGraphqlObjectType === "DamFile" && !isEqual(dependency.scope, damScope));
+            .filter((dependency) => dependency.targetGraphqlObjectType === "DamFile" && !contentScopesAreEqual(dependency.scope, damScope));
 
         if (files.length === 0) {
             return [];
@@ -209,7 +209,7 @@ function useBlockClipboard({ supports }: UseBlockClipboardOptions): BlockClipboa
             };
         }
 
-        const isPastingIntoOtherContentScope = !isEqual(transformedContent.contentScope, contentScope);
+        const isPastingIntoOtherContentScope = !contentScopesAreEqual(transformedContent.contentScope, contentScope);
         const blocks: ClipboardBlock[] = [];
 
         for (const { clipboardBlock, blockInterface } of clipboardBlocks) {

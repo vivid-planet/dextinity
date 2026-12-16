@@ -53,7 +53,8 @@ The example usage of your change belongs in the description itself either way.
 
 ### Screenshots/screencasts
 
-When making a visual change, please provide either screenshots or screencasts.
+For a visual change, provide screenshots, or a screencast when you add or change a flow, an interaction, or an animation.
+Show them inline in the description.
 
 ### Changeset
 
@@ -139,6 +140,7 @@ export function ErrorHandler({ children }: PropsWithChildren) {
 ### Migration guide
 
 Every breaking change needs an entry in the migration guide in the same pull request, so projects can upgrade to the next major.
+Changes to something that hasn't been released yet aren't breaking and need no entry, e.g. changing an API that was added on the same `feature/` branch the pull request targets, or that was added on `main` or `next` after the latest release.
 The migration guides are executed by AI coding agents (see the [migration guide overview](docs/docs/7-migration-guide/index.md)), so write each entry as instructions an agent can follow.
 
 - The guide for the upcoming major is `docs/docs/7-migration-guide/migration-from-v<current>-to-v<next>.md`, where `<current>` is the major version of the packages on `main` (e.g. `migration-from-v10-to-v11.md`). It only exists on `next`.
@@ -155,7 +157,8 @@ The migration guides are executed by AI coding agents (see the [migration guide 
 
 - Add the entry to the section of the affected part of a project (`Root`, `Linting`, `API`, `Admin`, `Site`, `Mails`, `Agent features`, …), before that section's verification steps. Create the section if it doesn't exist yet.
 - Write the entry as an instruction, not as a changelog entry: an imperative heading (e.g. "Rename `createCometTheme`"), a command to find the affected code (e.g. `grep -rn "createCometTheme" src`), and the change as a `diff` code block. If the change can't be done mechanically, say what the project needs to check or decide.
-- Describe the change from the project's perspective. Don't reference the Dextinity repository's internals, such as demo files or package source paths.
+- Describe the change from the project's perspective. The entry must contain everything needed to migrate, so don't make it depend on the Dextinity repository's internals, such as package source paths.
+- You may additionally link to the Demo as a reference implementation, for instance to show how a changed file looks as a whole. Pin the link to the release tag of the guide's target major (e.g. `https://github.com/vivid-planet/dextinity/blob/v8.0.0/demo/...`), never to `main`: the Demo on `main` already reflects later majors.
 - Keep the changeset for the breaking change as well. The changeset says what changed, the migration guide says how to update a project.
 
 ### Open TODOs/questions
@@ -164,11 +167,11 @@ Anything that needs to be done before merging the pull request, for instance, ad
 
 ### Further information
 
-Optional, and most pull requests don't need it. Add it only for information the reviewer needs to decide and can't get from the diff, for instance:
+Holds the task line (`Task: …`) as its last line when the pull request has a task. Add more only for information the reviewer needs to decide and can't get from the diff, for instance:
 
 - Alternative solutions you have considered
 - Related pull requests
-- Links to relevant tasks, documentation, blog posts etc.
+- Links to relevant documentation, blog posts etc.
 
 Don't use this section to report how you verified the change, or to list adjacent problems you noticed and deliberately left out of scope. Open a follow-up task for those.
 

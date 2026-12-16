@@ -11,4 +11,4 @@ Introduce a rule in `future/react.js` and `future/nextjs.js` that reports a `chi
 + const Card = ({ children, title }: PropsWithChildren<{ title: string }>) => …
 ```
 
-Render props and fields named `children` with other types, such as `children: TreeNode[]`, are not reported.
+Only a `children` field typed exactly as `ReactNode` is reported. Render props, such as `children: (props) => ReactNode`, and other types, such as `children: TreeNode[]`, are not.

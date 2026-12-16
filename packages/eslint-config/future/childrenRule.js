@@ -5,7 +5,7 @@ export const childrenRule = {
             "error",
             {
                 selector:
-                    "TSPropertySignature[key.name='children']:has(TSTypeReference[typeName.name='ReactNode'], TSTypeReference[typeName.right.name='ReactNode'])",
+                    "TSPropertySignature[key.name='children'][typeAnnotation.typeAnnotation.typeName.name='ReactNode'], TSPropertySignature[key.name='children'][typeAnnotation.typeAnnotation.typeName.right.name='ReactNode']",
                 message: "Type children with PropsWithChildren instead of declaring a children field.",
             },
         ],

@@ -193,9 +193,14 @@ export const ResolvedTipTapRichTextEditor = ({
     const contentEmittedByEditor = useRef<JSONContent[]>([value]);
 
     const emitContent = useCallback((editorWithContent: Editor) => {
+        const { onChange } = latestCallbacks.current;
+        // Without onChange, the content never comes back through `value` to be removed again.
+        if (!onChange) {
+            return;
+        }
         const content = editorWithContent.getJSON();
         contentEmittedByEditor.current.push(content);
-        latestCallbacks.current.onChange?.(content);
+        onChange(content);
     }, []);
 
     const extensions = buildTipTapExtensions(resolvedOptions);

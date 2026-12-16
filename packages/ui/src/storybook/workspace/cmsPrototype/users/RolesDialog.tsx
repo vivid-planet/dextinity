@@ -1,9 +1,7 @@
 import { Fragment } from "react";
 
-import { Button } from "../../../../components/button/Button";
 import { Dialog } from "../../../../components/dialog/Dialog";
 import { Icon } from "../../../../components/icon/Icon";
-import { useCmsUsers } from "./CmsUsersContext";
 import styles from "./users.module.scss";
 import { permissionAreas, roles } from "./usersData";
 
@@ -12,9 +10,6 @@ import { permissionAreas, roles } from "./usersData";
  * users page; rights are changed on a user.
  */
 export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-    const { users } = useCmsUsers();
-    const countUsers = (roleId: string) => users.filter((user) => user.roles.some((assignment) => assignment.roleId === roleId)).length;
-
     return (
         <Dialog
             open={open}
@@ -22,7 +17,6 @@ export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             size="large"
             title="Roles"
             description="Each role bundles the rights for a task. Individual rights are set on a user."
-            footer={<Button onClick={() => onOpenChange(false)}>Close</Button>}
         >
             <>
                 <ul className={styles.roleCards}>
@@ -35,9 +29,7 @@ export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                                 <span className={styles.strong}>{role.label}</span>
                             </span>
                             <span>{role.summary}</span>
-                            <span className={styles.muted}>
-                                {countUsers(role.id)} {countUsers(role.id) === 1 ? "user" : "users"} · Entra ID group “{role.externalGroup}”
-                            </span>
+                            <span className={styles.muted}>Entra ID group “{role.externalGroup}”</span>
                         </li>
                     ))}
                 </ul>
@@ -74,7 +66,9 @@ export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                                                 const isAllowed = role.permissionIds.includes(permission.id);
                                                 return (
                                                     <td key={role.id} data-allowed={isAllowed ? "" : undefined}>
-                                                        <Icon name={isAllowed ? "check" : "minus"} />
+                                                        <span className={styles.matrixMark}>
+                                                            <Icon name={isAllowed ? "check" : "minus"} />
+                                                        </span>
                                                         <span className={styles.visuallyHidden}>{isAllowed ? "Allowed" : "Not allowed"}</span>
                                                     </td>
                                                 );

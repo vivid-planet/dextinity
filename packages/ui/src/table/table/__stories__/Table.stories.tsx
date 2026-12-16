@@ -3,16 +3,19 @@ import {
     type ColumnFiltersState,
     type ColumnVisibilityState,
     createColumnHelper,
+    functionalUpdate,
     type PaginationState,
     type RowData,
     type RowSelectionState,
     type SortingState,
     type TableFeatures,
+    type Updater,
 } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
+import { Button } from "../../../components/button/Button";
 import { EmptyState } from "../../../components/emptyState/EmptyState";
 import { FilterBar } from "../../../components/filterBar/FilterBar";
 import { FilterChip } from "../../../components/filterChip/FilterChip";
@@ -606,6 +609,135 @@ export const ServerSide: Story = {
         await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "1");
 
         await expect(canvas.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+    },
+};
+
+/**
+ * The page, the sorting, and the search are kept in the URL, here in a `URLSearchParams` state in place of the app's router. A click
+ * on a column title sorts and then goes back to the first page, in two changes in the same event. So each change starts from the URL
+ * of the change before it, not from the URL of the render, and the second change replaces the history entry of the first, so that Back
+ * undoes the whole click. `autoResetPageIndex: false` keeps the table on the page from the URL when Back restores the sorting. Validate
+ * the values from the URL before sending them to a server.
+ */
+export const StateInUrl: Story = {
+    parameters: { popupRoom: { side: "above" } },
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            applicants: number;
+        }
+        const [jobAds] = useState<JobAd[]>(() =>
+            Array.from({ length: 47 }, (_, index) => ({ id: String(index + 1), title: `Job ad ${47 - index}`, applicants: (index * 7) % 40 })),
+        );
+        const [search, setSearch] = useState(() => new URLSearchParams("page=2"));
+        const [backStack, setBackStack] = useState<URLSearchParams[]>([]);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+            ]);
+        }, []);
+
+        function navigate(next: URLSearchParams, { replace }: { replace: boolean }) {
+            if (!replace) {
+                setBackStack((previous) => [...previous, search]);
+            }
+            setSearch(next);
+        }
+
+        function goBack() {
+            const previous = backStack.at(-1);
+            if (previous) {
+                setSearch(previous);
+                setBackStack(backStack.slice(0, -1));
+            }
+        }
+
+        function sortingOf(search: URLSearchParams): SortingState {
+            return search.getAll("sort").map((value) => {
+                const [id, direction] = value.split(":");
+                return { id, desc: direction === "desc" };
+            });
+        }
+
+        function positiveIntegerOf(value: string | null, fallback: number) {
+            const number = Number(value);
+            return Number.isInteger(number) && number > 0 ? number : fallback;
+        }
+
+        function paginationOf(search: URLSearchParams): PaginationState {
+            return { pageIndex: positiveIntegerOf(search.get("page"), 1) - 1, pageSize: positiveIntegerOf(search.get("pageSize"), 10) };
+        }
+
+        let latestSearch = search;
+
+        function change<TValue>(read: (search: URLSearchParams) => TValue, write: (next: URLSearchParams, value: TValue) => void) {
+            return (updater: Updater<TValue>) => {
+                const next = new URLSearchParams(latestSearch);
+                write(next, functionalUpdate(updater, read(latestSearch)));
+                if (next.toString() !== latestSearch.toString()) {
+                    navigate(next, { replace: latestSearch !== search });
+                    latestSearch = next;
+                }
+            };
+        }
+
+        const globalFilter = search.get("q") ?? "";
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            autoResetPageIndex: false,
+            state: { sorting: sortingOf(search), pagination: paginationOf(search), globalFilter },
+            onSortingChange: change(sortingOf, (next, sorting) => {
+                next.delete("sort");
+                for (const { id, desc } of sorting) {
+                    next.append("sort", `${id}:${desc ? "desc" : "asc"}`);
+                }
+            }),
+            onPaginationChange: change(paginationOf, (next, { pageIndex, pageSize }) => {
+                next.set("page", String(pageIndex + 1));
+                next.set("pageSize", String(pageSize));
+            }),
+            onGlobalFilterChange: change(
+                (search) => search.get("q") ?? "",
+                (next, query: string) => (query === "" ? next.delete("q") : next.set("q", query)),
+            ),
+        });
+
+        return (
+            <Panel>
+                <Table
+                    {...args}
+                    table={table}
+                    toolbar={
+                        <FilterBar
+                            searchValue={globalFilter}
+                            onSearchChange={(value) => table.setGlobalFilter(value)}
+                            actions={
+                                <Button variant="outlined" onClick={goBack} disabled={backStack.length === 0}>
+                                    Back
+                                </Button>
+                            }
+                        />
+                    }
+                />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Title" }));
+
+        await expect(canvas.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+        await expect(canvas.getAllByRole("row")[1]).toHaveAccessibleName(/^Job ad 1\b/);
+
+        await userEvent.click(canvas.getByRole("button", { name: "Back" }));
+
+        await expect(canvas.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
+        await expect(canvas.getAllByRole("row")[1]).toHaveAccessibleName(/^Job ad 37\b/);
+        await expect(canvas.getByRole("button", { name: "Back" })).toBeDisabled();
     },
 };
 

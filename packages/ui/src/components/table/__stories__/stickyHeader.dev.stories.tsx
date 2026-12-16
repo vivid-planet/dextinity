@@ -103,7 +103,7 @@ export const StickyHeaderFollowsScrollContainerWhileTableScrollsHorizontally: St
         await canvas.findByRole("region", { name: "Open job ads" });
         const [container] = canvasElement.getElementsByClassName(scrollContainerStyles.scrollContainer);
         const header = canvas.getByRole("columnheader", { name: "Title" });
-        const containerTop = container.getBoundingClientRect().top + container.clientTop + parseFloat(getComputedStyle(container).paddingTop);
+        const containerTop = container.getBoundingClientRect().top + container.clientTop;
         await expect(containerTop).toBeGreaterThan(8);
 
         // The table's top is above the container's top but still below the window's top
@@ -153,5 +153,25 @@ export const StickyHeaderFollowsPageInCollapsiblePanel: Story = {
         } finally {
             window.scrollTo({ top: 0, behavior: "instant" });
         }
+    },
+};
+
+export const StickyHeaderIgnoresPageOffsetInScrollContainer: Story = {
+    args: { "aria-label": "Open job ads" },
+    decorators: [
+        (Story) => (
+            <div style={{ "--dextinity-table-root-sticky-offset": "84px", "--dextinity-layout-sticky-stack": "48px" }}>
+                <Story />
+            </div>
+        ),
+    ],
+    render: ScrollContainer.render,
+    play: async ({ canvas, canvasElement }) => {
+        const [container] = canvasElement.getElementsByClassName(scrollContainerStyles.scrollContainer);
+        const header = canvas.getByRole("columnheader", { name: "Title" });
+        const containerTop = container.getBoundingClientRect().top + container.clientTop;
+
+        container.scrollTop += 300;
+        await waitFor(() => expect(header.getBoundingClientRect().top).toBeCloseTo(containerTop, 0));
     },
 };

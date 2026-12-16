@@ -17,7 +17,7 @@ Add components to show the action log
 
 `ActionLogsGrid` names each entry with the `displayName` of the API, which is the `name` of the entity's `@EntityInfo`. An entry without a `displayName` shows only the ID of its entity.
 
-Below the name, the grid shows the entity's ID, or the name of the user that the snapshot refers to with `userId`, for instance the user of a permission. Pass `renderEntitySecondaryText` to show something else, for instance the name of a related entity that the snapshot only holds the ID of.
+Below the name, the grid shows the entity's ID. Pass `renderEntitySecondaryText` to show something else, for instance the name of a related entity that the snapshot only holds the ID of.
 
 `ActionLogButton` and `ActionLogsGrid` read the entries in the current content scope. Pass `scope` when the entity's scope differs from it, for instance when the entity has fewer scope dimensions.
 

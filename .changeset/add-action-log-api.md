@@ -26,7 +26,7 @@ await app.get(UserStorageService).runWith({ user: SYSTEM_USER_NAME }, async () =
 
 The `actionLogs(entity, scope)` query returns the entries of one entity type, and `myActionLogs` returns the entries of all logged entities. Both include the entries of deleted entities and accept a `filter`, for instance by user, date or action (`type`).
 
-Each entry has a `displayName`: the `name` of the entity's `@EntityInfo`, read from the entry's snapshot, so it names the entity after its deletion as well. It is `null` when the `@EntityInfo` is defined by SQL, or when its `name` is a path through a relation, like `product.title`. When the snapshot has a `userId`, for instance the snapshot of a `UserPermission`, `snapshotUser` returns that user.
+Each entry has a `displayName`: the `name` of the entity's `@EntityInfo`, read from the entry's snapshot, so it names the entity after its deletion as well. It is `null` when the `@EntityInfo` is defined by SQL, or when its `name` is a path through a relation, like `product.title`.
 
 `actionLogs` checks the `@RequiredPermission` of the entity against the user in the requested scope. `myActionLogs` requires the new `actionLog` permission and returns only the entries the user could read in the action log of each entity. An entity with `@ActionLogs()` fails at startup when it has no `@RequiredPermission`, or when that permission checks the scope but the entity has neither a `scope` property nor `@ScopedEntity`.
 

@@ -102,6 +102,22 @@ describe("get_<entity>_grid_rows", () => {
         expect(call("get_news_grid_rows")).toMatchObject({ rows: [{ id: "1", "address.zip": "1010" }, { id: "2" }] });
     });
 
+    it("reads the value a column shows with its valueGetter, such as the name of a related entity", () => {
+        const { call } = createTools({
+            gridColumns: [
+                { field: "manufacturer", headerName: "Manufacturer", valueGetter: (_value, row) => row.manufacturer?.name },
+                {
+                    field: "category",
+                    headerName: "Category",
+                    valueGetter: (_value, _row, _column, apiRef) => apiRef.current.getRowsCount(),
+                },
+            ],
+            gridRows: [{ id: "1", manufacturer: { id: "2", name: "Acme" }, category: "tools" }],
+        });
+
+        expect(call("get_news_grid_rows")).toMatchObject({ rows: [{ id: "1", manufacturer: "Acme", category: "tools" }] });
+    });
+
     it("names each column with its header and its description, so that the agent knows e.g. the currency of a price", () => {
         const { tools } = createTools({
             gridColumns: [

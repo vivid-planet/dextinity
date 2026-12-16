@@ -1146,6 +1146,22 @@ grep -rn "BlockDataMigrationVersion(" src
 + @BlockDataMigrationVersion({ version: migrate.version, vendorVersion: migrateVendor.version })
 ```
 
+### Pass the custom redirect targets to `RedirectsLinkBlock`
+
+`RedirectsLinkBlock` only contains the `internal` and `external` targets by default, so TypeScript reports missing fields in the block data of these targets.
+If you register `customTargets` in the `RedirectsModule`, pass them to the type where you use it, e.g., in your `RedirectTargetUrlService`:
+
+```diff
+- async resolveTargetUrl(target: ExtractBlockData<RedirectsLinkBlock>["attachedBlocks"][number]) {
++ async resolveTargetUrl(target: ExtractBlockData<RedirectsLinkBlock<{ news: typeof NewsLinkBlock }>>["attachedBlocks"][number]) {
+```
+
+Otherwise, TypeScript narrows a custom target to `never`. Find the usages with:
+
+```sh
+grep -rn "RedirectsLinkBlock" api/src
+```
+
 ### Replace the `SpaceBlock` with `createSpaceBlock`
 
 The deprecated `SpaceBlock` is removed from `@dextinity/cms-api` and `@dextinity/cms-admin`. Check whether your API or Admin imports it:

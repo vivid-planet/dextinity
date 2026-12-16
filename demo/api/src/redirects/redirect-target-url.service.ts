@@ -25,7 +25,9 @@ export class RedirectTargetUrlService implements RedirectTargetUrlServiceInterfa
         private readonly predefinedPagesService: PredefinedPagesService,
     ) {}
 
-    async resolveTargetUrl(target: ExtractBlockData<RedirectsLinkBlock>["attachedBlocks"][number]): Promise<string | undefined> {
+    async resolveTargetUrl(
+        target: ExtractBlockData<RedirectsLinkBlock<{ news: typeof NewsLinkBlock }>>["attachedBlocks"][number],
+    ): Promise<string | undefined> {
         if (target.type === "internal") {
             const targetPageId = (target.props as ExtractBlockData<typeof InternalLinkBlock>).targetPageId;
             if (targetPageId) {

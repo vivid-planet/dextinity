@@ -30,7 +30,9 @@ export class DefaultRedirectTargetUrlService implements RedirectTargetUrlService
             return (target.props as ExtractBlockData<typeof RedirectsExternalLinkBlock>).targetUrl ?? undefined;
         } else {
             if (process.env.NODE_ENV === "development") {
-                throw new Error(`Unsupported custom redirect target: ${target.type}. You need to implement a custom target URL service`);
+                throw new Error(
+                    `Unsupported custom redirect target: ${(target as { type: string }).type}. You need to implement a custom target URL service`,
+                );
             }
 
             return undefined;

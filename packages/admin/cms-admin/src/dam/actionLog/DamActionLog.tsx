@@ -9,9 +9,8 @@ type DamActionLogProps = {
     contentScopeIndicator?: ReactNode;
 };
 
-function getMediaAlternativeDisplayName(snapshot: Record<string, unknown>): string | undefined {
-    const { type, language } = snapshot;
-    return typeof type === "string" && typeof language === "string" ? `${type} (${language})` : undefined;
+function renderMediaAlternativeType(snapshot: Record<string, unknown>) {
+    return typeof snapshot.type === "string" ? snapshot.type : undefined;
 }
 
 export function DamActionLog({ contentScopeIndicator }: DamActionLogProps) {
@@ -36,7 +35,7 @@ export function DamActionLog({ contentScopeIndicator }: DamActionLogProps) {
                     path="/media-alternatives"
                     label={<FormattedMessage id="dextinity.dam.actionLog.mediaAlternatives" defaultMessage="Media alternatives" />}
                 >
-                    <ActionLogsGrid entity="DamMediaAlternative" scope={damScope} getDisplayName={getMediaAlternativeDisplayName} />
+                    <ActionLogsGrid entity="DamMediaAlternative" scope={damScope} renderEntitySecondaryText={renderMediaAlternativeType} />
                 </RouterTab>
             </RouterTabs>
         </>

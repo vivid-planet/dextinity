@@ -21,9 +21,21 @@ import { ImpersonateDialog } from "./ImpersonateDialog";
 import { RoleAssignmentDialog } from "./RoleAssignmentDialog";
 import { UserPermissions } from "./UserPermissions";
 import styles from "./users.module.scss";
-import { type CmsUser, findRole, getImpersonationBlocker, type RoleAssignment } from "./usersData";
+import { type CmsUser, findPermission, findPermissionArea, findRole, getImpersonationBlocker, type RoleAssignment } from "./usersData";
 
-function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
+/** What an access adjusts against its role, e.g. "+ Publish news · − Delete pages". */
+function describeOverrides(assignment: RoleAssignment) {
+    return assignment.overrides
+        .map((override) => {
+            const permission = findPermission(override.permissionId);
+            const permissionArea = findPermissionArea(override.permissionId);
+            return `${override.effect === "grant" ? "+" : "−"} ${permission?.label} ${permissionArea?.label.toLowerCase()}`;
+        })
+        .join(" · ");
+}
+
+/** The user's accesses: each a combination of sites and a role as the base, with its rights adjusted for exactly that combination. */
+function AccessPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
     const { setRoles } = useCmsUsers();
     // A dialog closes before the next one opens, so its key changes with each opening and it starts afresh
     const [dialog, setDialog] = useState<{ assignment?: RoleAssignment } | null>(null);
@@ -31,12 +43,16 @@ function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
     const name = user.name.split(" ")[0];
     return (
         <Panel
-            title="Roles"
-            description={readOnly ? "From the groups in Microsoft Entra ID." : `What ${name} works on. Each role bundles the rights for a task.`}
+            title="Access"
+            description={
+                readOnly
+                    ? "From the groups in Microsoft Entra ID."
+                    : `Where ${name} works and with which rights. Each access combines sites with a role as the base, adjusted as needed.`
+            }
             actions={
                 !readOnly && (
                     <Button size="small" variant="outlined" color="secondary" startIcon={<Icon name="plus" />} onClick={() => openDialog()}>
-                        Add role
+                        Add access
                     </Button>
                 )
             }
@@ -45,54 +61,62 @@ function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
                 <ul className={styles.roles}>
                     {user.roles.map((assignment, index) => {
                         const role = findRole(assignment.roleId);
+                        const adjustments = describeOverrides(assignment);
                         return (
-                            <li key={assignment.roleId} className={styles.roleRow}>
+                            <li key={index} className={styles.roleRow}>
                                 <span className={styles.areaIcon}>
-                                    <Icon name={role.icon} />
+                                    <Icon name="globe" />
                                 </span>
                                 <span className={styles.areaText}>
-                                    <span className={styles.strong}>
-                                        {role.label}{" "}
-                                        {readOnly ? (
-                                            <Chip size="small" variant="outlined" color="secondary" startIcon={<Icon name="globe" />}>
-                                                {formatScope(assignment.scope)}
+                                    <span className={styles.strong}>{formatScope(assignment.scope)}</span>
+                                    <span className={styles.accessRole}>
+                                        <Chip size="small" variant="outlined" color="secondary" startIcon={<Icon name={role.icon} />}>
+                                            {role.label}
+                                        </Chip>
+                                        {assignment.overrides.length > 0 && (
+                                            <Chip size="small" variant="outlined" color="info" startIcon={<Icon name="edit" />}>
+                                                {assignment.overrides.length} adjusted
                                             </Chip>
-                                        ) : (
-                                            <Tooltip content={`Change where ${role.label} applies`}>
-                                                <Chip
-                                                    size="small"
-                                                    variant="outlined"
-                                                    color="secondary"
-                                                    startIcon={<Icon name="globe" />}
-                                                    endIcon={<Icon name="edit" />}
-                                                    render={<button type="button" onClick={() => openDialog(assignment)} />}
-                                                >
-                                                    {formatScope(assignment.scope)}
-                                                </Chip>
-                                            </Tooltip>
                                         )}
                                     </span>
                                     <span className={styles.muted}>
-                                        {readOnly ? `Group “${user.groups?.[index] ?? role.externalGroup}” · ${role.summary}` : role.summary}
+                                        {readOnly
+                                            ? `Group “${user.groups?.[index] ?? role.externalGroup}” · ${role.summary}`
+                                            : adjustments !== ""
+                                              ? adjustments
+                                              : role.summary}
                                     </span>
                                 </span>
                                 {!readOnly && (
-                                    <Tooltip content={`Remove ${role.label}`}>
-                                        <IconButton
-                                            size="small"
-                                            variant="text"
-                                            color="secondary"
-                                            aria-label={`Remove ${role.label}`}
-                                            onClick={() =>
-                                                setRoles(
-                                                    user.id,
-                                                    user.roles.filter((candidate) => candidate !== assignment),
-                                                )
-                                            }
-                                        >
-                                            <Icon name="close" />
-                                        </IconButton>
-                                    </Tooltip>
+                                    <span className={styles.rowActions}>
+                                        <Tooltip content="Edit sites, role, and rights">
+                                            <IconButton
+                                                size="small"
+                                                variant="text"
+                                                color="secondary"
+                                                aria-label={`Edit access ${role.label} · ${formatScope(assignment.scope)}`}
+                                                onClick={() => openDialog(assignment)}
+                                            >
+                                                <Icon name="edit" />
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip content="Remove access">
+                                            <IconButton
+                                                size="small"
+                                                variant="text"
+                                                color="secondary"
+                                                aria-label={`Remove access ${role.label} · ${formatScope(assignment.scope)}`}
+                                                onClick={() =>
+                                                    setRoles(
+                                                        user.id,
+                                                        user.roles.filter((candidate) => candidate !== assignment),
+                                                    )
+                                                }
+                                            >
+                                                <Icon name="close" />
+                                            </IconButton>
+                                        </Tooltip>
+                                    </span>
                                 )}
                             </li>
                         );
@@ -101,8 +125,8 @@ function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
             ) : (
                 <EmptyState
                     icon={<Icon name="key" />}
-                    title="No role yet"
-                    description={`${name} can sign in but sees nothing until a role is added.`}
+                    title="No access yet"
+                    description={`${name} can sign in but sees nothing until an access is added.`}
                 />
             )}
             {!readOnly && (
@@ -111,7 +135,6 @@ function RolesPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
                     open={dialog != null}
                     onOpenChange={(open) => !open && setDialog(null)}
                     assignment={dialog?.assignment}
-                    assignedRoleIds={user.roles.map((assignment) => assignment.roleId)}
                     onSave={(saved) =>
                         setRoles(
                             user.id,
@@ -185,7 +208,7 @@ export function CmsUserDetail({ userId }: { userId: string }) {
                 )}
                 <div className={styles.columns}>
                     <div className={styles.main}>
-                        <RolesPanel user={user} readOnly={isExternal} />
+                        <AccessPanel user={user} readOnly={isExternal} />
                         <UserPermissions user={user} readOnly={isExternal} />
                     </div>
                     <aside className={styles.aside}>

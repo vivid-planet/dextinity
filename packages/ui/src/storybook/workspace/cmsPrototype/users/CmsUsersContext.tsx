@@ -1,7 +1,7 @@
 import { createContext, type PropsWithChildren, useContext, useState } from "react";
 
 import { allSites } from "./contentScope";
-import { type CmsUser, cmsUsers, currentUserId, type PermissionOverride, type RoleAssignment, type RoleId } from "./usersData";
+import { type CmsUser, cmsUsers, currentUserId, type RoleAssignment, type RoleId, today } from "./usersData";
 
 interface CmsUsers {
     users: CmsUser[];
@@ -11,16 +11,10 @@ interface CmsUsers {
     startImpersonation: (userId: string) => void;
     endImpersonation: () => void;
     setRoles: (userId: string, roles: RoleAssignment[]) => void;
-    /** Allows or denies a right for one user; `undefined` goes back to what their roles say. */
-    setOverride: (userId: string, permissionId: string, effect: PermissionOverride["effect"] | undefined) => void;
     inviteUser: (user: { name: string; email: string; roleId: RoleId }) => string;
 }
 
 const CmsUsersContext = createContext<CmsUsers | null>(null);
-
-function today() {
-    return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
 
 function slug(text: string) {
     return text
@@ -45,19 +39,11 @@ export function CmsUsersProvider({ children }: PropsWithChildren) {
         startImpersonation: setImpersonatedUserId,
         endImpersonation: () => setImpersonatedUserId(null),
         setRoles: (userId, roles) => updateUser(userId, (user) => ({ ...user, roles })),
-        setOverride: (userId, permissionId, effect) =>
-            updateUser(userId, (user) => {
-                const others = user.overrides.filter((override) => override.permissionId !== permissionId);
-                return {
-                    ...user,
-                    overrides: effect == null ? others : [...others, { permissionId, effect, by: currentUser.name, date: today() }],
-                };
-            }),
         inviteUser: ({ name, email, roleId }) => {
             const id = `${slug(name) || "user"}-${users.length + 1}`;
             setUsers((current) => [
                 ...current,
-                { id, name, email, source: "zitadel", status: "invited", roles: [{ roleId, scope: allSites }], overrides: [], created: today() },
+                { id, name, email, source: "zitadel", status: "invited", roles: [{ roleId, scope: allSites, overrides: [] }], created: today() },
             ]);
             return id;
         },

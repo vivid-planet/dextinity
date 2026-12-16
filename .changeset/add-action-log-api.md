@@ -30,4 +30,4 @@ Each entry has a `displayName`: the `name` of the entity's `@EntityInfo`, read f
 
 `actionLogs` checks the `@RequiredPermission` of the entity against the user in the requested scope. `myActionLogs` requires the new `actionLog` permission and returns only the entries the user could read in the action log of each entity. An entity with `@ActionLogs()` fails at startup when it doesn't have a single primary key, when it has no `@RequiredPermission`, or when that permission checks the scope but the entity has neither a `scope` property nor `@ScopedEntity`.
 
-Redirects are logged as soon as the project registers `ActionLogsModule`. The `Redirect` entity requires the `pageTree` permission, like the redirects resolver, and skips the scope check when the project has no redirect scope.
+Redirects and user permissions are logged as soon as the project registers `ActionLogsModule`. The `Redirect` entity requires the `pageTree` permission, like the redirects resolver, and skips the scope check when the project has no redirect scope. The `UserPermission` entity requires the `userPermissions` permission.

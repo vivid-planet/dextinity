@@ -21,7 +21,7 @@ Below the name, the grid shows the entity's ID. Pass `renderEntitySecondaryText`
 
 `ActionLogButton` and `ActionLogsGrid` read the entries in the current content scope. Pass `scope` when the entity's scope differs from it, for instance when the entity has fewer scope dimensions.
 
-The redirects page shows the action log of all redirects, and the redirect form shows the versions of the redirect.
+The redirects page shows the action log of all redirects, and the redirect form shows the versions of the redirect. The user permissions page shows the action log of all permissions, with the user of each permission below its name.
 
 Add `GlobalActionLogPage` to the master menu. It requires the `actionLog` permission:
 

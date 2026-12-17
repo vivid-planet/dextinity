@@ -307,6 +307,7 @@ They run after the block's own migrations, once per block instance:
 
 For instance, an optional field without a value is stored as `null`.
 The first core migration sets the optional fields that block data saved before then is missing to `null`.
+Saving block data sets missing optional fields to `null` as well, so block data that your code builds without validating the input, e.g. with `blockInputFactory(...).transformToBlockData()`, is stored complete.
 
 The core migrations only migrate data stored before they were introduced.
 A field you add to a block later on is missing from the existing data, whose `$$coreVersion` is already up to date, so it needs a migration of its own (see [When do I need a migration?](#when-do-i-need-a-migration)).

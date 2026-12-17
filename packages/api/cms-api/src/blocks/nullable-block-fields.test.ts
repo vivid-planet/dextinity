@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { IsNullable } from "../common/validators/is-nullable.js";
 import { BlockData, BlockInput, blockInputToData, createBlock, transformToBlockSave } from "./block.js";
 import { BlockField } from "./decorators/field.js";
+import { createOneOfBlock } from "./factories/createOneOfBlock.js";
 import { createOptionalBlock } from "./factories/createOptionalBlock.js";
 import { BlockMigration } from "./migrations/BlockMigration.js";
 import type { BlockMigrationInterface } from "./migrations/types.js";
@@ -76,13 +77,33 @@ describe("nullable block fields", () => {
     it("should not migrate block data a second time", () => {
         const data = NullableFieldsBlock.blockDataFactory({ text: "text", items: [{ title: "item" }], $$coreVersion: 1 });
 
-        expect(transformToBlockSave(data)).toEqual({ text: "text", items: [{ title: "item" }], $$coreVersion: 1 });
+        expect(data).not.toHaveProperty("headline");
+        expect(data.items[0]).not.toHaveProperty("caption");
     });
 
     it("should stamp the core version on block data created from an input", () => {
         const data = NullableFieldsBlock.blockInputFactory({ headline: null, text: "text" }).transformToBlockData();
 
         expect(transformToBlockSave(data)).toMatchObject({ $$coreVersion: 1 });
+    });
+
+    it("should set missing nullable fields to null when saving block data created from an input", () => {
+        const data = NullableFieldsBlock.blockInputFactory({ text: "text", items: [{ title: "item" }] } as never).transformToBlockData();
+
+        expect(transformToBlockSave(data)).toEqual({ headline: null, text: "text", items: [{ caption: null, title: "item" }], $$coreVersion: 1 });
+    });
+
+    it("should set missing nullable fields to null when saving a block attached to a OneOf block", () => {
+        const OneOfBlock = createOneOfBlock({ supportedBlocks: { nullableFields: NullableFieldsBlock }, allowEmpty: false }, "NullableFieldsOneOf");
+
+        const data = OneOfBlock.blockInputFactory({
+            activeType: "nullableFields",
+            attachedBlocks: [{ type: "nullableFields", props: { text: "text" } }],
+        } as never).transformToBlockData();
+
+        expect(transformToBlockSave(data)).toMatchObject({
+            attachedBlocks: [{ type: "nullableFields", props: { headline: null, text: "text", $$coreVersion: 1 } }],
+        });
     });
 
     it("should leave the core version out of the plain block data", async () => {
@@ -122,7 +143,8 @@ describe("nullable block fields", () => {
 
         const data = ReplacingBlock.blockDataFactory({ text: "text", $$coreVersion: 1 });
 
-        expect(transformToBlockSave(data)).toEqual({ text: "text+migrated", items: [], $$version: 1, $$coreVersion: 1 });
+        expect(data).not.toHaveProperty("headline");
+        expect(transformToBlockSave(data)).toMatchObject({ text: "text+migrated", items: [], $$version: 1, $$coreVersion: 1 });
     });
 
     it("should accept null for a nullable field in the block input", async () => {

@@ -137,6 +137,7 @@ describe("createDamVideoBlock", () => {
             autoplay: true,
             showControls: null,
             loop: null,
+            isDecorative: null,
             $$vendorVersion: 1,
             $$coreVersion: 1,
         });
@@ -158,6 +159,7 @@ describe("createDamVideoBlock", () => {
             autoplay: true,
             showControls: null,
             loop: null,
+            isDecorative: null,
             previewImage: emptyPreviewImage,
             $$vendorVersion: 1,
             $$coreVersion: 1,

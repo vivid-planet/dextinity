@@ -31,7 +31,7 @@ export function applyCoreMigrations<T>(rawData: T, BlockData: ClassConstructor<u
 }
 
 // Optional block fields used to be left out of the block data when they had no value. They are always present with `null` now.
-function setMissingNullableFieldsToNull(data: RawData, BlockData: ClassConstructor<unknown>): RawData {
+export function setMissingNullableFieldsToNull(data: RawData, BlockData: ClassConstructor<unknown>): RawData {
     const migrated: RawData = { ...data };
 
     for (const key of getFieldKeys(BlockData)) {

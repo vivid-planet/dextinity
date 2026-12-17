@@ -123,7 +123,7 @@ function getPageItems(page: number, pageCount: number): PageItem[] {
 }
 
 const ellipsis = "…";
-export const defaultPageSizeOptions = [10, 25, 50, 100];
+const defaultPageSizeOptions = [10, 25, 50, 100];
 
 /**
  * Pages through a long list, with an adjustable number of entries per page.

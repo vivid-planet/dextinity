@@ -4,7 +4,7 @@
 
 Add an action log that records a snapshot of an entity on every change
 
-Decorate an entity with `@ActionLogs()` and register `ActionLogsModule.forRoot()` once. Every create, update and delete then stores a snapshot of the entity together with the action and the user who made the change. The entity doesn't need to extend `BaseEntity`. The snapshot contains the entity's own fields, and the ID of each entity it references through a many-to-one or owning one-to-one relation. Fields and relations with `hidden: true` are left out.
+Decorate an entity with `@ActionLogs()` and register `ActionLogsModule.forRoot()` once. Every create, update and delete then stores a snapshot of the entity together with the action and the user who made the change. The entity doesn't need to extend `BaseEntity`. The snapshot contains the entity's own fields, and the ID of each entity it references through a many-to-one or owning one-to-one relation.
 
 ```ts
 @Entity()

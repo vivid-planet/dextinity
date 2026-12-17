@@ -1,4 +1,4 @@
-import { type AnyExtension, getSchema, type JSONContent } from "@tiptap/core";
+import { type Extensions, getSchema } from "@tiptap/core";
 import { type ClassConstructor, plainToInstance } from "class-transformer";
 import { registerDecorator, validate, type ValidationOptions } from "class-validator";
 
@@ -33,22 +33,10 @@ export interface IsTipTapRichTextOptions extends Omit<
     link?: ClassConstructor<object>;
     /**
      * Additional TipTap extensions, e.g. for custom nodes. Must add the same nodes and marks as the
-     * Admin's `extensions`, otherwise the API rejects content the editor produces.
+     * Admin's `extensions`, otherwise the API rejects content the editor produces. The schema only checks
+     * where a node may appear, so validate the values of its attributes with the attributes' `validate`.
      */
-    extensions?: IsTipTapRichTextExtension[];
-}
-
-export interface IsTipTapRichTextExtension {
-    extension: AnyExtension;
-    /**
-     * Validates each node of the extension's type, e.g. the data stored in its attributes. The schema
-     * only checks where a node may appear, not the values of its attributes. Only for node extensions.
-     */
-    validateNode?: (node: JSONContent) => boolean | Promise<boolean>;
-}
-
-function collectNodes(content: JSONContent): JSONContent[] {
-    return [content, ...(content.content ?? []).flatMap(collectNodes)];
+    extensions?: Extensions;
 }
 
 /**
@@ -69,23 +57,11 @@ export function IsTipTapRichText(options: IsTipTapRichTextOptions = {}, validati
             placeholders,
             hasBlockChildBlocks: false,
             hasInlineChildBlocks: false,
-            extensions: extensions.map(({ extension }) => extension),
+            extensions,
         }),
     );
 
-    const nodeValidators = new Map<string, NonNullable<IsTipTapRichTextExtension["validateNode"]>>();
-    for (const { extension, validateNode } of extensions) {
-        if (validateNode) {
-            if (extension.type !== "node") {
-                throw new Error(
-                    `IsTipTapRichText: validateNode is only supported for node extensions, but "${extension.name}" is a ${extension.type}.`,
-                );
-            }
-            nodeValidators.set(extension.name, validateNode);
-        }
-    }
-
-    const isValidSchemaContent = createTipTapContentValidator(schema, {
+    const isValidTipTapContent = createTipTapContentValidator(schema, {
         inlineStyles,
         isValidLinkData: LinkData
             ? async (data) => {
@@ -102,19 +78,6 @@ export function IsTipTapRichText(options: IsTipTapRichTextOptions = {}, validati
         unorderedList: resolvedOptions.unorderedList,
         textAlign: resolvedOptions.textAlign,
     });
-
-    const isValidTipTapContent = async (value: unknown) => {
-        if (!(await isValidSchemaContent(value))) {
-            return false;
-        }
-        for (const node of collectNodes(value as JSONContent)) {
-            const validateNode = node.type !== undefined ? nodeValidators.get(node.type) : undefined;
-            if (validateNode && !(await validateNode(node))) {
-                return false;
-            }
-        }
-        return true;
-    };
 
     // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
     return function (object: Object, propertyName: string) {

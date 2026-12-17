@@ -679,12 +679,25 @@ export class ManufacturerInput {
 }
 ```
 
-Custom nodes take the place of child blocks: add them with the editor's `extensions` and insert them with its `toolbarItems`. Pass the same extensions to `IsTipTapRichText`, otherwise the API rejects the nodes. The schema only checks where a node may appear, so validate the data in a node's attributes with the extension's `validateNode`, which is called for each node of the extension's type:
+Custom nodes take the place of child blocks: add them with the editor's `extensions` and insert them with its `toolbarItems`. Pass the same extensions to `IsTipTapRichText`, otherwise the API rejects the nodes. The schema only checks where a node may appear, so validate the values of its attributes with their `validate`, which the editor and the API both run. It takes a type such as `"string|null"` or a function that throws for an invalid value:
 
-```ts title="manufacturer.input.ts (API)"
-@IsTipTapRichText({
-    extensions: [{ extension: Mention, validateNode: (node) => typeof node.attrs?.data?.userId === "string" }],
-})
+```ts title="mention.ts (Admin and API)"
+export const Mention = Node.create({
+    name: "mention",
+    group: "inline",
+    inline: true,
+    atom: true,
+    addAttributes: () => ({
+        data: {
+            default: null,
+            validate: (data: { userId?: unknown } | null) => {
+                if (typeof data?.userId !== "string") {
+                    throw new Error("A mention needs a userId");
+                }
+            },
+        },
+    }),
+});
 ```
 
 On the site, render the content with `renderTipTapRichText` from `@dextinity/site-react`, the same way as the block's content.

@@ -120,6 +120,14 @@ export class Manufacturer extends BaseEntity {
     @Field(() => GraphQLJSONObject, { nullable: true })
     description?: TipTapRichTextContent = undefined;
 
+    @Property({ type: "text", nullable: true })
+    @Field({ nullable: true })
+    descriptionAsMarkdown?: string = undefined;
+
+    @Property({ type: "text", nullable: true })
+    @Field({ nullable: true })
+    descriptionAsHtml?: string = undefined;
+
     @Property({ onUpdate: () => new Date() })
     @Field()
     updatedAt: Date = new Date();

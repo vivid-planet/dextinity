@@ -130,7 +130,7 @@ import { ActionLogsGrid } from "@dextinity/cms-admin";
 </StackPage>;
 ```
 
-Below the name of an entry, the grid shows the entity's ID. Pass `renderEntitySecondaryText` to show something else from the snapshot, for instance the name of a related entity that the snapshot only holds the ID of.
+Below the name of an entry, the grid shows the entity's ID. When the snapshot has a `userId`, for instance the snapshot of a user permission, it shows the name of that user instead, which the API resolves with the `UserService` of the project. Pass `renderEntitySecondaryText` to show something else from the snapshot, for instance the name of a related entity that the snapshot only holds the ID of.
 
 `ActionLogButton` and `ActionLogsGrid` read the entries in the current content scope. Pass `scope` when the entity's scope differs from it, for instance when the entity has fewer scope dimensions.
 

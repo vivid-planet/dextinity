@@ -105,7 +105,7 @@ Follow the `dextinity-admin-pages` skill for the page and the button. Match the 
 **Options for both components:**
 
 - `scope`: both read the entries in the current content scope. Pass the entity's scope when it differs, for instance when the entity has fewer scope dimensions than the content scope.
-- `renderEntitySecondaryText` (`ActionLogsGrid` only): the grid shows the entity's ID below the name. Pass a function of the snapshot and the ID to show something more useful, for instance the name of a related entity that the snapshot only holds the ID of.
+- `renderEntitySecondaryText` (`ActionLogsGrid` only): the grid shows the entity's ID below the name, or the name of the user when the snapshot has a `userId`. Pass a function of the snapshot and the ID to show something more useful, for instance the name of a related entity that the snapshot only holds the ID of.
 
 ## Step 4 — Verify
 

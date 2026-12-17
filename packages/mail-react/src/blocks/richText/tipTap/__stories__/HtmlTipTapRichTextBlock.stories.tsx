@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MjmlMailRoot } from "../../../../components/mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../../../components/section/MjmlSection.js";
 import { MjmlColumn, MjmlRaw } from "../../../../index.js";
 import { createTheme } from "../../../../theme/createTheme.js";
@@ -50,8 +51,9 @@ export const Default: Story = {
 
 /** The look of each style the editor can pick, through the `textBlockStyles` option. Text with no style uses the theme's default variant. */
 export const WithTextBlockStyles: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 defaultVariant: "copy",
                 variants: {
@@ -60,9 +62,8 @@ export const WithTextBlockStyles: Story = {
                     copy: { fontSize: "16px", lineHeight: "24px", bottomSpacing: "16px" },
                 },
             },
-        }),
-    },
-    render: () => {
+        });
+
         const { HtmlTipTapRichTextBlock } = createTipTapRichTextBlock({
             textBlockStyles: {
                 title: { variant: "title" },
@@ -71,25 +72,28 @@ export const WithTextBlockStyles: Story = {
         });
 
         return (
-            <MjmlSection indent>
-                <MjmlColumn>
-                    <MjmlRaw>
-                        <tr>
-                            <td>
-                                <HtmlTipTapRichTextBlock data={textBlockStylesBlockData} />
-                            </td>
-                        </tr>
-                    </MjmlRaw>
-                </MjmlColumn>
-            </MjmlSection>
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <td>
+                                    <HtmlTipTapRichTextBlock data={textBlockStylesBlockData} />
+                                </td>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
         );
     },
 };
 
 /** Lists with a look other than the theme's default variant. `textBlocks` sets the look of a list item with no style, and `textBlockStyles` the look of each style the content editor can pick for a list item, also in a nested list. */
 export const WithListVariants: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 defaultVariant: "copy",
                 variants: {
@@ -98,9 +102,8 @@ export const WithListVariants: Story = {
                     listLarge: { fontSize: "20px", lineHeight: "28px", bottomSpacing: "16px" },
                 },
             },
-        }),
-    },
-    render: () => {
+        });
+
         const { HtmlTipTapRichTextBlock } = createTipTapRichTextBlock({
             textBlocks: {
                 "unordered-list": { variant: "list" },
@@ -112,25 +115,28 @@ export const WithListVariants: Story = {
         });
 
         return (
-            <MjmlSection indent>
-                <MjmlColumn>
-                    <MjmlRaw>
-                        <tr>
-                            <td>
-                                <HtmlTipTapRichTextBlock data={listVariantsBlockData} />
-                            </td>
-                        </tr>
-                    </MjmlRaw>
-                </MjmlColumn>
-            </MjmlSection>
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <td>
+                                    <HtmlTipTapRichTextBlock data={listVariantsBlockData} />
+                                </td>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
         );
     },
 };
 
 /** Lists render as a table, not as `<ul>` / `<ol>`, so their indent and spacing hold across email clients. Nested levels keep their own markers and stay inside one text component. */
 export const Lists: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 defaultVariant: "body",
                 variants: { body: { fontSize: "16px", lineHeight: "24px", bottomSpacing: "16px" } },
@@ -139,23 +145,24 @@ export const Lists: Story = {
                 unorderedMarker: ({ depth }) => ["▪", "–", "·"][depth % 3],
                 orderedMarker: ({ index }) => `${String(index + 1)}.`,
             },
-        }),
-    },
-    render: () => {
+        });
+
         const { HtmlTipTapRichTextBlock } = createTipTapRichTextBlock();
 
         return (
-            <MjmlSection indent>
-                <MjmlColumn>
-                    <MjmlRaw>
-                        <tr>
-                            <td>
-                                <HtmlTipTapRichTextBlock data={listBlockData} />
-                            </td>
-                        </tr>
-                    </MjmlRaw>
-                </MjmlColumn>
-            </MjmlSection>
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <td>
+                                    <HtmlTipTapRichTextBlock data={listBlockData} />
+                                </td>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
         );
     },
 };

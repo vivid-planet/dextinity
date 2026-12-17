@@ -58,6 +58,7 @@ export const AccordionItemBlock = createCompositeBlock(
             openByDefault: {
                 block: createCompositeBlockField<AccordionItemBlockData["openByDefault"]>({
                     defaultValue: false,
+                    extractTextContents: () => [],
                     AdminComponent: ({ state, updateState }) => {
                         return (
                             <BlocksFinalForm<{ openByDefault: typeof state }>

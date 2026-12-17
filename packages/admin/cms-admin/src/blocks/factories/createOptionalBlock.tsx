@@ -192,6 +192,16 @@ export function createOptionalBlock<T extends BlockInterface>(
             const translatedBlock = decoratedBlock.translateContent ? await decoratedBlock.translateContent(state.block, translate) : state.block;
             return { ...state, block: translatedBlock };
         },
+        children: {
+            // The block of an optional block that was never turned on has no state yet, so its default values stand in for it.
+            get: (state) => [{ segment: "block", block: decoratedBlock, state: state.block ?? decoratedBlock.defaultValues() }],
+            replace: (state, segment, childState) => {
+                if (segment !== "block") {
+                    throw new Error(`No child block "${segment}". The child block of an optional block is "block"`);
+                }
+                return { ...state, block: childState as BlockState<T> };
+            },
+        },
     };
 
     if (override) {

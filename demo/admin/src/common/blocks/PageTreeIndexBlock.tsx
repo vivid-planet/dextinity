@@ -7,4 +7,5 @@ export const PageTreeIndexBlock: BlockInterface<PageTreeIndexBlockData, Record<s
     name: "PageTreeIndex",
     displayName: <FormattedMessage id="blocks.pageTreeIndex" defaultMessage="Page Tree Index" />,
     defaultValues: () => ({}),
+    extractTextContents: () => [],
 };

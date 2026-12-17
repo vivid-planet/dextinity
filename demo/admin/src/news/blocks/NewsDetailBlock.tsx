@@ -28,6 +28,7 @@ const NewsDetailBlock: BlockInterface<NewsDetailBlockData, State, NewsDetailBloc
     },
 
     previewContent: (state) => (state.id ? [{ type: "text", content: state.id }] : []),
+    extractTextContents: () => [],
 };
 
 export { NewsDetailBlock };

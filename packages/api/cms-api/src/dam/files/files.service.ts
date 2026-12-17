@@ -16,7 +16,7 @@ import type { SortDirection } from "../../common/sorting/sort-direction.enum.js"
 import type { FileUploadInput } from "../../file-utils/file-upload.input.js";
 import { calculateFileHash, slugifyFilename } from "../../file-utils/files.utils.js";
 import { FocalPoint } from "../../file-utils/focal-point.enum.js";
-import { contentScopesAreEqual } from "../../user-permissions/content-scopes-are-equal.js";
+import { contentScopesAreEqual } from "../../user-permissions/content-scope-rules.js";
 import { DextinityImageResolutionException } from "../common/errors/image-resolution.exception.js";
 import { getDamFileCategory } from "../common/mimeTypes/dam-file-category.js";
 import type { DamConfig } from "../dam.config.js";

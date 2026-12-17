@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Fragment, useState } from "react";
+import { type ColumnFiltersState, createColumnHelper } from "@tanstack/react-table";
+import { Fragment, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "../../../components/button/Button";
@@ -12,14 +13,8 @@ import { Menu } from "../../../components/menu/Menu";
 import { MenuRadioGroup } from "../../../components/menu/MenuRadioGroup";
 import { MenuRadioItem } from "../../../components/menu/MenuRadioItem";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
-import { TableBody } from "../../../components/table/TableBody";
-import { TableCell } from "../../../components/table/TableCell";
-import { TableHeader } from "../../../components/table/TableHeader";
-import { TableHeaderCell } from "../../../components/table/TableHeaderCell";
-import { type TableColumnWidth, TableRoot } from "../../../components/table/TableRoot";
-import { TableRow } from "../../../components/table/TableRow";
 import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
-import { jobAds, type JobAdStatus } from "../../../storybook/patterns/jobAds";
+import { type JobAd, jobAds, type JobAdStatus } from "../../../storybook/patterns/jobAds";
 import {
     PatternExample,
     PatternKeyboardShortcuts,
@@ -30,20 +25,18 @@ import {
     PatternUses,
 } from "../../../storybook/patterns/PatternPage";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { Table } from "../../../table/table/Table";
+import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
 import { keysByContent } from "../../../utils/keysByContent";
 
-type StatusFilter = JobAdStatus | "all";
-
-const statusFilters: { value: StatusFilter; label: string }[] = [
-    { value: "all", label: "All" },
+const statusFilters: { value: JobAdStatus | undefined; label: string }[] = [
+    { value: undefined, label: "All" },
     { value: "published", label: "Published" },
     { value: "unpublished", label: "Unpublished" },
     { value: "archived", label: "Archived" },
 ];
 
 const locations = ["Vienna", "Graz", "Salzburg"];
-
-const columnWidths: TableColumnWidth[] = [{ minWidth: 120 }, { width: 136 }];
 
 function Highlight({ text, query }: { text: string; query: string }) {
     if (query === "") {
@@ -57,33 +50,59 @@ function Highlight({ text, query }: { text: string; query: string }) {
 }
 
 function SearchAndFilterExample() {
-    const [search, setSearch] = useState("");
-    const [status, setStatus] = useState<StatusFilter>("all");
-    const [location, setLocation] = useState("");
+    const [globalFilter, setGlobalFilter] = useState("");
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [locationMenuOpen, setLocationMenuOpen] = useState(false);
+    const columns = useMemo(() => {
+        const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+        return columnHelper.columns([
+            columnHelper.accessor("title", {
+                header: "Title",
+                minSize: 120,
+                cell: ({ getValue }) => <Highlight text={getValue()} query={globalFilter} />,
+            }),
+            columnHelper.accessor("status", {
+                header: "Status",
+                size: 136,
+                enableGlobalFilter: false,
+                filterFn: "equals",
+                cell: ({ getValue }) => <StatusIndicator status={getValue()} />,
+            }),
+            columnHelper.accessor("location", { header: "Location", enableGlobalFilter: false, filterFn: "equals" }),
+        ]);
+    }, [globalFilter]);
+    const table = useTable({
+        columns,
+        data: jobAds,
+        getRowId: (jobAd) => jobAd.id,
+        initialState: { columnVisibility: { location: false } },
+        state: { globalFilter, columnFilters },
+        onGlobalFilterChange: setGlobalFilter,
+        onColumnFiltersChange: setColumnFilters,
+    });
+    const statusColumn = table.getColumn("status");
+    const locationColumn = table.getColumn("location");
+    const location = locationColumn?.getFilterValue();
 
-    const matchesSearchAndLocation = jobAds.filter(
-        (jobAd) => jobAd.title.toLowerCase().includes(search.toLowerCase()) && (location === "" || jobAd.location === location),
-    );
-    const countFor = (value: StatusFilter) => matchesSearchAndLocation.filter((jobAd) => value === "all" || jobAd.status === value).length;
-    const results = matchesSearchAndLocation.filter((jobAd) => status === "all" || jobAd.status === status);
-
-    const reset = () => {
-        setSearch("");
-        setStatus("all");
-        setLocation("");
-    };
+    function reset() {
+        table.setGlobalFilter("");
+        table.resetColumnFilters(true);
+    }
 
     return (
         <PatternExample>
-            <FilterBar searchValue={search} onSearchChange={setSearch}>
+            <FilterBar searchValue={globalFilter} onSearchChange={(value) => table.setGlobalFilter(value)}>
                 {statusFilters.map((filter) => (
                     <FilterChip
-                        key={filter.value}
-                        selected={status === filter.value}
-                        onClick={() => setStatus(filter.value)}
-                        count={countFor(filter.value)}
-                        startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
+                        key={filter.label}
+                        selected={statusColumn?.getFilterValue() === filter.value}
+                        onClick={() => statusColumn?.setFilterValue(filter.value)}
+                        count={
+                            filter.value == null
+                                ? statusColumn?.getFacetedRowModel().rows.length
+                                : (statusColumn?.getFacetedUniqueValues().get(filter.value) ?? 0)
+                        }
+                        startAdornment={filter.value == null ? undefined : <StatusIndicator status={filter.value} decorative />}
                     >
                         {filter.label}
                     </FilterChip>
@@ -98,9 +117,9 @@ function SearchAndFilterExample() {
                     }
                 >
                     <MenuRadioGroup
-                        value={location}
+                        value={typeof location === "string" ? location : ""}
                         onChange={(nextLocation) => {
-                            setLocation(nextLocation);
+                            locationColumn?.setFilterValue(nextLocation);
                             setLocationMenuOpen(false);
                         }}
                     >
@@ -109,43 +128,33 @@ function SearchAndFilterExample() {
                         ))}
                     </MenuRadioGroup>
                 </Menu>
-                {location !== "" && (
-                    <Chip color="secondary" onClear={() => setLocation("")} clearLabel={`Remove filter Location: ${location}`}>
+                {typeof location === "string" && (
+                    <Chip
+                        color="secondary"
+                        onClear={() => locationColumn?.setFilterValue(undefined)}
+                        clearLabel={`Remove filter Location: ${location}`}
+                    >
                         {`Location: ${location}`}
                     </Chip>
                 )}
             </FilterBar>
-            {results.length > 0 ? (
-                <TableRoot aria-label="Job ads" columnWidths={columnWidths} hideSkipLink>
-                    <TableHeader>
-                        <TableHeaderCell>Title</TableHeaderCell>
-                        <TableHeaderCell>Status</TableHeaderCell>
-                    </TableHeader>
-                    <TableBody>
-                        {results.map((jobAd) => (
-                            <TableRow key={jobAd.id}>
-                                <TableCell>
-                                    <Highlight text={jobAd.title} query={search} />
-                                </TableCell>
-                                <TableCell>
-                                    <StatusIndicator status={jobAd.status} />
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </TableRoot>
-            ) : (
-                <EmptyState
-                    icon={<Icon name="search" />}
-                    title={search === "" ? "No matches" : `No matches for “${search}”`}
-                    description="Check the spelling or reset the filters."
-                    actions={
-                        <Button variant="outlined" color="secondary" size="small" onClick={reset}>
-                            Reset filters
-                        </Button>
-                    }
-                />
-            )}
+            <Table
+                aria-label="Job ads"
+                table={table}
+                hideSkipLink
+                emptyState={
+                    <EmptyState
+                        icon={<Icon name="search" />}
+                        title={globalFilter === "" ? "No matches" : `No matches for “${globalFilter}”`}
+                        description="Check the spelling or reset the filters."
+                        actions={
+                            <Button variant="outlined" color="secondary" size="small" onClick={reset}>
+                                Reset filters
+                            </Button>
+                        }
+                    />
+                }
+            />
         </PatternExample>
     );
 }

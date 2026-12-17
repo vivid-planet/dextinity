@@ -1,6 +1,5 @@
 import { type ApolloClient, gql } from "@apollo/client";
 import { LocalErrorScopeApolloContext } from "@dextinity/admin";
-import { deepEqual } from "fast-equals";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 import { v4 as uuid } from "uuid";
@@ -8,6 +7,7 @@ import { v4 as uuid } from "uuid";
 import { createUndefinedReplacementsForDependencies } from "../../../blocks/helpers/createUndefinedReplacementsForDependencies";
 import type { ReplaceDependencyObject } from "../../../blocks/types";
 import type { ContentScope } from "../../../contentScope/Provider";
+import { contentScopesAreEqual } from "../../../contentScope/utils/contentScopeRules";
 import { copyDamFilesToScope, type DamFileToCopy } from "../../../dam/copyFilesToScope/copyDamFilesToScope";
 import { damFilesFromDependencies, isDamFileDependency } from "../../../dam/copyFilesToScope/damFileDependencies";
 import type { DocumentInterface, GQLDocument, GQLUpdatePageMutationVariables } from "../../../documents/types";
@@ -180,7 +180,7 @@ export async function sendPages(
             }
 
             // 3a. Replace unhandled dependencies with undefined (when copying to another scope)
-            if (sourcePage.document && !deepEqual(sourceContentScope, targetContentScope)) {
+            if (sourcePage.document && !contentScopesAreEqual(sourceContentScope, targetContentScope)) {
                 const unhandledDependencies = unhandledDependenciesFromDocument(documentType, sourcePage.document, {
                     existingReplacements: dependencyReplacements,
                     hasDamScope,
@@ -253,7 +253,7 @@ function unhandledDependenciesFromDocument(
                 return false;
             }
 
-            if (deepEqual(dependency.data?.damFile?.scope, targetDamScope)) {
+            if (contentScopesAreEqual(dependency.data?.damFile?.scope, targetDamScope)) {
                 // Source and target DAM scope are the same, so no need to handle this dependency
                 return false;
             }

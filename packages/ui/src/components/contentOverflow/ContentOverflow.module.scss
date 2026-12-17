@@ -1,0 +1,73 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+.root {
+    position: relative;
+    min-inline-size: 0;
+}
+
+.viewport {
+    max-block-size: calc(var(--_max-lines) * 1lh);
+    overflow: hidden;
+
+    .root[data-overflowing] & {
+        // stylelint-disable-next-line color-no-hex -- only the alpha of a mask counts, the color draws nothing
+        mask-image: linear-gradient(to bottom, #000 calc(100% - var(--dextinity-content-overflow-fade-size)), transparent);
+    }
+}
+
+.content {
+    inline-size: fit-content;
+    min-inline-size: 100%;
+}
+
+.content,
+.dialogContent {
+    overflow-wrap: anywhere;
+
+    > :first-child {
+        margin-block-start: 0;
+    }
+
+    > :last-child {
+        margin-block-end: 0;
+    }
+}
+
+.dialogContent {
+    outline: none;
+}
+
+.button {
+    position: absolute;
+    inset: calc(-1 * var(--dextinity-content-overflow-button-outset));
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    margin: 0;
+    padding: var(--dextinity-content-overflow-button-outset);
+    border: none;
+    border-radius: var(--dextinity-content-overflow-button-radius);
+    background: transparent;
+    color: var(--dextinity-content-overflow-icon-color);
+    font: inherit;
+    cursor: pointer;
+    transition:
+        background-color var(--dextinity-motion-duration-short),
+        box-shadow var(--dextinity-motion-duration-medium);
+
+    &:hover {
+        background: var(--dextinity-content-overflow-button-background-hover);
+        color: var(--dextinity-content-overflow-icon-color-hover);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+
+        @include forced-colors.focus-ring;
+    }
+}
+
+.openIcon {
+    flex: none;
+}

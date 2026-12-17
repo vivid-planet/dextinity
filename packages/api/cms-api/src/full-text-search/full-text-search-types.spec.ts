@@ -28,8 +28,12 @@ class Footer {}
 @EntityInfo({ sql: "SELECT 1" })
 class PageTreeNode {}
 
+@EntityInfo({ sql: "SELECT 1", fullText: "fullText" })
+@RequiredPermission("dam")
+class DamFile {}
+
 function createService({ pageTreeFullText = true }: { pageTreeFullText?: boolean } = {}) {
-    const entities = [Product, News, NewsComment, Footer, PageTreeNode];
+    const entities = [Product, News, NewsComment, Footer, PageTreeNode, DamFile];
     const discoverService = {
         discoverTargetEntities: () => entities.map((entity) => ({ entity, entityName: entity.name, metadata: { tableName: entity.name } })),
     } as unknown as DiscoverService;
@@ -40,7 +44,7 @@ function createService({ pageTreeFullText = true }: { pageTreeFullText?: boolean
     return new FullTextSearchService(discoverService, {} as EntityManager, pageTreeFullTextService);
 }
 
-const allPermissions = ["pageTree", "news", "products"];
+const allPermissions = ["pageTree", "news", "products", "dam"];
 
 describe("FullTextSearchService.getFullTextSearchTypes", () => {
     it("returns the page tree document types first, then the entities with full text sorted by type", () => {
@@ -48,6 +52,7 @@ describe("FullTextSearchService.getFullTextSearchTypes", () => {
             { type: "Page", entityName: "PageTreeNode" },
             { type: "Link", entityName: "PageTreeNode" },
             { type: "PredefinedPage", entityName: "PageTreeNode" },
+            { type: "DamFile", entityName: "DamFile" },
             { type: "News", entityName: "News" },
             { type: "Product", entityName: "Product" },
         ]);
@@ -58,7 +63,7 @@ describe("FullTextSearchService.getFullTextSearchTypes", () => {
             createService({ pageTreeFullText: false })
                 .getFullTextSearchTypes(allPermissions)
                 .map(({ type }) => type),
-        ).toEqual(["News", "Product"]);
+        ).toEqual(["DamFile", "News", "Product"]);
     });
 
     it("returns only the types one of the permissions is required for", () => {

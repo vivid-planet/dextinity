@@ -3,7 +3,8 @@ title: CDN
 sidebar_position: -5
 ---
 
-The caching strategy must always be controlled by the origin (i.e., the application itself). **There must be no dependency on the default settings of the CDN.**
+The caching strategy must always be controlled by the origin (i.e., the application itself).
+**There must be no dependency on the default settings of the CDN.**
 
 ### Requirements
 

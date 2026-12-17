@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
@@ -109,7 +109,9 @@ export const Default: Story = {
 
         await step("Enter opens the menu, and the button stays visible while the menu is open", async () => {
             await userEvent.keyboard("{Enter}");
-            await expect(await screen.findByRole("menuitem", { name: "Edit" })).toBeVisible();
+            const editItem = await screen.findByRole("menuitem", { name: "Edit" });
+            // The menu is transparent in the first frame after it opens
+            await waitFor(() => expect(editItem).toBeVisible());
             await expect(getComputedStyle(button).opacity).toBe("1");
         });
     },

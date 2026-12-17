@@ -19,7 +19,8 @@ export function enableDocsPopupCheck() {
  * what overflows it, and the containing block of fixed overlays, e.g. a dialog.
  */
 export const docsFrameDecorator: Decorator = (Story, { id, parameters }) => {
-    if (!isEnabled) {
+    const isShownInOwnIframe = parameters.docs?.story?.inline === false;
+    if (!isEnabled || isShownInOwnIframe) {
         return <Story />;
     }
     const popupRoom = parameters.popupRoom === undefined ? undefined : parsePopupRoom(parameters.popupRoom, id);

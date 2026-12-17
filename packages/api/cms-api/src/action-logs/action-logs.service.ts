@@ -39,6 +39,12 @@ export class ActionLogsService implements OnModuleInit {
                     `${entity.name} is decorated with @ActionLogs() and its @RequiredPermission checks the scope, but ${entity.name} has no scope. Add a scope property or @ScopedEntity, or set skipScopeCheck in @RequiredPermission.`,
                 );
             }
+
+            if (metadata.primaryKeys.length !== 1) {
+                throw new Error(
+                    `${entity.name} is decorated with @ActionLogs() but doesn't have a single primary key. The action log stores one ID per entity.`,
+                );
+            }
         }
     }
 

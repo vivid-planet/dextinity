@@ -16,12 +16,15 @@ alwaysApply: false
 
 ## CronJobs
 
-- **Minimum interval: 10 minutes.** Shorter crons are not worth it — cold-start overhead dwarfs the resource savings.
+- **Minimum interval: 10 minutes.**
+  Shorter crons are not worth it — cold-start overhead dwarfs the resource savings.
 - For anything more frequent, deploy a long-running process with reduced resources instead.
 
 ## Logging
 
-- Logging has real cost in k8s. Default to warnings/errors; make debug/info/trace toggleable via env var or flag. See also [api-nestjs.instructions.md](api-nestjs.instructions.md#logging).
+- Logging has real cost in k8s.
+  Default to warnings/errors; make debug/info/trace toggleable via env var or flag.
+  See also [api-nestjs.instructions.md](api-nestjs.instructions.md#logging).
 
 ## Environments
 
@@ -41,8 +44,10 @@ alwaysApply: false
 ## Resources (requests / limits)
 
 - Never over-commit memory: `memory.limit == memory.request`.
-- Do **not** set a CPU limit below 2 on Node.js services. Node is single-threaded, but the second core lets GC and k8s overhead run off the main thread.
-- `cpu.request` = CPU at average load. `memory.request` = RAM at average load + safety margin.
+- Do **not** set a CPU limit below 2 on Node.js services.
+  Node is single-threaded, but the second core lets GC and k8s overhead run off the main thread.
+- `cpu.request` = CPU at average load.
+  `memory.request` = RAM at average load + safety margin.
 
 Example:
 
@@ -56,4 +61,6 @@ resources:
         memory: 512Mi
 ```
 
-- CPU overrun → throttled. Memory overrun → OOM-killed (exit 137). Pods are scheduled based on requests, not limits.
+- CPU overrun → throttled.
+  Memory overrun → OOM-killed (exit 137).
+  Pods are scheduled based on requests, not limits.

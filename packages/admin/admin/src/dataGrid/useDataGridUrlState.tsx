@@ -34,9 +34,17 @@ export function useDataGridUrlState({
     const navigate = useStableNavigate();
     const location = useLocation();
 
-    const replaceSearch = useCallback(
-        (search: Parameters<typeof queryString.stringify>[0]) => {
-            const searchString = queryString.stringify(search);
+    // Navigating updates the location asynchronously, so a second change before the grid rendered the first one would
+    // otherwise build the URL from the location without the first change and drop it.
+    const searchRef = useRef({ location: location.search, latest: location.search });
+    if (searchRef.current.location !== location.search) {
+        searchRef.current = { location: location.search, latest: location.search };
+    }
+
+    const updateSearch = useCallback(
+        (params: Record<string, unknown>) => {
+            const searchString = queryString.stringify({ ...queryString.parse(searchRef.current.latest, { parseNumbers: true }), ...params });
+            searchRef.current.latest = searchString ? `?${searchString}` : "";
             navigate(
                 { pathname: location.pathname, search: searchString ? `?${searchString}` : "", hash: location.hash },
                 { replace: true, state: location.state },
@@ -64,11 +72,11 @@ export function useDataGridUrlState({
 
     const onPaginationModelChange = useCallback(
         (model: GridPaginationModel, details: GridCallbackDetails) => {
-            replaceSearch({ ...parsedSearch, [pageParamName]: model.page, [pageSizeParamName]: model.pageSize });
+            updateSearch({ [pageParamName]: model.page, [pageSizeParamName]: model.pageSize });
             setFallbackPage(model.page);
             setFallbackPageSize(model.pageSize);
         },
-        [replaceSearch, pageParamName, pageSizeParamName, parsedSearch],
+        [updateSearch, pageParamName, pageSizeParamName],
     );
 
     const sortModel = useDeepEqualMemo(
@@ -94,10 +102,10 @@ export function useDataGridUrlState({
     const handleSortModelChange = useCallback(
         (sortModel: GridSortModel) => {
             const sort = sortModel.length > 0 ? sortModel.map((i) => `${i.field}:${i.sort}`) : ["none"];
-            replaceSearch({ ...parsedSearch, [sortParamName]: sort });
+            updateSearch({ [sortParamName]: sort });
             setFallbackSort(sortModel);
         },
-        [replaceSearch, parsedSearch, sortParamName],
+        [updateSearch, sortParamName],
     );
 
     // Navigating updates the location asynchronously, so the grid renders with the previous filter first.
@@ -107,10 +115,10 @@ export function useDataGridUrlState({
     );
     const handleFilterChange = useCallback(
         (filterModel: GridFilterModel) => {
-            replaceSearch({ ...parsedSearch, [filterParamName]: JSON.stringify(filterModel) });
+            updateSearch({ [filterParamName]: JSON.stringify(filterModel) });
             setFallbackFilter(filterModel);
         },
-        [replaceSearch, parsedSearch, filterParamName],
+        [updateSearch, filterParamName],
     );
 
     return {

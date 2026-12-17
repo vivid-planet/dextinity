@@ -1,5 +1,5 @@
 import { Embedded, Entity, Enum, Index, ManyToOne, OneToMany, OneToOne, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
-import { BaseEntity, BigIntType, Cascade, Collection, OptionalProps } from "@mikro-orm/postgresql";
+import { BaseEntity, BigIntType, Cascade, Collection, FullTextType, OptionalProps, type WeightedFullTextValue } from "@mikro-orm/postgresql";
 import type { Type } from "@nestjs/common";
 import { Field, ID, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
@@ -40,6 +40,7 @@ export interface FileInterface extends BaseEntity {
     importSourceType?: string;
     alternativesForThisFile: Collection<DamMediaAlternative>;
     thisFileIsAlternativeFor: Collection<DamMediaAlternative>;
+    fullText?: string;
 }
 
 export function createFileEntity({ Scope, Folder }: { Scope?: Type<DamScopeInterface>; Folder: Type<FolderInterface> }): Type<FileInterface> {
@@ -154,12 +155,22 @@ export function createFileEntity({ Scope, Folder }: { Scope?: Type<DamScopeInter
         @OneToMany(() => DamMediaAlternative, (damMediaAlternative: DamMediaAlternative) => damMediaAlternative.alternative)
         thisFileIsAlternativeFor: Collection<DamMediaAlternative> = new Collection<DamMediaAlternative>(this);
 
+        @Index({ type: "fulltext" })
+        @Property<FileBase>({
+            nullable: true,
+            type: new FullTextType(),
+            onCreate: (file) => fileFullText(file),
+            onUpdate: (file) => fileFullText(file),
+        })
+        fullText?: string;
+
         // fileUrl: Field is resolved in resolver
     }
 
     if (Scope) {
         @EntityInfo<DamFile>({
             sql: `SELECT "name", "secondaryInformation", "visible", "id", 'DamFile' AS "entityName" FROM "DamFileEntityInfo"`,
+            fullText: "fullText",
         })
         @RequiredPermission("dam")
         @Entity({ tableName: FILE_TABLE_NAME })
@@ -173,6 +184,7 @@ export function createFileEntity({ Scope, Folder }: { Scope?: Type<DamScopeInter
     } else {
         @EntityInfo<DamFile>({
             sql: `SELECT "name", "secondaryInformation", "visible", "id", 'DamFile' AS "entityName" FROM "DamFileEntityInfo"`,
+            fullText: "fullText",
         })
         @RequiredPermission("dam", { skipScopeCheck: true })
         @Entity({ tableName: FILE_TABLE_NAME })
@@ -180,6 +192,10 @@ export function createFileEntity({ Scope, Folder }: { Scope?: Type<DamScopeInter
         class DamFile extends FileBase {}
         return DamFile;
     }
+}
+
+function fileFullText(file: FileInterface): WeightedFullTextValue {
+    return { A: file.name, B: file.title, C: file.altText };
 }
 
 export const FILE_ENTITY = "DamFile";

@@ -58,6 +58,7 @@ export const AccordionItemBlock = createCompositeBlock(
             openByDefault: {
                 block: createCompositeBlockField<AccordionItemBlockData["openByDefault"]>({
                     defaultValue: false,
+                    extractTextContents: () => [],
                     AdminComponent: ({ state, updateState }) => {
                         return (
                             <BlocksFinalForm<{ openByDefault: typeof state }>
@@ -78,7 +79,7 @@ export const AccordionItemBlock = createCompositeBlock(
     },
     (block) => {
         block.category = BlockCategory.TextAndContent;
-        block.previewContent = (state) => (state.title !== undefined ? [{ type: "text", content: state.title }] : []);
+        block.previewContent = (state) => (state.title ? [{ type: "text", content: state.title }] : []);
         return block;
     },
 );

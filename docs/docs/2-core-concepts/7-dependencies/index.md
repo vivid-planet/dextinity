@@ -104,7 +104,8 @@ You can provide a `name` and `secondaryInformation`.
 
 ##### Object-based (recommended)
 
-Pass an object with dot-notation field paths. Supports direct fields as well as ManyToOne/OneToOne relations and embeddables.
+Pass an object with dot-notation field paths.
+Supports direct fields as well as ManyToOne/OneToOne relations and embeddables.
 
 ```ts
 // news.entity.ts
@@ -291,11 +292,14 @@ export class NewsModule {}
 
 #### 5. Admin: Display dependencies with `DependenciesList` or `DependentsList`
 
-Use `DependenciesList` to display what an entity depends on, or `DependentsList` to display what depends on an entity. Both components are provided by `@dextinity/cms-admin`. The DAM uses `DependentsList` in its "Dependents" tab.
+Use `DependenciesList` to display what an entity depends on, or `DependentsList` to display what depends on an entity.
+Both components are provided by `@dextinity/cms-admin`.
+The DAM uses `DependentsList` in its "Dependents" tab.
 
 Each component requires two props:
 
-- `query`: A GraphQL query. `DependenciesList` requires a `dependencies` field resolver; `DependentsList` requires a `dependents` field resolver.
+- `query`: A GraphQL query.
+  `DependenciesList` requires a `dependencies` field resolver; `DependentsList` requires a `dependents` field resolver.
 - `variables`: The variables for the query.
 
 <details>

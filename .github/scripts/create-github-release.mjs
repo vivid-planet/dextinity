@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const publishedPackages = JSON.parse(process.env.PUBLISHED_PACKAGES);
 const version = process.env.PUBLISHED_VERSION;
@@ -31,16 +31,33 @@ function getChangelogEntry(changelog, version) {
 const workspacePackages = JSON.parse(execFileSync("pnpm", ["list", "--recursive", "--depth", "-1", "--json"], { encoding: "utf-8" }));
 const packagePaths = new Map(workspacePackages.map((pkg) => [pkg.name, pkg.path]));
 
-const releaseNotes = publishedPackages
-    .map(({ name, version }) => {
-        const packagePath = packagePaths.get(name);
-        if (packagePath === undefined) {
-            throw new Error(`Package ${name} not found in workspace`);
-        }
-        const changelog = readFileSync(join(packagePath, "CHANGELOG.md"), "utf-8");
+// GitHub rejects release notes longer than 125,000 characters
+const maxReleaseNotesLength = 125_000;
+
+const changelogPaths = publishedPackages.map(({ name, version }) => {
+    const packagePath = packagePaths.get(name);
+    if (packagePath === undefined) {
+        throw new Error(`Package ${name} not found in workspace`);
+    }
+    return { name, version, changelogPath: join(packagePath, "CHANGELOG.md") };
+});
+
+let releaseNotes = changelogPaths
+    .map(({ name, version, changelogPath }) => {
+        const changelog = readFileSync(changelogPath, "utf-8");
         return `## ${name}@${version}\n\n${getChangelogEntry(changelog, version)}\n`;
     })
     .join("\n");
+
+if (releaseNotes.length > maxReleaseNotesLength) {
+    const repositoryUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}`;
+    releaseNotes = changelogPaths
+        .map(({ name, version, changelogPath }) => {
+            const changelogUrl = `${repositoryUrl}/blob/${tagName}/${relative(process.cwd(), changelogPath)}`;
+            return `## ${name}@${version}\n\nSee the [changelog](${changelogUrl}).\n`;
+        })
+        .join("\n");
+}
 
 const notesFile = join(process.env.RUNNER_TEMP ?? tmpdir(), "release-notes.md");
 writeFileSync(notesFile, releaseNotes);

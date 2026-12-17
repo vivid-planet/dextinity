@@ -21,9 +21,13 @@ import {
     BlockPreviewWithTabs,
     type BlockState,
     ContentScopeIndicator,
+    createAiModeEditBlocksTool,
     resolveHasSaveConflict,
+    summarizeBlockStateForAiMode,
+    useAiModeToolset,
     useBlockContext,
     useBlockPreview,
+    useBlocksConfig,
     useContentScope,
     useContentScopeConfig,
     useSaveConflictQuery,
@@ -32,7 +36,7 @@ import {
 import { Snackbar } from "@mui/material";
 import type { WelcomeEmailContentBlockInput } from "@src/blocks.generated";
 import { deepEqual } from "fast-equals";
-import { type JSX, useEffect, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { WelcomeEmailContentBlock } from "./blocks/WelcomeEmailContentBlock";
@@ -60,6 +64,13 @@ export function EditWelcomeEmailPage(): JSX.Element | null {
     const routeUrl = useCurrentRouteMatch()?.url ?? "";
     const previewApi = useBlockPreview();
     const blockContext = useBlockContext();
+    const { isBlockSupported } = useBlocksConfig();
+
+    // Read by the block editing tool after planning, when the render's state may be outdated.
+    const latestWelcomeEmailStateRef = useRef(welcomeEmailState);
+    useEffect(() => {
+        latestWelcomeEmailStateRef.current = welcomeEmailState;
+    });
 
     useContentScopeConfig({ redirectPathAfterChange: "/newsletter/welcome-email" });
 
@@ -134,6 +145,44 @@ export function EditWelcomeEmailPage(): JSX.Element | null {
         const equal = deepEqual(referenceContent, welcomeEmailState ? WelcomeEmailContentBlock.state2Output(welcomeEmailState) : null);
         setHasChanges(!equal);
     }, [welcomeEmailState, referenceContent]);
+
+    useAiModeToolset(
+        loading
+            ? null
+            : {
+                  id: "welcomeEmail",
+                  description:
+                      "The editor of the email that welcomes new newsletter subscribers of the current content scope. It has the email's unsaved changes, which sending a test mail and opening the email in the site don't use until they are saved.",
+                  context: { hasChanges },
+                  tools: [
+                      {
+                          name: "get_welcome_email_state",
+                          description:
+                              "Get the content of the welcome email as the user edits it, including unsaved changes: its blocks, e.g. headings, texts, images, and buttons, with the route of every block, the fields of every block by name, and the texts of its rich text. Use this whenever the user asks about the welcome email. To change any of it, pass the routes it reports to edit_welcome_email_blocks.",
+                          inputSchema: { type: "object", properties: {} },
+                          readOnlyHint: true,
+                          handler: () => ({
+                              hasChanges,
+                              content: summarizeBlockStateForAiMode(WelcomeEmailContentBlock, welcomeEmailState, { route: "content" }),
+                          }),
+                      },
+                      createAiModeEditBlocksTool({
+                          name: "edit_welcome_email_blocks",
+                          description:
+                              "Change the welcome email of the current content scope: insert, update, remove, move, hide, and show its blocks, and update the fields of any block, however deeply it is nested. " +
+                              "Use this tool whenever the user asks for anything in the welcome email to be written, changed, or rearranged, e.g. to write or rewrite a text, shorten, translate, or correct it, change a heading, button, or image, or add or remove a section.",
+                          contentName: "the welcome email",
+                          stateToolName: "get_welcome_email_state",
+                          roots: [{ name: "content", block: WelcomeEmailContentBlock, schemaBlockName: "WelcomeEmailContent" }],
+                          // As the admin's own block picker, which offers fewer blocks in some content scopes.
+                          isBlockInsertable: isBlockSupported ? (block) => isBlockSupported(block, scope) : undefined,
+                          blockContext,
+                          getStates: () => ({ content: latestWelcomeEmailStateRef.current }),
+                          updateStates: ({ content }) => setWelcomeEmailState(content as BlockState<typeof WelcomeEmailContentBlock>),
+                      }),
+                  ],
+              },
+    );
 
     if (loading) {
         return null;

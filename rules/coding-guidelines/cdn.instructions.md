@@ -16,7 +16,8 @@ alwaysApply: false
 
 # CDN / Caching Rules
 
-- Cache behavior is **controlled by the origin**. Never rely on CDN defaults.
+- Cache behavior is **controlled by the origin**.
+  Never rely on CDN defaults.
 - Every GET response (Site and API) must set an explicit `Cache-Control` header.
 - Pick the TTL deliberately for the content:
     - Static assets with cache-busting hashes → long TTL with `immutable`.

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MjmlMailRoot } from "../../components/mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../components/section/MjmlSection.js";
 import { MjmlText } from "../../components/text/MjmlText.js";
 import { MjmlColumn, MjmlSpacer } from "../../index.js";
@@ -14,49 +15,47 @@ const config: Meta = {
 
 export default config;
 
-const theme = createTheme({
-    text: {
-        defaultVariant: "body",
-        variants: {
-            heading: { fontSize: "22px", lineHeight: "28px", fontWeight: "bold" },
-            subheading: { fontSize: "16px", lineHeight: "22px", fontWeight: "bold" },
-            body: { fontSize: "14px", lineHeight: "20px" },
-        },
-    },
-});
-
-registerStyles(
-    (theme) => css`
-        ${theme.breakpoints.default.belowMediaQuery} {
-            .symmetricFourColumnsSection > table > tbody > tr > td > div {
-                display: flex !important;
-                flex-direction: column !important;
-            }
-
-            .symmetricFourColumnsSection__column {
-                flex: none !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                display: block !important;
-                margin-bottom: 20px !important;
-            }
-
-            .symmetricFourColumnsSection__column--last {
-                margin-bottom: 0 !important;
-            }
-
-            .symmetricFourColumnsSection__column > table > tbody > tr > td {
-                padding-left: 0 !important;
-                padding-right: 0 !important;
-            }
-        }
-    `,
-);
-
 /** Four equal columns that stack below the body width, because they would get too narrow. */
 export const Default: StoryObj = {
-    parameters: { theme },
+    parameters: { mailRoot: false },
     render: () => {
+        const theme = createTheme({
+            text: {
+                defaultVariant: "body",
+                variants: {
+                    heading: { fontSize: "22px", lineHeight: "28px", fontWeight: "bold" },
+                    subheading: { fontSize: "16px", lineHeight: "22px", fontWeight: "bold" },
+                    body: { fontSize: "14px", lineHeight: "20px" },
+                },
+            },
+        });
+
+        registerStyles(css`
+            ${theme.breakpoints.default.belowMediaQuery} {
+                .symmetricFourColumnsSection > table > tbody > tr > td > div {
+                    display: flex !important;
+                    flex-direction: column !important;
+                }
+
+                .symmetricFourColumnsSection__column {
+                    flex: none !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    display: block !important;
+                    margin-bottom: 20px !important;
+                }
+
+                .symmetricFourColumnsSection__column--last {
+                    margin-bottom: 0 !important;
+                }
+
+                .symmetricFourColumnsSection__column > table > tbody > tr > td {
+                    padding-left: 0 !important;
+                    padding-right: 0 !important;
+                }
+            }
+        `);
+
         const SymmetricFourColumnSection = () => {
             const columnGap = 20;
             const halfColumnGap = columnGap / 2;
@@ -111,7 +110,7 @@ export const Default: StoryObj = {
         };
 
         return (
-            <>
+            <MjmlMailRoot theme={theme}>
                 <MjmlSection indent>
                     <MjmlColumn>
                         <MjmlSpacer height={30} />
@@ -133,7 +132,7 @@ export const Default: StoryObj = {
                         <MjmlSpacer height={30} />
                     </MjmlColumn>
                 </MjmlSection>
-            </>
+            </MjmlMailRoot>
         );
     },
 };

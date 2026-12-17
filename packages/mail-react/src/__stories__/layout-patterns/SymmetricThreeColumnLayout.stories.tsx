@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MjmlMailRoot } from "../../components/mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../components/section/MjmlSection.js";
 import { MjmlText } from "../../components/text/MjmlText.js";
 import { MjmlColumn, MjmlSpacer } from "../../index.js";
@@ -14,61 +15,59 @@ const config: Meta = {
 
 export default config;
 
-const theme = createTheme({
-    text: {
-        defaultVariant: "body",
-        variants: {
-            heading: { fontSize: "22px", lineHeight: "28px", fontWeight: "bold" },
-            subheading: { fontSize: "16px", lineHeight: "22px", fontWeight: "bold" },
-            body: { fontSize: "14px", lineHeight: "20px" },
-        },
-    },
-});
-
-registerStyles(
-    (theme) => css`
-        ${theme.breakpoints.default.belowMediaQuery} {
-            .symmetricThreeColumnsSection > table > tbody > tr > td > div {
-                display: flex !important;
-                column-gap: 20px !important;
-            }
-
-            .symmetricThreeColumnsSection__column {
-                flex: 1 1 0% !important;
-                width: auto !important;
-                max-width: none !important;
-                display: block !important;
-            }
-
-            .symmetricThreeColumnsSection__column > table > tbody > tr > td {
-                padding-left: 0 !important;
-                padding-right: 0 !important;
-            }
-        }
-
-        ${theme.breakpoints.mobile.belowMediaQuery} {
-            .symmetricThreeColumnsSection > table > tbody > tr > td > div {
-                flex-direction: column !important;
-            }
-
-            .symmetricThreeColumnsSection__column {
-                flex: none !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                margin-bottom: 20px !important;
-            }
-
-            .symmetricThreeColumnsSection__column--last {
-                margin-bottom: 0 !important;
-            }
-        }
-    `,
-);
-
 /** Three equal columns that stay side by side below the body width and stack below the mobile breakpoint. */
 export const Default: StoryObj = {
-    parameters: { theme },
+    parameters: { mailRoot: false },
     render: () => {
+        const theme = createTheme({
+            text: {
+                defaultVariant: "body",
+                variants: {
+                    heading: { fontSize: "22px", lineHeight: "28px", fontWeight: "bold" },
+                    subheading: { fontSize: "16px", lineHeight: "22px", fontWeight: "bold" },
+                    body: { fontSize: "14px", lineHeight: "20px" },
+                },
+            },
+        });
+
+        registerStyles(css`
+            ${theme.breakpoints.default.belowMediaQuery} {
+                .symmetricThreeColumnsSection > table > tbody > tr > td > div {
+                    display: flex !important;
+                    column-gap: 20px !important;
+                }
+
+                .symmetricThreeColumnsSection__column {
+                    flex: 1 1 0% !important;
+                    width: auto !important;
+                    max-width: none !important;
+                    display: block !important;
+                }
+
+                .symmetricThreeColumnsSection__column > table > tbody > tr > td {
+                    padding-left: 0 !important;
+                    padding-right: 0 !important;
+                }
+            }
+
+            ${theme.breakpoints.mobile.belowMediaQuery} {
+                .symmetricThreeColumnsSection > table > tbody > tr > td > div {
+                    flex-direction: column !important;
+                }
+
+                .symmetricThreeColumnsSection__column {
+                    flex: none !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    margin-bottom: 20px !important;
+                }
+
+                .symmetricThreeColumnsSection__column--last {
+                    margin-bottom: 0 !important;
+                }
+            }
+        `);
+
         const SymmetricThreeColumnSection = () => {
             const columnGap = 20;
             const halfColumnGap = columnGap / 2;
@@ -119,7 +118,7 @@ export const Default: StoryObj = {
         };
 
         return (
-            <>
+            <MjmlMailRoot theme={theme}>
                 <MjmlSection indent>
                     <MjmlColumn>
                         <MjmlSpacer height={30} />
@@ -142,38 +141,47 @@ export const Default: StoryObj = {
                         <MjmlSpacer height={30} />
                     </MjmlColumn>
                 </MjmlSection>
-            </>
+            </MjmlMailRoot>
         );
     },
 };
 
-registerStyles(
-    (theme) => css`
-        ${theme.breakpoints.default.belowMediaQuery} {
-            .neverStackingThreeColumnsSection > table > tbody > tr > td > div {
-                display: flex !important;
-                column-gap: 20px !important;
-            }
-
-            .neverStackingThreeColumnsSection__column {
-                flex: 1 1 0% !important;
-                width: auto !important;
-                max-width: none !important;
-                display: block !important;
-            }
-
-            .neverStackingThreeColumnsSection__column > table > tbody > tr > td {
-                padding-left: 0 !important;
-                padding-right: 0 !important;
-            }
-        }
-    `,
-);
-
 /** Three equal columns that never stack, for short content such as numbers or icons. */
 export const NeverStacks: StoryObj = {
-    parameters: { theme },
+    parameters: { mailRoot: false },
     render: () => {
+        const theme = createTheme({
+            text: {
+                defaultVariant: "body",
+                variants: {
+                    heading: { fontSize: "22px", lineHeight: "28px", fontWeight: "bold" },
+                    subheading: { fontSize: "16px", lineHeight: "22px", fontWeight: "bold" },
+                    body: { fontSize: "14px", lineHeight: "20px" },
+                },
+            },
+        });
+
+        registerStyles(css`
+            ${theme.breakpoints.default.belowMediaQuery} {
+                .neverStackingThreeColumnsSection > table > tbody > tr > td > div {
+                    display: flex !important;
+                    column-gap: 20px !important;
+                }
+
+                .neverStackingThreeColumnsSection__column {
+                    flex: 1 1 0% !important;
+                    width: auto !important;
+                    max-width: none !important;
+                    display: block !important;
+                }
+
+                .neverStackingThreeColumnsSection__column > table > tbody > tr > td {
+                    padding-left: 0 !important;
+                    padding-right: 0 !important;
+                }
+            }
+        `);
+
         const NeverStackingThreeColumnSection = () => {
             const columnGap = 20;
             const halfColumnGap = columnGap / 2;
@@ -213,7 +221,7 @@ export const NeverStacks: StoryObj = {
         };
 
         return (
-            <>
+            <MjmlMailRoot theme={theme}>
                 <MjmlSection indent>
                     <MjmlColumn>
                         <MjmlSpacer height={30} />
@@ -242,7 +250,7 @@ export const NeverStacks: StoryObj = {
                         <MjmlSpacer height={30} />
                     </MjmlColumn>
                 </MjmlSection>
-            </>
+            </MjmlMailRoot>
         );
     },
 };

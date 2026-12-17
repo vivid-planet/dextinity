@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MjmlMailRoot } from "../../components/mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../components/section/MjmlSection.js";
 import { MjmlText } from "../../components/text/MjmlText.js";
 import { MjmlColumn, MjmlSpacer } from "../../index.js";
@@ -13,46 +14,44 @@ const config: Meta = {
 
 export default config;
 
-const theme = createTheme({
-    text: {
-        defaultVariant: "body",
-        variants: {
-            heading: { fontSize: "22px", lineHeight: "28px", fontWeight: "bold" },
-            subheading: { fontSize: "16px", lineHeight: "22px", fontWeight: "bold" },
-            body: { fontSize: "14px", lineHeight: "20px" },
-        },
-    },
-});
-
-registerStyles(
-    (theme) => css`
-        ${theme.breakpoints.mobile.belowMediaQuery} {
-            .twoColumnsSection__leftColumn,
-            .twoColumnsSection__rightColumn {
-                display: block !important;
-                width: 100% !important;
-                max-width: 100% !important;
-            }
-
-            .twoColumnsSection__leftColumn > table > tbody > tr > td {
-                padding-right: 0 !important;
-            }
-
-            .twoColumnsSection__rightColumn > table > tbody > tr > td {
-                padding-left: 0 !important;
-            }
-
-            .twoColumnsSection__leftColumn {
-                margin-bottom: 20px;
-            }
-        }
-    `,
-);
-
 /** Two equal columns with a gap between them. They stack below the mobile breakpoint. */
 export const Default: StoryObj = {
-    parameters: { theme },
+    parameters: { mailRoot: false },
     render: () => {
+        const theme = createTheme({
+            text: {
+                defaultVariant: "body",
+                variants: {
+                    heading: { fontSize: "22px", lineHeight: "28px", fontWeight: "bold" },
+                    subheading: { fontSize: "16px", lineHeight: "22px", fontWeight: "bold" },
+                    body: { fontSize: "14px", lineHeight: "20px" },
+                },
+            },
+        });
+
+        registerStyles(css`
+            ${theme.breakpoints.mobile.belowMediaQuery} {
+                .twoColumnsSection__leftColumn,
+                .twoColumnsSection__rightColumn {
+                    display: block !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                }
+
+                .twoColumnsSection__leftColumn > table > tbody > tr > td {
+                    padding-right: 0 !important;
+                }
+
+                .twoColumnsSection__rightColumn > table > tbody > tr > td {
+                    padding-left: 0 !important;
+                }
+
+                .twoColumnsSection__leftColumn {
+                    margin-bottom: 20px;
+                }
+            }
+        `);
+
         const TwoColumnsSection = () => {
             const columnGap = 20;
             const halfGap = columnGap / 2;
@@ -82,7 +81,7 @@ export const Default: StoryObj = {
         };
 
         return (
-            <>
+            <MjmlMailRoot theme={theme}>
                 <MjmlSection indent>
                     <MjmlColumn>
                         <MjmlSpacer height={30} />
@@ -104,7 +103,7 @@ export const Default: StoryObj = {
                         <MjmlSpacer height={30} />
                     </MjmlColumn>
                 </MjmlSection>
-            </>
+            </MjmlMailRoot>
         );
     },
 };

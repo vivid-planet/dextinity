@@ -4,6 +4,7 @@ import { ApolloProvider } from "@apollo/client/react";
 import { ErrorDialogHandler, MasterLayout, MuiThemeProvider, RouterBrowserRouter, SnackbarProvider, useStoredState } from "@dextinity/admin";
 import { BrevoConfigProvider } from "@dextinity/brevo-admin";
 import {
+    ActionLogDialogProvider,
     AzureAiTranslatorProvider,
     type ContentScope,
     ContentScopeProvider,
@@ -196,29 +197,31 @@ export function App() {
                                                     <ContentScopeProvider>
                                                         {() => (
                                                             <AzureAiTranslatorProvider enabled showApplyTranslationDialog>
-                                                                <Routes>
-                                                                    <Route
-                                                                        path="preview/*"
-                                                                        element={
-                                                                            <SitePreview
-                                                                                resolvePath={(path: string, scope) => {
-                                                                                    return `/${scope.language}${path}`;
-                                                                                }}
-                                                                            />
-                                                                        }
-                                                                    />
-                                                                    <Route
-                                                                        path="*"
-                                                                        element={
-                                                                            <MasterLayout
-                                                                                headerComponent={MasterHeader}
-                                                                                menuComponent={AppMasterMenu}
-                                                                            >
-                                                                                <AppMasterMenuRoutes />
-                                                                            </MasterLayout>
-                                                                        }
-                                                                    />
-                                                                </Routes>
+                                                                <ActionLogDialogProvider>
+                                                                    <Routes>
+                                                                        <Route
+                                                                            path="preview/*"
+                                                                            element={
+                                                                                <SitePreview
+                                                                                    resolvePath={(path: string, scope) => {
+                                                                                        return `/${scope.language}${path}`;
+                                                                                    }}
+                                                                                />
+                                                                            }
+                                                                        />
+                                                                        <Route
+                                                                            path="*"
+                                                                            element={
+                                                                                <MasterLayout
+                                                                                    headerComponent={MasterHeader}
+                                                                                    menuComponent={AppMasterMenu}
+                                                                                >
+                                                                                    <AppMasterMenuRoutes />
+                                                                                </MasterLayout>
+                                                                            }
+                                                                        />
+                                                                    </Routes>
+                                                                </ActionLogDialogProvider>
                                                             </AzureAiTranslatorProvider>
                                                         )}
                                                     </ContentScopeProvider>

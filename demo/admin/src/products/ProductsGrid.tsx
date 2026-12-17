@@ -27,6 +27,7 @@ import {
     usePersistentColumnState,
 } from "@dextinity/admin";
 import { Add as AddIcon, Disabled, Edit, Education as EducationIcon, Excel, Online } from "@dextinity/admin-icons";
+import { ActionLogMenuItem } from "@dextinity/cms-admin";
 import { CircularProgress, IconButton, useTheme } from "@mui/material";
 import {
     DataGridPro,
@@ -76,6 +77,7 @@ function ProductsGridToolbar({ exportApi, selectionModel }: ProductsGridToolbarP
                         disabled: exportApi.loading,
                     },
                     <PublishAllProducts key="publish" />,
+                    <ActionLogMenuItem key="actionLog" openIn="page" />,
                 ]}
                 selectiveActions={[
                     {

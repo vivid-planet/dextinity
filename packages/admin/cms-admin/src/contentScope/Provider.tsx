@@ -1,5 +1,4 @@
 import { useCurrentRouteMatch } from "@dextinity/admin";
-import { deepEqual } from "fast-equals";
 import { createContext, type Dispatch, type ReactNode, type SetStateAction, useCallback, useContext, useMemo, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 
@@ -7,6 +6,7 @@ import { getPathnameBelowUrl } from "../common/getPathnameBelowUrl";
 import { useCurrentUser } from "../userPermissions/hooks/currentUser";
 import { contentScopeLocalStorageKey } from "./ContentScopeSelect";
 import { NoContentScopeFallback } from "./noContentScopeFallback/NoContentScopeFallback";
+import { contentScopesAreEqual } from "./utils/contentScopeRules";
 import { defaultCreatePath } from "./utils/defaultCreatePath";
 import { matchContentScope } from "./utils/matchContentScope";
 import { NullValueAsString } from "./utils/nullValueAsString";
@@ -252,7 +252,7 @@ export function ContentScopeProvider({
     if (storedScope && storedScope !== "undefined") {
         const parsedStoredScope = JSON.parse(storedScope);
         // Validate that the stored scope is in the user's allowed scopes
-        const isStoredScopeAllowed = values.some((value) => deepEqual(parsedStoredScope, value.scope));
+        const isStoredScopeAllowed = values.some((value) => contentScopesAreEqual(parsedStoredScope, value.scope));
 
         if (isStoredScopeAllowed) {
             defaultUrl = location.createUrl(parsedStoredScope);

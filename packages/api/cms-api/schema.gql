@@ -65,6 +65,7 @@ enum Permission {
   sitePreview
   blockPreview
   fullTextSearch
+  aiMode
   actionLog
 }
 
@@ -137,19 +138,9 @@ type PaginatedActionLogs {
   totalCount: Int!
 }
 
-type ContentScopeWithLabel {
-  scope: JSONObject!
-  label: JSONObject!
-}
-
-type UserAssignedContentScopes {
-  byRule: [JSONObject!]!
-  manual: [JSONObject!]!
-}
-
-type ContentScopeDimension {
-  name: String!
-  label: String!
+type DamSettings {
+  id: ID!
+  invalidLicenseFallbackImage: DamFile
 }
 
 type DamMediaAlternative {
@@ -212,9 +203,19 @@ type DamFileImage {
   url(width: Int!, height: Int!): String
 }
 
-type DamSettings {
-  id: ID!
-  invalidLicenseFallbackImage: DamFile
+type ContentScopeWithLabel {
+  scope: JSONObject!
+  label: JSONObject!
+}
+
+type UserAssignedContentScopes {
+  byRule: [JSONObject!]!
+  manual: [JSONObject!]!
+}
+
+type ContentScopeDimension {
+  name: String!
+  label: String!
 }
 
 type SeoTags {

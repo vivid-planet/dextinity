@@ -33,4 +33,46 @@ describe("createListBlock", () => {
         );
         expect(block.name).toBe(nameOverride);
     });
+
+    describe("children and list", () => {
+        const listBlock = createListBlock({
+            name: "testListBlock",
+            block: TestListItemBlock,
+            maxVisibleBlocks: 1,
+            additionalItemFields: { userGroup: { defaultValue: "all" } },
+        });
+        const state = {
+            blocks: [{ key: "a", visible: true, selected: false, slideIn: false, props: { text: "A" }, userGroup: "admin" }],
+        };
+
+        it("reports its items by key, typed with the name of the list's block", () => {
+            expect(listBlock.children?.get(state)).toEqual([
+                { segment: "a", block: TestListItemBlock, state: { text: "A" }, type: "title", visible: true },
+            ]);
+            expect(listBlock.list).toMatchObject({ supportedBlocks: { title: TestListItemBlock }, maxVisibleBlocks: 1 });
+        });
+
+        it("replaces the state of an item, keeping its other fields", () => {
+            expect(listBlock.children?.replace(state, "a", { text: "Changed" }).blocks).toEqual([{ ...state.blocks[0], props: { text: "Changed" } }]);
+        });
+
+        it("inserts an item of the list's block with the defaults, hidden once the list shows its maximum of visible items", () => {
+            const result = listBlock.list?.insert(state, { type: "title", state: { text: "New" } });
+
+            expect(result?.state.blocks).toEqual([
+                state.blocks[0],
+                { key: result?.key, visible: false, props: { text: "New" }, selected: false, slideIn: true, userGroup: "all" },
+            ]);
+            expect(() => listBlock.list?.insert(state, { type: "other" })).toThrow('Unknown block type "other". Supported types: title');
+        });
+
+        it("refuses to hide or remove an item that would leave fewer visible items than the minimum", () => {
+            const minimumListBlock = createListBlock({ name: "testListBlock", block: TestListItemBlock, minVisibleBlocks: 1 });
+
+            expect(() => minimumListBlock.list?.setVisibility(state, "a", false)).toThrow(
+                'Can\'t hide or remove the item "a", because the list must show at least 1 items',
+            );
+            expect(() => minimumListBlock.list?.remove(state, "a")).toThrow('Can\'t hide or remove the item "a"');
+        });
+    });
 });

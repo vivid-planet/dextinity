@@ -1,5 +1,10 @@
 @use "../../theme/forcedColors" as forced-colors;
 
+// Keeps the margins of the content inside, as `overflow: hidden` did; `:where` lets a class of the caller set another `display`
+:where(.root[data-padding="none"]) {
+    display: flow-root;
+}
+
 .root {
     position: relative;
     box-sizing: border-box;
@@ -26,7 +31,7 @@
     }
 
     &[data-padding="none"] {
-        overflow: hidden;
+        overflow: clip;
         padding: 0;
 
         .header {
@@ -131,7 +136,7 @@
 
 .collapse {
     block-size: var(--collapsible-panel-height);
-    overflow: hidden;
+    overflow: clip;
     transition: block-size var(--dextinity-motion-duration-medium) var(--dextinity-motion-easing);
 
     &[data-starting-style],

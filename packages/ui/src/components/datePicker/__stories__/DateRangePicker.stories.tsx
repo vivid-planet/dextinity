@@ -146,6 +146,7 @@ export const DisabledDates: Story = {
         await expect(args.onChange).not.toHaveBeenCalled();
         await userEvent.click(within(grid).getByRole("button", { name: "Friday, 13 August 2027" }));
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "2027-08-09", end: "2027-08-13" }));
+        await waitFor(() => expect(canvas.getByRole("textbox", { name: "Campaign period Start" })).toHaveFocus());
 
         const end = canvas.getByRole("textbox", { name: "Campaign period End" });
         await userEvent.clear(end);
@@ -181,6 +182,7 @@ export const DisabledStartAndEndDays: Story = {
         await expect(within(grid).getByRole("button", { name: "Friday, 13 August 2027" })).not.toHaveAttribute("aria-disabled");
         await userEvent.click(within(grid).getByRole("button", { name: "Friday, 20 August 2027" }));
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "2027-08-09", end: "2027-08-20" }));
+        await waitFor(() => expect(canvas.getByRole("textbox", { name: "Campaign period Start" })).toHaveFocus());
 
         const end = canvas.getByRole("textbox", { name: "Campaign period End" });
         await userEvent.clear(end);

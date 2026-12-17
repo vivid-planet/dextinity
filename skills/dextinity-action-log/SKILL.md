@@ -51,11 +51,11 @@ Users need the `actionLog` permission to open this page. Mention this to the use
 
 Add `@ActionLogs()` from `@dextinity/cms-api` to the entity class. The API fails at startup unless the entity meets these requirements, so check each before adding the decorator:
 
-| Requirement                                                                         | If missing                                                                                                                       |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| A single primary key                                                                | Stop and tell the user. The action log stores one ID per entity.                                                                 |
-| A class-level `@RequiredPermission` on the entity (not only on the resolver)        | Add the permission that the entity's resolver uses.                                                                              |
-| If the permission checks the scope: a `scope` property or `@ScopedEntity` on entity | Add `@ScopedEntity` if the scope comes from a related entity. For an entity without a scope, set `skipScopeCheck: true` instead. |
+| Requirement                                                                         | If missing                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A single primary key                                                                | Stop and tell the user. The action log stores one ID per entity.                                                                                                                                                                                            |
+| A class-level `@RequiredPermission` on the entity (not only on the resolver)        | Add the permission that the entity's resolver uses. If the resolver uses `DisablePermissionCheck`, stop and ask the user for a real permission: with `DisablePermissionCheck` on the entity, the API starts, but only system users may read its action log. |
+| If the permission checks the scope: a `scope` property or `@ScopedEntity` on entity | Add `@ScopedEntity` if the scope comes from a related entity. For an entity without a scope, set `skipScopeCheck: true` instead.                                                                                                                            |
 
 ```ts
 @Entity()
@@ -69,7 +69,7 @@ export class Product extends BaseEntity {
 
 Then check these points:
 
-- **Sensitive fields.** The snapshot stores all own fields of the entity, including fields without `@Field` and fields that a `@ResolveField` protects with a stricter permission. Every user who may read the entity's action log reads the snapshot. Look for tokens, passwords, internal notes and personal data that only some users may see. Propose `hidden: true` on the `@Property` for each of them and let the user decide.
+- **Sensitive fields.** The snapshot stores all own fields of the entity, including fields without `@Field` and fields that a `@ResolveField` protects with a stricter permission. Every user who may read the entity's action log reads the snapshot. Look for tokens, passwords, internal notes and personal data that only some users may see. Propose `hidden: true` on the `@Property` for each of them and let the user decide. `hidden` doesn't help for a relation: the ID of a many-to-one or owning one-to-one relation is always stored, so tell the user about relations whose ID only some users may see.
 - **Name of the entries.** The admin names each entry with the `name` of the entity's `@EntityInfo`. If the entity has no `@EntityInfo`, add the object form with a plain property of the entity, for instance `@EntityInfo<Product>({ name: "title", secondaryInformation: "slug" })`. A SQL `@EntityInfo` or a `name` path through a relation (`product.title`) gives no name, so the admin shows the ID.
 - **Relations.** The snapshot holds the ID of a many-to-one or owning one-to-one relation, not the related entity. Collections aren't stored. Tell the user when the entity's important data lives in a collection, because those changes won't show up in the log.
 

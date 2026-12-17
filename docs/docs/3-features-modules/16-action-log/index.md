@@ -51,7 +51,7 @@ export class Product extends BaseEntity {
 The entity doesn't need to extend `BaseEntity`, but the API fails at startup unless it meets these requirements:
 
 - It has a single primary key. The action log stores one ID per entity.
-- It has a class-level `@RequiredPermission`. The `actionLogs` query returns the entries of an entity type only to users with this permission in the requested scope.
+- It has a class-level `@RequiredPermission`. The `actionLogs` query returns the entries of an entity type only to users with this permission in the requested scope. With `DisablePermissionCheck`, the API starts, but only system users may read the entity's action log, so use a real permission.
 - When that permission checks the scope, the entity has a `scope` property or [`@ScopedEntity`](../../2-core-concepts/5-user-permissions/2-access-control.md#scope-check). Otherwise, set `skipScopeCheck` in `@RequiredPermission`.
 
 ### What a snapshot contains
@@ -65,6 +65,8 @@ Every user who may read the action log of an entity reads its complete snapshot,
 @Property({ hidden: true })
 apiToken: string;
 ```
+
+This works for the entity's own fields only. The ID of a referenced entity is always stored, also when the relation is `hidden`.
 
 :::
 

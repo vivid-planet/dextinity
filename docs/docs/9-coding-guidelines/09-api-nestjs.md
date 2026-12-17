@@ -32,7 +32,8 @@ See: [What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/wha
 - Services should be **decoupled from the HTTP/GraphQL layer** (e.g., avoid using `InputTypes` directly).
     - This allows them to be reused (e.g., in console jobs) without mocking types.
 - Prefer passing the entire **entity** rather than just the ID.
-- Services should be **easily testable**. ([Using MikroORM with NestJS framework](https://mikro-orm.io/docs/usage-with-nestjs#testing))
+- Services should be **easily testable**.
+  ([Using MikroORM with NestJS framework](https://mikro-orm.io/docs/usage-with-nestjs#testing))
 - Use **Dependency Injection (DI)** to control access to services and enforce clear module boundaries/interfaces.
 
 ### Service FAQs

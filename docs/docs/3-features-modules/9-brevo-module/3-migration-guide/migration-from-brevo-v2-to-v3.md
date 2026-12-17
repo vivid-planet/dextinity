@@ -11,7 +11,8 @@ Make sure that your project uses COMET v7.10.0 or later.
 
 ### Create `EmailCampaign` and `TargetGroup` entities
 
-Use `createEmailCampaignEntity` for creating the `EmailCampaign` entity. Pass `EmailCampaignContentBlock`, `Scope` and `TargetGroup`:
+Use `createEmailCampaignEntity` for creating the `EmailCampaign` entity.
+Pass `EmailCampaignContentBlock`, `Scope` and `TargetGroup`:
 
 ```ts
 export const EmailCampaign = createEmailCampaignEntity({
@@ -21,7 +22,8 @@ export const EmailCampaign = createEmailCampaignEntity({
 });
 ```
 
-Use `createTargetGroupEntity` for creating the `TargetGroup` entity. Pass `Scope` and optionally `BrevoFilterAttributes`:
+Use `createTargetGroupEntity` for creating the `TargetGroup` entity.
+Pass `Scope` and optionally `BrevoFilterAttributes`:
 
 ```ts
 export const TargetGroup = createTargetGroupEntity({
@@ -97,7 +99,8 @@ BrevoModule.register({
 
 ### Add Brevo configuration page to admin interface
 
-Import `BrevoConfigPage` from `@comet/brevo-admin` and add it to your project's `MasterMenu`. All necessary Brevo configuration (for each scope) must be configured within this page for email campaigns to be sent.
+Import `BrevoConfigPage` from `@comet/brevo-admin` and add it to your project's `MasterMenu`.
+All necessary Brevo configuration (for each scope) must be configured within this page for email campaigns to be sent.
 
 ### Define `scopeParts` in `BrevoConfig`
 

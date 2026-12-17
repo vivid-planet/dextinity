@@ -5,7 +5,8 @@ sidebar_position: -8
 
 :::info
 We moved the brevo packages from the [comet-brevo-module](https://github.com/vivid-planet/comet-brevo-module) repo to the main [comet](https://github.com/vivid-planet/dextinity) monorepo.
-From now on, versions are coupled to the comet core packages. That's why there is a jump from v3 to v8.
+From now on, versions are coupled to the comet core packages.
+That's why there is a jump from v3 to v8.
 :::
 
 ## Prerequisites
@@ -61,6 +62,7 @@ If you need any of these factories, you can import them from this package.
 
 ### Note: Migration to app router (optional)
 
-It's not necessary to migrate to app router. You can stay on pages router without problems.
+It's not necessary to migrate to app router.
+You can stay on pages router without problems.
 
 But if you want to migrate your project to app router, this PR could be helpful for the implementation: https://github.com/vivid-planet/dextinity/pull/5012.

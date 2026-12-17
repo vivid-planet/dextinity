@@ -3,7 +3,8 @@ title: dextinity-api-graphql
 sidebar_position: 1
 ---
 
-The `dextinity-api-graphql` skill generates the NestJS/GraphQL API layer for a MikroORM entity. It produces the same output style as `@dextinity/api-generator`: **resolvers contain the CRUD logic** (injecting `EntityManager` directly), while services are generated only when needed — position helpers for ordered entities and hand-written business-logic services for validation hooks.
+The `dextinity-api-graphql` skill generates the NestJS/GraphQL API layer for a MikroORM entity.
+It produces the same output style as `@dextinity/api-generator`: **resolvers contain the CRUD logic** (injecting `EntityManager` directly), while services are generated only when needed — position helpers for ordered entities and hand-written business-logic services for validation hooks.
 
 The skill reads the entity file if it exists, or works from your description of the entity.
 
@@ -29,14 +30,16 @@ The skill reads the entity file if it exists, or works from your description of 
 ## Examples
 
 :::tip
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-api-graphql skill" (or `/dextinity-api-graphql`).
+Skills should trigger automatically based on your prompt.
+If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-api-graphql skill" (or `/dextinity-api-graphql`).
 :::
 
 ### Minimal — just fields
 
 > Create the API for a `BlogPost` entity with title, content, author (string), and publishedAt (date).
 
-The prompt doesn't say whether the entity is scoped, so the skill will ask. It then creates the entity with a resolver, DTOs, and module registration using sensible defaults.
+The prompt doesn't say whether the entity is scoped, so the skill will ask.
+It then creates the entity with a resolver, DTOs, and module registration using sensible defaults.
 
 ### Scoped entity with relations and slug validation
 

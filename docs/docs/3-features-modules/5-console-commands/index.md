@@ -2,7 +2,8 @@
 title: Console Commands
 ---
 
-We use [nest-commander](https://nest-commander.jaymcdoniel.dev/) to create console commands. Console commands can be used locally or deployed.
+We use [nest-commander](https://nest-commander.jaymcdoniel.dev/) to create console commands.
+Console commands can be used locally or deployed.
 
 ## Defining Commands
 

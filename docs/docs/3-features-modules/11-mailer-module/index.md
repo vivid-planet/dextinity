@@ -112,7 +112,9 @@ The `MailerModule.register` config accepts two recipient-overriding options that
 
 #### `sendAllMailsTo`
 
-Sends every mail to the given addresses instead of the original `to`. The original `cc` and `bcc` are dropped. Intended for non-prod environments to prevent mails from reaching real users.
+Sends every mail to the given addresses instead of the original `to`.
+The original `cc` and `bcc` are dropped.
+Intended for non-prod environments to prevent mails from reaching real users.
 
 ```sh title="/.env"
 MAILER_SEND_ALL_MAILS_TO=demo-lead-dev@dextinity.com,demo-pm@dextinity.com
@@ -120,7 +122,9 @@ MAILER_SEND_ALL_MAILS_TO=demo-lead-dev@dextinity.com,demo-pm@dextinity.com
 
 #### `sendAllMailsBcc`
 
-Adds the given addresses as an additional BCC to every mail. Intended as a production backup recipient. Not applied when `sendAllMailsTo` is set.
+Adds the given addresses as an additional BCC to every mail.
+Intended as a production backup recipient.
+Not applied when `sendAllMailsTo` is set.
 
 ```sh title="/.env"
 MAILER_SEND_ALL_MAILS_BCC=mail-archive@dextinity.com,mail-backup@dextinity.com
@@ -130,15 +134,19 @@ MAILER_SEND_ALL_MAILS_BCC=mail-archive@dextinity.com,mail-backup@dextinity.com
 
 ## Deleting Old Mail Logs
 
-This is done automatically after creating a new mail log entry. For any custom cleanup you should use the MailLog Repository in your application.
+This is done automatically after creating a new mail log entry.
+For any custom cleanup you should use the MailLog Repository in your application.
 
 ---
 
 ## Mail Log Creation and Updates
 
-Mail logs are created automatically whenever an email is sent using the `sendMail` method of the `MailerService`. Each log entry records details such as recipients, subject, mail options, additional data, and the mail type for filtering and statistics. The log is created before the email is sent.
+Mail logs are created automatically whenever an email is sent using the `sendMail` method of the `MailerService`.
+Each log entry records details such as recipients, subject, mail options, additional data, and the mail type for filtering and statistics.
+The log is created before the email is sent.
 
-After the email is sent, the log entry is updated with the result of the send operation (such as the message ID and status). If mail logging is disabled via configuration, no log entries are created or updated.
+After the email is sent, the log entry is updated with the result of the send operation (such as the message ID and status).
+If mail logging is disabled via configuration, no log entries are created or updated.
 
 Mail logs can be disabled using the `logMail` option of `sendMail`.
 

@@ -2,7 +2,9 @@
 title: Sentry Module
 ---
 
-SentryModule is a NestJS module that integrates Sentry for error tracking. To use the module, import it into your application's root module and call the `forRootAsync` method. For more detailed configurations and advanced usage please visit [Sentry](https://docs.sentry.io/platforms/javascript/guides/node/configuration/).
+SentryModule is a NestJS module that integrates Sentry for error tracking.
+To use the module, import it into your application's root module and call the `forRootAsync` method.
+For more detailed configurations and advanced usage please visit [Sentry](https://docs.sentry.io/platforms/javascript/guides/node/configuration/).
 
 ```ts
 // app.module.ts
@@ -45,6 +47,7 @@ In your main file, add Sentry handlers to capture requests and errors:
 
 :::note
 
-`@sentry/node` v11 deprecates `setupExpressErrorHandler`, but keep calling it. Sentry only captures Express errors automatically when it's initialized before Express is loaded, and `SentryModule` initializes it afterwards.
+`@sentry/node` v11 deprecates `setupExpressErrorHandler`, but keep calling it.
+Sentry only captures Express errors automatically when it's initialized before Express is loaded, and `SentryModule` initializes it afterwards.
 
 :::

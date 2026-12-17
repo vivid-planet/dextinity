@@ -2,7 +2,9 @@
 title: Add contacts without sending double opt-in
 ---
 
-Contacts added to a newsletter are legally obliged to give their consent (usually via double opt-in). There may be scenarios, in which a contact already gave their permission. In this case, this feature allows adding or importing contacts without sending a double opt-in message.
+Contacts added to a newsletter are legally obliged to give their consent (usually via double opt-in).
+There may be scenarios, in which a contact already gave their permission.
+In this case, this feature allows adding or importing contacts without sending a double opt-in message.
 
 :::caution
 This feature requires the `BlacklistedContacts` and `BrevoEmailImportLog` entities, see [Optional entities](../1-setup.md#optional-entities).
@@ -73,9 +75,11 @@ This feature requires the `BlacklistedContacts` and `BrevoEmailImportLog` entiti
 
 ## Add `BlacklistedContacts` table
 
-To prevent re-adding contacts, that unsubscribed (are blacklisted), those contacts are hashed and stored in a separate table. Adding a contact again, is only possible, if the contact gives his consent via double opt-in.
+To prevent re-adding contacts, that unsubscribed (are blacklisted), those contacts are hashed and stored in a separate table.
+Adding a contact again, is only possible, if the contact gives his consent via double opt-in.
 
-1. Use `createBlacklistedContactsEntity` for creating a `BlacklistedContacts` entity. Pass `Scope` and add it to the `AppModule`:
+1. Use `createBlacklistedContactsEntity` for creating a `BlacklistedContacts` entity.
+   Pass `Scope` and add it to the `AppModule`:
 
 ```diff
     BrevoModule.register({
@@ -125,9 +129,12 @@ To prevent re-adding contacts, that unsubscribed (are blacklisted), those contac
 
 ## Add action logging for adding contacts without sending a double opt-in
 
-When a user adds a contact and skips sending the double opt-in email, the action is logged. The log stores the email address hashed with the `emailHashKey`, so you must [add the `emailHashKey`](#add-blacklistedcontacts-table) first. Without it, the API throws an error when it logs the action.
+When a user adds a contact and skips sending the double opt-in email, the action is logged.
+The log stores the email address hashed with the `emailHashKey`, so you must [add the `emailHashKey`](#add-blacklistedcontacts-table) first.
+Without it, the API throws an error when it logs the action.
 
-1. Use `createBrevoEmailImportLogEntity` for creating `BrevoEmailImportLog` entity. Pass `Scope` and add it to the `AppModule`:
+1. Use `createBrevoEmailImportLogEntity` for creating `BrevoEmailImportLog` entity.
+   Pass `Scope` and add it to the `AppModule`:
 
 ```diff
     BrevoModule.register({

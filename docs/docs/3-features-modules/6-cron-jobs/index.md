@@ -2,7 +2,9 @@
 title: Cron Jobs
 ---
 
-Cron Jobs are defined as [console commands](../console-commands). The preferred way to run them is as a [Kubernetes CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/). Advantages of using Kubernetes Cron Jobs:
+Cron Jobs are defined as [console commands](../console-commands).
+The preferred way to run them is as a [Kubernetes CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/).
+Advantages of using Kubernetes Cron Jobs:
 
 - You can run multiple instances of the API in parallel without additional configuration for Cron Jobs.
 - Different resources can be used for Cron Jobs and the API.
@@ -30,7 +32,8 @@ If Kubernetes Cron Jobs are used, Dextinity can help you manage them.
 
 ### API
 
-A `CronJobsModule` is available for `@dextinity/cms-api` which adds GraphQL queries and mutations for interacting with Cron Jobs. The `CronJobsModule` requires the `KubernetesModule` to be included.
+A `CronJobsModule` is available for `@dextinity/cms-api` which adds GraphQL queries and mutations for interacting with Cron Jobs.
+The `CronJobsModule` requires the `KubernetesModule` to be included.
 
 :::caution
 If including the Cron Job module, ensure you have proper access control in place as this module allows interacting with the Kubernetes API.

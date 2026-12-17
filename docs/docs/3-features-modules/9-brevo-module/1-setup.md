@@ -4,9 +4,13 @@ title: Brevo Setup
 
 # Setup
 
-The Brevo Module provides two packages: `@dextinity/brevo-api` and `@dextinity/brevo-admin`. Please check the [latest Dextinity release](https://github.com/vivid-planet/dextinity/releases).
+The Brevo Module provides two packages: `@dextinity/brevo-api` and `@dextinity/brevo-admin`.
+Please check the [latest Dextinity release](https://github.com/vivid-planet/dextinity/releases).
 
-Email campaigns are not rendered by the Brevo Module itself. Their content is rendered by your site, which the API requests before the campaign is sent to Brevo, see [Email Rendering](#email-rendering). We recommend [`@dextinity/mail-react`](../13-building-html-emails/index.md) for building the markup. Double opt-in mails are not affected: they are rendered by Brevo from a Brevo template.
+Email campaigns are not rendered by the Brevo Module itself.
+Their content is rendered by your site, which the API requests before the campaign is sent to Brevo, see [Email Rendering](#email-rendering).
+We recommend [`@dextinity/mail-react`](../13-building-html-emails/index.md) for building the markup.
+Double opt-in mails are not affected: they are rendered by Brevo from a Brevo template.
 
 ## API
 
@@ -59,7 +63,8 @@ See the table below for information on how to find the config values and what th
 
 ### Scope and entities
 
-Email campaigns and target groups are scoped. Define the scope of your project as an embeddable, for example:
+Email campaigns and target groups are scoped.
+Define the scope of your project as an embeddable, for example:
 
 ```typescript title="api/src/brevo/email-campaign/email-campaign-content-scope.ts"
 import { Embeddable, Property } from "@mikro-orm/core";
@@ -108,7 +113,8 @@ export const EmailCampaign = createEmailCampaignEntity({
 });
 ```
 
-`EmailCampaignContentBlock` is a `BlocksBlock` containing the blocks that can be used in a campaign. `NewsletterImageBlock` is provided by `@dextinity/brevo-api`:
+`EmailCampaignContentBlock` is a `BlocksBlock` containing the blocks that can be used in a campaign.
+`NewsletterImageBlock` is provided by `@dextinity/brevo-api`:
 
 ```typescript title="api/src/brevo/email-campaign/blocks/email-campaign-content.block.ts"
 import { NewsletterImageBlock } from "@dextinity/brevo-api";
@@ -184,7 +190,8 @@ BrevoModule.register({
 ```
 
 :::caution
-Contacts can be imported via CSV. Therefore, the Brevo Module requires `text/csv` to be part of the `acceptedMimeTypes` of the `FileUploadsModule`.
+Contacts can be imported via CSV.
+Therefore, the Brevo Module requires `text/csv` to be part of the `acceptedMimeTypes` of the `FileUploadsModule`.
 The application fails to start otherwise.
 :::
 
@@ -214,7 +221,8 @@ emailCampaigns: {
 
 ### Optional entities
 
-Besides `EmailCampaign` and `TargetGroup`, two optional entities can be registered. They are created with factories from `@dextinity/brevo-api` as well and only need the scope:
+Besides `EmailCampaign` and `TargetGroup`, two optional entities can be registered.
+They are created with factories from `@dextinity/brevo-api` as well and only need the scope:
 
 ```typescript title="api/src/brevo/blacklisted-contacts/entity/blacklisted-contacts.entity.ts"
 import { createBlacklistedContactsEntity } from "@dextinity/brevo-api";
@@ -250,14 +258,17 @@ brevo: {
 | `BrevoEmailImportLog` | Logs every contact that was added without a double opt-in, together with the responsible user and the source of the contact (manual creation or CSV import). |
 
 :::caution
-Both entities are required for [Add contacts without sending double opt-in](./2-features/contacts-without-doi.md). Without them, adding contacts without a double opt-in fails at runtime.
+Both entities are required for [Add contacts without sending double opt-in](./2-features/contacts-without-doi.md).
+Without them, adding contacts without a double opt-in fails at runtime.
 :::
 
 ### Brevo Contact Attributes
 
-Brevo contacts are managed and stored directly within the Brevo platform. However, attributes must be set in the application to allow adding contacts according to your project's needs.
+Brevo contacts are managed and stored directly within the Brevo platform.
+However, attributes must be set in the application to allow adding contacts according to your project's needs.
 
-Add `BrevoContactAttributes` to store information for each contact, such as names, salutations, or any other data relevant to your use case. All attribute names must be defined in **uppercase** to match Brevo's requirements.
+Add `BrevoContactAttributes` to store information for each contact, such as names, salutations, or any other data relevant to your use case.
+All attribute names must be defined in **uppercase** to match Brevo's requirements.
 
 `BrevoContactFilterAttributes` can be added for creating target groups that are used to create lists for sending emails to selected users.
 
@@ -334,7 +345,8 @@ To add the Brevo Admin package, add the following to your `package.json` depende
 
 ### BrevoConfigProvider
 
-The admin pages of the Brevo Module read their configuration from the `BrevoConfigProvider`. Add it to your `App.tsx`:
+The admin pages of the Brevo Module read their configuration from the `BrevoConfigProvider`.
+Add it to your `App.tsx`:
 
 ```tsx title="admin/src/App.tsx"
 import { BrevoConfigProvider } from "@dextinity/brevo-admin";
@@ -361,7 +373,8 @@ import { BrevoConfigProvider } from "@dextinity/brevo-admin";
 
 ### BrevoContactsPageAttributesConfig
 
-To use custom contact attributes in the `BrevoContactsPage`, you need to provide a configuration object. Therefore, create the config named `BrevoContactsPageAttributesConfig` like in this example:
+To use custom contact attributes in the `BrevoContactsPage`, you need to provide a configuration object.
+Therefore, create the config named `BrevoContactsPageAttributesConfig` like in this example:
 
 ```typescript
 const attributesFragment = gql`
@@ -566,12 +579,15 @@ export const getBrevoContactConfig = (intl: IntlShape): BrevoContactConfig => {
 After creating the config, make sure, to pass it to the BrevoContactsPage.
 
 :::caution
-Attributes must also be added in the Brevo account. Please visit: https://my.brevo.com/lists/add-attributes for adding or editing contact attributes.
+Attributes must also be added in the Brevo account.
+Please visit: https://my.brevo.com/lists/add-attributes for adding or editing contact attributes.
 :::
 
 ### Target Group Form Config
 
-The `TargetGroupFormConfig` is used to define the form fields and behavior for creating and editing target groups in the Brevo admin interface. Target groups enable you to segment your contacts based on specific attributes (such as salutation or branch), allowing you to send targeted email campaigns to selected users. The configuration is used, to define the fields for your `TargetGroupForm`.
+The `TargetGroupFormConfig` is used to define the form fields and behavior for creating and editing target groups in the Brevo admin interface.
+Target groups enable you to segment your contacts based on specific attributes (such as salutation or branch), allowing you to send targeted email campaigns to selected users.
+The configuration is used, to define the fields for your `TargetGroupForm`.
 
 ```typescript
 import { gql } from "@apollo/client";
@@ -691,7 +707,10 @@ export const additionalFormConfig = {
 
 ### Add Brevo Pages to the `MasterMenu`
 
-The Brevo module offers predefined admin pages. Add those to the `MasterMenu`. Also register the BrevoContactConfig in this step. This is an example implementation:
+The Brevo module offers predefined admin pages.
+Add those to the `MasterMenu`.
+Also register the BrevoContactConfig in this step.
+This is an example implementation:
 
 ```typescript
 import { Assets, Dashboard, Mail, PageTree, Wrench } from "@dextinity/admin-icons";
@@ -941,11 +960,15 @@ Brevo must be configured using the `BrevoConfigPage` in your admin interface.
 
 ## Email Rendering
 
-The Brevo Module does not render emails itself. The content of an email campaign is rendered by your site and requested by the API before the campaign is sent to Brevo. Use [`@dextinity/mail-react`](../13-building-html-emails/index.md) to build the email markup.
+The Brevo Module does not render emails itself.
+The content of an email campaign is rendered by your site and requested by the API before the campaign is sent to Brevo.
+Use [`@dextinity/mail-react`](../13-building-html-emails/index.md) to build the email markup.
 
 :::info
-There is no dedicated mail rendering package anymore. The former `@comet/brevo-mail-rendering` package was removed, see the [migration guide](./3-migration-guide/migration-from-brevo-v3-to-v8.md).
-Its only block, `NewsletterImageBlock`, is still provided by the module: the block definition by `@dextinity/brevo-api` and the admin block by `@dextinity/brevo-admin`. Only the site-side rendering of the block lives in your project.
+There is no dedicated mail rendering package anymore.
+The former `@comet/brevo-mail-rendering` package was removed, see the [migration guide](./3-migration-guide/migration-from-brevo-v3-to-v8.md).
+Its only block, `NewsletterImageBlock`, is still provided by the module: the block definition by `@dextinity/brevo-api` and the admin block by `@dextinity/brevo-admin`.
+Only the site-side rendering of the block lives in your project.
 :::
 
 ### Installation
@@ -958,7 +981,9 @@ To add `@dextinity/mail-react` to your site, add the following to your `package.
 
 ### Render the campaign content
 
-Implement a site component for every block registered in your `EmailCampaignContentBlock`, then render the block data to HTML using `renderMailHtml`. For detailed instructions on working with blocks in Dextinity, see [Your first block](../../2-core-concepts/2-blocks/1-your-first-block.mdx). Everything regarding the email markup itself — theme, base components, block components, and layout patterns — is covered in [Building HTML Emails](../13-building-html-emails/index.md).
+Implement a site component for every block registered in your `EmailCampaignContentBlock`, then render the block data to HTML using `renderMailHtml`.
+For detailed instructions on working with blocks in Dextinity, see [Your first block](../../2-core-concepts/2-blocks/1-your-first-block.mdx).
+Everything regarding the email markup itself — theme, base components, block components, and layout patterns — is covered in [Building HTML Emails](../13-building-html-emails/index.md).
 
 ```tsx title="site/src/brevo/EmailCampaignMail.tsx"
 import { type Config, MjmlMailRoot } from "@dextinity/mail-react";
@@ -999,9 +1024,13 @@ See [Pixel-image blocks](https://cms-storybook.dextinity.com/?path=/docs/@dextin
 
 Your site must provide two endpoints:
 
-- **The render endpoint**, configured as `emailCampaigns.frontend.url` in the API. The API sends the campaign's `id`, `title`, `content` and `scope` to it via `POST` and expects the final email HTML in return. Protect it with the basic auth credentials configured in `emailCampaigns.frontend.basicAuth`.
+- **The render endpoint**, configured as `emailCampaigns.frontend.url` in the API.
+  The API sends the campaign's `id`, `title`, `content` and `scope` to it via `POST` and expects the final email HTML in return.
+  Protect it with the basic auth credentials configured in `emailCampaigns.frontend.basicAuth`.
   See [`demo/site/src/pages/api/render-brevo-email-campaign.tsx`](https://github.com/vivid-planet/dextinity/blob/main/demo/site/src/pages/api/render-brevo-email-campaign.tsx).
-- **The block preview**, configured as `resolvePreviewUrlForScope` in the `BrevoConfigProvider`. It renders the campaign preview shown in the admin.
+- **The block preview**, configured as `resolvePreviewUrlForScope` in the `BrevoConfigProvider`.
+  It renders the campaign preview shown in the admin.
   See [`demo/site/src/app/block-preview/[domain]/[language]/brevo-email-campaign`](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/app/block-preview/%5Bdomain%5D/%5Blanguage%5D/brevo-email-campaign).
 
-Both render the same component, which is where the campaign content is turned into MJML. In Demo, this is [`EmailCampaignMail`](https://github.com/vivid-planet/dextinity/blob/main/demo/site/src/brevo/EmailCampaignMail.tsx).
+Both render the same component, which is where the campaign content is turned into MJML.
+In Demo, this is [`EmailCampaignMail`](https://github.com/vivid-planet/dextinity/blob/main/demo/site/src/brevo/EmailCampaignMail.tsx).

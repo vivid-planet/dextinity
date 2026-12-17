@@ -6,7 +6,8 @@ Dextinity provides a content translation feature that allows editors to translat
 
 ## How it works
 
-The translation system is built around the `ContentTranslationServiceProvider`, which supplies a translation function to the entire admin application. When enabled, translatable fields (text inputs, rich text editors) display a translate button, and documents/pages offer a "Translate" action in their toolbar menu.
+The translation system is built around the `ContentTranslationServiceProvider`, which supplies a translation function to the entire admin application.
+When enabled, translatable fields (text inputs, rich text editors) display a translate button, and documents/pages offer a "Translate" action in their toolbar menu.
 
 Translation happens at three levels:
 
@@ -52,19 +53,24 @@ function App() {
 
 ## Field-level translation
 
-When the translation provider is enabled, text fields automatically show a translate button. Clicking it translates the field's current value.
+When the translation provider is enabled, text fields automatically show a translate button.
+Clicking it translates the field's current value.
 
 ### Text inputs
 
-`FinalFormInput` fields of type `"text"` (the default) or `"textarea"` automatically support translation. A translate icon button appears in the input's end adornment.
+`FinalFormInput` fields of type `"text"` (the default) or `"textarea"` automatically support translation.
+A translate icon button appears in the input's end adornment.
 
 ### Rich text editor
 
-The rich text editor (`Rte` from `@dextinity/admin-rte`) also supports translation out of the box. A translate button appears in the toolbar. The editor translates the HTML content while preserving formatting and entities.
+The rich text editor (`Rte` from `@dextinity/admin-rte`) also supports translation out of the box.
+A translate button appears in the toolbar.
+The editor translates the HTML content while preserving formatting and entities.
 
 ### Disabling translation for a field
 
-Some fields should not be translated (e.g., URLs, identifiers, technical values). You can disable translation on a per-field basis:
+Some fields should not be translated (e.g., URLs, identifiers, technical values).
+You can disable translation on a per-field basis:
 
 **For text inputs**, use the `disableContentTranslation` prop:
 
@@ -84,7 +90,8 @@ Some fields should not be translated (e.g., URLs, identifiers, technical values)
 
 ## Block-level translation
 
-Built-in blocks like `RichTextBlock` and composite text fields (`createCompositeBlockTextField`) implement `translateContent` out of the box. Block factories (`BlocksBlock`, `ColumnsBlock`, `ListBlock`, `OneOfBlock`, `OptionalBlock`) recursively translate their children.
+Built-in blocks like `RichTextBlock` and composite text fields (`createCompositeBlockTextField`) implement `translateContent` out of the box.
+Block factories (`BlocksBlock`, `ColumnsBlock`, `ListBlock`, `OneOfBlock`, `OptionalBlock`) recursively translate their children.
 
 ### Custom blocks
 
@@ -101,11 +108,13 @@ const MyBlock: BlockInterface = {
 };
 ```
 
-The `translate` function passed to `translateContent` handles a single text string. For blocks used inside documents, this function is provided by the two-pass batch translation system, so individual `translate` calls are efficiently batched.
+The `translate` function passed to `translateContent` handles a single text string.
+For blocks used inside documents, this function is provided by the two-pass batch translation system, so individual `translate` calls are efficiently batched.
 
 ## Document-level translation
 
-To enable translation for a document, add translation methods to its definition using `createDocumentTranslationMethods`. This enables the "Translate" action in the document's toolbar menu, which translates all translatable blocks within the document at once.
+To enable translation for a document, add translation methods to its definition using `createDocumentTranslationMethods`.
+This enables the "Translate" action in the document's toolbar menu, which translates all translatable blocks within the document at once.
 
 ### 1) Implement the `TranslatableInterface`
 
@@ -133,7 +142,8 @@ export const Page: DocumentInterface & TranslatableInterface = {
 };
 ```
 
-`createDocumentTranslationMethods` iterates over all root blocks and calls each block's `translateContent` method. Blocks that don't implement `translateContent` are skipped.
+`createDocumentTranslationMethods` iterates over all root blocks and calls each block's `translateContent` method.
+Blocks that don't implement `translateContent` are skipped.
 
 ### 2) Add the translate menu item to the edit page
 
@@ -176,7 +186,9 @@ export const EditPage = ({ id }: Props) => {
 
 ## Page tree translation
 
-The page tree supports translating one or multiple pages at once, including their names, slugs, and document content. Slugs are automatically regenerated from the translated page name. The page tree translation works automatically when the translation provider is enabled and the document types implement the `TranslatableInterface`.
+The page tree supports translating one or multiple pages at once, including their names, slugs, and document content.
+Slugs are automatically regenerated from the translated page name.
+The page tree translation works automatically when the translation provider is enabled and the document types implement the `TranslatableInterface`.
 
 ## Azure AI Translator
 
@@ -244,4 +256,5 @@ function App() {
 
 ### Permission
 
-Users need the `translation` permission to translate content. Without it, the API rejects the translation queries and `AzureAiTranslatorProvider` doesn't show the translate buttons.
+Users need the `translation` permission to translate content.
+Without it, the API rejects the translation queries and `AzureAiTranslatorProvider` doesn't show the translate buttons.

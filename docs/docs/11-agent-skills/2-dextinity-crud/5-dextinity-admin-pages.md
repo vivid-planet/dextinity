@@ -3,7 +3,8 @@ title: dextinity-admin-pages
 sidebar_position: 5
 ---
 
-The `dextinity-admin-pages` skill generates the page structure, navigation, and layout for Dextinity admin CRUD views. It encodes best practices for Stack-based routing, toolbars, and page composition.
+The `dextinity-admin-pages` skill generates the page structure, navigation, and layout for Dextinity admin CRUD views.
+It encodes best practices for Stack-based routing, toolbars, and page composition.
 
 ## What It Generates
 
@@ -24,7 +25,8 @@ The `dextinity-admin-pages` skill generates the page structure, navigation, and 
 ## Examples
 
 :::tip
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-pages skill" (or `/dextinity-admin-pages`).
+Skills should trigger automatically based on your prompt.
+If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-pages skill" (or `/dextinity-admin-pages`).
 :::
 
 ### Minimal — let the skill decide the layout
@@ -60,7 +62,8 @@ The skill generates a standard grid + edit page layout with StackSwitch and an e
 > Create admin pages for `ProductReview`.
 >
 > **Layout:** Single page with the grid and an EditDialog on the same page.
-> No StackSwitch needed. The dialog opens for both adding and editing.
+> No StackSwitch needed.
+> The dialog opens for both adding and editing.
 >
 > Use `ContentScopeIndicator global` since the entity is unscoped.
 

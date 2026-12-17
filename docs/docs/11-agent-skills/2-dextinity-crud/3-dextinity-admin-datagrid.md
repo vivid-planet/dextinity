@@ -3,7 +3,8 @@ title: dextinity-admin-datagrid
 sidebar_position: 3
 ---
 
-The `dextinity-admin-datagrid` skill generates server-side MUI DataGrid components for the Dextinity admin. All filtering, sorting, searching, and pagination are handled server-side using Apollo Client.
+The `dextinity-admin-datagrid` skill generates server-side MUI DataGrid components for the Dextinity admin.
+All filtering, sorting, searching, and pagination are handled server-side using Apollo Client.
 
 ## What It Generates
 
@@ -23,7 +24,8 @@ The `dextinity-admin-datagrid` skill generates server-side MUI DataGrid componen
 ## Examples
 
 :::tip
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-datagrid skill" (or `/dextinity-admin-datagrid`).
+Skills should trigger automatically based on your prompt.
+If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-datagrid skill" (or `/dextinity-admin-datagrid`).
 :::
 
 ### Minimal — no column or filter details
@@ -49,7 +51,8 @@ The skill reads the entity's GraphQL schema and generates columns, search, and f
 
 > Create a datagrid for `Employee` with columns: name, email, department (relation), hiredAt.
 
-The skill generates the grid with the specified columns. Since no filters or search are mentioned, it will ask or infer reasonable defaults.
+The skill generates the grid with the specified columns.
+Since no filters or search are mentioned, it will ask or infer reasonable defaults.
 
 ### Non-paginated grid with row reordering
 
@@ -80,7 +83,8 @@ The skill generates the grid with the specified columns. Since no filters or sea
 >
 > **Filters:** product (relation filter with autocomplete), isApproved.
 >
-> **Features:** Excel export. The component accepts an optional `productId` prop
+> **Features:** Excel export.
+> The component accepts an optional `productId` prop
 > to filter reviews for a specific product (for reuse on the Product detail page).
 
 ### Add a column to an existing grid

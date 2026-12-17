@@ -3,7 +3,8 @@ title: dextinity-admin-form
 sidebar_position: 4
 ---
 
-The `dextinity-admin-form` skill generates Final Form components for the Dextinity admin. All forms support both create and edit modes, save conflict detection, and Apollo Client mutations.
+The `dextinity-admin-form` skill generates Final Form components for the Dextinity admin.
+All forms support both create and edit modes, save conflict detection, and Apollo Client mutations.
 
 ## What It Generates
 
@@ -24,7 +25,8 @@ The `dextinity-admin-form` skill generates Final Form components for the Dextini
 ## Examples
 
 :::tip
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-form skill" (or `/dextinity-admin-form`).
+Skills should trigger automatically based on your prompt.
+If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-form skill" (or `/dextinity-admin-form`).
 :::
 
 ### Minimal

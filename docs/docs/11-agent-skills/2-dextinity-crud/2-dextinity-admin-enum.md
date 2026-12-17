@@ -3,7 +3,8 @@ title: dextinity-admin-enum
 sidebar_position: 2
 ---
 
-The `dextinity-admin-enum` skill generates React components for displaying and editing GraphQL enums in the Dextinity admin. It covers translations, colored chips, inline-editable chips, and form field components.
+The `dextinity-admin-enum` skill generates React components for displaying and editing GraphQL enums in the Dextinity admin.
+It covers translations, colored chips, inline-editable chips, and form field components.
 
 ## What It Generates
 
@@ -22,7 +23,8 @@ The `dextinity-admin-enum` skill generates React components for displaying and e
 ## Examples
 
 :::tip
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-enum skill" (or `/dextinity-admin-enum`).
+Skills should trigger automatically based on your prompt.
+If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-enum skill" (or `/dextinity-admin-enum`).
 :::
 
 ### All components at once

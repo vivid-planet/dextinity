@@ -19,7 +19,8 @@ A clean Git history can be achieved in two ways:
 ### Rules
 
 - One merge request per change (feature, fix, or refactoring)
-- Don't write in the description what the reader can get from the diff: no code copied from it, no account of how the code changes. A usage example of a new API is fine.
+- Don't write in the description what the reader can get from the diff: no code copied from it, no account of how the code changes.
+  A usage example of a new API is fine.
 - If the `main` pipeline is red (i.e., not passing), nothing may be merged unless it contributes to fixing the issue (see also environments in [Kubernetes](./kubernetes))
 
 ### Goal
@@ -49,7 +50,8 @@ The squash commit will include the title and description of the merge request.
 
 - Improved integration between GitLab, Git, and IDEs  
   (Title, description, and links are included in the squash commit; the related MR can be more easily identified in the IDE)
-- Commit messages within the MR become irrelevant. Suggestions can be applied directly without needing amends or force-pushes.  
+- Commit messages within the MR become irrelevant.
+  Suggestions can be applied directly without needing amends or force-pushes.  
   Concerns can be addressed in individual commits during the review.
 - Title and description can be edited directly in GitLab, making it easier for reviewers or lead developers to adjust wording.
 
@@ -72,7 +74,9 @@ The squash commit will include the title and description of the merge request.
 
 A stacked merge request targets the branch of another open merge request (its parent) instead of `main` or a feature branch.
 
-When the parent is squash-merged, its original commits are still in the stacked branch. A plain `git rebase main` or merging `main` replays them on top of the squash commit and causes conflicts. Instead, rebase only the stacked branch's own commits onto the parent's target branch:
+When the parent is squash-merged, its original commits are still in the stacked branch.
+A plain `git rebase main` or merging `main` replays them on top of the squash commit and causes conflicts.
+Instead, rebase only the stacked branch's own commits onto the parent's target branch:
 
 ```bash
 git fetch origin
@@ -80,10 +84,12 @@ git rebase --onto origin/<target branch of the parent> <last parent commit in th
 git push --force-with-lease
 ```
 
-The last parent commit in the stacked branch is the commit just before your first own commit (see `git log`). It's only the same as the parent's final commit if the parent wasn't amended or rebased after you created the stacked branch.
+The last parent commit in the stacked branch is the commit just before your first own commit (see `git log`).
+It's only the same as the parent's final commit if the parent wasn't amended or rebased after you created the stacked branch.
 
 - Change the target branch of the stacked merge request to the parent's target branch if it didn't change automatically.
-- Only rebase stacked branches you created. If someone else created it, tell them the parent was merged.
+- Only rebase stacked branches you created.
+  If someone else created it, tell them the parent was merged.
 - Never rebase a feature branch, see [Feature Branches](#feature-branches).
 
 ### Selecting Reviewers
@@ -95,7 +101,8 @@ The last parent commit in the stacked branch is the commit just before your firs
 - A merge request can only be merged **after all reviewers have approved**.
 
 :::caution
-Always use **reviewers**, not approvers. The review system is better integrated into GitLab.
+Always use **reviewers**, not approvers.
+The review system is better integrated into GitLab.
 :::
 
 ### Conventions
@@ -120,7 +127,8 @@ Even if squashing is used, commit cleanliness is still important for easier revi
 - Prefer multiple small commits (e.g., separate docs and feature work).
 - One commit per **logical change**.
 - Write **clear and descriptive commit messages**:
-    - Avoid vague messages like `fix`, `polish`, `wip`, or `another try`. These may be used temporarily, but must be cleaned up before merging.
+    - Avoid vague messages like `fix`, `polish`, `wip`, or `another try`.
+      These may be used temporarily, but must be cleaned up before merging.
     - Start commit messages with a **capital letter**.
 - Write all commit messages in **English**.
 
@@ -156,7 +164,8 @@ Add margin
 Add margin to nav items to prevent them from overlapping the logo
 :::
 
-Don't write in the body what the reader can get from the diff: no code copied from it, no account of how the code changes. A usage example of a new API is fine.
+Don't write in the body what the reader can get from the diff: no code copied from it, no account of how the code changes.
+A usage example of a new API is fine.
 :::warning Bad
 
 ````
@@ -194,7 +203,8 @@ Use `git commit --amend` to update existing commits (force push required).
 :::
 
 :::note
-Multi-line commit messages automatically fill the **description field** in GitLab MRs. This is preferred over writing explanations in the MR description, because:
+Multi-line commit messages automatically fill the **description field** in GitLab MRs.
+This is preferred over writing explanations in the MR description, because:
 
 - The information is stored directly in Git.
 - It is more visible and better integrated into IDEs (e.g., via GitLens or JetBrains tools).
@@ -206,7 +216,8 @@ Results In:
 
 ### Reviews
 
-Reviews are intended to ensure our quality standards are met. They should never be taken personally — see them as an opportunity for personal growth.
+Reviews are intended to ensure our quality standards are met.
+They should never be taken personally — see them as an opportunity for personal growth.
 
 #### Objectives
 
@@ -243,7 +254,9 @@ These are not mandatory to fix but are intended to support communication and kno
 #### Why?
 
 If a feature takes longer to develop or multiple developers are working on it simultaneously, a **feature branch** should be created first.
-These branches are **protected** — you **cannot push directly** to them. They serve only as a **target for multiple Merge Requests**. This prevents unfinished changes from being merged into the `master/main` branch too early.
+These branches are **protected** — you **cannot push directly** to them.
+They serve only as a **target for multiple Merge Requests**.
+This prevents unfinished changes from being merged into the `master/main` branch too early.
 
 #### How to Create?
 
@@ -255,7 +268,9 @@ Since you cannot push to them directly, you must create them via the GitLab UI:
 Protection only works if the branch name **starts with `feature/`**.
 :::
 
-The `feature/` prefix is reserved for these protected branches. Never use it for a normal branch. Work on a feature branch happens in normal branches that target it with a merge request.
+The `feature/` prefix is reserved for these protected branches.
+Never use it for a normal branch.
+Work on a feature branch happens in normal branches that target it with a merge request.
 
 #### What to Do in Case of Conflicts?
 

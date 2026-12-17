@@ -3,7 +3,9 @@ title: dextinity-crud
 sidebar_position: 2
 ---
 
-The `dextinity-crud` skill orchestrates all other skills to generate a complete full-stack CRUD entity — from the API layer through to the admin UI — in a single run. Each phase is validated (lint + tsc) and committed separately. If you ask it not to commit, it leaves the changes uncommitted.
+The `dextinity-crud` skill orchestrates all other skills to generate a complete full-stack CRUD entity — from the API layer through to the admin UI — in a single run.
+Each phase is validated (lint + tsc) and committed separately.
+If you ask it not to commit, it leaves the changes uncommitted.
 
 ## What It Does
 
@@ -17,7 +19,8 @@ The `dextinity-crud` skill orchestrates all other skills to generate a complete 
 ## Examples
 
 :::tip
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-crud skill" (or `/dextinity-crud`).
+Skills should trigger automatically based on your prompt.
+If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-crud skill" (or `/dextinity-crud`).
 :::
 
 ### Minimal — let the skill decide
@@ -45,7 +48,8 @@ The skill will ask whether the entity is scoped and infer sensible defaults for 
 > **Form:** FieldSets: "General" (name, slug, description, categories), "Details" (price, productStatus),
 > "Media" (mainImage).
 >
-> **Pages:** Grid with edit on separate page. Entity toolbar showing product name.
+> **Pages:** Grid with edit on separate page.
+> Entity toolbar showing product name.
 
 ### Non-paginated entity with position ordering
 
@@ -56,11 +60,13 @@ The skill will ask whether the entity is scoped and infer sensible defaults for 
 > **Relations:** ManyToOne to ProductCategory (optional parent for nesting).
 >
 > **Grid:** Non-paginated with drag-and-drop row reordering.
-> Columns: name, slug, parentCategory name. No search or filters.
+> Columns: name, slug, parentCategory name.
+> No search or filters.
 >
 > **Form:** Single FieldSet: name, slug, parentCategory (AsyncSelectField).
 >
-> **Pages:** Grid with edit page. Entity toolbar showing category name.
+> **Pages:** Grid with edit page.
+> Entity toolbar showing category name.
 
 ### Sub-entity managed within a parent
 
@@ -103,5 +109,6 @@ The skill will ask whether the entity is scoped and infer sensible defaults for 
 > Dialog fields: product (AsyncAutocompleteField), title, body, rating (SelectField),
 > reviewerName, reviewedAt, isApproved.
 >
-> **Pages:** Grid with dialog-based edit on the same page. Use `ContentScopeIndicator global`.
+> **Pages:** Grid with dialog-based edit on the same page.
+> Use `ContentScopeIndicator global`.
 > Product edit page includes a "Reviews" RouterTab reusing the same grid with a productId filter.

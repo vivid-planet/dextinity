@@ -101,6 +101,7 @@ When writing or changing documentation:
 
 ## Commit messages
 
+- Do not use Conventional Commits.
 - If a change is scoped to one package or top-level directory, prefix the commit message with its name. Don't include `@dextinity/` in the package name.
 
 ## Pull requests

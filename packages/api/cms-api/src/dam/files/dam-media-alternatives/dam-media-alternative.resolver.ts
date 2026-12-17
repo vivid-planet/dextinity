@@ -26,6 +26,10 @@ export function createDamMediaAlternativeResolver({
 }): Type<unknown> {
     const hasNonEmptyScope = PassedScope != null;
 
+    // The entity isn't created per configuration, so its action log follows the configuration here. Without a scope,
+    // a scope check would hide its entries.
+    RequiredPermission("dam", { skipScopeCheck: !hasNonEmptyScope })(DamMediaAlternative);
+
     @Resolver(() => DamMediaAlternative)
     @RequiredPermission(["dam"], { skipScopeCheck: !hasNonEmptyScope })
     class DamMediaAlternativeResolver {

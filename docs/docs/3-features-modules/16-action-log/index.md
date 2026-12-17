@@ -56,7 +56,7 @@ The entity doesn't need to extend `BaseEntity`, but the API fails at startup unl
 
 ### What a snapshot contains
 
-The snapshot holds the entity's own fields, and the ID of each entity it references through a many-to-one or owning one-to-one relation. Collections aren't stored.
+The snapshot holds the entity's own fields, the ID of each entity it references through a many-to-one or owning one-to-one relation, and the sorted IDs of the entities selected in each owned many-to-many relation, for instance the tags of a product. Changing only such a selection logs an update of the entity as well. Other collections, like one-to-many relations, aren't stored.
 
 :::caution
 Every user who may read the action log of an entity reads its complete snapshot, including fields the GraphQL API doesn't return, or only returns with a stricter permission. Mark such fields with `hidden: true` to leave them out of the snapshot:

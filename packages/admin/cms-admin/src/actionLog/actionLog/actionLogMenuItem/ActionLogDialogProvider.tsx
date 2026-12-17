@@ -3,7 +3,7 @@ import { createContext, type PropsWithChildren, useCallback, useContext, useMemo
 import type { ContentScope } from "../../../contentScope/Provider";
 import { ActionLogDialog } from "../actionLogDialog/ActionLogDialog";
 
-export type ActionLogDialogEntity = {
+export type OpenActionLogDialogOptions = {
     /**
      * Class name of the logged entity, for instance `"News"`.
      */
@@ -20,7 +20,7 @@ export type ActionLogDialogEntity = {
 };
 
 type ActionLogDialogContextValue = {
-    openActionLogDialog: (entity: ActionLogDialogEntity) => void;
+    openActionLogDialog: (options: OpenActionLogDialogOptions) => void;
 };
 
 const ActionLogDialogContext = createContext<ActionLogDialogContextValue>({
@@ -34,11 +34,11 @@ const ActionLogDialogContext = createContext<ActionLogDialogContextValue>({
  * items when it closes.
  */
 export function ActionLogDialogProvider({ children }: PropsWithChildren) {
-    const [entity, setEntity] = useState<ActionLogDialogEntity>();
+    const [options, setOptions] = useState<OpenActionLogDialogOptions>();
     const [open, setOpen] = useState(false);
 
-    const openActionLogDialog = useCallback((entityToOpen: ActionLogDialogEntity) => {
-        setEntity(entityToOpen);
+    const openActionLogDialog = useCallback((optionsToOpen: OpenActionLogDialogOptions) => {
+        setOptions(optionsToOpen);
         setOpen(true);
     }, []);
 
@@ -47,7 +47,7 @@ export function ActionLogDialogProvider({ children }: PropsWithChildren) {
     return (
         <ActionLogDialogContext.Provider value={contextValue}>
             {children}
-            {entity && <ActionLogDialog {...entity} open={open} onClose={() => setOpen(false)} />}
+            {options && <ActionLogDialog {...options} open={open} onClose={() => setOpen(false)} />}
         </ActionLogDialogContext.Provider>
     );
 }

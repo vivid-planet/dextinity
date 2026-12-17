@@ -1,6 +1,6 @@
 export { ActionLogButton } from "./actionLog/actionLog/actionLogButton/ActionLogButton";
 export { ActionLogDialog } from "./actionLog/actionLog/actionLogDialog/ActionLogDialog";
-export { type ActionLogDialogEntity, ActionLogDialogProvider } from "./actionLog/actionLog/actionLogMenuItem/ActionLogDialogProvider";
+export { ActionLogDialogProvider, type OpenActionLogDialogOptions } from "./actionLog/actionLog/actionLogMenuItem/ActionLogDialogProvider";
 export { ActionLogMenuItem, type ActionLogMenuItemProps } from "./actionLog/actionLog/actionLogMenuItem/ActionLogMenuItem";
 export { ActionLogsGrid } from "./actionLog/actionLog/actionLogsGrid/ActionLogsGrid";
 export {

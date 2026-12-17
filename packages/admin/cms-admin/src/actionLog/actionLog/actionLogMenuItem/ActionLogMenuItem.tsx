@@ -3,7 +3,7 @@ import { Time } from "@dextinity/admin-icons";
 import { ListItemIcon, ListItemText } from "@mui/material";
 import { FormattedMessage } from "react-intl";
 
-import { type ActionLogDialogEntity, useActionLogDialog } from "./ActionLogDialogProvider";
+import { type OpenActionLogDialogOptions, useActionLogDialog } from "./ActionLogDialogProvider";
 
 export type ActionLogMenuItemProps =
     | {
@@ -19,7 +19,7 @@ export type ActionLogMenuItemProps =
            * menu.
            */
           openIn: "dialog";
-      } & ActionLogDialogEntity);
+      } & OpenActionLogDialogOptions);
 
 /**
  * A menu item for the `overallActions` of a `CrudMoreActionsMenu`.
@@ -32,8 +32,8 @@ export function ActionLogMenuItem(props: ActionLogMenuItemProps) {
         if (props.openIn === "page") {
             stackSwitchApi.activatePage("action-log", "action-log");
         } else {
-            const { openIn, ...entity } = props;
-            openActionLogDialog(entity);
+            const { openIn, ...options } = props;
+            openActionLogDialog(options);
         }
     };
 

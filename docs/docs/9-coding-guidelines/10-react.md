@@ -229,6 +229,8 @@ const [userName, setUserName] = useState();
 
 ## Recommendations
 
+<!-- prettier-ignore-start -->
+
 - If a component becomes too complex:
     - Move GraphQL and styled components into separate files with `.gql.ts` and `.sc.ts` extensions.  
       :::caution  
@@ -236,6 +238,8 @@ const [userName, setUserName] = useState();
       :::
     - Split the component into smaller sub-components.
 - Use `parameter?: type` instead of `parameter: type | undefined`, otherwise `parameter = undefined` must be explicitly set.
+
+<!-- prettier-ignore-end -->
 
 ## Working with SVGs
 
@@ -256,6 +260,7 @@ It is important that the SVG file contains an `id`, which is then referenced via
 :::
 
 **SVG File:**
+
 :::tip Good
 
 ```tsx
@@ -296,7 +301,9 @@ Additionally, when used as `<img>` tags, they cannot be manipulated (e.g., chang
 ## Common Bugs
 
 :::info
+
 These are common pitfalls, not strict rules that must always be followed.
+
 :::
 
 ### Conditional rendering
@@ -346,6 +353,7 @@ export const PostDetails = ({ post }) => (
 ## Common Anti-Patterns
 
 Components or functions declared as constants inside a component are recreated on every render.
+
 :::warning Bad
 
 ```tsx

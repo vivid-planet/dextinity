@@ -31,6 +31,8 @@ The final decision lies with the responsible developer.
 Everything supported by the current version of the browsers above can be used.
 
 :::note
+
 HTML emails are not browsers.
 Email clients have their own, much smaller feature set — see [Building HTML Emails](../3-features-modules/13-building-html-emails/index.md).
+
 :::

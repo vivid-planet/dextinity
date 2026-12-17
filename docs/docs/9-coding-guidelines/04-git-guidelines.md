@@ -61,12 +61,16 @@ The squash commit will include the title and description of the merge request.
 
 #### Rules:
 
+<!-- prettier-ignore-start -->
+
 - Squashing is the recommended default setting.
 - If a merge request has a messy commit history, it **must** be squashed.  
   :::caution
   All dependent (stacked) MRs must then be rebased, see [Stacked Merge Requests](#stacked-merge-requests).
   :::
 - Even if the commit history is clean, squashing is still allowed.
+
+<!-- prettier-ignore-end -->
 
 ### Stacked Merge Requests
 
@@ -95,7 +99,9 @@ The last parent commit in the stacked branch is the commit just before your firs
 - A merge request can only be merged **after all reviewers have approved**.
 
 :::caution
+
 Always use **reviewers**, not approvers. The review system is better integrated into GitLab.
+
 :::
 
 ### Conventions
@@ -110,9 +116,11 @@ Always use **reviewers**, not approvers. The review system is better integrated 
 ### Commits
 
 :::caution
+
 The following rules apply **if the merge request is _not_ squashed**
 
 Even if squashing is used, commit cleanliness is still important for easier reviews.
+
 :::
 
 - Commits should be **atomic** (i.e., the code should be in a runnable state).  
@@ -129,34 +137,49 @@ Even if squashing is used, commit cleanliness is still important for easier revi
 When applying a suggestion, make sure to use a **meaningful commit message**.
 
 :::warning Bad
+
 ![SuggestionsBad](./images/suggestions_bad.png)
+
 :::
 
 :::tip Good
+
 ![SuggestionsGood](./images/suggestions_good.png)
+
 :::
 
 #### Tips for Writing Good Commit Messages
 
 Use the imperative
+
 :::warning Bad
+
 Added margin to footer
+
 :::
 
 :::tip Good
+
 Add margin to footer
+
 :::
 
 Explain **what** and **why**, not **how**
+
 :::warning Bad
+
 Add margin
+
 :::
 
 :::tip Good
+
 Add margin to nav items to prevent them from overlapping the logo
+
 :::
 
 Don't write in the body what the reader can get from the diff: no code copied from it, no account of how the code changes. A usage example of a new API is fine.
+
 :::warning Bad
 
 ````
@@ -190,16 +213,23 @@ separator: `value-2value-1` instead of `value-2, value-1`.
 <br/>
 
 :::note
+
 Use `git commit --amend` to update existing commits (force push required).
+
 :::
 
 :::note
+
 Multi-line commit messages automatically fill the **description field** in GitLab MRs. This is preferred over writing explanations in the MR description, because:
+
+<!-- prettier-ignore-start -->
 
 - The information is stored directly in Git.
 - It is more visible and better integrated into IDEs (e.g., via GitLens or JetBrains tools).
   :::
   ![MultiLineComments](./images/multi-line-comments.png)
+
+<!-- prettier-ignore-end -->
 
 Results In:
 ![Result](./images/result.png)
@@ -252,7 +282,9 @@ Since you cannot push to them directly, you must create them via the GitLab UI:
 > Navigate to `Repository → Branches → New Branch`.
 
 :::caution
+
 Protection only works if the branch name **starts with `feature/`**.
+
 :::
 
 The `feature/` prefix is reserved for these protected branches. Never use it for a normal branch. Work on a feature branch happens in normal branches that target it with a merge request.
@@ -271,7 +303,9 @@ If the `master/main` branch has changed and causes conflicts in your feature bra
 #### How to Merge?
 
 :::warning
+
 Never merge feature branches **with squashing**.
+
 :::
 
 ### Cherry Picking

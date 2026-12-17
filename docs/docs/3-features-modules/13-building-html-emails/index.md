@@ -26,5 +26,7 @@ claude mcp add --transport http dextinity-mail-react https://main--69df33e9280a3
 ```
 
 :::info
+
 If you're looking for the server-side mail template system that handles template registration, dependency injection, and sending — see [Mail Templates Module](../12-mail-templates-module/index.md). `@dextinity/mail-react` focuses on building the email markup itself and integrates with the Mail Templates Module via `renderMailHtml`.
+
 :::

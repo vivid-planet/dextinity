@@ -23,7 +23,9 @@ UserPermissionsModule.forRootAsync({
 The module needs all scopes available in the system. If this information can only be gathered in runtime, a callback can be used (please make sure to cache the return value as it will be requested at least once per request): `availableContentScopes?: AvailableContentScope[] | (() => Promise<AvailableContentScope[]> | AvailableContentScope[]);`. An `AvailableContentScope` is either a `ContentScope` or `{ scope, label }` to show a label in the admin.
 
 :::note
+
 If a scope dimension has too many values to list (e.g. thousands of products), leave it out of `availableContentScopes`. Use the wildcard `"*"` in `getContentScopesForUser` to grant all its values (see below), and declare the dimension in `availableContentScopeDimensions` to show it in the admin panel.
+
 :::
 
 **Available Content Scope Dimensions**
@@ -66,7 +68,9 @@ When an auth service authenticates a request by the user ID only, the user is lo
 The JWT auth service created with `createJwtAuthService` builds the user from the JWT itself (`sub`, `name` and `email`) by default. Use its `convertJwtToUser` option to convert the JWT yourself, or `shouldInvokeUserService` to load the user from the User Service instead.
 
 :::info
+
 There may exist ready-to-use UserService-libraries that support the identity provider of your choice.
+
 :::
 
 **Access Control Service**
@@ -93,7 +97,9 @@ Furthermore, the Access Control Service may provide two methods that allow to pr
 It's also possible to add additional properties and meta information to permissions (`validFrom`, `validTo`, `reason`, `requestedBy`, `approvedBy`). Additionally, for admin users, Dextinity also provides the constants `UserPermissions.allPermissions` and `UserPermissions.allContentScopes`.
 
 :::note
+
 `getContentScopesForUser` returns the general scopes for the user but can be overridden for each permission in `getPermissionsForUser`. Please refer to the types that the IDE offers.
+
 :::
 
 `getContentScopesForUser` may use the wildcard value `"*"` for a single content scope dimension to allow any value for it. The wildcard is matched during the content scope check and does not need to be part of `availableContentScopes`.

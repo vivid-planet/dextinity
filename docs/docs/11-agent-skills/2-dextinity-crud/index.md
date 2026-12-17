@@ -17,7 +17,9 @@ The `dextinity-crud` skill orchestrates all other skills to generate a complete 
 ## Examples
 
 :::tip
+
 Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-crud skill" (or `/dextinity-crud`).
+
 :::
 
 ### Minimal — let the skill decide

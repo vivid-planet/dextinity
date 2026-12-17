@@ -4,13 +4,17 @@ sidebar_position: -5
 ---
 
 :::caution
+
 Not all principles are always applicable.
 They should be regarded as fundamental guidelines and serve as a basis for reasoning when designing features.
+
 :::
 
 :::caution
+
 This document is not a complete documentation but highlights points relevant to our products and workflows.
 Detailed documentation on secure software development is provided as links at the end of this document.
+
 :::
 
 ## Security by Design

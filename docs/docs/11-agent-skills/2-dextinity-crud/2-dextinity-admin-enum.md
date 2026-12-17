@@ -22,7 +22,9 @@ The `dextinity-admin-enum` skill generates React components for displaying and e
 ## Examples
 
 :::tip
+
 Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-enum skill" (or `/dextinity-admin-enum`).
+
 :::
 
 ### All components at once

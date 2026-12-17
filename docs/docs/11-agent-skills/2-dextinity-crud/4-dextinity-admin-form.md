@@ -24,7 +24,9 @@ The `dextinity-admin-form` skill generates Final Form components for the Dextini
 ## Examples
 
 :::tip
+
 Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-form skill" (or `/dextinity-admin-form`).
+
 :::
 
 ### Minimal

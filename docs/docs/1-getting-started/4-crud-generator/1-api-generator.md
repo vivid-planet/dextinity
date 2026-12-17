@@ -19,8 +19,10 @@ export class Product extends BaseEntity {
 ```
 
 :::info
+
 For features that should exist only once per scope (e.g., a footer), there is the special `CrudSingleGenerator`
 decorator. The usage of both decorators is the same.
+
 :::
 
 ### `@CrudGenerator()` options
@@ -80,7 +82,9 @@ If it's still missing, you can add it to `api/package.json`:
 Now you can run the generator with `npm run api-generator`. The generated files are located in `generated/` folders.
 
 :::info
+
 Although this is generated code, it should still be checked into the repository. This enables a quick start of the API.
+
 :::
 
 ### Watch Mode
@@ -121,15 +125,19 @@ export class ProductsModule {}
 ```
 
 :::info
+
 Depending on the magic fields of the entity (e.g., `position`), the service might not be generated.
+
 :::
 
 Done! The CRUD operations now appear in the GraphQL schema and can be used.
 
 :::warning
+
 **The generated code must be viewed as a self-contained unit and can change incompatibly even between minor versions.**
 
 You should not reference the generated code externally (except, of course, to provide the resolver in the module).
+
 :::
 
 ## Changing the entity
@@ -184,7 +192,9 @@ Adding a `slug` field generates a `entityBySlug` operation in the API.
 ## Customizing
 
 :::warning
+
 Don't make any changes in the generated files! They will be overwritten during the next run of the API Generator.
+
 :::
 
 If the generated code does not meet your requirements, there are two ways to add custom functionality:
@@ -231,7 +241,9 @@ export class CustomProductResolver extends ProductResolver {
 ```
 
 :::warning
+
 Only add the CustomProductResolver to the module if you extend the generated resolver.
+
 :::
 
 #### Service
@@ -398,17 +410,21 @@ renamed:    demo/api/src/products/generated/dto/product.sort.ts         -> demo/
 Now the code is completely under your control and can be adjusted as needed.
 
 :::warning
+
 **Scaffolding is all or nothing!**
 
 If you decide to scaffold, you must remove all code from the /generated folder. It's not possible to "split" the code,
 e.g. by scaffolding only the resolver and keeping the DTOs generated. This will likely lead to major issues during the
 next major update (maybe even after minor updates).
+
 :::
 
 ### FAQ: Extend or scaffold?
 
 :::info
+
 **Always try to extend the generated code instead of scaffolding if possible.**
+
 :::
 
 #### I want to add an additional field resolver for the entity

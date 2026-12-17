@@ -15,6 +15,7 @@ Pull requests with minor or patch changes should target the [`main`](https://git
 
 ## Pull requests
 
+<!-- prettier-ignore -->
 > [!WARNING]
 > Please make sure to keep the pull request size at a minimum!
 > Smaller pull requests are easier to review and tend to get merged faster.
@@ -26,6 +27,7 @@ The description should describe the change you're making.
 It will be used as the commit message for the squashed commit once the pull request gets merged.
 Therefore, make sure to keep the description up-to-date as the pull request changes.
 
+<!-- prettier-ignore -->
 > [!WARNING]
 > Please describe why you're making the change, not what you're changing.
 > Reviewers see what you're changing when reviewing the code.
@@ -175,6 +177,7 @@ Holds the task line (`Task: …`) as its last line when the pull request has a t
 
 Don't use this section to report how you verified the change, or to list adjacent problems you noticed and deliberately left out of scope. Open a follow-up task for those.
 
+<!-- prettier-ignore -->
 > [!WARNING]
 > Make sure that everything required to understand your change is in the pull request description.
 > Reviewers shouldn't need to review tasks, JIRA conversations etc. to understand what you're doing.

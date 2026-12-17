@@ -24,7 +24,9 @@ The `dextinity-admin-pages` skill generates the page structure, navigation, and 
 ## Examples
 
 :::tip
+
 Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-pages skill" (or `/dextinity-admin-pages`).
+
 :::
 
 ### Minimal — let the skill decide the layout

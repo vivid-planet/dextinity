@@ -31,6 +31,7 @@ npm --prefix api run mikro-orm migration:up
 ```
 
 :::warning
+
 If entries already exist in the database, you may need to modify the generated migration to set the `position` field to an initial value. The following example sets the position based on the creation date.
 
 ```ts

@@ -9,11 +9,13 @@ The following sections go over all necessary changes.
 They also give recommendations on how to structure your PRs and commits.
 
 :::warning
+
 Many changes can be handled by upgrade scripts. **Use them!**
 
 The 🤖 emoji marks changes that can be handled by an upgrade script.
 You just have to execute the script.
 Below the command there usually is a details drawer that describes the changes made.
+
 :::
 
 ## Prerequisites
@@ -23,7 +25,9 @@ There are some steps that are necessary for the COMET v8 update but can be done 
 ### Step 1: Upgrade node to v22 (PR #1)
 
 :::info
+
 You can skip this step if your project already uses node v22
+
 :::
 
 **Create a branch `node-22`.**
@@ -85,7 +89,9 @@ Make sure to extend the correct jobs and replace all images and base images.
 ### Step 2: Update Typescript to v5 (PR #2)
 
 :::info
+
 You can skip this step if your project already uses typescript v5 **everywhere**
+
 :::
 
 **Create a branch `typescript-5`.**
@@ -149,12 +155,16 @@ You can skip this step if your project already uses typescript v5 **everywhere**
 ### Step 3: Switch from `@comet/cms-site` to `@comet/site-nextjs` (PR #3)
 
 :::info
+
 You can skip this step if your project doesn't have a site
+
 :::
 
 :::warning
+
 This doesn't work if you use other packages that depend on `@comet/cms-site`.
 In that case, skip this step for now and do it later during the v8 update.
+
 :::
 
 The `@comet/cms-site` package has been reworked and renamed to `@comet/site-nextjs`. Notable changes are
@@ -811,6 +821,8 @@ devDependencies: {
 
 Now it's time to run npm install:
 
+<!-- prettier-ignore-start -->
+
 1. Enter the /api folder: `cd api`
 2. Delete `node_modules` and `package-lock.json` to avoid false positive errors: `rm package-lock.json && rm -rf node_modules`
 3. Update `@comet/` packages to the newest v8 version. You can find the latest release on [Github](https://github.com/vivid-planet/comet/releases).
@@ -823,6 +835,8 @@ Now it's time to run npm install:
     :::
 
 5. Once the install passed, commit your changes with `--no-verify`
+
+<!-- prettier-ignore-end -->
 
 ### NestJS-related changes
 
@@ -1160,6 +1174,8 @@ You have to perform the following steps manually:
 
 This section highlights the necessary changes to convert a nestjs-console command to nest-commander.
 
+<!-- prettier-ignore-start -->
+
 1. Replace the `@Console()` decorator with `@Command()`:
 
     ```diff
@@ -1284,13 +1300,19 @@ This section highlights the necessary changes to convert a nestjs-console comman
     }
     ```
 
+<!-- prettier-ignore-end -->
+
 ### Remove passport
 
 The passport dependencies were removed before the install. The following steps must be done manually:
 
 :::info
+
 If you're unsure about how to structure the AuthModule, look at the [Demo's AuthModule in v8.0.0](https://github.com/vivid-planet/dextinity/blob/v8.0.0/demo/api/src/auth/auth.module.ts).
+
 :::
+
+<!-- prettier-ignore-start -->
 
 1. Rename the `strategy`-factories and wrap them in `...createAuthGuardProviders()`:
 
@@ -1345,13 +1367,17 @@ If you're unsure about how to structure the AuthModule, look at the [Demo's Auth
     +   imports: [JwtModule],
     ```
 
+<!-- prettier-ignore-end -->
+
 ### Use strings for date-only columns
 
 :::warning
+
 This change only applies to **date-only** columns, meaning columns where we only want to save the date **without a time**.
 
 It does not apply to timestamps, where we save the date and time (e.g., `createdAt` or `updatedAt`).
 For these cases, you don't have to change anything.
+
 :::
 
 Starting with v6 MikroORM maps date-only columns to `string` instead of `Date`.
@@ -1874,6 +1900,8 @@ devDependencies: {
 
 Now it's time to run npm install:
 
+<!-- prettier-ignore-start -->
+
 1. Enter the /admin folder: `cd admin`
 2. Delete `node_modules` and `package-lock.json` to avoid false positive errors: `rm package-lock.json && rm -rf node_modules`
 3. Update `@comet/` packages to the newest v8 version. You can find the latest release on [Github](https://github.com/vivid-planet/comet/releases).
@@ -1886,6 +1914,8 @@ Now it's time to run npm install:
     :::
 
 5. Once the install passed, commit your changes with `--no-verify`
+
+<!-- prettier-ignore-end -->
 
 ### Remove `@comet/blocks-admin`
 
@@ -2252,8 +2282,10 @@ Follow the official [migration guide](https://react.dev/blog/2022/03/08/react-18
 ```
 
 :::info
+
 Otherwise, there's probably not much to do here.
 You can also fix potential errors later during the lint step.
+
 :::
 
 :::tip
@@ -2265,6 +2297,8 @@ Use [types-react-codemod](https://github.com/eps1lon/types-react-codemod) to fix
 ### MUI-related changes
 
 The MUI dependencies (`@mui/material`, `@mui/system`, `@mui/utils`, `@mui/icons-material`, `@mui/lab`) were bumped to v7.
+
+<!-- prettier-ignore-start -->
 
 1. 🤖 Execute MUI codemods to update your code
 
@@ -2288,6 +2322,8 @@ The MUI dependencies (`@mui/material`, `@mui/system`, `@mui/utils`, `@mui/icons-
       Probably, there's not much to do here.
       You can also fix potential errors later during the lint step.
       :::
+
+<!-- prettier-ignore-end -->
 
 ### MUI X (DataGrid)-related changes
 
@@ -2502,8 +2538,10 @@ The `MenuContext` has been removed, use the new `useMainNavigation` hook instead
 #### 🤖 Import `Dialog` from `@comet/admin` package
 
 :::warning
+
 `Dialog` now supports a `title` prop that automatically adds a `DialogTitle` component.
 So if you have a `Dialog` with a `DialogTitle` as a child, you should remove the `DialogTitle` and pass its children as `title` prop to `Dialog`.
+
 :::
 
 :::note Execute the following upgrade script:

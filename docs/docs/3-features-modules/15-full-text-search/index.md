@@ -5,7 +5,9 @@ title: Full Text Search
 # Full Text Search
 
 :::caution Experimental
+
 The Full Text Search module is experimental. Its API may change in future releases.
+
 :::
 
 ## Introduction

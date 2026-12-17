@@ -5,7 +5,9 @@ This module provides a way to create and manage mail-templates. It allows you to
 **Epic:** https://vivid-planet.atlassian.net/browse/COM-2057
 
 :::tip
+
 `@dextinity/mail-react` lets you build responsive, cross-client-compatible HTML emails using MJML-based React components. For the full theme, component, and customization API, see [Building HTML Emails](../13-building-html-emails/index.md).
+
 :::
 
 ## Setup

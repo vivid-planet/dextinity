@@ -23,7 +23,9 @@ The `dextinity-admin-datagrid` skill generates server-side MUI DataGrid componen
 ## Examples
 
 :::tip
+
 Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-datagrid skill" (or `/dextinity-admin-datagrid`).
+
 :::
 
 ### Minimal — no column or filter details

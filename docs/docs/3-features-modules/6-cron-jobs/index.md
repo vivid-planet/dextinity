@@ -33,7 +33,9 @@ If Kubernetes Cron Jobs are used, Dextinity can help you manage them.
 A `CronJobsModule` is available for `@dextinity/cms-api` which adds GraphQL queries and mutations for interacting with Cron Jobs. The `CronJobsModule` requires the `KubernetesModule` to be included.
 
 :::caution
+
 If including the Cron Job module, ensure you have proper access control in place as this module allows interacting with the Kubernetes API.
+
 :::
 
 ### Admin

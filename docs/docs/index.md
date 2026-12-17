@@ -42,7 +42,9 @@ You can build two types of applications with Dextinity:
 - **Data-driven applications**: Applications that are primarily data-driven. Data-driven applications might not use the CMS features and might not have a site at all.
 
 :::note
+
 This terms are used throughout the documentation as some concepts heavily differ between this two types.
+
 :::
 
 ## Security policy and supported versions

@@ -27,15 +27,19 @@ Such far-reaching decisions should be well evaluated and coordinated with the ar
   RxJS is fundamentally different in programming paradigm from what we are used to.
 
 :::note
+
 Here, coordination with the architects should take place.
+
 :::
 
 - A developer wants to use clsx in a project to build the className prop.
   Using this package is simple and does not have far-reaching effects.
 
 :::note
+
 Coordination is not necessarily required here.
 However, it does not hurt either.
+
 :::
 
 ## 3rd Party NPM Packages

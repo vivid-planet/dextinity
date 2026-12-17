@@ -10,6 +10,7 @@ The term **operation** stands for the locations in which Dextinity invokes permi
 - Routes in REST-controllers
 
 Normally you want to decorate the methods of these classes, however, decorating the whole class is also possible.
+
 :::
 
 After activating the module, Dextinity checks every operation for the required permissions and scopes.
@@ -20,9 +21,11 @@ Additionally, the scope of the data in operation will be checked against the sco
 To achieve this, the system has to know the scope of the data that is being handled right now.
 
 :::note
+
 You might also want to check the permissions on field resolvers.
 To do that, you have to add `guards` to `fieldResolverEnhancers` in the configuration of the GraphQL-module.
 Please be aware that field resolvers are only checked for permissions but not for scopes.
+
 :::
 
 ## Permission check
@@ -57,8 +60,10 @@ The scope check needs to know which scope is used for the current operation.
 This is described in [Evaluate Content Scopes documentation](/docs/core-concepts/content-scope/evaluate-content-scopes).
 
 :::caution
+
 Dextinity validates the data relevant for the operation, but cannot check if the validated data is finally used.
 You are responsible for applying the validated data in your operations.
+
 :::
 
 ## Disable permission/scope checks
@@ -68,11 +73,14 @@ You are responsible for applying the validated data in your operations.
 The scope check can be disabled by adding `{skipScopeCheck: true}` as the second argument of the `@RequiredPermission` decorator.
 
 :::caution
+
 Use this option only when you are sure that checking the scope is not necessary (e.g. the current entity does not have a scope).
 Do not add it just because it seems cumbersome at the moment to add the correct `AffectedEntity`/`ScopedEntity` decorators.
+
 :::
 
 :::note
+
 Also, try to avoid using the `@GetCurrentUser` decorator (which often leads to use `skipScopeCheck`).
 Instead, you should explicitly send all the data needed in an operation.
 In the following example, this requires adding `userId` as a scope part as well as passing the data throughout the client.

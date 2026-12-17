@@ -4,8 +4,10 @@ sidebar_position: -8
 ---
 
 :::info
+
 We moved the brevo packages from the [comet-brevo-module](https://github.com/vivid-planet/comet-brevo-module) repo to the main [comet](https://github.com/vivid-planet/dextinity) monorepo.
 From now on, versions are coupled to the comet core packages. That's why there is a jump from v3 to v8.
+
 :::
 
 ## Prerequisites

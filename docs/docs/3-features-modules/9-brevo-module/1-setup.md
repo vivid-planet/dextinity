@@ -19,7 +19,9 @@ To add the Brevo API package, add the following to your `package.json` dependenc
 ```
 
 :::caution
+
 Use the same version range as for the other `@dextinity/*` packages in your project.
+
 :::
 
 ### Config
@@ -130,7 +132,9 @@ export const EmailCampaignContentBlock = createBlocksBlock(
 ```
 
 :::caution
+
 Don't forget to generate and run a migration after adding the entities.
+
 :::
 
 ### Register module
@@ -184,8 +188,10 @@ BrevoModule.register({
 ```
 
 :::caution
+
 Contacts can be imported via CSV. Therefore, the Brevo Module requires `text/csv` to be part of the `acceptedMimeTypes` of the `FileUploadsModule`.
 The application fails to start otherwise.
+
 :::
 
 `frontend` can also be a function receiving the scope, if the campaign is rendered by a different site per scope:
@@ -250,7 +256,9 @@ brevo: {
 | `BrevoEmailImportLog` | Logs every contact that was added without a double opt-in, together with the responsible user and the source of the contact (manual creation or CSV import). |
 
 :::caution
+
 Both entities are required for [Add contacts without sending double opt-in](./2-features/contacts-without-doi.md). Without them, adding contacts without a double opt-in fails at runtime.
+
 :::
 
 ### Brevo Contact Attributes
@@ -262,7 +270,9 @@ Add `BrevoContactAttributes` to store information for each contact, such as name
 `BrevoContactFilterAttributes` can be added for creating target groups that are used to create lists for sending emails to selected users.
 
 :::caution
+
 Be aware that at least one attribute in BrevoContactFilterAttributes must be set for technical reasons, even if filters are not needed in the project.
+
 :::
 
 To add custom contact attributes, add `BrevoContactAttributes` and `BrevoContactFilterAttributes` to your project, as shown in this example:
@@ -566,7 +576,9 @@ export const getBrevoContactConfig = (intl: IntlShape): BrevoContactConfig => {
 After creating the config, make sure, to pass it to the BrevoContactsPage.
 
 :::caution
+
 Attributes must also be added in the Brevo account. Please visit: https://my.brevo.com/lists/add-attributes for adding or editing contact attributes.
+
 :::
 
 ### Target Group Form Config
@@ -944,8 +956,10 @@ Brevo must be configured using the `BrevoConfigPage` in your admin interface.
 The Brevo Module does not render emails itself. The content of an email campaign is rendered by your site and requested by the API before the campaign is sent to Brevo. Use [`@dextinity/mail-react`](../13-building-html-emails/index.md) to build the email markup.
 
 :::info
+
 There is no dedicated mail rendering package anymore. The former `@comet/brevo-mail-rendering` package was removed, see the [migration guide](./3-migration-guide/migration-from-brevo-v3-to-v8.md).
 Its only block, `NewsletterImageBlock`, is still provided by the module: the block definition by `@dextinity/brevo-api` and the admin block by `@dextinity/brevo-admin`. Only the site-side rendering of the block lives in your project.
+
 :::
 
 ### Installation
@@ -993,8 +1007,10 @@ const { html } = renderMailHtml(
 ```
 
 :::caution
+
 `MjmlMailRoot` requires a `config` as soon as the campaign contains pixel-image blocks — `NewsletterImageBlock` as well as any block built on `MjmlPixelImageBlock` or `HtmlPixelImageBlock`.
 See [Pixel-image blocks](https://cms-storybook.dextinity.com/?path=/docs/@dextinity/mail-react_docs-blocks--docs#configuration) for how to build it.
+
 :::
 
 Your site must provide two endpoints:

@@ -1069,6 +1069,7 @@ Update your usages to support the asynchronous APIs.
 Use the new generated props helper types (`PageProps<"…">`, `LayoutProps<"…">`, and the route handler context type) instead of hand-written param types.
 Review the [migration guide](https://nextjs.org/docs/app/guides/upgrading/version-16#async-request-apis-breaking-change) for more information.
 
+<!-- prettier-ignore -->
 :::danger Replace every hand-written `params`/`searchParams` type — do not rely on `tsc` to find them
 
 A hand-written type such as `{ params: { domain: string } }` describes `params` as a plain object, so reading it synchronously (`params.domain`) type-checks even though `params` is actually a `Promise` at runtime. The missing `await` is invisible to the type checker, the build passes, and `params.domain` is `undefined` at runtime. Fed into a scope, that `undefined` serializes to `{}` and fails only when the page is requested:

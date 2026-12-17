@@ -29,7 +29,9 @@ The skill reads the entity file if it exists, or works from your description of 
 ## Examples
 
 :::tip
+
 Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-api-graphql skill" (or `/dextinity-api-graphql`).
+
 :::
 
 ### Minimal — just fields

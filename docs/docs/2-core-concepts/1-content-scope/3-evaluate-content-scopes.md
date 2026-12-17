@@ -20,6 +20,7 @@ Therefore, every operation of this kind needs to be marked with this decorator.
 Use this decorator at the **operation level** to specify which entity (and thus scope) is affected by the operation.
 
 :::info
+
 By default Dextinity tries to load the affected entity by id with the value of the submitted id-argument.
 However, the name of the argument can be altered by using the `idArg` setting.
 
@@ -28,6 +29,7 @@ Dextinity then uses the scope of that page tree node.
 
 Set `nullable: true` if the argument is optional.
 If it is missing, Dextinity skips the check for this entity.
+
 :::
 
 ```ts
@@ -101,7 +103,9 @@ export class Product extends BaseEntity {}
 ```
 
 :::info
+
 You might have to load multiple relations for nested data.
+
 :::
 
 It's also possible to pass a service which returns the content scope to the `@ScopedEntity` decorator.
@@ -135,5 +139,7 @@ async products(@Args("country") country: string, @Args("department") department:
 ```
 
 :::info
+
 Type annotation can either be achieved via generics (`@AffectedScope<ArgsType>((args) => args)`) or by type assignment (`@AffectedScope((args: ArgsType) => args)`)
+
 :::

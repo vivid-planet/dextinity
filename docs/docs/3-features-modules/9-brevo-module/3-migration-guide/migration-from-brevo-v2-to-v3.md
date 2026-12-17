@@ -4,7 +4,9 @@ sidebar_position: -3
 ---
 
 :::caution
+
 Make sure that your project uses COMET v7.10.0 or later.
+
 :::
 
 ## API

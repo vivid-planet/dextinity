@@ -19,7 +19,9 @@ See: [What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/wha
 - Additional logs (for debugging/profiling) should be toggleable via flags/settings.
 
 :::note
+
 **Recommendation:** Use the built-in [NestJS Logger](https://docs.nestjs.com/techniques/logger).
+
 :::
 
 ## Services vs. Controller/Resolver
@@ -37,6 +39,8 @@ See: [What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/wha
 
 ### Service FAQs
 
+<!-- prettier-ignore-start -->
+
 - **Is a service always required?**  
   No — don’t create pass-through methods just for the sake of it.  
   Yes — if business logic is reused or the HTTP layer becomes messy.
@@ -47,6 +51,8 @@ See: [What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/wha
   :::note
   Give them specific names — avoid generic `utils` dump folders.
   :::
+
+<!-- prettier-ignore-end -->
 
 ### Access Control Lists (ACL) / Authorization Checks
 
@@ -191,6 +197,7 @@ visible: boolean = false;
 (if not a GQL Field)
 
 :::info
+
 If you are using the Upsert-Pattern, you may use DB defaults **additionally**
 
 ```ts

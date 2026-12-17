@@ -49,8 +49,10 @@ const hasError = true;
 :::
 
 :::note
+
 Prefix with is/has/should (see: [Tips on naming boolean variables - Cleaner Code](https://dev.to/michi/tips-on-naming-boolean-variables-cleaner-code-35ig)).  
 Verb-phrase flags (showFoo, hideFoo, canFoo, allowFoo, enableFoo, disableFoo) and well-known adjectives (loading, disabled, open) are fine too.
+
 :::
 
 ### Affirmative Variables
@@ -157,13 +159,17 @@ When in doubt, spell it out.
 When using PascalCase or camelCase abbreviations must not violate it.
 
 :::warning Bad
+
 GUIController
 UIElement
+
 :::
 
 :::tip Good
+
 GuiController
 UiElement
+
 :::
 
 ## Don’t use Exceptions as Flow Control

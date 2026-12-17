@@ -139,6 +139,7 @@ export { Grid, type GridOwnerState, type GridProps } from "./components/grid/Gri
 export {
     HoverActions,
     type HoverActionsOwnerState,
+    type HoverActionsPlacement,
     type HoverActionsProps,
     type HoverActionsSlotProps,
 } from "./components/hoverActions/HoverActions";

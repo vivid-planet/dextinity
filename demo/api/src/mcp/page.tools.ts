@@ -51,6 +51,8 @@ function toBlockInput(block: BlockDataInterface): unknown {
     return withoutMigrationVersions(transformToBlockSave(block));
 }
 
+const migrationVersionKeys = ["$$version", "$$vendorVersion", "$$coreVersion"];
+
 function withoutMigrationVersions(value: unknown): unknown {
     if (Array.isArray(value)) {
         return value.map(withoutMigrationVersions);
@@ -58,7 +60,7 @@ function withoutMigrationVersions(value: unknown): unknown {
     if (value !== null && typeof value === "object") {
         return Object.fromEntries(
             Object.entries(value)
-                .filter(([key]) => key !== "$$version" && key !== "$$vendorVersion")
+                .filter(([key]) => !migrationVersionKeys.includes(key))
                 .map(([key, entry]) => [key, withoutMigrationVersions(entry)]),
         );
     }

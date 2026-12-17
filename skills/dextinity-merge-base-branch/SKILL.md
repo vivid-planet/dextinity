@@ -42,7 +42,9 @@ Merge, don't rebase, and never squash: the merge commit must reach the target as
 
 Each side's intent must survive the merge. When the two sides do the same thing differently, follow the side that is further ahead:
 
-- **`main` into `next`**: `next` wins on conventions. Dependency bumps from `main` keep `next`'s major versions. Dependencies that `next` removed stay removed. Code that `main` added is ported to `next`'s APIs and conventions, e.g. ESM imports or renamed exports. Versions in `package.json` files and `CHANGELOG.md` files come from `main`, because Changesets releases from `main`.
+- **`main` into `next`**: `next` wins on conventions. Dependency bumps from `main` keep `next`'s major versions. Dependencies that `next` removed stay removed. Code that `main` added is ported to `next`'s APIs and conventions, e.g. ESM imports or renamed exports. Package versions and changelogs depend on whether `next` has beta releases enabled:
+    - Without `.changeset/pre.json` on `next`, versions in `package.json` files and `CHANGELOG.md` files come from `main`, because only `main` releases.
+    - With `.changeset/pre.json` on `next` (Changesets pre-release mode), `next` releases betas: keep `next`'s versions (e.g. `11.0.0-beta.2`) and `.changeset/pre.json`. In `CHANGELOG.md` files, keep `next`'s beta entries at the top and add `main`'s new release entries below them, ordered by version.
 - **`main` or `next` into a `feature/…` branch**: the source wins on everything outside the feature. The feature's own code is adapted to the source's changes, e.g. a renamed API, a moved file or a new convention.
 
 Don't resolve generated files by hand, regenerate them (see step 3). Take either side to get rid of the conflict markers first:

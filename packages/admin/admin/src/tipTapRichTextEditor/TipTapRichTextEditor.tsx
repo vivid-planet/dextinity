@@ -23,14 +23,13 @@ import {
     RteUndo,
     Translate,
 } from "@dextinity/admin-icons";
-import { type ComponentsOverrides, css, type FormControl, type Theme, useThemeProps } from "@mui/material";
-import { type Editor, EditorContent, type JSONContent, useEditor } from "@tiptap/react";
+import { type ComponentsOverrides, type Theme, useThemeProps } from "@mui/material";
+import { type Editor, type JSONContent, useEditor } from "@tiptap/react";
 import { deepEqual } from "fast-equals";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { useErrorDialog } from "../error/errordialog/useErrorDialog";
-import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
 import { useContentTranslationService } from "../translator/useContentTranslationService";
 import { buildTipTapExtensions } from "./buildExtensions";
@@ -40,7 +39,9 @@ import { InlineStyleContext } from "./InlineStyleContext";
 import { limitListNesting } from "./listLevelMax";
 import { resolveTipTapOptions, type TipTapResolvedOptions, type TipTapRichTextEditorOptions } from "./options";
 import { TextBlockContext } from "./TextBlockContext";
-import { TipTapRichTextEditorToolbar } from "./TipTapRichTextEditorToolbar";
+import { TipTapRichTextEditorFrame } from "./TipTapRichTextEditorFrame";
+import { TipTapRichTextEditorOptionsToolbar } from "./TipTapRichTextEditorOptionsToolbar";
+import type { TipTapRichTextEditorToolbar, TipTapRichTextEditorToolbarGroup, TipTapRichTextEditorToolbarSelect } from "./TipTapRichTextEditorToolbar";
 
 export type TipTapRichTextEditorClassKey = "root" | "readOnly" | "disabled" | "content" | "toolbar" | "toolbarGroup" | "toolbarSelect";
 
@@ -73,9 +74,9 @@ export interface TipTapRichTextEditorIconMapping {
 export interface TipTapRichTextEditorProps extends ThemedComponentBaseProps<{
     root: "div";
     content: "div";
-    toolbar: "div";
-    toolbarGroup: "div";
-    toolbarSelect: typeof FormControl;
+    toolbar: typeof TipTapRichTextEditorToolbar;
+    toolbarGroup: typeof TipTapRichTextEditorToolbarGroup;
+    toolbarSelect: typeof TipTapRichTextEditorToolbarSelect;
 }> {
     value: JSONContent;
     onChange?: (value: JSONContent) => void;
@@ -95,12 +96,6 @@ export interface TipTapRichTextEditorProps extends ThemedComponentBaseProps<{
     onBlur?: () => void;
     iconMapping?: TipTapRichTextEditorIconMapping;
 }
-
-type OwnerState = {
-    readOnly: boolean;
-    disabled: boolean;
-    minHeight: number;
-};
 
 /**
  * Applies the limits the schema can't express to content that doesn't come in through a transaction.
@@ -181,7 +176,6 @@ export const ResolvedTipTapRichTextEditor = ({
     ...restProps
 }: ResolvedTipTapRichTextEditorProps) => {
     const { maxTextBlocks, listLevelMax, minHeight } = resolvedOptions;
-    const ownerState: OwnerState = { readOnly, disabled, minHeight };
     const editable = !readOnly && !disabled;
 
     const latestCallbacks = useRef({ onChange, onFocus, onBlur });
@@ -320,9 +314,10 @@ export const ResolvedTipTapRichTextEditor = ({
     return (
         <TextBlockContext.Provider value={textBlockContextValue}>
             <InlineStyleContext.Provider value={resolvedOptions.inlineStyles}>
-                <Root ownerState={ownerState} {...slotProps?.root} {...restProps}>
-                    {!readOnly && (
-                        <TipTapRichTextEditorToolbar
+                <TipTapRichTextEditorFrame
+                    editor={editor}
+                    toolbar={
+                        <TipTapRichTextEditorOptionsToolbar
                             editor={editor}
                             resolvedOptions={resolvedOptions}
                             canTranslate={canTranslate}
@@ -331,11 +326,13 @@ export const ResolvedTipTapRichTextEditor = ({
                             icons={resolveIcons(iconMapping)}
                             slotProps={slotProps}
                         />
-                    )}
-                    <Content ownerState={ownerState} {...slotProps?.content}>
-                        <EditorContent editor={editor} />
-                    </Content>
-                </Root>
+                    }
+                    readOnly={readOnly}
+                    disabled={disabled}
+                    minHeight={minHeight}
+                    slotProps={{ root: slotProps?.root, content: slotProps?.content }}
+                    {...restProps}
+                />
                 {translationDialogState && (
                     <ContentTranslationDialog
                         open
@@ -354,60 +351,6 @@ export const ResolvedTipTapRichTextEditor = ({
         </TextBlockContext.Provider>
     );
 };
-
-const Root = createComponentSlot("div")<TipTapRichTextEditorClassKey, OwnerState>({
-    componentName: "TipTapRichTextEditor",
-    slotName: "root",
-    classesResolver(ownerState) {
-        return [ownerState.readOnly && "readOnly", ownerState.disabled && "disabled"];
-    },
-})(
-    ({ theme, ownerState }) => css`
-        ${
-            !ownerState.readOnly &&
-            css`
-                border: 1px solid ${theme.palette.grey[100]};
-                border-top-width: 0;
-                background-color: white;
-                border-radius: 2px;
-            `
-        }
-
-        ${
-            ownerState.disabled &&
-            css`
-                color: ${theme.palette.text.disabled};
-                background-color: ${theme.palette.grey[50]};
-            `
-        }
-    `,
-);
-
-// The admin isn't rendered on the server, so the selectors Emotion warns about for server-side rendering are safe.
-const Content = createComponentSlot("div")<TipTapRichTextEditorClassKey, OwnerState>({
-    componentName: "TipTapRichTextEditor",
-    slotName: "content",
-})(({ ownerState }) =>
-    ownerState.readOnly
-        ? css`
-              .tiptap > :first-child /* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */,
-              .tiptap > :first-child > :first-child /* emotion-disable-server-rendering-unsafe-selector-warning-please-do-not-use-this-the-warning-exists-for-a-reason */ {
-                  margin-top: 0;
-              }
-
-              .tiptap > :last-child,
-              .tiptap > :last-child > :last-child {
-                  margin-bottom: 0;
-              }
-          `
-        : css`
-              .tiptap {
-                  min-height: ${ownerState.minHeight}px;
-                  padding: 20px;
-                  outline: none;
-              }
-          `,
-);
 
 declare module "@mui/material/styles" {
     interface ComponentsPropsList {

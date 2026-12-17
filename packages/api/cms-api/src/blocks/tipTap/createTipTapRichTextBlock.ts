@@ -278,12 +278,14 @@ export function buildExtensions({
     placeholders,
     hasBlockChildBlocks,
     hasInlineChildBlocks,
+    extensions = [],
 }: {
     resolvedOptions: TipTapResolvedOptions;
     inlineStyles: TipTapInlineStyle[];
     placeholders: TipTapPlaceholder[];
     hasBlockChildBlocks: boolean;
     hasInlineChildBlocks: boolean;
+    extensions?: Extensions;
 }): Extensions {
     const hasStyles = hasTextBlockStyles(getStyledNodes(resolvedOptions));
     const hasInlineStyles = inlineStyles.length > 0;
@@ -321,6 +323,7 @@ export function buildExtensions({
         ...(resolvedOptions.link ? [CmsLink] : []),
         ...(hasBlockChildBlocks ? [CmsBlock] : []),
         ...(hasInlineChildBlocks ? [CmsInlineBlock] : []),
+        ...extensions,
     ];
 }
 

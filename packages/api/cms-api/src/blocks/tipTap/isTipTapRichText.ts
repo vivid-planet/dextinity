@@ -1,4 +1,4 @@
-import { getSchema } from "@tiptap/core";
+import { type Extensions, getSchema, type JSONContent } from "@tiptap/core";
 import { type ClassConstructor, plainToInstance } from "class-transformer";
 import { registerDecorator, validate, type ValidationOptions } from "class-validator";
 
@@ -31,6 +31,21 @@ export interface IsTipTapRichTextOptions extends Omit<
      * Must match the Admin's `link`, otherwise the API rejects content the editor produces.
      */
     link?: ClassConstructor<object>;
+    /**
+     * Additional TipTap extensions, e.g. for custom nodes. Must add the same nodes and marks as the
+     * Admin's `extensions`, otherwise the API rejects content the editor produces.
+     */
+    extensions?: Extensions;
+    /**
+     * Validates each node of a type added by `extensions`, e.g. the data stored in its attributes.
+     * The schema only checks where a node may appear, not the values of its attributes.
+     */
+    validateNode?: (node: JSONContent) => boolean | Promise<boolean>;
+}
+
+function collectNodesOfTypes(content: JSONContent, nodeTypes: Set<string>): JSONContent[] {
+    const children = (content.content ?? []).flatMap((child) => collectNodesOfTypes(child, nodeTypes));
+    return content.type !== undefined && nodeTypes.has(content.type) ? [content, ...children] : children;
 }
 
 /**
@@ -39,16 +54,17 @@ export interface IsTipTapRichTextOptions extends Omit<
  * The options must match the Admin's, otherwise the API rejects content the editor produces.
  */
 export function IsTipTapRichText(options: IsTipTapRichTextOptions = {}, validationOptions?: ValidationOptions) {
-    const { link: LinkData, inlineStyles = [], placeholders = [], maxTextBlocks, listLevelMax } = options;
+    const { link: LinkData, inlineStyles = [], placeholders = [], maxTextBlocks, listLevelMax, extensions = [], validateNode } = options;
     const resolvedOptions = {
         ...resolveTipTapOptions({ nonBreakingSpace: false, softHyphen: false, ...options, link: undefined }),
         link: !!LinkData,
     };
-    const schema = getSchema(
-        buildExtensions({ resolvedOptions, inlineStyles, placeholders, hasBlockChildBlocks: false, hasInlineChildBlocks: false }),
-    );
+    const buildOptions = { resolvedOptions, inlineStyles, placeholders, hasBlockChildBlocks: false, hasInlineChildBlocks: false };
+    const schema = getSchema(buildExtensions({ ...buildOptions, extensions }));
+    const builtInNodeTypes = Object.keys(getSchema(buildExtensions(buildOptions)).nodes);
+    const customNodeTypes = new Set(Object.keys(schema.nodes).filter((nodeType) => !builtInNodeTypes.includes(nodeType)));
 
-    const isValidTipTapContent = createTipTapContentValidator(schema, {
+    const isValidSchemaContent = createTipTapContentValidator(schema, {
         inlineStyles,
         isValidLinkData: LinkData
             ? async (data) => {
@@ -65,6 +81,20 @@ export function IsTipTapRichText(options: IsTipTapRichTextOptions = {}, validati
         unorderedList: resolvedOptions.unorderedList,
         textAlign: resolvedOptions.textAlign,
     });
+
+    const isValidTipTapContent = async (value: unknown) => {
+        if (!(await isValidSchemaContent(value))) {
+            return false;
+        }
+        if (validateNode) {
+            for (const node of collectNodesOfTypes(value as JSONContent, customNodeTypes)) {
+                if (!(await validateNode(node))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
 
     // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
     return function (object: Object, propertyName: string) {

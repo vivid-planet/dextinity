@@ -170,7 +170,7 @@ export interface TipTapRichTextEditorOptions {
     minHeight?: number;
     /**
      * Additional TipTap extensions, e.g. for custom nodes. The API must know the nodes and marks they
-     * add, otherwise it rejects content the editor produces.
+     * add, e.g. through the `extensions` of `IsTipTapRichText`, otherwise it rejects content the editor produces.
      */
     extensions?: Extensions;
     /**

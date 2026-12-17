@@ -17,8 +17,8 @@ import type { RedirectScopeInterface } from "./types.js";
 
 type CustomTargets = Record<string, Block>;
 
-export type RedirectsLinkBlock = OneOfBlock<
-    CustomTargets & { internal: Block<InternalLinkBlockData, InternalLinkBlockInput>; external: typeof RedirectsExternalLinkBlock }
+export type RedirectsLinkBlock<Targets extends CustomTargets = Record<never, Block>> = OneOfBlock<
+    Targets & { internal: Block<InternalLinkBlockData, InternalLinkBlockInput>; external: typeof RedirectsExternalLinkBlock }
 >;
 
 interface Config extends Pick<ModuleMetadata, "imports"> {

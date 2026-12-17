@@ -1,5 +1,532 @@
 # @comet/cms-api
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 42da062: Publish the API packages as ES modules
+
+    Applications need to be converted to ESM as well: a CommonJS application would load dependencies that ship separate CommonJS and ESM builds twice, for instance two copies of the `graphql-scalars` types, which breaks the GraphQL schema. See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps.
+
+- 84563a0: Expose only the package root through an `exports` map
+
+    Deep imports such as `@dextinity/cms-api/lib/...` no longer resolve. Import from the package root instead.
+
+- 06c5845: Add `AiModeMcpModule`, the MCP server of the admin's AI Mode
+
+    The module serves an MCP server at `/mcp` for the AI Hub chat in the admin. Its tools let the agent read and change the page tree and read the DAM files and the block schemas, as the user the request was authenticated as: each tool checks its permission and scope as the corresponding resolver does, and the route requires the `aiMode` permission. A project without DAM or page tree leaves out `dam` or `pageTree`, and a DAM without scope leaves out `dam.scopeSchema`. A project adds tools of its own, e.g. for its documents, with `tools`, and passes the modules of the services they inject with `imports`. It can use `McpSignedInUserGuard`, `McpRefusalReasonFilter`, `McpNotFoundFilter` and `validateMcpInput` for them.
+
+    `@nestjs/mcp`, `@modelcontextprotocol/server` and `zod` are now peer dependencies. Add them to your API's dependencies if they aren't there yet. `@nestjs/mcp` must be the same copy as your project's, so that its `@Tool` decorator registers your tools.
+
+    **Example**
+
+    ```ts
+    AiModeMcpModule.forRoot({
+        adminUrl: config.adminUrl,
+        dam: { File: DamFile, scopeSchema: z.strictObject({ domain: z.string() }) },
+        pageTree: {
+            PageTreeNode,
+            PageTreeNodeCreateInput,
+            PageTreeNodeUpdateInput,
+            scopeSchema: z.strictObject({ domain: z.string(), language: z.string() }),
+            categorySchema: z.enum(PageTreeNodeCategory),
+            defaultCategory: PageTreeNodeCategory.mainNavigation,
+            documentTypes: ["Page", "Link"],
+            additionalFields: { userGroup: z.enum(UserGroup).default(UserGroup.all).describe("The users the node is shown to") },
+        },
+        imports: [PagesModule],
+        tools: [PageTools],
+    }),
+    ```
+
+- b07606f: Read the EXIF data of uploaded images with `exifreader` instead of `exifr`
+
+    `exifr` is no longer maintained and leaves a file handle open when it fails, which crashes the API on Node 26. `image.exif` of new uploads contains the human-readable description of each tag, for instance `"DateTimeOriginal": "2026:05:01 10:20:30"` instead of an ISO date and `"ExposureTime": "1/250"` instead of `0.004`. Images uploaded before keep their EXIF data in the previous format. See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps.
+
+- 69ea50f: Require `@opentelemetry/api` as a peer dependency
+
+    `@dextinity/cms-api` now uses the same copy of `@opentelemetry/api` as your API's OpenTelemetry SDK. Previously, it could resolve its own copy, and if that copy was a newer minor version than the one the SDK registered, the API ignored the registered tracer and the spans of `@dextinity/cms-api` were dropped.
+
+    Add `@opentelemetry/api` to your API's dependencies if it isn't there yet.
+
+- 7ad19a5: Remove `PAGE_TREE_REPOSITORY` and the repository fields of the page tree services
+
+    The page tree now uses the `EntityManager` instead of entity repositories.
+    This removes the `PAGE_TREE_REPOSITORY` injection token and the public `pageTreeRepository` and `attachedDocumentsRepository` fields of `PageTreeService`, `PageTreeReadApiService` and `AttachedDocumentLoaderService`.
+    Use the `EntityManager` instead:
+
+    ```ts
+    // Before
+    @Inject(PAGE_TREE_REPOSITORY) private readonly pageTreeRepository: EntityRepository<PageTreeNodeInterface>
+
+    const node = await this.pageTreeRepository.findOne({ id });
+
+    // After
+    private readonly entityManager: EntityManager
+
+    const node = await this.entityManager.findOne(PageTreeNode, { id });
+    ```
+
+- 29c8b07: Return `validationErrors` from the `ExceptionFilter` as a list of paths and messages
+
+    For a `DextinityValidationException`, `validationErrors` is now the list of `formatValidationErrors()` instead of the tree of class-validator errors, so that an API client, for instance an AI agent, can fix the input of a failed mutation:
+
+    ```json
+    "validationErrors": [{ "path": "content.blocks[3].props.height", "message": "height must be an integer number" }]
+    ```
+
+    The deprecated `ExceptionInterceptor` still returns the tree of class-validator errors.
+
+- 32c98b1: Only find entities in `myFullTextSearch` in the content scopes the user has the required permission for
+
+    Before, a user who had the `pageTree` permission only for one domain also found the pages of other domains. The `scope` argument only filters the results. Entities without a scope, such as products, are found in every scope when the user has their permission in any scope.
+
+- 32c98b1: Return the type of each result and the number of results per type in `myFullTextSearch`, with results whose name matches first
+
+    `myFullTextSearch` returns `FullTextSearchResults` instead of `PaginatedEntityInfo`, and its results are of type `FullTextSearchResult` instead of `EntityInfo`, so fragments on `EntityInfo` must be changed. `limit` is at most 50. See the [full-text search documentation](https://cms-docs.dextinity.com/docs/features-modules/full-text-search).
+
+- 6fe5867: Upgrade MikroORM to v7
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps, and the [MikroORM v6 to v7 upgrade guide](https://mikro-orm.io/docs/upgrading-v6-to-v7) for the complete list of upstream changes.
+
+    Add `resolveEntityClass` to look an entity class up by its name, replacing the name-based references v7 removed. Use it where importing the class isn't possible, for instance when it would close an import cycle or when the entity is created at runtime by a factory such as `createFileEntity()`.
+
+    **Example**
+
+    ```ts
+    import { resolveEntityClass } from "@dextinity/cms-api";
+
+    const news = await entityManager.findOneOrFail(resolveEntityClass<News>("News"), id);
+    ```
+
+- 1957596: Upgrade NestJS to v12
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps, and the [NestJS migration guide](https://docs.nestjs.com/migration-guide) for the complete list of upstream changes.
+
+    `nest-commander` pins `@golevelup/nestjs-discovery` at a version that still asks for NestJS v11 as a peer. npm and yarn install it as a nested copy and need nothing; pnpm with `strictPeerDependencies` needs the override the migration guide gives.
+
+    `@nestjs/core` exposes its subpaths through an `exports` map that maps `@nestjs/core/<name>` to `<name>.js`. `@nestjs/core/repl` is a directory, so that specifier no longer resolves — import `repl` from `@nestjs/core` instead:
+
+    ```diff
+    - import { NestFactory } from "@nestjs/core";
+    - import { repl } from "@nestjs/core/repl";
+    + import { NestFactory, repl } from "@nestjs/core";
+    ```
+
+- 2035487: Use `null` for optional block fields
+
+    An optional block field, i.e., a field with `@BlockField({ nullable: true })`, is always present and `null` when it has no value, never `undefined`.
+    The properties of the library blocks are typed as `T | null`, and `generate-block-types` generates `T | null` instead of `?: T` for these fields:
+
+    ```diff
+      export interface AnchorBlockData {
+    -     name?: string;
+    +     name: string | null;
+      }
+    ```
+
+    Block inputs must contain optional fields: `null` is accepted, a missing field fails validation.
+    Validate custom optional fields with `@IsNullable()` instead of `@IsOptional()` or `@IsUndefinable()`, and pass the type to `@BlockField` explicitly, e.g. `@BlockField({ type: "string", nullable: true })`. TypeScript emits `Object` as the design type of a union with `null`, so it can't be inferred.
+
+    Existing block data is migrated once by a core block migration, counted in `$$coreVersion` next to `$$version` and `$$vendorVersion`: missing optional fields are set to `null`. The `migrateBlocks` command persists the migrated data.
+    Adding an optional field to an existing block later on requires a block migration that sets the field to `null`.
+    `BlockDataMigrationVersion` takes an options object, `{ version, vendorVersion, coreVersion }`, instead of positional version numbers.
+
+    In the Admin, use `null` instead of `undefined` as the default value of optional fields. `BlocksFinalForm` submits a cleared field as `null`.
+    See the migration guide for details.
+
+- 7ec935e: Generate `block-meta.json` from the used blocks and remove the block registry
+
+    Blocks were registered as a side effect of `createBlock`. Therefore, blocks that a library creates on import (e.g., the deprecated `SpaceBlock`) ended up in the application's `block-meta.json` even when the application didn't use them. Besides generating types for unused blocks, this caused broken types when an application defined a block with the same name (e.g., its own `Space` block).
+
+    `block-meta.json` now only contains the blocks the application actually uses: all root blocks and, recursively, the blocks they reference. Root blocks are discovered from the entities, so make sure every entity holding block data is annotated with `@RootBlockEntity()` and every column containing block data with `@RootBlock(ExampleBlock)`. Blocks of an entity missing these annotations are no longer written to `block-meta.json`.
+
+    Nothing reads the registry anymore, so `registerBlock()` and `getRegisteredBlocks()` are removed. `getBlocksMeta()` requires the blocks to generate the meta for and returns their meta together with the meta of all blocks they reference:
+
+    ```ts
+    const metaJson = getBlocksMeta([PageContentBlock, SeoBlock]);
+    ```
+
+- 3f96aa9: Fail when two different blocks have the same name
+
+    Blocks with the same name ended up as two interfaces of the same name in `blocks.generated.ts`, and the block clipboard mixed them up. This went unnoticed, for instance when a block factory was called twice without a name.
+
+    `getBlocksMeta()` now throws when two different blocks it reaches have the same name. The API generates the block meta on start when it can write `block-meta.json`, so it fails to start locally in this case. Pass a different name to one of the blocks:
+
+    ```ts
+    export const MailRichTextBlock = createRichTextBlock({ link: MailLinkBlock }, "MailRichText");
+    ```
+
+- 8dd37db: Remove the `BuildsModule` and the other features for static site generation
+
+    Projects no longer generate their sites statically, so builds of the site aren't needed anymore.
+
+    The following exports are removed:
+
+    - API: `BuildsModule`, `BuildsResolver`, `BuildsService`, `AutoBuildStatus`, `ChangesSinceLastBuild`, `SkipBuild`, `SKIP_BUILD_METADATA_KEY`, `BUILDS_CONFIG` and `BUILDS_MODULE_OPTIONS`
+    - Admin: `BuildEntry`, `PublisherPage` and `LatestBuildsDashboardWidget`
+    - Icons: `SsgRunning` and `SsgStandby`
+
+    The `check-changes` console command and the `builds` permission are removed as well.
+    A migration drops the `ChangesSinceLastBuild` table.
+
+    **Migrating**
+
+    Remove the usages of the exports above, the `check-changes` CronJob and the builder CronJobs from your deployment.
+    Remove the `builds` permission from your permission assignments.
+
+    The cron jobs and jobs now check the content scope of a CronJob against the `cronJobs` permission instead of the `builds` permission.
+    Users that should see the CronJobs of a content scope need the `cronJobs` permission for it.
+
+- 088fddf: Remove the `@CrudGenerator` and `@CrudSingleGenerator` decorators
+
+    The API Generator, which read them, has been removed. Remove the decorators from your entities.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps.
+
+- bca815e: Remove deprecated `SpaceBlock`
+
+    The block has been deprecated since v6.8.0: it offered a single free-form pixel height, which doesn't fit projects that define spacing through a design system.
+    Use `createSpaceBlock` instead, which builds a block with a project-specific set of spacing options.
+
+    **Example**
+
+    API
+
+    ```ts
+    // Before
+    import { SpaceBlock } from "@dextinity/cms-api";
+
+    // After
+    import { createSpaceBlock } from "@dextinity/cms-api";
+
+    export enum Spacing {
+        d100 = "d100",
+        d200 = "d200",
+    }
+
+    export const SpaceBlock = createSpaceBlock({ spacing: Spacing });
+    ```
+
+    Admin
+
+    ```tsx
+    // Before
+    import { SpaceBlock } from "@dextinity/cms-admin";
+
+    // After
+    import { createSpaceBlock } from "@dextinity/cms-admin";
+
+    const options = [
+        { value: "d100", label: "Dynamic 100" },
+        { value: "d200", label: "Dynamic 200" },
+    ];
+
+    export const SpaceBlock = createSpaceBlock<SpaceBlockData["spacing"]>({ defaultValue: options[0].value, options });
+    ```
+
+    **Migrating existing data**
+
+    The stored `height` has no equivalent in the factory block, so map it to the closest spacing option in a block migration:
+
+    ```ts
+    // migrations/1-height-to-spacing.migration.ts
+    import { BlockMigration, type BlockMigrationInterface } from "@dextinity/cms-api";
+
+    const heights: Record<Spacing, number> = { [Spacing.d100]: 50, [Spacing.d200]: 100 };
+
+    export class HeightToSpacingMigration
+        extends BlockMigration<(from: { height: number }) => { spacing: Spacing }>
+        implements BlockMigrationInterface
+    {
+        public readonly toVersion = 1;
+
+        protected migrate({ height }: { height: number }) {
+            const [spacing] = Object.entries(heights).sort(([, a], [, b]) => Math.abs(a - height) - Math.abs(b - height))[0];
+
+            return { spacing: spacing as Spacing };
+        }
+    }
+    ```
+
+    ```ts
+    export const SpaceBlock = createSpaceBlock(
+        { spacing: Spacing },
+        { name: "Space", migrate: { version: 1, migrations: typeSafeBlockMigrationPipe([HeightToSpacingMigration]) } },
+    );
+    ```
+
+- 103dc87: Replace `@CrudField` with `@Searchable`
+
+    Only the `search` option of `@CrudField` was still read, by `searchToMikroOrmQuery` and `gqlArgsToMikroOrmQuery`. All other options were only read by the removed API Generator. String, text and UUID fields, including those of many-to-one relations, are searched unless they're marked as not searchable:
+
+    ```diff
+    - @CrudField({ search: false })
+    + @Searchable(false)
+      internalNote: string;
+    ```
+
+    Remove `@CrudField` where it doesn't set `search: false`.
+
+    `CrudFieldOptions` is removed. `getCrudSearchFieldsFromMetadata` is renamed to `getSearchFieldsFromMetadata`. `hasCrudFieldFeature(entityClass, propName, "search")` is replaced with `isSearchable(entityClass, propName)`.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps.
+
+- 207addf: Require `graphql-scalars` v2 as a peer dependency
+
+    Projects often depend on `graphql-scalars` themselves. As a peer dependency, `cms-api` and `brevo-api` use the project's copy. Before, a project on a different major got a second copy, and the GraphQL schema couldn't be built because both copies define a scalar named `JSONObject`.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+- 9b2f96d: Include the link block of rich text blocks in the block meta
+
+    The block meta didn't contain the link block used for links in rich text content, so consumers of `block-meta.json` had no way to tell which block the link data inside the rich text content belongs to.
+
+    Rich text blocks created with `createRichTextBlock` now use the new `RichTextBlock` field kind (instead of `Json`) for their `draftContent` field, which contains the link block:
+
+    ```json
+    {
+        "name": "draftContent",
+        "kind": "RichTextBlock",
+        "nullable": false,
+        "linkBlock": "Link"
+    }
+    ```
+
+    Rich text blocks created with `createTipTapRichTextBlock` contain the link block in their existing `TipTapRichTextBlock` field, next to the child blocks. It is omitted when links are disabled:
+
+    ```json
+    {
+        "name": "tipTapContent",
+        "kind": "TipTapRichTextBlock",
+        "nullable": false,
+        "childBlocks": {},
+        "linkBlock": "Link"
+    }
+    ```
+
+    The field kind of the `draftContent` field changes from `Json` to `RichTextBlock`, which affects projects that read `block-meta.json` themselves. See the migration guide for instructions on how to upgrade your project.
+
+- 2035487: Type `RedirectsLinkBlock` with the `internal` and `external` targets only
+
+    Before, the type allowed any custom target, so the block data of the `internal` and `external` targets wasn't type-checked. Pass your custom targets as a type parameter, e.g. `RedirectsLinkBlock<{ news: typeof NewsLinkBlock }>`.
+
+### Minor Changes
+
+- d147db7: Add an action log that records a snapshot of an entity on every change
+
+    Decorate an entity with `@ActionLogs()` and register `ActionLogsModule.forRoot()` once. Every create, update and delete then stores a snapshot of the entity together with the action and the user who made the change. The entity doesn't need to extend `BaseEntity`. The snapshot contains the entity's own fields, and the ID of each entity it references through a many-to-one or owning one-to-one relation.
+
+    ```ts
+    @Entity()
+    @ObjectType()
+    @RequiredPermission("products", { skipScopeCheck: true })
+    @ActionLogs()
+    export class Product extends BaseEntity {
+        // ...
+    }
+    ```
+
+    The user is taken from the request. A change without a signed-in user, for instance from a console job, is logged with the user ID `unknown` and writes a warning to the log. To log the changes of console jobs with your system user, run the commands inside `UserStorageService.runWith()` in `console.ts`:
+
+    ```ts
+    await app.get(UserStorageService).runWith({ user: SYSTEM_USER_NAME }, async () => {
+        await CommandFactory.runApplication(app);
+    });
+    ```
+
+    The `actionLogs(entity, scope)` query returns the entries of one entity type, and `myActionLogs` returns the entries of all logged entities. Both include the entries of deleted entities and accept a `filter`, for instance by user, date or action (`type`).
+
+    Each entry has a `displayName`: the `name` of the entity's `@EntityInfo`, read from the entry's snapshot, so it names the entity after its deletion as well. It is `null` when the `@EntityInfo` is defined by SQL, or when its `name` is a path through a relation, like `product.title`.
+
+    `actionLogs` checks the `@RequiredPermission` of the entity against the user in the requested scope. `myActionLogs` requires the new `actionLog` permission and returns only the entries the user could read in the action log of each entity. An entity with `@ActionLogs()` fails at startup when it doesn't have a single primary key, when it has no `@RequiredPermission`, or when that permission checks the scope but the entity has neither a `scope` property nor `@ScopedEntity`.
+
+    Redirects and user permissions are logged as soon as the project registers `ActionLogsModule`. The `Redirect` entity requires the `pageTree` permission, like the redirects resolver, and skips the scope check when the project has no redirect scope. The `UserPermission` entity requires the `userPermissions` permission.
+
+- b9dc7cc: Add optional `findUsersByIds` to `UserPermissionsUserServiceInterface`
+
+    Implement it in the `UserService` you pass to `UserPermissionsModule` to look up several users with one call, for instance one request to the identity provider. Dextinity uses it where it resolves many users in one request, such as the users of the action log entries. Without it, Dextinity calls `findUser` once per user ID.
+
+    The returned users don't need to be in the order of the passed IDs, and missing users can be left out or returned as `null`.
+
+    **Example**
+
+    ```ts
+    @Injectable()
+    export class UserService implements UserPermissionsUserServiceInterface {
+        async findUsersByIds(ids: string[]): Promise<User[]> {
+            return this.identityProvider.getUsers({ ids });
+        }
+        // ...
+    }
+    ```
+
+- ab98f43: Add `AiHubProxyModule` and the `aiMode` permission
+
+    The module serves a proxy at `/ai-hub` for the chat web component of the Dextinity AI Hub. The chat sends its requests to the API instead of the AI Hub API, so the secret key of the widget stays on the server, and the conversations belong to the user the request was authenticated as: the proxy sets that user's ID wherever the AI Hub reads one. Only the requests the chat makes are forwarded. Users need the new `aiMode` permission.
+
+    **Example**
+
+    ```ts
+    AiHubProxyModule.register({
+        apiUrl: config.aiHub.apiUrl,
+        apiKey: config.aiHub.apiKey,
+    }),
+    ```
+
+    **Body size**
+
+    The chat sends the whole conversation with every message, so a long chat outgrows the JSON body limit of most apps. Raise the limit for the proxy in `main.ts`, before the app's own JSON parser, which skips a body that is already parsed. The AI Hub accepts 10 MB:
+
+    ```ts
+    app.use("/api/ai-hub", json({ limit: "10mb" }));
+    app.use(json({ limit: "1mb" }));
+    ```
+
+    The proxy pipes the file uploads and speech recordings of the chat through unread, so no middleware may read a `multipart/form-data` body below `/api/ai-hub`.
+
+- be800c9: Export `CombinedPermission`
+- 84563a0: Export the `SearchField` type
+
+    It's the return type of the already exported `getSearchFieldsFromMetadata`.
+
+- a8cd689: Show retried and killed attempts of jobs in the CronJobs module
+
+    The status cell of the jobs grid now shows, below the status, how many attempts a retried job had, why attempts ended abnormally (e.g. "OOMKilled (exit 137)") and why the job failed (e.g. "Deadline exceeded").
+
+    For this, `KubernetesJob` has new fields `attempts` (the Job's Pods with `podName`, `startedAt`, `finishedAt`, `terminationReason` and `exitCode`), `failureReason` and `failureMessage` (from the Job's `Failed` condition, e.g. `BackoffLimitExceeded` or `DeadlineExceeded`).
+    `kubernetesJobs` loads the Pods of all Jobs of the CronJob with a single request.
+
+    The logs returned by `kubernetesJobLogs` are now sorted by attempt, and each attempt's log is wrapped in a header and footer line stating the Pod, when it started and why it ended (e.g. `OOMKilled, exit code 137`).
+    If the Job failed, the reason of the `Failed` condition is appended.
+
+    A Job is no longer reported as `failed` while it waits for a retry.
+    After a failed attempt, Kubernetes waits for a backoff delay before it retries the Job, and no Pod is active in the meantime.
+    The Job was reported as `failed` during this delay, so a CronJob or build could be started a second time while the retry was pending.
+    The Job is now `pending` until it has the `Failed` condition.
+
+- d65999b: Allow marking a video as decorative in `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock`
+
+    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology with `aria-hidden="true"`. The play/pause button stays accessible.
+
+    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the controls unmarks the video, and the site ignores the option for a video with controls.
+
+    A block created with `createDamVideoBlock` has the option when `controls` is enabled.
+
+- 48525b1: Export `BlockWarningsServiceInterface`, `CreateWarningsServiceInterface` and `WarningData`
+
+    Projects implement these interfaces for the services that create block and entity warnings, so they need to import them.
+
+- cb27af1: Return the highlighted search terms in the name (`nameHighlights`) and a `snippet` of the matching content for each result of `myFullTextSearch`
+
+    The snippets are built with the `onCreate`/`onUpdate` callbacks of the full-text property, so these callbacks must not have side effects.
+
+- f0b0c7f: Add a `types` filter to `myFullTextSearch` and the `myFullTextSearchTypes` query, which returns all types the current user may search
+- ef7f256: Support MCP tool calls of `@nestjs/mcp` in `DextinityAuthGuard` and `UserPermissionsGuard`
+
+    `@nestjs/mcp` runs the app's global guards around every MCP tool call, so MCP tools can declare their permissions with `@RequiredPermission()`, `@AffectedEntity()` and `@AffectedScope()` like GraphQL resolvers:
+
+    ```ts
+    @Injectable()
+    export class PageTools {
+        @Tool({ name: "get_page", description: "…", inputSchema: z.object({ id: z.uuid() }) })
+        @RequiredPermission("pageTree")
+        @AffectedEntity(Page, { idArg: "id" })
+        async getPage({ id }: { id: string }, @GetCurrentUser() user: CurrentUser) {
+            // …
+        }
+    }
+    ```
+
+    Before, the guards read the tool input instead of the HTTP request and denied every call. They now authenticate the user from the HTTP request of the call and read the scope arguments from the tool input. `CdnGuard`, `@GetCurrentUser()`, `@RequestContext()` and `getRequestFromExecutionContext()` support MCP calls as well. MCP calls over stdio have no HTTP request and are denied unless the tool disables the Dextinity guards. In such a tool, `@GetCurrentUser()` returns `undefined`, `@RequestContext()` returns the defaults and `CdnGuard` denies the call. `getRequestFromExecutionContext()` returns `undefined` for them, so its return type now includes `undefined`.
+
+- 1b7a04d: Find DAM files in the full text search
+
+    The search finds DAM files by their file name, title and alt text. A migration adds the `fullText` column to `DamFile` and fills it for the existing files.
+
+    `@EntityInfo` with `sql` now also accepts `fullText`, the name of the `tsvector` column to search.
+
+- c8c3926: Add `PageTreeService#getSlugAvailability` and export the page tree config
+
+    `getSlugAvailability` answers whether a slug is available, taken or reserved under a parent node, as the `pageTreeNodeSlugAvailable` query does, so code outside the GraphQL resolver, for instance an MCP tool, can check a slug the same way. Its result is the newly exported `PageTreeSlugAvailability` enum.
+
+    The config of the `PageTreeModule` can be injected with the exported `PAGE_TREE_CONFIG` token and typed with `PageTreeConfig`, for instance to check `allowPageDelete` before deleting a page tree node.
+
+- 0c6f6fa: Keep manually assigned content scopes that are also granted by a rule
+
+    A content scope that was both manually assigned and granted by a rule could not be removed in the assigned-scopes grid and was silently dropped when another scope was added or removed. The admin derived the manual scopes by subtracting the rule-based scopes from the union, which loses a scope that is present in both.
+
+    The API now exposes both lists directly via the new query `userPermissionsAssignedContentScopes(userId)`, which returns `byRule` and `manual`. The assigned-scopes grid uses them instead of deriving the manual scopes. Such a scope is now shown as "Manual", stays removable, and is preserved when editing other scopes.
+
+    `userPermissionsContentScopes` is deprecated. Use `userPermissionsAssignedContentScopes` instead.
+
+### Patch Changes
+
+- 50cee2e: Log MCP tool calls of `@nestjs/mcp` in the access log
+
+    `AccessLogInterceptor` treated every call that isn't a GraphQL operation as an HTTP request and threw for MCP calls. It now logs them with the IP address, the user, the tool name, and the arguments that identify what the tool acted on: the ID arguments of `@AffectedEntity()`, the `scope` argument, and the scope of `@AffectedScope()`. The rest of the tool input isn't logged, since MCP tools pass content and free text as top-level arguments.
+
+- c30a0f6: Speed up the calculation of user permissions and `allowedContentScopes` for users with many permissions and content scopes
+
+    Permission IDs are now hashed with `node:crypto` instead of the pure-JavaScript SHA-1 of `uuid-by-string`. The generated IDs are unchanged.
+    `allowedContentScopes` no longer compares every available content scope with every content scope of every permission.
+
+- f72144c: Update `jsdom` to v31
+
+    `jsdom` is used to validate uploaded SVG files. v31 requires Node `^22.22.2 || ^24.15.0 || >=26.0.0`.
+
+- a3515e5: Remove the `base64url` dependency in favor of Node's built-in `base64url` Buffer encoding
+- b3c3f98: Answer errors of MCP tool calls of `@nestjs/mcp` with their message in `ExceptionFilter`
+
+    `ExceptionFilter` treated every call that isn't a GraphQL operation as an HTTP request and wrote the error to its response. An MCP call has no response, so the filter failed, and the agent got "Internal server error" instead of the exception's message, e.g. of a `NotFoundException` a tool throws. The filter now rethrows the exception of an MCP call, which `@nestjs/mcp` turns into the tool's error result.
+
+- 06a4b33: Stop showing the `fileLicenseExpired` warning on the last day of a file's license
+
+    The warning appeared one day before the license actually expires: a license is valid until the end of its `durationTo` day, as `isLicenseValid` already treats it. On its last day, the file now gets the `fileLicenseSoonToExpire` warning instead.
+
+- 1b7a04d: Find entities whose scope has fewer dimensions than the content scope in the full text search
+
+    For example, a DAM file scoped by `{ domain: "main" }` is now found when searching in `{ domain: "main", language: "en" }`.
+
+- b620b70: Fix unresolvable imports in the published type declarations
+
+    Some declaration files imported other modules through the package's `baseUrl` (e.g., `helpers/ThemedComponentBaseProps` or `src/warnings/dto/warning-data`), which can't be resolved in consuming projects, causing these types to become `any`.
+
+- 7648709: Index the content of table cells
+
+    The table block didn't report its cells as child blocks, so the dependencies, the search text and the block warnings left out everything inside a cell, for example a link to another page.
+
+    For existing content, the dependencies are updated when the `migrateBlocks` command runs after the deployment.
+    The search text of a page is only updated when the page is saved again, and its warnings when it's saved or on the next run of the `check-warnings` command.
+
+- 6d4d14b: Load page tree nodes requested at the same time with a single query
+
+    `PageTreeReadApi.getNode` now combines concurrent calls into one database query. This removes the N+1 queries when transforming blocks with many internal links, for instance a footer with a list of links, without having to call `preloadNodes` first.
+
+- 64c79f6: Find page tree nodes by name in the full-text search
+
+    The name and slug of a page tree node were only indexed when the node was updated, so new nodes couldn't be found by their name. Nodes without an indexed document, such as links, were missing from the search entirely. Both are now found by name. Existing nodes don't need to be saved again.
+
+- 3f8d5dc: Enforce content-scope boundaries when attaching documents and nesting page tree nodes
+
+    `PageTreeService` now rejects operations that the argument-level scope check didn't cover, because the relevant ids are nested inside input objects: attaching a document that is already attached to another node (`attachDocument`, `createNode`, `updateNode`) and placing a node below a parent in a different scope (`createNode`, `updateNodePosition`).
+
+    Without these checks an editor restricted to one scope could read and overwrite documents of another scope, for instance by passing a foreign `pageId` to `savePage`, a foreign `attachedDocument.id` to `createPageTreeNode`/`updatePageTreeNode`, or a foreign `parentId` to `movePageTreeNodesByPos`.
+
+- 11d944d: Stop sending request headers, cookies and the GraphQL context to Sentry
+
+    Errors reported by `SentryModule` included the `Authorization` header, cookies and, for GraphQL requests, the whole GraphQL context.
+    The default integrations now include `requestDataIntegration` with headers and cookies disabled.
+    If you pass your own `integrations`, configure `requestDataIntegration` the same way.
+
+- 2c5a645: Say what is invalid in the validation error of the content of a TipTap rich text block
+
+    The error used to read "tipTapContent must be valid TipTap JSON content" for every problem. It now names the problem, e.g. a document without content, an empty text node, or a text block, mark, placeholder, or child block that the rich text doesn't support, and shows what a valid empty rich text looks like.
+
 ## 10.16.0
 
 ### Minor Changes

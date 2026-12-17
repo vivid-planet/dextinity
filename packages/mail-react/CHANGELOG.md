@@ -1,5 +1,98 @@
 # @comet/mail-react
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 481aea8: Set `id="body"` only in mails rendered with `MjmlMailRoot`
+
+    `MjmlMailRoot` sets the id on its `MjmlBody`, which MJML 5 supports, instead of `renderMailHtml` adding it to every rendered mail. Mails using `MjmlMailRoot` render the same HTML as before. If a mail renders its own `MjmlBody` and its CSS targets `#body`, set the id yourself:
+
+    ```diff
+    - <MjmlBody>
+    + <MjmlBody id="body">
+    ```
+
+- 7c9ce37: Update MJML to v5 and make `renderMailHtml` asynchronous
+
+    MJML 5 renders asynchronously, so `renderMailHtml` from `@dextinity/mail-react/server` and `@dextinity/mail-react/client` now returns a promise. Await it:
+
+    ```diff
+    - const { html, mjmlWarnings } = renderMailHtml(<MyMail />);
+    + const { html, mjmlWarnings } = await renderMailHtml(<MyMail />);
+    ```
+
+    If your application lists `mjml` in its own `package.json`, update it to v5 as well.
+
+    MJML 5 also changes the generated HTML: it minifies more aggressively, generates the `<body>` from `mj-body` (moving its `class` to `<body>` and its background color to the inner `<div>`), and applies the `inner-padding` of `mj-hero` in every client. Such changes can affect how a mail looks, especially in combination with client-specific workarounds. See the [MJML 5 release notes](https://github.com/mjmlio/mjml/releases/tag/v5.0.0) and test your mails in every mail client you support.
+
+- 2035487: Use `null` for optional block fields
+
+    An optional block field, i.e., a field with `@BlockField({ nullable: true })`, is always present and `null` when it has no value, never `undefined`.
+    The properties of the library blocks are typed as `T | null`, and `generate-block-types` generates `T | null` instead of `?: T` for these fields:
+
+    ```diff
+      export interface AnchorBlockData {
+    -     name?: string;
+    +     name: string | null;
+      }
+    ```
+
+    Block inputs must contain optional fields: `null` is accepted, a missing field fails validation.
+    Validate custom optional fields with `@IsNullable()` instead of `@IsOptional()` or `@IsUndefinable()`, and pass the type to `@BlockField` explicitly, e.g. `@BlockField({ type: "string", nullable: true })`. TypeScript emits `Object` as the design type of a union with `null`, so it can't be inferred.
+
+    Existing block data is migrated once by a core block migration, counted in `$$coreVersion` next to `$$version` and `$$vendorVersion`: missing optional fields are set to `null`. The `migrateBlocks` command persists the migrated data.
+    Adding an optional field to an existing block later on requires a block migration that sets the field to `null`.
+    `BlockDataMigrationVersion` takes an options object, `{ version, vendorVersion, coreVersion }`, instead of positional version numbers.
+
+    In the Admin, use `null` instead of `undefined` as the default value of optional fields. `BlocksFinalForm` submits a cleared field as `null`.
+    See the migration guide for details.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+### Minor Changes
+
+- 7edb71f: Support custom top-level theme keys in `createTheme`
+
+    `createTheme` now accepts the top-level keys that you add to `Theme` via module augmentation, and keeps them in the theme it returns.
+
+    ```ts
+    const theme = createTheme({
+        card: { borderRadius: "8px", padding: { default: 24, mobile: 16 } },
+    });
+
+    declare module "@dextinity/mail-react" {
+        interface Theme {
+            card: { borderRadius: string; padding: ResponsiveValue };
+        }
+    }
+    ```
+
+### Patch Changes
+
+- 15b3b55: Show one box per mail block in the block preview
+
+    A block with its `className` on several elements, for instance a rich text in a column, got a separate box for each element.
+
+- eddb0bf: Fix distorted `MjmlImage` and `MjmlPixelImageBlock` images in Outlook.com when the part of the window that shows the mail is narrower than the mail
+- 864ef8f: Ship the Outlook style properties in the published types
+
+    The package adds `msoLineHeightRule` and `msoPaddingAlt` to React's `CSSProperties`, and `bgcolor` to the attributes of `<td>`. These types were not in the published package, so the inline Outlook styles that the docs ask for, such as `msoLineHeightRule: "exactly"` next to a manual `lineHeight`, caused a type error. The types now come with the package:
+
+    ```tsx
+    <td bgcolor="#ffffff" style={{ lineHeight: "20px", msoLineHeightRule: "exactly" }}>
+    ```
+
+- 4d414f2: Support Storybook 11 in the Storybook addon
+
+    The "Use public image URLs" toggle used `IconButton` and `WithTooltip`, which Storybook 11 removed, so a Storybook 11 build with the addon failed. The addon still supports Storybook 10.
+
+- 7425446: Correct the return types of `OneOfBlock` and `OptionalBlock` to include `null`
+
+    Both components render nothing when there's no block to render, but their published types claimed they always return an element.
+
 ## 10.16.0
 
 ### Minor Changes

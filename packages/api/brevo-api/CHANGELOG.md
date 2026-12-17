@@ -1,5 +1,171 @@
 # @comet/brevo-api
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 42da062: Publish the API packages as ES modules
+
+    Applications need to be converted to ESM as well: a CommonJS application would load dependencies that ship separate CommonJS and ESM builds twice, for instance two copies of the `graphql-scalars` types, which breaks the GraphQL schema. See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps.
+
+- 84563a0: Expose only the package root through an `exports` map
+
+    Deep imports such as `@dextinity/cms-api/lib/...` no longer resolve. Import from the package root instead.
+
+- 56bdd06: Make the fields of `BrevoApiCampaignStatistics` nullable
+
+    Version 6 of the Brevo SDK (`@getbrevo/brevo`) reports every campaign statistic as `number | null`.
+    The `brevoEmailCampaignStatistics` query now returns `null` for a statistic that Brevo doesn't report, instead of failing with a non-nullable field error.
+    The email campaign statistics page in the admin shows "–" for such a value.
+
+    If your project queries `brevoEmailCampaignStatistics` itself, handle `null` for each statistic:
+
+    ```ts
+    // Before
+    const failedDeliveries = statistics.sent - statistics.delivered;
+
+    // After
+    const failedDeliveries = statistics.sent !== null && statistics.delivered !== null ? statistics.sent - statistics.delivered : null;
+    ```
+
+- 3a6c789: Require the `@dextinity/*` packages they build on as peer dependencies
+
+    The packages no longer install other `@dextinity/*` packages as their own dependencies, so a project always uses a single version of each package. Install the following packages in your project if you use the package that requires them:
+
+    | Package                      | Requires                                                             |
+    | ---------------------------- | -------------------------------------------------------------------- |
+    | `@dextinity/admin`           | `@dextinity/admin-icons`                                             |
+    | `@dextinity/admin-date-time` | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/admin-rte`       | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/cms-admin`       | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/admin-rte` |
+    | `@dextinity/brevo-admin`     | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/cms-admin` |
+    | `@dextinity/brevo-api`       | `@dextinity/cms-api`                                                 |
+    | `@dextinity/site-nextjs`     | `@dextinity/site-react`                                              |
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.
+
+- 6fe5867: Upgrade MikroORM to v7
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps, and the [MikroORM v6 to v7 upgrade guide](https://mikro-orm.io/docs/upgrading-v6-to-v7) for the complete list of upstream changes.
+
+    Add `resolveEntityClass` to look an entity class up by its name, replacing the name-based references v7 removed. Use it where importing the class isn't possible, for instance when it would close an import cycle or when the entity is created at runtime by a factory such as `createFileEntity()`.
+
+    **Example**
+
+    ```ts
+    import { resolveEntityClass } from "@dextinity/cms-api";
+
+    const news = await entityManager.findOneOrFail(resolveEntityClass<News>("News"), id);
+    ```
+
+- 1957596: Upgrade NestJS to v12
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps, and the [NestJS migration guide](https://docs.nestjs.com/migration-guide) for the complete list of upstream changes.
+
+    `nest-commander` pins `@golevelup/nestjs-discovery` at a version that still asks for NestJS v11 as a peer. npm and yarn install it as a nested copy and need nothing; pnpm with `strictPeerDependencies` needs the override the migration guide gives.
+
+    `@nestjs/core` exposes its subpaths through an `exports` map that maps `@nestjs/core/<name>` to `<name>.js`. `@nestjs/core/repl` is a directory, so that specifier no longer resolves — import `repl` from `@nestjs/core` instead:
+
+    ```diff
+    - import { NestFactory } from "@nestjs/core";
+    - import { repl } from "@nestjs/core/repl";
+    + import { NestFactory, repl } from "@nestjs/core";
+    ```
+
+- 207addf: Require `graphql-scalars` v2 as a peer dependency
+
+    Projects often depend on `graphql-scalars` themselves. As a peer dependency, `cms-api` and `brevo-api` use the project's copy. Before, a project on a different major got a second copy, and the GraphQL schema couldn't be built because both copies define a scalar named `JSONObject`.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required steps.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+### Patch Changes
+
+- c22c0cd: Persist email campaign sending states loaded from Brevo reliably
+
+    `loadEmailCampaignSendingStatesForEmailCampaigns` didn't await its flush, so the write raced the response: the updated sending states could be lost and a failing flush surfaced as an unhandled promise rejection instead of an error for the caller.
+
+- d571f55: Fix unresolvable `src/...` imports in the published type declarations
+
+    Some type declarations imported internal types via `src/...`, which can't be resolved in consuming projects. As a result, parts of the `BrevoModule.register()` config, for instance `EmailCampaignScopeInterface`, silently became `any`.
+
+    Now that the config is type-checked, `BrevoModule.register()` infers the scope type from `emailCampaigns.Scope`. The `brevo.resolveConfig` and `emailCampaigns.frontend` callbacks can therefore be typed with the application's own scope class:
+
+    ```ts
+    BrevoModule.register({
+        brevo: {
+            resolveConfig: (scope: EmailCampaignContentScope) => {
+                /* ... */
+            },
+            // ...
+        },
+        emailCampaigns: {
+            Scope: EmailCampaignContentScope,
+            frontend: (scope: EmailCampaignContentScope) => {
+                /* ... */
+            },
+            // ...
+        },
+    });
+    ```
+
+    Because the config was previously typed as `any` in consuming projects, invalid configs may now cause type errors that were hidden before.
+
+- Updated dependencies [50cee2e]
+- Updated dependencies [d147db7]
+- Updated dependencies [b9dc7cc]
+- Updated dependencies [42da062]
+- Updated dependencies [84563a0]
+- Updated dependencies [ab98f43]
+- Updated dependencies [06c5845]
+- Updated dependencies [b07606f]
+- Updated dependencies [be800c9]
+- Updated dependencies [84563a0]
+- Updated dependencies [c30a0f6]
+- Updated dependencies [f72144c]
+- Updated dependencies [69ea50f]
+- Updated dependencies [a3515e5]
+- Updated dependencies [7ad19a5]
+- Updated dependencies [a8cd689]
+- Updated dependencies [d65999b]
+- Updated dependencies [29c8b07]
+- Updated dependencies [b3c3f98]
+- Updated dependencies [48525b1]
+- Updated dependencies [06a4b33]
+- Updated dependencies [1b7a04d]
+- Updated dependencies [b620b70]
+- Updated dependencies [32c98b1]
+- Updated dependencies [32c98b1]
+- Updated dependencies [cb27af1]
+- Updated dependencies [f0b0c7f]
+- Updated dependencies [ef7f256]
+- Updated dependencies [1b7a04d]
+- Updated dependencies [7648709]
+- Updated dependencies [6fe5867]
+- Updated dependencies [1957596]
+- Updated dependencies [2035487]
+- Updated dependencies [7ec935e]
+- Updated dependencies [6d4d14b]
+- Updated dependencies [64c79f6]
+- Updated dependencies [3f8d5dc]
+- Updated dependencies [c8c3926]
+- Updated dependencies [3f96aa9]
+- Updated dependencies [8dd37db]
+- Updated dependencies [088fddf]
+- Updated dependencies [bca815e]
+- Updated dependencies [103dc87]
+- Updated dependencies [207addf]
+- Updated dependencies [7c4f8db]
+- Updated dependencies [9b2f96d]
+- Updated dependencies [11d944d]
+- Updated dependencies [2035487]
+- Updated dependencies [2c5a645]
+- Updated dependencies [0c6f6fa]
+    - @dextinity/cms-api@11.0.0-beta.0
+
 ## 10.16.0
 
 ### Patch Changes

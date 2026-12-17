@@ -1,5 +1,60 @@
 # @comet/agent-features
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 8ccf07d: Remove the `dev-pm` skill
+
+    The skill now ships with `dev-process-manager` itself, so it stays in sync with the tool it documents.
+
+    **Breaking changes**
+
+    Update `dev-process-manager` to at least `4.1.0` to keep the skill, then reinstall the agent features:
+
+    ```sh
+    npm install --save-dev dev-process-manager@^4.1.0
+    npx @dextinity/cli install-agent-features
+    ```
+
+    `install-agent-features` discovers the skill in `node_modules/dev-process-manager/skills/` and symlinks it into `.agents/skills/` and `.claude/skills/` as before.
+
+    If you don't update `dev-process-manager`, remove the stale copy so agents don't load an outdated version:
+
+    ```sh
+    rm -rf .agents/skills/dev-pm .claude/skills/dev-pm
+    ```
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+### Patch Changes
+
+- a39e293: Use camelCase enum values in the `dextinity-api-graphql` and `dextinity-admin-enum` skills
+
+    The skills generated enums with PascalCase or UPPER_CASE values, which contradicts the TypeScript coding guideline.
+
+- a42d5ae: Link the migration decision matrix in the `dextinity-block` skill
+- 3915159: Link the registration patterns in Step 6 of the `dextinity-block` skill
+- cf97b10: Remove the repeated naming table from `references/api-patterns.md` of the `dextinity-block` skill. Its rules stay in the naming conventions of the skill and in the TypeScript coding rule.
+- 16573e1: Remove the change classification table from the editing workflow of the `dextinity-block` skill
+- 2228faa: Suggest adding the `dextinity-mail-react` MCP server to the project's `.mcp.json` in the `dextinity-mail-react` skill
+- 7059b1b: Remove the rule about relative imports from the TypeScript rule
+
+    The ESLint rule `@dextinity/no-other-module-relative-import` checks import paths.
+    The removed rule asked for `@src/…` imports that the ESLint rule doesn't require, so agents and review bots reported relative imports such as `../entities/product.entity` within a module.
+
+- 9b0f18d: Point the `dextinity-major-migration` skill to the Demo instead of the Starter as the reference project
+
+    The Starter moved to an internal repository, so agents can't reach it anymore.
+
+- f13b562: Remove outdated and redundant content from the coding guideline rules
+
+    Agents no longer name normal branches `feature/…`, because the `naming` rule now says the prefix is reserved for protected feature branches.
+    The `postgresql` rule is merged into the `api-nestjs` rule. `install-agent-features` doesn't remove rules that no longer exist, so delete `coding-guidelines/postgresql.instructions.md` from `.agents/rules/`, `.claude/rules/`, `.cursor/rules/` and `.github/instructions/` after updating.
+    The `git` rule no longer covers deployment, and the `security`, `libraries`, `react` and `styling` rules no longer contain general principles that agents follow anyway or rules ESLint already enforces.
+
 ## 10.16.0
 
 ### Minor Changes

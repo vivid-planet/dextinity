@@ -66,7 +66,7 @@ Every user who may read the action log of an entity reads its complete snapshot,
 apiToken: string;
 ```
 
-This works for the entity's own fields only. The ID of a referenced entity is always stored, also when the relation is `hidden`.
+This also leaves out the ID of a hidden relation.
 
 :::
 

@@ -1,5 +1,29 @@
 # @comet/admin-babel-preset
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 03d2c7e: Update Babel to v8
+
+    The preset now requires `@babel/core` v8.
+
+    It uses the development JSX transform only when `NODE_ENV` is set to `development`. Babel 8 would otherwise enable it whenever `NODE_ENV` isn't set.
+
+- 4d18066: Publish the package as an ES module
+
+    The package is ESM-only now. Referencing the preset by name in a Babel config, for instance `"presets": ["@dextinity/admin-babel-preset"]` in `.babelrc.json`, keeps working.
+
+    Loading the preset directly with `require()` needs a Node version that supports `require(esm)`, and the preset is then available as the `default` property. Use `import` instead where possible:
+
+    ```js
+    import dextinityAdminBabelPreset from "@dextinity/admin-babel-preset";
+    ```
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
 ## 10.16.0
 
 No changes in this release.

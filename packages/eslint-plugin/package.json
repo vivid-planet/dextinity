@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/eslint-plugin",
-    "version": "10.16.0",
+    "version": "11.0.0-beta.0",
     "description": "A set of ESLint rules and configurations for Dextinity projects",
     "type": "module",
     "main": "./lib/index.js",

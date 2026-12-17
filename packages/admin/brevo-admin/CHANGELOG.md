@@ -1,5 +1,173 @@
 # @comet/brevo-admin
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 6d28f1e: Require Apollo Client v4
+
+    Update `@apollo/client` to v4 and add `rxjs`, which Apollo Client v4 requires as a peer dependency:
+
+    ```sh
+    npm install @apollo/client@^4.3.5 rxjs@^7.8.2
+    ```
+
+    The APIs that accept an `ApolloClient` or pass Apollo errors to your code use the Apollo Client 4 types now: `ApolloClient` has no type parameter, and errors are typed as `ErrorLike` instead of `ApolloError`.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.
+
+- a9b5b3f: Upgrade React Router to v8
+
+    `@dextinity/brevo-admin` requires `react-router` v8 and React 19.2.7 or later. `react-router-dom` is no longer needed.
+
+    Register the Brevo pages with the new master menu route shape of `@dextinity/cms-admin`:
+
+    ```diff
+    - route: { path: "/newsletter/email-campaigns", component: CampaignsPage },
+    + route: { path: "/newsletter/email-campaigns", element: <CampaignsPage /> },
+    ```
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for all required changes.
+
+- 3a6c789: Require the `@dextinity/*` packages they build on as peer dependencies
+
+    The packages no longer install other `@dextinity/*` packages as their own dependencies, so a project always uses a single version of each package. Install the following packages in your project if you use the package that requires them:
+
+    | Package                      | Requires                                                             |
+    | ---------------------------- | -------------------------------------------------------------------- |
+    | `@dextinity/admin`           | `@dextinity/admin-icons`                                             |
+    | `@dextinity/admin-date-time` | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/admin-rte`       | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/cms-admin`       | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/admin-rte` |
+    | `@dextinity/brevo-admin`     | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/cms-admin` |
+    | `@dextinity/brevo-api`       | `@dextinity/cms-api`                                                 |
+    | `@dextinity/site-nextjs`     | `@dextinity/site-react`                                              |
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+- 1bb3f9e: Require `react-intl` v12
+
+    Older `react-intl` versions declare a peer dependency on TypeScript 5, which blocks the update to TypeScript 6.
+
+    `react-intl` v12 requires React 18 or later, so the admin packages drop support for React 16 and 17.
+
+    `react-intl` v12 types messages created with `defineMessage` or `defineMessages`: without a type parameter, a message accepts no values. Declare the values of messages that take any:
+
+    ```ts
+    const headingMessage = defineMessage<{ level: number }>({ id: "heading", defaultMessage: "Heading {level}" });
+    ```
+
+    `messages.networkError` and `messages.unknownError` from `@dextinity/admin` are typed accordingly and require the `strong` tag as value.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for all required changes.
+
+### Patch Changes
+
+- 03d2c7e: Publish modern JavaScript instead of ES5
+
+    The admin packages are now built with Babel 8, which compiles for the browserslist `defaults` query instead of ES5 when no targets are set. Your admin's bundler still transpiles the code for the browsers your project supports.
+
+- b818a3b: Type `input2State` and `exportTargetGroupOptions.exportFields[].renderValue` with the project's additional attributes
+
+    `createBrevoContactsPage`, `createBrevoTestContactsPage` and `createTargetGroupsPage` are now generic over the data queried with `additionalAttributesFragment` and `nodeFragment`.
+    The type is inferred from the callbacks, so a callback can declare its concrete fragment type without failing under `strictFunctionTypes`:
+
+    ```ts
+    createTargetGroupsPage({
+        exportTargetGroupOptions: {
+            additionalAttributesFragment,
+            exportFields: [{ renderValue: (row: GQLBrevoContactAttributesFragment) => row.attributes.FIRSTNAME, headerName: "First name" }],
+        },
+        nodeFragment,
+        input2State: (values?: GQLTargetGroupFiltersFragment & { title: string }) => ({ title: values?.title ?? "", filters: values?.filters }),
+    });
+    ```
+
+- 56bdd06: Make the fields of `BrevoApiCampaignStatistics` nullable
+
+    Version 6 of the Brevo SDK (`@getbrevo/brevo`) reports every campaign statistic as `number | null`.
+    The `brevoEmailCampaignStatistics` query now returns `null` for a statistic that Brevo doesn't report, instead of failing with a non-nullable field error.
+    The email campaign statistics page in the admin shows "–" for such a value.
+
+    If your project queries `brevoEmailCampaignStatistics` itself, handle `null` for each statistic:
+
+    ```ts
+    // Before
+    const failedDeliveries = statistics.sent - statistics.delivered;
+
+    // After
+    const failedDeliveries = statistics.sent !== null && statistics.delivered !== null ? statistics.sent - statistics.delivered : null;
+    ```
+
+- Updated dependencies [d147db7]
+- Updated dependencies [6d28f1e]
+- Updated dependencies [c0c3e67]
+- Updated dependencies [c0c3e67]
+- Updated dependencies [739fd54]
+- Updated dependencies [ba6fb5e]
+- Updated dependencies [65fc855]
+- Updated dependencies [03d2c7e]
+- Updated dependencies [a9b5b3f]
+- Updated dependencies [c0c3e67]
+- Updated dependencies [c0c3e67]
+- Updated dependencies [d89cace]
+- Updated dependencies [caa88a2]
+- Updated dependencies [7782d10]
+- Updated dependencies [20d23ff]
+- Updated dependencies [6798ae4]
+- Updated dependencies [af6ce2b]
+- Updated dependencies [d253011]
+- Updated dependencies [d2648ed]
+- Updated dependencies [a9b5b3f]
+- Updated dependencies [d9175f8]
+- Updated dependencies [0d1a9d1]
+- Updated dependencies [a8cd689]
+- Updated dependencies [6b72864]
+- Updated dependencies [dc8cde0]
+- Updated dependencies [d65999b]
+- Updated dependencies [3a6c789]
+- Updated dependencies [ab05763]
+- Updated dependencies [6b72864]
+- Updated dependencies [e2f33de]
+- Updated dependencies [e587809]
+- Updated dependencies [b620b70]
+- Updated dependencies [f0b0c7f]
+- Updated dependencies [32c98b1]
+- Updated dependencies [cb27af1]
+- Updated dependencies [0b23b9d]
+- Updated dependencies [23edd18]
+- Updated dependencies [5a068ed]
+- Updated dependencies [2035487]
+- Updated dependencies [8dd37db]
+- Updated dependencies [bca815e]
+- Updated dependencies [96302aa]
+- Updated dependencies [f4d20f6]
+- Updated dependencies [7c4f8db]
+- Updated dependencies [1bb3f9e]
+- Updated dependencies [bfdb690]
+- Updated dependencies [6b72864]
+- Updated dependencies [aa2e29c]
+- Updated dependencies [f181dd4]
+- Updated dependencies [14cf037]
+- Updated dependencies [1804798]
+- Updated dependencies [9ec8531]
+- Updated dependencies [d7ac4d8]
+- Updated dependencies [69ce735]
+- Updated dependencies [a7a6fbd]
+- Updated dependencies [c5461bb]
+- Updated dependencies [66dd4a5]
+- Updated dependencies [1cf8b86]
+- Updated dependencies [5e139a4]
+- Updated dependencies [0c6f6fa]
+- Updated dependencies [c2b588d]
+    - @dextinity/cms-admin@11.0.0-beta.0
+    - @dextinity/admin@11.0.0-beta.0
+    - @dextinity/admin-icons@11.0.0-beta.0
+
 ## 10.16.0
 
 ### Patch Changes

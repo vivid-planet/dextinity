@@ -1,5 +1,104 @@
 # @comet/admin-rte
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- cf6efaa: Change the type of `requiredValidator` to accept only the field value
+
+    `requiredValidator` was typed as `FieldValidator<string | RawDraftContentState | undefined>`.
+    With `strictFunctionTypes`, that type can't be assigned to the `validate` prop of a field whose value is only `string` or only `RawDraftContentState`.
+    It now is a plain function that only takes the value, so it can be passed to the `validate` prop of any of these fields.
+
+    If you call `requiredValidator` directly with `allValues` or `meta`, pass only the value:
+
+    ```diff
+    - const error = requiredValidator(value, allValues);
+    + const error = requiredValidator(value);
+    ```
+
+- 3a6c789: Require the `@dextinity/*` packages they build on as peer dependencies
+
+    The packages no longer install other `@dextinity/*` packages as their own dependencies, so a project always uses a single version of each package. Install the following packages in your project if you use the package that requires them:
+
+    | Package                      | Requires                                                             |
+    | ---------------------------- | -------------------------------------------------------------------- |
+    | `@dextinity/admin`           | `@dextinity/admin-icons`                                             |
+    | `@dextinity/admin-date-time` | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/admin-rte`       | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/cms-admin`       | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/admin-rte` |
+    | `@dextinity/brevo-admin`     | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/cms-admin` |
+    | `@dextinity/brevo-api`       | `@dextinity/cms-api`                                                 |
+    | `@dextinity/site-nextjs`     | `@dextinity/site-react`                                              |
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+- 1bb3f9e: Require `react-intl` v12
+
+    Older `react-intl` versions declare a peer dependency on TypeScript 5, which blocks the update to TypeScript 6.
+
+    `react-intl` v12 requires React 18 or later, so the admin packages drop support for React 16 and 17.
+
+    `react-intl` v12 types messages created with `defineMessage` or `defineMessages`: without a type parameter, a message accepts no values. Declare the values of messages that take any:
+
+    ```ts
+    const headingMessage = defineMessage<{ level: number }>({ id: "heading", defaultMessage: "Heading {level}" });
+    ```
+
+    `messages.networkError` and `messages.unknownError` from `@dextinity/admin` are typed accordingly and require the `strong` tag as value.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for all required changes.
+
+### Patch Changes
+
+- 03d2c7e: Publish modern JavaScript instead of ES5
+
+    The admin packages are now built with Babel 8, which compiles for the browserslist `defaults` query instead of ES5 when no targets are set. Your admin's bundler still transpiles the code for the browsers your project supports.
+
+- 228a158: Show the `standardBlockType` in the block type select for unstyled blocks
+
+    Previously, the select showed no value and MUI logged an "out-of-range value `unstyled`" warning when `unstyled` wasn't a supported block type, e.g., for a new, empty editor that only supports headings.
+
+- 14cf037: Stop passing props that aren't HTML attributes to DOM elements
+
+    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
+
+    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled or read-only.
+
+- Updated dependencies [6d28f1e]
+- Updated dependencies [c0c3e67]
+- Updated dependencies [c0c3e67]
+- Updated dependencies [739fd54]
+- Updated dependencies [ba6fb5e]
+- Updated dependencies [65fc855]
+- Updated dependencies [03d2c7e]
+- Updated dependencies [a9b5b3f]
+- Updated dependencies [c0c3e67]
+- Updated dependencies [c0c3e67]
+- Updated dependencies [d89cace]
+- Updated dependencies [7782d10]
+- Updated dependencies [dc8cde0]
+- Updated dependencies [3a6c789]
+- Updated dependencies [ab05763]
+- Updated dependencies [b620b70]
+- Updated dependencies [5a068ed]
+- Updated dependencies [8dd37db]
+- Updated dependencies [96302aa]
+- Updated dependencies [f4d20f6]
+- Updated dependencies [7c4f8db]
+- Updated dependencies [1bb3f9e]
+- Updated dependencies [6b72864]
+- Updated dependencies [f181dd4]
+- Updated dependencies [14cf037]
+- Updated dependencies [d7ac4d8]
+- Updated dependencies [5e139a4]
+    - @dextinity/admin@11.0.0-beta.0
+    - @dextinity/admin-icons@11.0.0-beta.0
+
 ## 10.16.0
 
 ### Patch Changes

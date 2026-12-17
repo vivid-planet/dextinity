@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/cli",
-    "version": "10.16.0",
+    "version": "11.0.0-beta.0",
     "description": "A collection of CLI tools for Dextinity projects",
     "repository": {
         "directory": "packages/cli",

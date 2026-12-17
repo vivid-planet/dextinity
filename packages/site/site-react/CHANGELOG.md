@@ -1,5 +1,159 @@
 # @comet/site-react
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 2035487: Use `null` for optional block fields
+
+    An optional block field, i.e., a field with `@BlockField({ nullable: true })`, is always present and `null` when it has no value, never `undefined`.
+    The properties of the library blocks are typed as `T | null`, and `generate-block-types` generates `T | null` instead of `?: T` for these fields:
+
+    ```diff
+      export interface AnchorBlockData {
+    -     name?: string;
+    +     name: string | null;
+      }
+    ```
+
+    Block inputs must contain optional fields: `null` is accepted, a missing field fails validation.
+    Validate custom optional fields with `@IsNullable()` instead of `@IsOptional()` or `@IsUndefinable()`, and pass the type to `@BlockField` explicitly, e.g. `@BlockField({ type: "string", nullable: true })`. TypeScript emits `Object` as the design type of a union with `null`, so it can't be inferred.
+
+    Existing block data is migrated once by a core block migration, counted in `$$coreVersion` next to `$$version` and `$$vendorVersion`: missing optional fields are set to `null`. The `migrateBlocks` command persists the migrated data.
+    Adding an optional field to an existing block later on requires a block migration that sets the field to `null`.
+    `BlockDataMigrationVersion` takes an options object, `{ version, vendorVersion, coreVersion }`, instead of positional version numbers.
+
+    In the Admin, use `null` instead of `undefined` as the default value of optional fields. `BlocksFinalForm` submits a cleared field as `null`.
+    See the migration guide for details.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+- 21b473c: Add `@dextinity/site-nextjs/intl` to translate in server and client components
+
+    `useIntl` and the context-based components of `react-intl` can't be used in server components.
+    `useIntl` and the components from `@dextinity/site-nextjs/intl` resolve to a server implementation based on `react-intl/server` in server components and to `react-intl` in client components, so the same components can translate and format in both.
+
+    Available components: `FormattedMessage`, `FormattedDate`, `FormattedTime`, `FormattedDateTimeRange`, `FormattedNumber`, `FormattedPlural`, `FormattedList`, `FormattedDisplayName` and `FormattedDuration`.
+    They don't support the `children` render function.
+    `FormattedMessage` only supports `id`, `defaultMessage`, `description` and `values`, as the server implementation doesn't support more.
+    `FormattedRelativeTime` and the `Formatted*Parts` components aren't available, use `react-intl` in a client component for them.
+
+    The server implementation stores the intl per request.
+    Set it with `setServerIntl` from `@dextinity/site-nextjs/server` in the layout and in every page rendering translated server components, because Next.js renders layouts and pages concurrently and doesn't render the layout again on client-side navigation.
+
+    `react-intl` v12 is now a peer dependency of `@dextinity/site-nextjs` and `@dextinity/site-react`.
+
+    **Example**
+
+    ```tsx
+    // src/app/[language]/layout.tsx and every page rendering translated server components
+    import { setServerIntl } from "@dextinity/site-nextjs/server";
+
+    setServerIntl(language, await loadMessages(language));
+    ```
+
+    ```tsx
+    // server or client component
+    import { FormattedMessage } from "@dextinity/site-nextjs/intl";
+
+    <FormattedMessage id="productList.title" defaultMessage="Products" />;
+    ```
+
+    Projects using `@dextinity/site-react` without `@dextinity/site-nextjs` import `FormattedMessage` and `useIntl` from `@dextinity/site-react/intl` and `setServerIntl` from `@dextinity/site-react/server` instead.
+    Don't combine imports from both packages: they don't share the per-request intl.
+
+### Minor Changes
+
+- d65999b: Allow marking a video as decorative in `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock`
+
+    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology with `aria-hidden="true"`. The play/pause button stays accessible.
+
+    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the controls unmarks the video, and the site ignores the option for a video with controls.
+
+    A block created with `createDamVideoBlock` has the option when `controls` is enabled.
+
+- 2162b2e: Announce links that open in a new window in `ExternalLinkBlock` and `DamFileDownloadLinkBlock`
+
+    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users know about it (WCAG 2.4.4).
+    Pass a translated text with the new `newWindowHint` prop:
+
+    ```tsx
+    <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
+        {children}
+    </ExternalLinkBlock>
+    ```
+
+- 3fabb42: Allow blocks using `withPreview` to be server components
+
+    `withPreview` no longer requires its block to be a client component.
+    It only renders the client-side `Preview` wrapper when the block data contains `adminMeta`, which is only the case in the admin's block preview.
+    On real pages, the block renders as a server component, so its raw data isn't serialized into the RSC payload and its code isn't shipped to the browser.
+
+    `BlocksBlock`, `ListBlock`, `OneOfBlock` and `OptionalBlock`, as well as the `DamVideoBlock`, `VimeoVideoBlock` and `YouTubeVideoBlock` of `@dextinity/site-nextjs`, can also be rendered from server components now.
+
+    `SvgImageBlock`, `DamFileDownloadLinkBlock` and the `InternalLinkBlock` of `@dextinity/site-nextjs` are no longer client components.
+
+    Remove the `"use client"` directive from blocks that only needed it because of `withPreview`:
+
+    ```diff
+    -"use client";
+     import { type PropsWithData, withPreview } from "@dextinity/site-nextjs";
+
+     export const HeadingBlock = withPreview(
+         ({ data }: PropsWithData<HeadingBlockData>) => {
+             /* ... */
+         },
+         { label: "Heading" },
+     );
+    ```
+
+    Blocks must stay shared components (no hooks, not async), as they are still rendered on the client in the block preview.
+
+### Patch Changes
+
+- 0a218e4: Fix the block preview box of a block with a hidden element
+
+    An element with `display: none`, for instance a desktop-only image on mobile, stretched the box to the top left corner of the window.
+
+- 15b3b55: Show one box per mail block in the block preview
+
+    A block with its `className` on several elements, for instance a rich text in a column, got a separate box for each element.
+
+- 40f22f2: Name the play button on the preview image of `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` for screen readers
+
+    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via `previewImageIcon`. The default icon is hidden from assistive technology.
+
+- 9b2f96d: Include the link block of rich text blocks in the block meta
+
+    The block meta didn't contain the link block used for links in rich text content, so consumers of `block-meta.json` had no way to tell which block the link data inside the rich text content belongs to.
+
+    Rich text blocks created with `createRichTextBlock` now use the new `RichTextBlock` field kind (instead of `Json`) for their `draftContent` field, which contains the link block:
+
+    ```json
+    {
+        "name": "draftContent",
+        "kind": "RichTextBlock",
+        "nullable": false,
+        "linkBlock": "Link"
+    }
+    ```
+
+    Rich text blocks created with `createTipTapRichTextBlock` contain the link block in their existing `TipTapRichTextBlock` field, next to the child blocks. It is omitted when links are disabled:
+
+    ```json
+    {
+        "name": "tipTapContent",
+        "kind": "TipTapRichTextBlock",
+        "nullable": false,
+        "childBlocks": {},
+        "linkBlock": "Link"
+    }
+    ```
+
+    The field kind of the `draftContent` field changes from `Json` to `RichTextBlock`, which affects projects that read `block-meta.json` themselves. See the migration guide for instructions on how to upgrade your project.
+
 ## 10.16.0
 
 ### Minor Changes

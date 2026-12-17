@@ -689,3 +689,28 @@ Custom nodes take the place of child blocks: add them with the editor's `extensi
 ```
 
 On the site, render the content with `renderTipTapRichText` from `@dextinity/site-react`, the same way as the block's content.
+
+### Using your own TipTap editor
+
+To create the TipTap editor yourself, for instance to add extensions that store the content as Markdown or HTML, pass it to `TipTapRichTextEditorView`. It shows the editor with the UI of `TipTapRichTextEditor`. Create the editor with the extensions `getTipTapRichTextExtensions` returns for the same options, since the toolbar relies on the nodes and marks they add:
+
+```tsx title="DescriptionEditor.tsx (Admin)"
+import { getTipTapRichTextExtensions, TipTapRichTextEditorView } from "@dextinity/admin";
+import { useEditor } from "@tiptap/react";
+
+const extensions = [...getTipTapRichTextExtensions(descriptionOptions), MyExtension];
+
+function DescriptionEditor({ html, onChange }: { html: string; onChange: (html: string) => void }) {
+    const editor = useEditor({
+        extensions,
+        content: html,
+        onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    });
+
+    return editor ? (
+        <TipTapRichTextEditorView editor={editor} options={descriptionOptions} />
+    ) : null;
+}
+```
+
+The Demo's manufacturer form stores descriptions as Markdown and HTML this way, see `demo/admin/src/common/tipTapRichText/`.

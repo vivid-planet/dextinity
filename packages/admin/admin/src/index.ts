@@ -370,6 +370,7 @@ export {
     type TipTapRichTextEditorToolbarButtonClassKey,
     type TipTapRichTextEditorToolbarButtonProps,
 } from "./tipTapRichTextEditor/TipTapRichTextEditorToolbarButton";
+export { TipTapRichTextEditorView, type TipTapRichTextEditorViewProps } from "./tipTapRichTextEditor/TipTapRichTextEditorView";
 export { BaseTranslationDialog } from "./translator/BaseTranslationDialog";
 export { ContentTranslationServiceProvider } from "./translator/ContentTranslationServiceProvider";
 export { useContentTranslationService } from "./translator/useContentTranslationService";

@@ -1,10 +1,11 @@
 import "@fontsource-variable/roboto-flex/full.css";
 
 import { ApolloProvider } from "@apollo/client/react";
-import { ErrorDialogHandler, MasterLayout, MuiThemeProvider, RouterBrowserRouter, SnackbarProvider, useStoredState } from "@dextinity/admin";
+import { ErrorDialogHandler, MuiThemeProvider, RouterBrowserRouter, SnackbarProvider, useStoredState } from "@dextinity/admin";
 import { BrevoConfigProvider } from "@dextinity/brevo-admin";
 import {
     ActionLogDialogProvider,
+    AiModeProvider,
     AzureAiTranslatorProvider,
     type ContentScope,
     ContentScopeProvider,
@@ -30,9 +31,9 @@ import { FormattedMessage, IntlProvider } from "react-intl";
 import { Route, Routes } from "react-router";
 
 import { AdminLanguageContext } from "./common/adminLanguage/AdminLanguageContext";
+import { AppMasterLayout } from "./common/AppMasterLayout";
 import { additionalPageTreeNodeFieldsFragment } from "./common/EditPageNode";
-import MasterHeader from "./common/MasterHeader";
-import { AppMasterMenu, AppMasterMenuRoutes, pageTreeDocumentTypes } from "./common/MasterMenu";
+import { pageTreeDocumentTypes } from "./common/MasterMenu";
 import { ImportFromPicsum } from "./dam/ImportFromPicsum";
 import { Link } from "./documents/links/Link";
 import { Page } from "./documents/pages/Page";
@@ -48,7 +49,7 @@ import { NewsDetailBlock } from "./news/blocks/NewsDetailBlock";
 import { NewsLinkBlock } from "./news/blocks/NewsLinkBlock";
 import { NewsListBlock } from "./news/blocks/NewsListBlock";
 import { NewsEntityMeta } from "./news/NewsEntityMeta";
-import { pageTreeCategories } from "./pageTree/pageTreeCategories";
+import { getPageTreeBasePath, pageTreeCategories } from "./pageTree/pageTreeCategories";
 import { ManufacturerEntityMeta } from "./products/ManufacturerEntityMeta";
 import { ProductEntityMeta } from "./products/ProductEntityMeta";
 import { RedirectEntityMeta } from "./redirects/RedirectEntityMeta";
@@ -107,6 +108,7 @@ export function App() {
                 documentTypes: pageTreeDocumentTypes,
                 additionalPageTreeNodeFragment: additionalPageTreeNodeFieldsFragment,
                 scopeParts: ["domain", "language"],
+                getBasePath: getPageTreeBasePath,
             }}
             redirects={{
                 scopeParts: ["domain"],
@@ -212,12 +214,14 @@ export function App() {
                                                                         <Route
                                                                             path="*"
                                                                             element={
-                                                                                <MasterLayout
-                                                                                    headerComponent={MasterHeader}
-                                                                                    menuComponent={AppMasterMenu}
+                                                                                <AiModeProvider
+                                                                                    webComponentScriptSrc={config.aiHubWebComponentScriptSrc}
+                                                                                    widgetId={config.aiHubWidgetId}
+                                                                                    aiHubProxyUrl={`${config.apiUrl}/ai-hub`}
+                                                                                    mcpServerUrl={`${config.apiUrl}/mcp`}
                                                                                 >
-                                                                                    <AppMasterMenuRoutes />
-                                                                                </MasterLayout>
+                                                                                    <AppMasterLayout />
+                                                                                </AiModeProvider>
                                                                             }
                                                                         />
                                                                     </Routes>

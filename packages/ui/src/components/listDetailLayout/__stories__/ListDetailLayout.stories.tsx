@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { createColumnHelper } from "@tanstack/react-table";
+import { type ColumnFiltersState, createColumnHelper } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -94,6 +94,12 @@ const initialRedirects: Redirect[] = [
     },
 ];
 
+const statusFilters: { value: boolean | undefined; label: string }[] = [
+    { value: undefined, label: "All" },
+    { value: true, label: "Active" },
+    { value: false, label: "Inactive" },
+];
+
 function RedirectForm({ redirect, onClose, onSave }: { redirect: Redirect; onClose: () => void; onSave: (redirect: Redirect) => void }) {
     const [draft, setDraft] = useState(redirect);
     return (
@@ -152,16 +158,9 @@ function RedirectForm({ redirect, onClose, onSave }: { redirect: Redirect; onClo
 
 function RedirectsPage({ initialOpenId }: { initialOpenId?: string }) {
     const [redirects, setRedirects] = useState(initialRedirects);
-    const [search, setSearch] = useState("");
-    const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+    const [globalFilter, setGlobalFilter] = useState("");
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [openId, setOpenId] = useState<string | undefined>(initialOpenId);
-
-    const matches = useMemo(
-        () => redirects.filter((redirect) => `${redirect.source} ${redirect.target}`.toLowerCase().includes(search.toLowerCase())),
-        [redirects, search],
-    );
-    const countFor = (value: typeof status) => matches.filter((redirect) => value === "all" || redirect.active === (value === "active")).length;
-    const rows = useMemo(() => matches.filter((redirect) => status === "all" || redirect.active === (status === "active")), [matches, status]);
     const columns = useMemo(() => {
         const columnHelper = createColumnHelper<DefaultTableFeatures, Redirect>();
         return columnHelper.columns([
@@ -187,10 +186,16 @@ function RedirectsPage({ initialOpenId }: { initialOpenId?: string }) {
                     </span>
                 ),
             }),
-            columnHelper.accessor("type", { header: "Type", size: 80, cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span> }),
+            columnHelper.accessor("type", {
+                header: "Type",
+                size: 80,
+                enableGlobalFilter: false,
+                cell: ({ getValue }) => <span className={styles.muted}>{getValue()}</span>,
+            }),
             columnHelper.accessor("automatic", {
                 header: "Origin",
                 size: 130,
+                enableGlobalFilter: false,
                 cell: ({ getValue }) => (
                     <Chip size="small" color={getValue() ? "info" : "secondary"} variant={getValue() ? "contained" : "outlined"}>
                         {getValue() ? "Automatic" : "Manual"}
@@ -200,13 +205,23 @@ function RedirectsPage({ initialOpenId }: { initialOpenId?: string }) {
             columnHelper.accessor("active", {
                 header: "Status",
                 size: 120,
+                enableGlobalFilter: false,
+                filterFn: "equals",
                 cell: ({ getValue }) => (
                     <StatusIndicator status={getValue() ? "published" : "unpublished"}>{getValue() ? "Active" : "Inactive"}</StatusIndicator>
                 ),
             }),
         ]);
     }, []);
-    const table = useTable({ columns, data: rows, getRowId: (redirect) => redirect.id });
+    const table = useTable({
+        columns,
+        data: redirects,
+        getRowId: (redirect) => redirect.id,
+        state: { globalFilter, columnFilters },
+        onGlobalFilterChange: setGlobalFilter,
+        onColumnFiltersChange: setColumnFilters,
+    });
+    const activeColumn = table.getColumn("active");
     const open = openId != null;
     const editing = openId === "new" ? undefined : redirects.find((redirect) => redirect.id === openId);
     const blank: Redirect = { id: "new", source: "", target: "", type: "301", automatic: false, active: true, comment: "" };
@@ -225,18 +240,22 @@ function RedirectsPage({ initialOpenId }: { initialOpenId?: string }) {
                 />
             }
             toolbar={
-                <FilterBar searchValue={search} onSearchChange={setSearch} resultCount={rows.length}>
-                    {(["all", "active", "inactive"] as const).map((value) => (
+                <FilterBar searchValue={globalFilter} onSearchChange={(value) => table.setGlobalFilter(value)} resultCount={table.getRowCount()}>
+                    {statusFilters.map((filter) => (
                         <FilterChip
-                            key={value}
-                            selected={status === value}
-                            onClick={() => setStatus(value)}
-                            count={countFor(value)}
+                            key={filter.label}
+                            selected={activeColumn?.getFilterValue() === filter.value}
+                            onClick={() => activeColumn?.setFilterValue(filter.value)}
+                            count={
+                                filter.value == null
+                                    ? activeColumn?.getFacetedRowModel().rows.length
+                                    : (activeColumn?.getFacetedUniqueValues().get(filter.value) ?? 0)
+                            }
                             startAdornment={
-                                value === "all" ? undefined : <StatusIndicator status={value === "active" ? "published" : "unpublished"} decorative />
+                                filter.value == null ? undefined : <StatusIndicator status={filter.value ? "published" : "unpublished"} decorative />
                             }
                         >
-                            {value === "all" ? "All" : value === "active" ? "Active" : "Inactive"}
+                            {filter.label}
                         </FilterChip>
                     ))}
                 </FilterBar>

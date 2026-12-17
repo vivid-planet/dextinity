@@ -6,7 +6,15 @@ import { Field } from "../../../components/field/Field";
 import { Input } from "../../../components/input/Input";
 import { Select } from "../../../components/select/Select";
 import type { SitePage } from "./cmsData";
-import { type DocumentType, documentTypeOf, type PageSettings, type PathChange, redirectingPathChanges, slugify } from "./pageTreeState";
+import {
+    completeSlug,
+    type DocumentType,
+    documentTypeOf,
+    type PageSettings,
+    type PathChange,
+    redirectingPathChanges,
+    slugify,
+} from "./pageTreeState";
 
 const documentTypes: { value: DocumentType; label: string }[] = [
     { value: "page", label: "Page" },
@@ -34,7 +42,7 @@ export function getInitialPageSettingsForm(page: SitePage): PageSettingsForm {
 
 /** The complete path or URL the form gives the page. */
 export function formPath(form: PageSettingsForm, parentPath: string) {
-    return form.documentType === "link" ? form.linkTarget.trim() : `${parentPath}/${form.slug}`;
+    return form.documentType === "link" ? form.linkTarget.trim() : `${parentPath}/${completeSlug(form.slug)}`;
 }
 
 export interface PageSettingsErrors {
@@ -59,7 +67,7 @@ export function getPageSettingsErrors(
     const isLink = form.documentType === "link";
     if (isLink && isSubmitted && !/^https?:\/\/\S+$/.test(form.linkTarget.trim())) {
         errors.address = "Enter an address that starts with https://.";
-    } else if (!isLink && isSubmitted && form.slug === "" && !isHomePage) {
+    } else if (!isLink && isSubmitted && completeSlug(form.slug) === "" && !isHomePage) {
         errors.address = "Enter a slug.";
     } else if (isPathTaken) {
         // A link has no path of its own; the paths of its subpages move up to the page above it
@@ -139,7 +147,9 @@ export function PageSettingsFields({
                         name="slug"
                         value={form.slug}
                         readOnly={isHomePage}
-                        onChange={(event) => onChange({ ...form, slug: slugify(event.target.value), isSlugEdited: true })}
+                        onChange={(event) =>
+                            onChange({ ...form, slug: slugify(event.target.value, { keepTrailingHyphen: true }), isSlugEdited: true })
+                        }
                     />
                 </Field>
             )}

@@ -3,7 +3,7 @@ import { Args, Context, Mutation, Parent, Query, ResolveField, Resolver } from "
 import { GraphQLJSONObject } from "graphql-scalars";
 import { IncomingMessage } from "http";
 
-import { isScopeWithin } from "../../user-permissions/access-control.service.js";
+import { createIsScopeWithinAny } from "../../user-permissions/create-is-scope-within-any.js";
 import { DisablePermissionCheck, RequiredPermission } from "../../user-permissions/decorators/required-permission.decorator.js";
 import { ContentScopeWithLabel } from "../../user-permissions/dto/content-scope.js";
 import { CurrentUser } from "../../user-permissions/dto/current-user.js";
@@ -54,9 +54,9 @@ export function createAuthResolver(config?: AuthResolverConfig): Type<unknown> {
 
         @ResolveField(() => [ContentScopeWithLabel])
         async allowedContentScopes(@Parent() user: CurrentUser): Promise<ContentScopeWithLabel[]> {
-            const allowedContentScopes = user.permissions.flatMap((p) => p.contentScopes);
+            const isAllowedContentScope = createIsScopeWithinAny(user.permissions.flatMap((p) => p.contentScopes));
             return (await this.service.getAvailableContentScopes()).filter((contentScopeWithLabel) =>
-                allowedContentScopes.some((allowedContentScope) => isScopeWithin(contentScopeWithLabel.scope, allowedContentScope)),
+                isAllowedContentScope(contentScopeWithLabel.scope),
             );
         }
     }

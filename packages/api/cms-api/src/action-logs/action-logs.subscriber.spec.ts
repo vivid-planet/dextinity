@@ -7,10 +7,12 @@ import {
     defineConfig,
     type EntityManager,
     type EntityMetadata,
+    type EventArgs,
+    type FlushEventArgs,
     MikroORM,
     type Ref,
 } from "@mikro-orm/postgresql";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { UserStorageService } from "../user-permissions/user-storage.service.js";
 import { ActionLogs } from "./action-logs.decorator.js";
@@ -41,6 +43,25 @@ class Item extends BaseEntity {
     parent: Ref<Parent>;
 }
 
+@Entity()
+@ActionLogs()
+class GeneratedIdItem extends BaseEntity {
+    @PrimaryKey({ autoincrement: true })
+    id: number;
+
+    @Property({ columnType: "text" })
+    name: string;
+}
+
+function createChangeSet(entityManager: EntityManager, entity: AnyEntity, type: ChangeSetType): ChangeSet<AnyEntity> {
+    return new ChangeSet<AnyEntity>(entity, type, {}, entityManager.getMetadata(entity.constructor) as EntityMetadata<AnyEntity>);
+}
+
+function createAfterCreateArgs(entityManager: EntityManager, entity: AnyEntity): EventArgs<AnyEntity> {
+    const changeSet = createChangeSet(entityManager, entity, ChangeSetType.CREATE);
+    return { em: entityManager, entity, meta: changeSet.meta, changeSet };
+}
+
 describe("ActionLogsSubscriber", () => {
     let orm: MikroORM;
     let entityManager: EntityManager;
@@ -51,7 +72,7 @@ describe("ActionLogsSubscriber", () => {
             defineConfig({
                 metadataProvider: ReflectMetadataProvider,
                 dbName: "test-db",
-                entities: [ActionLog, Parent, Item],
+                entities: [ActionLog, Parent, Item, GeneratedIdItem],
             }),
         );
         entityManager = orm.em.fork();
@@ -84,5 +105,63 @@ describe("ActionLogsSubscriber", () => {
         const changeSet = new ChangeSet<AnyEntity>(item, ChangeSetType.UPDATE, {}, entityManager.getMetadata(Item) as EntityMetadata<AnyEntity>);
 
         await expect(subscriber.createLog(changeSet, entityManager)).resolves.toBeInstanceOf(ActionLog);
+    });
+
+    describe("a created entity", () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it("isn't logged in onFlush, because the database may not have generated its primary key yet", async () => {
+            const item = entityManager.create(GeneratedIdItem, { name: "Name" });
+            const uow = {
+                getChangeSets: () => [createChangeSet(entityManager, item, ChangeSetType.CREATE)],
+                computeChangeSet: vi.fn(),
+                recomputeSingleChangeSet: vi.fn(),
+            };
+
+            await subscriber.onFlush({ em: entityManager, uow } as unknown as FlushEventArgs);
+
+            expect(uow.computeChangeSet).not.toHaveBeenCalled();
+        });
+
+        it("is logged after its insert with the primary key that the database generated", async () => {
+            const item = entityManager.create(GeneratedIdItem, { name: "Name" });
+            item.id = 42;
+            const insert = vi.spyOn(entityManager, "insert").mockResolvedValue(undefined as never);
+
+            await subscriber.afterCreate(createAfterCreateArgs(entityManager, item));
+
+            expect(insert).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    entityName: "GeneratedIdItem",
+                    entityId: "42",
+                    type: ActionLogType.created,
+                    snapshot: { id: 42, name: "Name" },
+                }),
+            );
+        });
+
+        it("isn't logged when its entity has no @ActionLogs()", async () => {
+            const parent = entityManager.create(Parent, { id: PARENT_ID });
+            const insert = vi.spyOn(entityManager, "insert").mockResolvedValue(undefined as never);
+
+            await subscriber.afterCreate(createAfterCreateArgs(entityManager, parent));
+
+            expect(insert).not.toHaveBeenCalled();
+        });
+    });
+
+    it("logs an updated entity in onFlush", async () => {
+        const item = entityManager.create(Item, { id: ITEM_ID, name: "Name", parent: entityManager.getReference(Parent, PARENT_ID) });
+        const uow = {
+            getChangeSets: () => [createChangeSet(entityManager, item, ChangeSetType.UPDATE)],
+            computeChangeSet: vi.fn(),
+            recomputeSingleChangeSet: vi.fn(),
+        };
+
+        await subscriber.onFlush({ em: entityManager, uow } as unknown as FlushEventArgs);
+
+        expect(uow.computeChangeSet).toHaveBeenCalledWith(expect.objectContaining({ entityId: ITEM_ID }), ChangeSetType.CREATE);
     });
 });

@@ -4,6 +4,7 @@ export const ENTITY_INFO_METADATA_KEY = "data:entity-info";
 
 export type EntityInfoSql = {
     sql: string;
+    fullText?: string;
 };
 
 export type EntityInfo<Entity> =

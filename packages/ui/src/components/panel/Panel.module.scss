@@ -1,5 +1,10 @@
 @use "../../theme/forcedColors" as forced-colors;
 
+// Keeps the margins of the content inside, as `overflow: hidden` did; `:where` lets a class of the caller set another `display`
+:where(.root[data-padding="none"]) {
+    display: flow-root;
+}
+
 .root {
     position: relative;
     box-sizing: border-box;
@@ -26,7 +31,7 @@
     }
 
     &[data-padding="none"] {
-        overflow: hidden;
+        overflow: clip;
         padding: 0;
 
         .header {
@@ -43,6 +48,7 @@
 }
 
 .header {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -72,7 +78,9 @@
     line-height: var(--dextinity-typography-body-line-height);
 }
 
+// Positioned after the trigger's overlay, so it stays on top and a click on an action doesn't toggle the panel
 .actions {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -85,4 +93,54 @@
     --dextinity-table-root-scroll-outset: calc(var(--dextinity-panel-padding) + var(--dextinity-space-3));
 
     padding: var(--dextinity-panel-body-padding);
+}
+
+.trigger {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    // Stretches the button over the whole header, so a click anywhere in it toggles the panel
+    &::after {
+        position: absolute;
+        inset: 0;
+        border-radius: var(--dextinity-panel-trigger-radius);
+        content: "";
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::after {
+            box-shadow: var(--dextinity-focus-ring);
+
+            @include forced-colors.focus-ring(0);
+        }
+    }
+}
+
+.expandIcon {
+    flex: none;
+    color: var(--dextinity-panel-expand-icon-color);
+    transition: transform var(--dextinity-motion-duration-medium) var(--dextinity-motion-easing);
+
+    .root:not([data-expanded]) > .header > & {
+        transform: rotate(-90deg);
+    }
+}
+
+.collapse {
+    block-size: var(--collapsible-panel-height);
+    overflow: clip;
+    transition: block-size var(--dextinity-motion-duration-medium) var(--dextinity-motion-easing);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+        block-size: 0;
+    }
 }

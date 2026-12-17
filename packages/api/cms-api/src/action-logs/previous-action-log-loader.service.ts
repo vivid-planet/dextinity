@@ -18,7 +18,7 @@ export class PreviousActionLogLoaderService {
             async (keys) => {
                 const rows: PreviousActionLogRow[] = await this.entityManager.getConnection().execute(
                     `SELECT "key"."index" AS "keyIndex", "previous".*
-                    FROM (VALUES ${keys.map(() => "(?::int, ?::text, ?::uuid, ?::int)").join(", ")}) AS "key"("index", "entityName", "entityId", "version")
+                    FROM (VALUES ${keys.map(() => "(?::int, ?::text, ?::text, ?::int)").join(", ")}) AS "key"("index", "entityName", "entityId", "version")
                     CROSS JOIN LATERAL (
                         SELECT * FROM "ActionLog"
                         WHERE "ActionLog"."entityName" = "key"."entityName"

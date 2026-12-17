@@ -65,6 +65,7 @@ enum Permission {
   sitePreview
   blockPreview
   fullTextSearch
+  aiMode
   actionLog
 }
 
@@ -137,19 +138,9 @@ type PaginatedActionLogs {
   totalCount: Int!
 }
 
-type ContentScopeWithLabel {
-  scope: JSONObject!
-  label: JSONObject!
-}
-
-type UserAssignedContentScopes {
-  byRule: [JSONObject!]!
-  manual: [JSONObject!]!
-}
-
-type ContentScopeDimension {
-  name: String!
-  label: String!
+type DamSettings {
+  id: ID!
+  invalidLicenseFallbackImage: DamFile
 }
 
 type DamMediaAlternative {
@@ -212,9 +203,19 @@ type DamFileImage {
   url(width: Int!, height: Int!): String
 }
 
-type DamSettings {
-  id: ID!
-  invalidLicenseFallbackImage: DamFile
+type ContentScopeWithLabel {
+  scope: JSONObject!
+  label: JSONObject!
+}
+
+type UserAssignedContentScopes {
+  byRule: [JSONObject!]!
+  manual: [JSONObject!]!
+}
+
+type ContentScopeDimension {
+  name: String!
+  label: String!
 }
 
 type SeoTags {
@@ -249,6 +250,19 @@ type KubernetesJob {
   status: KubernetesJobStatus!
   startTime: DateTime
   completionTime: DateTime
+
+  """
+  Reason of the Job's Failed condition, e.g. BackoffLimitExceeded or DeadlineExceeded
+  """
+  failureReason: String
+
+  """Message of the Job's Failed condition"""
+  failureMessage: String
+
+  """
+  Attempts (Pods) of the Job sorted by creation time. More than one attempt means the Job was retried
+  """
+  attempts: [KubernetesJobAttempt!]!
 }
 
 enum KubernetesJobStatus {
@@ -256,6 +270,21 @@ enum KubernetesJobStatus {
   active
   succeeded
   failed
+}
+
+"""
+A single attempt (Pod) of a Job. A Job has multiple attempts if it was retried.
+"""
+type KubernetesJobAttempt {
+  podName: String!
+  startedAt: DateTime
+  finishedAt: DateTime
+
+  """
+  Why the attempt ended, e.g. Completed, Error, OOMKilled or DeadlineExceeded. Not set while the attempt is still running
+  """
+  terminationReason: String
+  exitCode: Int
 }
 
 type PaginatedDamMediaAlternatives {
@@ -694,7 +723,7 @@ type Query {
 
 input ActionLogFilter {
   userId: StringFilter
-  entityId: IdFilter
+  entityId: StringFilter
   entityName: StringFilter
   version: NumberFilter
   createdAt: DateTimeFilter
@@ -702,12 +731,6 @@ input ActionLogFilter {
   type: ActionLogTypeEnumFilter
   and: [ActionLogFilter!]
   or: [ActionLogFilter!]
-}
-
-input IdFilter {
-  isAnyOf: [ID!]
-  equal: ID
-  notEqual: ID
 }
 
 input NumberFilter {

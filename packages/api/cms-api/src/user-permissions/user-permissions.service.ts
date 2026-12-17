@@ -3,9 +3,9 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { isFuture, isPast } from "date-fns";
 import type { Request } from "express";
-import getUuid from "uuid-by-string";
 
 import { AbstractAccessControlService } from "./access-control.service.js";
+import { contentScopeWildcard } from "./content-scope-rules.js";
 import {
     DisablePermissionCheck,
     REQUIRED_PERMISSION_METADATA_KEY,
@@ -18,6 +18,7 @@ import { UserContentScopes } from "./entities/user-content-scopes.entity.js";
 import { UserPermission, UserPermissionSource } from "./entities/user-permission.entity.js";
 import type { ContentScope } from "./interfaces/content-scope.interface.js";
 import type { User } from "./interfaces/user.js";
+import { stringToUuid } from "./string-to-uuid.js";
 import { ACCESS_CONTROL_SERVICE, USER_PERMISSIONS_OPTIONS, USER_PERMISSIONS_USER_SERVICE } from "./user-permissions.constants.js";
 import {
     type AccessControlServiceInterface,
@@ -229,7 +230,7 @@ export class UserPermissionsService {
                 }
                 for (const p of permissionsByRule) {
                     const permission = new UserPermission();
-                    permission.id = getUuid(JSON.stringify(p));
+                    permission.id = stringToUuid(JSON.stringify(p));
                     permission.source = UserPermissionSource.BY_RULE;
                     permission.userId = user.id;
                     permission.overrideContentScopes = !!p.contentScopes;
@@ -261,7 +262,7 @@ export class UserPermissionsService {
                 // being expanded to concrete scopes. Non-enumerable dimensions are covered because the wildcard spans
                 // all declared dimensions, not just the ones present in the available content scopes.
                 const dimensions = await this.getAvailableContentScopeDimensions();
-                contentScopes.push(Object.fromEntries(dimensions.map((dimension) => [dimension.name, "*"])));
+                contentScopes.push(Object.fromEntries(dimensions.map((dimension) => [dimension.name, contentScopeWildcard])));
             } else {
                 contentScopes.push(...userContentScopes);
             }

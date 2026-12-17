@@ -1,5 +1,5 @@
 import { BaseEntity, OptionalProps, PrimaryKeyProp } from "@mikro-orm/core";
-import { Entity, Enum, Index, PrimaryKey, Property } from "@mikro-orm/decorators/legacy";
+import { Entity, Enum, Index, PrimaryKey, Property, Unique } from "@mikro-orm/decorators/legacy";
 import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { GraphQLJSONObject } from "graphql-scalars";
 import { v7 } from "uuid";
@@ -9,7 +9,7 @@ import { ActionLogType } from "../dto/action-log-type.enum.js";
 
 @Entity()
 @ObjectType()
-@Index({ properties: ["entityName", "entityId", "version"] })
+@Unique({ properties: ["entityName", "entityId", "version"] })
 @Index({ name: "ActionLog_createdAt_index", properties: ["createdAt"] })
 @Index({ name: "ActionLog_entityName_createdAt_index", properties: ["entityName", "createdAt"] })
 export class ActionLog extends BaseEntity {
@@ -33,7 +33,7 @@ export class ActionLog extends BaseEntity {
     entityName: string;
 
     @Field(() => ID)
-    @Property({ type: "uuid" })
+    @Property({ type: "text" })
     entityId: string;
 
     @Field(() => Int)

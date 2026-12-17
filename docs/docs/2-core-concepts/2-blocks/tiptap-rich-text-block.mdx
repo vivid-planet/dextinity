@@ -680,3 +680,56 @@ export class ManufacturerInput {
 ```
 
 On the site, render the content with `renderTipTapRichText` from `@dextinity/site-react`, the same way as the block's content.
+
+### Building your own editor
+
+To store the content in another format, e.g. Markdown or HTML, create a TipTap editor with TipTap's own extensions and show it with the parts of `TipTapRichTextEditor`: `TipTapRichTextEditorFrame` around the content, and a toolbar built from `TipTapRichTextEditorToolbar`, `TipTapRichTextEditorToolbarGroup`, `TipTapRichTextEditorToolbarButton` and `TipTapRichTextEditorToolbarSelect`. The parts don't use the editor's options: the toolbar shows what you put into it, so offer only what the editor's extensions support.
+
+```tsx title="DescriptionEditor.tsx (Admin)"
+import {
+    TipTapRichTextEditorFrame,
+    TipTapRichTextEditorToolbar,
+    TipTapRichTextEditorToolbarButton,
+    TipTapRichTextEditorToolbarGroup,
+} from "@dextinity/admin";
+import { RteBold } from "@dextinity/admin-icons";
+import { Markdown } from "@tiptap/markdown";
+import { useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { FormattedMessage } from "react-intl";
+
+const extensions = [StarterKit, Markdown];
+
+function DescriptionEditor({ markdown, onChange }: { markdown: string; onChange: (markdown: string) => void }) {
+    const editor = useEditor({
+        extensions,
+        content: markdown,
+        contentType: "markdown",
+        onUpdate: ({ editor }) => onChange(editor.getMarkdown()),
+    });
+
+    if (!editor) {
+        return null;
+    }
+
+    return (
+        <TipTapRichTextEditorFrame
+            editor={editor}
+            toolbar={
+                <TipTapRichTextEditorToolbar>
+                    <TipTapRichTextEditorToolbarGroup>
+                        <TipTapRichTextEditorToolbarButton
+                            icon={<RteBold />}
+                            tooltip={<FormattedMessage id="descriptionEditor.bold" defaultMessage="Bold" />}
+                            selected={editor.isActive("bold")}
+                            onClick={() => editor.chain().focus().toggleBold().run()}
+                        />
+                    </TipTapRichTextEditorToolbarGroup>
+                </TipTapRichTextEditorToolbar>
+            }
+        />
+    );
+}
+```
+
+The Demo's manufacturer form stores descriptions as Markdown and HTML this way. Its toolbar shows a button for every feature the editor's extensions enable, see `demo/admin/src/common/tipTapRichText/`.

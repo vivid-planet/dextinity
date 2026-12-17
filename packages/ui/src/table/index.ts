@@ -8,12 +8,4 @@ export {
     type TableColumnsButtonProps,
     type TableColumnsButtonSlotProps,
 } from "./table/TableColumnsButton";
-export {
-    type StoredPagedTableSettings,
-    type StoredPagedTableSettingsOptions,
-    type StoredTableSettings,
-    type StoredTableSettingsOptions,
-    type TableSettingsStore,
-    useStoredTableSettings,
-} from "./table/useStoredTableSettings";
 export { type DefaultTableFeatures, defaultTableFeatures, useTable } from "./table/useTable";

@@ -36,194 +36,68 @@ When running in the cloud/web environment and repo is cloned from scratch, if re
 
 When making changes to demo api, either start the api and verify it's running or at least run `pnpm run console --help` to verify AppModule is configured correctly and schema.gql/block-meta.json regenerates.
 
-## Comments
-
-- Default to writing no comments. Only add a comment when the _why_ is non-obvious (hidden constraint, workaround, surprising invariant).
-- Never write comments that restate _what_ the code does — the names should do that.
-- Prefer descriptive identifiers over explanatory comments — comments drift out of sync with the code.
-- Never reference the current task, ticket, or PR in comments — that context belongs in the PR description and rots in code.
-
 ## Linting
 
-Run the appropriate checks after every change and fix all reported errors.
-
-### Post-Change Workflow
-
-After making changes to any package (`packages/*`) or the demo project (`demo/*`), run `lint:fix` to auto-fix linter and Prettier issues:
-
-```bash
-# Fix a single package (from the package folder or repo root)
-pnpm run lint:fix
-# or from repo root:
-pnpm --filter <package-name> run lint:fix
-
-# Fix all packages at once (from repo root)
-pnpm run lint:fix
-```
-
-`tsc` errors must be fixed manually — `lint:fix` does not cover type errors.
-
-### `lint:fix` scripts
-
-Every package and demo service exposes these scripts:
-
-- `lint:fix` — runs the linters' fix scripts and `lint:fix:prettier` in parallel (plus `lint:fix:style` in `demo/site`)
-- `lint:fix:eslint` — runs ESLint with `--fix`; in packages it also applies Prettier formatting via `eslint-plugin-prettier`, in `demo/*` it only lints JSON files
-- `lint:fix:oxlint` — runs oxlint with `--fix`; `demo/*` only (Prettier formatting is covered by `lint:fix:prettier`)
-- `lint:fix:prettier` — runs Prettier with `--write` for any remaining formatting issues
-- `lint:fix:style` — runs Stylelint with `--fix` (`demo/site` only)
-
-The root-level `lint:fix` runs all workspace `lint:fix` scripts recursively, then formats root-level config files.
-
-### In `docs/`
-
-Run from the `docs/` folder:
-
-```bash
-# Auto-fix ESLint + Prettier issues
-pnpm run lint:fix
-
-# Verify all checks pass: prettier, eslint
-pnpm run lint
-```
+After every change to a package or demo service, run `pnpm --filter <package-name> run lint:fix` (or `pnpm run lint:fix` in the repo root for all packages) and fix all remaining errors. `tsc` errors must be fixed manually — `lint:fix` does not cover type errors.
 
 ## Demo application
 
 The demo application in this repository shows how to use the libraries. It is used mainly by developers who work on Dextinity, so its code and fixtures show the current best practice, not a state migrated from an earlier version. When you change block data or other database content, update the fixtures instead of adding a migration. Local data may break, and the fixtures regenerate it. Add a migration only to demonstrate the migration feature itself, for example a block migration or `migrateFromDraftJs`.
 
-**Api:**
-Demo backend API (NestJS, PostgreSQL)
+Start services with `pnpm exec dev-pm start <name>` (see the `dev-pm` skill):
 
-- Start using `pnpm exec dev-pm start @demo-api`
-- access at: http://localhost:4000/
+| Service                                   | dev-pm name            | URL                     |
+| ----------------------------------------- | ---------------------- | ----------------------- |
+| API (NestJS, PostgreSQL)                  | `@demo-api`            | http://localhost:4000/  |
+| Admin (Vite, React, Apollo)               | `@demo-admin`          | http://localhost:8000/  |
+| Site (Next.js)                            | `@demo-site`           | http://localhost:3000/  |
+| Admin Storybook (`@storybook/react-vite`) | `demo-admin-storybook` | http://localhost:26649/ |
+| Site Storybook (`@storybook/nextjs-vite`) | `demo-site-storybook`  | http://localhost:26648/ |
 
-**Admin:**
-Demo admin app (Vite, React, Apollo)
-
-- Start using `pnpm exec dev-pm start @demo-admin`
-- access at: http://localhost:8000/
-- Usually Login as "Admin" in the IDP Login Page
-
-**Admin Storybook:**
-Storybook for the demo admin components (Vite, `@storybook/react-vite`)
-
-- Start using `pnpm exec dev-pm start demo-admin-storybook`
-- access at: http://localhost:26649/
-- stories live in `__stories__` folders next to the component
-- run the story tests with `pnpm --filter dextinity-demo-admin run test:storybook`
-
-**Site:**
-Demo frontend site (Next.js)
-
-- Start using `pnpm exec dev-pm start @demo-site`
-- access at: http://localhost:3000/
-
-**Site Storybook:**
-Storybook for the demo site components (Vite, `@storybook/nextjs-vite`)
-
-- Start using `pnpm exec dev-pm start demo-site-storybook`
-- access at: http://localhost:26648/
-- stories live in `__stories__` folders next to the component
-- run the story tests with `pnpm --filter dextinity-demo-site run test:storybook`
-
-### dev-pm
-
-Use dev-pm for managing demo processes:
-
-- command: `pnpm exec -- dev-pm`
-- config: `dev-pm.config.ts`
-
-Common commands:
-
-- start script/service: `pnpm exec -- dev-pm start scriptName`
-- start group `pnpm exec -- dev-pm start @group`
-- view status `pnpm exec -- dev-pm status`
-- view logs `pnpm exec -- dev-pm logs --lines 100 scriptName`
+- In the admin, usually log in as "Admin" on the IDP login page.
+- Stories live in `__stories__` folders next to the component.
+- The admin's AI Mode is off unless `AI_HUB_API_KEY` and `AI_HUB_WIDGET_ID` are set in `.env.local`. See [the docs](docs/docs/3-features-modules/16-ai-mode/index.md) for how it is set up, and [Testing](docs/docs/3-features-modules/16-ai-mode/4-how-it-works.md#testing) for how to test it in Demo.
 
 ### Running multiple instances in parallel
 
-To run several checkouts at once without host port collisions, run `pnpm run assign-ports` before starting the demo. It finds a free +100..+900 offset for all `*_PORT` entries in `.env` and writes the offset ports to `.env.local`. The access URLs above shift by that offset.
-
-Every process loads `.env.local` itself: the demo packages and `dev:*` scripts run through `dotenv -e .env.local -e .env`, and the `demo-docker` script sources `.env` and `.env.local` before `docker compose up`. Docker needs this because dev-pm doesn't pass the env files to its scripts, and Compose prefers real env vars over its `.env` file.
+To run several checkouts at once without host port collisions, run `pnpm run assign-ports` before starting the demo. It writes offset ports to `.env.local`; the URLs above shift by that offset.
 
 ## Packages
 
-Packages extend `tsconfig.core.json`, directly or through `packages/{admin,api,site}/tsconfig.base.json`, and inherit TypeScript strict mode from it. Don't set `strict` or its individual flags in a package's tsconfig; only opt out of a single flag when needed (e.g. `strictPropertyInitialization: false` in the API packages).
+Packages live in `packages/admin/`, `packages/api/`, `packages/site/` and `packages/` (utilities such as `cli`, `eslint-config`, `oxlint-config`, `eslint-plugin`, `mail-react`, `ui`). Storybook for all Dextinity components is in `storybook/`, the Docusaurus docs in `docs/`. Non-obvious details:
 
-A package that builds on another `@dextinity/*` package at runtime lists it in `peerDependencies` and in `devDependencies` (both `workspace:*`, so it is published with the exact version), never in `dependencies`, so a project installs a single version of it. Exceptions are packages a project doesn't use directly, such as `@dextinity/eslint-plugin` in the lint configs. Changesets v3 bumps a peer dependent only as a patch when the peer's new version is out of range, so this doesn't cause major releases.
+- `@dextinity/site-nextjs` serves build assets of other builds during rolling deployments (`dextinity-upload-build-assets` bin).
+- CLI: `dextinity` (`@dextinity/cli`).
+- Packages extend `tsconfig.core.json`, directly or through `packages/{admin,api,site}/tsconfig.base.json`, and inherit TypeScript strict mode from it. Don't set `strict` or its individual flags in a package's tsconfig; only opt out of a single flag when needed (e.g. `strictPropertyInitialization: false` in the API packages).
+- A package that builds on another `@dextinity/*` package at runtime lists it in `peerDependencies` and in `devDependencies` (both `workspace:*`, so it is published with the exact version), never in `dependencies`, so a project installs a single version of it. Exceptions are packages a project doesn't use directly, such as `@dextinity/eslint-plugin` in the lint configs. Changesets v3 bumps a peer dependent only as a patch when the peer's new version is out of range, so this doesn't cause major releases.
 
-### Admin (`packages/admin/`)
+## Documentation
 
-| Package                         | Description                                                          |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `@dextinity/admin`              | Core admin components and framework (React, MUI, Apollo, Final Form) |
-| `@dextinity/admin-babel-preset` | Shared Babel preset for transpiling admin packages                   |
-| `@dextinity/admin-date-time`    | Date/time picker form field components                               |
-| `@dextinity/admin-icons`        | SVG icon library as React components                                 |
-| `@dextinity/admin-rte`          | Rich text editor component (Draft.js-based)                          |
-| `@dextinity/cms-admin`          | Admin UI for CMS features (pages, blocks, content management)        |
-| `@dextinity/brevo-admin`        | Admin UI for Brevo email/marketing integration                       |
+Code and its documentation change in the same pull request. When you add, rename, remove or change the behavior of an API, prop, option, default value, command or file path, search for it outside the code and update every match:
 
-### API (`packages/api/`)
-
-| Package                | Description                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------ |
-| `@dextinity/cms-api`   | NestJS/GraphQL API for CMS features (file uploads, translations, blocks, S3/Azure storage) |
-| `@dextinity/brevo-api` | NestJS integration for the Brevo email/marketing service                                   |
-
-### Site (`packages/site/`)
-
-| Package                  | Description                                                                                                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@dextinity/site-react`  | React components and utilities for the frontend/site layer                                                                                                          |
-| `@dextinity/site-nextjs` | Next.js-specific site layer components (extends `site-react`), serves build assets of other builds during rolling deployments (`dextinity-upload-build-assets` bin) |
-
-### Utilities
-
-| Package                    | Description                                                      |
-| -------------------------- | ---------------------------------------------------------------- |
-| `@dextinity/cli`           | Central CLI entry point for Dextinity projects (`dextinity` bin) |
-| `@dextinity/eslint-config` | Shared ESLint configurations                                     |
-| `@dextinity/eslint-plugin` | Custom ESLint rules for Dextinity projects                       |
-| `@dextinity/mail-react`    | Utilities for building HTML emails with React (MJML-based)       |
-| `@dextinity/oxlint-config` | Shared oxlint configurations, an alternative to `eslint-config`  |
-| `@dextinity/ui`            | React component library (Base UI, CSS Modules)                   |
-
-### Docs & Storybook
-
-| Package               | Description                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `dextinity-storybook` | Storybook that composes the package storybooks and hosts the stories of packages without one (`storybook/`) |
-| `dextinity-docs`      | Docusaurus documentation site and blog (`docs/`)                                                            |
-
-## Changesets and changelog
-
-- We use Changesets for tracking changes. Create a non-empty changeset file when making relevant user-facing/package changes (not for docs-only, demo-only or internal-only updates).
-- Important: See CONTRIBUTING.md#changeset for detailed guidelines on when and how to add changesets.
-- Don't create changesets for `@dextinity/ui` (`packages/ui/`). The package is experimental, see its README.
-- `CHANGELOG.md` is autogenerated; do not edit it manually.
-
-### Quick changeset creation
-
-To create a changeset file in `.changeset/` directory:
-
-1. Create a markdown file with a descriptive kebab-case name
-2. Add YAML frontmatter with package name and version bump type (patch/minor/major)
-3. Write a clear description following the guidelines in CONTRIBUTING.md
-
-Example:
-
-```markdown
----
-"@dextinity/package-name": patch
----
-
-Fix description here
+```bash
+grep -rn "<identifier>" docs/docs skills rules demo storybook
 ```
 
-## Migration guide
+Where documentation lives:
 
-Every breaking change needs an entry in the migration guide of the upcoming major, except in `@dextinity/ui`, as it is still experimental. See CONTRIBUTING.md#migration-guide for where and how to write it.
+- `docs/docs/`: features, guides and admin components for people using Dextinity. Exclude the migration guides of released majors in `docs/docs/7-migration-guide/`, which describe the state of their version.
+- `skills/` and `rules/`: skills and rules that AI agents in Dextinity projects follow, published with `@dextinity/agent-features`. Agents copy their code examples, so an outdated example produces broken code in projects. Changes need a changeset for `@dextinity/agent-features`.
+- `docs/docs/11-agent-skills/`: describes the skills in `skills/`. Update it when a skill's scope or output changes.
+- `rules/coding-guidelines/` and `docs/docs/9-coding-guidelines/`: the same coding guidelines, once for agents and once for people. A change to one needs the matching change in the other.
+- `AGENTS.md`: see [Keeping This File Up to Date](#keeping-this-file-up-to-date).
+
+When writing or changing documentation:
+
+- Check every identifier, prop, option and command against the code. Don't write them from memory.
+- Don't copy details the reader finds in the code, Storybook or the generated API types, such as complete prop lists or default values. Copies go out of date without anyone noticing. Link to the source instead.
+- Describe the current state. Don't describe how it was before the change; that belongs in the changeset or the migration guide.
+
+## Changesets, changelog and migration guide
+
+- Add a changeset for user-facing package changes, following CONTRIBUTING.md#changeset. `CHANGELOG.md` is autogenerated; do not edit it.
+- Every breaking change needs an entry in the migration guide of the upcoming major, following CONTRIBUTING.md#migration-guide.
+- `@dextinity/ui` (`packages/ui/`) is experimental, see its README: it gets neither changesets nor migration guide entries.
 
 ## Branches
 

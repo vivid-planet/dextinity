@@ -49,11 +49,11 @@ const ProductTeaserBlock: BlockInterface<ProductTeaserBlockData, State, ProductT
     defaultValues: () => ({}),
 
     state2Output: (state) => ({
-        productId: state.product?.id,
+        productId: state.product?.id ?? null,
     }),
 
     output2State: async (output, { apolloClient }) => {
-        if (output.productId === undefined) {
+        if (!output.productId) {
             return {};
         }
 
@@ -95,6 +95,7 @@ const ProductTeaserBlock: BlockInterface<ProductTeaserBlockData, State, ProductT
     previewContent: (state) => (state.product ? [{ type: "text", content: state.product.title }] : []),
 
     icon: () => <Image color="primary" />,
+    extractTextContents: () => [],
 };
 
 export { ProductTeaserBlock };

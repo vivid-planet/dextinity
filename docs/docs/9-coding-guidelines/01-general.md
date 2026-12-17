@@ -81,6 +81,8 @@ const isComplete = true;
 
 Write a comment only for what the code can't show, for instance why a workaround is necessary or a hidden constraint.
 Never write a comment that repeats what the code does.
+Never refer to the current task, ticket, or pull request in a comment.
+That context belongs in the pull request description and goes out of date in the code.
 Before you add a comment, try to make the code show it: rename a variable, extract a function, or replace a value with a named constant.
 A comment can go stale when the code changes, so prefer code that shows the fact.
 
@@ -137,11 +139,14 @@ const client = createClient({
 
 ## Avoid Non-Obvious Abbreviations
 
-Abbreviations make it harder read code. Even more for new Devs or Devs who are not regularly working on that project.
+Abbreviations make it harder read code.
+Even more for new Devs or Devs who are not regularly working on that project.
 
 > It’s better to save time thinking than to save time typing.
 
-Avoid non-obvious abbreviations. Obvious, conventional abbreviations whose meaning is unambiguous in context are fine. When in doubt, spell it out.
+Avoid non-obvious abbreviations.
+Obvious, conventional abbreviations whose meaning is unambiguous in context are fine.
+When in doubt, spell it out.
 
 ### Exceptions:
 
@@ -197,7 +202,8 @@ async function getFileName(fileId: string): Promise<string | undefined> {
 
 ### Why?
 
-Using exceptions as flow control is a considered anti-patterns. The reasons for this common consensus are manifold: For instance, an exception is basically a `GOTO` statement.
+Using exceptions as flow control is a considered anti-patterns.
+The reasons for this common consensus are manifold: For instance, an exception is basically a `GOTO` statement.
 
 A good question to ask yourself is: **“if you use exceptions for normal situations, how do you locate unusual (i.e. exceptional) situations?”**
 

@@ -92,6 +92,8 @@ export function ProductHighlightsGrid() {
             },
         },
     ];
+    // No AI Mode toolset: the query loads all rows without the grid's filter, sorting and page, so changing the grid's
+    // view would change nothing the user sees.
     const { data, loading, error } = useQuery<GQLProductHighlightsGridQuery, GQLProductHighlightsGridQueryVariables>(productHighlightsQuery, {
         notifyOnNetworkStatusChange: false,
     });

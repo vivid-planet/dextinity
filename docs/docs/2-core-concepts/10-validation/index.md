@@ -10,7 +10,8 @@ Use `@IsUndefinable()` to allow a field to be `undefined` while still validating
 
 This is more specific than the `@IsOptional()` decorator from `class-validator`, which allows both `undefined` and `null`.
 
-A typical use case is a small inline form that only updates a subset of an entity's fields (e.g., only the name). Fields not present in the form are omitted from the request body entirely (`undefined`) and should be left unchanged on the server.
+A typical use case is a small inline form that only updates a subset of an entity's fields (e.g., only the name).
+Fields not present in the form are omitted from the request body entirely (`undefined`) and should be left unchanged on the server.
 
 ```ts
 import { IsUndefinable } from "@dextinity/cms-api";
@@ -48,7 +49,8 @@ class UpdateProductInput {
 
 ## Replacing @IsOptional()
 
-The `@IsOptional()` decorator from `class-validator` allows both `undefined` and `null`. This can lead to unintentional bugs.
+The `@IsOptional()` decorator from `class-validator` allows both `undefined` and `null`.
+This can lead to unintentional bugs.
 
 Use `@IsUndefinable()` or `@IsNullable()` to be more specific about which values are allowed:
 
@@ -74,7 +76,9 @@ export class UpdateProductInput extends PartialType(CreateProductInput) {}
 
 ## DextinityValidationException
 
-`DextinityValidationException` is the exception Dextinity raises when validation fails. It extends `DextinityException`, the base class for business-logic errors that should be reported back to the client as a `400 Bad Request` rather than logged as a server error. In addition to a message, it carries the list of `ValidationError`s produced by [class-validator](https://github.com/typestack/class-validator):
+`DextinityValidationException` is the exception Dextinity raises when validation fails.
+It extends `DextinityException`, the base class for business-logic errors that should be reported back to the client as a `400 Bad Request` rather than logged as a server error.
+In addition to a message, it carries the list of `ValidationError`s produced by [class-validator](https://github.com/typestack/class-validator):
 
 ```ts
 class DextinityValidationException extends DextinityException {
@@ -87,7 +91,8 @@ class DextinityValidationException extends DextinityException {
 
 ### Automatic validation errors
 
-DTO validation failures are turned into a `DextinityValidationException` by `ValidationExceptionFactory`. Wire it up as the `exceptionFactory` of a NestJS `ValidationPipe` so that every rejected DTO produces a `DextinityValidationException` instead of the default `BadRequestException`:
+DTO validation failures are turned into a `DextinityValidationException` by `ValidationExceptionFactory`.
+Wire it up as the `exceptionFactory` of a NestJS `ValidationPipe` so that every rejected DTO produces a `DextinityValidationException` instead of the default `BadRequestException`:
 
 ```ts
 // main.ts
@@ -119,7 +124,8 @@ if (!(await this.redirectService.isRedirectSourceAvailable(input.source, scope))
 
 ### Error response
 
-The `ExceptionFilter` catches every `DextinityException` and converts it into a `400 Bad Request`. For a `DextinityValidationException`, `validationErrors` lists each failed check with the path of the invalid value in the input, so that a client can fix its input:
+The `ExceptionFilter` catches every `DextinityException` and converts it into a `400 Bad Request`.
+For a `DextinityValidationException`, `validationErrors` lists each failed check with the path of the invalid value in the input, so that a client can fix its input:
 
 ```json
 {
@@ -133,7 +139,8 @@ The `ExceptionFilter` catches every `DextinityException` and converts it into a 
 }
 ```
 
-The list is created by `formatValidationErrors()`. Call it yourself to get the same list without throwing, for instance in a query that only validates an input:
+The list is created by `formatValidationErrors()`.
+Call it yourself to get the same list without throwing, for instance in a query that only validates an input:
 
 ```ts
 import { formatValidationErrors } from "@dextinity/cms-api";
@@ -148,4 +155,5 @@ const errors = await validate(plainToInstance(CreateProductInput, input), {
 return formatValidationErrors(errors);
 ```
 
-The same shape is returned for both GraphQL and REST requests. Register the `ExceptionFilter` globally (see the `main.ts` example above) so these exceptions are translated consistently across the API.
+The same shape is returned for both GraphQL and REST requests.
+Register the `ExceptionFilter` globally (see the `main.ts` example above) so these exceptions are translated consistently across the API.

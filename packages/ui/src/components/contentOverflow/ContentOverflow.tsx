@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode, useRef, useState } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode, useRef, useState } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useMergedRef } from "../../utils/useMergedRef";
@@ -127,7 +127,7 @@ export const ContentOverflow = forwardRef<HTMLDivElement, ContentOverflowProps>(
             ref={ref}
             data-overflowing={ownerState.overflowing ? "" : undefined}
             className={clsx(styles.root, className)}
-            style={{ "--_max-lines": maxLines, ...style } as CSSProperties}
+            style={{ "--_max-lines": maxLines, ...style }}
         >
             <div {...viewportProps} ref={setViewportRef}>
                 <div {...contentProps} ref={setContentRef}>

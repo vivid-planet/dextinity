@@ -16,37 +16,36 @@ The long-lived branches of this repository fall behind their base branch:
 
 In this skill, **source** is the base branch you merge from and **target** is the long-lived branch you merge into.
 
-## 1. Update the local branches
-
-Bring the local source and target branches up to date with `origin` first, so the merge doesn't miss commits and nobody later merges a stale local branch. This needs a clean working tree. If `git status` shows changes, ask the user what to do with them.
-
-```bash
-git fetch origin
-git switch <source> && git merge --ff-only origin/<source>
-git switch <target> && git merge --ff-only origin/<target>
-```
-
-`git switch` creates a local branch that tracks `origin` if there is none yet. If `--ff-only` fails, the local branch has commits that aren't on `origin`. Stop and ask the user, don't reset the branch or merge them.
-
-## 2. Create the merge branch
+## 1. Create the merge branch
 
 Name it `merge-<source>-into-<target>`, replacing `/` with `-`, e.g. `merge-main-into-next` or `merge-next-into-feature-admin-ai-mode`. The labeler workflow relies on the `merge-main-`/`merge-next-` prefix. If a branch with that name still exists on `origin`, append a counter: `merge-next-into-feature-admin-ai-mode-2`.
 
+Work with the remote branches, so a stale local branch can't end up in the merge:
+
 ```bash
-git switch -c merge-<source>-into-<target> <target>
-git merge --no-ff <source> -m "Merge <source> into <target>"
+git fetch origin <source> <target>
+git switch -c merge-<source>-into-<target> origin/<target>
+git merge --no-ff origin/<source> -m "Merge <source> into <target>"
 ```
+
+Also fast-forward the local source and target branches, so they don't stay behind:
+
+```bash
+git fetch origin <source>:<source> <target>:<target>
+```
+
+It refuses to update a branch that is checked out or has commits that aren't on `origin`. That doesn't affect the merge: leave such a branch as it is, and tell the user it wasn't updated.
 
 Merge, don't rebase, and never squash: the merge commit must reach the target as it is, otherwise git doesn't know the source was merged and the next merge brings the same conflicts again.
 
-## 3. Resolve conflicts
+## 2. Resolve conflicts
 
 Each side's intent must survive the merge. When the two sides do the same thing differently, follow the side that is further ahead:
 
 - **`main` into `next`**: `next` wins on conventions. Dependency bumps from `main` keep `next`'s major versions. Dependencies that `next` removed stay removed. Code that `main` added is ported to `next`'s APIs and conventions, e.g. ESM imports or renamed exports. Versions in `package.json` files and `CHANGELOG.md` files come from `main`, because Changesets releases from `main`.
 - **`main` or `next` into a `feature/…` branch**: the source wins on everything outside the feature. The feature's own code is adapted to the source's changes, e.g. a renamed API, a moved file or a new convention.
 
-Don't resolve generated files by hand, regenerate them (see step 4). Take either side to get rid of the conflict markers first:
+Don't resolve generated files by hand, regenerate them (see step 3). Take either side to get rid of the conflict markers first:
 
 ```bash
 git checkout --theirs -- pnpm-lock.yaml
@@ -56,7 +55,7 @@ If a conflict can only be resolved by redesigning part of the target, e.g. the s
 
 Commit the resolved merge with `git commit --no-edit`.
 
-## 4. Regenerate generated files
+## 3. Regenerate generated files
 
 After resolving the `package.json` files, run `pnpm install` to update `pnpm-lock.yaml`. Build the packages you need, then regenerate whatever the merge touched:
 
@@ -71,12 +70,12 @@ After resolving the `package.json` files, run `pnpm install` to update `pnpm-loc
 
 Commit regenerated files separately from the merge, prefixed with the package name, e.g. `cms-api: Regenerate schema`.
 
-## 5. Find breakage that merged without conflicts
+## 4. Find breakage that merged without conflicts
 
 Git only reports lines both sides changed. The target's own changes can still break on the source's changes, so look at what the source changed since the last merge:
 
 ```bash
-git diff --stat <target>...<source>
+git diff --stat origin/<target>...origin/<source>
 ```
 
 Check the target's own code against these kinds of changes in the source:
@@ -88,18 +87,18 @@ Check the target's own code against these kinds of changes in the source:
 
 Then build the affected packages and run their `lint` (includes `tsc`) and tests. Fix what fails in separate commits on top of the merge. Don't amend the merge commit after you pushed it.
 
-## 6. Changesets and migration guide
+## 5. Changesets and migration guide
 
 - Keep the changesets of both sides. A changeset that the source deleted by releasing it stays deleted.
 - Don't add a changeset or a migration guide entry for the merge itself. Add one only for a change you had to make that is user-facing in its own right, which is rare.
 
-## 7. Open the pull request
+## 6. Open the pull request
 
 Push the branch and open the pull request against the target:
 
 - Title: `Merge <source> into <target>`.
 - Add the `skip-greptile-review` label when creating it.
-- Description: one sentence on why, then only the resolutions that needed a decision, so the reviewer can check them: which side a conflict followed and why, and what you changed to fix breakage from step 5. Leave out conflicts that resolved mechanically and regenerated files.
+- Description: one sentence on why, then only the resolutions that needed a decision, so the reviewer can check them: which side a conflict followed and why, and what you changed to fix breakage from step 4. Leave out conflicts that resolved mechanically and regenerated files.
 - Follow the pull request rules in `AGENTS.md` for everything else.
 
 The pull request must be merged with a merge commit, not squashed.

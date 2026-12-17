@@ -5,6 +5,7 @@ import { createContext, type PropsWithChildren, useCallback, useContext, useMemo
 import { FormattedMessage } from "react-intl";
 
 import { type ContentScope, useContentScope } from "../../contentScope/Provider";
+import { isScopeWithin } from "../../contentScope/utils/contentScopeRules";
 import type { GQLPermission } from "../../graphql.generated";
 import type { GQLCurrentUserQuery } from "./currentUser.generated";
 
@@ -45,14 +46,7 @@ const defaultIsAllowed = (user: CurrentUserInterface, permission: Permission, co
     return user.permissions.some(
         (p) =>
             p.permission === permission &&
-            (!contentScope ||
-                p.contentScopes.some((cs) =>
-                    // A wildcard ("*") dimension in the user's content scopes allows any value for that dimension;
-                    // null and undefined are treated the same, matching the server-side check.
-                    Object.entries(contentScope).every(
-                        ([scope, value]) => cs[scope] === "*" || cs[scope] === value || (cs[scope] == null && value == null),
-                    ),
-                )),
+            (!contentScope || p.contentScopes.some((permittedContentScope) => isScopeWithin(contentScope, permittedContentScope))),
     );
 };
 

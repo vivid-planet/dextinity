@@ -139,6 +139,7 @@ export { Grid, type GridOwnerState, type GridProps } from "./components/grid/Gri
 export {
     HoverActions,
     type HoverActionsOwnerState,
+    type HoverActionsPlacement,
     type HoverActionsProps,
     type HoverActionsSlotProps,
 } from "./components/hoverActions/HoverActions";
@@ -221,7 +222,12 @@ export {
     type PageHeaderSlotProps,
 } from "./components/pageHeader/PageHeader";
 export { defaultPaginationLabels, Pagination, type PaginationLabels, type PaginationSlotProps } from "./components/pagination/Pagination";
-export { type PaginationOwnerState, type PaginationProps } from "./components/pagination/Pagination";
+export {
+    type PaginationKnownTotalProps,
+    type PaginationOwnerState,
+    type PaginationProps,
+    type PaginationUnknownTotalProps,
+} from "./components/pagination/Pagination";
 export { Panel, type PanelOwnerState, type PanelProps, type PanelSlotProps, type PanelSlots } from "./components/panel/Panel";
 export { Picker, type PickerLabels, type PickerOwnerState, type PickerProps } from "./components/picker/Picker";
 export { Popover, type PopoverOwnerState, type PopoverPlacement, type PopoverProps } from "./components/popover/Popover";

@@ -1,5 +1,44 @@
 # @comet/admin-icons
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 8dd37db: Remove the `BuildsModule` and the other features for static site generation
+
+    Projects no longer generate their sites statically, so builds of the site aren't needed anymore.
+
+    The following exports are removed:
+
+    - API: `BuildsModule`, `BuildsResolver`, `BuildsService`, `AutoBuildStatus`, `ChangesSinceLastBuild`, `SkipBuild`, `SKIP_BUILD_METADATA_KEY`, `BUILDS_CONFIG` and `BUILDS_MODULE_OPTIONS`
+    - Admin: `BuildEntry`, `PublisherPage` and `LatestBuildsDashboardWidget`
+    - Icons: `SsgRunning` and `SsgStandby`
+
+    The `check-changes` console command and the `builds` permission are removed as well.
+    A migration drops the `ChangesSinceLastBuild` table.
+
+    **Migrating**
+
+    Remove the usages of the exports above, the `check-changes` CronJob and the builder CronJobs from your deployment.
+    Remove the `builds` permission from your permission assignments.
+
+    The cron jobs and jobs now check the content scope of a CronJob against the `cronJobs` permission instead of the `builds` permission.
+    Users that should see the CronJobs of a content scope need the `cronJobs` permission for it.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+### Patch Changes
+
+- 03d2c7e: Publish modern JavaScript instead of ES5
+
+    The admin packages are now built with Babel 8, which compiles for the browserslist `defaults` query instead of ES5 when no targets are set. Your admin's bundler still transpiles the code for the browsers your project supports.
+
+## 10.17.0
+
+No changes in this release.
+
 ## 10.16.0
 
 No changes in this release.

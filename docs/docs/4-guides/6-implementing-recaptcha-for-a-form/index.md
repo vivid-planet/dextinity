@@ -259,7 +259,7 @@ const onSubmit = async (formValues) => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...formValues, recaptchaToken }),
     });
-    // handle response...
+    // handle response, e.g. show an error if !response.ok...
 };
 ```
 
@@ -299,7 +299,7 @@ export async function POST(
     });
 
     if (!recaptchaTokenValid) {
-        return NextResponse.json({ success: false, error: "reCAPTCHA assessment failed" });
+        return NextResponse.json({ success: false, error: "reCAPTCHA assessment failed" }, { status: 400 });
     }
 
     // Process the form submission...

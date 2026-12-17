@@ -126,6 +126,28 @@ describe("useDataGridRemote", () => {
         });
     });
 
+    it("keeps a change in the URL when another one follows before the grid rendered it", async () => {
+        const router = createRouter();
+
+        const { result } = renderHook(() => useDataGridRemote(), { wrapper: router.wrapper });
+
+        await act(async () => {
+            const { onFilterModelChange, onSortModelChange, onPaginationModelChange } = result.current;
+            onFilterModelChange?.(mockedFilterModel, mockedCallbackDetails);
+            onSortModelChange?.([{ field: mockedSortField, sort: mockedSort }], mockedCallbackDetails);
+            onPaginationModelChange?.({ page: 0, pageSize: 25 }, mockedCallbackDetails);
+        });
+
+        await waitFor(() => {
+            expect(queryString.parse(router.getLocation()?.search ?? "")).toEqual({
+                filter: JSON.stringify(mockedFilterModel),
+                sort: `${mockedSortField}:${mockedSort}`,
+                page: "0",
+                pageSize: "25",
+            });
+        });
+    });
+
     it("uses queryParamsPrefix when reading params from URL", () => {
         const prefix = "mocked";
 

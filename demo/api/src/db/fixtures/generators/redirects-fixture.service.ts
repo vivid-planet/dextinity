@@ -81,6 +81,7 @@ export class RedirectsFixtureService {
                                 type: "internal",
                                 props: {
                                     targetPageId: faker.helpers.arrayElement(pageTreeNodeIds),
+                                    targetPageAnchor: null,
                                 },
                             },
                         ],

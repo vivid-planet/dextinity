@@ -1,8 +1,9 @@
 import { type ContentStatus, flattenPages, type SitePage } from "./cmsData";
 import type { Redirect } from "./CmsSiteContext";
 
-export function slugify(name: string) {
-    return name
+/** With `keepTrailingHyphen`, for a slug being typed: its trailing hyphen is where the next word starts. */
+export function slugify(name: string, { keepTrailingHyphen = false }: { keepTrailingHyphen?: boolean } = {}) {
+    const slug = name
         .toLowerCase()
         .replace(/ä/g, "ae")
         .replace(/ö/g, "oe")
@@ -11,7 +12,13 @@ export function slugify(name: string) {
         .normalize("NFD")
         .replace(/[̀-ͯ]/g, "")
         .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
+        .replace(/^-+/, "");
+    return keepTrailingHyphen ? slug : completeSlug(slug);
+}
+
+/** The slug without the trailing hyphen it may have while being typed. */
+export function completeSlug(slug: string) {
+    return slug.replace(/-+$/, "");
 }
 
 export function findInTree(pages: SitePage[], id: string): SitePage | undefined {
@@ -294,7 +301,7 @@ export function changePageSettings(
     };
     const pathChanges: PathChange[] = [];
     // The home page stays at the root of the site
-    const slug = page.path === "/" ? "" : settings.slug;
+    const slug = page.path === "/" ? "" : completeSlug(settings.slug);
     const rebased = rebasePaths(updated, localParentPath(findTrail(pages, id) ?? []), pathChanges, slug);
     // The page's old address leads to the link's URL, so links to it and earlier redirects still arrive somewhere
     if (isLink && page.type !== "link" && page.path?.startsWith("/") && settings.linkTarget !== "") {

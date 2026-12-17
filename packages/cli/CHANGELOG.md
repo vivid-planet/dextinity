@@ -1,5 +1,82 @@
 # @comet/cli
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- a00a821: Make `@dextinity/cli` ESM-only
+
+    The package is now published as an ES module with an `exports` map.
+    Programmatic consumers must `import` it instead of using `require()`, and deep imports such as `@dextinity/cli/lib/...` are no longer allowed.
+    The package only exports types (`BaseSiteConfig`, `ExtractPrivateSiteConfig`, `ExtractPublicSiteConfig`), so type-only imports keep working as long as your `moduleResolution` supports `exports` (`node16`, `nodenext` or `bundler`).
+
+    The `dextinity` command works as before.
+    `inject-site-configs` now loads the site-configs file with [jiti](https://github.com/unjs/jiti) instead of `ts-node`.
+    TypeScript site configs with extensionless relative imports keep working, but `ts-node` is no longer installed with the CLI.
+    `inject-site-configs` no longer fails on type errors in the site configs, because jiti only strips the types.
+    Type-check them with your project's `tsc` or lint step instead.
+
+- 2035487: Use `null` for optional block fields
+
+    An optional block field, i.e., a field with `@BlockField({ nullable: true })`, is always present and `null` when it has no value, never `undefined`.
+    The properties of the library blocks are typed as `T | null`, and `generate-block-types` generates `T | null` instead of `?: T` for these fields:
+
+    ```diff
+      export interface AnchorBlockData {
+    -     name?: string;
+    +     name: string | null;
+      }
+    ```
+
+    Block inputs must contain optional fields: `null` is accepted, a missing field fails validation.
+    Validate custom optional fields with `@IsNullable()` instead of `@IsOptional()` or `@IsUndefinable()`, and pass the type to `@BlockField` explicitly, e.g. `@BlockField({ type: "string", nullable: true })`. TypeScript emits `Object` as the design type of a union with `null`, so it can't be inferred.
+
+    Existing block data is migrated once by a core block migration, counted in `$$coreVersion` next to `$$version` and `$$vendorVersion`: missing optional fields are set to `null`. The `migrateBlocks` command persists the migrated data.
+    Adding an optional field to an existing block later on requires a block migration that sets the field to `null`.
+    `BlockDataMigrationVersion` takes an options object, `{ version, vendorVersion, coreVersion }`, instead of positional version numbers.
+
+    In the Admin, use `null` instead of `undefined` as the default value of optional fields. `BlocksFinalForm` submits a cleared field as `null`.
+    See the migration guide for details.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+### Patch Changes
+
+- 9b2f96d: Include the link block of rich text blocks in the block meta
+
+    The block meta didn't contain the link block used for links in rich text content, so consumers of `block-meta.json` had no way to tell which block the link data inside the rich text content belongs to.
+
+    Rich text blocks created with `createRichTextBlock` now use the new `RichTextBlock` field kind (instead of `Json`) for their `draftContent` field, which contains the link block:
+
+    ```json
+    {
+        "name": "draftContent",
+        "kind": "RichTextBlock",
+        "nullable": false,
+        "linkBlock": "Link"
+    }
+    ```
+
+    Rich text blocks created with `createTipTapRichTextBlock` contain the link block in their existing `TipTapRichTextBlock` field, next to the child blocks. It is omitted when links are disabled:
+
+    ```json
+    {
+        "name": "tipTapContent",
+        "kind": "TipTapRichTextBlock",
+        "nullable": false,
+        "childBlocks": {},
+        "linkBlock": "Link"
+    }
+    ```
+
+    The field kind of the `draftContent` field changes from `Json` to `RichTextBlock`, which affects projects that read `block-meta.json` themselves. See the migration guide for instructions on how to upgrade your project.
+
+## 10.17.0
+
+No changes in this release.
+
 ## 10.16.0
 
 No changes in this release.

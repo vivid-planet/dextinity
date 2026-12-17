@@ -14,18 +14,15 @@ alwaysApply: false
 
 ## Layers
 
-- **Controller / Resolver** = HTTP or GraphQL layer only.
-  Thin: translate input, delegate to services, translate output.
-- **Service** = business logic.
-  Must be decoupled from the transport layer:
+- **Controller / Resolver** = HTTP or GraphQL layer only. Thin: translate input, delegate to services, translate output.
+- **Service** = business logic. Must be decoupled from the transport layer:
     - Do not accept GraphQL `InputType`s directly — accept plain objects / entities.
     - Prefer passing the entire **entity** over passing just an ID (avoids re-fetching and ID-vs-object confusion).
     - Services must be unit-testable and reusable from console jobs.
-- Don't create a service just for pass-through methods.
-  Introduce one only when business logic is reused or when the controller/resolver becomes messy.
-- Utility files are fine if they are **pure, stateless functions**.
-  They must not consume other services or repositories.
-  Name them specifically — no generic `utils/` catch-all folders.
+- Don't create a service just for pass-through methods. Introduce one only when business logic is reused or when the controller/resolver becomes
+  messy.
+- Utility files are fine if they are **pure, stateless functions**. They must not consume other services or repositories. Name them specifically — no
+  generic `utils/` catch-all folders.
 
 ## Access control (ACL)
 
@@ -35,23 +32,20 @@ alwaysApply: false
 
 ## Dependency injection & config
 
-- Use **constructor-based** injection.
-  Property-based injection only when technically required.
-- Do **not** read `process.env` inside services/controllers.
-  It's untestable, unvalidated, and uncentralized.
-  Exception: app entry points (`main.ts`, `bootstrap.ts`).
+- Use **constructor-based** injection. Property-based injection only when technically required.
+- Do **not** read `process.env` inside services/controllers. It's untestable, unvalidated, and uncentralized. Exception: app entry points (`main.ts`,
+  `bootstrap.ts`).
 
 ## Logging
 
-- By default log **warnings and errors only**.
-  Put debug / info / trace behind a flag or env-configured toggle.
-  Logs cost money in Kubernetes — see [kubernetes.instructions.md](kubernetes.instructions.md).
+- By default log **warnings and errors only**. Put debug / info / trace behind a flag or env-configured toggle. Logs cost money in Kubernetes — see
+  [kubernetes.instructions.md](kubernetes.instructions.md).
 - Use the built-in [NestJS Logger](https://docs.nestjs.com/techniques/logger).
 
 ## MikroORM
 
-- Inject `EntityManager` directly.
-  Do **not** inject repositories via `@InjectRepository` / `EntityRepository` — repositories are thin wrappers and add no value while complicating DI.
+- Inject `EntityManager` directly. Do **not** inject repositories via `@InjectRepository` / `EntityRepository` — repositories are thin wrappers and
+  add no value while complicating DI.
 
     ```ts
     // Good
@@ -61,22 +55,20 @@ alwaysApply: false
     ```
 
 - Prefer `entityManager.create(Entity, data)` over `new Entity()` — `create` forces a complete data object.
-- Down migrations are not required.
-  Use `throw new Error("Unsupported")` in the `down` method.
-  Issues are fixed forward via new deployments, never rollbacks.
+- Down migrations are not required. Use `throw new Error("Unsupported")` in the `down` method. Issues are fixed forward via new deployments, never
+  rollbacks.
 
 ## Entity column types
 
-- IDs: `type: "uuid"`, not auto-incrementing integers.
-  Sequential IDs leak counts and invite enumeration (`/users/1` → `/users/2`), UUIDs can be generated on the client before insert (used by page-tree documents), and they let data move between environments without ID collisions.
+- IDs: `type: "uuid"`, not auto-incrementing integers. Sequential IDs leak counts and invite enumeration (`/users/1` → `/users/2`), UUIDs can be
+  generated on the client before insert (used by page-tree documents), and they let data move between environments without ID collisions.
 - Strings: always `columnType: "text"` — never `varchar(n)`.
 - JSON: prefer `jsonb` over `json`.
 - Timestamps: `columnType: "timestamp with time zone"`.
 
 ## DB defaults
 
-Avoid DB-level defaults — they aren't available before insert and falsify the entity's TS types.
-Set the default in TS instead.
+Avoid DB-level defaults — they aren't available before insert and falsify the entity's TS types. Set the default in TS instead.
 
 ```ts
 // Bad
@@ -109,13 +101,11 @@ Exception: the upsert pattern may additionally use `defaultRaw`/`onUpdate` as a 
     }
     ```
 
-    Reason: Admin and Site consume the GraphQL schema (which exposes keys).
-    If keys and values diverge, the API gets the wrong value at runtime.
+    Reason: Admin and Site consume the GraphQL schema (which exposes keys). If keys and values diverge, the API gets the wrong value at runtime.
 
 ### Int vs Float
 
-TypeScript has only one `number`.
-Be explicit in GraphQL — otherwise Float (less strict) is chosen:
+TypeScript has only one `number`. Be explicit in GraphQL — otherwise Float (less strict) is chosen:
 
 ```ts
 @Field(() => Int)

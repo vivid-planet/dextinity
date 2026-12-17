@@ -4,15 +4,19 @@ sidebar_position: 0
 id: Overview
 ---
 
-Dextinity is a highly customizable platform for building modern applications based on a headless CMS.
+Dextinity is a highly customizable platform for building modern applications based on a headless
+CMS.
 
 The following design principles are considered:
 
 - [The Twelve-Factor App](https://12factor.net/)
-- Cloud-Native ([foundation/charter.md at main · cncf/foundation](https://github.com/cncf/foundation/blob/main/charter.md#1-mission-of-the-cloud-native-computing-foundation))
+- Cloud-Native
+  ([foundation/charter.md at main · cncf/foundation](https://github.com/cncf/foundation/blob/main/charter.md#1-mission-of-the-cloud-native-computing-foundation))
 - Microservices ([What are microservices?](https://microservices.io/))
-- Headless ([Headless content management system](https://en.wikipedia.org/wiki/Headless_content_management_system))
-- Infrastructure as Code ([What is Infrastructure as Code (IaC)?](https://www.redhat.com/en/topics/automation/what-is-infrastructure-as-code-iac))
+- Headless
+  ([Headless content management system](https://en.wikipedia.org/wiki/Headless_content_management_system))
+- Infrastructure as Code
+  ([What is Infrastructure as Code (IaC)?](https://www.redhat.com/en/topics/automation/what-is-infrastructure-as-code-iac))
 - Mobile first
 - Typescript everywhere
 
@@ -20,7 +24,8 @@ The following diagram visually highlights these principles.
 
 ![Architecture](./1-getting-started/images/application-baseline.jpg)
 
-A typical Dextinity application consists of multiple microservices which are shown in the following diagram.
+A typical Dextinity application consists of multiple microservices which are shown in the following
+diagram.
 
 ![Architecture](./1-getting-started/images/architecture.jpg)
 
@@ -38,17 +43,21 @@ Many of the highlighted microservices can be exchanged or omitted.
 
 You can build two types of applications with Dextinity:
 
-- **Content websites**: Websites that are primarily content-driven without a lot of structured data. Content websites heavily use the CMS features (page tree, blocks etc.) and have at least one site.
-- **Data-driven applications**: Applications that are primarily data-driven. Data-driven applications might not use the CMS features and might not have a site at all.
+- **Content websites**: Websites that are primarily content-driven without a lot of structured data.
+  Content websites heavily use the CMS features (page tree, blocks etc.) and have at least one site.
+- **Data-driven applications**: Applications that are primarily data-driven. Data-driven
+  applications might not use the CMS features and might not have a site at all.
 
 :::note
 
-This terms are used throughout the documentation as some concepts heavily differ between this two types.
+This terms are used throughout the documentation as some concepts heavily differ between this two
+types.
 
 :::
 
 ## Security policy and supported versions
 
-See our [security policy](https://github.com/vivid-planet/dextinity/security/policy) for the versions that receive security updates.
+See our [security policy](https://github.com/vivid-planet/dextinity/security/policy) for the
+versions that receive security updates.
 
 To report a vulnerability, email [security@vivid-planet.com](mailto:security@vivid-planet.com).

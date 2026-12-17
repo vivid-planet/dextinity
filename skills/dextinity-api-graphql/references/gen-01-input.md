@@ -31,12 +31,14 @@ export class ProductTagUpdateInput extends PartialType(ProductTagInput) {}
 - **UpdateInput** always `extends PartialType(EntityInput)` — no additional fields.
 - **`[OptionalProps]`** on the entity does NOT affect validation — still use `@IsNotEmpty()` for required fields.
 - **Exclude** from input: `id`, `createdAt`, `updatedAt`, `position` (handled separately), and fields that should not be user-editable.
-- **Nullable fields**: Use `@IsNullable()` (from `@dextinity/cms-api`) + `{ nullable: true, defaultValue: null }` on `@Field`. Exception: nested object fields (embedded/JSON objects, nested inputs) use `{ nullable: true }` without `defaultValue`.
+- **Nullable fields**: Use `@IsNullable()` (from `@dextinity/cms-api`) + `{ nullable: true, defaultValue: null }` on `@Field`. Exception: nested
+  object fields (embedded/JSON objects, nested inputs) use `{ nullable: true }` without `defaultValue`.
 - See field-specific reference files for per-type examples.
 
 ## Validation Reference
 
-Every input field MUST have validation decorators. These are the single source of truth for data integrity — the GraphQL type system alone is not sufficient.
+Every input field MUST have validation decorators. These are the single source of truth for data integrity — the GraphQL type system alone is not
+sufficient.
 
 ### Decorator Order Convention
 
@@ -56,7 +58,9 @@ Always apply decorators in this order (top to bottom):
 | Nullable (`?` or `nullable: true`) | `@IsNullable()` + type validator + `@Field({ nullable: true, defaultValue: null })` |
 | Has default value in entity        | `@IsNotEmpty()` in input — the DTO doesn't know about entity defaults               |
 
-> **Important**: `@IsNotEmpty()` rejects `null`, `undefined`, and empty strings. `@IsNullable()` skips all subsequent validators only when the value is `null` — `undefined` is still validated, which is why nullable fields get `defaultValue: null`. In the UpdateInput, `PartialType` makes every field optional. Don't use `@IsOptional()` in the input; the only exception is `position` (see [feature-01-position.md](feature-01-position.md)).
+> **Important**: `@IsNotEmpty()` rejects `null`, `undefined`, and empty strings. `@IsNullable()` skips all subsequent validators only when the value
+> is `null` — `undefined` is still validated, which is why nullable fields get `defaultValue: null`. In the UpdateInput, `PartialType` makes every
+> field optional. Don't use `@IsOptional()` in the input; the only exception is `position` (see [feature-01-position.md](feature-01-position.md)).
 
 ### Validator Mapping — Entity Property to Input Decorator
 
@@ -155,9 +159,13 @@ contacts: ContactInput[];
 ### Common Mistakes to Avoid
 
 - **Missing `@IsNotEmpty()`**: Every required field MUST have `@IsNotEmpty()`. Without it, empty strings and null values pass validation silently.
-- **Missing `@MaxLength()`**: If the entity has `@Property({ length: N })`, the input MUST have `@MaxLength(N)`. Without it, values exceeding the column length cause database errors at runtime. The API generator doesn't emit `@MaxLength()`; add it anyway.
-- **Wrong `PartialType` import**: Always from `@dextinity/cms-api`, never from `@nestjs/graphql`. The NestJS version doesn't preserve validators correctly.
-- **`@IsString()` for UUID relations**: ManyToOne relation fields use `@IsUUID()`, not `@IsString()`. Exception: FileUpload relations use `@IsString()` (still with `@Field(() => ID)`), because `FileUpload.id` is typed `string` although its column is `uuid`.
-- **Missing `@Type()` for nested objects**: Without `@Type()`, class-transformer cannot instantiate the nested class, and `@ValidateNested()` silently skips validation.
+- **Missing `@MaxLength()`**: If the entity has `@Property({ length: N })`, the input MUST have `@MaxLength(N)`. Without it, values exceeding the
+  column length cause database errors at runtime. The API generator doesn't emit `@MaxLength()`; add it anyway.
+- **Wrong `PartialType` import**: Always from `@dextinity/cms-api`, never from `@nestjs/graphql`. The NestJS version doesn't preserve validators
+  correctly.
+- **`@IsString()` for UUID relations**: ManyToOne relation fields use `@IsUUID()`, not `@IsString()`. Exception: FileUpload relations use
+  `@IsString()` (still with `@Field(() => ID)`), because `FileUpload.id` is typed `string` although its column is `uuid`.
+- **Missing `@Type()` for nested objects**: Without `@Type()`, class-transformer cannot instantiate the nested class, and `@ValidateNested()` silently
+  skips validation.
 - **`@IsOptional()` for nullable fields**: Use `@IsNullable()` from `@dextinity/cms-api` instead.
 - **`@IsNullable()` with `@IsNotEmpty()`**: Never combine these — they contradict each other. Use one or the other.

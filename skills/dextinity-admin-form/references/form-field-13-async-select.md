@@ -1,8 +1,12 @@
 # AsyncSelectField (Dropdown Relation)
 
-Alternative to `AsyncAutocompleteField` for relation fields. Renders a dropdown select that loads options asynchronously. Use when the number of options is small and a full autocomplete search is unnecessary.
+Alternative to `AsyncAutocompleteField` for relation fields. Renders a dropdown select that loads options asynchronously. Use when the number of
+options is small and a full autocomplete search is unnecessary.
 
-**When to use:** The API query returns **all items at once as a flat list** (`[Entity!]!`, generated with `paging: false`, no `search` parameter). The option list is small (< ~50 items). If the query is paginated (returns `{ nodes, totalCount }`), use [AsyncAutocompleteField](form-field-07-many-to-one.md) instead — a paginated query returns only the first 25 items unless `limit` is set, so options would silently be missing.
+**When to use:** The API query returns **all items at once as a flat list** (`[Entity!]!`, generated with `paging: false`, no `search` parameter). The
+option list is small (< ~50 items). If the query is paginated (returns `{ nodes, totalCount }`), use
+[AsyncAutocompleteField](form-field-07-many-to-one.md) instead — a paginated query returns only the first 25 items unless `limit` is set, so options
+would silently be missing.
 
 ## Basic usage
 
@@ -59,7 +63,8 @@ Add the `multiple` prop for ManyToMany relations:
 
 ## Dependent AsyncSelectFields
 
-For dependent selects (where one field's options depend on another field's value), see [form-pattern-01-conditional-fields.md](form-pattern-01-conditional-fields.md#pattern-cross-field-filtering-for-async-select-fields).
+For dependent selects (where one field's options depend on another field's value), see
+[form-pattern-01-conditional-fields.md](form-pattern-01-conditional-fields.md#pattern-cross-field-filtering-for-async-select-fields).
 
 ## When to use AsyncSelectField vs AsyncAutocompleteField
 

@@ -23,17 +23,22 @@
 
 - 9fa4ef1: Cache Brevo campaigns by scope and Brevo ID
 
-    `loadBrevoCampaignById` cached the campaign under the email campaign's ID instead of its Brevo ID, so it requested campaigns from Brevo that were already cached by `loadBrevoCampaignsByIds`.
-    Both now include the scope in the cache key, since scopes can use different Brevo accounts whose campaign IDs overlap. Before, `loadBrevoCampaignsByIds` could return a campaign cached for another scope.
+    `loadBrevoCampaignById` cached the campaign under the email campaign's ID instead of its Brevo ID, so it requested campaigns from Brevo that were
+    already cached by `loadBrevoCampaignsByIds`. Both now include the scope in the cache key, since scopes can use different Brevo accounts whose
+    campaign IDs overlap. Before, `loadBrevoCampaignsByIds` could return a campaign cached for another scope.
 
 - ec25940: Fix `BrevoApiCampaignsService.loadBrevoCampaignsByIds` not returning campaigns that aren't on the first page of Brevo's campaign list
 
-    Previously, paging stopped at the first page that contained none of the requested campaigns, so older campaigns were skipped, for instance when syncing the sending states of email campaigns.
-    Now, paging continues until all requested campaigns are found or Brevo returns the last page.
+    Previously, paging stopped at the first page that contained none of the requested campaigns, so older campaigns were skipped, for instance when
+    syncing the sending states of email campaigns. Now, paging continues until all requested campaigns are found or Brevo returns the last page.
 
 - 9825b41: Mark Brevo email campaigns as `FAILED` if sending them in the background was interrupted
 
-    If the API restarted while `sendBrevoEmailCampaignNow` was sending a campaign in the background, the campaign stayed `SCHEDULED` forever and couldn't be edited or sent again. A campaign that is still a draft in Brevo (or wasn't created in Brevo at all) one hour after it was scheduled is now set to `FAILED`, so it can be edited and sent again. A background send that takes longer than that is aborted before the campaign is sent, so the campaign isn't sent twice. Note that this limits campaigns to target groups that can be checked against the ECG RTR list within an hour, which is roughly 100,000 contacts.
+    If the API restarted while `sendBrevoEmailCampaignNow` was sending a campaign in the background, the campaign stayed `SCHEDULED` forever and
+    couldn't be edited or sent again. A campaign that is still a draft in Brevo (or wasn't created in Brevo at all) one hour after it was scheduled is
+    now set to `FAILED`, so it can be edited and sent again. A background send that takes longer than that is aborted before the campaign is sent, so
+    the campaign isn't sent twice. Note that this limits campaigns to target groups that can be checked against the ECG RTR list within an hour, which
+    is roughly 100,000 contacts.
 
 - Updated dependencies [e91490a]
 - Updated dependencies [edf91ce]
@@ -48,7 +53,9 @@
 
 - 9918560: Send Brevo email campaigns in the background and add a `FAILED` sending state
 
-    Sending a large campaign with `sendBrevoEmailCampaignNow` could exceed the gateway timeout. The mutation now returns right after setting the campaign to `SCHEDULED`, and the campaign is sent in the background. If sending fails, or the campaign has no target group to send to, the campaign is set to `FAILED`.
+    Sending a large campaign with `sendBrevoEmailCampaignNow` could exceed the gateway timeout. The mutation now returns right after setting the
+    campaign to `SCHEDULED`, and the campaign is sent in the background. If sending fails, or the campaign has no target group to send to, the
+    campaign is set to `FAILED`.
 
     The admin shows failed campaigns with a red indicator, and they can be edited and sent again.
 
@@ -56,15 +63,16 @@
 
 - a63e95d: Allow contacts that already exist in Brevo to subscribe in another scope
 
-    Previously, subscribing failed with `ERROR_CONTACT_ALREADY_EXISTS` as soon as the email address existed in Brevo, for example because the contact had subscribed in another scope.
-    Now, `ERROR_CONTACT_ALREADY_EXISTS` is only returned when the contact is already in the scope's main list.
-    With double opt-in, the confirmation mail is sent again and the contact is added to the scope's lists after confirmation.
-    Without double opt-in (admin contact creation), the existing contact is added to the scope's lists and its attributes are updated.
-    Because the attributes are shared by all scopes, the contact's target groups in the other scopes it subscribed to are updated to the new attributes as well.
-    Contacts that unsubscribed from the scope's main list or are blacklisted in Brevo are rejected with `ERROR_CONTACT_IS_BLACKLISTED`.
+    Previously, subscribing failed with `ERROR_CONTACT_ALREADY_EXISTS` as soon as the email address existed in Brevo, for example because the contact
+    had subscribed in another scope. Now, `ERROR_CONTACT_ALREADY_EXISTS` is only returned when the contact is already in the scope's main list. With
+    double opt-in, the confirmation mail is sent again and the contact is added to the scope's lists after confirmation. Without double opt-in (admin
+    contact creation), the existing contact is added to the scope's lists and its attributes are updated. Because the attributes are shared by all
+    scopes, the contact's target groups in the other scopes it subscribed to are updated to the new attributes as well. Contacts that unsubscribed
+    from the scope's main list or are blacklisted in Brevo are rejected with `ERROR_CONTACT_IS_BLACKLISTED`.
 
-    `BrevoContactsService.subscribeBrevoContact` now returns the `SubscribeResponse` from `createContact` instead of `SUCCESSFUL` for every non-empty response.
-    An already subscribed contact is still reported as `SUCCESSFUL`, so the public subscribe endpoint does not reveal which email addresses are subscribed.
+    `BrevoContactsService.subscribeBrevoContact` now returns the `SubscribeResponse` from `createContact` instead of `SUCCESSFUL` for every non-empty
+    response. An already subscribed contact is still reported as `SUCCESSFUL`, so the public subscribe endpoint does not reveal which email addresses
+    are subscribed.
 
 - Updated dependencies [41492ce]
 - Updated dependencies [d9c1a9b]
@@ -181,15 +189,18 @@
 
 - b855b96: Assign the target groups passed to `createBrevoEmailCampaign` to the campaign
 
-    The `brevoTargetGroups` input field was spread into the entity as-is, but the entity property is named `targetGroups`, so newly created campaigns ended up without any target groups.
+    The `brevoTargetGroups` input field was spread into the entity as-is, but the entity property is named `targetGroups`, so newly created campaigns
+    ended up without any target groups.
 
 - 4a1da4e: Exclude the TypeScript build cache from the published packages
 
-    The published tarballs contained the `.tsbuildinfo` files that TypeScript writes next to the build output for incremental builds — 1.3 MB of build cache in `@dextinity/cms-api` alone, which has no use outside the repository.
+    The published tarballs contained the `.tsbuildinfo` files that TypeScript writes next to the build output for incremental builds — 1.3 MB of build
+    cache in `@dextinity/cms-api` alone, which has no use outside the repository.
 
 - 36f7f17: Replace the deprecated `lodash.isequal` dependency with Node's built-in `util`
 
-    `lodash.isequal` is deprecated and isn't needed — Node's `isDeepStrictEqual` from `util` covers the deep comparisons we use it for, with the same results for the compared values (plain JSON block data and content scopes). Both packages drop the `lodash.isequal` dependency.
+    `lodash.isequal` is deprecated and isn't needed — Node's `isDeepStrictEqual` from `util` covers the deep comparisons we use it for, with the same
+    results for the compared values (plain JSON block data and content scopes). Both packages drop the `lodash.isequal` dependency.
 
 - Updated dependencies [44125b9]
 - Updated dependencies [383e9ed]
@@ -209,9 +220,12 @@
 
 - 2b42996: Add `@RootBlockEntity()` and `@EntityInfo()` to the email campaign entity
 
-    The entity created by `createEmailCampaignEntity` has a root block (`content`), but was missing `@RootBlockEntity()`, so it wasn't picked up by the root block discovery. Blocks used inside an email campaign therefore never appeared in the block index: dependencies of the campaign's content weren't tracked, DAM files used in a campaign showed no usages, and their IDs weren't remapped when copying between scopes.
+    The entity created by `createEmailCampaignEntity` has a root block (`content`), but was missing `@RootBlockEntity()`, so it wasn't picked up by
+    the root block discovery. Blocks used inside an email campaign therefore never appeared in the block index: dependencies of the campaign's content
+    weren't tracked, DAM files used in a campaign showed no usages, and their IDs weren't remapped when copying between scopes.
 
-    `@EntityInfo()` was missing as well, so the campaign had no entry in the `EntityInfo` view. Anything referencing a campaign (dependencies and warnings) couldn't resolve a name for it and logged a warning about the missing decorator instead.
+    `@EntityInfo()` was missing as well, so the campaign had no entry in the `EntityInfo` view. Anything referencing a campaign (dependencies and
+    warnings) couldn't resolve a name for it and logged a warning about the missing decorator instead.
 
     The entity now uses `title` as name and `subject` as secondary information.
 
@@ -396,13 +410,16 @@
 
 - 77a371e: Prevent importing dev dependencies in the API
 
-    Add `import/no-extraneous-dependencies` rule with `devDependencies` restriction to the NestJS ESLint config, preventing accidental imports of dev-only packages in production source files. Dev dependencies may only be imported in test files.
+    Add `import/no-extraneous-dependencies` rule with `devDependencies` restriction to the NestJS ESLint config, preventing accidental imports of
+    dev-only packages in production source files. Dev dependencies may only be imported in test files.
 
-    Fix `@comet/brevo-api` to correctly declare `@nestjs/graphql`, `graphql`, `graphql-scalars`, `lodash.isequal`, and `uuid` as dependencies/peerDependencies instead of devDependencies, since they are imported in source code.
+    Fix `@comet/brevo-api` to correctly declare `@nestjs/graphql`, `graphql`, `graphql-scalars`, `lodash.isequal`, and `uuid` as
+    dependencies/peerDependencies instead of devDependencies, since they are imported in source code.
 
 - f932845: Update `@getbrevo/brevo` to v5
 
-    The transactional mail service's `send` method now accepts a `SendTransacEmailRequest` (without `sender`) instead of a `SendSmtpEmail`. The commonly used fields (`to`, `subject`, `htmlContent`, `textContent`) are unchanged, so existing calls continue to work.
+    The transactional mail service's `send` method now accepts a `SendTransacEmailRequest` (without `sender`) instead of a `SendSmtpEmail`. The
+    commonly used fields (`to`, `subject`, `htmlContent`, `textContent`) are unchanged, so existing calls continue to work.
 
 ### Minor Changes
 
@@ -463,7 +480,8 @@
 
 - f932845: Update `@getbrevo/brevo` to v5
 
-    The transactional mail service's `send` method now accepts a `SendTransacEmailRequest` (without `sender`) instead of a `SendSmtpEmail`. The commonly used fields (`to`, `subject`, `htmlContent`, `textContent`) are unchanged, so existing calls continue to work.
+    The transactional mail service's `send` method now accepts a `SendTransacEmailRequest` (without `sender`) instead of a `SendSmtpEmail`. The
+    commonly used fields (`to`, `subject`, `htmlContent`, `textContent`) are unchanged, so existing calls continue to work.
 
 ### Patch Changes
 
@@ -512,9 +530,11 @@
 
 - 77a371e: Prevent importing dev dependencies in the API
 
-    Add `import/no-extraneous-dependencies` rule with `devDependencies` restriction to the NestJS ESLint config, preventing accidental imports of dev-only packages in production source files. Dev dependencies may only be imported in test files.
+    Add `import/no-extraneous-dependencies` rule with `devDependencies` restriction to the NestJS ESLint config, preventing accidental imports of
+    dev-only packages in production source files. Dev dependencies may only be imported in test files.
 
-    Fix `@comet/brevo-api` to correctly declare `@nestjs/graphql`, `graphql`, `graphql-scalars`, `lodash.isequal`, and `uuid` as dependencies/peerDependencies instead of devDependencies, since they are imported in source code.
+    Fix `@comet/brevo-api` to correctly declare `@nestjs/graphql`, `graphql`, `graphql-scalars`, `lodash.isequal`, and `uuid` as
+    dependencies/peerDependencies instead of devDependencies, since they are imported in source code.
 
 ### Minor Changes
 
@@ -636,7 +656,8 @@
 
 - 297ceeb: Prefix all entities and API requests with `brevo` to prevent naming issues in projects.
 
-    Update the entity name in the `additionalPageTreeNodeFieldsFragment` GraphQL fragment from `TargetGroup` to `BrevoTargetGroup` in the `targetGroupFormConfig`.
+    Update the entity name in the `additionalPageTreeNodeFieldsFragment` GraphQL fragment from `TargetGroup` to `BrevoTargetGroup` in the
+    `targetGroupFormConfig`.
 
     ```
     export const additionalPageTreeNodeFieldsFragment = {
@@ -672,7 +693,8 @@
 
 - 9126afd: Resolve Issues with Brevo Config Page Permissions
     - Address a bug that required the brevo-newsletter-config permission to send email campaigns from the admin interface.
-    - Improve error handling by enhancing the styling and incorporating a MUI Alert component to clearly display messages when the configuration is missing.
+    - Improve error handling by enhancing the styling and incorporating a MUI Alert component to clearly display messages when the configuration is
+      missing.
 
 - cf4405c: Improve error handling for adding contacts:
     - Display specific error messages when attempting to create a contact that already exists or is blacklisted.
@@ -774,7 +796,8 @@
 
 - c4041de: Add `BlacklistedContacts` table to store hashed blacklisted contacts to prevent importing blacklisted contacts
 
-    If adding contacts without sending a double opt-in email is enabled, use `createBlacklistedContactsEntity` for creating a `BlacklistedContacts` entity. Pass `Scope` and add it to the `AppModule`:
+    If adding contacts without sending a double opt-in email is enabled, use `createBlacklistedContactsEntity` for creating a `BlacklistedContacts`
+    entity. Pass `Scope` and add it to the `AppModule`:
 
     ```diff
               BrevoModule.register({
@@ -826,7 +849,8 @@
 
     When a user adds a contact and skips sending the double opt-in email, the action is logged.
 
-    If adding contacts without sending a double opt-in email is allowed, use `createBrevoEmailImportLogEntity` for creating `brevo-email-import-log` entity. Pass `Scope` and add it to the `AppModule`:
+    If adding contacts without sending a double opt-in email is allowed, use `createBrevoEmailImportLogEntity` for creating `brevo-email-import-log`
+    entity. Pass `Scope` and add it to the `AppModule`:
 
     ```diff
               BrevoModule.register({
@@ -842,7 +866,8 @@
 
 - fc3bc63: Fix scope parameter handling in `doubleOptInTemplates` query
 
-    Previously, the `scope` parameter in the `doubleOptInTemplates` query was not properly handled, causing it to always resolve to `undefined`. This update:
+    Previously, the `scope` parameter in the `doubleOptInTemplates` query was not properly handled, causing it to always resolve to `undefined`. This
+    update:
     - Adds proper scope parameter handling in the API
     - Implements scope parameter passing from the admin interface
     - Ensures correct template filtering based on scope
@@ -850,7 +875,9 @@
 - a560a50: Fix an issue with scope handling that prevented saving test contacts and configuration settings
 - f4e0c24: Fix CSV import by correcting types
 
-    Previously, the type string[][] was used for the failedColumns field in the CSV import. While this worked in earlier versions, it caused an error after recent package updates. This issue has been resolved by changing the type to JSONObject, ensuring compatibility with the updated dependencies.
+    Previously, the type string[][] was used for the failedColumns field in the CSV import. While this worked in earlier versions, it caused an error
+    after recent package updates. This issue has been resolved by changing the type to JSONObject, ensuring compatibility with the updated
+    dependencies.
 
 ## 3.0.3
 
@@ -896,8 +923,9 @@
 
 - adb69fd: Refactor brevo contact import to upload files to public uploads temporarily
 
-    The files for the brevo contact import now get temporarily stored in the public uploads until the import is concluded.
-    This change prepares for future imports to be handled in a separate job, allowing more than 100 contacts to be imported without exhausting api resources or blocking the event loop.
+    The files for the brevo contact import now get temporarily stored in the public uploads until the import is concluded. This change prepares for
+    future imports to be handled in a separate job, allowing more than 100 contacts to be imported without exhausting api resources or blocking the
+    event loop.
 
     It is now necessary to import the `PublicUploadsModule` in the project's `AppModule` and configure it to accept csv files.
 
@@ -913,8 +941,8 @@
 
     Add new `NewsletterImageBlock`
 
-- cc4bd07: Add a brevo configuration field for `allowedRedirectionUrl`
-  Env vars containing this information can be removed and must be removed from the brevo module configuration.
+- cc4bd07: Add a brevo configuration field for `allowedRedirectionUrl` Env vars containing this information can be removed and must be removed from
+  the brevo module configuration.
 
     ```diff
     BrevoModule.register({
@@ -933,8 +961,8 @@
     The environment variable BREVO_DOUBLE_OPT_IN_TEMPLATE_ID can be removed, as it is now available as a maintainable variable in the admin interface.
 
 - 7215ec1: Add `folderId` to `BrevoConfig` to allow overwriting the default folderId `1`
-- 4fb6b8f: A required brevo config page must now be generated with `createBrevoConfigPage`.
-  All necessary brevo configuration (for each scope) must be configured within this page for emails campaigns to be sent.
+- 4fb6b8f: A required brevo config page must now be generated with `createBrevoConfigPage`. All necessary brevo configuration (for each scope) must be
+  configured within this page for emails campaigns to be sent.
 
     ```diff
     + const BrevoConfigPage = createBrevoConfigPage({
@@ -1003,11 +1031,14 @@
 
     Add better feedback after a csv import when something goes wrong. User can download a file with failing rows.
 
-    Fix a bug when importing via csv in a targetgroup. The contact was only added to the manually assigned contacts and not to the actual target group.
+    Fix a bug when importing via csv in a targetgroup. The contact was only added to the manually assigned contacts and not to the actual target
+    group.
 
 - acffd63: Support multiselect values in contact import
 
-    Previously the contact import did not support multiselect values since brevo expects an array of values and the csv import only sent values as strings. Now the import value gets transformed to an array in case the contact attribute should be of type array. The value in the csv file's column needs to be separated with a comma in case of multiple selected values.
+    Previously the contact import did not support multiselect values since brevo expects an array of values and the csv import only sent values as
+    strings. Now the import value gets transformed to an array in case the contact attribute should be of type array. The value in the csv file's
+    column needs to be separated with a comma in case of multiple selected values.
 
 ## 2.1.1
 
@@ -1019,7 +1050,8 @@
 
 ### Minor Changes
 
-- 3606421: Brevo returns a 404 error when an email address is not found and a 400 error if an invalid email is provided. Instead of handling only one of these errors, both status codes must be ignored to prevent the contact search from throwing an error.
+- 3606421: Brevo returns a 404 error when an email address is not found and a 400 error if an invalid email is provided. Instead of handling only one
+  of these errors, both status codes must be ignored to prevent the contact search from throwing an error.
 
 ## 2.0.2
 
@@ -1027,11 +1059,14 @@
 
 - 06c18b7: Fix campaign statistics
 
-    Addressed an issue where the globalStats property was being used to retrieve campaign stats, but it wasn’t working as expected. We now use the campaignStats property instead, which returns a list. The first value from this list is now used to show accurate campaign statistics.
+    Addressed an issue where the globalStats property was being used to retrieve campaign stats, but it wasn’t working as expected. We now use the
+    campaignStats property instead, which returns a list. The first value from this list is now used to show accurate campaign statistics.
 
 - b1cff9b: Fix searching contacts
 
-    Previously, Brevo returned a 400 error when an email address was not found. The implementation has been updated to correctly handle the 404 status code instead of 400. As a result, the contact search functionality now works as expected without throwing an error when no matching email address is found.
+    Previously, Brevo returned a 400 error when an email address was not found. The implementation has been updated to correctly handle the 404 status
+    code instead of 400. As a result, the contact search functionality now works as expected without throwing an error when no matching email address
+    is found.
 
 ## 2.0.1
 
@@ -1045,7 +1080,8 @@
 
 - 7461c8b: Basic migrations for EmailCampaign and TargetGroup are now available in the module directly.
 
-    They must be imported into the project and added to the `migrationsList` in the `ormConfig`. Migrations for adding the `scope` and `filters` must still be done in the project's migrations.
+    They must be imported into the project and added to the `migrationsList` in the `ormConfig`. Migrations for adding the `scope` and `filters` must
+    still be done in the project's migrations.
 
     ```diff
     export const ormConfig = createOrmConfig({
@@ -1062,7 +1098,8 @@
     **Breaking Changes**:
     - Requires adaption of the project's migrations
 
-- 6b5b9a4: The `allowedRedirectUrl` must now be configured within the resolveConfig for each specific scope, instead of being set once for all scopes in the brevo config.
+- 6b5b9a4: The `allowedRedirectUrl` must now be configured within the resolveConfig for each specific scope, instead of being set once for all scopes
+  in the brevo config.
 
     ```diff
        BrevoModule.register({
@@ -1119,7 +1156,8 @@
     });
     ```
 
-    The `redirectUrlForImport` will usually be the site URL of a scope. It is used by the CSV contact import as redirect target after the user completes the double opt-in.
+    The `redirectUrlForImport` will usually be the site URL of a scope. It is used by the CSV contact import as redirect target after the user
+    completes the double opt-in.
 
 - b254b38: Removes the brevo config page, `createBrevoConfigPage` is no longer available.
 
@@ -1129,8 +1167,8 @@
     -    });
     ```
 
-    Brevo config now must be set in the api brevo module initialization and can be adjusted depending on the scope.
-    Scope argument was added to resolver and service functions to ensure the correct config is used for passed scope.
+    Brevo config now must be set in the api brevo module initialization and can be adjusted depending on the scope. Scope argument was added to
+    resolver and service functions to ensure the correct config is used for passed scope.
 
     ```diff
         BrevoModule.register({
@@ -1157,10 +1195,12 @@
 
 ### Minor Changes
 
-- d21db92: Add `DeleteUnsubscribedBrevoContactsConsole` job to enable the deletion of blocklisted contacts. This job can be utilized as a cronjob to periodically clean up the blocklisted contacts.
+- d21db92: Add `DeleteUnsubscribedBrevoContactsConsole` job to enable the deletion of blocklisted contacts. This job can be utilized as a cronjob to
+  periodically clean up the blocklisted contacts.
 - 31f1241: Export `BrevoContactsService` so that it can be used in the application
 
-    This allows, for example, adding a custom REST request in the application to subscribe to the newsletter. The application should then add reCAPTCHA before calling the BrevoContactsService to prevent problems with bots.
+    This allows, for example, adding a custom REST request in the application to subscribe to the newsletter. The application should then add
+    reCAPTCHA before calling the BrevoContactsService to prevent problems with bots.
 
 - e774ecb: Allow manually assigning contacts to a target group
 
@@ -1172,7 +1212,8 @@
 
     You can import CSV files via the Admin interface or via CLI command.
 
-    **Note:** For the import to work, you must provide a `redirectUrlForImport` to the `BrevoModule` in the API and an `apiUrl` to the `BrevoConfigProvider` in the admin. See the respective changelog entries for more information.
+    **Note:** For the import to work, you must provide a `redirectUrlForImport` to the `BrevoModule` in the API and an `apiUrl` to the
+    `BrevoConfigProvider` in the admin. See the respective changelog entries for more information.
 
     CLI command:
 
@@ -1196,8 +1237,7 @@
     ```
 
 - f7c0fdd: Allow sending a campaign to multiple target groups
-- 42746b1: Add an edit page for brevo contacts
-  It is possible to configure additional form fields for this page in the `createBrevoContactsPage`.
+- 42746b1: Add an edit page for brevo contacts It is possible to configure additional form fields for this page in the `createBrevoContactsPage`.
 
     ```diff
         createBrevoContactsPage({
@@ -1207,9 +1247,10 @@
         });
     ```
 
-- 3407537: Add `id` to the POST request to the mailing frontend, enabling applications to use the `id` to generate a `browserUrl` for rendering the email in a web browser.
-- 44fcc6c: A required brevo config page must now be generated with `createBrevoConfigPage`.
-  All necessary brevo configuration (for each scope) must be configured within this page for emails campaigns to be sent.
+- 3407537: Add `id` to the POST request to the mailing frontend, enabling applications to use the `id` to generate a `browserUrl` for rendering the
+  email in a web browser.
+- 44fcc6c: A required brevo config page must now be generated with `createBrevoConfigPage`. All necessary brevo configuration (for each scope) must be
+  configured within this page for emails campaigns to be sent.
 
     ```diff
     + const BrevoConfigPage = createBrevoConfigPage({

@@ -1,6 +1,7 @@
 # Block Fields (DamImageBlock, RTE, etc.)
 
-Block fields integrate CMS block components (DAM images, rich text editors, custom blocks) into Final Form. They require special state/output conversion.
+Block fields integrate CMS block components (DAM images, rich text editors, custom blocks) into Final Form. They require special state/output
+conversion.
 
 ## Setup
 
@@ -63,7 +64,8 @@ image: rootBlocks.image.state2Output(formValues.image),
 
 ## GQL fragment
 
-Include the block field by name in the fragment (e.g. `image`) — the API returns the block data as JSON, and `input2State` needs it to initialize the form. The form value type replaces it via `Omit` + `BlockState`.
+Include the block field by name in the fragment (e.g. `image`) — the API returns the block data as JSON, and `input2State` needs it to initialize the
+form. The form value type replaces it via `Omit` + `BlockState`.
 
 ## Rules
 

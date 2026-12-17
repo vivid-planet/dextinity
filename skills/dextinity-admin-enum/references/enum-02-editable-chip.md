@@ -1,9 +1,9 @@
 # Editable Chip Component
 
-Wraps the enum chip with an Apollo query and mutation, allowing the user to change the enum value for a specific entity directly from the chip dropdown.
+Wraps the enum chip with an Apollo query and mutation, allowing the user to change the enum value for a specific entity directly from the chip
+dropdown.
 
-**Naming convention:** `{EnumName}ChipEditableFor{EntityName}`
-Example: `LocationStatus` on `Location` → `LocationStatusChipEditableForLocation`
+**Naming convention:** `{EnumName}ChipEditableFor{EntityName}` Example: `LocationStatus` on `Location` → `LocationStatusChipEditableForLocation`
 
 ## Prerequisites
 
@@ -94,7 +94,8 @@ export const {EnumName}ChipEditableFor{EntityName}: FunctionComponent<{EnumName}
 
 ## DataGrid Integration
 
-When using an editable chip inside a DataGrid column with `onRowClick`, you **must** stop event propagation on both `onClick` and `onMouseDown`. Otherwise the DataGrid captures the events for cell selection and row navigation, making the chip unclickable or requiring a double click.
+When using an editable chip inside a DataGrid column with `onRowClick`, you **must** stop event propagation on both `onClick` and `onMouseDown`.
+Otherwise the DataGrid captures the events for cell selection and row navigation, making the chip unclickable or requiring a double click.
 
 ```tsx
 {

@@ -72,11 +72,15 @@ import { OnChangeField } from "@dextinity/admin";
 
 ## Pattern: Cross-field filtering for async select fields
 
-When one async select field should filter its options based on another field's value (e.g. selecting a category first, then filtering products by that category), extract the dependent field into a reusable component that accepts a filter prop.
+When one async select field should filter its options based on another field's value (e.g. selecting a category first, then filtering products by that
+category), extract the dependent field into a reusable component that accepts a filter prop.
 
 ### Reusable filtered component
 
-Create a reusable `<RelatedEntity>AsyncSelectField` (or `AsyncAutocompleteField` for large option sets or paginated queries) that accepts filter variables as a prop. The example below assumes a non-paginated query that returns a flat list (see [form-field-13-async-select.md](form-field-13-async-select.md)). Place it in the related entity's domain folder, following the same pattern as [form-field-07-many-to-one.md](form-field-07-many-to-one.md).
+Create a reusable `<RelatedEntity>AsyncSelectField` (or `AsyncAutocompleteField` for large option sets or paginated queries) that accepts filter
+variables as a prop. The example below assumes a non-paginated query that returns a flat list (see
+[form-field-13-async-select.md](form-field-13-async-select.md)). Place it in the related entity's domain folder, following the same pattern as
+[form-field-07-many-to-one.md](form-field-07-many-to-one.md).
 
 **GQL Definitions**
 

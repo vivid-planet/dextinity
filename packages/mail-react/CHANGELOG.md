@@ -26,10 +26,13 @@
 
     A block with its `className` on several elements, for instance a rich text in a column, got a separate box for each element.
 
-- eddb0bf: Fix distorted `MjmlImage` and `MjmlPixelImageBlock` images in Outlook.com when the part of the window that shows the mail is narrower than the mail
+- eddb0bf: Fix distorted `MjmlImage` and `MjmlPixelImageBlock` images in Outlook.com when the part of the window that shows the mail is narrower than
+  the mail
 - 864ef8f: Ship the Outlook style properties in the published types
 
-    The package adds `msoLineHeightRule` and `msoPaddingAlt` to React's `CSSProperties`, and `bgcolor` to the attributes of `<td>`. These types were not in the published package, so the inline Outlook styles that the docs ask for, such as `msoLineHeightRule: "exactly"` next to a manual `lineHeight`, caused a type error. The types now come with the package:
+    The package adds `msoLineHeightRule` and `msoPaddingAlt` to React's `CSSProperties`, and `bgcolor` to the attributes of `<td>`. These types were
+    not in the published package, so the inline Outlook styles that the docs ask for, such as `msoLineHeightRule: "exactly"` next to a manual
+    `lineHeight`, caused a type error. The types now come with the package:
 
     ```tsx
     <td bgcolor="#ffffff" style={{ lineHeight: "20px", msoLineHeightRule: "exactly" }}>
@@ -37,7 +40,8 @@
 
 - 5d0bcbc: Support Storybook 11 in the Storybook addon
 
-    The "Use public image URLs" toggle used `IconButton` and `WithTooltip`, which Storybook 11 removed, so a Storybook 11 build with the addon failed. The addon still supports Storybook 10.
+    The "Use public image URLs" toggle used `IconButton` and `WithTooltip`, which Storybook 11 removed, so a Storybook 11 build with the addon failed.
+    The addon still supports Storybook 10.
 
 ## 10.16.0
 
@@ -45,7 +49,9 @@
 
 - 581ceb4: Add `rewriteImageSrc` to `Config`
 
-    The function returns the `src` that `HtmlImage`, `MjmlImage`, `HtmlPixelImageBlock` and `MjmlPixelImageBlock` render for an image, including the image in classic Outlook's VML. Use it when mail clients can't load an image from its own URL, e.g. to reference an attachment of the sent mail instead:
+    The function returns the `src` that `HtmlImage`, `MjmlImage`, `HtmlPixelImageBlock` and `MjmlPixelImageBlock` render for an image, including the
+    image in classic Outlook's VML. Use it when mail clients can't load an image from its own URL, e.g. to reference an attachment of the sent mail
+    instead:
 
     ```tsx
     <MjmlMailRoot config={{ rewriteImageSrc: ({ src }) => `cid:${registerInlineImage(src)}` }}>
@@ -57,7 +63,8 @@
 
 - a777c2c: Request a valid image width for full-width pixel image blocks
 
-    `HtmlPixelImageBlock` and `MjmlPixelImageBlock` requested twice the width unrounded when `width` equaled `largestPossibleRenderWidth` (by default `theme.sizes.bodyWidth`), e.g. `1200`. The API's image route rejects widths that aren't in the allowed image sizes, so the image failed to load.
+    `HtmlPixelImageBlock` and `MjmlPixelImageBlock` requested twice the width unrounded when `width` equaled `largestPossibleRenderWidth` (by default
+    `theme.sizes.bodyWidth`), e.g. `1200`. The API's image route rejects widths that aren't in the allowed image sizes, so the image failed to load.
     The blocks now always round to one of `validSizes`, and use `largestPossibleRenderWidth` when it is larger than `width`, as documented.
 
 - e7f8eee: Fix a crash in `renderMailHtml` when a font family has quotes
@@ -72,8 +79,8 @@ No changes in this release.
 
 - 7a80dfc: Add a `textClassName` prop to the rich-text components of `createRichTextBlock` and `createTipTapRichTextBlock`
 
-    The components put the class on each text element they render.
-    The rich-text components have no root element of their own, so for a rich text inside a column, pass the class from `withPreview` this way to make it selectable in the block preview:
+    The components put the class on each text element they render. The rich-text components have no root element of their own, so for a rich text
+    inside a column, pass the class from `withPreview` this way to make it selectable in the block preview:
 
     ```tsx
     <MjmlRichTextBlock data={data} textClassName={className} />
@@ -83,8 +90,8 @@ No changes in this release.
 
 - d1393a0: Stop joining the children of `MjmlStyle`, `MjmlComment`, `MjmlConditionalComment`, and `MjmlYahooStyle` with commas
 
-    With several children, for example a list of rules from `.map()` or text with expressions, these components put a comma between them.
-    In a stylesheet, the comma makes the next rule invalid, and mail clients ignore that rule without an error.
+    With several children, for example a list of rules from `.map()` or text with expressions, these components put a comma between them. In a
+    stylesheet, the comma makes the next rule invalid, and mail clients ignore that rule without an error.
 
     ```tsx
     <MjmlStyle>{[".a{color:red}", ".b{color:blue}"]}</MjmlStyle>
@@ -131,9 +138,11 @@ No changes in this release.
     );
     ```
 
-    Pass the block's props as the type argument of `withPreview`, as in `withPreview<PropsWithData<MailButtonBlockData>>`, and it adds the `className` to them.
+    Pass the block's props as the type argument of `withPreview`, as in `withPreview<PropsWithData<MailButtonBlockData>>`, and it adds the `className`
+    to them.
 
-    In the block preview page, pass the result of `useIFrameBridge` to `useRefToRegisterMailBlocksForPreview`, and put the ref it returns on the element that contains the mail HTML:
+    In the block preview page, pass the result of `useIFrameBridge` to `useRefToRegisterMailBlocksForPreview`, and put the ref it returns on the
+    element that contains the mail HTML:
 
     ```tsx
     const mailContainerRef = useRefToRegisterMailBlocksForPreview<HTMLSpanElement>(useIFrameBridge());
@@ -146,10 +155,9 @@ No changes in this release.
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 ## 10.10.0
 
@@ -157,8 +165,9 @@ No changes in this release.
 
 - dd4f424: Disable `mj-include` in the server `renderMailHtml` by default
 
-    Security fix for [CVE-2025-67898](https://github.com/advisories/GHSA-45h5-66jx-r2wf): in `mjml` 4, an `<mj-include>` in the MJML can read files on the server into the rendered mail.
-    Projects that use `mj-include` must pass `ignoreIncludes: false`. Otherwise, the include is removed without a warning.
+    Security fix for [CVE-2025-67898](https://github.com/advisories/GHSA-45h5-66jx-r2wf): in `mjml` 4, an `<mj-include>` in the MJML can read files on
+    the server into the rendered mail. Projects that use `mj-include` must pass `ignoreIncludes: false`. Otherwise, the include is removed without a
+    warning.
 
 ## 10.9.1
 
@@ -168,7 +177,8 @@ No changes in this release.
 
 - aca736f: Add `createTipTapRichTextBlock`
 
-    Renders CMS Tip-Tap rich text block data in emails, the successor to the draft-js block that `createRichTextBlock` renders. It goes through the same components and class names, so styling written for one block applies to the other.
+    Renders CMS Tip-Tap rich text block data in emails, the successor to the draft-js block that `createRichTextBlock` renders. It goes through the
+    same components and class names, so styling written for one block applies to the other.
 
     **Example**
 
@@ -201,7 +211,8 @@ No changes in this release.
 
 - 82dfa79: Fix rounded images rendering a pixel too large in classic Outlook
 
-    Two images side by side made their section wider than the body width. Affects `MjmlImage`, `HtmlImage`, `MjmlPixelImageBlock` and `HtmlPixelImageBlock`.
+    Two images side by side made their section wider than the body width. Affects `MjmlImage`, `HtmlImage`, `MjmlPixelImageBlock` and
+    `HtmlPixelImageBlock`.
 
 ## 10.4.0
 
@@ -241,7 +252,8 @@ No changes in this release.
 
     `borderRadius` on `MjmlImage`, `HtmlImage`, `MjmlPixelImageBlock` and `HtmlPixelImageBlock` now also rounds the image in classic Outlook.
 
-    Classic Outlook rounds the image only when `width` and `height` are given in pixels, and the radius is given in pixels or as `"50%"`. In every other case the image stays square in that client.
+    Classic Outlook rounds the image only when `width` and `height` are given in pixels, and the radius is given in pixels or as `"50%"`. In every
+    other case the image stays square in that client.
 
 - c980b75: Fix the `MjmlButton` background image not reaching clients that drop `<style>` blocks
 
@@ -317,9 +329,11 @@ No changes in this release.
 
 - 706e44e: Fix the stray `mj-text` tag and spacing in the RichText block's nested lists
 
-    A nested level rendered a literal `mj-text` tag into the compiled mail, and the text variant's block spacing fell below that level's last item instead of below the whole list.
+    A nested level rendered a literal `mj-text` tag into the compiled mail, and the text variant's block spacing fell below that level's last item
+    instead of below the whole list.
 
-    A nested table no longer carries the variant modifier — scope such a rule to the outermost list's variant, which reaches every level. Two new modifiers name a level directly: `richTextBlock__list--depth<Level>` and `richTextBlock__list--nested`.
+    A nested table no longer carries the variant modifier — scope such a rule to the outermost list's variant, which reaches every level. Two new
+    modifiers name a level directly: `richTextBlock__list--depth<Level>` and `richTextBlock__list--nested`.
 
 - b5ab577: Space rich-text list items evenly at every nesting level
 
@@ -342,7 +356,8 @@ No changes in this release.
 
 - 80458d2: Add `theme.list` spacing tokens for the lists rendered by the RichText block
 
-    `indent` sets the space before the marker, `markerGap` the space between the marker and the item's text, and `itemSpacing` the space between items. All three accept responsive values.
+    `indent` sets the space before the marker, `markerGap` the space between the marker and the item's text, and `itemSpacing` the space between
+    items. All three accept responsive values.
 
     ```ts
     const theme = createTheme({
@@ -358,20 +373,30 @@ No changes in this release.
 
 - c010180: Fix `MjmlDivider` breaking the surrounding layout
 
-    A section or column that came after the one holding an `MjmlDivider` rendered outside its wrapper or group instead of inside it. In a section using `disableResponsiveBehavior` (which keeps its columns side-by-side on mobile instead of stacking), the columns' shared wrapper broke, so the following column stacked anyway. In an `MjmlWrapper`, the background stopped after the section holding the divider, so every section below it lost the background.
+    A section or column that came after the one holding an `MjmlDivider` rendered outside its wrapper or group instead of inside it. In a section
+    using `disableResponsiveBehavior` (which keeps its columns side-by-side on mobile instead of stacking), the columns' shared wrapper broke, so the
+    following column stacked anyway. In an `MjmlWrapper`, the background stopped after the section holding the divider, so every section below it lost
+    the background.
 
-    `MjmlDivider` now wraps its divider `<table>` in an extra row and cell. The class names stay on the `<table>`, so descendant selectors still match — but a selector using a direct-child combinator that expected the table to sit immediately inside the column will need updating, since there's now a `<tr><td>` in between.
+    `MjmlDivider` now wraps its divider `<table>` in an extra row and cell. The class names stay on the `<table>`, so descendant selectors still match
+    — but a selector using a direct-child combinator that expected the table to sit immediately inside the column will need updating, since there's
+    now a `<tr><td>` in between.
 
 - 1252ae5: Fix inline links losing their color in Outlook on Windows
 
-    `HtmlInlineLink` rendered blue in Outlook on Windows instead of matching the text around it, unless the theme set a base text color. The base text theme now defines one, so links match without any configuration.
+    `HtmlInlineLink` rendered blue in Outlook on Windows instead of matching the text around it, unless the theme set a base text color. The base text
+    theme now defines one, so links match without any configuration.
 
-    As a result, a text color set through the `MjmlMailRoot` `attributes` slot no longer applies — set it on `theme.text` or on a text variant instead.
+    As a result, a text color set through the `MjmlMailRoot` `attributes` slot no longer applies — set it on `theme.text` or on a text variant
+    instead.
 
 - 6c2fd10: Fix inconsistent spacing of rich-text lists across email clients by rendering each list as a table instead of `<ul>` / `<ol>`
-    - `richTextBlock__listItem` is now a `<tr>` instead of an `<li>`, so margin and padding set on it no longer apply. Every row but the last carries `richTextBlock__listItem--itemSpacing`, with the spacing on its cells.
-    - List cells restate the text styles inline, so a rule targeting list text needs `!important`. The cells carry `richTextBlock__listItemMarker` and `richTextBlock__listItemText`.
-    - The table carries a modifier naming its text variant, such as `richTextBlock__list--variantBody`, and one naming its list type, `richTextBlock__list--ordered` or `richTextBlock__list--unordered`.
+    - `richTextBlock__listItem` is now a `<tr>` instead of an `<li>`, so margin and padding set on it no longer apply. Every row but the last carries
+      `richTextBlock__listItem--itemSpacing`, with the spacing on its cells.
+    - List cells restate the text styles inline, so a rule targeting list text needs `!important`. The cells carry `richTextBlock__listItemMarker` and
+      `richTextBlock__listItemText`.
+    - The table carries a modifier naming its text variant, such as `richTextBlock__list--variantBody`, and one naming its list type,
+      `richTextBlock__list--ordered` or `richTextBlock__list--unordered`.
 
 ## 9.2.2
 
@@ -391,12 +416,14 @@ No changes in this release.
 
 - 568ee9a: `MjmlImage` is now responsive by default
 
-    The inner `<img>` height scales to `auto` below the default breakpoint instead of staying at its declared pixel value, so the image keeps its aspect ratio as its width shrinks on narrow viewports.
+    The inner `<img>` height scales to `auto` below the default breakpoint instead of staying at its declared pixel value, so the image keeps its
+    aspect ratio as its width shrinks on narrow viewports.
 
 - f503e9e: `MjmlDivider` now supports `variant`, `height`, `backgroundColor`, and `backgroundImage` props, configured through `theme.divider`
     - `theme.divider` defines the default `height` and `backgroundColor`
     - `theme.divider.variants` overrides those values for named variants, optionally with per-breakpoint responsive values
-    - `theme.divider.backgroundImage` (typically a gradient) overlays the bar while `backgroundColor` stays as the solid fallback for clients that don't render gradients
+    - `theme.divider.backgroundImage` (typically a gradient) overlays the bar while `backgroundColor` stays as the solid fallback for clients that
+      don't render gradients
     - Per-instance `height`, `backgroundColor`, and `backgroundImage` props override the resolved theme/variant values
 
     **Example theme**
@@ -445,15 +472,22 @@ No changes in this release.
     ```
 
     **Breaking changes**
-    - The `MjmlDivider` prop surface no longer accepts `borderWidth`, `borderColor`, `borderStyle`, `padding` and its variants, `width`, `containerBackgroundColor`, `align`, or `cssClass`. Migrate `borderWidth` to `height` and `borderColor` to `backgroundColor`, either per-call or on `theme.divider`.
-    - `MjmlDivider` no longer applies any default padding around the divider. Add spacing through the surrounding section or column (for example with `MjmlSpacer`).
-    - `<MjmlAttributes><MjmlDivider … /></MjmlAttributes>` no longer sets defaults for `MjmlDivider`. Configure defaults through `theme.divider` instead.
+    - The `MjmlDivider` prop surface no longer accepts `borderWidth`, `borderColor`, `borderStyle`, `padding` and its variants, `width`,
+      `containerBackgroundColor`, `align`, or `cssClass`. Migrate `borderWidth` to `height` and `borderColor` to `backgroundColor`, either per-call or
+      on `theme.divider`.
+    - `MjmlDivider` no longer applies any default padding around the divider. Add spacing through the surrounding section or column (for example with
+      `MjmlSpacer`).
+    - `<MjmlAttributes><MjmlDivider … /></MjmlAttributes>` no longer sets defaults for `MjmlDivider`. Configure defaults through `theme.divider`
+      instead.
 
 ### Minor Changes
 
 - f503e9e: Add `HtmlDivider` component for rendering a themed divider inside MJML ending tags or outside the MJML context
 
-    `HtmlDivider` reads `height`, `backgroundColor`, and `backgroundImage` from `theme.divider`, and supports named variants with per-breakpoint responsive overrides — the same shape as `theme.text`. Per-instance `height`, `backgroundColor`, and `backgroundImage` props override the resolved theme/variant values. A `backgroundImage` (typically a gradient) overlays the bar while `backgroundColor` stays as the solid fallback for clients that don't render gradients.
+    `HtmlDivider` reads `height`, `backgroundColor`, and `backgroundImage` from `theme.divider`, and supports named variants with per-breakpoint
+    responsive overrides — the same shape as `theme.text`. Per-instance `height`, `backgroundColor`, and `backgroundImage` props override the resolved
+    theme/variant values. A `backgroundImage` (typically a gradient) overlays the bar while `backgroundColor` stays as the solid fallback for clients
+    that don't render gradients.
 
     ```tsx
     import { HtmlDivider } from "@comet/mail-react";
@@ -496,7 +530,8 @@ No changes in this release.
 
 - 568ee9a: Add `HtmlImage` component
 
-    Renders an `<img>` tag that adapts to its container width below the default breakpoint. Use within raw HTML context — HTML-only emails or MJML ending tags like `MjmlRaw`.
+    Renders an `<img>` tag that adapts to its container width below the default breakpoint. Use within raw HTML context — HTML-only emails or MJML
+    ending tags like `MjmlRaw`.
 
     ```tsx
     import { HtmlImage } from "@comet/mail-react";
@@ -506,7 +541,8 @@ No changes in this release.
 
 - 1852cfc: Add `HtmlInlineLink` component
 
-    Renders an `<a>` tag that inherits text styles from the surrounding `HtmlText` or `MjmlText` component, working around Outlook Desktop's built-in "Hyperlink" character style that overrides natural CSS inheritance with blue color and Times New Roman.
+    Renders an `<a>` tag that inherits text styles from the surrounding `HtmlText` or `MjmlText` component, working around Outlook Desktop's built-in
+    "Hyperlink" character style that overrides natural CSS inheritance with blue color and Times New Roman.
 
     ```tsx
     <MjmlText>
@@ -541,7 +577,8 @@ No changes in this release.
 
 - 0cc1b06: Add config context with `Config`, `ConfigProvider`, and `useConfig`
 
-    `Config` is an augmentable interface for runtime configuration — intended for environment-specific data. Add custom keys via TypeScript interface declaration merging:
+    `Config` is an augmentable interface for runtime configuration — intended for environment-specific data. Add custom keys via TypeScript interface
+    declaration merging:
 
     ```ts
     declare module "@comet/mail-react" {
@@ -555,7 +592,8 @@ No changes in this release.
 
 - ba777cf: Add `HtmlPixelImageBlock` and `MjmlPixelImageBlock` for rendering Comet CMS `PixelImageBlockData` in emails
 
-    Configure `MjmlMailRoot.config.pixelImageBlock` once with the API's allowed image sizes and base URL; the blocks resolve the render width and build the image URL.
+    Configure `MjmlMailRoot.config.pixelImageBlock` once with the API's allowed image sizes and base URL; the blocks resolve the render width and
+    build the image URL.
 
     Pass `aspectRatio` (e.g. `"16x9"`) to override the DAM crop ratio.
 
@@ -574,7 +612,11 @@ No changes in this release.
 
 - a7fb42c: Add `createRichTextBlock` for rendering Comet CMS RichText block data in emails
 
-    The factory returns an `MjmlRichTextBlock` for the MJML context and an `HtmlRichTextBlock` for raw-HTML contexts (e.g. inside `MjmlRaw`), both driven by the same configuration. The `blockTypes` option maps the application's draft block types to theme text variants or plain style values; without it, every block renders with the base theme text styles. The `linkTypes` option adds href resolvers for the application's link block types on top of the built-in `external` support. The `inline` option overrides the built-in inline styles (`BOLD`, `ITALIC`, …) or renders custom inline styles the application defines in its RTE (e.g. `HIGHLIGHT`).
+    The factory returns an `MjmlRichTextBlock` for the MJML context and an `HtmlRichTextBlock` for raw-HTML contexts (e.g. inside `MjmlRaw`), both
+    driven by the same configuration. The `blockTypes` option maps the application's draft block types to theme text variants or plain style values;
+    without it, every block renders with the base theme text styles. The `linkTypes` option adds href resolvers for the application's link block types
+    on top of the built-in `external` support. The `inline` option overrides the built-in inline styles (`BOLD`, `ITALIC`, …) or renders custom inline
+    styles the application defines in its RTE (e.g. `HIGHLIGHT`).
 
     Call the factory once — at the top level of a file, not inside a component — and export the returned components:
 
@@ -621,7 +663,8 @@ No changes in this release.
 - 1fd6ed9: `MjmlText` now supports `variant` and `bottomSpacing` props, configured through `theme.text`
     - `theme.text` defines static base styles, e.g., the global default font family
     - `theme.text.variants` overrides the base styles, optionally, with responsive style objects where needed
-    - The `bottomSpacing` prop on `MjmlText` enables spacing below the text, as defined by the `theme.text.bottomSpacing` or `theme.text.variants.bottomSpacing` theme values
+    - The `bottomSpacing` prop on `MjmlText` enables spacing below the text, as defined by the `theme.text.bottomSpacing` or
+      `theme.text.variants.bottomSpacing` theme values
     - `MjmlMailRoot` applies the `fontFamily` from `theme.text` as the mail-wide default
 
     **Simple example theme**
@@ -705,12 +748,13 @@ No changes in this release.
 
 - ed3b395: Add `registerStyles` for component-level responsive CSS
 
-    Register CSS styles at module scope via `registerStyles`. Registered styles are automatically rendered as `<mj-style>` elements in `<MjmlHead>` by `MjmlMailRoot`. Styles can be static CSS strings or functions that receive the active theme.
+    Register CSS styles at module scope via `registerStyles`. Registered styles are automatically rendered as `<mj-style>` elements in `<MjmlHead>` by
+    `MjmlMailRoot`. Styles can be static CSS strings or functions that receive the active theme.
 
 - 5e626ca: Add `renderMailHtml` function via `/server` and `/client` sub-path exports
 
-    The new `renderMailHtml` function handles the full React → MJML → HTML pipeline in a single call, returning `{ html, mjmlWarnings }`.
-    Use `@comet/mail-react/server` in Node.js environments and `@comet/mail-react/client` in browser environments.
+    The new `renderMailHtml` function handles the full React → MJML → HTML pipeline in a single call, returning `{ html, mjmlWarnings }`. Use
+    `@comet/mail-react/server` in Node.js environments and `@comet/mail-react/client` in browser environments.
 
     **Example**
 
@@ -730,13 +774,15 @@ No changes in this release.
 
 - ed3b395: Add `ResponsiveValue<T>` type with `getDefaultFromResponsiveValue` and `getResponsiveOverrides` helpers
 
-    Generic type for breakpoint-aware theme tokens. A `ResponsiveValue` is either a plain value or an object keyed by breakpoint names with a required `default`. The helpers resolve the default value for inline styles and extract per-breakpoint overrides for media queries.
+    Generic type for breakpoint-aware theme tokens. A `ResponsiveValue` is either a plain value or an object keyed by breakpoint names with a required
+    `default`. The helpers resolve the default value for inline styles and extract per-breakpoint overrides for media queries.
 
     Use this when augmenting the theme with values that should vary per breakpoint, e.g. a custom `titleFontSize: ResponsiveValue`.
 
 - ed3b395: Add `indent` prop to `MjmlSection` for content indentation
 
-    `MjmlSection` now accepts an optional `indent` boolean prop that applies left/right padding based on `theme.sizes.contentIndentation`. The default indentation is applied as inline padding, with responsive overrides via registered media queries.
+    `MjmlSection` now accepts an optional `indent` boolean prop that applies left/right padding based on `theme.sizes.contentIndentation`. The default
+    indentation is applied as inline padding, with responsive overrides via registered media queries.
 
 - 2e9b518: Add Storybook addon preset at `@comet/mail-react/storybook`
 
@@ -751,12 +797,15 @@ No changes in this release.
     The preset auto-registers:
     - A **mail renderer decorator** that wraps stories in `<MjmlMailRoot>` and renders them to HTML
     - A **"Copy Mail HTML"** toolbar button to copy the rendered email HTML to the clipboard
-    - A **"Use public image URLs"** toggle to replace image sources with public placeholder URLs (useful for testing on external services like Email on Acid)
+    - A **"Use public image URLs"** toggle to replace image sources with public placeholder URLs (useful for testing on external services like Email
+      on Acid)
     - An **"MJML Warnings"** panel showing validation warnings with a badge count
 
 - a0fef0b: Add theme background colors
 
-    Add a `colors` key to the theme with `background.body` and `background.content` defaults. `MjmlMailRoot` now applies `theme.colors.background.body` as the body background color, and `MjmlSection` applies `theme.colors.background.content` as the default section background when a theme is present. An explicit `backgroundColor` prop on `MjmlSection` always takes precedence.
+    Add a `colors` key to the theme with `background.body` and `background.content` defaults. `MjmlMailRoot` now applies
+    `theme.colors.background.body` as the body background color, and `MjmlSection` applies `theme.colors.background.content` as the default section
+    background when a theme is present. An explicit `backgroundColor` prop on `MjmlSection` always takes precedence.
 
     **Example**
 
@@ -778,15 +827,20 @@ No changes in this release.
 
 - 59e9904: Add theme system with `createTheme`, `ThemeProvider`, and `useTheme`
 
-    `createTheme` produces a `Theme` with layout design tokens (`sizes.bodyWidth`, `breakpoints.default`, `breakpoints.mobile`). Pass an overrides object to customize sizes and breakpoints — breakpoint values are constructed with `createBreakpoint`. All theme interfaces support TypeScript module augmentation for project-specific extensions.
+    `createTheme` produces a `Theme` with layout design tokens (`sizes.bodyWidth`, `breakpoints.default`, `breakpoints.mobile`). Pass an overrides
+    object to customize sizes and breakpoints — breakpoint values are constructed with `createBreakpoint`. All theme interfaces support TypeScript
+    module augmentation for project-specific extensions.
 
     `MjmlMailRoot` now accepts an optional `theme` prop. When provided, it sets the email body width and MJML responsive breakpoint from the theme.
 
 - 124d889: Add theme support to `MjmlButton` and add a new `HtmlButton` component
 
-    `MjmlButton` now supports theme-based styling through `theme.button`, an optional `variant` prop, and a `fullWidth` prop that makes the button span its container. `HtmlButton` provides the same theming for MJML ending tags and other raw-HTML contexts.
-    - `theme.button` sets the base button styling (color, background, border, border radius, font, and inner padding); `theme.button.variants` overrides those per named variant, optionally with per-breakpoint responsive values
-    - `theme.button.backgroundImage` (typically a gradient) overlays `backgroundColor`, which stays as the solid fallback for clients that don't render gradients (notably Outlook)
+    `MjmlButton` now supports theme-based styling through `theme.button`, an optional `variant` prop, and a `fullWidth` prop that makes the button
+    span its container. `HtmlButton` provides the same theming for MJML ending tags and other raw-HTML contexts.
+    - `theme.button` sets the base button styling (color, background, border, border radius, font, and inner padding); `theme.button.variants`
+      overrides those per named variant, optionally with per-breakpoint responsive values
+    - `theme.button.backgroundImage` (typically a gradient) overlays `backgroundColor`, which stays as the solid fallback for clients that don't
+      render gradients (notably Outlook)
     - `HtmlButton` has no alignment prop; horizontal placement is handled by the containing cell or layout
     - Existing `MjmlButton` usages are unchanged when no `theme.button` is configured
 
@@ -843,7 +897,9 @@ No changes in this release.
 - ffe85a7: Add support for React 17
 - 92a475f: Fix `MjmlSection` overriding `MjmlWrapper`'s background
 
-    When rendered inside a custom `MjmlWrapper`, `MjmlSection` no longer applies its theme-default `backgroundColor`, so the wrapper's background is now visible through its sections. An explicit `backgroundColor` prop on `MjmlSection` still takes precedence. Sections rendered outside of a wrapper continue to receive the theme default as before.
+    When rendered inside a custom `MjmlWrapper`, `MjmlSection` no longer applies its theme-default `backgroundColor`, so the wrapper's background is
+    now visible through its sections. An explicit `backgroundColor` prop on `MjmlSection` still takes precedence. Sections rendered outside of a
+    wrapper continue to receive the theme default as before.
 
 - b459ec7: Reduce published package size by keeping non-runtime build artifacts out of the bundle
 
@@ -853,9 +909,12 @@ No changes in this release.
 
 - 124d889: Add theme support to `MjmlButton` and add a new `HtmlButton` component
 
-    `MjmlButton` now supports theme-based styling through `theme.button`, an optional `variant` prop, and a `fullWidth` prop that makes the button span its container. `HtmlButton` provides the same theming for MJML ending tags and other raw-HTML contexts.
-    - `theme.button` sets the base button styling (color, background, border, border radius, font, and inner padding); `theme.button.variants` overrides those per named variant, optionally with per-breakpoint responsive values
-    - `theme.button.backgroundImage` (typically a gradient) overlays `backgroundColor`, which stays as the solid fallback for clients that don't render gradients (notably Outlook)
+    `MjmlButton` now supports theme-based styling through `theme.button`, an optional `variant` prop, and a `fullWidth` prop that makes the button
+    span its container. `HtmlButton` provides the same theming for MJML ending tags and other raw-HTML contexts.
+    - `theme.button` sets the base button styling (color, background, border, border radius, font, and inner padding); `theme.button.variants`
+      overrides those per named variant, optionally with per-breakpoint responsive values
+    - `theme.button.backgroundImage` (typically a gradient) overlays `backgroundColor`, which stays as the solid fallback for clients that don't
+      render gradients (notably Outlook)
     - `HtmlButton` has no alignment prop; horizontal placement is handled by the containing cell or layout
     - Existing `MjmlButton` usages are unchanged when no `theme.button` is configured
 
@@ -915,12 +974,14 @@ No changes in this release.
 
 - 568ee9a: `MjmlImage` is now responsive by default
 
-    The inner `<img>` height scales to `auto` below the default breakpoint instead of staying at its declared pixel value, so the image keeps its aspect ratio as its width shrinks on narrow viewports.
+    The inner `<img>` height scales to `auto` below the default breakpoint instead of staying at its declared pixel value, so the image keeps its
+    aspect ratio as its width shrinks on narrow viewports.
 
 - f503e9e: `MjmlDivider` now supports `variant`, `height`, `backgroundColor`, and `backgroundImage` props, configured through `theme.divider`
     - `theme.divider` defines the default `height` and `backgroundColor`
     - `theme.divider.variants` overrides those values for named variants, optionally with per-breakpoint responsive values
-    - `theme.divider.backgroundImage` (typically a gradient) overlays the bar while `backgroundColor` stays as the solid fallback for clients that don't render gradients
+    - `theme.divider.backgroundImage` (typically a gradient) overlays the bar while `backgroundColor` stays as the solid fallback for clients that
+      don't render gradients
     - Per-instance `height`, `backgroundColor`, and `backgroundImage` props override the resolved theme/variant values
 
     **Example theme**
@@ -969,15 +1030,22 @@ No changes in this release.
     ```
 
     **Breaking changes**
-    - The `MjmlDivider` prop surface no longer accepts `borderWidth`, `borderColor`, `borderStyle`, `padding` and its variants, `width`, `containerBackgroundColor`, `align`, or `cssClass`. Migrate `borderWidth` to `height` and `borderColor` to `backgroundColor`, either per-call or on `theme.divider`.
-    - `MjmlDivider` no longer applies any default padding around the divider. Add spacing through the surrounding section or column (for example with `MjmlSpacer`).
-    - `<MjmlAttributes><MjmlDivider … /></MjmlAttributes>` no longer sets defaults for `MjmlDivider`. Configure defaults through `theme.divider` instead.
+    - The `MjmlDivider` prop surface no longer accepts `borderWidth`, `borderColor`, `borderStyle`, `padding` and its variants, `width`,
+      `containerBackgroundColor`, `align`, or `cssClass`. Migrate `borderWidth` to `height` and `borderColor` to `backgroundColor`, either per-call or
+      on `theme.divider`.
+    - `MjmlDivider` no longer applies any default padding around the divider. Add spacing through the surrounding section or column (for example with
+      `MjmlSpacer`).
+    - `<MjmlAttributes><MjmlDivider … /></MjmlAttributes>` no longer sets defaults for `MjmlDivider`. Configure defaults through `theme.divider`
+      instead.
 
 ### Minor Changes
 
 - f503e9e: Add `HtmlDivider` component for rendering a themed divider inside MJML ending tags or outside the MJML context
 
-    `HtmlDivider` reads `height`, `backgroundColor`, and `backgroundImage` from `theme.divider`, and supports named variants with per-breakpoint responsive overrides — the same shape as `theme.text`. Per-instance `height`, `backgroundColor`, and `backgroundImage` props override the resolved theme/variant values. A `backgroundImage` (typically a gradient) overlays the bar while `backgroundColor` stays as the solid fallback for clients that don't render gradients.
+    `HtmlDivider` reads `height`, `backgroundColor`, and `backgroundImage` from `theme.divider`, and supports named variants with per-breakpoint
+    responsive overrides — the same shape as `theme.text`. Per-instance `height`, `backgroundColor`, and `backgroundImage` props override the resolved
+    theme/variant values. A `backgroundImage` (typically a gradient) overlays the bar while `backgroundColor` stays as the solid fallback for clients
+    that don't render gradients.
 
     ```tsx
     import { HtmlDivider } from "@comet/mail-react";
@@ -1020,7 +1088,8 @@ No changes in this release.
 
 - 568ee9a: Add `HtmlImage` component
 
-    Renders an `<img>` tag that adapts to its container width below the default breakpoint. Use within raw HTML context — HTML-only emails or MJML ending tags like `MjmlRaw`.
+    Renders an `<img>` tag that adapts to its container width below the default breakpoint. Use within raw HTML context — HTML-only emails or MJML
+    ending tags like `MjmlRaw`.
 
     ```tsx
     import { HtmlImage } from "@comet/mail-react";
@@ -1034,7 +1103,8 @@ No changes in this release.
 
 - 0cc1b06: Add config context with `Config`, `ConfigProvider`, and `useConfig`
 
-    `Config` is an augmentable interface for runtime configuration — intended for environment-specific data. Add custom keys via TypeScript interface declaration merging:
+    `Config` is an augmentable interface for runtime configuration — intended for environment-specific data. Add custom keys via TypeScript interface
+    declaration merging:
 
     ```ts
     declare module "@comet/mail-react" {
@@ -1048,7 +1118,8 @@ No changes in this release.
 
 - ba777cf: Add `HtmlPixelImageBlock` and `MjmlPixelImageBlock` for rendering Comet CMS `PixelImageBlockData` in emails
 
-    Configure `MjmlMailRoot.config.pixelImageBlock` once with the API's allowed image sizes and base URL; the blocks resolve the render width and build the image URL.
+    Configure `MjmlMailRoot.config.pixelImageBlock` once with the API's allowed image sizes and base URL; the blocks resolve the render width and
+    build the image URL.
 
     Pass `aspectRatio` (e.g. `"16x9"`) to override the DAM crop ratio.
 
@@ -1085,7 +1156,9 @@ No changes in this release.
 
 - 92a475f: Fix `MjmlSection` overriding `MjmlWrapper`'s background
 
-    When rendered inside a custom `MjmlWrapper`, `MjmlSection` no longer applies its theme-default `backgroundColor`, so the wrapper's background is now visible through its sections. An explicit `backgroundColor` prop on `MjmlSection` still takes precedence. Sections rendered outside of a wrapper continue to receive the theme default as before.
+    When rendered inside a custom `MjmlWrapper`, `MjmlSection` no longer applies its theme-default `backgroundColor`, so the wrapper's background is
+    now visible through its sections. An explicit `backgroundColor` prop on `MjmlSection` still takes precedence. Sections rendered outside of a
+    wrapper continue to receive the theme default as before.
 
 ## 9.0.0-beta.2
 
@@ -1093,7 +1166,8 @@ No changes in this release.
 
 - 1852cfc: Add `HtmlInlineLink` component
 
-    Renders an `<a>` tag that inherits text styles from the surrounding `HtmlText` or `MjmlText` component, working around Outlook Desktop's built-in "Hyperlink" character style that overrides natural CSS inheritance with blue color and Times New Roman.
+    Renders an `<a>` tag that inherits text styles from the surrounding `HtmlText` or `MjmlText` component, working around Outlook Desktop's built-in
+    "Hyperlink" character style that overrides natural CSS inheritance with blue color and Times New Roman.
 
     ```tsx
     <MjmlText>
@@ -1129,7 +1203,8 @@ No changes in this release.
 - 1fd6ed9: `MjmlText` now supports `variant` and `bottomSpacing` props, configured through `theme.text`
     - `theme.text` defines static base styles, e.g., the global default font family
     - `theme.text.variants` overrides the base styles, optionally, with responsive style objects where needed
-    - The `bottomSpacing` prop on `MjmlText` enables spacing below the text, as defined by the `theme.text.bottomSpacing` or `theme.text.variants.bottomSpacing` theme values
+    - The `bottomSpacing` prop on `MjmlText` enables spacing below the text, as defined by the `theme.text.bottomSpacing` or
+      `theme.text.variants.bottomSpacing` theme values
     - `MjmlMailRoot` applies the `fontFamily` from `theme.text` as the mail-wide default
 
     **Simple example theme**
@@ -1213,7 +1288,9 @@ No changes in this release.
 
 - a0fef0b: Add theme background colors
 
-    Add a `colors` key to the theme with `background.body` and `background.content` defaults. `MjmlMailRoot` now applies `theme.colors.background.body` as the body background color, and `MjmlSection` applies `theme.colors.background.content` as the default section background when a theme is present. An explicit `backgroundColor` prop on `MjmlSection` always takes precedence.
+    Add a `colors` key to the theme with `background.body` and `background.content` defaults. `MjmlMailRoot` now applies
+    `theme.colors.background.body` as the body background color, and `MjmlSection` applies `theme.colors.background.content` as the default section
+    background when a theme is present. An explicit `backgroundColor` prop on `MjmlSection` always takes precedence.
 
     **Example**
 
@@ -1245,12 +1322,13 @@ No changes in this release.
 - ea8bbe6: Add `disableResponsiveBehavior` and `slotProps` props to `MjmlSection`
 - ed3b395: Add `registerStyles` for component-level responsive CSS
 
-    Register CSS styles at module scope via `registerStyles`. Registered styles are automatically rendered as `<mj-style>` elements in `<MjmlHead>` by `MjmlMailRoot`. Styles can be static CSS strings or functions that receive the active theme.
+    Register CSS styles at module scope via `registerStyles`. Registered styles are automatically rendered as `<mj-style>` elements in `<MjmlHead>` by
+    `MjmlMailRoot`. Styles can be static CSS strings or functions that receive the active theme.
 
 - 5e626ca: Add `renderMailHtml` function via `/server` and `/client` sub-path exports
 
-    The new `renderMailHtml` function handles the full React → MJML → HTML pipeline in a single call, returning `{ html, mjmlWarnings }`.
-    Use `@comet/mail-react/server` in Node.js environments and `@comet/mail-react/client` in browser environments.
+    The new `renderMailHtml` function handles the full React → MJML → HTML pipeline in a single call, returning `{ html, mjmlWarnings }`. Use
+    `@comet/mail-react/server` in Node.js environments and `@comet/mail-react/client` in browser environments.
 
     **Example**
 
@@ -1270,13 +1348,15 @@ No changes in this release.
 
 - ed3b395: Add `ResponsiveValue<T>` type with `getDefaultFromResponsiveValue` and `getResponsiveOverrides` helpers
 
-    Generic type for breakpoint-aware theme tokens. A `ResponsiveValue` is either a plain value or an object keyed by breakpoint names with a required `default`. The helpers resolve the default value for inline styles and extract per-breakpoint overrides for media queries.
+    Generic type for breakpoint-aware theme tokens. A `ResponsiveValue` is either a plain value or an object keyed by breakpoint names with a required
+    `default`. The helpers resolve the default value for inline styles and extract per-breakpoint overrides for media queries.
 
     Use this when augmenting the theme with values that should vary per breakpoint, e.g. a custom `titleFontSize: ResponsiveValue`.
 
 - ed3b395: Add `indent` prop to `MjmlSection` for content indentation
 
-    `MjmlSection` now accepts an optional `indent` boolean prop that applies left/right padding based on `theme.sizes.contentIndentation`. The default indentation is applied as inline padding, with responsive overrides via registered media queries.
+    `MjmlSection` now accepts an optional `indent` boolean prop that applies left/right padding based on `theme.sizes.contentIndentation`. The default
+    indentation is applied as inline padding, with responsive overrides via registered media queries.
 
 - 2e9b518: Add Storybook addon preset at `@comet/mail-react/storybook`
 
@@ -1291,12 +1371,15 @@ No changes in this release.
     The preset auto-registers:
     - A **mail renderer decorator** that wraps stories in `<MjmlMailRoot>` and renders them to HTML
     - A **"Copy Mail HTML"** toolbar button to copy the rendered email HTML to the clipboard
-    - A **"Use public image URLs"** toggle to replace image sources with public placeholder URLs (useful for testing on external services like Email on Acid)
+    - A **"Use public image URLs"** toggle to replace image sources with public placeholder URLs (useful for testing on external services like Email
+      on Acid)
     - An **"MJML Warnings"** panel showing validation warnings with a badge count
 
 - 59e9904: Add theme system with `createTheme`, `ThemeProvider`, and `useTheme`
 
-    `createTheme` produces a `Theme` with layout design tokens (`sizes.bodyWidth`, `breakpoints.default`, `breakpoints.mobile`). Pass an overrides object to customize sizes and breakpoints — breakpoint values are constructed with `createBreakpoint`. All theme interfaces support TypeScript module augmentation for project-specific extensions.
+    `createTheme` produces a `Theme` with layout design tokens (`sizes.bodyWidth`, `breakpoints.default`, `breakpoints.mobile`). Pass an overrides
+    object to customize sizes and breakpoints — breakpoint values are constructed with `createBreakpoint`. All theme interfaces support TypeScript
+    module augmentation for project-specific extensions.
 
     `MjmlMailRoot` now accepts an optional `theme` prop. When provided, it sets the email body width and MJML responsive breakpoint from the theme.
 
@@ -1336,10 +1419,11 @@ No changes in this release.
 
 - b4e0609: Make this package ESM and add peer dependencies to `react` and `@faire/mjml-react`
 
-    Previously, this package was published as a CommonJS package and had no peer dependencies.
-    Now, it is published as an ESM package and has peer dependencies to `react@18` and `@faire/mjml-react@3`.
+    Previously, this package was published as a CommonJS package and had no peer dependencies. Now, it is published as an ESM package and has peer
+    dependencies to `react@18` and `@faire/mjml-react@3`.
 
-    Though this is theoretically a breaking change, we are bumping only the minor version, as this package is completely new and has no known users yet.
+    Though this is theoretically a breaking change, we are bumping only the minor version, as this package is completely new and has no known users
+    yet.
 
 ## 8.11.1
 
@@ -1350,5 +1434,5 @@ No changes in this release.
 - b9e0968: The new `@comet/mail-react` package provides utilities for building HTML emails with React
 - b9e0968: Add the `css` helper function
 
-    Similar to the `css` function provided by styled-components or @mui/material.
-    It simply returns the string passed into it but provides CSS syntax highlighting and auto-formatting when using certain IDE plugins, e.g. the "styled-components" plugin in VSCode.
+    Similar to the `css` function provided by styled-components or @mui/material. It simply returns the string passed into it but provides CSS syntax
+    highlighting and auto-formatting when using certain IDE plugins, e.g. the "styled-components" plugin in VSCode.

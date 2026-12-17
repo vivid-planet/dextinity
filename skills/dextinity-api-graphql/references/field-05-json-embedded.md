@@ -38,7 +38,8 @@ Note: For arrays, use `@ValidateNested()` without `{ each: true }` — class-tra
 
 ## Embedded Properties (@Embedded)
 
-Treated the same as JSON objects in the input. The embedded class itself is used as both input and output type if it has `@InputType()` and `@ObjectType()` decorators.
+Treated the same as JSON objects in the input. The embedded class itself is used as both input and output type if it has `@InputType()` and
+`@ObjectType()` decorators.
 
 ```typescript
 @IsNotEmpty()

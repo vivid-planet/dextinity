@@ -2,17 +2,19 @@
 title: Row-Reordering in API and Grid
 ---
 
-This guide will walk you through modifying an existing entity and its DataGrid to allow the admin user to re-order the entries using drag-and-drop.
+This guide will walk you through modifying an existing entity and its DataGrid to allow the admin
+user to re-order the entries using drag-and-drop.
 
-This guide assumes the existing API and Admin were created using the API Generator and Admin Generator.
-A detailed guide on this is available under [Generate Grid Form View](/docs/guides/generate-grid-form-views/).
+This guide assumes the existing API and Admin were created using the API Generator and Admin
+Generator. A detailed guide on this is available under
+[Generate Grid Form View](/docs/guides/generate-grid-form-views/).
 
 ![Grid with row reordering](./images/gridWithRowReordering.png)
 
 ## Updating the entity
 
-In the entity, simply add the magic `position` field.
-See its [documentation](/docs/getting-started/crud-generator/api-generator/#position) for more information.
+In the entity, simply add the magic `position` field. See its
+[documentation](/docs/getting-started/crud-generator/api-generator/#position) for more information.
 
 ```ts
 @Field(() => Int)
@@ -32,7 +34,9 @@ npm --prefix api run mikro-orm migration:up
 
 :::warning
 
-If entries already exist in the database, you may need to modify the generated migration to set the `position` field to an initial value. The following example sets the position based on the creation date.
+If entries already exist in the database, you may need to modify the generated migration to set the
+`position` field to an initial value. The following example sets the position based on the creation
+date.
 
 ```ts
 override async up(): Promise<void> {
@@ -48,8 +52,8 @@ override async up(): Promise<void> {
 
 ### Update the module
 
-Once the API of the entity has been regenerated, a new `MyEntity.service.ts` file should be present in the `generated/` subdirectory.
-This service needs to be included in your module's `providers`.
+Once the API of the entity has been regenerated, a new `MyEntity.service.ts` file should be present
+in the `generated/` subdirectory. This service needs to be included in your module's `providers`.
 
 ```ts
 @Module({
@@ -75,4 +79,5 @@ export const MyEntityGrid: GridConfig<GQLMyEntity> = {
 };
 ```
 
-After regenerating the grid, you should be able to drag-and-drop the entries to change their position using the grab handle.
+After regenerating the grid, you should be able to drag-and-drop the entries to change their
+position using the grab handle.

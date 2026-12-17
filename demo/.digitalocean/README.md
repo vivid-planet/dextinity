@@ -1,6 +1,7 @@
 # Demo on DigitalOcean App Platform
 
-Deploys the demo for internal use. It runs in its own DigitalOcean project with its own Spaces bucket and imgproxy. Its database `demo` is on the team's existing DigitalOcean database cluster.
+Deploys the demo for internal use. It runs in its own DigitalOcean project with its own Spaces bucket and imgproxy. Its database `demo` is on the
+team's existing DigitalOcean database cluster.
 
 | App                       | Components                     | Domains                                                                                                                   |
 | ------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
@@ -10,18 +11,26 @@ Deploys the demo for internal use. It runs in its own DigitalOcean project with 
 
 The admin requires a login with a `vivid-planet.com` account. The site is public.
 
-At the end of its build, the site uploads its `.next/static` files to the bucket under `demo-site/_next/static` with the `dextinity-upload-build-assets` command of `@dextinity/site-nextjs`. The storage keeps the files of every deployed build. When a request for one of these files reaches an instance of another build, the site server loads the file from the bucket.
+At the end of its build, the site uploads its `.next/static` files to the bucket under `demo-site/_next/static` with the
+`dextinity-upload-build-assets` command of `@dextinity/site-nextjs`. The storage keeps the files of every deployed build. When a request for one of
+these files reaches an instance of another build, the site server loads the file from the bucket.
 
-The components are built with App Platform's Node.js buildpack. They build from the repository root, because the demo depends on the packages in this repository rather than on released versions.
+The components are built with App Platform's Node.js buildpack. They build from the repository root, because the demo depends on the packages in this
+repository rather than on released versions.
 
 ## One-time setup
 
-1. On the existing DigitalOcean database cluster, create the database `demo` and the user `demo`, and grant the user access to the database. The cluster's CA certificate is committed as `digitalocean-postgresql-ca.crt`, the API trusts it through `NODE_EXTRA_CA_CERTS`.
-2. Create the DigitalOcean project `dextinity-demo` in the team that hosts the database cluster. In that project, create the Spaces bucket `dextinity-demo` in `fra1` and a Spaces access key for it.
-3. Create an OIDC client on `login.vivid-planet.cloud` with the redirect URI `https://admin.demo.digitalocean.dextinity.com/oauth2/callback` and the post logout URI `https://admin.demo.digitalocean.dextinity.com/oauth2/sign_out?rd=%2F`.
-4. Add the variables and secrets below to this repository's GitHub Actions settings, and store the secrets in 1Password. The workflow passes them into the app specs.
+1. On the existing DigitalOcean database cluster, create the database `demo` and the user `demo`, and grant the user access to the database. The
+   cluster's CA certificate is committed as `digitalocean-postgresql-ca.crt`, the API trusts it through `NODE_EXTRA_CA_CERTS`.
+2. Create the DigitalOcean project `dextinity-demo` in the team that hosts the database cluster. In that project, create the Spaces bucket
+   `dextinity-demo` in `fra1` and a Spaces access key for it.
+3. Create an OIDC client on `login.vivid-planet.cloud` with the redirect URI `https://admin.demo.digitalocean.dextinity.com/oauth2/callback` and the
+   post logout URI `https://admin.demo.digitalocean.dextinity.com/oauth2/sign_out?rd=%2F`.
+4. Add the variables and secrets below to this repository's GitHub Actions settings, and store the secrets in 1Password. The workflow passes them into
+   the app specs.
 5. Run the "Update DigitalOcean Demo Deployment" workflow, or merge into `main`. The first run creates the apps in the `dextinity-demo` project.
-6. Add the app `dextinity-demo-cms` to the trusted sources of the database cluster. Point the DNS records of the domains above to the apps, as shown in the DigitalOcean console.
+6. Add the app `dextinity-demo-cms` to the trusted sources of the database cluster. Point the DNS records of the domains above to the apps, as shown
+   in the DigitalOcean console.
 
 | Name                                                                                                                           | Kind     | Value                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,7 +48,8 @@ The components are built with App Platform's Node.js buildpack. They build from 
 
 ## Deploying
 
-The [Update DigitalOcean Demo Deployment](../../.github/workflows/update-digital-ocean-demo-deployment.yml) workflow deploys every push to `main`. It can also be started manually.
+The [Update DigitalOcean Demo Deployment](../../.github/workflows/update-digital-ocean-demo-deployment.yml) workflow deploys every push to `main`. It
+can also be started manually.
 
 ## Limitations
 

@@ -1,6 +1,7 @@
 # Services — Conditional, Two Kinds
 
-The resolver contains the full CRUD logic (see [gen-00-resolver.md](gen-00-resolver.md)). A service is generated **only when needed** — a plain scalar entity (no position field, no business validation) gets **no service at all**. There are two kinds:
+The resolver contains the full CRUD logic (see [gen-00-resolver.md](gen-00-resolver.md)). A service is generated **only when needed** — a plain scalar
+entity (no position field, no business validation) gets **no service at all**. There are two kinds:
 
 | Kind                               | File                                  | Class (naming)           | When to generate                                              |
 | ---------------------------------- | ------------------------------------- | ------------------------ | ------------------------------------------------------------- |
@@ -16,7 +17,8 @@ The resolver contains the full CRUD logic (see [gen-00-resolver.md](gen-00-resol
 
 ## Kind 1: Position helpers service — `{entity-names}.service.ts`
 
-Generated only when the entity has a `position` field. It contains **only** the position helper methods — no CRUD methods. The resolver calls these helpers inline in its create/update/delete mutations (see [feature-01-position.md](feature-01-position.md)).
+Generated only when the entity has a `position` field. It contains **only** the position helper methods — no CRUD methods. The resolver calls these
+helpers inline in its create/update/delete mutations (see [feature-01-position.md](feature-01-position.md)).
 
 Example for position grouped by a `product` relation:
 
@@ -120,7 +122,10 @@ export class ProductCategoriesService {
 
 ## Kind 2: Business-logic (hooks) service — `{entity-name}.service.ts`
 
-Hand-written (never overwritten by regeneration), lives next to the entity's folder. It implements the `CrudGeneratorHooksService` interface from `@dextinity/cms-api` and hosts validation and side-effect logic plus the GraphQL error type. The resolver calls `validateCreateInput`/`validateUpdateInput` at the start of its create/update mutations and returns a payload with the errors (see [feature-02-validation.md](feature-02-validation.md) for the full pattern including payload types).
+Hand-written (never overwritten by regeneration), lives next to the entity's folder. It implements the `CrudGeneratorHooksService` interface from
+`@dextinity/cms-api` and hosts validation and side-effect logic plus the GraphQL error type. The resolver calls
+`validateCreateInput`/`validateUpdateInput` at the start of its create/update mutations and returns a payload with the errors (see
+[feature-02-validation.md](feature-02-validation.md) for the full pattern including payload types).
 
 ```typescript
 import type { CrudGeneratorHooksService, CurrentUser, MutationError } from "@dextinity/cms-api";
@@ -188,8 +193,12 @@ When validation needs database access (e.g. uniqueness checks), add `@Injectable
 ## Rules
 
 - **No service for plain scalar entities** — the resolver alone handles all CRUD. Never generate an empty pass-through service.
-- **Position helpers service**: plural naming, `@Injectable()`, injects `EntityManager`, contains **only** `incrementPositions`/`decrementPositions`/`getLastPosition` (plus `getPositionGroupCondition` when position is grouped). No `create`/`update`/`delete`/`find` methods.
-- **Business-logic service**: singular naming, `implements CrudGeneratorHooksService` (import as `type` from `@dextinity/cms-api`), hook methods return `{Entity}MutationError[]` (empty array = valid).
-- **`{Entity}MutationError`** is an `@ObjectType()` implementing the `MutationError` interface from `@dextinity/cms-api`, with a `registerEnumType`'d `{Entity}MutationErrorCode` enum — defined and exported from the business-logic service file.
+- **Position helpers service**: plural naming, `@Injectable()`, injects `EntityManager`, contains **only**
+  `incrementPositions`/`decrementPositions`/`getLastPosition` (plus `getPositionGroupCondition` when position is grouped). No
+  `create`/`update`/`delete`/`find` methods.
+- **Business-logic service**: singular naming, `implements CrudGeneratorHooksService` (import as `type` from `@dextinity/cms-api`), hook methods
+  return `{Entity}MutationError[]` (empty array = valid).
+- **`{Entity}MutationError`** is an `@ObjectType()` implementing the `MutationError` interface from `@dextinity/cms-api`, with a `registerEnumType`'d
+  `{Entity}MutationErrorCode` enum — defined and exported from the business-logic service file.
 - **No `@Args()`, `@Query()`, `@Mutation()`** in services — those are resolver concerns.
 - **Register** every generated service in the module's `providers` array.

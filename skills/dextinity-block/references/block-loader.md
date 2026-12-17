@@ -1,12 +1,15 @@
 # Block Loader Rules
 
-Detailed rules for creating block loaders that fetch server-side data in the site layer. Load this file when a block references an entity by ID and needs to resolve that entity's data at render time.
+Detailed rules for creating block loaders that fetch server-side data in the site layer. Load this file when a block references an entity by ID and
+needs to resolve that entity's data at render time.
 
 ---
 
 ## Overview
 
-A block loader is an async function that runs server-side before the block component renders. It fetches data (typically from the Dextinity GraphQL API via `graphQLFetch`) and attaches the result to the block's data under a `loaded` property. The `recursivelyLoadBlockData` utility walks the block tree, finds blocks with registered loaders, and runs them in parallel.
+A block loader is an async function that runs server-side before the block component renders. It fetches data (typically from the Dextinity GraphQL
+API via `graphQLFetch`) and attaches the result to the block's data under a `loaded` property. The `recursivelyLoadBlockData` utility walks the block
+tree, finds blocks with registered loaders, and runs them in parallel.
 
 ---
 
@@ -75,7 +78,8 @@ This keeps the component's type in sync with the loader automatically — no man
 
 ### Accessing additional dependencies
 
-Projects augment `BlockLoaderDependencies` (via module declaration merging in `site/src/util/recursivelyLoadBlockData.ts`) to provide additional context such as `scope` and `pageTreeNodeId`. These are available on the loader's options object:
+Projects augment `BlockLoaderDependencies` (via module declaration merging in `site/src/util/recursivelyLoadBlockData.ts`) to provide additional
+context such as `scope` and `pageTreeNodeId`. These are available on the loader's options object:
 
 ```ts
 export const loader = async ({ blockData, graphQLFetch, scope }: BlockLoaderOptions<MyBlockData>) => {
@@ -164,11 +168,15 @@ export const loader = async ({ graphQLFetch, scope }: BlockLoaderOptions<MyIndex
 
 ### Entity with nested block content
 
-When a block loader fetches an entity that has a field containing block data (e.g. a blocks-block such as page content), that nested block data must be passed through `recursivelyLoadBlockData` so that nested blocks' loaders run. Otherwise, nested blocks that depend on loaded data receive `undefined` and may throw or render incorrectly.
+When a block loader fetches an entity that has a field containing block data (e.g. a blocks-block such as page content), that nested block data must
+be passed through `recursivelyLoadBlockData` so that nested blocks' loaders run. Otherwise, nested blocks that depend on loaded data receive
+`undefined` and may throw or render incorrectly.
 
-This pattern commonly applies to blocks like **GlobalContent**, where the block stores an entity ID and the entity's content field holds a full block tree (e.g. `PageContent`) that may contain blocks with their own loaders.
+This pattern commonly applies to blocks like **GlobalContent**, where the block stores an entity ID and the entity's content field holds a full block
+tree (e.g. `PageContent`) that may contain blocks with their own loaders.
 
-After fetching the entity, call `recursivelyLoadBlockData` on the nested block field, passing the same dependencies your loader receives (e.g. `scope`, `graphQLFetch`, `fetch`). Use the correct root block type name for the nested content (e.g. `"PageContent"`).
+After fetching the entity, call `recursivelyLoadBlockData` on the nested block field, passing the same dependencies your loader receives (e.g.
+`scope`, `graphQLFetch`, `fetch`). Use the correct root block type name for the nested content (e.g. `"PageContent"`).
 
 ```ts
 import { type BlockLoader, gql } from "@dextinity/site-nextjs";
@@ -217,7 +225,8 @@ export type LoadedData = Awaited<ReturnType<typeof loader>>;
 
 ## Visibility filtering
 
-Entities with a `visible` field or `status` enum must never reach public users when hidden or unpublished. Apply visibility filtering in the loader — this is the last line of defense before data reaches the client.
+Entities with a `visible` field or `status` enum must never reach public users when hidden or unpublished. Apply visibility filtering in the loader —
+this is the last line of defense before data reaches the client.
 
 ### Filter in the GraphQL query
 
@@ -283,7 +292,8 @@ export const loader = async ({ blockData, graphQLFetch }: BlockLoaderOptions<MyE
 
 ### Return `null` for hidden single entities
 
-When loading a single entity that turns out to be hidden, return `null`. The site component must handle this gracefully (see "Site component" section below).
+When loading a single entity that turns out to be hidden, return `null`. The site component must handle this gracefully (see "Site component" section
+below).
 
 ---
 
@@ -294,7 +304,8 @@ Register the loader in the project's `recursivelyLoadBlockData.ts` wrapper (typi
 ### Steps
 
 1. Import the loader function.
-2. Add an entry to the `blockLoaders` record, keyed by the **block type name** (the name string passed to `createBlock` in the API, without the `Block` suffix in the key).
+2. Add an entry to the `blockLoaders` record, keyed by the **block type name** (the name string passed to `createBlock` in the API, without the
+   `Block` suffix in the key).
 
 ```ts
 import { type BlockLoader, type BlockLoaderDependencies, recursivelyLoadBlockData as baseRecursivelyLoadBlockData } from "@dextinity/site-nextjs";

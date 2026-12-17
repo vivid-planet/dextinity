@@ -6,9 +6,12 @@
 
 - 14cf037: Stop passing props that aren't HTML attributes to DOM elements
 
-    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
+    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are
+    `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and
+    `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
 
-    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled or read-only.
+    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled
+    or read-only.
 
 - Updated dependencies [d89cace]
 - Updated dependencies [dc8cde0]
@@ -73,10 +76,9 @@
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 - Updated dependencies [3e0526b]
 - Updated dependencies [5bb4070]
@@ -189,7 +191,8 @@
     Update the dependency in `package.json` and all imports.
 
     **Breaking changes**
-    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme` and the generated CSS class names
+    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme`
+      and the generated CSS class names
 
 ### Patch Changes
 
@@ -207,7 +210,8 @@
     Update the dependency in `package.json` and all imports.
 
     **Breaking changes**
-    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme` and the generated CSS class names
+    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme`
+      and the generated CSS class names
 
 ### Patch Changes
 
@@ -325,7 +329,8 @@
     - `CometAdminDateTimePicker` -> `CometAdminLegacyDateTimePicker`
     - `CometAdminTimePicker` -> `CometAdminLegacyTimePicker`
 
-- 15e771b: Deprecate `TimeRangePicker`, `TimeRangeField` and `FinalFormTimeRangePicker` and add a "Legacy" prefix to their class-names and theme component-key
+- 15e771b: Deprecate `TimeRangePicker`, `TimeRangeField` and `FinalFormTimeRangePicker` and add a "Legacy" prefix to their class-names and theme
+  component-key
 
     Their new counterparts in `@comet/admin` are now considered stable.
 
@@ -353,9 +358,11 @@
 
 - 1a83c01: Deprecate the `@comet/admin-date-time` package
 
-    All of its components now have stable replacements in `@comet/admin`. The remaining exports (`DatePickerNavigation`, `DateFnsLocaleProvider`, `DateFnsLocaleContext` and `useDateFnsLocale`) are now marked as deprecated as well.
+    All of its components now have stable replacements in `@comet/admin`. The remaining exports (`DatePickerNavigation`, `DateFnsLocaleProvider`,
+    `DateFnsLocaleContext` and `useDateFnsLocale`) are now marked as deprecated as well.
 
-    See the [migration guide](https://docs.comet-dxp.com/docs/migration-guide/migration-from-v8-to-v9) for how to migrate to the new components in `@comet/admin`.
+    See the [migration guide](https://docs.comet-dxp.com/docs/migration-guide/migration-from-v8-to-v9) for how to migrate to the new components in
+    `@comet/admin`.
 
 - f066335: Add support for React 19
 
@@ -390,7 +397,8 @@
 
 ### Major Changes
 
-- 15e771b: Deprecate `TimeRangePicker`, `TimeRangeField` and `FinalFormTimeRangePicker` and add a "Legacy" prefix to their class-names and theme component-key
+- 15e771b: Deprecate `TimeRangePicker`, `TimeRangeField` and `FinalFormTimeRangePicker` and add a "Legacy" prefix to their class-names and theme
+  component-key
 
     Their new counterparts in `@comet/admin` are now considered stable.
 
@@ -416,9 +424,11 @@
 
 - 1a83c01: Deprecate the `@comet/admin-date-time` package
 
-    All of its components now have stable replacements in `@comet/admin`. The remaining exports (`DatePickerNavigation`, `DateFnsLocaleProvider`, `DateFnsLocaleContext` and `useDateFnsLocale`) are now marked as deprecated as well.
+    All of its components now have stable replacements in `@comet/admin`. The remaining exports (`DatePickerNavigation`, `DateFnsLocaleProvider`,
+    `DateFnsLocaleContext` and `useDateFnsLocale`) are now marked as deprecated as well.
 
-    See the [migration guide](https://docs.comet-dxp.com/docs/migration-guide/migration-from-v8-to-v9) for how to migrate to the new components in `@comet/admin`.
+    See the [migration guide](https://docs.comet-dxp.com/docs/migration-guide/migration-from-v8-to-v9) for how to migrate to the new components in
+    `@comet/admin`.
 
 ### Patch Changes
 
@@ -791,10 +801,13 @@
 
 - 00e6a12: Add new `Future_DateRangePicker` and `Future_DateRangePickerField` components
 
-    These will replace the existing `DateRangePicker`, `FinalFormDateRangePicker`, and `DateRangeField` components from `@comet/admin-date-time` as a mostly drop-in replacement, the existing components have been deprecated.
+    These will replace the existing `DateRangePicker`, `FinalFormDateRangePicker`, and `DateRangeField` components from `@comet/admin-date-time` as a
+    mostly drop-in replacement, the existing components have been deprecated.
 
-    The new components are based on the `@mui/x-date-pickers-pro` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/api/date-pickers/date-range-picker/) for more details.
-    Unlike the MUI components, these components use an object with `start` and `end` properties, both of which use a `string` (`YYYY-MM-DD`) as the value, instead of an array of two `Date` objects, just like the existing components from `@comet/admin-date-time`.
+    The new components are based on the `@mui/x-date-pickers-pro` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/api/date-pickers/date-range-picker/) for more details. Unlike the MUI components, these components use an
+    object with `start` and `end` properties, both of which use a `string` (`YYYY-MM-DD`) as the value, instead of an array of two `Date` objects,
+    just like the existing components from `@comet/admin-date-time`.
 
     Note: Using these components requires a [MUI X Pro license](https://v7.mui.com/x/introduction/licensing/).
 
@@ -842,9 +855,11 @@
 
 - 2f33286: Add new `Future_DateTimePicker` and `Future_DateTimePickerField` components
 
-    These will replace the existing `DateTimePicker`, `FinalFormDateTimePicker` and `DateTimeField` components from `@comet/admin-date-time` as a mostly drop-in replacement, the existing components have been deprecated.
+    These will replace the existing `DateTimePicker`, `FinalFormDateTimePicker` and `DateTimeField` components from `@comet/admin-date-time` as a
+    mostly drop-in replacement, the existing components have been deprecated.
 
-    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/react-date-pickers/date-time-picker/) for more details.
+    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/react-date-pickers/date-time-picker/) for more details.
 
     **Using the new `DateTimePicker`**
 
@@ -890,10 +905,12 @@
 
 - ec9bce5: Add new `Future_TimePicker` and `Future_TimePickerField` components
 
-    These will replace the existing `TimePicker`, `FinalFormTimePicker` and `TimeField` components from `@comet/admin-date-time` as a mostly drop-in replacement, the existing components have been deprecated.
+    These will replace the existing `TimePicker`, `FinalFormTimePicker` and `TimeField` components from `@comet/admin-date-time` as a mostly drop-in
+    replacement, the existing components have been deprecated.
 
-    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/react-date-pickers/time-picker/) for more details.
-    Unlike the MUI components, these components use a 24h `string` (`HH:mm`) as the value, instead of `Date`, just like the existing components from `@comet/admin-date-time`.
+    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/react-date-pickers/time-picker/) for more details. Unlike the MUI components, these components use a 24h
+    `string` (`HH:mm`) as the value, instead of `Date`, just like the existing components from `@comet/admin-date-time`.
 
     **Using the new `TimePicker`**
 
@@ -954,8 +971,7 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - 04e308a: Upgrade from MUI v5 to v7
 
@@ -979,10 +995,12 @@
 
 - 34124c7: Add new `Future_DatePicker` and `Future_DatePickerField` components
 
-    These will replace the existing `DatePicker`, `FinalFormDatePicker` and `DateField` components from `@comet/admin-date-time` as a mostly drop-in replacement, the existing components have been deprecated.
+    These will replace the existing `DatePicker`, `FinalFormDatePicker` and `DateField` components from `@comet/admin-date-time` as a mostly drop-in
+    replacement, the existing components have been deprecated.
 
-    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/react-date-pickers/date-picker/) for more details.
-    Unlike the MUI components, these components use a `string` (`YYYY-MM-DD`) as the value, instead of `Date`, just like the existing components from `@comet/admin-date-time`.
+    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/react-date-pickers/date-picker/) for more details. Unlike the MUI components, these components use a
+    `string` (`YYYY-MM-DD`) as the value, instead of `Date`, just like the existing components from `@comet/admin-date-time`.
 
     **Using the new `DatePicker`**
 
@@ -1030,7 +1048,8 @@
 
 ### Patch Changes
 
-- b8817b8: Add `DatePickerNavigationClassKey`, `DatePickerNavigationProps`, `DateTimePickerClassKey`, `FinalFormTimePickerProps`, `TimePickerClassKey`, and `TimeRangePickerClassKey` to the public API
+- b8817b8: Add `DatePickerNavigationClassKey`, `DatePickerNavigationProps`, `DateTimePickerClassKey`, `FinalFormTimePickerProps`,
+  `TimePickerClassKey`, and `TimeRangePickerClassKey` to the public API
 - Updated dependencies [e74ef46]
 - Updated dependencies [9e3e943]
 - Updated dependencies [afc306b]
@@ -1139,8 +1158,7 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ### Patch Changes
 
@@ -1185,7 +1203,8 @@
 
 ### Patch Changes
 
-- b8817b8: Add `DatePickerNavigationClassKey`, `DatePickerNavigationProps`, `DateTimePickerClassKey`, `FinalFormTimePickerProps`, `TimePickerClassKey`, and `TimeRangePickerClassKey` to the public API
+- b8817b8: Add `DatePickerNavigationClassKey`, `DatePickerNavigationProps`, `DateTimePickerClassKey`, `FinalFormTimePickerProps`,
+  `TimePickerClassKey`, and `TimeRangePickerClassKey` to the public API
 - Updated dependencies [7ce585d]
 - Updated dependencies [f7429bd]
 - Updated dependencies [b374300]
@@ -1576,11 +1595,10 @@
 
     This affects the `value` prop and the value returned by the `onChange` event.
 
-    The value of `DatePicker` is a string in the format `YYYY-MM-DD`.
-    The value of `DateRangePicker` is an object with `start` and `end` keys, each as a string in the format `YYYY-MM-DD`.
+    The value of `DatePicker` is a string in the format `YYYY-MM-DD`. The value of `DateRangePicker` is an object with `start` and `end` keys, each as
+    a string in the format `YYYY-MM-DD`.
 
-    The code that handles values from these components may need to be adjusted.
-    This may include how the values are stored in or sent to the database.
+    The code that handles values from these components may need to be adjusted. This may include how the values are stored in or sent to the database.
 
     ```diff
     -   const [date, setDate] = useState<Date | undefined>(new Date("2024-03-10"));
@@ -1598,7 +1616,9 @@
         return <DateRangePicker value={dateRange} onChange={setDateRange} />;
     ```
 
-    The reason for this change is that when selecting a date like `2024-04-10` in a timezone ahead of UTC, it would be stored in a `Date` object as e.g. `2024-04-09T22:00:00.000Z`. When only the date is saved to the database, without the time, it would be saved as `2024-04-09`, which differs from the selected date.
+    The reason for this change is that when selecting a date like `2024-04-10` in a timezone ahead of UTC, it would be stored in a `Date` object as
+    e.g. `2024-04-09T22:00:00.000Z`. When only the date is saved to the database, without the time, it would be saved as `2024-04-09`, which differs
+    from the selected date.
 
 - cb544bc3e: Remove the `clearable` prop and add a `required` prop to `DateRangePicker`, `DateTimePicker`, `TimePicker` and `TimeRangePicker`
 
@@ -1633,7 +1653,8 @@
     - Remove dependency on the legacy `@mui/styles` package in favor of `@mui/material/styles`.
     - Add the ability to style components using [MUI's `sx` prop](https://mui.com/system/getting-started/the-sx-prop/).
     - Add the ability to style individual elements (slots) of a component using the `slotProps` and `sx` props.
-    - The `# @comet/admin-date-time syntax in the theme's `styleOverrides` is no longer supported, see: https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
+    - The `# @comet/admin-date-time syntax in the theme's `styleOverrides` is no longer supported, see:
+      https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
 
     ```diff
      const theme = createCometTheme({
@@ -1692,7 +1713,8 @@
     +/>
     ```
 
-    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins theme file, usually located in `admin/src/theme.ts`:
+    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins
+      theme file, usually located in `admin/src/theme.ts`:
 
     ```diff
     -declare module "@mui/styles/defaultTheme" {
@@ -1701,11 +1723,13 @@
     -}
     ```
 
-    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no longer be applied.
-      The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the underlying MUI component.
-      For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
+    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no
+      longer be applied. The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the
+      underlying MUI component. For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name
+      `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
       The component will retain the class-names `MuiInputAdornment-positionEnd`, `MuiInputAdornment-root`, and `CometAdminClearInputAdornment-root`.
-      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue to be applied.
+      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue
+      to be applied.
 
         This affects the following components:
         - `AppHeader`
@@ -1834,11 +1858,10 @@
 
     This affects the `value` prop and the value returned by the `onChange` event.
 
-    The value of `DatePicker` is a string in the format `YYYY-MM-DD`.
-    The value of `DateRangePicker` is an object with `start` and `end` keys, each as a string in the format `YYYY-MM-DD`.
+    The value of `DatePicker` is a string in the format `YYYY-MM-DD`. The value of `DateRangePicker` is an object with `start` and `end` keys, each as
+    a string in the format `YYYY-MM-DD`.
 
-    The code that handles values from these components may need to be adjusted.
-    This may include how the values are stored in or sent to the database.
+    The code that handles values from these components may need to be adjusted. This may include how the values are stored in or sent to the database.
 
     ```diff
     -   const [date, setDate] = useState<Date | undefined>(new Date("2024-03-10"));
@@ -1856,7 +1879,9 @@
         return <DateRangePicker value={dateRange} onChange={setDateRange} />;
     ```
 
-    The reason for this change is that when selecting a date like `2024-04-10` in a timezone ahead of UTC, it would be stored in a `Date` object as e.g. `2024-04-09T22:00:00.000Z`. When only the date is saved to the database, without the time, it would be saved as `2024-04-09`, which differs from the selected date.
+    The reason for this change is that when selecting a date like `2024-04-10` in a timezone ahead of UTC, it would be stored in a `Date` object as
+    e.g. `2024-04-09T22:00:00.000Z`. When only the date is saved to the database, without the time, it would be saved as `2024-04-09`, which differs
+    from the selected date.
 
 - cb544bc3e: Remove the `clearable` prop and add a `required` prop to `DateRangePicker`, `DateTimePicker`, `TimePicker` and `TimeRangePicker`
 
@@ -1891,7 +1916,8 @@
     - Remove dependency on the legacy `@mui/styles` package in favor of `@mui/material/styles`.
     - Add the ability to style components using [MUI's `sx` prop](https://mui.com/system/getting-started/the-sx-prop/).
     - Add the ability to style individual elements (slots) of a component using the `slotProps` and `sx` props.
-    - The `# @comet/admin-date-time syntax in the theme's `styleOverrides` is no longer supported, see: https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
+    - The `# @comet/admin-date-time syntax in the theme's `styleOverrides` is no longer supported, see:
+      https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
 
     ```diff
      const theme = createCometTheme({
@@ -1950,7 +1976,8 @@
     +/>
     ```
 
-    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins theme file, usually located in `admin/src/theme.ts`:
+    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins
+      theme file, usually located in `admin/src/theme.ts`:
 
     ```diff
     -declare module "@mui/styles/defaultTheme" {
@@ -1959,11 +1986,13 @@
     -}
     ```
 
-    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no longer be applied.
-      The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the underlying MUI component.
-      For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
+    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no
+      longer be applied. The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the
+      underlying MUI component. For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name
+      `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
       The component will retain the class-names `MuiInputAdornment-positionEnd`, `MuiInputAdornment-root`, and `CometAdminClearInputAdornment-root`.
-      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue to be applied.
+      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue
+      to be applied.
 
         This affects the following components:
         - `AppHeader`

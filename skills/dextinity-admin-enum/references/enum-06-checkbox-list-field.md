@@ -5,7 +5,8 @@ Multi-select enum field. Form state is an array.
 ## Prerequisites
 
 1. **Translatable enum** must exist — create using [enum-00-translatable.md](enum-00-translatable.md) if missing
-2. **`recordToOptions` helper** must exist — search for it in the project. Create from [enum-helper-record-to-options.md](enum-helper-record-to-options.md) if missing
+2. **`recordToOptions` helper** must exist — search for it in the project. Create from
+   [enum-helper-record-to-options.md](enum-helper-record-to-options.md) if missing
 
 ## File Location
 

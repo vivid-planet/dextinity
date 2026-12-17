@@ -2,7 +2,8 @@
 
 ## Image (single FileUpload known to be an image)
 
-**Important:** FileUpload `imageUrl` returns a **relative** path (e.g. `/file-uploads/hash/id/timeout/resizeWidth/filename`). You must prepend the API URL using `useDextinityConfig()` from `@dextinity/cms-admin`.
+**Important:** FileUpload `imageUrl` returns a **relative** path (e.g. `/file-uploads/hash/id/timeout/resizeWidth/filename`). You must prepend the API
+URL using `useDextinityConfig()` from `@dextinity/cms-admin`.
 
 ```tsx
 import { useDextinityConfig } from "@dextinity/cms-admin";
@@ -50,7 +51,8 @@ GQL fragment: `datasheets { name }`
 
 ## DAM Image (`DamImageBlockData` / block field)
 
-DAM Image block fields store their data as a JSON block. To render a preview in the grid, access the first attached block's `damFile.fileUrl`. Unlike FileUpload, DAM file URLs are **absolute** and do not need the `apiUrl` prefix.
+DAM Image block fields store their data as a JSON block. To render a preview in the grid, access the first attached block's `damFile.fileUrl`. Unlike
+FileUpload, DAM file URLs are **absolute** and do not need the `apiUrl` prefix.
 
 ```tsx
 {
@@ -81,7 +83,8 @@ GQL fragment: Include the block field name directly (e.g. `images`) — the bloc
 
 - Ask the user whether a FileUpload field is an image or a document to pick the right variant
 - Use `sortable: false` and `filterable: false` for image preview columns — the cell shows a preview, not a value to filter or sort by
-- For file list columns, derive the props from the schema: a many-to-many file field (e.g. `datasheets`) is usually in `<EntityName>Filter` but not in `<EntityName>SortField`, so only `sortable: false` applies
+- For file list columns, derive the props from the schema: a many-to-many file field (e.g. `datasheets`) is usually in `<EntityName>Filter` but not in
+  `<EntityName>SortField`, so only `sortable: false` applies
 - **FileUpload `imageUrl` is relative** — always prepend `apiUrl` from `useDextinityConfig()`
 - **DAM Image `fileUrl` is absolute** — use directly without prefix
 - Add `apiUrl` to the columns `useMemo` dependency array when using FileUpload image columns

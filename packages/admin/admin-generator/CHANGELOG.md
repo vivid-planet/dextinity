@@ -123,15 +123,15 @@
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 - 48a9757: Update `commander` to v14
 
-    Commands now fail with "too many arguments" when they receive positional arguments they don't declare. Before, these arguments were ignored.
-    For example, an unquoted glob passed to `dextinity-admin-generator generate --file` is expanded by the shell into several arguments, and only the first file was generated. Quote the glob so the admin generator receives it as one pattern:
+    Commands now fail with "too many arguments" when they receive positional arguments they don't declare. Before, these arguments were ignored. For
+    example, an unquoted glob passed to `dextinity-admin-generator generate --file` is expanded by the shell into several arguments, and only the
+    first file was generated. Quote the glob so the admin generator receives it as one pattern:
 
     ```bash
     dextinity-admin-generator generate --file 'src/products/**/*.dextinityGen.tsx'
@@ -485,7 +485,8 @@
 
 ### Minor Changes
 
-- f1e6145: Add `initialPageSize` option to `GridConfig` for the Admin Generator. When set, the value is passed as `pageSize` to `useDataGridRemote` in the generated DataGrid code.
+- f1e6145: Add `initialPageSize` option to `GridConfig` for the Admin Generator. When set, the value is passed as `pageSize` to `useDataGridRemote` in
+  the generated DataGrid code.
 - f066335: Add support for React 19
 
 ### Patch Changes
@@ -602,7 +603,8 @@
 
 ### Minor Changes
 
-- f1e6145: Add `initialPageSize` option to `GridConfig` for the Admin Generator. When set, the value is passed as `pageSize` to `useDataGridRemote` in the generated DataGrid code.
+- f1e6145: Add `initialPageSize` option to `GridConfig` for the Admin Generator. When set, the value is passed as `pageSize` to `useDataGridRemote` in
+  the generated DataGrid code.
 
 ### Patch Changes
 
@@ -696,7 +698,8 @@
 
 ### Patch Changes
 
-- b35454a: Fix `asyncSelect` form field generation and `staticSelect` grid column generation for nested fields from 1:1 relations (e.g., `"product.category"`)
+- b35454a: Fix `asyncSelect` form field generation and `staticSelect` grid column generation for nested fields from 1:1 relations (e.g.,
+  `"product.category"`)
 - 69324f9: Grid: Fix emitting string literals for non-string `initialFilter` values
 
 ## 8.17.1
@@ -721,7 +724,8 @@
 
 - 82ff4c2: Form field boolean: use `label` as field label (before: checkbox label) and add new `checkboxLabel` option
 - 14f9ef0: Add support for `<FormattedMessage />` in staticSelect values label
-- 39a9bb0: Make paging conditional in grid generation: only add paging args (`offset`, `limit`) and paging return (`totalCount`, nested `nodes`) when the GQL schema query returns a paginated type
+- 39a9bb0: Make paging conditional in grid generation: only add paging args (`offset`, `limit`) and paging return (`totalCount`, nested `nodes`) when
+  the GQL schema query returns a paginated type
 - cc96333: Add support for custom error responses in update and create mutation and show it in form as submission error
 
 ### Patch Changes
@@ -745,7 +749,8 @@
 
 ### Minor Changes
 
-- 12466e4: CrudContextMenu: add deleteType ("delete"|"remove") that changes menu item and dialog from delete to remove for non-destructive data (relations)
+- 12466e4: CrudContextMenu: add deleteType ("delete"|"remove") that changes menu item and dialog from delete to remove for non-destructive data
+  (relations)
 
 ## 8.11.1
 
@@ -813,7 +818,8 @@
     - Wrapped the DataGrid's column definitions in `useMemo` to ensure the `columns` prop keeps a stable reference between renders.
 
     **Why**
-    - According to the MUI DataGrid documentation, the `columns` prop must keep the same reference across renders for persisted column state (width, order, visibility) to work correctly.
+    - According to the MUI DataGrid documentation, the `columns` prop must keep the same reference across renders for persisted column state (width,
+      order, visibility) to work correctly.
     - Previously, column definitions were re-created on every render, which caused loss of the persisted state.
 
     **Result**
@@ -860,10 +866,10 @@
 ### Minor Changes
 
 - 67c52d5: Admin Generator: support export boolean column as real boolean column
-- ef669d4: **Breaking:** Rename `filter.gqlName` to `filter.rootQueryArg` and `filter.fieldName` to `filter.formFieldName` for `asyncSelect` form fields
+- ef669d4: **Breaking:** Rename `filter.gqlName` to `filter.rootQueryArg` and `filter.fieldName` to `filter.formFieldName` for `asyncSelect` form
+  fields
 
-    This is done to better reflect what the options are used for.
-    To upgrade, rename the fields in your Admin Generator configs:
+    This is done to better reflect what the options are used for. To upgrade, rename the fields in your Admin Generator configs:
 
     ```diff
     {
@@ -895,7 +901,8 @@
 - 2fa023d: Fix disabling row selection on click
 - 76586dc: Fix generated `ToolbarProps` for `excelExport`-only case
 
-    When generating `ToolbarProps` with `forwardToolbarAction = false` and `excelExport = true`, the generator previously inserted `false` into the generated interface, causing invalid TypeScript output.
+    When generating `ToolbarProps` with `forwardToolbarAction = false` and `excelExport = true`, the generator previously inserted `false` into the
+    generated interface, causing invalid TypeScript output.
 
     **Example broken output**
 
@@ -920,14 +927,13 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - 8ef9a56: Use `GraphQLLocalDate` instead of `GraphQLDate` for date-only columns
 
-    The `GraphQLDate` scalar coerces strings (e.g., `2025-06-30`) to `Date` objects when used as an input type.
-    This causes problems when used in combination with MikroORM v6, which treats date-only columns as strings.
-    Since using strings is preferred, the `GraphQLLocalDate` scalar is used instead, which performs no type coercion.
+    The `GraphQLDate` scalar coerces strings (e.g., `2025-06-30`) to `Date` objects when used as an input type. This causes problems when used in
+    combination with MikroORM v6, which treats date-only columns as strings. Since using strings is preferred, the `GraphQLLocalDate` scalar is used
+    instead, which performs no type coercion.
 
     **How to upgrade**
     1. Use `string` instead of `Date` for date-only columns:
@@ -982,8 +988,7 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ## 8.0.0-beta.1
 

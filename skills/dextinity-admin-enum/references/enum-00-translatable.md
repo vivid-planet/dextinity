@@ -59,7 +59,8 @@ export { LocationStatus, formattedMessageMap as locationStatusFormattedMessageMa
 
 - Derive sensible labels from the enum value name (e.g. `active` → `"Active"`, `outOfStock` → `"Out of stock"`)
 - If the user provides translations in the prompt, use those instead
-- The `id` should have semantic meaning derived from the file path. Use the component's domain path to build the id (e.g. for a file at `location/components/locationStatus/LocationStatus` → `location.locationStatus.active`)
+- The `id` should have semantic meaning derived from the file path. Use the component's domain path to build the id (e.g. for a file at
+  `location/components/locationStatus/LocationStatus` → `location.locationStatus.active`)
 
 ## Storybook Story
 

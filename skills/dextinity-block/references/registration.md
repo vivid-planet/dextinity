@@ -1,6 +1,8 @@
 # Block Registration Patterns
 
-"Registering a block" means adding it to a **blocks block** (`createBlocksBlock`) so editors can select and use it in a content area. A newly created block is not available in the admin UI until it is registered in at least one blocks block. Registration must happen consistently across all three layers (API, Admin, Site).
+"Registering a block" means adding it to a **blocks block** (`createBlocksBlock`) so editors can select and use it in a content area. A newly created
+block is not available in the admin UI until it is registered in at least one blocks block. Registration must happen consistently across all three
+layers (API, Admin, Site).
 
 ---
 
@@ -43,7 +45,8 @@ Blocks that should typically **not** be added to `ColumnsContentBlock`:
 
 ## Consistent Keys Across Layers
 
-The key used to register a block in `supportedBlocks` must be **identical across API, Admin, and Site**. The key is **camelCase** and typically matches the block's purpose or name (without "Block").
+The key used to register a block in `supportedBlocks` must be **identical across API, Admin, and Site**. The key is **camelCase** and typically
+matches the block's purpose or name (without "Block").
 
 ```ts
 // API
@@ -126,13 +129,15 @@ const supportedBlocks: SupportedBlocks = {
 };
 ```
 
-In the Site layer, the value is a **render function** `(props) => <Component data={props} />`. Some blocks use a `PageContent`-prefixed wrapper for layout purposes (e.g., `heading: (props) => <PageContentStandaloneHeadingBlock data={props} />`). Use the wrapper variant if it exists.
+In the Site layer, the value is a **render function** `(props) => <Component data={props} />`. Some blocks use a `PageContent`-prefixed wrapper for
+layout purposes (e.g., `heading: (props) => <PageContentStandaloneHeadingBlock data={props} />`). Use the wrapper variant if it exists.
 
 ---
 
 ## Registering in Multiple Targets
 
-When a block should be in both `PageContentBlock` and `ContentGroupBlock`, add it to both. The `ContentGroupBlock` has its own inner blocks block (typically `ContentGroupContentBlock` or `ContentBlock`) defined locally inside the `ContentGroupBlock` file.
+When a block should be in both `PageContentBlock` and `ContentGroupBlock`, add it to both. The `ContentGroupBlock` has its own inner blocks block
+(typically `ContentGroupContentBlock` or `ContentBlock`) defined locally inside the `ContentGroupBlock` file.
 
 Repeat the same key in all targets. Repeat the pattern in Admin and Site layers for each target.
 

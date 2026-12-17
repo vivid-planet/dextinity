@@ -3,7 +3,8 @@ title: dextinity-admin-pages
 sidebar_position: 5
 ---
 
-The `dextinity-admin-pages` skill generates the page structure, navigation, and layout for Dextinity admin CRUD views. It encodes best practices for Stack-based routing, toolbars, and page composition.
+The `dextinity-admin-pages` skill generates the page structure, navigation, and layout for Dextinity
+admin CRUD views. It encodes best practices for Stack-based routing, toolbars, and page composition.
 
 ## What It Generates
 
@@ -25,7 +26,9 @@ The `dextinity-admin-pages` skill generates the page structure, navigation, and 
 
 :::tip
 
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-pages skill" (or `/dextinity-admin-pages`).
+Skills should trigger automatically based on your prompt. If a skill does not activate as expected,
+you can force it by prefixing your prompt with "Use the dextinity-admin-pages skill" (or
+`/dextinity-admin-pages`).
 
 :::
 
@@ -43,16 +46,15 @@ The skill generates a standard grid + edit page layout with StackSwitch and an e
 >
 > **Grid toolbar:** "Add Product" button navigating to the add page.
 >
-> **Entity toolbar:** Shows the product name with the SKU as support text.
-> Includes a delete button.
+> **Entity toolbar:** Shows the product name with the SKU as support text. Includes a delete button.
 
 ### Edit page with RouterTabs and nested sub-entity
 
 > Create admin pages for `Product` with an edit page containing RouterTabs:
 >
 > - Tab "Product": the Product form
-> - Tab "Variants": a ProductVariant sub-entity grid with its own nested StackSwitch
->   for add/edit variant pages
+> - Tab "Variants": a ProductVariant sub-entity grid with its own nested StackSwitch for add/edit
+>   variant pages
 > - Tab "Reviews": a ProductReview grid filtered by the current product
 >
 > The variant edit page shows the variant name in the entity toolbar.
@@ -61,8 +63,8 @@ The skill generates a standard grid + edit page layout with StackSwitch and an e
 
 > Create admin pages for `ProductReview`.
 >
-> **Layout:** Single page with the grid and an EditDialog on the same page.
-> No StackSwitch needed. The dialog opens for both adding and editing.
+> **Layout:** Single page with the grid and an EditDialog on the same page. No StackSwitch needed.
+> The dialog opens for both adding and editing.
 >
 > Use `ContentScopeIndicator global` since the entity is unscoped.
 

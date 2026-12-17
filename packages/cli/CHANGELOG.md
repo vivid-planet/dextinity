@@ -29,15 +29,15 @@ No changes in this release.
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 - 48a9757: Update `commander` to v14
 
-    Commands now fail with "too many arguments" when they receive positional arguments they don't declare. Before, these arguments were ignored.
-    For example, an unquoted glob passed to `dextinity-admin-generator generate --file` is expanded by the shell into several arguments, and only the first file was generated. Quote the glob so the admin generator receives it as one pattern:
+    Commands now fail with "too many arguments" when they receive positional arguments they don't declare. Before, these arguments were ignored. For
+    example, an unquoted glob passed to `dextinity-admin-generator generate --file` is expanded by the shell into several arguments, and only the
+    first file was generated. Quote the glob so the admin generator receives it as one pattern:
 
     ```bash
     dextinity-admin-generator generate --file 'src/products/**/*.dextinityGen.tsx'
@@ -49,9 +49,9 @@ No changes in this release.
 
 - b0decc5: Fix `dextinity inject-site-configs` failing with `ERR_MODULE_NOT_FOUND` in projects without a `tsconfig.json`
 
-    Without a `tsconfig.json`, `ts-node` falls back to the defaults of `@tsconfig/node16`, which switched to `module: Node16` in version 1.0.4.
-    This caused `ts-node` to emit ESM, so extensionless imports in the site configs (e.g., `import main from "./main"`) could no longer be resolved.
-    The CLI now always compiles to CommonJS.
+    Without a `tsconfig.json`, `ts-node` falls back to the defaults of `@tsconfig/node16`, which switched to `module: Node16` in version 1.0.4. This
+    caused `ts-node` to emit ESM, so extensionless imports in the site configs (e.g., `import main from "./main"`) could no longer be resolved. The
+    CLI now always compiles to CommonJS.
 
 ## 10.9.1
 
@@ -59,8 +59,8 @@ No changes in this release.
 
 - 3348875: Fix `inject-site-configs` failing with "expected data on stdin but none found" for configs with 1Password references
 
-    Since 10.9.0, `inject-site-configs` passed the references to `op inject` through stdin, which `op` doesn't accept when Node starts it.
-    The references are now passed in a temporary file.
+    Since 10.9.0, `inject-site-configs` passed the references to `op inject` through stdin, which `op` doesn't accept when Node starts it. The
+    references are now passed in a temporary file.
 
 ## 10.9.0
 
@@ -68,12 +68,13 @@ No changes in this release.
 
 - 43c28ef: Resolve all 1Password references in `inject-site-configs` with a single `op inject` call
 
-    Previously, `inject-site-configs` started one `op read` process per reference and site-config placeholder, which took about 1.2 seconds each.
-    Now each unique reference is read once, which also reduces the reads counted against the 1Password rate limits.
+    Previously, `inject-site-configs` started one `op read` process per reference and site-config placeholder, which took about 1.2 seconds each. Now
+    each unique reference is read once, which also reduces the reads counted against the 1Password rate limits.
 
 - 4bc8293: Insert 1Password secrets literally in `inject-site-configs`
 
-    Previously, `$&`, `$'` and `` $` `` in a secret were interpreted as replacement patterns, so the injected value differed from the secret stored in 1Password.
+    Previously, `$&`, `$'` and `` $` `` in a secret were interpreted as replacement patterns, so the injected value differed from the secret stored in
+    1Password.
 
 ## 10.8.0
 
@@ -87,7 +88,9 @@ No changes in this release.
 
 - 3a6c451: Make the generated `TipTapNode` type compatible with TipTap's `JSONContent`
 
-    `TipTapNode["type"]` is optional now, matching `JSONContent["type"]`. Both types can be used interchangeably, so no cast is needed when passing a rich text block's content to a TipTap utility or when rendering a `JSONContent` value with `renderTipTapRichText`. `renderTipTapRichText` renders a node without a `type` as a text node.
+    `TipTapNode["type"]` is optional now, matching `JSONContent["type"]`. Both types can be used interchangeably, so no cast is needed when passing a
+    rich text block's content to a TipTap utility or when rendering a `JSONContent` value with `renderTipTapRichText`. `renderTipTapRichText` renders
+    a node without a `type` as a text node.
 
     **Example**
 
@@ -110,8 +113,8 @@ No changes in this release.
 
 - 7e3a30f: Add `TipTapNode` type to `generate-block-types` output and use it for TipTap rich text blocks
 
-    TipTap rich text blocks were typed as `unknown`, forcing consumers to cast the content before rendering it.
-    They are now typed as `TipTapNode`, which is generated into `blocks.generated.ts` (together with `TipTapMark`) whenever a TipTap rich text block is used.
+    TipTap rich text blocks were typed as `unknown`, forcing consumers to cast the content before rendering it. They are now typed as `TipTapNode`,
+    which is generated into `blocks.generated.ts` (together with `TipTapMark`) whenever a TipTap rich text block is used.
 
     **Example**
 
@@ -185,7 +188,11 @@ No changes in this release.
 
 - 2529907: Replace `install-agent-skills` with `install-agent-features` — a combined installer for agent skills and agent rules
 
-    `install-agent-features` installs skills from `skills/<name>/SKILL.md` and `agentic-plugin/skills/<name>/SKILL.md` (folders) and rules from `rules/<name>.md` (single markdown files) — both from the local repo and from external git repos listed in `agent-features.json`. Skills install into `.agents/skills/` and `.claude/skills/`; rules install into `.agents/rules/`, `.claude/rules/`, `.cursor/rules/`, and `.github/instructions/` so they are picked up by Claude Code, Cursor, GitHub Copilot, and other cloud agents. Rules support the same optional `metadata.internal: true` frontmatter as skills, and may be organized into subdirectories (the layout is preserved in each target).
+    `install-agent-features` installs skills from `skills/<name>/SKILL.md` and `agentic-plugin/skills/<name>/SKILL.md` (folders) and rules from
+    `rules/<name>.md` (single markdown files) — both from the local repo and from external git repos listed in `agent-features.json`. Skills install
+    into `.agents/skills/` and `.claude/skills/`; rules install into `.agents/rules/`, `.claude/rules/`, `.cursor/rules/`, and `.github/instructions/`
+    so they are picked up by Claude Code, Cursor, GitHub Copilot, and other cloud agents. Rules support the same optional `metadata.internal: true`
+    frontmatter as skills, and may be organized into subdirectories (the layout is preserved in each target).
 
     Example `agent-features.json`:
 
@@ -201,25 +208,33 @@ No changes in this release.
     npx @comet/cli install-agent-features
     ```
 
-    **Breaking change:** the `install-agent-skills` command and its `agent-skills.json` config are removed. Migrate by renaming `agent-skills.json` to `agent-features.json` (the schema is identical) and replacing the `install-agent-skills` invocation in `package.json` and `install.sh` with `install-agent-features`.
+    **Breaking change:** the `install-agent-skills` command and its `agent-skills.json` config are removed. Migrate by renaming `agent-skills.json` to
+    `agent-features.json` (the schema is identical) and replacing the `install-agent-skills` invocation in `package.json` and `install.sh` with
+    `install-agent-features`.
 
 ### Minor Changes
 
 - 644b4ee: Add node_modules skills and rules discovery to `install-agent-features` command
 
-    The command now scans direct dependencies in `node_modules` (including `@scoped` packages) for `skills/` and `rules/` directories and creates symlinks to agent-specific directories. This is compatible with the [npm-based Agent Skills convention](https://github.com/antfu/skills-npm/blob/HEAD/PROPOSAL.md) and extends it to also support rules.
+    The command now scans direct dependencies in `node_modules` (including `@scoped` packages) for `skills/` and `rules/` directories and creates
+    symlinks to agent-specific directories. This is compatible with the
+    [npm-based Agent Skills convention](https://github.com/antfu/skills-npm/blob/HEAD/PROPOSAL.md) and extends it to also support rules.
 
 - 9746947: `install-agent-skills`: also install skills from `agentic-plugin/skills/`
 
-    In addition to the existing `skills/` directory, the command now installs skills from `agentic-plugin/skills/`. This allows shipping agent skills as part of a Claude Code plugin (with a `.claude-plugin/plugin.json` manifest) without losing the ability to install them via `install-agent-skills`.
+    In addition to the existing `skills/` directory, the command now installs skills from `agentic-plugin/skills/`. This allows shipping agent skills
+    as part of a Claude Code plugin (with a `.claude-plugin/plugin.json` manifest) without losing the ability to install them via
+    `install-agent-skills`.
 
-    Both directories are also fetched (via git sparse checkout) when consuming external repos listed in `agent-skills.json`. `skills/` keeps priority over `agentic-plugin/skills/`.
+    Both directories are also fetched (via git sparse checkout) when consuming external repos listed in `agent-skills.json`. `skills/` keeps priority
+    over `agentic-plugin/skills/`.
 
 ### Patch Changes
 
 - 560a8f2: Cache `getSiteConfigs` and `op read` calls to avoid redundant execution
 
-    When a template contains multiple placeholders for the same environment, `getSiteConfigs(env)` and `op read` were called repeatedly with identical arguments. Both are now cached per invocation so each unique `env` and each unique `op://` URI is resolved only once.
+    When a template contains multiple placeholders for the same environment, `getSiteConfigs(env)` and `op read` were called repeatedly with identical
+    arguments. Both are now cached per invocation so each unique `env` and each unique `op://` URI is resolved only once.
 
 - b459ec7: Reduce published package size by keeping non-runtime build artifacts out of the bundle
 
@@ -235,7 +250,9 @@ No changes in this release.
 
 - 644b4ee: Add node_modules skills and rules discovery to `install-agent-features` command
 
-    The command now scans direct dependencies in `node_modules` (including `@scoped` packages) for `skills/` and `rules/` directories and creates symlinks to agent-specific directories. This is compatible with the [npm-based Agent Skills convention](https://github.com/antfu/skills-npm/blob/HEAD/PROPOSAL.md) and extends it to also support rules.
+    The command now scans direct dependencies in `node_modules` (including `@scoped` packages) for `skills/` and `rules/` directories and creates
+    symlinks to agent-specific directories. This is compatible with the
+    [npm-based Agent Skills convention](https://github.com/antfu/skills-npm/blob/HEAD/PROPOSAL.md) and extends it to also support rules.
 
 ## 9.0.0-beta.4
 
@@ -243,7 +260,11 @@ No changes in this release.
 
 - 2529907: Replace `install-agent-skills` with `install-agent-features` — a combined installer for agent skills and agent rules
 
-    `install-agent-features` installs skills from `skills/<name>/SKILL.md` and `agentic-plugin/skills/<name>/SKILL.md` (folders) and rules from `rules/<name>.md` (single markdown files) — both from the local repo and from external git repos listed in `agent-features.json`. Skills install into `.agents/skills/` and `.claude/skills/`; rules install into `.agents/rules/`, `.claude/rules/`, `.cursor/rules/`, and `.github/instructions/` so they are picked up by Claude Code, Cursor, GitHub Copilot, and other cloud agents. Rules support the same optional `metadata.internal: true` frontmatter as skills, and may be organized into subdirectories (the layout is preserved in each target).
+    `install-agent-features` installs skills from `skills/<name>/SKILL.md` and `agentic-plugin/skills/<name>/SKILL.md` (folders) and rules from
+    `rules/<name>.md` (single markdown files) — both from the local repo and from external git repos listed in `agent-features.json`. Skills install
+    into `.agents/skills/` and `.claude/skills/`; rules install into `.agents/rules/`, `.claude/rules/`, `.cursor/rules/`, and `.github/instructions/`
+    so they are picked up by Claude Code, Cursor, GitHub Copilot, and other cloud agents. Rules support the same optional `metadata.internal: true`
+    frontmatter as skills, and may be organized into subdirectories (the layout is preserved in each target).
 
     Example `agent-features.json`:
 
@@ -259,7 +280,9 @@ No changes in this release.
     npx @comet/cli install-agent-features
     ```
 
-    **Breaking change:** the `install-agent-skills` command and its `agent-skills.json` config are removed. Migrate by renaming `agent-skills.json` to `agent-features.json` (the schema is identical) and replacing the `install-agent-skills` invocation in `package.json` and `install.sh` with `install-agent-features`.
+    **Breaking change:** the `install-agent-skills` command and its `agent-skills.json` config are removed. Migrate by renaming `agent-skills.json` to
+    `agent-features.json` (the schema is identical) and replacing the `install-agent-skills` invocation in `package.json` and `install.sh` with
+    `install-agent-features`.
 
 ## 9.0.0-beta.3
 
@@ -267,15 +290,19 @@ No changes in this release.
 
 - 9746947: `install-agent-skills`: also install skills from `agentic-plugin/skills/`
 
-    In addition to the existing `skills/` directory, the command now installs skills from `agentic-plugin/skills/`. This allows shipping agent skills as part of a Claude Code plugin (with a `.claude-plugin/plugin.json` manifest) without losing the ability to install them via `install-agent-skills`.
+    In addition to the existing `skills/` directory, the command now installs skills from `agentic-plugin/skills/`. This allows shipping agent skills
+    as part of a Claude Code plugin (with a `.claude-plugin/plugin.json` manifest) without losing the ability to install them via
+    `install-agent-skills`.
 
-    Both directories are also fetched (via git sparse checkout) when consuming external repos listed in `agent-skills.json`. `skills/` keeps priority over `agentic-plugin/skills/`.
+    Both directories are also fetched (via git sparse checkout) when consuming external repos listed in `agent-skills.json`. `skills/` keeps priority
+    over `agentic-plugin/skills/`.
 
 ### Patch Changes
 
 - 560a8f2: Cache `getSiteConfigs` and `op read` calls to avoid redundant execution
 
-    When a template contains multiple placeholders for the same environment, `getSiteConfigs(env)` and `op read` were called repeatedly with identical arguments. Both are now cached per invocation so each unique `env` and each unique `op://` URI is resolved only once.
+    When a template contains multiple placeholders for the same environment, `getSiteConfigs(env)` and `op read` were called repeatedly with identical
+    arguments. Both are now cached per invocation so each unique `env` and each unique `op://` URI is resolved only once.
 
 ## 9.0.0-beta.2
 
@@ -289,7 +316,8 @@ No changes in this release.
 
 - 7c27867: `install-agent-skills`: add support for a `skills/` directory as the primary source for agent skills
 
-    The `project-skills/` and `package-skills/` directories are no longer supported. Move all skills into a single `skills/` directory at the repo root:
+    The `project-skills/` and `package-skills/` directories are no longer supported. Move all skills into a single `skills/` directory at the repo
+    root:
     - Skills previously in `project-skills/`: move to `skills/` and add `metadata.internal: true` to their `SKILL.md`
     - Skills previously in `package-skills/`: move to `skills/` (without the `internal` flag)
 
@@ -388,8 +416,7 @@ No changes in this release.
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - 23335c6: Remove workarounds in `inject-site-configs` command.
 
@@ -423,8 +450,7 @@ No changes in this release.
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ## 8.0.0-beta.1
 
@@ -514,8 +540,7 @@ No changes in this release.
 
 - a101ed6f5: inject-site-configs: Add sane defaults for preloginEnabled
 
-    When `preloginEnabled` is `undefined` or `null` set it to `true`
-    on environments != `prod` or `local`.
+    When `preloginEnabled` is `undefined` or `null` set it to `true` on environments != `prod` or `local`.
 
 ## 7.3.2
 

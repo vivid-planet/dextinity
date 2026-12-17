@@ -17,15 +17,19 @@ Compose existing skills to generate a complete CRUD feature (API + Admin) for a 
 
 Before Phase 0, determine once and reuse throughout:
 
-1. **Locate the api and admin packages.** In a typical Dextinity project they are `api/` and `admin/` at the repo root; in other setups they may live elsewhere (e.g. `demo/api` and `demo/admin` in the Dextinity monorepo). Find the packages containing the NestJS app and the admin React app.
+1. **Locate the api and admin packages.** In a typical Dextinity project they are `api/` and `admin/` at the repo root; in other setups they may live
+   elsewhere (e.g. `demo/api` and `demo/admin` in the Dextinity monorepo). Find the packages containing the NestJS app and the admin React app.
 2. **Detect the package manager** from the lockfile (`pnpm-lock.yaml` → pnpm, `package-lock.json` → npm, `yarn.lock` → yarn).
-3. **Validation command** (referred to as _validate api_ / _validate admin_ below): run the package's `lint:fix` script (fixes ESLint **and** Prettier), then `lint:tsc`. Example with pnpm: `pnpm --dir <api-package> run lint:fix && pnpm --dir <api-package> run lint:tsc`. Use the equivalent invocation for the detected package manager. If a package has no `lint:fix` script, fall back to the individual `lint:*` scripts it does have.
+3. **Validation command** (referred to as _validate api_ / _validate admin_ below): run the package's `lint:fix` script (fixes ESLint **and**
+   Prettier), then `lint:tsc`. Example with pnpm: `pnpm --dir <api-package> run lint:fix && pnpm --dir <api-package> run lint:tsc`. Use the equivalent
+   invocation for the detected package manager. If a package has no `lint:fix` script, fall back to the individual `lint:*` scripts it does have.
 
 ## Workflow
 
 ### Phase 0 — Plan
 
-Before generating anything, present a numbered plan to the user. The plan lists each phase below with a short summary of what will be generated. Wait for user confirmation or adjustments before proceeding.
+Before generating anything, present a numbered plan to the user. The plan lists each phase below with a short summary of what will be generated. Wait
+for user confirmation or adjustments before proceeding.
 
 **Plan template** (adapt to the entity — add/remove rows, adjust descriptions to match the concrete entity):
 
@@ -51,7 +55,8 @@ If the entity has no enums, omit the "Translatable Enums" row from the table.
 
 Use the **dextinity-api-graphql** skill.
 
-1. Generate entity, resolver, all DTOs, services where needed (position helpers, business-logic hooks), module registration, migration, and build API (all handled by the skill)
+1. Generate entity, resolver, all DTOs, services where needed (position helpers, business-logic hooks), module registration, migration, and build API
+   (all handled by the skill)
 2. Validate api (see [Project Layout & Validation Commands](#project-layout--validation-commands))
 3. Commit (see [Commit Strategy](#commit-strategy))
 
@@ -71,7 +76,8 @@ For **every** enum in the entity:
 
 ### Phase 3+4 — Admin DataGrid & Form (parallel generation, serial validation)
 
-The two components touch disjoint files, so their **generation** can run in parallel; validation and commits happen afterwards in the main context to avoid concurrent lint/tsc runs racing on the same working tree.
+The two components touch disjoint files, so their **generation** can run in parallel; validation and commits happen afterwards in the main context to
+avoid concurrent lint/tsc runs racing on the same working tree.
 
 Run these two generation steps **in parallel** using subagents. Subagents only write files — they must NOT run lint/tsc and must NOT commit:
 
@@ -94,7 +100,8 @@ Use the **dextinity-admin-pages** skill.
 
 ### Phase 6 — Master Menu
 
-1. Add a route entry to `masterMenuData` — locate the master menu file in the admin package (typically `src/common/MasterMenu.tsx` in a Dextinity project):
+1. Add a route entry to `masterMenuData` — locate the master menu file in the admin package (typically `src/common/MasterMenu.tsx` in a Dextinity
+   project):
     - Import the page component
     - Add `type: "route"` entry with `<FormattedMessage>` label, icon, path, component, requiredPermission
     - Choose an appropriate icon from `@dextinity/admin-icons` (ask user if unsure)
@@ -105,7 +112,8 @@ Use the **dextinity-admin-pages** skill.
 
 ## Commit Strategy
 
-After each phase, create a git commit without asking for confirmation, so each phase can be reviewed and reverted on its own. Skip committing if the user asked not to commit; in that case, leave all changes uncommitted and only validate each phase.
+After each phase, create a git commit without asking for confirmation, so each phase can be reviewed and reverted on its own. Skip committing if the
+user asked not to commit; in that case, leave all changes uncommitted and only validate each phase.
 
 1. Stage only the files created/modified in that phase (use `git add <file1> <file2> ...`)
 2. Create commit with a descriptive message, e.g.:

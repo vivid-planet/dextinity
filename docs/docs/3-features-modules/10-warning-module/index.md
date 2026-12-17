@@ -9,20 +9,24 @@ All warnings are shown in **one central place** inside a **grid in the admin pan
 
 In this grid, you can:
 
-- See the **warnings of the currently selected scope**. Warnings without a scope (e.g., DAM warnings) and warnings with a partial scope (e.g., only `domain`) are also shown. Switching the scope automatically updates the displayed warnings.
+- See the **warnings of the currently selected scope**. Warnings without a scope (e.g., DAM
+  warnings) and warnings with a partial scope (e.g., only `domain`) are also shown. Switching the
+  scope automatically updates the displayed warnings.
 - Click on an action to **jump directly to the issue** and fix it.
 
 ![Warnings Grid](images/warnings-grid.png)
 
 :::tip
 
-Use the `showAllScopes` prop on `WarningsPage` and `LatestWarningsDashboardWidget` to display the warnings of all scopes the user is allowed to access instead:
+Use the `showAllScopes` prop on `WarningsPage` and `LatestWarningsDashboardWidget` to display the
+warnings of all scopes the user is allowed to access instead:
 
 ```tsx
 <LatestWarningsDashboardWidget showAllScopes />
 ```
 
-For `WarningsPage`, the masterMenu entry needs a `render` function instead of `component` to pass the prop:
+For `WarningsPage`, the masterMenu entry needs a `render` function instead of `component` to pass
+the prop:
 
 ```tsx
 route: {
@@ -39,14 +43,17 @@ The Warning Module operates through two main mechanisms:
    A scheduled job runs once per day to check all warnings across the system.
 
 2. **Real-time Updates**  
-   Whenever a block or entity is modified, the system automatically checks warnings for that specific item.
+   Whenever a block or entity is modified, the system automatically checks warnings for that
+   specific item.
 
-This dual approach ensures both thorough checks through daily scans and immediate feedback when changes are made.
+This dual approach ensures both thorough checks through daily scans and immediate feedback when
+changes are made.
 
 ## Implementation Guide
 
 New projects come with the Warning Module **already set up** by default.  
-However, if your project does **not** have the Warning Module configured yet, you need to **register it manually**.
+However, if your project does **not** have the Warning Module configured yet, you need to **register
+it manually**.
 
 ### 1. Register the Warning Module for the API in `app.module.ts`
 
@@ -80,8 +87,8 @@ To make the warnings accessible in the admin panel, add the following entry to t
 }
 ```
 
-`requiredPermission` hides the entry for users without the `warnings` permission in the currently selected scope.
-Guard `LatestWarningsDashboardWidget` the same way with `useUserPermissionCheck`:
+`requiredPermission` hides the entry for users without the `warnings` permission in the currently
+selected scope. Guard `LatestWarningsDashboardWidget` the same way with `useUserPermissionCheck`:
 
 ```tsx
 const isAllowed = useUserPermissionCheck();
@@ -97,12 +104,14 @@ To ensure warnings are checked regularly, schedule the following CLI command to 
 npm run console check-warnings
 ```
 
-It is recommended to schedule this job using a cronjob and run it during off-peak hours (such as at night) to minimize any impact on application performance. For more details on setting up cronjobs, see [Cron Jobs](/docs/features-modules/cron-jobs/).
+It is recommended to schedule this job using a cronjob and run it during off-peak hours (such as at
+night) to minimize any impact on application performance. For more details on setting up cronjobs,
+see [Cron Jobs](/docs/features-modules/cron-jobs/).
 
 :::info
 
-The Warning Module comes with some built-in warnings out of the box.
-For example, if a SEO block is missing an HTML title, it will show a warning.
+The Warning Module comes with some built-in warnings out of the box. For example, if a SEO block is
+missing an HTML title, it will show a warning.
 
 :::
 
@@ -244,11 +253,18 @@ class NewsWarningService implements CreateWarningsServiceInterface<NewsPageType>
 
 ### Entity Warning for improved performance
 
-When defining a warning with one of the above methods, performance issues may arise if your entity's database table contains numerous entries. In such cases, the `WarningService` provides a generator function `async *bulkCreateWarnings()` that allows for more efficient querying and checking of warnings.
+When defining a warning with one of the above methods, performance issues may arise if your entity's
+database table contains numerous entries. In such cases, the `WarningService` provides a generator
+function `async *bulkCreateWarnings()` that allows for more efficient querying and checking of
+warnings.
 
-Instead of checking all records (which happens with the regular `createWarnings` function), you can define specific criteria for which entities should be checked. For example, if you only need to check warnings for active `News` items (excluding archived ones), you can reduce the number of records to check.
+Instead of checking all records (which happens with the regular `createWarnings` function), you can
+define specific criteria for which entities should be checked. For example, if you only need to
+check warnings for active `News` items (excluding archived ones), you can reduce the number of
+records to check.
 
-Here's how to implement this. You still need `createWarnings`, because it runs whenever an entity is created or updated:
+Here's how to implement this. You still need `createWarnings`, because it runs whenever an entity is
+created or updated:
 
 ```typescript
 class NewsWarningService implements CreateWarningsServiceInterface<News> {
@@ -299,7 +315,9 @@ class NewsWarningService implements CreateWarningsServiceInterface<News> {
 
 ## Admin: Custom Block Warning Messages
 
-In the API, you defined custom warning messages for your blocks or entities. To make these messages translatable in the Admin, you need to define them in your `App.tsx` using the `DextinityConfigProvider`:
+In the API, you defined custom warning messages for your blocks or entities. To make these messages
+translatable in the Admin, you need to define them in your `App.tsx` using the
+`DextinityConfigProvider`:
 
 ```tsx
 <DextinityConfigProvider
@@ -314,4 +332,6 @@ In the API, you defined custom warning messages for your blocks or entities. To 
 />
 ```
 
-This allows you to map your custom warning message keys to their translations using the `FormattedMessage` component. The keys used in the API (`missingTitle`, etc.) will be matched with these translations to display user-friendly messages in the admin interface.
+This allows you to map your custom warning message keys to their translations using the
+`FormattedMessage` component. The keys used in the API (`missingTitle`, etc.) will be matched with
+these translations to display user-friendly messages in the admin interface.

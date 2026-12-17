@@ -7,12 +7,15 @@ description: |
 
 # Dextinity DataGrid Skill
 
-Generate server-side DataGrid components by reading the GraphQL schema, determining columns, and producing the grid files following the patterns in `references/`.
+Generate server-side DataGrid components by reading the GraphQL schema, determining columns, and producing the grid files following the patterns in
+`references/`.
 
 ## Prerequisites
 
-1. **Read the GraphQL schema** for the target entity to determine: list query signature (`filter`, `limit`, `offset`, `search`, `sort`), paginated return type, available fields, and whether a `deleteXxx` mutation exists.
-2. **Check MUI DataGrid package** in the admin package's `package.json` — use whichever variant is installed (`DataGrid`, `DataGridPro`, or `DataGridPremium`).
+1. **Read the GraphQL schema** for the target entity to determine: list query signature (`filter`, `limit`, `offset`, `search`, `sort`), paginated
+   return type, available fields, and whether a `deleteXxx` mutation exists.
+2. **Check MUI DataGrid package** in the admin package's `package.json` — use whichever variant is installed (`DataGrid`, `DataGridPro`, or
+   `DataGridPremium`).
 3. **Confirm output path** with the user if not obvious from context.
 
 ## Core Imports
@@ -45,7 +48,8 @@ Generate server-side DataGrid components by reading the GraphQL schema, determin
 
 ## Grid Variants & Features
 
-**Always read [grid-00-standard-paginated.md](references/grid-00-standard-paginated.md) first** — it is the base pattern. Then read any applicable variant/feature files:
+**Always read [grid-00-standard-paginated.md](references/grid-00-standard-paginated.md) first** — it is the base pattern. Then read any applicable
+variant/feature files:
 
 | Variant / Feature             | When to use                                                 | State hook            | Key differences                                                                   | Reference                                                                     |
 | ----------------------------- | ----------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -65,9 +69,18 @@ These can be combined — e.g. a sub-entity grid with excel export and responsiv
 ## Key Rules
 
 - Ask the user which fields to show as columns, or infer sensible defaults (e.g. `title`, `status`, `createdAt`). Keep defaults minimal.
-- **Enum columns always render as chips with a filterable select by default.** For every enum column: (1) search for an existing chip component (`**/<EnumName>Chip.tsx`) — if none exists, use the `dextinity-admin-enum` skill to create one first; (2) always add `type: "singleSelect"` and `valueOptions` using the `messageDescriptorMapToValueOptions` helper to make the column filterable — this is a project-local helper, not a package export; if it doesn't exist in the project yet, create it from the reference. Import the enum's `messageDescriptorMap` from the translatable enum file. See [grid-col-def-05-enum.md](references/grid-col-def-05-enum.md) for the full pattern and helper function. Only use `renderStaticSelectCell` when the user explicitly requests it.
-- **Derive `filterable`/`sortable` from the schema.** In a paginated grid, set `filterable: false` on every column whose field (nested paths joined with `_`, e.g. `address_street`) is not an input field of `<EntityName>Filter`, and `sortable: false` on every column whose field is not a value of `<EntityName>SortField` — unless the column brings its own `filterOperators` / `sortBy`. Omit both props otherwise. Non-paginated grids filter and sort client-side, so all columns stay filterable and sortable; row-reordering grids disable both on all columns.
-- ManyToOne relation columns require a custom filter component — see [grid-col-def-13-relation-filter.md](references/grid-col-def-13-relation-filter.md).
+- **Enum columns always render as chips with a filterable select by default.** For every enum column: (1) search for an existing chip component
+  (`**/<EnumName>Chip.tsx`) — if none exists, use the `dextinity-admin-enum` skill to create one first; (2) always add `type: "singleSelect"` and
+  `valueOptions` using the `messageDescriptorMapToValueOptions` helper to make the column filterable — this is a project-local helper, not a package
+  export; if it doesn't exist in the project yet, create it from the reference. Import the enum's `messageDescriptorMap` from the translatable enum
+  file. See [grid-col-def-05-enum.md](references/grid-col-def-05-enum.md) for the full pattern and helper function. Only use `renderStaticSelectCell`
+  when the user explicitly requests it.
+- **Derive `filterable`/`sortable` from the schema.** In a paginated grid, set `filterable: false` on every column whose field (nested paths joined
+  with `_`, e.g. `address_street`) is not an input field of `<EntityName>Filter`, and `sortable: false` on every column whose field is not a value of
+  `<EntityName>SortField` — unless the column brings its own `filterOperators` / `sortBy`. Omit both props otherwise. Non-paginated grids filter and
+  sort client-side, so all columns stay filterable and sortable; row-reordering grids disable both on all columns.
+- ManyToOne relation columns require a custom filter component — see
+  [grid-col-def-13-relation-filter.md](references/grid-col-def-13-relation-filter.md).
 - Always define columns inside `useMemo` to ensure stable `GridColDef` references and prevent unnecessary re-renders.
 - Only include fields actually used in grid columns in the GQL fragment.
 

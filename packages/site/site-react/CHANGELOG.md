@@ -6,16 +6,18 @@
 
 - d65999b: Allow marking a video as decorative in `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock`
 
-    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology with `aria-hidden="true"`. The play/pause button stays accessible.
+    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology
+    with `aria-hidden="true"`. The play/pause button stays accessible.
 
-    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the controls unmarks the video, and the site ignores the option for a video with controls.
+    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the
+    controls unmarks the video, and the site ignores the option for a video with controls.
 
     A block created with `createDamVideoBlock` has the option when `controls` is enabled.
 
 - 2162b2e: Announce links that open in a new window in `ExternalLinkBlock` and `DamFileDownloadLinkBlock`
 
-    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users know about it (WCAG 2.4.4).
-    Pass a translated text with the new `newWindowHint` prop:
+    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users
+    know about it (WCAG 2.4.4). Pass a translated text with the new `newWindowHint` prop:
 
     ```tsx
     <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
@@ -35,7 +37,8 @@
 
 - 40f22f2: Name the play button on the preview image of `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` for screen readers
 
-    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via `previewImageIcon`. The default icon is hidden from assistive technology.
+    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via
+    `previewImageIcon`. The default icon is hidden from assistive technology.
 
 ## 10.16.0
 
@@ -49,9 +52,10 @@
 
 - 14b88ea: Only send the `X-Block-Preview` header to the preview's own host when `fetch` gets a `Request`
 
-    `BlockPreviewProvider` wraps `window.fetch` to add the `X-Block-Preview` header to requests to the preview's own host.
-    When `fetch` was called with a `Request` object, the wrapper didn't read the URL from the `Request` and added the header to every request, including requests to other hosts.
-    This exposed the content scope JWT to other hosts and made CORS preflights fail on hosts that don't allow the header, for instance when MapLibre loads its map style.
+    `BlockPreviewProvider` wraps `window.fetch` to add the `X-Block-Preview` header to requests to the preview's own host. When `fetch` was called
+    with a `Request` object, the wrapper didn't read the URL from the `Request` and added the header to every request, including requests to other
+    hosts. This exposed the content scope JWT to other hosts and made CORS preflights fail on hosts that don't allow the header, for instance when
+    MapLibre loads its map style.
 
 ## 10.15.0
 
@@ -63,13 +67,15 @@ No changes in this release.
 
 - 1000778: Allow rendering `PreviewSkeleton` as a server component
 
-    `PreviewSkeleton` is no longer a client component. When `hasContent` is `true`, it renders its children directly, so no client reference carrying `title` and `children` is added to the RSC payload. The placeholder shown for empty content is still rendered on the client, and its behavior in the block and site preview is unchanged.
+    `PreviewSkeleton` is no longer a client component. When `hasContent` is `true`, it renders its children directly, so no client reference carrying
+    `title` and `children` is added to the RSC payload. The placeholder shown for empty content is still rendered on the client, and its behavior in
+    the block and site preview is unchanged.
 
 - 1595266: Add a `textAlign` option to `createTipTapRichTextBlock`
 
-    Editors can align paragraphs and headings left, center, right, or justified, using the toolbar or the shortcuts `Mod-Shift-L`, `Mod-Shift-E`, `Mod-Shift-R`, and `Mod-Shift-J`.
-    The alignment is stored in the text block's `textAlign` attribute.
-    The option is disabled by default and must be enabled in both the API and the Admin:
+    Editors can align paragraphs and headings left, center, right, or justified, using the toolbar or the shortcuts `Mod-Shift-L`, `Mod-Shift-E`,
+    `Mod-Shift-R`, and `Mod-Shift-J`. The alignment is stored in the text block's `textAlign` attribute. The option is disabled by default and must be
+    enabled in both the API and the Admin:
 
     ```ts
     createTipTapRichTextBlock({ textAlign: true });
@@ -81,14 +87,15 @@ No changes in this release.
     createTipTapRichTextBlock({ textAlign: { left: true, center: true } });
     ```
 
-    `renderTipTapRichText` renders the alignment as the text block's `text-align` style.
-    A custom `textBlock` handler has to apply `node.attrs.textAlign` itself.
+    `renderTipTapRichText` renders the alignment as the text block's `text-align` style. A custom `textBlock` handler has to apply
+    `node.attrs.textAlign` itself.
 
 ### Patch Changes
 
 - 9ed0039: Treat a document with only empty lists as empty in `hasTipTapRichTextContent`
 
-    An empty list renders nothing but a bullet or a number, so a TipTap rich text that contains only empty lists, list items and text blocks no longer counts as content.
+    An empty list renders nothing but a bullet or a number, so a TipTap rich text that contains only empty lists, list items and text blocks no longer
+    counts as content.
 
 ## 10.13.1
 
@@ -104,7 +111,8 @@ No changes in this release.
 
 - ea0ad37: Reload changed persisted queries during development
 
-    `persistedQueryRoute` loaded the persisted queries file only once. Queries and fragments that changed while the dev server was running were ignored until a restart: a changed query failed with `PersistedQueryNotFound`, and a changed fragment silently sent the old fragment to the API.
+    `persistedQueryRoute` loaded the persisted queries file only once. Queries and fragments that changed while the dev server was running were
+    ignored until a restart: a changed query failed with `PersistedQueryNotFound`, and a changed fragment silently sent the old fragment to the API.
     Outside production, the route now reloads the file whenever it changes.
 
 ## 10.11.0
@@ -130,9 +138,11 @@ No changes in this release.
     );
     ```
 
-    Pass the block's props as the type argument of `withPreview`, as in `withPreview<PropsWithData<MailButtonBlockData>>`, and it adds the `className` to them.
+    Pass the block's props as the type argument of `withPreview`, as in `withPreview<PropsWithData<MailButtonBlockData>>`, and it adds the `className`
+    to them.
 
-    In the block preview page, pass the result of `useIFrameBridge` to `useRefToRegisterMailBlocksForPreview`, and put the ref it returns on the element that contains the mail HTML:
+    In the block preview page, pass the result of `useIFrameBridge` to `useRefToRegisterMailBlocksForPreview`, and put the ref it returns on the
+    element that contains the mail HTML:
 
     ```tsx
     const mailContainerRef = useRefToRegisterMailBlocksForPreview<HTMLSpanElement>(useIFrameBridge());
@@ -144,17 +154,16 @@ No changes in this release.
 
 - 85eecab: Keep the headers of a `Request` passed to `fetch` in the block preview
 
-    `BlockPreviewProvider` wraps `window.fetch` to add the `X-Block-Preview` header.
-    When `fetch` was called with a `Request` object, as `openapi-fetch` and other libraries do, the wrapper dropped all headers set on the `Request`.
-    Now the headers of the `Request` and of `init` are merged, with `init` taking precedence.
+    `BlockPreviewProvider` wraps `window.fetch` to add the `X-Block-Preview` header. When `fetch` was called with a `Request` object, as
+    `openapi-fetch` and other libraries do, the wrapper dropped all headers set on the `Request`. Now the headers of the `Request` and of `init` are
+    merged, with `init` taking precedence.
 
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 ## 10.10.0
 
@@ -166,13 +175,15 @@ No changes in this release.
 
 - 41b3249: Respect the `autoplay` setting of `YouTubeVideoBlock` when no preview image is set
 
-    Previously the video only started playing after the preview image was clicked, so blocks without a preview image (e.g. in a kiosk) never autoplayed.
+    Previously the video only started playing after the preview image was clicked, so blocks without a preview image (e.g. in a kiosk) never
+    autoplayed.
 
     The embedded player is now also loaded lazily, so a video further down the page doesn't start playing before it is anywhere near the viewport.
 
 - 3ba43d6: Play the video unmuted in `YouTubeVideoBlock`, `VimeoVideoBlock` and `DamVideoBlock` when it is started by clicking the preview image
 
-    Autoplaying videos still start muted, since browsers block unmuted autoplay without a user interaction. The click on the preview image is such an interaction, so muting is no longer necessary from that point on.
+    Autoplaying videos still start muted, since browsers block unmuted autoplay without a user interaction. The click on the preview image is such an
+    interaction, so muting is no longer necessary from that point on.
 
 ## 10.9.1
 
@@ -207,7 +218,9 @@ No changes in this release.
 
 - 9109aa3: TipTap Rich Text Block: replace the `paragraph` and `heading` options with `textBlocks`
 
-    The text block type select could only ever offer a fixed paragraph entry plus every enabled heading level, in a fixed order. `textBlocks` configures the text block types explicitly, which decouples a text block from the tag it is stored as and lets several text blocks share a tag, for instance a display headline next to a regular heading 1.
+    The text block type select could only ever offer a fixed paragraph entry plus every enabled heading level, in a fixed order. `textBlocks`
+    configures the text block types explicitly, which decouples a text block from the tag it is stored as and lets several text blocks share a tag,
+    for instance a display headline next to a regular heading 1.
 
     **Example**
 
@@ -226,10 +239,15 @@ No changes in this release.
     The API takes the same option without the labels.
 
     **Migrating an existing configuration**
-    - `paragraph`/`heading` → one `textBlocks` entry per text block type (`tag: "p"` for the paragraph, `h1`-`h6` for the headings). It defaults to a paragraph plus a heading for every level, so only a restricted set needs to be configured. Leaving the paragraph out replaces `paragraph: false`.
+    - `paragraph`/`heading` → one `textBlocks` entry per text block type (`tag: "p"` for the paragraph, `h1`-`h6` for the headings). It defaults to a
+      paragraph plus a heading for every level, so only a restricted set needs to be configured. Leaving the paragraph out replaces
+      `paragraph: false`.
     - `heading: { levels }` → the `textBlocks` entries for those levels.
     - `heading: { defaultLevel }` → `defaultTextBlock`, which names the text block new content starts with and defaults to the first one.
-    - `migrateFromDraftJs`' `textBlockStyleMap` → `textBlockMap`, which now takes a `{ textBlock, textBlockStyle }` object for every DraftJS block type: `textBlock` names the text block the block becomes (instead of the tag the previous `textBlockType` named), `textBlockStyle` stays optional. Where two text blocks share a heading tag, `textBlockMap` has to name the one a DraftJS `header-one`…`header-six` becomes, unless it is the `defaultTextBlock` — the block throws otherwise, because the conversion runs once and the DraftJS content is gone afterwards.
+    - `migrateFromDraftJs`' `textBlockStyleMap` → `textBlockMap`, which now takes a `{ textBlock, textBlockStyle }` object for every DraftJS block
+      type: `textBlock` names the text block the block becomes (instead of the tag the previous `textBlockType` named), `textBlockStyle` stays
+      optional. Where two text blocks share a heading tag, `textBlockMap` has to name the one a DraftJS `header-one`…`header-six` becomes, unless it
+      is the `defaultTextBlock` — the block throws otherwise, because the conversion runs once and the DraftJS content is gone afterwards.
 
     **The stored format changes**
 
@@ -239,13 +257,18 @@ No changes in this release.
     { "type": "textBlock", "attrs": { "textBlock": "heading-2" }, "content": [{ "type": "text", "text": "Headline" }] }
     ```
 
-    The tag lives in the configuration, so changing a text block's `tag` takes effect without a migration, while renaming or removing one invalidates the content that names it.
+    The tag lives in the configuration, so changing a text block's `tag` takes effect without a migration, while renaming or removing one invalidates
+    the content that names it.
 
-    Content stored by an earlier version holds `paragraph` and `heading` nodes. A vendor migration converts it when the block is loaded, so a project needs no migration of its own. It resolves the text block from the node's tag, which is unambiguous for that content: two text blocks could not share a tag before `textBlocks` existed.
+    Content stored by an earlier version holds `paragraph` and `heading` nodes. A vendor migration converts it when the block is loaded, so a project
+    needs no migration of its own. It resolves the text block from the node's tag, which is unambiguous for that content: two text blocks could not
+    share a tag before `textBlocks` existed.
 
-    A project migration sees the converted nodes, because the vendor migrations run before the block's own. A migration written against `{ type: "heading", attrs: { level } }` has to be changed to match `{ type: "textBlock", attrs: { textBlock } }`.
+    A project migration sees the converted nodes, because the vendor migrations run before the block's own. A migration written against
+    `{ type: "heading", attrs: { level } }` has to be changed to match `{ type: "textBlock", attrs: { textBlock } }`.
 
-    On the site, `renderTipTapRichText` renders a `textBlock` by its name: `heading-1` to `heading-6` — the default text blocks — as `<h1>` to `<h6>`, anything else as `<p>`. A block that renames a text block or adds one needs its own handler, which reads the name:
+    On the site, `renderTipTapRichText` renders a `textBlock` by its name: `heading-1` to `heading-6` — the default text blocks — as `<h1>` to `<h6>`,
+    anything else as `<p>`. A block that renames a text block or adds one needs its own handler, which reads the name:
 
     ```tsx
     const nodeMapping: Record<string, TipTapNodeHandler> = {
@@ -263,7 +286,8 @@ No changes in this release.
 
 - ae93af6: Treat a document with only empty headings as empty in `hasTipTapRichTextContent`
 
-    An empty heading renders nothing, just like an empty paragraph, so a heading-only TipTap rich text block now shows the preview skeleton while it has no text.
+    An empty heading renders nothing, just like an empty paragraph, so a heading-only TipTap rich text block now shows the preview skeleton while it
+    has no text.
 
 ## 10.6.0
 
@@ -290,7 +314,8 @@ No changes in this release.
 
 - 1059762: Add `rel="noopener"` to `DamFileDownloadLinkBlock` links that open in a new tab
 
-    Links with `target="_blank"` gave the opened page access to `window.opener`, allowing it to redirect the original tab (reverse tabnabbing). `rel="noopener"` is now set whenever the link opens in a new tab, whether via `openFileType: "NewTab"` or an explicitly passed `target="_blank"`.
+    Links with `target="_blank"` gave the opened page access to `window.opener`, allowing it to redirect the original tab (reverse tabnabbing).
+    `rel="noopener"` is now set whenever the link opens in a new tab, whether via `openFileType: "NewTab"` or an explicitly passed `target="_blank"`.
 
 ## 10.5.1
 
@@ -298,7 +323,9 @@ No changes in this release.
 
 - 3a6c451: Make the generated `TipTapNode` type compatible with TipTap's `JSONContent`
 
-    `TipTapNode["type"]` is optional now, matching `JSONContent["type"]`. Both types can be used interchangeably, so no cast is needed when passing a rich text block's content to a TipTap utility or when rendering a `JSONContent` value with `renderTipTapRichText`. `renderTipTapRichText` renders a node without a `type` as a text node.
+    `TipTapNode["type"]` is optional now, matching `JSONContent["type"]`. Both types can be used interchangeably, so no cast is needed when passing a
+    rich text block's content to a TipTap utility or when rendering a `JSONContent` value with `renderTipTapRichText`. `renderTipTapRichText` renders
+    a node without a `type` as a text node.
 
     **Example**
 
@@ -317,7 +344,8 @@ No changes in this release.
 
 ### Patch Changes
 
-- 0e88bab: Fix block preview outlines being cut off when `IFrameBridgeProvider` does not start at the left edge of the page, for instance because of padding or centering
+- 0e88bab: Fix block preview outlines being cut off when `IFrameBridgeProvider` does not start at the left edge of the page, for instance because of
+  padding or centering
 
 ## 10.3.0
 
@@ -337,7 +365,9 @@ No changes in this release.
 
     **Breaking changes**
     - Rename the `cometType` property of iframe messages to `dextinityType`. A matching `@dextinity/cms-admin` version is required
-    - Rename the window property of `useLocalStorageCookieApi` from `window.cometLocalStorageCookieApi` to `window.dextinityLocalStorageCookieApi` and its localStorage key from `comet-dev-cookie-api-consented-cookies` to `dextinity-dev-cookie-api-consented-cookies`. Previously consented cookies are therefore reset in local development
+    - Rename the window property of `useLocalStorageCookieApi` from `window.cometLocalStorageCookieApi` to `window.dextinityLocalStorageCookieApi` and
+      its localStorage key from `comet-dev-cookie-api-consented-cookies` to `dextinity-dev-cookie-api-consented-cookies`. Previously consented cookies
+      are therefore reset in local development
 
 ## 10.0.0-beta.0
 
@@ -349,7 +379,9 @@ No changes in this release.
 
     **Breaking changes**
     - Rename the `cometType` property of iframe messages to `dextinityType`. A matching `@dextinity/cms-admin` version is required
-    - Rename the window property of `useLocalStorageCookieApi` from `window.cometLocalStorageCookieApi` to `window.dextinityLocalStorageCookieApi` and its localStorage key from `comet-dev-cookie-api-consented-cookies` to `dextinity-dev-cookie-api-consented-cookies`. Previously consented cookies are therefore reset in local development
+    - Rename the window property of `useLocalStorageCookieApi` from `window.cometLocalStorageCookieApi` to `window.dextinityLocalStorageCookieApi` and
+      its localStorage key from `comet-dev-cookie-api-consented-cookies` to `dextinity-dev-cookie-api-consented-cookies`. Previously consented cookies
+      are therefore reset in local development
 
 ## 9.5.0
 
@@ -361,7 +393,9 @@ No changes in this release.
 
 - 924b66c: Add `underline` support to `createTipTapRichTextBlock`
 
-    The `underline` inline style is now part of the `supports` list and can be toggled via a new toolbar button. The underline mark is validated by the API, rendered as `<u>` by `renderTipTapRichText`, and the DraftJS migration maps the `UNDERLINE` inline style to it when supported. Per default it is disabled, pass a `supports` list with `underline` to enable it.
+    The `underline` inline style is now part of the `supports` list and can be toggled via a new toolbar button. The underline mark is validated by
+    the API, rendered as `<u>` by `renderTipTapRichText`, and the DraftJS migration maps the `UNDERLINE` inline style to it when supported. Per
+    default it is disabled, pass a `supports` list with `underline` to enable it.
 
 ## 9.2.2
 
@@ -371,7 +405,9 @@ No changes in this release.
 
 - 94a1d58: Fix client-side crash in `useCookieBotCookieApi` when Cookiebot is not yet initialized
 
-    The hook read `window.Cookiebot.consent` in its initial call, but `window.Cookiebot` exists as soon as the Cookiebot script has run, while `consent` is only populated once Cookiebot fires `CookiebotOnConsentReady`. Calling `Object.keys(consent)` before that threw `TypeError: Cannot convert undefined or null to object`, crashing the client. The initial call is now a no-op until consent is available.
+    The hook read `window.Cookiebot.consent` in its initial call, but `window.Cookiebot` exists as soon as the Cookiebot script has run, while
+    `consent` is only populated once Cookiebot fires `CookiebotOnConsentReady`. Calling `Object.keys(consent)` before that threw
+    `TypeError: Cannot convert undefined or null to object`, crashing the client. The initial call is now a no-op until consent is available.
 
 ## 9.2.0
 
@@ -379,7 +415,8 @@ No changes in this release.
 
 - ee0bf93: Add AI content disclosure for DAM assets (EU AI Act, Article 50)
 
-    Editors can mark a DAM asset as **AI generated** or **AI modified** in the file settings. When such an asset is published, the site renders the official EU AI-content label and merges the disclosure into the media element's accessible name, so screen-reader users learn which asset is AI.
+    Editors can mark a DAM asset as **AI generated** or **AI modified** in the file settings. When such an asset is published, the site renders the
+    official EU AI-content label and merges the disclosure into the media element's accessible name, so screen-reader users learn which asset is AI.
 
     **API**
 
@@ -410,9 +447,12 @@ No changes in this release.
 
 - 8b3932d: Move server-only exports to `/server` subpath
 
-    Server-only exports have been moved to a separate `/server` entry point to prevent server-only code from being pulled into client bundles. While tree-shaking previously removed unused server code, this is an optional optimization — Vite's dev server, for example, does not tree-shake, causing errors when importing these packages in non-server environments (e.g., Storybook).
+    Server-only exports have been moved to a separate `/server` entry point to prevent server-only code from being pulled into client bundles. While
+    tree-shaking previously removed unused server code, this is an optional optimization — Vite's dev server, for example, does not tree-shake,
+    causing errors when importing these packages in non-server environments (e.g., Storybook).
 
-    **`@comet/site-nextjs`**: `sitePreviewRoute`, `legacyPagesRouterSitePreviewApiHandler`, `previewParams`, `legacyPagesRouterPreviewParams`, and `persistedQueryRoute` must now be imported from `@comet/site-nextjs/server`:
+    **`@comet/site-nextjs`**: `sitePreviewRoute`, `legacyPagesRouterSitePreviewApiHandler`, `previewParams`, `legacyPagesRouterPreviewParams`, and
+    `persistedQueryRoute` must now be imported from `@comet/site-nextjs/server`:
 
     ```diff
     - import { sitePreviewRoute } from "@comet/site-nextjs";
@@ -440,7 +480,8 @@ No changes in this release.
 
 - ab5e547: Add `JsonLd` component for typed schema.org structured data
 
-    Renders any [`schema-dts`](https://www.npmjs.com/package/schema-dts) entity inside a `<script type="application/ld+json">` tag. The payload is escaped so a `</script>` sequence in user content cannot break out of the script tag.
+    Renders any [`schema-dts`](https://www.npmjs.com/package/schema-dts) entity inside a `<script type="application/ld+json">` tag. The payload is
+    escaped so a `</script>` sequence in user content cannot break out of the script tag.
 
     ```tsx
     import { JsonLd } from "@comet/site-react";
@@ -461,13 +502,18 @@ No changes in this release.
 
 - 4c1aeb2: Add `noFollow` option to `ExternalLinkBlock`
 
-    Editors can now mark an external link as `nofollow` via a new checkbox in the admin form. When enabled, the rendered `<a>` tag receives `rel="nofollow"`. Existing links are unaffected by an automatic block-data migration that sets `noFollow` to `false`.
+    Editors can now mark an external link as `nofollow` via a new checkbox in the admin form. When enabled, the rendered `<a>` tag receives
+    `rel="nofollow"`. Existing links are unaffected by an automatic block-data migration that sets `noFollow` to `false`.
 
 - 54f57dd: Support loading data for child blocks embedded in rich text content in `recursivelyLoadBlockData`
 
-    Child blocks embedded in a `createTipTapRichTextBlock` rich text block (stored as `cmsBlock`/`cmsInlineBlock` nodes) are now traversed by `recursivelyLoadBlockData`, so their registered block loaders run just like for any other nested block. This allows rich text child blocks to load additional data (e.g. via a GraphQL query) without relying on a `BlockTransformerService` on the API side.
+    Child blocks embedded in a `createTipTapRichTextBlock` rich text block (stored as `cmsBlock`/`cmsInlineBlock` nodes) are now traversed by
+    `recursivelyLoadBlockData`, so their registered block loaders run just like for any other nested block. This allows rich text child blocks to load
+    additional data (e.g. via a GraphQL query) without relying on a `BlockTransformerService` on the API side.
 
-    To support this, the `tipTapContent` field of a `createTipTapRichTextBlock` block is now declared with a dedicated `TipTapRichTextBlock` block meta kind (instead of `Json`) that carries the configured child blocks. The block loader uses this kind to detect rich text content instead of inspecting arbitrary `Json` fields.
+    To support this, the `tipTapContent` field of a `createTipTapRichTextBlock` block is now declared with a dedicated `TipTapRichTextBlock` block
+    meta kind (instead of `Json`) that carries the configured child blocks. The block loader uses this kind to detect rich text content instead of
+    inspecting arbitrary `Json` fields.
 
     Also re-exported from `@comet/site-nextjs`.
 
@@ -476,12 +522,19 @@ No changes in this release.
 ### Patch Changes
 
 - cfa70a2: Fix preview-image to playback transition in video blocks
-    - `DamVideoBlock`: clicking the preview image's play button now starts video playback. Previously, the click dismissed the preview but the browser's autoplay policy blocked playback of videos with sound because the gesture happened on the preview image rather than the `<video>` element. Playback is now triggered explicitly inside the ref callback to stay within the user gesture window.
-    - `YouTubeVideoBlock` / `VimeoVideoBlock`: when the preview image is dismissed, `isPlaying` is now set to `true` so `PlayPauseButton` shows the correct icon, and the playback is flagged as manually handled so the viewport handler does not immediately pause the video.
+    - `DamVideoBlock`: clicking the preview image's play button now starts video playback. Previously, the click dismissed the preview but the
+      browser's autoplay policy blocked playback of videos with sound because the gesture happened on the preview image rather than the `<video>`
+      element. Playback is now triggered explicitly inside the ref callback to stay within the user gesture window.
+    - `YouTubeVideoBlock` / `VimeoVideoBlock`: when the preview image is dismissed, `isPlaying` is now set to `true` so `PlayPauseButton` shows the
+      correct icon, and the playback is flagged as manually handled so the viewport handler does not immediately pause the video.
 
 - 4f018d5: Fix `VimeoVideoBlock` not autoplaying on initial page load when `autoplay` is enabled and no `previewImage` is set
 
-    Without a `previewImage`, the iframe URL was missing `autoplay=1` and playback relied on a `postMessage("play")` fired from the `IntersectionObserver` callback. That message raced against the Vimeo player's initialization inside the iframe — when it arrived first the message was dropped and the video stayed paused, while the `PlayPauseButton` optimistically showed the "Pause" state, requiring two clicks to recover. `autoplay=1` is now appended whenever `autoplay` is enabled so Vimeo handles autoplay natively. The existing `muted=1` param satisfies the browser autoplay policy.
+    Without a `previewImage`, the iframe URL was missing `autoplay=1` and playback relied on a `postMessage("play")` fired from the
+    `IntersectionObserver` callback. That message raced against the Vimeo player's initialization inside the iframe — when it arrived first the
+    message was dropped and the video stayed paused, while the `PlayPauseButton` optimistically showed the "Pause" state, requiring two clicks to
+    recover. `autoplay=1` is now appended whenever `autoplay` is enabled so Vimeo handles autoplay natively. The existing `muted=1` param satisfies
+    the browser autoplay policy.
 
     The iframe is also marked with `loading="lazy"` so blocks far below the fold don't request the Vimeo player upfront.
 
@@ -491,7 +544,8 @@ No changes in this release.
 
 - e125c84: Use `OnetrustActiveGroups` instead of `ConsentIntegrationData` in `useOneTrustCookieApi`
 
-    `ConsentIntegrationData` is used for OneTrust's internal logging and can be `null`, which caused `useOneTrustCookieApi` to crash. As recommended by OneTrust support, `window.OnetrustActiveGroups` is used instead, as it is always available when the consent banner is implemented.
+    `ConsentIntegrationData` is used for OneTrust's internal logging and can be `null`, which caused `useOneTrustCookieApi` to crash. As recommended
+    by OneTrust support, `window.OnetrustActiveGroups` is used instead, as it is always available when the consent banner is implemented.
 
 - 865fcfd: Remove legacy CJS fields (`module`, `types`) from package.json as these packages are ESM-only
 
@@ -501,7 +555,8 @@ No changes in this release.
 
 - 4c1aeb2: Add `noFollow` option to `ExternalLinkBlock`
 
-    Editors can now mark an external link as `nofollow` via a new checkbox in the admin form. When enabled, the rendered `<a>` tag receives `rel="nofollow"`. Existing links are unaffected by an automatic block-data migration that sets `noFollow` to `false`.
+    Editors can now mark an external link as `nofollow` via a new checkbox in the admin form. When enabled, the rendered `<a>` tag receives
+    `rel="nofollow"`. Existing links are unaffected by an automatic block-data migration that sets `noFollow` to `false`.
 
 ### Patch Changes
 
@@ -514,12 +569,19 @@ No changes in this release.
 ### Patch Changes
 
 - cfa70a2: Fix preview-image to playback transition in video blocks
-    - `DamVideoBlock`: clicking the preview image's play button now starts video playback. Previously, the click dismissed the preview but the browser's autoplay policy blocked playback of videos with sound because the gesture happened on the preview image rather than the `<video>` element. Playback is now triggered explicitly inside the ref callback to stay within the user gesture window.
-    - `YouTubeVideoBlock` / `VimeoVideoBlock`: when the preview image is dismissed, `isPlaying` is now set to `true` so `PlayPauseButton` shows the correct icon, and the playback is flagged as manually handled so the viewport handler does not immediately pause the video.
+    - `DamVideoBlock`: clicking the preview image's play button now starts video playback. Previously, the click dismissed the preview but the
+      browser's autoplay policy blocked playback of videos with sound because the gesture happened on the preview image rather than the `<video>`
+      element. Playback is now triggered explicitly inside the ref callback to stay within the user gesture window.
+    - `YouTubeVideoBlock` / `VimeoVideoBlock`: when the preview image is dismissed, `isPlaying` is now set to `true` so `PlayPauseButton` shows the
+      correct icon, and the playback is flagged as manually handled so the viewport handler does not immediately pause the video.
 
 - 4f018d5: Fix `VimeoVideoBlock` not autoplaying on initial page load when `autoplay` is enabled and no `previewImage` is set
 
-    Without a `previewImage`, the iframe URL was missing `autoplay=1` and playback relied on a `postMessage("play")` fired from the `IntersectionObserver` callback. That message raced against the Vimeo player's initialization inside the iframe — when it arrived first the message was dropped and the video stayed paused, while the `PlayPauseButton` optimistically showed the "Pause" state, requiring two clicks to recover. `autoplay=1` is now appended whenever `autoplay` is enabled so Vimeo handles autoplay natively. The existing `muted=1` param satisfies the browser autoplay policy.
+    Without a `previewImage`, the iframe URL was missing `autoplay=1` and playback relied on a `postMessage("play")` fired from the
+    `IntersectionObserver` callback. That message raced against the Vimeo player's initialization inside the iframe — when it arrived first the
+    message was dropped and the video stayed paused, while the `PlayPauseButton` optimistically showed the "Pause" state, requiring two clicks to
+    recover. `autoplay=1` is now appended whenever `autoplay` is enabled so Vimeo handles autoplay natively. The existing `muted=1` param satisfies
+    the browser autoplay policy.
 
     The iframe is also marked with `loading="lazy"` so blocks far below the fold don't request the Vimeo player upfront.
 
@@ -529,9 +591,12 @@ No changes in this release.
 
 - 8b3932d: Move server-only exports to `/server` subpath
 
-    Server-only exports have been moved to a separate `/server` entry point to prevent server-only code from being pulled into client bundles. While tree-shaking previously removed unused server code, this is an optional optimization — Vite's dev server, for example, does not tree-shake, causing errors when importing these packages in non-server environments (e.g., Storybook).
+    Server-only exports have been moved to a separate `/server` entry point to prevent server-only code from being pulled into client bundles. While
+    tree-shaking previously removed unused server code, this is an optional optimization — Vite's dev server, for example, does not tree-shake,
+    causing errors when importing these packages in non-server environments (e.g., Storybook).
 
-    **`@comet/site-nextjs`**: `sitePreviewRoute`, `legacyPagesRouterSitePreviewApiHandler`, `previewParams`, `legacyPagesRouterPreviewParams`, and `persistedQueryRoute` must now be imported from `@comet/site-nextjs/server`:
+    **`@comet/site-nextjs`**: `sitePreviewRoute`, `legacyPagesRouterSitePreviewApiHandler`, `previewParams`, `legacyPagesRouterPreviewParams`, and
+    `persistedQueryRoute` must now be imported from `@comet/site-nextjs/server`:
 
     ```diff
     - import { sitePreviewRoute } from "@comet/site-nextjs";
@@ -559,7 +624,8 @@ No changes in this release.
 
 - ab5e547: Add `JsonLd` component for typed schema.org structured data
 
-    Renders any [`schema-dts`](https://www.npmjs.com/package/schema-dts) entity inside a `<script type="application/ld+json">` tag. The payload is escaped so a `</script>` sequence in user content cannot break out of the script tag.
+    Renders any [`schema-dts`](https://www.npmjs.com/package/schema-dts) entity inside a `<script type="application/ld+json">` tag. The payload is
+    escaped so a `</script>` sequence in user content cannot break out of the script tag.
 
     ```tsx
     import { JsonLd } from "@comet/site-react";
@@ -584,7 +650,8 @@ No changes in this release.
 
 - e125c84: Use `OnetrustActiveGroups` instead of `ConsentIntegrationData` in `useOneTrustCookieApi`
 
-    `ConsentIntegrationData` is used for OneTrust's internal logging and can be `null`, which caused `useOneTrustCookieApi` to crash. As recommended by OneTrust support, `window.OnetrustActiveGroups` is used instead, as it is always available when the consent banner is implemented.
+    `ConsentIntegrationData` is used for OneTrust's internal logging and can be `null`, which caused `useOneTrustCookieApi` to crash. As recommended
+    by OneTrust support, `window.OnetrustActiveGroups` is used instead, as it is always available when the consent banner is implemented.
 
 ## 9.0.0-beta.2
 
@@ -610,7 +677,8 @@ No changes in this release.
 
 - 2a9e770: Add HTML anchor props pass-through to `DamFileDownloadLinkBlock`
 
-    These link block component now accept and pass through standard HTML anchor element attributes (such as `id`, `className`, `style`, `target`, `rel`, `aria-*`, `data-*`, `onClick`, etc.) to the rendered `<a>` element.
+    These link block component now accept and pass through standard HTML anchor element attributes (such as `id`, `className`, `style`, `target`,
+    `rel`, `aria-*`, `data-*`, `onClick`, etc.) to the rendered `<a>` element.
 
     **Example**:
 
@@ -628,7 +696,8 @@ No changes in this release.
 
 - 35c338e: Add HTML anchor props pass-through to `ExternalLinkBlock`, `PhoneLinkBlock`, and `EmailLinkBlock`
 
-    These link block components now accept and pass through standard HTML anchor element attributes (such as `id`, `className`, `style`, `target`, `rel`, `aria-*`, `data-*`, `onClick`, etc.) to the rendered `<a>` element.
+    These link block components now accept and pass through standard HTML anchor element attributes (such as `id`, `className`, `style`, `target`,
+    `rel`, `aria-*`, `data-*`, `onClick`, etc.) to the rendered `<a>` element.
 
     **Example**:
 
@@ -672,7 +741,8 @@ No changes in this release.
 
 ### Minor Changes
 
-- d538073: Add an overridable `PlayPauseButton` to all video blocks to enable pausing videos without controls and export its types `PlayPauseButtonProps`
+- d538073: Add an overridable `PlayPauseButton` to all video blocks to enable pausing videos without controls and export its types
+  `PlayPauseButtonProps`
 
     To add custom styling to the button, a custom component can be passed to the video blocks, for example:
 
@@ -728,8 +798,8 @@ No changes in this release.
 
 - 10fc9e7: Move `YoutubeVideoBlock`, `VimeoVideoBlock` and `DamVideoBlock` to `@comet/site-react`
 
-    The blocks in `@comet/site-react` provide no default implementation for `renderPreviewImage`.
-    Instead, use the new `VideoPreviewImage` component with the `renderImage` prop to create the preview image.
+    The blocks in `@comet/site-react` provide no default implementation for `renderPreviewImage`. Instead, use the new `VideoPreviewImage` component
+    with the `renderImage` prop to create the preview image.
 
 - 559c536: Move `DamFileDownloadLinkBlock`, `EmailLinkBlock`, `ExternalLinkBlock` and `PhoneLinkBlock` to `@comet/site-react`
 
@@ -774,8 +844,7 @@ No changes in this release.
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ### Minor Changes
 
@@ -785,8 +854,12 @@ No changes in this release.
 
 ### Patch Changes
 
-- b8817b8: Add `AdminMessageType`, `IAdminContentScopeMessage`, `IAdminGraphQLApiUrlMessage`, `IAdminHoverComponentMessage`, `IAdminShowOnlyVisibleMessage`, `IFrameHoverComponentMessage`, `IFrameLocationMessage`, `IFrameMessage`, `IFrameMessageType`, `IFrameOpenLinkMessage`, `IFrameSelectComponentMessage`, and `IReadyIFrameMessage` to the public API
-- b8817b8: Add `AdminMessageType`, `IAdminContentScopeMessage`, `IAdminGraphQLApiUrlMessage`, `IAdminHoverComponentMessage`, `IAdminShowOnlyVisibleMessage`, `IFrameHoverComponentMessage`, `IFrameLocationMessage`, `IFrameMessage`, `IFrameMessageType`, `IFrameOpenLinkMessage`, `IFrameSelectComponentMessage`, and `IReadyIFrameMessage` to the public API
+- b8817b8: Add `AdminMessageType`, `IAdminContentScopeMessage`, `IAdminGraphQLApiUrlMessage`, `IAdminHoverComponentMessage`,
+  `IAdminShowOnlyVisibleMessage`, `IFrameHoverComponentMessage`, `IFrameLocationMessage`, `IFrameMessage`, `IFrameMessageType`,
+  `IFrameOpenLinkMessage`, `IFrameSelectComponentMessage`, and `IReadyIFrameMessage` to the public API
+- b8817b8: Add `AdminMessageType`, `IAdminContentScopeMessage`, `IAdminGraphQLApiUrlMessage`, `IAdminHoverComponentMessage`,
+  `IAdminShowOnlyVisibleMessage`, `IFrameHoverComponentMessage`, `IFrameLocationMessage`, `IFrameMessage`, `IFrameMessageType`,
+  `IFrameOpenLinkMessage`, `IFrameSelectComponentMessage`, and `IReadyIFrameMessage` to the public API
 
 ## 8.0.0-beta.6
 

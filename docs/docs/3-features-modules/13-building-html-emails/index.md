@@ -2,11 +2,19 @@
 title: Building HTML Emails
 ---
 
-`@dextinity/mail-react` lets you build responsive, themed HTML emails using React components. Under the hood it uses [MJML](https://documentation.mjml.io/) to generate cross-client-compatible HTML. On top of the raw MJML components the library provides a theme system, higher-level wrapper components, a style utility layer, and Storybook integration for live previewing emails during development.
+`@dextinity/mail-react` lets you build responsive, themed HTML emails using React components. Under
+the hood it uses [MJML](https://documentation.mjml.io/) to generate cross-client-compatible HTML. On
+top of the raw MJML components the library provides a theme system, higher-level wrapper components,
+a style utility layer, and Storybook integration for live previewing emails during development.
 
-The guide for `@dextinity/mail-react` — installation, theme, components, blocks, layout patterns, and the pitfalls of email clients — is in its [Storybook](https://cms-storybook.dextinity.com/?path=/docs/@dextinity/mail-react_docs-intro--docs), next to the live component previews.
+The guide for `@dextinity/mail-react` — installation, theme, components, blocks, layout patterns,
+and the pitfalls of email clients — is in its
+[Storybook](https://cms-storybook.dextinity.com/?path=/docs/@dextinity/mail-react_docs-intro--docs),
+next to the live component previews.
 
-AI agents can read the same guide through the MCP server of the Storybook. For Claude Code, consider adding it to your project's `.mcp.json` and to `enabledMcpjsonServers` in `.claude/settings.json`, so that everyone working on the project gets it:
+AI agents can read the same guide through the MCP server of the Storybook. For Claude Code, consider
+adding it to your project's `.mcp.json` and to `enabledMcpjsonServers` in `.claude/settings.json`,
+so that everyone working on the project gets it:
 
 ```json
 {
@@ -27,6 +35,9 @@ claude mcp add --transport http dextinity-mail-react https://main--69df33e9280a3
 
 :::info
 
-If you're looking for the server-side mail template system that handles template registration, dependency injection, and sending — see [Mail Templates Module](../12-mail-templates-module/index.md). `@dextinity/mail-react` focuses on building the email markup itself and integrates with the Mail Templates Module via `renderMailHtml`.
+If you're looking for the server-side mail template system that handles template registration,
+dependency injection, and sending — see
+[Mail Templates Module](../12-mail-templates-module/index.md). `@dextinity/mail-react` focuses on
+building the email markup itself and integrates with the Mail Templates Module via `renderMailHtml`.
 
 :::

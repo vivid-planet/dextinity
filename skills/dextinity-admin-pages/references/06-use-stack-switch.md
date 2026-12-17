@@ -1,8 +1,12 @@
 # useStackSwitch - Programmatic Navigation
 
-`useStackSwitch` is a lower-level API that replaces `<StackSwitch>` with a hook, giving the **page component** direct access to `activatePage`. Prefer `StackSwitch` with `StackLink` for standard navigation.
+`useStackSwitch` is a lower-level API that replaces `<StackSwitch>` with a hook, giving the **page component** direct access to `activatePage`. Prefer
+`StackSwitch` with `StackLink` for standard navigation.
 
-> **`useStackSwitch` vs `useStackSwitchApi`:** Most redirect-after-create cases are handled inside the **form component** using `useStackSwitchApi()`, which accesses an existing parent `StackSwitch` (see pattern 03). Use `useStackSwitch()` only when you need programmatic navigation from the **page component** itself (e.g., passing an `onCreate` callback to the form). The form then only calls `onCreate?.(id)` after create and does not navigate itself.
+> **`useStackSwitch` vs `useStackSwitchApi`:** Most redirect-after-create cases are handled inside the **form component** using `useStackSwitchApi()`,
+> which accesses an existing parent `StackSwitch` (see pattern 03). Use `useStackSwitch()` only when you need programmatic navigation from the **page
+> component** itself (e.g., passing an `onCreate` callback to the form). The form then only calls `onCreate?.(id)` after create and does not navigate
+> itself.
 
 Example from `demo/admin/src/products/ProductsPage.tsx`:
 
@@ -119,7 +123,8 @@ const ProductsPage = () => {
 Key takeaways:
 
 - `useStackSwitch()` returns `[Component, api]` for programmatic navigation (e.g., redirect after create)
-- `productsStackSwitchApi.activatePage("edit", id)` navigates programmatically — use this only when `StackLink` isn't possible (e.g., after a mutation)
+- `productsStackSwitchApi.activatePage("edit", id)` navigates programmatically — use this only when `StackLink` isn't possible (e.g., after a
+  mutation)
 - `forceRender={true}` on form tabs ensures form state persists when switching tabs within the same `SaveBoundary`
 - Variants tab does NOT use `forceRender` because it contains a nested `StackSwitch` (not a form)
 - Each nested `SaveBoundary` scope is independent (variant forms have their own save)

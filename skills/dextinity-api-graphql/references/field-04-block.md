@@ -2,7 +2,8 @@
 
 Block fields use `@RootBlock(BlockType)` decorator and store structured content data.
 
-> **Note**: Create/update handling for blocks lives inline in the **resolver's mutations**. The resolver injects `BlocksTransformerService` for the block `@ResolveField`. See [gen-00-resolver.md](gen-00-resolver.md).
+> **Note**: Create/update handling for blocks lives inline in the **resolver's mutations**. The resolver injects `BlocksTransformerService` for the
+> block `@ResolveField`. See [gen-00-resolver.md](gen-00-resolver.md).
 
 ## Input
 

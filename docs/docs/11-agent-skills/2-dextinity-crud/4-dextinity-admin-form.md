@@ -3,7 +3,8 @@ title: dextinity-admin-form
 sidebar_position: 4
 ---
 
-The `dextinity-admin-form` skill generates Final Form components for the Dextinity admin. All forms support both create and edit modes, save conflict detection, and Apollo Client mutations.
+The `dextinity-admin-form` skill generates Final Form components for the Dextinity admin. All forms
+support both create and edit modes, save conflict detection, and Apollo Client mutations.
 
 ## What It Generates
 
@@ -15,7 +16,8 @@ The `dextinity-admin-form` skill generates Final Form components for the Dextini
 
 ## Key Features
 
-- All `@dextinity/admin` field components: text, textarea, number, checkbox, switch, select, async autocomplete, date/time pickers
+- All `@dextinity/admin` field components: text, textarea, number, checkbox, switch, select, async
+  autocomplete, date/time pickers
 - File upload fields (Dam image/file)
 - Block fields (rich text, content blocks)
 - Validation with field-level and form-level rules
@@ -25,7 +27,9 @@ The `dextinity-admin-form` skill generates Final Form components for the Dextini
 
 :::tip
 
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-form skill" (or `/dextinity-admin-form`).
+Skills should trigger automatically based on your prompt. If a skill does not activate as expected,
+you can force it by prefixing your prompt with "Use the dextinity-admin-form skill" (or
+`/dextinity-admin-form`).
 
 :::
 
@@ -33,7 +37,8 @@ Skills should trigger automatically based on your prompt. If a skill does not ac
 
 > Create a form for `BlogPost`.
 
-The skill reads the entity's GraphQL schema and generates a form with appropriate field types and a single FieldSet grouping all fields.
+The skill reads the entity's GraphQL schema and generates a form with appropriate field types and a
+single FieldSet grouping all fields.
 
 ### Form with FieldSets, DAM image, and client-side validation
 
@@ -41,12 +46,14 @@ The skill reads the entity's GraphQL schema and generates a form with appropriat
 >
 > **FieldSets:**
 >
-> - "General": name (text), slug (text), description (textarea), categories (AsyncAutocompleteField, multiple)
+> - "General": name (text), slug (text), description (textarea), categories (AsyncAutocompleteField,
+>   multiple)
 > - "Details": sku (text), price (number), productType (SelectField)
 > - "Publishing": productStatus (SelectField), publishedAt (date picker), isPublished (switch)
 > - "Media": mainImage (DAM image)
 >
-> **Validation:** price must be positive (client-side). sku must match format `[A-Z]{2,4}-[0-9]{4,8}` (client-side).
+> **Validation:** price must be positive (client-side). sku must match format
+> `[A-Z]{2,4}-[0-9]{4,8}` (client-side).
 
 ### Simple form with single FieldSet and relation
 
@@ -58,7 +65,8 @@ The skill reads the entity's GraphQL schema and generates a form with appropriat
 
 ### Sub-entity form (parent set implicitly)
 
-> Create a form for `ProductVariant` (sub-entity of Product — the product field is set implicitly from the parent).
+> Create a form for `ProductVariant` (sub-entity of Product — the product field is set implicitly
+> from the parent).
 >
 > **FieldSets:**
 >

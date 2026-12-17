@@ -14,7 +14,8 @@
 
 ## Currency fields
 
-When a number field represents a price, cost, or any monetary value (e.g. field names like `price`, `purchasePrice`, `cost`, `amount`, `fee`, `budget`, `revenue`), add a currency adornment. Default to `€` (EUR) unless the user specifies a different currency.
+When a number field represents a price, cost, or any monetary value (e.g. field names like `price`, `purchasePrice`, `cost`, `amount`, `fee`,
+`budget`, `revenue`), add a currency adornment. Default to `€` (EUR) unless the user specifies a different currency.
 
 ```tsx
 import { InputAdornment } from "@mui/material";
@@ -44,6 +45,8 @@ import { InputAdornment } from "@mui/material";
 
 - Import `NumberField` from `@dextinity/admin`
 - Use dot notation for nested object fields (e.g. `dimensions.width`)
-- **Nullable number fields**: a cleared `NumberField` holds `undefined`, so the field would be omitted from the update and the old value kept. Send it as `null` in `handleSubmit` (`purchasePrice: formValues.purchasePrice ?? null`), also for nested ones
-- **Currency fields**: When a number field is tentatively a currency/price (based on field name or context), always add an `endAdornment` with the currency symbol. Use `€` as default, ask the user if unclear.
+- **Nullable number fields**: a cleared `NumberField` holds `undefined`, so the field would be omitted from the update and the old value kept. Send it
+  as `null` in `handleSubmit` (`purchasePrice: formValues.purchasePrice ?? null`), also for nested ones
+- **Currency fields**: When a number field is tentatively a currency/price (based on field name or context), always add an `endAdornment` with the
+  currency symbol. Use `€` as default, ask the user if unclear.
 - For other units (weight, distance, percentage), also consider adding an appropriate `endAdornment` (e.g. `kg`, `m`, `%`)

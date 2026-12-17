@@ -25,7 +25,8 @@ Dextinity provides five core block types. Choose based on how content editors in
 
 A composite block groups a fixed set of named properties. Each property is either a **field** (string, number, enum, boolean) or a **child block**.
 
-**When to use:** Most custom blocks are composite blocks. Use when the block has a known, fixed structure -- e.g., a teaser with a title, image, description, and link.
+**When to use:** Most custom blocks are composite blocks. Use when the block has a known, fixed structure -- e.g., a teaser with a title, image,
+description, and link.
 
 **API:** Define `BlockData` and `BlockInput` classes manually, then export with `createBlock`.
 
@@ -111,9 +112,11 @@ export const FeatureItemBlock = withPreview(
 
 A list block wraps a **single child block type** and allows editors to add multiple instances of that block.
 
-**When to use:** When the editor should be able to add, remove, and reorder multiple items of the same type -- e.g., a list of teasers, accordion items, slider slides.
+**When to use:** When the editor should be able to add, remove, and reorder multiple items of the same type -- e.g., a list of teasers, accordion
+items, slider slides.
 
-**Important:** You cannot define a `BlockDataInterface` or `ExtractBlockInput` as an array. Always create a list block wrapping an item block to represent an array of blocks.
+**Important:** You cannot define a `BlockDataInterface` or `ExtractBlockInput` as an array. Always create a list block wrapping an item block to
+represent an array of blocks.
 
 **API:** `createListBlock({ block: FeatureItemBlock }, "FeatureList")`
 
@@ -127,7 +130,8 @@ A list block wraps a **single child block type** and allows editors to add multi
 
 A blocks block allows editors to **pick from multiple different block types** and add them in any order.
 
-**When to use:** For flexible content areas -- e.g., `PageContentBlock` that supports rich text, images, teasers, accordions, and more. Use when you need two or more supported block types; for a single type use a list block instead.
+**When to use:** For flexible content areas -- e.g., `PageContentBlock` that supports rich text, images, teasers, accordions, and more. Use when you
+need two or more supported block types; for a single type use a list block instead.
 
 **Key rule:** The keys in `supportedBlocks` must be **identical across all three layers** (API, Admin, Site). Use camelCase.
 
@@ -143,9 +147,11 @@ A blocks block allows editors to **pick from multiple different block types** an
 
 A one-of block lets the editor **choose exactly one block type** from a set of options. Only the selected block is active.
 
-**When to use:** When content requires choosing between mutually exclusive alternatives -- e.g., a `MediaBlock` that is either an image, a DAM video, a YouTube video, or a Vimeo video.
+**When to use:** When content requires choosing between mutually exclusive alternatives -- e.g., a `MediaBlock` that is either an image, a DAM video,
+a YouTube video, or a Vimeo video.
 
-**Difference from blocks block:** A blocks block allows adding many items of different types in a list. A one-of block allows picking **one** active type.
+**Difference from blocks block:** A blocks block allows adding many items of different types in a list. A one-of block allows picking **one** active
+type.
 
 **API:**
 
@@ -201,7 +207,8 @@ export const MediaBlock = withPreview(({ data }: PropsWithData<MediaBlockData>) 
 
 An optional block wraps a **single block** and adds a visibility toggle.
 
-**When to use:** When content is truly optional and should have an explicit on/off switch. Use sparingly -- prefer empty-state handling over optional blocks. Only use `createOptionalBlock` when there is a clear UX need for an explicit toggle.
+**When to use:** When content is truly optional and should have an explicit on/off switch. Use sparingly -- prefer empty-state handling over optional
+blocks. Only use `createOptionalBlock` when there is a clear UX need for an explicit toggle.
 
 **API:** `createOptionalBlock(RichTextBlock)` -- used as a child block inside a composite block.
 

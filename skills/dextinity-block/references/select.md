@@ -2,13 +2,15 @@
 
 Dextinity-specific patterns for select (dropdown) fields. Load this file when a block contains a select/enum field.
 
-The basic enum definition (`export enum Variant { ... }`, `@IsEnum`, `@BlockField({ type: "enum" })`) is covered in api-patterns.md. The full `createCompositeBlockSelectField` options table is in admin-patterns.md. This file covers the **unique patterns** only.
+The basic enum definition (`export enum Variant { ... }`, `@IsEnum`, `@BlockField({ type: "enum" })`) is covered in api-patterns.md. The full
+`createCompositeBlockSelectField` options table is in admin-patterns.md. This file covers the **unique patterns** only.
 
 ---
 
 ## Required or Optional
 
-A single select is optional only when "no value" has its own meaning on the site (for example, no badge). Otherwise, it is required: set `defaultValue` and `required: true`, as in the examples below.
+A single select is optional only when "no value" has its own meaning on the site (for example, no badge). Otherwise, it is required: set
+`defaultValue` and `required: true`, as in the examples below.
 
 An optional select uses a nullable API field (see [api-patterns.md](api-patterns.md#savability)) and `createCompositeBlockField` with a `SelectField`:
 
@@ -35,7 +37,8 @@ badgeColor: {
 
 ## Numeric Select (Non-Enum)
 
-Select fields work for `number` values too — no enum needed in the API. Use `@IsInt` (or `@IsNumber`) instead of `@IsEnum`, and plain `number` as the TypeScript type.
+Select fields work for `number` values too — no enum needed in the API. Use `@IsInt` (or `@IsNumber`) instead of `@IsEnum`, and plain `number` as the
+TypeScript type.
 
 **API:**
 

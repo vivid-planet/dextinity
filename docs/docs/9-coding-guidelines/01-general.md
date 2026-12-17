@@ -5,7 +5,8 @@ sidebar_position: -5
 
 ## Use Descriptive Naming
 
-The goal of names is to help developers understand the code without having to read the detailed implementation.
+The goal of names is to help developers understand the code without having to read the detailed
+implementation.
 
 :::warning Bad
 
@@ -50,8 +51,11 @@ const hasError = true;
 
 :::note
 
-Prefix with is/has/should (see: [Tips on naming boolean variables - Cleaner Code](https://dev.to/michi/tips-on-naming-boolean-variables-cleaner-code-35ig)).  
-Verb-phrase flags (showFoo, hideFoo, canFoo, allowFoo, enableFoo, disableFoo) and well-known adjectives (loading, disabled, open) are fine too.
+Prefix with is/has/should (see:
+[Tips on naming boolean variables - Cleaner Code](https://dev.to/michi/tips-on-naming-boolean-variables-cleaner-code-35ig)).  
+Verb-phrase
+flags (showFoo, hideFoo, canFoo, allowFoo, enableFoo, disableFoo) and well-known adjectives
+(loading, disabled, open) are fine too.
 
 :::
 
@@ -81,17 +85,18 @@ const isComplete = true;
 
 ## Comments
 
-Write a comment only for what the code can't show, for instance why a workaround is necessary or a hidden constraint.
-Never write a comment that repeats what the code does.
-Never refer to the current task, ticket, or pull request in a comment.
-That context belongs in the pull request description and goes out of date in the code.
-Before you add a comment, try to make the code show it: rename a variable, extract a function, or replace a value with a named constant.
-A comment can go stale when the code changes, so prefer code that shows the fact.
+Write a comment only for what the code can't show, for instance why a workaround is necessary or a
+hidden constraint. Never write a comment that repeats what the code does. Never refer to the current
+task, ticket, or pull request in a comment. That context belongs in the pull request description and
+goes out of date in the code. Before you add a comment, try to make the code show it: rename a
+variable, extract a function, or replace a value with a named constant. A comment can go stale when
+the code changes, so prefer code that shows the fact.
 
 ### Placement
 
-A comment sits on the most specific code it explains: at the end of its line for a short note, or directly above it for a longer one.
-A comment above a group of lines reads as an explanation of the whole group.
+A comment sits on the most specific code it explains: at the end of its line for a short note, or
+directly above it for a longer one. A comment above a group of lines reads as an explanation of the
+whole group.
 
 :::warning Bad
 
@@ -141,18 +146,18 @@ const client = createClient({
 
 ## Avoid Non-Obvious Abbreviations
 
-Abbreviations make it harder read code.
-Even more for new Devs or Devs who are not regularly working on that project.
+Abbreviations make it harder read code. Even more for new Devs or Devs who are not regularly working
+on that project.
 
 > It’s better to save time thinking than to save time typing.
 
-Avoid non-obvious abbreviations.
-Obvious, conventional abbreviations whose meaning is unambiguous in context are fine.
-When in doubt, spell it out.
+Avoid non-obvious abbreviations. Obvious, conventional abbreviations whose meaning is unambiguous in
+context are fine. When in doubt, spell it out.
 
 ### Exceptions:
 
-- Obvious, conventional abbreviations whose meaning is unambiguous in context (e.g. `i` for a loop index, `id`, `ref`, `props`)
+- Obvious, conventional abbreviations whose meaning is unambiguous in context (e.g. `i` for a loop
+  index, `id`, `ref`, `props`)
 - Well-known abbreviations such as protocols (HTML, CSS, TCP, IP, SSO, API, …)
 - Abbreviations coming from a 3rd party (API, Library, …)
 
@@ -160,15 +165,13 @@ When using PascalCase or camelCase abbreviations must not violate it.
 
 :::warning Bad
 
-GUIController
-UIElement
+GUIController UIElement
 
 :::
 
 :::tip Good
 
-GuiController
-UiElement
+GuiController UiElement
 
 :::
 
@@ -208,9 +211,10 @@ async function getFileName(fileId: string): Promise<string | undefined> {
 
 ### Why?
 
-Using exceptions as flow control is a considered anti-patterns.
-The reasons for this common consensus are manifold: For instance, an exception is basically a `GOTO` statement.
+Using exceptions as flow control is a considered anti-patterns. The reasons for this common
+consensus are manifold: For instance, an exception is basically a `GOTO` statement.
 
-A good question to ask yourself is: **“if you use exceptions for normal situations, how do you locate unusual (i.e. exceptional) situations?”**
+A good question to ask yourself is: **“if you use exceptions for normal situations, how do you
+locate unusual (i.e. exceptional) situations?”**
 
 [Are exceptions as control flow considered a serious anti-pattern? If so, Why?](https://softwareengineering.stackexchange.com/questions/189222/are-exceptions-as-control-flow-considered-a-serious-antipattern-if-so-why)

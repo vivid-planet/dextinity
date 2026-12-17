@@ -5,8 +5,9 @@ sidebar_position: -7
 
 # Migrating from v6 to v7
 
-First, execute `npx @comet/upgrade@latest v7` in the root of your project.
-It automatically installs the new versions of all `@comet` libraries, runs an ESLint autofix and handles some of the necessary renames.
+First, execute `npx @comet/upgrade@latest v7` in the root of your project. It automatically installs
+the new versions of all `@comet` libraries, runs an ESLint autofix and handles some of the necessary
+renames.
 
 <details>
 
@@ -22,9 +23,8 @@ It automatically installs the new versions of all `@comet` libraries, runs an ES
 
 ### Remove unnecessary dependencies
 
-The following dependencies used to be peer dependencies of Comet.
-They are no longer required.
-You can remove them **if you don't use them in your project**:
+The following dependencies used to be peer dependencies of Comet. They are no longer required. You
+can remove them **if you don't use them in your project**:
 
 - `@aws-sdk/client-s3`
 - `@azure/storage-blob`
@@ -36,7 +36,8 @@ The minimum supported version for these packages is now v5.8.4.
 
 ### Provide `strategyName` in createStaticCredentialsBasicStrategy
 
-Make sure to use a meaningful strategy name as this name can be used to identify the user when using this strategy more than once. Do not forget to add the strategy to the App Guard.
+Make sure to use a meaningful strategy name as this name can be used to identify the user when using
+this strategy more than once. Do not forget to add the strategy to the App Guard.
 
 ```diff
   createStaticCredentialsBasicStrategy({
@@ -81,8 +82,9 @@ export const staticUsers = {
 
 ### Remove `@PublicApi()` and rename `@DisableGlobalGuard()`
 
-Replace all usages of `@PublicApi()` and `@DisableGlobalGuard()` with `@DisableCometGuards()`.
-Use this occasion to check if all operations decorated with this decorator **should actually be public and don't return any confidential data**.
+Replace all usages of `@PublicApi()` and `@DisableGlobalGuard()` with `@DisableCometGuards()`. Use
+this occasion to check if all operations decorated with this decorator **should actually be public
+and don't return any confidential data**.
 
 ```diff
 - @PublicApi()
@@ -145,8 +147,8 @@ Use this occasion to check if all operations decorated with this decorator **sho
     }
     ```
 
-4. Convert existing `BlockData#transformToPlain` calls to new technique.
-   This is only necessary if you have blocks that load additional data in `transformToPlain`:
+4. Convert existing `BlockData#transformToPlain` calls to new technique. This is only necessary if
+   you have blocks that load additional data in `transformToPlain`:
 
     **Before**
 
@@ -288,12 +290,13 @@ If you want to enable the origin check:
     + }
     ```
 
-3. DNS changes might be required. `api.example.com` should point to CDN, CDN should point to internal API domain
+3. DNS changes might be required. `api.example.com` should point to CDN, CDN should point to
+   internal API domain
 
 ### API Generator: Remove support for `visible` boolean, use `status` enum instead
 
-Replace the `visible` boolean field with a `status` enum field.
-Recommended enum values are (depending on the use case):
+Replace the `visible` boolean field with a `status` enum field. Recommended enum values are
+(depending on the use case):
 
 - Published/Unpublished
 - Published/Unpublished/Archived
@@ -301,14 +304,13 @@ Recommended enum values are (depending on the use case):
 - Active/Deleted
 - Active/Archived
 
-The `update{Entity}Visibility` mutation is also removed.
-Use the generic `update{Entity}` mutation instead.
+The `update{Entity}Visibility` mutation is also removed. Use the generic `update{Entity}` mutation
+instead.
 
 ### API Generator: Remove generated services
 
-The API Generator no longer generates the service with `getFindCondition`.
-Remove all previously generated services from the module definitions.
-For example:
+The API Generator no longer generates the service with `getFindCondition`. Remove all previously
+generated services from the module definitions. For example:
 
 ```diff title=news.module.ts
 import { NewsResolver } from "./generated/news.resolver";
@@ -361,12 +363,13 @@ This requires the following changes:
 
 - Change all usages of the `PublicUpload` entity to `FileUpload`.
 - Change all usages of the `PublicUploadsService` to `FileUploadsService`.
-- In the site or the Admin change the upload URL from `/public-upload/files/upload` to `/file-uploads/upload`.
+- In the site or the Admin change the upload URL from `/public-upload/files/upload` to
+  `/file-uploads/upload`.
 
 ### Make file uploads upload endpoint public
 
-The `/file-uploads/upload` endpoint now requires the `fileUploads` permission by default.
-**If necessary** (e.g., a file upload in the site), make the endpoint public:
+The `/file-uploads/upload` endpoint now requires the `fileUploads` permission by default. **If
+necessary** (e.g., a file upload in the site), make the endpoint public:
 
 ```diff
 FileUploadsModule.register({
@@ -472,13 +475,13 @@ The second argument (`applyFilter` callback) was moved into an options object:
 
 ### Remove `axios` dependency
 
-`axios` used to be a peer dependency of Comet.
-It's no longer required, so you can remove `axios` **if you don't use it in your project**.
+`axios` used to be a peer dependency of Comet. It's no longer required, so you can remove `axios`
+**if you don't use it in your project**.
 
 ### Remove the `@mui/styles` package
 
-The legacy `@mui/styles` package was removed in favor of `@mui/material/styles`.
-You must remove `@mui/styles` from your project too:
+The legacy `@mui/styles` package was removed in favor of `@mui/material/styles`. You must remove
+`@mui/styles` from your project too:
 
 ```diff
 //package.json
@@ -488,9 +491,11 @@ You must remove `@mui/styles` from your project too:
 
 This has multiple implications:
 
-- Comet Admin components can now be styled using [MUI's `sx` prop](https://mui.com/system/getting-started/the-sx-prop/)
+- Comet Admin components can now be styled using
+  [MUI's `sx` prop](https://mui.com/system/getting-started/the-sx-prop/)
 - Individual elements (slots) of a component can now be styled using the `slotProps` and `sx` props
-- The `$` syntax in the theme's `styleOverrides` is no longer supported, see: [MUI Docs](https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion):
+- The `$` syntax in the theme's `styleOverrides` is no longer supported, see:
+  [MUI Docs](https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion):
 
 ```diff
  const theme = createCometTheme({
@@ -517,7 +522,8 @@ This has multiple implications:
  });
 ```
 
-- Overriding a component's styles using `withStyles` is no longer supported. Use the `sx` and `slotProps` props instead:
+- Overriding a component's styles using `withStyles` is no longer supported. Use the `sx` and
+  `slotProps` props instead:
 
 ```diff
 -import { withStyles } from "@mui/styles";
@@ -549,7 +555,9 @@ This has multiple implications:
 +/>
 ```
 
-- The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins theme file, usually located in `admin/src/theme.ts`:
+- The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer
+  needed and needs to be removed from the admins theme file, usually located in
+  `admin/src/theme.ts`:
 
 ```diff
 -declare module "@mui/styles/defaultTheme" {
@@ -565,7 +573,8 @@ This has multiple implications:
 <summary>Expand for details</summary>
 
 - `Alert`: Remove the `message` class key (use `.MuiAlert-message` instead)
-- `AppHeaderButton`: Remove class keys `disabled` and `focusVisible` (use the `:disabled` or `:focus` selectors instead)
+- `AppHeaderButton`: Remove class keys `disabled` and `focusVisible` (use the `:disabled` or
+  `:focus` selectors instead)
 - `AppHeaderButton`: Rename the `inner` class key to `content`
 - `AppHeaderDropdown`: Remove the `popoverPaper` class key
 - `AppHeaderDropdown`: Replace `popoverProps` with `slotProps.popover`
@@ -576,8 +585,10 @@ This has multiple implications:
 - `FieldSet`: Replace `componentsProps` with `slotProps`
 - `FinalFormSelect`: Remove the `endAdornment` prop
 - `InputWithPopper`: Replace `componentsProps` with `slotProps`
-- `Menu`: Replace `temporaryDrawerProps`, `permanentDrawerProps`, `temporaryDrawerPaperProps` and `permanentDrawerPaperProps` props (use `slotProps` instead)
-- `Menu`: Rename `permanent` class key to `permanentDrawer` and `temporary` class key to `temporaryDrawer`
+- `Menu`: Replace `temporaryDrawerProps`, `permanentDrawerProps`, `temporaryDrawerPaperProps` and
+  `permanentDrawerPaperProps` props (use `slotProps` instead)
+- `Menu`: Rename `permanent` class key to `permanentDrawer` and `temporary` class key to
+  `temporaryDrawer`
 - `MenuCollapsibleItem`: Remove the `listItem` class key
 - `MenuCollapsibleItem`: Replace `openedIcon` and `closedIcon` props with `iconMapping`
 - `MenuItem`: No longer supports props of `ListItem`. Instead supports the props of `ListItemButton`
@@ -668,7 +679,8 @@ The `previewUrl` prop of `SiteConfig` was renamed to `blockPreviewBaseUrl`.
 
 ### New Content Scope Picker
 
-The content scope controls were changed to display all available combinations in a single select. This requires a few changes:
+The content scope controls were changed to display all available combinations in a single select.
+This requires a few changes:
 
 1. Change the `values` prop of `ContentScopeProvider` to an array:
 
@@ -706,9 +718,9 @@ The content scope controls were changed to display all available combinations in
     ];
     ```
 
-2. The `config` prop of `ContentScopeControls` has been removed.
-   You can use the props `searchable`, `groupBy`, and `icon` instead.
-   You may also remove the convenience wrapper defined in the application as it doesn't offer a real benefit anymore:
+2. The `config` prop of `ContentScopeControls` has been removed. You can use the props `searchable`,
+   `groupBy`, and `icon` instead. You may also remove the convenience wrapper defined in the
+   application as it doesn't offer a real benefit anymore:
 
     ```diff
     - import { ContentScopeControls as ContentScopeControlsLibrary } from "@comet/cms-admin";
@@ -799,7 +811,8 @@ Following steps are necessary to correctly use the new Toolbar:
     There are three cases:
     1. The entity uses the normal `ContentScope`
 
-        Do nothing. The `ContentScopeIndicator` uses the scope provided by `useContentScope()` by default.
+        Do nothing. The `ContentScopeIndicator` uses the scope provided by `useContentScope()` by
+        default.
 
     2. The entity has a custom `Scope`
 
@@ -866,8 +879,8 @@ Following steps are necessary to correctly use the new Toolbar:
 
 You can completely remove `EditPageLayout` from your application.
 
-Instead, use `MainContent` to wrap all your page content except the `Toolbar`.
-If needed, wrap `MainContent` and `Toolbar` in a fragment.
+Instead, use `MainContent` to wrap all your page content except the `Toolbar`. If needed, wrap
+`MainContent` and `Toolbar` in a fragment.
 
 Example:
 
@@ -912,7 +925,8 @@ Instead of using `additionalMimeTypes`, you can add additional mime types like t
 </DamConfigProvider>
 ```
 
-**Note:** The accepted mime types must be identical to the ones passed to `DamModule#damConfig` in the API
+**Note:** The accepted mime types must be identical to the ones passed to `DamModule#damConfig` in
+the API
 
 ### Import `YouTubeVideoBlock` from `@comet/cms-admin` package
 
@@ -923,15 +937,15 @@ Instead of using `additionalMimeTypes`, you can add additional mime types like t
 
 ### Remove `aspectRatio` from `YouTubeVideoBlock`
 
-Previously, the `YouTubeVideoBlock` had a built-in aspect ratio select.
-This proved to be too inflexible and was removed.
+Previously, the `YouTubeVideoBlock` had a built-in aspect ratio select. This proved to be too
+inflexible and was removed.
 
 Instead, the aspect ratio should be defined in the application, e.g. in a surrounding `MediaBlock`.
 
 ### Remove `SplitButton` and `FinalFormSaveSplitButton`
 
-We decided to retire the SplitButton pattern.
-Therefore, `SplitButton` and `FinalFormSaveSplitButton` are deprecated and should be removed from the project.
+We decided to retire the SplitButton pattern. Therefore, `SplitButton` and
+`FinalFormSaveSplitButton` are deprecated and should be removed from the project.
 
 Use a regular `SaveButton` or `FinalFormSaveButton` instead.
 
@@ -943,8 +957,8 @@ If you use MUI's `Chip` anywhere in your project, check if the styling still loo
 
 #### `Typography` theme rework
 
-All variants of `Typography` were reworked.
-Check if the styling still looks as intended in your application.
+All variants of `Typography` were reworked. Check if the styling still looks as intended in your
+application.
 
 #### Colors
 
@@ -964,7 +978,8 @@ Check if the styling still looks as intended in your application.
 <summary>Expand for details</summary>
 
 - `ColorPicker`: Replace `componentsProps` with `slotProps`
-- `ColorPicker`: Remove the `clearable` prop. The clear button will be shown automatically for optional fields
+- `ColorPicker`: Remove the `clearable` prop. The clear button will be shown automatically for
+  optional fields
 
 </details>
 
@@ -972,10 +987,11 @@ Check if the styling still looks as intended in your application.
 
 #### Change the value type
 
-The value returned by `DatePicker` and `DateRangePicker` is now a `string` (previously it was a `Date`).
+The value returned by `DatePicker` and `DateRangePicker` is now a `string` (previously it was a
+`Date`).
 
-The code that handles values from these components needs to be adjusted.
-**This may include how the values are stored in or sent to the database.**
+The code that handles values from these components needs to be adjusted. **This may include how the
+values are stored in or sent to the database.**
 
 **Required Admin Changes:**
 
@@ -1004,29 +1020,37 @@ The code that handles values from these components needs to be adjusted.
 - `DatePicker`:
     - Replace the `componentsProps` prop with `slotProps`
     - Remove the `DatePickerComponentsProps` type
-    - Remove the `clearable` prop. The clear button will be shown automatically for all optional fields.
+    - Remove the `clearable` prop. The clear button will be shown automatically for all optional
+      fields.
 
 - `DateRangePicker`:
     - Replace the `componentsProps` prop with `slotProps`
     - Remove the `DateRangePickerComponentsProps` type
     - Rename the `calendar` class-key to `dateRange`
-    - Remove the `clearable` prop. The clear button will be shown automatically for all optional fields.
+    - Remove the `clearable` prop. The clear button will be shown automatically for all optional
+      fields.
 
 - `DateTimePicker`:
     - Replace the `componentsProps` prop with `slotProps`
     - Remove the `DateTimePickerComponentsProps` type
-    - Replace the `formControl` class-key with two separate class-keys: `dateFormControl` and `timeFormControl`
-    - Remove the `clearable` prop. The clear button will be shown automatically for all optional fields.
+    - Replace the `formControl` class-key with two separate class-keys: `dateFormControl` and
+      `timeFormControl`
+    - Remove the `clearable` prop. The clear button will be shown automatically for all optional
+      fields.
 
 - `TimePicker`:
-    - Remove the `clearable` prop. The clear button will be shown automatically for all optional fields.
+    - Remove the `clearable` prop. The clear button will be shown automatically for all optional
+      fields.
 
 - `TimeRangePicker`:
     - Replace the `componentsProps` prop with `slotProps`
     - Remove the `TimeRangePickerComponentsProps` and `TimeRangePickerIndividualPickerProps` types
-    - Replace the `formControl` class-key with two separate class-keys: `startFormControl` and `endFormControl`
-    - Replace the `timePicker` class-key with two separate class-keys: `startTimePicker` and `endTimePicker`
-    - Remove the `clearable` prop. The clear button will be shown automatically for all optional fields.
+    - Replace the `formControl` class-key with two separate class-keys: `startFormControl` and
+      `endFormControl`
+    - Replace the `timePicker` class-key with two separate class-keys: `startTimePicker` and
+      `endTimePicker`
+    - Remove the `clearable` prop. The clear button will be shown automatically for all optional
+      fields.
 
 </details>
 
@@ -1036,12 +1060,16 @@ The code that handles values from these components needs to be adjusted.
 
 You must upgrade
 
-- Next.js to v14 (Migration Guides: [12 -> 13](https://nextjs.org/docs/pages/building-your-application/upgrading/version-13), [13 -> 14](https://nextjs.org/docs/pages/building-your-application/upgrading/version-14))
-- React to v18 (Migration Guide: [17 -> 18](https://react.dev/blog/2022/03/08/react-18-upgrade-guide))
-- Styled Components to v6 (Migration Guide: [5 -> 6](https://styled-components.com/docs/faqs#what-do-i-need-to-do-to-migrate-to-v6))
+- Next.js to v14 (Migration Guides:
+  [12 -> 13](https://nextjs.org/docs/pages/building-your-application/upgrading/version-13),
+  [13 -> 14](https://nextjs.org/docs/pages/building-your-application/upgrading/version-14))
+- React to v18 (Migration Guide:
+  [17 -> 18](https://react.dev/blog/2022/03/08/react-18-upgrade-guide))
+- Styled Components to v6 (Migration Guide:
+  [5 -> 6](https://styled-components.com/docs/faqs#what-do-i-need-to-do-to-migrate-to-v6))
 
-Make sure to upgrade to Next 14.2.0 or later.
-Enable `optimizePackageImports` for `@comet/cms-site` in `next.config.js`:
+Make sure to upgrade to Next 14.2.0 or later. Enable `optimizePackageImports` for `@comet/cms-site`
+in `next.config.js`:
 
 ```diff
 const nextConfig = {
@@ -1075,14 +1103,16 @@ module.exports = withBundleAnalyzer(nextConfig);
 
 ### Add a custom `InternalLinkBlock`
 
-The `InternalLinkBlock` provided by `@comet/cms-site` is deprecated.
-Instead, implement your own `InternalLinkBlock`.
-This is needed for more flexibility, e.g., support for internationalized routing.
+The `InternalLinkBlock` provided by `@comet/cms-site` is deprecated. Instead, implement your own
+`InternalLinkBlock`. This is needed for more flexibility, e.g., support for internationalized
+routing.
 
 ### Add `legacyBehavior` to all link block usages
 
-All link blocks in `@comet/cms-site` now render a child `<a>` tag by default to align with the new behavior of the Next `Link` component, which is used by `InternalLinkBlock`.
-For existing projects, add the `legacyBehavior` prop to all library link block usages to use the old behavior, where the `<a>` tag is defined in the application. For example:
+All link blocks in `@comet/cms-site` now render a child `<a>` tag by default to align with the new
+behavior of the Next `Link` component, which is used by `InternalLinkBlock`. For existing projects,
+add the `legacyBehavior` prop to all library link block usages to use the old behavior, where the
+`<a>` tag is defined in the application. For example:
 
 ```diff title=LinkBlock.tsx
 const supportedBlocks: SupportedBlocks = {
@@ -1121,17 +1151,19 @@ export const LinkBlock = withPreview(
 
 :::info
 
-New projects shouldn't use the legacy behavior. Instead, add support to pass the `className` prop through to the `LinkBlock` an its child blocks. See [this PR](https://github.com/vivid-planet/comet/pull/2271) for an example.
+New projects shouldn't use the legacy behavior. Instead, add support to pass the `className` prop
+through to the `LinkBlock` an its child blocks. See
+[this PR](https://github.com/vivid-planet/comet/pull/2271) for an example.
 
 :::
 
 ### Add `aspectRatio` to `PixelImageBlock`, `Image` and `YouTubeVideoBlock`
 
-Previously, there was a default aspect ratio of `16x9`.
-This has repeatedly led to incorrectly displayed images.
+Previously, there was a default aspect ratio of `16x9`. This has repeatedly led to incorrectly
+displayed images.
 
-Now `aspectRatio` is required and must be added to `PixelImageBlock`, `Image` and `YouTubeVideoBlock`.
-**Consider which aspect ratio should be used.**
+Now `aspectRatio` is required and must be added to `PixelImageBlock`, `Image` and
+`YouTubeVideoBlock`. **Consider which aspect ratio should be used.**
 
 Example:
 
@@ -1145,7 +1177,8 @@ Example:
 
 ### Remove `layout` prop from `PixelImageBlock`
 
-Remove the `layout` prop from the block as it can lead to errors with the default implementation (`layout="responsive"` is not compatible with the new `fill` prop).
+Remove the `layout` prop from the block as it can lead to errors with the default implementation
+(`layout="responsive"` is not compatible with the new `fill` prop).
 
 - `layout={"responsive" | "inherit"}` can safely be removed
 
@@ -1172,9 +1205,12 @@ Remove the `layout` prop from the block as it can lead to errors with the defaul
 
 **Notes:**
 
-The `PixelImageBlock` is usually wrapped in a `DamImageBlock` in the application. The `layout` prop should be removed from it as well.
+The `PixelImageBlock` is usually wrapped in a `DamImageBlock` in the application. The `layout` prop
+should be removed from it as well.
 
-You can use the newly added `fill` prop of the `next/image` component by embedding the `PixelImageBlock` in a parent element that assigns the `position` style. See the [docs](https://nextjs.org/docs/pages/api-reference/components/image#fill) for more information.
+You can use the newly added `fill` prop of the `next/image` component by embedding the
+`PixelImageBlock` in a parent element that assigns the `position` style. See the
+[docs](https://nextjs.org/docs/pages/api-reference/components/image#fill) for more information.
 
 ### Switch to Next.js Preview Mode
 
@@ -1194,7 +1230,8 @@ Import `Link` from `next/link` (not exported from `@comet/cms-site` anymore)
 + import Link from "next/link";
 ```
 
-Remove the preview pages (pages in `src/pages/preview/` directory which call `createGetUniversalProps` with preview parameters).
+Remove the preview pages (pages in `src/pages/preview/` directory which call
+`createGetUniversalProps` with preview parameters).
 
 ```sh
 rm -rf src/pages/preview/
@@ -1212,7 +1249,8 @@ Remove `createGetUniversalProps` from the "normal" pages:
 - }
 ```
 
-Instead, implement `getStaticProps` (Preview Mode will automatically switch to SSR). Use `previewData` from `context` to configure the GraphQL Client:
+Instead, implement `getStaticProps` (Preview Mode will automatically switch to SSR). Use
+`previewData` from `context` to configure the GraphQL Client:
 
 ```diff
 + import { ParsedUrlQuery } from "querystring";
@@ -1262,7 +1300,8 @@ function CustomApp({ Component, pageProps }: AppProps) {
 }
 ```
 
-Add an API Route to enable the preview mode. Must be the same as in `siteConfig.sitePreviewApiUrl` (default: `${siteConfig.url}/api/site-preview`):
+Add an API Route to enable the preview mode. Must be the same as in `siteConfig.sitePreviewApiUrl`
+(default: `${siteConfig.url}/api/site-preview`):
 
 ```ts
 // In pages/api/site-preview.page.ts
@@ -1279,8 +1318,8 @@ export default SitePreviewApiHandler;
 
 ### Implement `previewImage` for `YouTubeVideoBlock` and `DamVideoBlock`
 
-`YouTubeVideoBlock` and `DamVideoBlock` now support a preview image.
-If you are not using the `YouTubeVideoBlock` and `DamVideoBlock` provided by `@comet/cms-site`, you should
+`YouTubeVideoBlock` and `DamVideoBlock` now support a preview image. If you are not using the
+`YouTubeVideoBlock` and `DamVideoBlock` provided by `@comet/cms-site`, you should
 
 - either switch to the `@comet/cms-site` implementation
 - or implement the preview image in your project
@@ -1291,8 +1330,8 @@ Otherwise, the admin interface will confuse users.
 
 ### Ban icon imports from `@mui/icons-material`
 
-Icons used in Comet DXP applications should match the Comet CI.
-Use icons from `@comet/admin-icons` instead.
+Icons used in Comet DXP applications should match the Comet CI. Use icons from `@comet/admin-icons`
+instead.
 
 ### react/jsx-no-useless-fragment
 

@@ -2,13 +2,18 @@
 
 ## About this package
 
-[README.md](README.md) explains what this package is, the design decisions behind it (e.g. `useOptionalTheme()` over `useTheme()`), and the conventions its code follows. Read it before working in here. If a change reverses a decision or shifts a convention, update the README in the same PR.
+[README.md](README.md) explains what this package is, the design decisions behind it (e.g. `useOptionalTheme()` over `useTheme()`), and the
+conventions its code follows. Read it before working in here. If a change reverses a decision or shifts a convention, update the README in the same
+PR.
 
-When a change affects how the package is used (components, documented behavior, patterns, styling), update the usage guide in `src/docs/` — see _Usage documentation_ in the README. A fix inside the package that leaves its usage unchanged doesn't need it. The guide doesn't restate props, types, or defaults — those live in the package's types and TSDoc.
+When a change affects how the package is used (components, documented behavior, patterns, styling), update the usage guide in `src/docs/` — see _Usage
+documentation_ in the README. A fix inside the package that leaves its usage unchanged doesn't need it. The guide doesn't restate props, types, or
+defaults — those live in the package's types and TSDoc.
 
 ## When creating a changeset
 
-Before adding a new changeset, check `.changeset/` at the repo root for an existing one covering the same feature (e.g. from an unmerged PR) — update it rather than creating a new file. Only add a new changeset when nothing existing fits.
+Before adding a new changeset, check `.changeset/` at the repo root for an existing one covering the same feature (e.g. from an unmerged PR) — update
+it rather than creating a new file. Only add a new changeset when nothing existing fits.
 
 ## Running processes (dev-pm)
 
@@ -57,7 +62,8 @@ Run these from `packages/mail-react/` (run `nvm use` first).
 | `lint`     | Reports all remaining lint, formatting, and TypeScript errors (does not fix anything) |
 | `test`     | Runs the Vitest suite once and exits                                                  |
 
-After making changes, run `pnpm run lint:fix` and then `pnpm run lint` to verify. TypeScript errors reported by `lint` must be fixed manually — `lint:fix` does not cover them.
+After making changes, run `pnpm run lint:fix` and then `pnpm run lint` to verify. TypeScript errors reported by `lint` must be fixed manually —
+`lint:fix` does not cover them.
 
 ## See also
 

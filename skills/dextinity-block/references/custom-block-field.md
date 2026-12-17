@@ -1,20 +1,25 @@
 # Custom Block Field Rules
 
-Detailed rules for creating custom block fields that reference entities using `createCompositeBlockField`. Load this file when a composite block needs a field that selects or references an entity (e.g., picking a product, category, or news article) rather than using a standard block or text field.
+Detailed rules for creating custom block fields that reference entities using `createCompositeBlockField`. Load this file when a composite block needs
+a field that selects or references an entity (e.g., picking a product, category, or news article) rather than using a standard block or text field.
 
 ---
 
 ## Overview
 
-`createCompositeBlockField` is a lower-level helper from `@dextinity/cms-admin` that creates a custom field for use inside a `createCompositeBlock` `blocks` object. It enables arbitrary admin UI (entity pickers, custom selectors, conditional inputs) while integrating with the block's state management.
+`createCompositeBlockField` is a lower-level helper from `@dextinity/cms-admin` that creates a custom field for use inside a `createCompositeBlock`
+`blocks` object. It enables arbitrary admin UI (entity pickers, custom selectors, conditional inputs) while integrating with the block's state
+management.
 
-Use it when the built-in helpers (`createCompositeBlockTextField`, `createCompositeBlockSelectField`, `createCompositeBlockSwitchField`) are insufficient — most commonly when a block needs to store an entity reference (e.g., a product ID selected via an autocomplete search).
+Use it when the built-in helpers (`createCompositeBlockTextField`, `createCompositeBlockSelectField`, `createCompositeBlockSwitchField`) are
+insufficient — most commonly when a block needs to store an entity reference (e.g., a product ID selected via an autocomplete search).
 
 ---
 
 ## API Side
 
-On the API side, the entity reference is stored as a **nullable string field** containing the entity's UUID. The block does not use a relation — it stores a plain ID that the site resolves at render time via a block loader.
+On the API side, the entity reference is stored as a **nullable string field** containing the entity's UUID. The block does not use a relation — it
+stores a plain ID that the site resolves at render time via a block loader.
 
 ```ts
 class MyBlockData extends BlockData {
@@ -58,7 +63,8 @@ import { createCompositeBlockField } from "@dextinity/cms-admin";
 createCompositeBlockField<State>(options: Options<State>)
 ```
 
-The generic type parameter `State` is the state type for the field — typically a `string | undefined` for entity ID references or a custom object shape.
+The generic type parameter `State` is the state type for the field — typically a `string | undefined` for entity ID references or a custom object
+shape.
 
 ### Options
 
@@ -78,7 +84,8 @@ The `AdminComponent` receives these props:
 
 ### Entity Selection Pattern
 
-The most common use case is selecting an entity via async search. This combines `BlocksFinalForm`, `AsyncAutocompleteField`, and optionally `useContentScope` for scope-aware queries.
+The most common use case is selecting an entity via async search. This combines `BlocksFinalForm`, `AsyncAutocompleteField`, and optionally
+`useContentScope` for scope-aware queries.
 
 ```tsx
 import { AsyncAutocompleteField } from "@dextinity/admin";
@@ -145,7 +152,8 @@ export const ProductPickerBlock = createCompositeBlock(
 
 ### Key components
 
-**`BlocksFinalForm`** — Wraps `react-final-form` with auto-save behavior (submits on every change via `FormSpy`, no save button). Always use it inside `AdminComponent` to bridge block state and form fields.
+**`BlocksFinalForm`** — Wraps `react-final-form` with auto-save behavior (submits on every change via `FormSpy`, no save button). Always use it inside
+`AdminComponent` to bridge block state and form fields.
 
 ```tsx
 <BlocksFinalForm<FormValues> onSubmit={(values) => updateState(values.fieldName)} initialValues={{ fieldName: state }}>
@@ -159,7 +167,8 @@ export const ProductPickerBlock = createCompositeBlock(
 
 **`AsyncAutocompleteField`** — Async entity search field with type-ahead. Import from `@dextinity/admin`.
 
-**`useContentScope`** — Hook from `@dextinity/cms-admin` that provides the current content scope (domain, language). Use it when the entity query requires scope filtering.
+**`useContentScope`** — Hook from `@dextinity/cms-admin` that provides the current content scope (domain, language). Use it when the entity query
+requires scope filtering.
 
 ```tsx
 const { scope } = useContentScope();
@@ -169,7 +178,8 @@ Pass `scope` as a variable to GraphQL queries so entity search results match the
 
 ### Showing the selected entity
 
-When the field should display details about the currently selected entity (not just store the ID), use `useQuery` to load entity data based on the stored ID:
+When the field should display details about the currently selected entity (not just store the ID), use `useQuery` to load entity data based on the
+stored ID:
 
 ```tsx
 AdminComponent: ({ state, updateState }) => {
@@ -222,13 +232,15 @@ AdminComponent: ({ state, updateState }) => {
 },
 ```
 
-Use `skip: !state` to avoid querying when no entity is selected. Include `visible` (or `status`) in the query to detect hidden entities and warn the editor.
+Use `skip: !state` to avoid querying when no entity is selected. Include `visible` (or `status`) in the query to detect hidden entities and warn the
+editor.
 
 ---
 
 ## Site Side
 
-The site receives the stored entity ID from the block data. Use a **block loader** to resolve the ID to full entity data at render time. Always filter out hidden or unpublished entities in the loader — never pass invisible entity data to the client.
+The site receives the stored entity ID from the block data. Use a **block loader** to resolve the ID to full entity data at render time. Always filter
+out hidden or unpublished entities in the loader — never pass invisible entity data to the client.
 
 ```tsx
 import { type PropsWithData, withPreview } from "@dextinity/cms-site";
@@ -258,9 +270,14 @@ When `loaded.product` is `null` (entity deleted, unpublished, or ID missing), re
 
 ## Common Pitfalls
 
-1. **Forgetting `@IsUndefinable()` on the API field** — without it, the block cannot be saved in its initial empty state because validation rejects `undefined`.
+1. **Forgetting `@IsUndefinable()` on the API field** — without it, the block cannot be saved in its initial empty state because validation rejects
+   `undefined`.
 2. **Not using `skip: !state` in `useQuery`** — querying with an undefined ID causes a GraphQL error.
-3. **Storing the entire entity object instead of just the ID** — block data is stored as JSON in the database. Store only the entity's UUID; resolve full data at render time via a block loader.
-4. **Not filtering by scope in `loadOptions`** — in multi-scope projects, entity search results must match the current content scope so editors only see relevant entities.
-5. **Not warning about hidden entities** — when the selected entity is unpublished or invisible, show a warning in the admin so editors know the block will render empty on the site.
-6. **Using `useQuery` inside `loadOptions`** — `loadOptions` is an async callback, not a React component. Use `client.query()` (from `useApolloClient`) for imperative queries inside callbacks; use `useQuery` only for declarative queries in the component body.
+3. **Storing the entire entity object instead of just the ID** — block data is stored as JSON in the database. Store only the entity's UUID; resolve
+   full data at render time via a block loader.
+4. **Not filtering by scope in `loadOptions`** — in multi-scope projects, entity search results must match the current content scope so editors only
+   see relevant entities.
+5. **Not warning about hidden entities** — when the selected entity is unpublished or invisible, show a warning in the admin so editors know the block
+   will render empty on the site.
+6. **Using `useQuery` inside `loadOptions`** — `loadOptions` is an async callback, not a React component. Use `client.query()` (from
+   `useApolloClient`) for imperative queries inside callbacks; use `useQuery` only for declarative queries in the component body.

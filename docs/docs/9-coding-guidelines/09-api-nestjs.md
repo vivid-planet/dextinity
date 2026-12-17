@@ -5,13 +5,14 @@ sidebar_position: -5
 
 ## General
 
-For new requirements, always check the [documentation](https://docs.nestjs.com/) first.
-There are already established techniques or patterns for many common problems.
+For new requirements, always check the [documentation](https://docs.nestjs.com/) first. There are
+already established techniques or patterns for many common problems.
 
-> NestJS is agnostic in many ways, and one of them is communication.
-> It provides wrappers (or allows us to create our own) for third-party libraries.
+> NestJS is agnostic in many ways, and one of them is communication. It provides wrappers (or allows
+> us to create our own) for third-party libraries.
 
-See: [What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/what-is-the-nestjs-runtime)
+See:
+[What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/what-is-the-nestjs-runtime)
 
 ## Logging
 
@@ -31,11 +32,14 @@ See: [What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/wha
 
 ### Service Best Practices
 
-- Services should be **decoupled from the HTTP/GraphQL layer** (e.g., avoid using `InputTypes` directly).
+- Services should be **decoupled from the HTTP/GraphQL layer** (e.g., avoid using `InputTypes`
+  directly).
     - This allows them to be reused (e.g., in console jobs) without mocking types.
 - Prefer passing the entire **entity** rather than just the ID.
-- Services should be **easily testable**. ([Using MikroORM with NestJS framework](https://mikro-orm.io/docs/usage-with-nestjs#testing))
-- Use **Dependency Injection (DI)** to control access to services and enforce clear module boundaries/interfaces.
+- Services should be **easily testable**.
+  ([Using MikroORM with NestJS framework](https://mikro-orm.io/docs/usage-with-nestjs#testing))
+- Use **Dependency Injection (DI)** to control access to services and enforce clear module
+  boundaries/interfaces.
 
 ### Service FAQs
 
@@ -56,8 +60,10 @@ See: [What is the NestJS Runtime - Trilon Consulting](https://trilon.io/blog/wha
 
 ### Access Control Lists (ACL) / Authorization Checks
 
-- Place ACL logic in a **dedicated ACL service** (e.g., `products.acl.service.ts`) or inline in the controller/resolver for specific permission checks.
-- **Do not** perform ACL checks in shared services: Console jobs, for instance, have no authenticated user and may lead to double-checking permissions.
+- Place ACL logic in a **dedicated ACL service** (e.g., `products.acl.service.ts`) or inline in the
+  controller/resolver for specific permission checks.
+- **Do not** perform ACL checks in shared services: Console jobs, for instance, have no
+  authenticated user and may lead to double-checking permissions.
 - ACLs should be **covered by unit tests**.
 
 ## Avoid Using `process.env` Directly
@@ -68,12 +74,15 @@ Directly accessing environment variables in the code has downsides:
 - No central place to manage environment variables
 - No validation
 
-**Exception:** It's technically necessary in some cases, such as in app entry points (`main.ts`, `bootstrap.ts`).
+**Exception:** It's technically necessary in some cases, such as in app entry points (`main.ts`,
+`bootstrap.ts`).
 
 ## Dependency Injection
 
-**Constructor-based** injection is preferred over **property-based** injection (see: [Documentation | NestJS - A progressive Node.js framework](https://docs.nestjs.com/providers#property-based-injection)).  
-Use property injection only when technically necessary.
+**Constructor-based** injection is preferred over **property-based** injection (see:
+[Documentation | NestJS - A progressive Node.js framework](https://docs.nestjs.com/providers#property-based-injection)).  
+Use
+property injection only when technically necessary.
 
 ## ORM / Database
 
@@ -81,10 +90,11 @@ Use property injection only when technically necessary.
 
 Prefer injecting the `EntityManager` directly over using `@InjectRepository` / `EntityRepository`.
 
-Repositories in MikroORM are thin wrappers around the `EntityManager` and do not add meaningful value.
-Using the `EntityManager` directly:
+Repositories in MikroORM are thin wrappers around the `EntityManager` and do not add meaningful
+value. Using the `EntityManager` directly:
 
-- Is the [recommended approach in the MikroORM docs](https://mikro-orm.io/docs/repositories#why-use-repositories)
+- Is the
+  [recommended approach in the MikroORM docs](https://mikro-orm.io/docs/repositories#why-use-repositories)
 - Is context-aware and ensures proper request-scoped and transactional behavior
 - Keeps NestJS DI simpler — no need for `MikroOrmModule.forFeature()` in the module
 
@@ -140,7 +150,8 @@ export class ProductsResolver {
 
 ### Repository
 
-Prefer `entityManager.create(Entity, data)` over `new Entity()` since `create` expects a complete data object.
+Prefer `entityManager.create(Entity, data)` over `new Entity()` since `create` expects a complete
+data object.
 
 ### Migrations
 
@@ -150,18 +161,18 @@ We do not use rollbacks; issues are resolved with a new deployment.
 
 ### Data Types
 
-- Prefer `type: "uuid"` for IDs.
-  See [Prefer UUIDs for IDs](/docs/coding-guidelines/postgresql#prefer-uuids-for-ids).
-- Always use `columnType: text` for strings.
-  Explanation: See [Don't Do This - PostgreSQL wiki.](https://wiki.postgresql.org/wiki/Don%27t_Do_This#Don.27t_use_varchar.28n.29_by_default)
-- Prefer `jsonb` over `json`.
-  Explanation: See [8.14. JSON Types](https://www.postgresql.org/docs/current/datatype-json.html)
+- Prefer `type: "uuid"` for IDs. See
+  [Prefer UUIDs for IDs](/docs/coding-guidelines/postgresql#prefer-uuids-for-ids).
+- Always use `columnType: text` for strings. Explanation: See
+  [Don't Do This - PostgreSQL wiki.](https://wiki.postgresql.org/wiki/Don%27t_Do_This#Don.27t_use_varchar.28n.29_by_default)
+- Prefer `jsonb` over `json`. Explanation: See
+  [8.14. JSON Types](https://www.postgresql.org/docs/current/datatype-json.html)
 - For timestamps, always use `columnType: "timestamp with time zone"`.
 
 ### DB Defaults
 
-Avoid using DB defaults as they are not available before inserting/updating.
-This also falsifies the types of the entity.
+Avoid using DB defaults as they are not available before inserting/updating. This also falsifies the
+types of the entity.
 
 :::warning Bad
 
@@ -240,16 +251,17 @@ enum Category {
 
 :::
 
-Reason: Admin and Site only know the GraphQL schema, where the enum keys are used.
-Therefore, queries and mutations also send the keys.
-If the values differ from the keys, this causes API errors because the wrong values are used for the enum.
+Reason: Admin and Site only know the GraphQL schema, where the enum keys are used. Therefore,
+queries and mutations also send the keys. If the values differ from the keys, this causes API errors
+because the wrong values are used for the enum.
 
-Use `camelCase` for keys and values, the same as for TypeScript enums.
-See [TypeScript | Enums](./typescript).
+Use `camelCase` for keys and values, the same as for TypeScript enums. See
+[TypeScript | Enums](./typescript).
 
 ### TypeScript number vs GraphQL Int/Float
 
-TypeScript has only one number type, but GraphQL distinguishes between Int and Float, so the type must be specified manually, otherwise, Float is the less strict default.
+TypeScript has only one number type, but GraphQL distinguishes between Int and Float, so the type
+must be specified manually, otherwise, Float is the less strict default.
 
 ```ts
 class Product {

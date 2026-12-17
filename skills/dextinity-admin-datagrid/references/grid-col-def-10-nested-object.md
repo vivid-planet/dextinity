@@ -1,8 +1,10 @@
 # Column: Nested Scalar Object
 
-Whether a nested field can be filtered and sorted depends on how the API stores the object. Look up the underscore field name (e.g. `address_street`) in `<EntityName>Filter` and `<EntityName>SortField`:
+Whether a nested field can be filtered and sorted depends on how the API stores the object. Look up the underscore field name (e.g. `address_street`)
+in `<EntityName>Filter` and `<EntityName>SortField`:
 
-- **Embedded object** (MikroORM `@Embedded`, e.g. `addressAsEmbeddable`): the API exposes `addressAsEmbeddable_street` etc. in both, so omit `filterable` and `sortable`
+- **Embedded object** (MikroORM `@Embedded`, e.g. `addressAsEmbeddable`): the API exposes `addressAsEmbeddable_street` etc. in both, so omit
+  `filterable` and `sortable`
 - **JSON object** (e.g. `address`): not in the schema's filter/sort types, so set `filterable: false` and `sortable: false`
 
 ```tsx
@@ -46,6 +48,7 @@ Use underscore-separated field names for deeply nested objects:
 ## Rules
 
 - Set `filterable: false` / `sortable: false` only when the underscore field name is missing from `<EntityName>Filter` / `<EntityName>SortField`
-- Field name uses underscore notation: `parentField_nestedField` — it must match the filter/sort field name so `muiGridFilterToGql` and `muiGridSortToGql` send it to the API
+- Field name uses underscore notation: `parentField_nestedField` — it must match the filter/sort field name so `muiGridFilterToGql` and
+  `muiGridSortToGql` send it to the API
 - Use `valueGetter` with optional chaining to extract the nested value
 - Formatting is case-by-case — ask the user how to display the nested fields

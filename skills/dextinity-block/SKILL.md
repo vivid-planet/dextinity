@@ -21,13 +21,16 @@ User request
 
 Extract from the user's request:
 
-1. **Block name** — derive PascalCase for Admin/Site (`TeaserItemBlock`) and kebab-case for API (`teaser-item.block.ts`). See [Naming conventions](#naming-conventions).
+1. **Block name** — derive PascalCase for Admin/Site (`TeaserItemBlock`) and kebab-case for API (`teaser-item.block.ts`). See
+   [Naming conventions](#naming-conventions).
 2. **Properties** — for each property determine its type. Common types:
     - **String** — plain text (`title`, `label`).
     - **Number** — numeric with min/max (`overlay`).
     - **Boolean** — toggle/switch (`showOverlay`).
-    - **Numeric select** — fixed numeric options. Use `@IsInt()` + `@BlockField()` in the API (not `type: "enum"`); use `createCompositeBlockSelectField` with number options in Admin. See [select.md](references/select.md).
-    - **Enum/select** — fixed string values (`variant`, `alignment`). Decide whether each single select is required or optional. See [select.md](references/select.md#required-or-optional).
+    - **Numeric select** — fixed numeric options. Use `@IsInt()` + `@BlockField()` in the API (not `type: "enum"`); use
+      `createCompositeBlockSelectField` with number options in Admin. See [select.md](references/select.md).
+    - **Enum/select** — fixed string values (`variant`, `alignment`). Decide whether each single select is required or optional. See
+      [select.md](references/select.md#required-or-optional).
     - **RichText** — formatted text. Choose shared `RichTextBlock` or a scoped inline one. See [rich-text.md](references/rich-text.md).
     - **Image** — choose `DamImageBlock`, `PixelImageBlock`, `SvgImageBlock`, or a project-specific `MediaBlock`. See [image.md](references/image.md).
     - **Child block** — any other existing block used as a property.
@@ -44,16 +47,22 @@ For block type decision guidance, see [block-types.md](references/block-types.md
 Before generating any code:
 
 1. **Locate the `api` and `admin` directories.**
-2. **Locate the site package or packages by their dependencies, not the folder name.** `site` is only the conventional name — a project may name the package differently or have several. A `package.json` (outside `node_modules`) that depends on `@dextinity/site-nextjs` or `@dextinity/site-react` is certainly a site package, since site blocks render through these (`withPreview`, `PropsWithData`):
+2. **Locate the site package or packages by their dependencies, not the folder name.** `site` is only the conventional name — a project may name the
+   package differently or have several. A `package.json` (outside `node_modules`) that depends on `@dextinity/site-nextjs` or `@dextinity/site-react`
+   is certainly a site package, since site blocks render through these (`withPreview`, `PropsWithData`):
     ```bash
     grep -rl --include='package.json' --exclude-dir=node_modules -E '"@dextinity/site-(nextjs|react)"' . | xargs -n1 dirname
     ```
-    A frontend package can also exist without those dependencies — for example one that renders blocks for email with `@dextinity/mail-react`. Skip the site steps only if you find neither a site package nor another frontend package.
+    A frontend package can also exist without those dependencies — for example one that renders blocks for email with `@dextinity/mail-react`. Skip
+    the site steps only if you find neither a site package nor another frontend package.
 3. **Find existing blocks directories** — typically `src/documents/pages/blocks/`. Some shared blocks live in `common/blocks/` or similar. Check both.
-4. **Verify referenced blocks exist** — search for any blocks named in the prompt (e.g., `HeadingBlock`, `LinkBlock`) in all layers and note their import paths.
-5. **Find registration targets** — search for `createBlocksBlock` usages to locate `PageContentBlock`, `ContentGroupBlock`, or other targets. Note file paths in all layers.
+4. **Verify referenced blocks exist** — search for any blocks named in the prompt (e.g., `HeadingBlock`, `LinkBlock`) in all layers and note their
+   import paths.
+5. **Find registration targets** — search for `createBlocksBlock` usages to locate `PageContentBlock`, `ContentGroupBlock`, or other targets. Note
+   file paths in all layers.
 
-In the later steps and the reference files, example paths written as `site/…` mean the site package's root and `@src/…` means its `src/` directory. They show the conventional layout — substitute the actual package folder found here.
+In the later steps and the reference files, example paths written as `site/…` mean the site package's root and `@src/…` means its `src/` directory.
+They show the conventional layout — substitute the actual package folder found here.
 
 ---
 
@@ -63,12 +72,15 @@ Use this instead of Steps 3–5 when modifying an existing block.
 
 ### Determine if a migration is needed
 
-Before you add, change, rename or remove a field, read the [decision matrix](references/migration.md#decision-matrix). Check each change on its own. If a change needs a migration and the user has not mentioned one, explain the old and the new data shape and ask before you create the migration.
+Before you add, change, rename or remove a field, read the [decision matrix](references/migration.md#decision-matrix). Check each change on its own.
+If a change needs a migration and the user has not mentioned one, explain the old and the new data shape and ask before you create the migration.
 
 ### Apply changes in order
 
-1. **API block** — update `BlockData` and `BlockInput` classes, decorators, validators. Update the `description` if the block's purpose changed. See [Description](references/api-patterns.md#description).
-2. **Migration** — create and register if needed. If `createBlock` takes the name as a string, convert it to the options object. See [migration.md](references/migration.md).
+1. **API block** — update `BlockData` and `BlockInput` classes, decorators, validators. Update the `description` if the block's purpose changed. See
+   [Description](references/api-patterns.md#description).
+2. **Migration** — create and register if needed. If `createBlock` takes the name as a string, convert it to the options object. See
+   [migration.md](references/migration.md).
 3. **Admin block** — update the `blocks` object: add/remove entries, labels, options.
 4. **Site block** (if exists) — update destructured fields and rendered output.
 5. **Block fixture** (if exists) — update `generateBlockInput()` to match changes. See [fixtures.md](references/fixtures.md).
@@ -84,7 +96,9 @@ File: `{block-name}.block.ts` (kebab-case). Place in the blocks directory found 
 
 - `BlockData` uses `@BlockField()` for fields, `@ChildBlock(X)` for child blocks.
 - `BlockInput` uses validators + `@ChildBlockInput(X)` for child blocks; implement `transformToBlockData()` with `inputToData`.
-- Export with `createBlock(BlockData, BlockInput, "BlockName")`. Where the name and fields don't say what the block is for, such as a block without fields or one that stores an id instead of the content, pass `{ name: "BlockName", description: "…" }` instead. See [Description](references/api-patterns.md#description).
+- Export with `createBlock(BlockData, BlockInput, "BlockName")`. Where the name and fields don't say what the block is for, such as a block without
+  fields or one that stores an id instead of the content, pass `{ name: "BlockName", description: "…" }` instead. See
+  [Description](references/api-patterns.md#description).
 - Enums require `@BlockField({ type: "enum", enum: MyEnum })` — never use `type: "enum"` for numeric options.
 - For list blocks: create the item block first, then `createListBlock({ block: ItemBlock }, "MyList")`.
 
@@ -104,8 +118,10 @@ File: `{BlockName}Block.tsx` (PascalCase). Place in the blocks directory found i
 - All user-facing strings use `FormattedMessage` from `react-intl`. Follow ID convention: `{blockName}Block.{field}`.
 - Set `BlockCategory` when the block is used inside a blocks block.
 - Set `previewContent` in the override callback for meaningful block list previews.
-- **`hiddenInSubroute` rule:** When the composite contains sub-route blocks (list, blocks-block, one-of), set `hiddenInSubroute: true` on every sibling entry that is _not_ a sub-route block. Never set it on sub-route block entries themselves.
-- **`label` vs `title`:** when the helper has a `label`, omit `title` on the block entry. When it has no `label`, provide `title` on the entry. They are mutually exclusive.
+- **`hiddenInSubroute` rule:** When the composite contains sub-route blocks (list, blocks-block, one-of), set `hiddenInSubroute: true` on every
+  sibling entry that is _not_ a sub-route block. Never set it on sub-route block entries themselves.
+- **`label` vs `title`:** when the helper has a `label`, omit `title` on the block entry. When it has no `label`, provide `title` on the entry. They
+  are mutually exclusive.
 - For list blocks: use `createListBlock` from `@dextinity/cms-admin` with `name`, `displayName`, `block`, `itemName`, `itemsName`.
 
 For the full helper API, `BlockCategory` enum, and complete examples, see [admin-patterns.md](references/admin-patterns.md).
@@ -127,13 +143,15 @@ File: `{BlockName}Block.tsx` (PascalCase). Place in the blocks directory found i
 
 For `withPreview`, `OneOfBlock`/`OptionalBlock`, and complete site examples, see [site-patterns.md](references/site-patterns.md).
 
-For a block that renders in a mail with `@dextinity/mail-react`, follow the `dextinity-mail-react` skill instead: its `withPreview` comes from `@dextinity/mail-react` and works differently.
+For a block that renders in a mail with `@dextinity/mail-react`, follow the `dextinity-mail-react` skill instead: its `withPreview` comes from
+`@dextinity/mail-react` and works differently.
 
 ---
 
 ## Step 6 — Register the block
 
-Add the new block to the registration target from Step 1 in **all three layers** using **identical camelCase key names**. For the code in each layer (the Site uses a render function) and for other targets, see [registration.md](references/registration.md).
+Add the new block to the registration target from Step 1 in **all three layers** using **identical camelCase key names**. For the code in each layer
+(the Site uses a render function) and for other targets, see [registration.md](references/registration.md).
 
 ---
 
@@ -164,7 +182,8 @@ For faker guidelines, patterns by block type, and full examples, see [fixtures.m
 | Child block property             | camelCase                 | `image`, `callToActionList` |
 | `FormattedMessage` ID            | camelCase block + field   | `productCardBlock.headline` |
 
-The `name` parameter in `createBlock`, `createCompositeBlock`, `createListBlock`, `createBlocksBlock`, and `createOneOfBlock` is PascalCase **without** a "Block" suffix and must be **identical** across all layers.
+The `name` parameter in `createBlock`, `createCompositeBlock`, `createListBlock`, `createBlocksBlock`, and `createOneOfBlock` is PascalCase
+**without** a "Block" suffix and must be **identical** across all layers.
 
 ---
 

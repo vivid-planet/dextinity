@@ -5,10 +5,11 @@ sidebar_position: 7
 
 # Block Index / Dependencies
 
-Blocks can have references to entities.
-But since block data is stored as JSON, there is no actual database relationship.
+Blocks can have references to entities. But since block data is stored as JSON, there is no actual
+database relationship.
 
-If you still need to know which entities a block references or in which blocks an entity is used, you can use Dextinity's block index.
+If you still need to know which entities a block references or in which blocks an entity is used,
+you can use Dextinity's block index.
 
 ---
 
@@ -23,8 +24,8 @@ Follow this guide if you want to
 
 #### 1. API: Register fields to be added to the block index
 
-First, you must "tell" the block index which database fields contain block data.
-It will scan these fields for dependency information.
+First, you must "tell" the block index which database fields contain block data. It will scan these
+fields for dependency information.
 
 To do that, you must
 
@@ -54,21 +55,23 @@ For example:
 
 #### 2. Create the block index
 
-You must then create the block index by calling `npm run console createBlockIndexViews` in your `/api` directory.
-This creates a materialized view called `block_index_dependencies` in your database.
+You must then create the block index by calling `npm run console createBlockIndexViews` in your
+`/api` directory. This creates a materialized view called `block_index_dependencies` in your
+database.
 
 You must recreate the block index views after
 
 - executing database migrations
 - executing the fixtures (because they drop the whole database and recreate it)
 
-You can automate this process by following the steps in the [migration guide](/docs/migration-guide/migration-from-v5-to-v6/#block-index).
-For new projects, it should already be automated.
+You can automate this process by following the steps in the
+[migration guide](/docs/migration-guide/migration-from-v5-to-v6/#block-index). For new projects, it
+should already be automated.
 
 ### Providing dependency information
 
-If your block depends on certain entities, you should provide dependency information.
-You can do that using the `indexData()` method in your block data class like this:
+If your block depends on certain entities, you should provide dependency information. You can do
+that using the `indexData()` method in your block data class like this:
 
 ```ts
 class MyCustomBlockData extends BlockData {
@@ -95,24 +98,26 @@ This works for all entities - not just `DamFile`.
 
 ### Displaying dependencies in the admin interface
 
-Next, you probably want to display the dependencies or dependents (usages) of an entity in the admin interface.
+Next, you probably want to display the dependencies or dependents (usages) of an entity in the admin
+interface.
 
 #### 1. API: Add `@EntityInfo()` to entity
 
-The `@EntityInfo()` decorator allows you to configure which information about an entity should be displayed in the admin interface.
-You can provide a `name` and `secondaryInformation`.
+The `@EntityInfo()` decorator allows you to configure which information about an entity should be
+displayed in the admin interface. You can provide a `name` and `secondaryInformation`.
 
 ##### Object-based (recommended)
 
-Pass an object with dot-notation field paths.
-Supports direct fields as well as ManyToOne/OneToOne relations and embeddables.
+Pass an object with dot-notation field paths. Supports direct fields as well as ManyToOne/OneToOne
+relations and embeddables.
 
 ```ts
 // news.entity.ts
 @EntityInfo<News>({ name: "title", secondaryInformation: "slug" })
 ```
 
-Use the `visible` field (a MikroORM `ObjectQuery`) to control whether the entity is considered visible in dependency/warning lists:
+Use the `visible` field (a MikroORM `ObjectQuery`) to control whether the entity is considered
+visible in dependency/warning lists:
 
 ```ts
 @EntityInfo<News>({ name: "title", secondaryInformation: "slug", visible: { status: { $eq: NewsStatus.active } } })
@@ -126,8 +131,9 @@ Dot-notation resolves nested relations and embeddables:
 
 ##### Raw SQL string
 
-For cases where the object syntax is insufficient (e.g. when entity info is computed from a dedicated SQL view), pass a raw `SELECT` statement.
-The query must return the columns `name`, `secondaryInformation`, `visible`, `id`, and `entityName`:
+For cases where the object syntax is insufficient (e.g. when entity info is computed from a
+dedicated SQL view), pass a raw `SELECT` statement. The query must return the columns `name`,
+`secondaryInformation`, `visible`, `id`, and `entityName`:
 
 ```ts
 @EntityInfo<DamFile>(`SELECT "name", "secondaryInformation", "visible", "id", 'DamFile' AS "entityName" FROM "DamFileEntityInfo"`)
@@ -135,8 +141,9 @@ The query must return the columns `name`, `secondaryInformation`, `visible`, `id
 
 ##### Documents (Page, Link, etc.)
 
-Document entities do **not** need an `@EntityInfo()` decorator.
-Their entity info is derived automatically from the `PageTreeNodeEntityInfo` SQL view, which resolves the page tree name and path for you.
+Document entities do **not** need an `@EntityInfo()` decorator. Their entity info is derived
+automatically from the `PageTreeNodeEntityInfo` SQL view, which resolves the page tree name and path
+for you.
 
 #### 2. Admin: Implement the `DependencyInterface`
 
@@ -188,19 +195,18 @@ export const NewsDependency: DependencyInterface = {
 
 </details>
 
-Usually, you don't have to write the `resolvePath` method yourself.
-Instead, use one of our helpers:
+Usually, you don't have to write the `resolvePath` method yourself. Instead, use one of our helpers:
 
 ##### `createDependencyMethods`
 
 For most entities, you can use the `createDependencyMethods` helper.
 
-The `rootQueryName` specifies the name of the GraphQL query used to load the entity.
-It should normally be the camelCase version of the entity name.
+The `rootQueryName` specifies the name of the GraphQL query used to load the entity. It should
+normally be the camelCase version of the entity name.
 
-The `rootBlocks` specify which of the entity's fields contain block data.
-These should be the same fields you annotated with `@RootBlock()` in the API.
-You must also specify the used Block and - if necessary - the path under which the block is available.
+The `rootBlocks` specify which of the entity's fields contain block data. These should be the same
+fields you annotated with `@RootBlock()` in the API. You must also specify the used Block and - if
+necessary - the path under which the block is available.
 
 The `basePath` option specifies the URL path to the entity's edit page.
 
@@ -222,8 +228,8 @@ export const NewsDependency: DependencyInterface = {
 
 ##### `createDocumentDependencyMethods`
 
-For document types you can use the `createDocumentDependencyMethods` helper.
-It loads the document and also the `PageTreeNode` the document is attached to.
+For document types you can use the `createDocumentDependencyMethods` helper. It loads the document
+and also the `PageTreeNode` the document is attached to.
 
 ```tsx
 // Page.tsx
@@ -264,14 +270,13 @@ The key must be the name of the GraphQL object type associated with the entity.
 // ...
 ```
 
-Now, the DAM's "Dependents" tab should work.
-If that was your goal, you can stop here.
-Otherwise, continue following the guide.
+Now, the DAM's "Dependents" tab should work. If that was your goal, you can stop here. Otherwise,
+continue following the guide.
 
 #### 4. API: Add field resolvers
 
-If you want to query the dependencies or dependents of an entity, use the factories provided by the library.
-**Only do this where it makes sense.**
+If you want to query the dependencies or dependents of an entity, use the factories provided by the
+library. **Only do this where it makes sense.**
 
 ```ts
 // news.module.ts
@@ -288,14 +293,14 @@ export class NewsModule {}
 
 #### 5. Admin: Display dependencies with `DependenciesList` or `DependentsList`
 
-Use `DependenciesList` to display what an entity depends on, or `DependentsList` to display what depends on an entity.
-Both components are provided by `@dextinity/cms-admin`.
-The DAM uses `DependentsList` in its "Dependents" tab.
+Use `DependenciesList` to display what an entity depends on, or `DependentsList` to display what
+depends on an entity. Both components are provided by `@dextinity/cms-admin`. The DAM uses
+`DependentsList` in its "Dependents" tab.
 
 Each component requires two props:
 
-- `query`: A GraphQL query.
-  `DependenciesList` requires a `dependencies` field resolver; `DependentsList` requires a `dependents` field resolver.
+- `query`: A GraphQL query. `DependenciesList` requires a `dependencies` field resolver;
+  `DependentsList` requires a `dependents` field resolver.
 - `variables`: The variables for the query.
 
 <details>
@@ -347,9 +352,10 @@ Each component requires two props:
 
 #### 6. Scopes
 
-Both lists use the `scope` field to link to the entry in the scope it actually belongs to.
-This matters when an entity is used across scopes, for instance a DAM that is shared between multiple sites.
-Make sure to request the field in your query, otherwise the links point to the currently active scope.
+Both lists use the `scope` field to link to the entry in the scope it actually belongs to. This
+matters when an entity is used across scopes, for instance a DAM that is shared between multiple
+sites. Make sure to request the field in your query, otherwise the links point to the currently
+active scope.
 
 The scope is resolved from the entity's `scope` property or its `@ScopedEntity()` decorator.
 Entities with multiple scopes report their first scope.

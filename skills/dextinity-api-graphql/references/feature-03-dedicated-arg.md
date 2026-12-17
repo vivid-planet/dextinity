@@ -1,8 +1,10 @@
 # Feature: Dedicated Resolver Arg
 
-Apply when a `@ManyToOne` relation should be a top-level resolver argument instead of part of the input DTO. Typical for child entities scoped to a parent (e.g. variants of a product).
+Apply when a `@ManyToOne` relation should be a top-level resolver argument instead of part of the input DTO. Typical for child entities scoped to a
+parent (e.g. variants of a product).
 
-This moves the parent ID from the input DTO to a top-level resolver argument. Used for child entities scoped to a parent (e.g. `ProductVariant` belongs to `Product`).
+This moves the parent ID from the input DTO to a top-level resolver argument. Used for child entities scoped to a parent (e.g. `ProductVariant`
+belongs to `Product`).
 
 ## What changes
 

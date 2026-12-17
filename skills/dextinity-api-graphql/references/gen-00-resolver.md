@@ -1,6 +1,8 @@
 # Resolver — CRUD Pattern
 
-Resolvers are the **CRUD layer** — they inject `EntityManager` directly and contain the full create/update/delete logic inline, matching what `@dextinity/api-generator` emits. A separate service exists only in two cases: position helpers for entities with a `position` field, and a hand-written business-logic service for validation/side effects (see [gen-07-service.md](gen-07-service.md)).
+Resolvers are the **CRUD layer** — they inject `EntityManager` directly and contain the full create/update/delete logic inline, matching what
+`@dextinity/api-generator` emits. A separate service exists only in two cases: position helpers for entities with a `position` field, and a
+hand-written business-logic service for validation/side effects (see [gen-07-service.md](gen-07-service.md)).
 
 ## Naming Convention
 
@@ -14,9 +16,11 @@ When plural equals singular (e.g. `News`), suffix list query and args with `List
 
 ## @ResolveField — REQUIRED for Every Relation and Block
 
-**CRITICAL: Every relation (`@ManyToOne`, `@OneToMany`, `@ManyToMany`) and every block (`@RootBlock`) on the entity MUST have a `@ResolveField` method in the resolver.** This is not optional — it is a mandatory part of resolver generation.
+**CRITICAL: Every relation (`@ManyToOne`, `@OneToMany`, `@ManyToMany`) and every block (`@RootBlock`) on the entity MUST have a `@ResolveField` method
+in the resolver.** This is not optional — it is a mandatory part of resolver generation.
 
-`@ResolveField` ensures GraphQL only loads relations when the client requests them, via lazy loading (`loadOrFail()`, `loadItems()`). Never eagerly load relations via `.init()` or hardcoded `populate` in queries — rely solely on `@ResolveField` lazy loading.
+`@ResolveField` ensures GraphQL only loads relations when the client requests them, via lazy loading (`loadOrFail()`, `loadItems()`). Never eagerly
+load relations via `.init()` or hardcoded `populate` in queries — rely solely on `@ResolveField` lazy loading.
 
 ### Relations — lazy load via entity property
 
@@ -260,7 +264,9 @@ export class ProductResolver {
 
 ### With position and/or business-logic services
 
-When the entity has a `position` field, additionally inject the position helpers service and call its helpers inline in create/update/delete (see [feature-01-position.md](feature-01-position.md)). When the entity needs validation/side effects, additionally inject the business-logic service and call its `validateCreateInput`/`validateUpdateInput` hooks at the start of the mutations (see [feature-02-validation.md](feature-02-validation.md)):
+When the entity has a `position` field, additionally inject the position helpers service and call its helpers inline in create/update/delete (see
+[feature-01-position.md](feature-01-position.md)). When the entity needs validation/side effects, additionally inject the business-logic service and
+call its `validateCreateInput`/`validateUpdateInput` hooks at the start of the mutations (see [feature-02-validation.md](feature-02-validation.md)):
 
 ```typescript
 constructor(
@@ -273,11 +279,15 @@ constructor(
 ## Rules
 
 - **Resolvers ARE the CRUD layer** — inject `EntityManager` directly and implement create/update/delete inline.
-- **Constructor**: Always inject `EntityManager`. Add `BlocksTransformerService` when the entity has blocks, the position helpers service when it has a `position` field, and the business-logic service when validation hooks are needed.
-- **List query**: Build `where` via `gqlArgsToMikroOrmQuery({ search, filter }, this.entityManager.getMetadata(Entity))`, apply `sort` via `gqlSortToMikroOrmOrderBy`, and return `new Paginated{EntityPlural}(entities, totalCount)`.
+- **Constructor**: Always inject `EntityManager`. Add `BlocksTransformerService` when the entity has blocks, the position helpers service when it has
+  a `position` field, and the business-logic service when validation hooks are needed.
+- **List query**: Build `where` via `gqlArgsToMikroOrmQuery({ search, filter }, this.entityManager.getMetadata(Entity))`, apply `sort` via
+  `gqlSortToMikroOrmOrderBy`, and return `new Paginated{EntityPlural}(entities, totalCount)`.
 - **Destructure** relation and block fields from input before spreading: `const { tags: tagsInput, ...assignInput } = input;`
-- **EVERY relation and block MUST have a `@ResolveField`** — no exceptions. Never eagerly load relations via `.init()` or hardcoded `populate` in queries — rely on `@ResolveField` lazy loading.
+- **EVERY relation and block MUST have a `@ResolveField`** — no exceptions. Never eagerly load relations via `.init()` or hardcoded `populate` in
+  queries — rely on `@ResolveField` lazy loading.
 - **@ResolveField for relations**: Use `entity.relation.loadOrFail()` (ManyToOne) or `entity.relation.loadItems()` (ManyToMany/OneToMany).
 - **@ResolveField for blocks**: Use `this.blocksTransformer.transformToPlain(entity.blockField)`.
-- **@AffectedEntity**: Add on single query, update, and delete mutations. NOT on list query (unless scoped or with a dedicated parent arg — see [feature-05-scope.md](feature-05-scope.md) and [feature-03-dedicated-arg.md](feature-03-dedicated-arg.md)).
+- **@AffectedEntity**: Add on single query, update, and delete mutations. NOT on list query (unless scoped or with a dedicated parent arg — see
+  [feature-05-scope.md](feature-05-scope.md) and [feature-03-dedicated-arg.md](feature-03-dedicated-arg.md)).
 - **@RequiredPermission**: Use `skipScopeCheck: true` when entity has no scope. See [feature-05-scope.md](feature-05-scope.md).

@@ -12,25 +12,38 @@ The Full Text Search module is experimental. Its API may change in future releas
 
 ## Introduction
 
-The `FullTextSearchModule` provides a simple, PostgreSQL-native full text search for Dextinity applications. It uses PostgreSQL's built-in `tsvector` type and full text index — no external search engine required.
+The `FullTextSearchModule` provides a simple, PostgreSQL-native full text search for Dextinity
+applications. It uses PostgreSQL's built-in `tsvector` type and full text index — no external search
+engine required.
 
-**This module is not a replacement for Elasticsearch-based search.** It is intentionally simple and suitable for moderate content sizes. Consider it when:
+**This module is not a replacement for Elasticsearch-based search.** It is intentionally simple and
+suitable for moderate content sizes. Consider it when:
 
 - You need a **global search bar in the admin header** to find any content item across entity types.
 - You are building an **MCP server** that needs to locate content by keyword.
-- You need **site search** and the content volume is small enough that Elasticsearch would be overkill.
+- You need **site search** and the content volume is small enough that Elasticsearch would be
+  overkill.
 
-For large catalogs, complex relevance tuning, faceted filtering, or multilingual stemming, use a dedicated search engine instead.
+For large catalogs, complex relevance tuning, faceted filtering, or multilingual stemming, use a
+dedicated search engine instead.
 
 ### How it works
 
-The module builds on two PostgreSQL views that are created by running the `createBlockIndexViews` console command (executed after database migrations):
+The module builds on two PostgreSQL views that are created by running the `createBlockIndexViews`
+console command (executed after database migrations):
 
-- **`EntityInfo`** — always created by the core framework (not specific to `FullTextSearchModule`). It provides display data for every entity decorated with `@EntityInfo`: `name`, `secondaryInformation`, `visible`, `id`, `entityName`, and `requiredPermission`.
+- **`EntityInfo`** — always created by the core framework (not specific to `FullTextSearchModule`).
+  It provides display data for every entity decorated with `@EntityInfo`: `name`,
+  `secondaryInformation`, `visible`, `id`, `entityName`, and `requiredPermission`.
 
-- **`EntityInfoFullText`** — created only when `FullTextSearchModule` is imported. It is a `UNION ALL` of all entities that have a `fullText` column referenced in their `@EntityInfo` decorator. Each row contains `id`, `entityName`, the `tsvector` value, `requiredPermission`, and `scopes`. It joins back to the `EntityInfo` view to read display data such as `name` and `secondaryInformation`.
+- **`EntityInfoFullText`** — created only when `FullTextSearchModule` is imported. It is a
+  `UNION ALL` of all entities that have a `fullText` column referenced in their `@EntityInfo`
+  decorator. Each row contains `id`, `entityName`, the `tsvector` value, `requiredPermission`, and
+  `scopes`. It joins back to the `EntityInfo` view to read display data such as `name` and
+  `secondaryInformation`.
 
-Because both are standard PostgreSQL views (not materialized views), they always reflect the current state of the underlying tables — no manual refresh is needed when content changes.
+Because both are standard PostgreSQL views (not materialized views), they always reflect the current
+state of the underlying tables — no manual refresh is needed when content changes.
 
 ## Usage
 
@@ -56,7 +69,8 @@ export class AppModule {}
 
 Each entity you want to make searchable needs:
 
-1. A `tsvector` column to store the index (maintained automatically by MikroORM's `onCreate`/`onUpdate` hooks).
+1. A `tsvector` column to store the index (maintained automatically by MikroORM's
+   `onCreate`/`onUpdate` hooks).
 2. The `@EntityInfo` decorator to register the entity with the module.
 
 ```typescript title="news.entity.ts"
@@ -86,12 +100,14 @@ export class News extends BaseEntity {
 
 The `entityToMikroOrmFullText` helper builds the weighted `tsvector` value. It accepts:
 
-- A `WeightedFullTextValue` object mapping PostgreSQL weight letters (`A`–`D`) to plain-text strings. Weight `A` is the most relevant, `D` the least.
+- A `WeightedFullTextValue` object mapping PostgreSQL weight letters (`A`–`D`) to plain-text
+  strings. Weight `A` is the most relevant, `D` the least.
 - Zero or more block data objects (see below).
 
 #### 3. Enable full text search on the page tree (optional)
 
-If your application uses `PageTreeModule`, pass `fullText: true` to its configuration to include page tree nodes and their documents in search results:
+If your application uses `PageTreeModule`, pass `fullText: true` to its configuration to include
+page tree nodes and their documents in search results:
 
 ```typescript title="app.module.ts"
 PageTreeModule.forRoot({
@@ -102,7 +118,8 @@ PageTreeModule.forRoot({
 
 #### 4. Grant the permission
 
-The `myFullTextSearch` GraphQL query requires the `fullTextSearch` permission. Add it to the appropriate roles in your user permissions configuration.
+The `myFullTextSearch` GraphQL query requires the `fullTextSearch` permission. Add it to the
+appropriate roles in your user permissions configuration.
 
 #### 5. The GraphQL query
 
@@ -122,20 +139,23 @@ query MySearch($search: String!, $scope: JSONObject) {
 }
 ```
 
-The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. The optional `scope` parameter restricts results to a specific content scope.
+The last word of `search` matches as a prefix, so `Navig` finds `Navigation`. The optional `scope`
+parameter restricts results to a specific content scope.
 
 ### How to index blocks
 
-Block content is indexed by extracting all text from the block tree and weighting it by heading level:
+Block content is indexed by extracting all text from the block tree and weighting it by heading
+level:
 
-| HTML heading | PostgreSQL weight |
-| ------------ | ----------------- |
-| `h1`         | A (highest)       |
-| `h2`         | B                 |
-| `h3`         | C                 |
-| `h4`–`h6`, other text | D (lowest) |
+| HTML heading          | PostgreSQL weight |
+| --------------------- | ----------------- |
+| `h1`                  | A (highest)       |
+| `h2`                  | B                 |
+| `h3`                  | C                 |
+| `h4`–`h6`, other text | D (lowest)        |
 
-Pass block data directly to `entityToMikroOrmFullText` as additional arguments after the weighted fields object:
+Pass block data directly to `entityToMikroOrmFullText` as additional arguments after the weighted
+fields object:
 
 ```typescript
 entityToMikroOrmFullText(
@@ -145,7 +165,10 @@ entityToMikroOrmFullText(
 )
 ```
 
-Text extraction works by traversing the block tree depth-first and calling `searchText()` on each visible block. Built-in blocks such as `createRichTextBlock` already implement this method. For custom blocks, implement `searchText()` on the `BlockData` class to return the text that should be indexed:
+Text extraction works by traversing the block tree depth-first and calling `searchText()` on each
+visible block. Built-in blocks such as `createRichTextBlock` already implement this method. For
+custom blocks, implement `searchText()` on the `BlockData` class to return the text that should be
+indexed:
 
 ```typescript title="teaser.block.ts"
 import { BlockData, BlockInput, SearchText, blockInputToData, createBlock } from "@dextinity/cms-api";
@@ -166,13 +189,15 @@ class TeaserBlockData extends BlockData {
 }
 ```
 
-Child blocks do not need to collect their children's text manually — the traversal handles that automatically.
+Child blocks do not need to collect their children's text manually — the traversal handles that
+automatically.
 
 ### Admin
 
 #### Search bar in the admin header
 
-`@dextinity/cms-admin` exports a ready-to-use `SearchHeaderItem` component. Add it to your application's `Header`:
+`@dextinity/cms-admin` exports a ready-to-use `SearchHeaderItem` component. Add it to your
+application's `Header`:
 
 ```tsx title="MasterHeader.tsx"
 import { BuildEntry, ContentScopeControls, Header, SearchHeaderItem, UserHeaderItem } from "@dextinity/cms-admin";
@@ -191,13 +216,21 @@ const MasterHeader = () => {
 
 ### Site
 
-Unlike the admin search bar, there is no ready-to-use resolver or block for site search. You need to implement both in your application. Dextinity does provide the underlying PostgreSQL views (`EntityInfoFullTextObject`) and the GraphQL types (`PaginatedEntityInfo`, `EntityInfoObject`) that you can build on, so the integration is straightforward.
+Unlike the admin search bar, there is no ready-to-use resolver or block for site search. You need to
+implement both in your application. Dextinity does provide the underlying PostgreSQL views
+(`EntityInfoFullTextObject`) and the GraphQL types (`PaginatedEntityInfo`, `EntityInfoObject`) that
+you can build on, so the integration is straightforward.
 
-Site search must also be publicly accessible without user authentication. The built-in `myFullTextSearch` query enforces permission checks and is therefore only suitable for the admin. For site search, you expose a separate resolver that skips permission checks but explicitly restricts the result set to entities whose content is meant to be publicly visible.
+Site search must also be publicly accessible without user authentication. The built-in
+`myFullTextSearch` query enforces permission checks and is therefore only suitable for the admin.
+For site search, you expose a separate resolver that skips permission checks but explicitly
+restricts the result set to entities whose content is meant to be publicly visible.
 
 #### 1. Create a public resolver
 
-Create a new resolver that uses `EntityInfoFullTextObject` and `PaginatedEntityInfo` from `@dextinity/cms-api`. Mark it with `@RequiredPermission(DisablePermissionCheck)` to make it accessible without authentication, and explicitly list which entity types may appear in results:
+Create a new resolver that uses `EntityInfoFullTextObject` and `PaginatedEntityInfo` from
+`@dextinity/cms-api`. Mark it with `@RequiredPermission(DisablePermissionCheck)` to make it
+accessible without authentication, and explicitly list which entity types may appear in results:
 
 ```typescript title="site-full-text-search.resolver.ts"
 import {
@@ -253,7 +286,8 @@ export class SiteFullTextSearchResolver {
 }
 ```
 
-Register the resolver in its own module and import it in `AppModule` alongside `FullTextSearchModule`:
+Register the resolver in its own module and import it in `AppModule` alongside
+`FullTextSearchModule`:
 
 ```typescript title="site-full-text-search.module.ts"
 import { Module } from "@nestjs/common";
@@ -267,7 +301,9 @@ export class SiteFullTextSearchModule {}
 
 #### 2. Create a FullTextSearch block (API)
 
-The search UI on the site is rendered by a block placed in the page content. The block itself carries no data — it is just a marker that tells the site to render the search component at that position:
+The search UI on the site is rendered by a block placed in the page content. The block itself
+carries no data — it is just a marker that tells the site to render the search component at that
+position:
 
 ```typescript title="full-text-search.block.ts"
 import { BlockData, BlockInput, blockInputToData, createBlock } from "@dextinity/cms-api";
@@ -296,7 +332,8 @@ const supportedBlocks = {
 
 #### 3. Create a FullTextSearch block (Admin)
 
-On the admin side, create a minimal block definition so editors can place the search component on a page:
+On the admin side, create a minimal block definition so editors can place the search component on a
+page:
 
 ```typescript title="FullTextSearchBlock.tsx"
 import { type BlockInterface, createBlockSkeleton } from "@dextinity/cms-admin";
@@ -313,9 +350,12 @@ export const FullTextSearchBlock: BlockInterface<FullTextSearchBlockData, Record
 
 #### 4. Create a FullTextSearch block (Site)
 
-The site block component is a client component that renders the search input, debounces the query, fetches results from `siteFullTextSearch`, and renders them as links.
+The site block component is a client component that renders the search input, debounces the query,
+fetches results from `siteFullTextSearch`, and renders them as links.
 
-Search results do not carry a target URL. Derive the path from the entity type using `secondaryInformation`, which holds the routing key configured via `@EntityInfo` — the page-tree path for `PageTreeNode` entries and the slug for `News`:
+Search results do not carry a target URL. Derive the path from the entity type using
+`secondaryInformation`, which holds the routing key configured via `@EntityInfo` — the page-tree
+path for `PageTreeNode` entries and the slug for `News`:
 
 ```typescript title="FullTextSearchBlock.tsx"
 "use client";

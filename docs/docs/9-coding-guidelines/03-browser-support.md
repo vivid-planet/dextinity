@@ -21,10 +21,10 @@ Relevant value: **`All Users/Europe`**
 
 Anything with a usage share of **>= 93%** can be used freely.
 
-Anything with a usage share of **>= 90%** can be used if the basic functionality still works.
-This means: The site must still work if this feature is not supported, but styling may slightly differ or behavior may not feel perfect.
-Depending on the feature or deviation in behavior, this threshold may be lower.
-The final decision lies with the responsible developer.
+Anything with a usage share of **>= 90%** can be used if the basic functionality still works. This
+means: The site must still work if this feature is not supported, but styling may slightly differ or
+behavior may not feel perfect. Depending on the feature or deviation in behavior, this threshold may
+be lower. The final decision lies with the responsible developer.
 
 ### Admin
 
@@ -32,7 +32,7 @@ Everything supported by the current version of the browsers above can be used.
 
 :::note
 
-HTML emails are not browsers.
-Email clients have their own, much smaller feature set — see [Building HTML Emails](../3-features-modules/13-building-html-emails/index.md).
+HTML emails are not browsers. Email clients have their own, much smaller feature set — see
+[Building HTML Emails](../3-features-modules/13-building-html-emails/index.md).
 
 :::

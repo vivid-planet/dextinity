@@ -10,12 +10,13 @@
 
 - dc8cde0: Show the saved day in `DatePicker` and `DateRangePicker` west of UTC
 
-    A date without a time, such as `2026-07-10`, was read as midnight UTC, so the pickers showed the previous day in time zones west of UTC, e.g. July 9 in New York.
+    A date without a time, such as `2026-07-10`, was read as midnight UTC, so the pickers showed the previous day in time zones west of UTC, e.g. July
+    9 in New York.
 
 - ab05763: Render the `endAdornment` of `FieldSet` outside the summary button
 
-    Previously, a button passed as `endAdornment` (e.g., `IconButton` or `Button`) was rendered inside the accordion's summary button.
-    This was invalid HTML, caused a "`<button>` cannot be a descendant of `<button>`" warning, and a click on the adornment also toggled the `FieldSet`.
+    Previously, a button passed as `endAdornment` (e.g., `IconButton` or `Button`) was rendered inside the accordion's summary button. This was
+    invalid HTML, caused a "`<button>` cannot be a descendant of `<button>`" warning, and a click on the adornment also toggled the `FieldSet`.
 
     The `endAdornment` is now a sibling of the summary, wrapped together with it in the new `header` slot.
 
@@ -25,14 +26,18 @@
 
 - f181dd4: Fix the `href` of a `StackLink` that uses the `switchApi` from `useStackSwitch()`
 
-    The link pointed to the current URL instead of the target page, and the console logged "apiRef is not attached to a StackSwitch component", because the link rendered before the `StackSwitch` attached its api.
-    The error is now logged only when the `switchApi` isn't attached to a `StackSwitch` after mounting.
+    The link pointed to the current URL instead of the target page, and the console logged "apiRef is not attached to a StackSwitch component",
+    because the link rendered before the `StackSwitch` attached its api. The error is now logged only when the `switchApi` isn't attached to a
+    `StackSwitch` after mounting.
 
 - 14cf037: Stop passing props that aren't HTML attributes to DOM elements
 
-    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
+    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are
+    `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and
+    `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
 
-    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled or read-only.
+    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled
+    or read-only.
 
 - d7ac4d8: Stop the warning about a spread `key` in the default rows of `Table` and `TableDndOrder`
 
@@ -44,7 +49,8 @@
 
 - 5e139a4: Keep the theme's `variantMapping` for the label of `FinalFormToggleButtonGroup`
 
-    Previously, the label replaced the `variantMapping` from the theme's `MuiTypography` default props, so variants like `list` or `listItem` rendered the wrong element when set via `slotProps.label.variant`.
+    Previously, the label replaced the `variantMapping` from the theme's `MuiTypography` default props, so variants like `list` or `listItem` rendered
+    the wrong element when set via `slotProps.label.variant`.
 
 - @dextinity/admin-icons@10.17.0
 
@@ -74,8 +80,9 @@
 
 - b6fde8f: Wait for the Excel file in the export hooks
 
-    The Excel export hooks (`useExportTableQuery`, `useExportPagedTableQuery`, `useExportDisplayedTableData` and `useDataGridExcelExport`) didn't wait for the Excel file to be written.
-    As a result, the loading state was reset before the file was downloaded, and errors thrown while writing the file weren't caught by the hooks' error handling.
+    The Excel export hooks (`useExportTableQuery`, `useExportPagedTableQuery`, `useExportDisplayedTableData` and `useDataGridExcelExport`) didn't wait
+    for the Excel file to be written. As a result, the loading state was reset before the file was downloaded, and errors thrown while writing the
+    file weren't caught by the hooks' error handling.
     - @dextinity/admin-icons@10.13.1
 
 ## 10.13.0
@@ -97,8 +104,8 @@
 - 3e0526b: Add the selected files up to `maxFiles` in `FileSelect` and `FinalFormFileSelect`
 
     When more files are selected than `maxFiles` allows, the files up to the limit are added and only the remaining files are shown as rejected.
-    Before, none of the selected files were added.
-    The same applies when several files are selected in a single-file `FileSelect`: the first file is added.
+    Before, none of the selected files were added. The same applies when several files are selected in a single-file `FileSelect`: the first file is
+    added.
 
 - 5bb4070: Fix styling of `Switch` with `size="small"`
 
@@ -107,10 +114,9 @@
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 - Updated dependencies [75ebfd4]
 - Updated dependencies [43ee19a]
@@ -122,8 +128,9 @@
 
 - c6b573b: Prevent `GridToolbarQuickFilter` and `DataGridPagination` from interfering with a surrounding form field
 
-    Previously, when a data grid was rendered inside a form field, for instance in a dialog opened from a field, the quick filter's search input and the pagination's page size select registered with the field's `FormControl`.
-    This caused a console error about multiple inputs inside a `FormControl`, and the field and the data grid shared their focused, filled, disabled, and error state.
+    Previously, when a data grid was rendered inside a form field, for instance in a dialog opened from a field, the quick filter's search input and
+    the pagination's page size select registered with the field's `FormControl`. This caused a console error about multiple inputs inside a
+    `FormControl`, and the field and the data grid shared their focused, filled, disabled, and error state.
     - @dextinity/admin-icons@10.10.0
 
 ## 10.9.1
@@ -138,7 +145,8 @@
 
 - 847b2a0: Restore the search field's `searchbox` role in `GridToolbarQuickFilter`
 
-    The role and id that MUI's `QuickFilterControl` supplies for the input element were dropped, leaving the placeholder as the only way to address the field — for assistive technology as well as for end-to-end tests.
+    The role and id that MUI's `QuickFilterControl` supplies for the input element were dropped, leaving the placeholder as the only way to address
+    the field — for assistive technology as well as for end-to-end tests.
     - @dextinity/admin-icons@10.9.0
 
 ## 10.8.0
@@ -183,7 +191,8 @@
 
 - 4d6408f: Fix `FormMutation` throwing when rendered
 
-    `FormMutation` accessed its children through `this.props` although it is a function component. Modules are always in strict mode, so `this` was `undefined` and rendering the component failed with `TypeError: Cannot read properties of undefined (reading 'props')`.
+    `FormMutation` accessed its children through `this.props` although it is a function component. Modules are always in strict mode, so `this` was
+    `undefined` and rendering the component failed with `TypeError: Cannot read properties of undefined (reading 'props')`.
     - @dextinity/admin-icons@10.3.0
 
 ## 10.2.0
@@ -204,8 +213,8 @@
 
 - 48748b0: Show the GraphQL error messages in the error dialog again
 
-    `createErrorDialogApolloLink` only passed the message of network errors to the `ErrorDialog`.
-    For GraphQL errors, the dialog showed "Unknown error" instead of the actual messages (e.g., the message of a `BadRequestException` thrown by the API).
+    `createErrorDialogApolloLink` only passed the message of network errors to the `ErrorDialog`. For GraphQL errors, the dialog showed "Unknown
+    error" instead of the actual messages (e.g., the message of a `BadRequestException` thrown by the API).
     - @dextinity/admin-icons@10.0.1
 
 ## 10.0.0
@@ -223,8 +232,11 @@
 
     **Breaking changes**
     - Rename `createCometTheme` to `createDextinityTheme`
-    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme`, the `name` passed to `useThemeProps` in custom components and the generated CSS class names (`.CometAdminClearInputAdornment-root` -> `.DextinityAdminClearInputAdornment-root`)
-    - Rename the CSS variables from `--comet-admin-*` to `--dextinity-admin-*`, for instance, `--comet-admin-master-layout-content-top-spacing` -> `--dextinity-admin-master-layout-content-top-spacing`
+    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme`,
+      the `name` passed to `useThemeProps` in custom components and the generated CSS class names (`.CometAdminClearInputAdornment-root` ->
+      `.DextinityAdminClearInputAdornment-root`)
+    - Rename the CSS variables from `--comet-admin-*` to `--dextinity-admin-*`, for instance, `--comet-admin-master-layout-content-top-spacing` ->
+      `--dextinity-admin-master-layout-content-top-spacing`
     - Remove the `CometLogo` component. Use `DextinityLogo` from `@dextinity/admin-icons` instead
 
 ### Patch Changes
@@ -247,8 +259,11 @@
 
     **Breaking changes**
     - Rename `createCometTheme` to `createDextinityTheme`
-    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme`, the `name` passed to `useThemeProps` in custom components and the generated CSS class names (`.CometAdminClearInputAdornment-root` -> `.DextinityAdminClearInputAdornment-root`)
-    - Rename the CSS variables from `--comet-admin-*` to `--dextinity-admin-*`, for instance, `--comet-admin-master-layout-content-top-spacing` -> `--dextinity-admin-master-layout-content-top-spacing`
+    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme`,
+      the `name` passed to `useThemeProps` in custom components and the generated CSS class names (`.CometAdminClearInputAdornment-root` ->
+      `.DextinityAdminClearInputAdornment-root`)
+    - Rename the CSS variables from `--comet-admin-*` to `--dextinity-admin-*`, for instance, `--comet-admin-master-layout-content-top-spacing` ->
+      `--dextinity-admin-master-layout-content-top-spacing`
     - Remove the `CometLogo` component. Use `DextinityLogo` from `@dextinity/admin-icons` instead
 
 ## 9.5.0
@@ -263,7 +278,8 @@
 
 - 085b9ac: Add `disabled` support to `ToggleButtonGroupField`
 
-    Setting `disabled` on the field was accepted but had no effect — every button stayed clickable. It now disables all buttons, and individual options can be disabled by setting `disabled` on the option. When both are set, the field wins — an option cannot re-enable itself.
+    Setting `disabled` on the field was accepted but had no effect — every button stayed clickable. It now disables all buttons, and individual
+    options can be disabled by setting `disabled` on the option. When both are set, the field wins — an option cannot re-enable itself.
 
     **Example**
 
@@ -277,13 +293,15 @@
     />
     ```
 
-    `FinalFormToggleButtonGroup` now also supports `sx`, `className`, `slotProps` and theme customization through `CometAdminFinalFormToggleButtonGroup`, with the new `FinalFormToggleButtonGroupClassKey` type describing its slots.
+    `FinalFormToggleButtonGroup` now also supports `sx`, `className`, `slotProps` and theme customization through
+    `CometAdminFinalFormToggleButtonGroup`, with the new `FinalFormToggleButtonGroupClassKey` type describing its slots.
 
 ### Patch Changes
 
 - bf1ff64: Apply theme customizations for `DateRangePicker`
 
-    `defaultProps` and `styleOverrides` defined for `CometAdminDateRangePicker` had no effect, as the component read its theme props from `CometAdminFutureDateRangePicker`.
+    `defaultProps` and `styleOverrides` defined for `CometAdminDateRangePicker` had no effect, as the component read its theme props from
+    `CometAdminFutureDateRangePicker`.
     - @comet/admin-icons@9.4.0
 
 ## 9.3.0
@@ -292,10 +310,11 @@
 
 - 7b2d8db: Fix end adornment layout in multi-select `AutocompleteField`
 
-    Previously, the clear button could wrap below the chips and fall outside the visible field area in narrow containers.
-    Now the end adornment (loading indicator, clear button, error icon, popup icon) is pinned to the top right corner of the field and the input reserves exactly the required space for the currently visible adornments, so chips can never overlap it.
-    Additionally, the clear button is no longer shown for an empty multi-select, and clearing a multi-select now resets the value to an empty array instead of an empty string.
-    The dropdown now opens when the input receives focus (`openOnFocus`), so clicking anywhere into the field – including next to the icons – opens it.
+    Previously, the clear button could wrap below the chips and fall outside the visible field area in narrow containers. Now the end adornment
+    (loading indicator, clear button, error icon, popup icon) is pinned to the top right corner of the field and the input reserves exactly the
+    required space for the currently visible adornments, so chips can never overlap it. Additionally, the clear button is no longer shown for an empty
+    multi-select, and clearing a multi-select now resets the value to an empty array instead of an empty string. The dropdown now opens when the input
+    receives focus (`openOnFocus`), so clicking anywhere into the field – including next to the icons – opens it.
     - @comet/admin-icons@9.3.0
 
 ## 9.2.2
@@ -316,9 +335,13 @@
 
 - 5a05d97: Fix separation of multiple selected values in `FinalFormSelect`
 
-    When using `multiple`, the selected values were rendered concatenated without any separator (e.g. `value-2value-1value-3value-4`). They are now separated by a comma, matching the display of `SelectField`.
+    When using `multiple`, the selected values were rendered concatenated without any separator (e.g. `value-2value-1value-3value-4`). They are now
+    separated by a comma, matching the display of `SelectField`.
 
-    This affects all fields that render their selected values through the options/`getOptionLabel` path (i.e. without JSX `children`), namely `AsyncSelectField` and any `FinalFormSelect` used with an array value. Within Comet, this also corrects the display of the `targetGroups` and test email address selects in `@comet/brevo-admin` (`SendManagerFields`, `TestEmailCampaignForm`), which consume `FinalFormSelect` and had the same issue.
+    This affects all fields that render their selected values through the options/`getOptionLabel` path (i.e. without JSX `children`), namely
+    `AsyncSelectField` and any `FinalFormSelect` used with an array value. Within Comet, this also corrects the display of the `targetGroups` and test
+    email address selects in `@comet/brevo-admin` (`SendManagerFields`, `TestEmailCampaignForm`), which consume `FinalFormSelect` and had the same
+    issue.
     - @comet/admin-icons@9.2.0
 
 ## 9.1.1
@@ -398,7 +421,8 @@
 
 - 3c81ff0: Remove `hasClearableContent` prop from `ClearInputAdornment`
 
-    The component now always renders when included in the component tree. Callers should conditionally render the component instead of passing the `hasClearableContent` prop.
+    The component now always renders when included in the component tree. Callers should conditionally render the component instead of passing the
+    `hasClearableContent` prop.
 
     **Migration:**
 
@@ -445,7 +469,8 @@
 
 - 15e771b: Add `TimeRangePicker` and `TimeRangePickerField` components
 
-    These MUI X-based components complete the set of date/time components in `@comet/admin` and replace the deprecated `TimeRangePicker`, `TimeRangeField` and `FinalFormTimeRangePicker` from `@comet/admin-date-time`.
+    These MUI X-based components complete the set of date/time components in `@comet/admin` and replace the deprecated `TimeRangePicker`,
+    `TimeRangeField` and `FinalFormTimeRangePicker` from `@comet/admin-date-time`.
 
     The `value` and the value passed to `onChange` are a `TimeRange` object with `start` and `end` as 24-hour time strings (`HH:mm`):
 
@@ -458,7 +483,9 @@
 
 - d7b77af: Add `ErrorHandlerProvider` and `useErrorHandler` for centralized error reporting from `ErrorBoundary`
 
-    `ErrorBoundary` now invokes an optional `onError(error, errorInfo)` callback provided through `ErrorHandlerProvider`'s context whenever it catches an error. The visible Alert UI of `ErrorBoundary` is unchanged — the callback is purely additive and intended for forwarding errors to a reporting service (e.g., Sentry).
+    `ErrorBoundary` now invokes an optional `onError(error, errorInfo)` callback provided through `ErrorHandlerProvider`'s context whenever it catches
+    an error. The visible Alert UI of `ErrorBoundary` is unchanged — the callback is purely additive and intended for forwarding errors to a reporting
+    service (e.g., Sentry).
 
     **Example**
 
@@ -477,13 +504,16 @@
 
 - 8c2fdde: Add filtering and sorting to `DependenciesList` and `DependentsList`
 
-    Users can now filter dependencies/dependents by name, type, secondary information, and visibility, and sort by all columns. A default filter shows only visible items. The `GqlFilter` type is now exported from `@comet/admin`.
+    Users can now filter dependencies/dependents by name, type, secondary information, and visibility, and sort by all columns. A default filter shows
+    only visible items. The `GqlFilter` type is now exported from `@comet/admin`.
 
     **Breaking changes:**
 
-    **`@comet/cms-api`:** `DependencyFilter.targetGraphqlObjectType` and `DependentFilter.rootGraphqlObjectType` changed from `string` to `StringFilter`. Update any code passing a plain string to use `{ equal: "..." }` instead.
+    **`@comet/cms-api`:** `DependencyFilter.targetGraphqlObjectType` and `DependentFilter.rootGraphqlObjectType` changed from `string` to
+    `StringFilter`. Update any code passing a plain string to use `{ equal: "..." }` instead.
 
-    **`@comet/cms-api`:** `DependenciesService.getDependents()` and `getDependencies()` consolidated the `filter`, `paginationArgs`, and `options` parameters into a single `options` object. If you call these methods directly, merge the arguments:
+    **`@comet/cms-api`:** `DependenciesService.getDependents()` and `getDependencies()` consolidated the `filter`, `paginationArgs`, and `options`
+    parameters into a single `options` object. If you call these methods directly, merge the arguments:
 
     ```ts
     // Before
@@ -493,7 +523,8 @@
     service.getDependents(target, { filter, offset, limit, forceRefresh, sort });
     ```
 
-    **`@comet/cms-admin`:** The GQL queries passed to `DependenciesList` and `DependentsList` must now accept `$filter` and `$sort` variables and forward them to the `dependencies`/`dependents` field. Update your queries as follows:
+    **`@comet/cms-admin`:** The GQL queries passed to `DependenciesList` and `DependentsList` must now accept `$filter` and `$sort` variables and
+    forward them to the `dependencies`/`dependents` field. Update your queries as follows:
 
     ```graphql
     # DependentsList
@@ -582,39 +613,51 @@
 
     **Page tree integration**
 
-    The page tree context menu and bulk action toolbar automatically show a "Translate" action for pages. This translates the page name, slug, and document content.
+    The page tree context menu and bulk action toolbar automatically show a "Translate" action for pages. This translates the page name, slug, and
+    document content.
 
 - 460cbfb: Add translation support for textarea fields in `FinalFormInput`
 
-    Previously, only `type="text"` fields supported content translation. Now `type="textarea"` fields (used by `TextAreaField`) also show the translate button and use a multiline translation dialog.
+    Previously, only `type="text"` fields supported content translation. Now `type="textarea"` fields (used by `TextAreaField`) also show the
+    translate button and use a multiline translation dialog.
 
 ### Patch Changes
 
 - 92281f1: Add `"sideEffects"` to package.json for better tree-shakability
 - b4ba869: Fix Data Grid Excel export for `singleSelect` columns
 
-    When a `singleSelect` column uses `valueOptions`, Excel export now resolves the exported cell value to the matching option label unless a custom `valueFormatter` overrides it.
+    When a `singleSelect` column uses `valueOptions`, Excel export now resolves the exported cell value to the matching option label unless a custom
+    `valueFormatter` overrides it.
 
 - 57678d0: Fix `FinalFormNumberInput` dirtying the form on mount when the initial value is `null`
 
-    The value-sync effect inside `FinalFormNumberInput` ran on mount and called `input.onChange(undefined)` whenever `input.value` was empty. For a form whose initial value was `null`, this silently normalized the value to `undefined`, making the field `dirty` before any user interaction and breaking dirty-tracking features such as `EditDialog`, `SaveBoundary`, and the unsaved-changes router prompt.
+    The value-sync effect inside `FinalFormNumberInput` ran on mount and called `input.onChange(undefined)` whenever `input.value` was empty. For a
+    form whose initial value was `null`, this silently normalized the value to `undefined`, making the field `dirty` before any user interaction and
+    breaking dirty-tracking features such as `EditDialog`, `SaveBoundary`, and the unsaved-changes router prompt.
 
-    The mount-time sync now only updates the formatted display string. The empty-input normalization to `undefined` still happens on real user interaction in `handleBlur`.
+    The mount-time sync now only updates the formatted display string. The empty-input normalization to `undefined` still happens on real user
+    interaction in `handleBlur`.
 
 - fdabaf1: Fix `MainContent` with `fullHeight` growing past the viewport after returning from a scrolled detail page
 
-    `useTopOffset` used `getBoundingClientRect().top`, which is viewport-relative. When navigating back from a scrolled page, the browser could restore the previous scroll position before the offset was measured, producing a too-small offset and a `calc(100vh - topOffset)` larger than the viewport. The offset is now measured relative to the document by adding `window.scrollY`.
+    `useTopOffset` used `getBoundingClientRect().top`, which is viewport-relative. When navigating back from a scrolled page, the browser could
+    restore the previous scroll position before the offset was measured, producing a too-small offset and a `calc(100vh - topOffset)` larger than the
+    viewport. The offset is now measured relative to the document by adding `window.scrollY`.
 
 - 8e40458: Fix `Stack` crash when location changes before any breadcrumb is registered
 
-    `Stack` accessed the last entry of an empty breadcrumb array on location change, causing a `TypeError: Cannot set properties of undefined`. Guarded the update to skip when no breadcrumbs are registered yet.
+    `Stack` accessed the last entry of an empty breadcrumb array on location change, causing a `TypeError: Cannot set properties of undefined`.
+    Guarded the update to skip when no breadcrumbs are registered yet.
 
 - b459ec7: Reduce published package size by keeping non-runtime build artifacts out of the bundle
 - cabba53: Fix `DataGridPagination` page information not pluralizing "items"
 
-    The default message for `comet.dataGridPagination.pageInformation` used a fixed plural form, forcing translations to follow the same shape. In languages with distinct singular/plural forms, this produced an incorrect result when `itemsTotal === 1`. The default message now uses ICU `plural` syntax so translators can branch on count.
+    The default message for `comet.dataGridPagination.pageInformation` used a fixed plural form, forcing translations to follow the same shape. In
+    languages with distinct singular/plural forms, this produced an incorrect result when `itemsTotal === 1`. The default message now uses ICU
+    `plural` syntax so translators can branch on count.
 
-    Projects that maintain their own translation of `comet.dataGridPagination.pageInformation` should update it to use `plural` with `one` and `other` branches.
+    Projects that maintain their own translation of `comet.dataGridPagination.pageInformation` should update it to use `plural` with `one` and `other`
+    branches.
 
 - Updated dependencies [92281f1]
 - Updated dependencies [f066335]
@@ -627,7 +670,8 @@
 
 - 15e771b: Add `TimeRangePicker` and `TimeRangePickerField` components
 
-    These MUI X-based components complete the set of date/time components in `@comet/admin` and replace the deprecated `TimeRangePicker`, `TimeRangeField` and `FinalFormTimeRangePicker` from `@comet/admin-date-time`.
+    These MUI X-based components complete the set of date/time components in `@comet/admin` and replace the deprecated `TimeRangePicker`,
+    `TimeRangeField` and `FinalFormTimeRangePicker` from `@comet/admin-date-time`.
 
     The `value` and the value passed to `onChange` are a `TimeRange` object with `start` and `end` as 24-hour time strings (`HH:mm`):
 
@@ -642,13 +686,17 @@
 
 - b4ba869: Fix Data Grid Excel export for `singleSelect` columns
 
-    When a `singleSelect` column uses `valueOptions`, Excel export now resolves the exported cell value to the matching option label unless a custom `valueFormatter` overrides it.
+    When a `singleSelect` column uses `valueOptions`, Excel export now resolves the exported cell value to the matching option label unless a custom
+    `valueFormatter` overrides it.
 
 - 57678d0: Fix `FinalFormNumberInput` dirtying the form on mount when the initial value is `null`
 
-    The value-sync effect inside `FinalFormNumberInput` ran on mount and called `input.onChange(undefined)` whenever `input.value` was empty. For a form whose initial value was `null`, this silently normalized the value to `undefined`, making the field `dirty` before any user interaction and breaking dirty-tracking features such as `EditDialog`, `SaveBoundary`, and the unsaved-changes router prompt.
+    The value-sync effect inside `FinalFormNumberInput` ran on mount and called `input.onChange(undefined)` whenever `input.value` was empty. For a
+    form whose initial value was `null`, this silently normalized the value to `undefined`, making the field `dirty` before any user interaction and
+    breaking dirty-tracking features such as `EditDialog`, `SaveBoundary`, and the unsaved-changes router prompt.
 
-    The mount-time sync now only updates the formatted display string. The empty-input normalization to `undefined` still happens on real user interaction in `handleBlur`.
+    The mount-time sync now only updates the formatted display string. The empty-input normalization to `undefined` still happens on real user
+    interaction in `handleBlur`.
 
 - b459ec7: Reduce published package size by keeping non-runtime build artifacts out of the bundle
     - @comet/admin-icons@9.0.0-beta.6
@@ -659,7 +707,9 @@
 
 - fdabaf1: Fix `MainContent` with `fullHeight` growing past the viewport after returning from a scrolled detail page
 
-    `useTopOffset` used `getBoundingClientRect().top`, which is viewport-relative. When navigating back from a scrolled page, the browser could restore the previous scroll position before the offset was measured, producing a too-small offset and a `calc(100vh - topOffset)` larger than the viewport. The offset is now measured relative to the document by adding `window.scrollY`.
+    `useTopOffset` used `getBoundingClientRect().top`, which is viewport-relative. When navigating back from a scrolled page, the browser could
+    restore the previous scroll position before the offset was measured, producing a too-small offset and a `calc(100vh - topOffset)` larger than the
+    viewport. The offset is now measured relative to the document by adding `window.scrollY`.
     - @comet/admin-icons@9.0.0-beta.5
 
 ## 9.0.0-beta.4
@@ -668,7 +718,9 @@
 
 - d7b77af: Add `ErrorHandlerProvider` and `useErrorHandler` for centralized error reporting from `ErrorBoundary`
 
-    `ErrorBoundary` now invokes an optional `onError(error, errorInfo)` callback provided through `ErrorHandlerProvider`'s context whenever it catches an error. The visible Alert UI of `ErrorBoundary` is unchanged — the callback is purely additive and intended for forwarding errors to a reporting service (e.g., Sentry).
+    `ErrorBoundary` now invokes an optional `onError(error, errorInfo)` callback provided through `ErrorHandlerProvider`'s context whenever it catches
+    an error. The visible Alert UI of `ErrorBoundary` is unchanged — the callback is purely additive and intended for forwarding errors to a reporting
+    service (e.g., Sentry).
 
     **Example**
 
@@ -730,17 +782,20 @@
 
     **Page tree integration**
 
-    The page tree context menu and bulk action toolbar automatically show a "Translate" action for pages. This translates the page name, slug, and document content.
+    The page tree context menu and bulk action toolbar automatically show a "Translate" action for pages. This translates the page name, slug, and
+    document content.
 
 - 460cbfb: Add translation support for textarea fields in `FinalFormInput`
 
-    Previously, only `type="text"` fields supported content translation. Now `type="textarea"` fields (used by `TextAreaField`) also show the translate button and use a multiline translation dialog.
+    Previously, only `type="text"` fields supported content translation. Now `type="textarea"` fields (used by `TextAreaField`) also show the
+    translate button and use a multiline translation dialog.
 
 ### Patch Changes
 
 - 8e40458: Fix `Stack` crash when location changes before any breadcrumb is registered
 
-    `Stack` accessed the last entry of an empty breadcrumb array on location change, causing a `TypeError: Cannot set properties of undefined`. Guarded the update to skip when no breadcrumbs are registered yet.
+    `Stack` accessed the last entry of an empty breadcrumb array on location change, causing a `TypeError: Cannot set properties of undefined`.
+    Guarded the update to skip when no breadcrumbs are registered yet.
     - @comet/admin-icons@9.0.0-beta.4
 
 ## 9.0.0-beta.3
@@ -749,7 +804,8 @@
 
 - 3c81ff0: Remove `hasClearableContent` prop from `ClearInputAdornment`
 
-    The component now always renders when included in the component tree. Callers should conditionally render the component instead of passing the `hasClearableContent` prop.
+    The component now always renders when included in the component tree. Callers should conditionally render the component instead of passing the
+    `hasClearableContent` prop.
 
     **Migration:**
 
@@ -771,9 +827,12 @@
 
 - cabba53: Fix `DataGridPagination` page information not pluralizing "items"
 
-    The default message for `comet.dataGridPagination.pageInformation` used a fixed plural form, forcing translations to follow the same shape. In languages with distinct singular/plural forms, this produced an incorrect result when `itemsTotal === 1`. The default message now uses ICU `plural` syntax so translators can branch on count.
+    The default message for `comet.dataGridPagination.pageInformation` used a fixed plural form, forcing translations to follow the same shape. In
+    languages with distinct singular/plural forms, this produced an incorrect result when `itemsTotal === 1`. The default message now uses ICU
+    `plural` syntax so translators can branch on count.
 
-    Projects that maintain their own translation of `comet.dataGridPagination.pageInformation` should update it to use `plural` with `one` and `other` branches.
+    Projects that maintain their own translation of `comet.dataGridPagination.pageInformation` should update it to use `plural` with `one` and `other`
+    branches.
     - @comet/admin-icons@9.0.0-beta.3
 
 ## 9.0.0-beta.2
@@ -800,13 +859,16 @@
 
 - 8c2fdde: Add filtering and sorting to `DependenciesList` and `DependentsList`
 
-    Users can now filter dependencies/dependents by name, type, secondary information, and visibility, and sort by all columns. A default filter shows only visible items. The `GqlFilter` type is now exported from `@comet/admin`.
+    Users can now filter dependencies/dependents by name, type, secondary information, and visibility, and sort by all columns. A default filter shows
+    only visible items. The `GqlFilter` type is now exported from `@comet/admin`.
 
     **Breaking changes:**
 
-    **`@comet/cms-api`:** `DependencyFilter.targetGraphqlObjectType` and `DependentFilter.rootGraphqlObjectType` changed from `string` to `StringFilter`. Update any code passing a plain string to use `{ equal: "..." }` instead.
+    **`@comet/cms-api`:** `DependencyFilter.targetGraphqlObjectType` and `DependentFilter.rootGraphqlObjectType` changed from `string` to
+    `StringFilter`. Update any code passing a plain string to use `{ equal: "..." }` instead.
 
-    **`@comet/cms-api`:** `DependenciesService.getDependents()` and `getDependencies()` consolidated the `filter`, `paginationArgs`, and `options` parameters into a single `options` object. If you call these methods directly, merge the arguments:
+    **`@comet/cms-api`:** `DependenciesService.getDependents()` and `getDependencies()` consolidated the `filter`, `paginationArgs`, and `options`
+    parameters into a single `options` object. If you call these methods directly, merge the arguments:
 
     ```ts
     // Before
@@ -816,7 +878,8 @@
     service.getDependents(target, { filter, offset, limit, forceRefresh, sort });
     ```
 
-    **`@comet/cms-admin`:** The GQL queries passed to `DependenciesList` and `DependentsList` must now accept `$filter` and `$sort` variables and forward them to the `dependencies`/`dependents` field. Update your queries as follows:
+    **`@comet/cms-admin`:** The GQL queries passed to `DependenciesList` and `DependentsList` must now accept `$filter` and `$sort` variables and
+    forward them to the `dependencies`/`dependents` field. Update your queries as follows:
 
     ```graphql
     # DependentsList
@@ -962,7 +1025,8 @@
 
 - fff2cc2: Add support for `onBlur` and `onFocus` props to `DatePicker`, `DateRangePicker`, `DateTimePicker`, `DateTimeRangePicker` and `TimePicker`
 
-    Errors and warnings are now correctly shown after validation in `DatePickerField`, `DateRangePickerField`, `DateTimePickerField`, `DateTimeRangePickerField` and `TimePickerField`.
+    Errors and warnings are now correctly shown after validation in `DatePickerField`, `DateRangePickerField`, `DateTimePickerField`,
+    `DateTimeRangePickerField` and `TimePickerField`.
 
 - fff2cc2: Add aria-labels to the open picker buttons of date/time picker components
 
@@ -989,7 +1053,8 @@
 
 ### Minor Changes
 
-- 45163f1: Add DataGrid helper `useDataGridUrlState` that can be used like `useDataGridRemote` to store state as location params but for client side (non paginated) filter/sort
+- 45163f1: Add DataGrid helper `useDataGridUrlState` that can be used like `useDataGridRemote` to store state as location params but for client side
+  (non paginated) filter/sort
 
 ### Patch Changes
 
@@ -1046,7 +1111,8 @@
 
 ### Minor Changes
 
-- 12466e4: CrudContextMenu: add deleteType ("delete"|"remove") that changes menu item and dialog from delete to remove for non-destructive data (relations)
+- 12466e4: CrudContextMenu: add deleteType ("delete"|"remove") that changes menu item and dialog from delete to remove for non-destructive data
+  (relations)
 
 ### Patch Changes
 
@@ -1080,10 +1146,12 @@
 - f293762: Grid: Add support for column visible=false (not just breakpoints)
 - 9d5e331: Enable `@typescript-eslint/consistent-type-exports` in `@comet/eslint-config/future/react.js`
 - 5337c20: Style the `button` typography variant
-- ed03e8d: **Toolbar:** add `topBarActions` prop to render custom actions in the top bar, and introduce `<HelpDialogButton />` for a built-in help dialog trigger
+- ed03e8d: **Toolbar:** add `topBarActions` prop to render custom actions in the top bar, and introduce `<HelpDialogButton />` for a built-in help
+  dialog trigger
 
     **What’s new**
-    - `Toolbar` now supports a new prop: `topBarActions` (class key & slot name: `"topBarActions"`). Use it to place action controls on the right side of the top bar.
+    - `Toolbar` now supports a new prop: `topBarActions` (class key & slot name: `"topBarActions"`). Use it to place action controls on the right side
+      of the top bar.
     - New component: `HelpDialogButton`. It renders an icon button that toggles a modal dialog with a title and rich help content.
 
     **Usage**
@@ -1273,7 +1341,8 @@
 - ae1dbab: Adjust styling of `Tooltip` to match the Comet design
 - becc06c: The title of `FormSection` now matches the Comet design
 
-    The prop `disableTypography` has been deprecated, use `slotProps.title` for custom styling or for setting a custom `variant` on the underlying `Typography` component.
+    The prop `disableTypography` has been deprecated, use `slotProps.title` for custom styling or for setting a custom `variant` on the underlying
+    `Typography` component.
 
 - 12e9230: Prevent labels from overlaying and inconsistent spacings of fields
 
@@ -1283,8 +1352,8 @@
 - d682135: AsyncAutocompleteField: fix inferred option type, commonly used in getOptionLabel
 - becc06c: Deprecate `SectionHeadline`
 
-    The component is only meant to be used internally, inside `FormSection`.
-    Use the `FormSection` component with it's `title` prop to create sections in forms.
+    The component is only meant to be used internally, inside `FormSection`. Use the `FormSection` component with it's `title` prop to create sections
+    in forms.
     - @comet/admin-icons@8.3.0
 
 ## 8.2.0
@@ -1303,8 +1372,9 @@
 - 08ad5fe: Add new admin component `SectionHeadline`
 - 85141bf: Add new `DateTimeRangePicker` and `DateTimeRangePickerField` components
 
-    The new components are based on the `@mui/x-date-pickers-pro` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/api/date-pickers/date-time-range-picker/) for more details.
-    Unlike the MUI components, these components use an object with `start` and `end` properties, both of which use a `Date` object as the value, instead of an array of two `Date` objects.
+    The new components are based on the `@mui/x-date-pickers-pro` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/api/date-pickers/date-time-range-picker/) for more details. Unlike the MUI components, these components
+    use an object with `start` and `end` properties, both of which use a `Date` object as the value, instead of an array of two `Date` objects.
 
     Note: Using these components requires a [MUI X Pro license](https://v7.mui.com/x/introduction/licensing/).
 
@@ -1358,8 +1428,8 @@
 
 - 0b08988: Prevent the `OpenPickerButton` from appearing focused while not actually being focused
 
-    This was achieved by preventing the `OpenPickerButton` from being focused at all.
-    The input value can still be changed in an accessible way, without using the picker.
+    This was achieved by preventing the `OpenPickerButton` from being focused at all. The input value can still be changed in an accessible way,
+    without using the picker.
 
     This affects the following components:
     - `DatePicker`
@@ -1384,10 +1454,13 @@
 
 - 00e6a12: Add new `Future_DateRangePicker` and `Future_DateRangePickerField` components
 
-    These will replace the existing `DateRangePicker`, `FinalFormDateRangePicker`, and `DateRangeField` components from `@comet/admin-date-time` as a mostly drop-in replacement, the existing components have been deprecated.
+    These will replace the existing `DateRangePicker`, `FinalFormDateRangePicker`, and `DateRangeField` components from `@comet/admin-date-time` as a
+    mostly drop-in replacement, the existing components have been deprecated.
 
-    The new components are based on the `@mui/x-date-pickers-pro` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/api/date-pickers/date-range-picker/) for more details.
-    Unlike the MUI components, these components use an object with `start` and `end` properties, both of which use a `string` (`YYYY-MM-DD`) as the value, instead of an array of two `Date` objects, just like the existing components from `@comet/admin-date-time`.
+    The new components are based on the `@mui/x-date-pickers-pro` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/api/date-pickers/date-range-picker/) for more details. Unlike the MUI components, these components use an
+    object with `start` and `end` properties, both of which use a `string` (`YYYY-MM-DD`) as the value, instead of an array of two `Date` objects,
+    just like the existing components from `@comet/admin-date-time`.
 
     Note: Using these components requires a [MUI X Pro license](https://v7.mui.com/x/introduction/licensing/).
 
@@ -1435,9 +1508,11 @@
 
 - 2f33286: Add new `Future_DateTimePicker` and `Future_DateTimePickerField` components
 
-    These will replace the existing `DateTimePicker`, `FinalFormDateTimePicker` and `DateTimeField` components from `@comet/admin-date-time` as a mostly drop-in replacement, the existing components have been deprecated.
+    These will replace the existing `DateTimePicker`, `FinalFormDateTimePicker` and `DateTimeField` components from `@comet/admin-date-time` as a
+    mostly drop-in replacement, the existing components have been deprecated.
 
-    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/react-date-pickers/date-time-picker/) for more details.
+    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/react-date-pickers/date-time-picker/) for more details.
 
     **Using the new `DateTimePicker`**
 
@@ -1483,10 +1558,12 @@
 
 - ec9bce5: Add new `Future_TimePicker` and `Future_TimePickerField` components
 
-    These will replace the existing `TimePicker`, `FinalFormTimePicker` and `TimeField` components from `@comet/admin-date-time` as a mostly drop-in replacement, the existing components have been deprecated.
+    These will replace the existing `TimePicker`, `FinalFormTimePicker` and `TimeField` components from `@comet/admin-date-time` as a mostly drop-in
+    replacement, the existing components have been deprecated.
 
-    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/react-date-pickers/time-picker/) for more details.
-    Unlike the MUI components, these components use a 24h `string` (`HH:mm`) as the value, instead of `Date`, just like the existing components from `@comet/admin-date-time`.
+    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/react-date-pickers/time-picker/) for more details. Unlike the MUI components, these components use a 24h
+    `string` (`HH:mm`) as the value, instead of `Date`, just like the existing components from `@comet/admin-date-time`.
 
     **Using the new `TimePicker`**
 
@@ -1564,9 +1641,11 @@
 
 - 72d1a5e: New usage of `DataGridToolbar` component
 
-    `DataGridToolbar` has been simplified to a basic wrapper component. Props and features from the standard `Toolbar` component have been removed, along with the `density` prop since density is now controlled by the `DataGrid`.
+    `DataGridToolbar` has been simplified to a basic wrapper component. Props and features from the standard `Toolbar` component have been removed,
+    along with the `density` prop since density is now controlled by the `DataGrid`.
 
-    The new usage simplifies the component structure - children can now be passed directly without needing to wrap them in `ToolbarItem` and `ToolbarActions` components:
+    The new usage simplifies the component structure - children can now be passed directly without needing to wrap them in `ToolbarItem` and
+    `ToolbarActions` components:
 
     ```diff
     - <DataGridToolbar density="compact">
@@ -1623,7 +1702,8 @@
     />
     ```
 
-    To restore the previous behavior, set the `disableRowSelectionOnClick` prop to `false` in the individual `DataGrid` component or globally, using the theme's `defaultProps`.
+    To restore the previous behavior, set the `disableRowSelectionOnClick` prop to `false` in the individual `DataGrid` component or globally, using
+    the theme's `defaultProps`.
 
     ```tsx
     <DataGrid
@@ -1670,8 +1750,8 @@
 
 - b374300: Adapt the styling of `Alert` to match the updated Comet design
 
-    Remove styling for the `text` variant of buttons used in `Alert`.
-    Use buttons with the `outlined` variant instead to adhere to the Comet design guidelines.
+    Remove styling for the `text` variant of buttons used in `Alert`. Use buttons with the `outlined` variant instead to adhere to the Comet design
+    guidelines.
 
     ```diff
      <Alert
@@ -1686,19 +1766,20 @@
      >
     ```
 
-- 1d28c90: Update props and styling of `StackBackButton`, `OkayButton`, `CancelButton`, and `DeleteButton` to match the Comet `Button` component and the Comet DXP design
+- 1d28c90: Update props and styling of `StackBackButton`, `OkayButton`, `CancelButton`, and `DeleteButton` to match the Comet `Button` component and
+  the Comet DXP design
     - Adds support for the `responsive` prop
     - Removes the `color` prop and updates the values of the `variant` prop
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - 6cfc60d: SaveBoundary: rename useSavable to useSaveBoundaryState
 - 717ede6: Merge `@comet/admin-theme` into `@comet/admin`
 
-    This affects the following exports: `breakpointsOptions`, `breakpointValues`, `createCometTheme`, `createTypographyOptions`, `errorPalette`, `greyPalette`, `infoPalette`, `paletteOptions`, `primaryPalette`, `shadows`, `successPalette`, `warningPalette`.
+    This affects the following exports: `breakpointsOptions`, `breakpointValues`, `createCometTheme`, `createTypographyOptions`, `errorPalette`,
+    `greyPalette`, `infoPalette`, `paletteOptions`, `primaryPalette`, `shadows`, `successPalette`, `warningPalette`.
 
     **Migrating your project**
     1. Remove the `@comet/admin-theme` dependency from your project
@@ -1711,7 +1792,8 @@
      const theme = createCometTheme();
     ```
 
-    3. Remove the no longer required type overrides that were previously required for the custom `Typography` variants, typically located in `admin/src/vendors.d.ts`
+    3. Remove the no longer required type overrides that were previously required for the custom `Typography` variants, typically located in
+       `admin/src/vendors.d.ts`
 
     ```diff
     -/// <reference types="@comet/admin-theme" />
@@ -1719,8 +1801,7 @@
 
 - de6d677: Bump @mui/x-data-grid peer dependency to v7
 
-    This has breaking changes in DataGrid.
-    Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v6/)>) to upgrade.
+    This has breaking changes in DataGrid. Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v6/)>) to upgrade.
 
     As well, be aware if you have a date in the data grid, you will need to add a `valueGetter`
 
@@ -1736,7 +1817,8 @@
         />
     ```
 
-    Also, be aware if you have a `valueGetter` or `valueFormatter` in the data grid, you will need to change the arguments passing to the functions. Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
+    Also, be aware if you have a `valueGetter` or `valueFormatter` in the data grid, you will need to change the arguments passing to the functions.
+    Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
 
     ```diff
         <DataGrid
@@ -1755,8 +1837,8 @@
 
 - 15c6fa0: Remove `DialogContent` from `EditDialog` as spacing inside a dialog is not always needed in the Comet DXP design
 
-    To maintain the existing styling of `EditDialog`, such as for forms and text, manually wrap the content with `DialogContent`. This ensures proper spacing.
-    For grids or other elements that already handle their own spacing (e.g., `DataGrid`), adding `DialogContent` is not necessary.
+    To maintain the existing styling of `EditDialog`, such as for forms and text, manually wrap the content with `DialogContent`. This ensures proper
+    spacing. For grids or other elements that already handle their own spacing (e.g., `DataGrid`), adding `DialogContent` is not necessary.
 
     ```diff
         <EditDialog>
@@ -1792,8 +1874,7 @@
 
 - cfa2f85: Bump @mui/x-data-grid peer dependency to v6
 
-    This has breaking changes in DataGrid.
-    Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v5)>) to upgrade.
+    This has breaking changes in DataGrid. Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v5)>) to upgrade.
 
     The `useDataGridRemote` hook has been changed to match the updated DataGrid props:
 
@@ -1817,8 +1898,8 @@
 
     This change replaces the previous `TextField` (which uses `<input type="date" />`) with `DatePicker` for an improved user experience.
 
-    `@mui/x-date-pickers` has been added as a peer dependency and must be installed in your project's admin application.
-    `LocalizationProvider` must be added to your app's root and configured with `date-fns` as the date adapter.
+    `@mui/x-date-pickers` has been added as a peer dependency and must be installed in your project's admin application. `LocalizationProvider` must
+    be added to your app's root and configured with `date-fns` as the date adapter.
 
     `admin/package.json`
 
@@ -1854,9 +1935,12 @@
     Their props have been updated to match those of `FeedbackButton`:
     - `saving` has been renamed to `loading`.
     - `saveIcon` has been renamed to `startIcon`.
-    - `hasConflict` has been removed. Use `hasErrors` instead and optionally provide a `tooltipErrorMessage` to show a more precise error message in the tooltip.
-    - The following icon-props have been removed, as the `startIcon` is now shown in all states: `savingIcon`, `successIcon`, `errorIcon`, `conflictIcon`.
-    - The following props used for the text-content have been removed as now the default text is shown in all states: `savingItem`, `successItem`, `errorItem`, `conflictItem`.
+    - `hasConflict` has been removed. Use `hasErrors` instead and optionally provide a `tooltipErrorMessage` to show a more precise error message in
+      the tooltip.
+    - The following icon-props have been removed, as the `startIcon` is now shown in all states: `savingIcon`, `successIcon`, `errorIcon`,
+      `conflictIcon`.
+    - The following props used for the text-content have been removed as now the default text is shown in all states: `savingItem`, `successItem`,
+      `errorItem`, `conflictItem`.
 
 ### Minor Changes
 
@@ -1869,7 +1953,8 @@
 
 - d99602a: Adapt styling of MUI's `Link` according to the Comet DXP design
 
-    Use `Link` only for links in continuous text or as standalone text links. Replace all other usages with better fitting components (e.g., `RouterLink`, `StackLink`, or `Button`).
+    Use `Link` only for links in continuous text or as standalone text links. Replace all other usages with better fitting components (e.g.,
+    `RouterLink`, `StackLink`, or `Button`).
 
 - 5b8fe2e: Adapt multiple usages of save buttons to look like the standard `FeedbackButton` and match the Comet DXP design
 
@@ -1904,10 +1989,12 @@
 - 535476e: Format numbers in `DataGrid` pagination depending on the current locale
 - 34124c7: Add new `Future_DatePicker` and `Future_DatePickerField` components
 
-    These will replace the existing `DatePicker`, `FinalFormDatePicker` and `DateField` components from `@comet/admin-date-time` as a mostly drop-in replacement, the existing components have been deprecated.
+    These will replace the existing `DatePicker`, `FinalFormDatePicker` and `DateField` components from `@comet/admin-date-time` as a mostly drop-in
+    replacement, the existing components have been deprecated.
 
-    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the [MUI documentation](https://v7.mui.com/x/react-date-pickers/date-picker/) for more details.
-    Unlike the MUI components, these components use a `string` (`YYYY-MM-DD`) as the value, instead of `Date`, just like the existing components from `@comet/admin-date-time`.
+    The new components are based on the `@mui/x-date-pickers` package, so you can refer to the
+    [MUI documentation](https://v7.mui.com/x/react-date-pickers/date-picker/) for more details. Unlike the MUI components, these components use a
+    `string` (`YYYY-MM-DD`) as the value, instead of `Date`, just like the existing components from `@comet/admin-date-time`.
 
     **Using the new `DatePicker`**
 
@@ -1991,7 +2078,8 @@
 - d148091: Display FinalForm field-level validation errors after form submit
 - bb3e809: Fix layout spacing in `TableComponent` footer: add missing gap between item count and pagination (“Page X of Y”)
 - 400dd1e: Adapt `height` of elements in `DataGrid` depending on the `density`-prop to match the Comet DXP design
-- b8817b8: Add `AppHeaderFillSpaceProps`, `ClearInputAdornmentClassKey`, `ToolbarActionButtonClassKey`, `ToolbarActionButton`, `CrudMoreActionsMenuClassKey`, `GridActionsColDef`, `GridBaseColDef`, `GridSingleSelectColDef`, and `TableDndOrderClassKey` to the public API
+- b8817b8: Add `AppHeaderFillSpaceProps`, `ClearInputAdornmentClassKey`, `ToolbarActionButtonClassKey`, `ToolbarActionButton`,
+  `CrudMoreActionsMenuClassKey`, `GridActionsColDef`, `GridBaseColDef`, `GridSingleSelectColDef`, and `TableDndOrderClassKey` to the public API
 - eeb21ce: Allow non-full-width fields in `FieldSet`
 - bf9b1bb: Fix styling of `Chip` in `CrudMoreActionsMenu` to display the full value of its label
 - 12a605e: Fix closing behavior of `CollapsibleItem` if its child or sub-child is selected
@@ -2015,8 +2103,8 @@
 
     This change replaces the previous `TextField` (which uses `<input type="date" />`) with `DatePicker` for an improved user experience.
 
-    `@mui/x-date-pickers` has been added as a peer dependency and must be installed in your project's admin application.
-    `LocalizationProvider` must be added to your app's root and configured with `date-fns` as the date adapter.
+    `@mui/x-date-pickers` has been added as a peer dependency and must be installed in your project's admin application. `LocalizationProvider` must
+    be added to your app's root and configured with `date-fns` as the date adapter.
 
     `admin/package.json`
 
@@ -2068,7 +2156,8 @@
 
 ### Major Changes
 
-- 1d28c90: Update props and styling of `StackBackButton`, `OkayButton`, `CancelButton`, and `DeleteButton` to match the Comet `Button` component and the Comet DXP design
+- 1d28c90: Update props and styling of `StackBackButton`, `OkayButton`, `CancelButton`, and `DeleteButton` to match the Comet `Button` component and
+  the Comet DXP design
     - Adds support for the `responsive` prop
     - Removes the `color` prop and updates the values of the `variant` prop
 
@@ -2098,9 +2187,11 @@
 
 - 72d1a5e: New usage of `DataGridToolbar` component
 
-    `DataGridToolbar` has been simplified to a basic wrapper component. Props and features from the standard `Toolbar` component have been removed, along with the `density` prop since density is now controlled by the `DataGrid`.
+    `DataGridToolbar` has been simplified to a basic wrapper component. Props and features from the standard `Toolbar` component have been removed,
+    along with the `density` prop since density is now controlled by the `DataGrid`.
 
-    The new usage simplifies the component structure - children can now be passed directly without needing to wrap them in `ToolbarItem` and `ToolbarActions` components:
+    The new usage simplifies the component structure - children can now be passed directly without needing to wrap them in `ToolbarItem` and
+    `ToolbarActions` components:
 
     ```diff
     - <DataGridToolbar density="compact">
@@ -2166,13 +2257,12 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - 15c6fa0: Remove `DialogContent` from `EditDialog` as spacing inside a dialog is not always needed in the Comet DXP design
 
-    To maintain the existing styling of `EditDialog`, such as for forms and text, manually wrap the content with `DialogContent`. This ensures proper spacing.
-    For grids or other elements that already handle their own spacing (e.g., `DataGrid`), adding `DialogContent` is not necessary.
+    To maintain the existing styling of `EditDialog`, such as for forms and text, manually wrap the content with `DialogContent`. This ensures proper
+    spacing. For grids or other elements that already handle their own spacing (e.g., `DataGrid`), adding `DialogContent` is not necessary.
 
     ```diff
         <EditDialog>
@@ -2189,15 +2279,19 @@
     Their props have been updated to match those of `FeedbackButton`:
     - `saving` has been renamed to `loading`.
     - `saveIcon` has been renamed to `startIcon`.
-    - `hasConflict` has been removed. Use `hasErrors` instead and optionally provide a `tooltipErrorMessage` to show a more precise error message in the tooltip.
-    - The following icon-props have been removed, as the `startIcon` is now shown in all states: `savingIcon`, `successIcon`, `errorIcon`, `conflictIcon`.
-    - The following props used for the text-content have been removed as now the default text is shown in all states: `savingItem`, `successItem`, `errorItem`, `conflictItem`.
+    - `hasConflict` has been removed. Use `hasErrors` instead and optionally provide a `tooltipErrorMessage` to show a more precise error message in
+      the tooltip.
+    - The following icon-props have been removed, as the `startIcon` is now shown in all states: `savingIcon`, `successIcon`, `errorIcon`,
+      `conflictIcon`.
+    - The following props used for the text-content have been removed as now the default text is shown in all states: `savingItem`, `successItem`,
+      `errorItem`, `conflictItem`.
 
 ### Minor Changes
 
 - d99602a: Adapt styling of MUI's `Link` according to the Comet DXP design
 
-    Use `Link` only for links in continuous text or as standalone text links. Replace all other usages with better fitting components (e.g., `RouterLink`, `StackLink`, or `Button`).
+    Use `Link` only for links in continuous text or as standalone text links. Replace all other usages with better fitting components (e.g.,
+    `RouterLink`, `StackLink`, or `Button`).
 
 - 5b8fe2e: Adapt multiple usages of save buttons to look like the standard `FeedbackButton` and match the Comet DXP design
 
@@ -2264,7 +2358,8 @@
     />
     ```
 
-    To restore the previous behavior, set the `disableRowSelectionOnClick` prop to `false` in the individual `DataGrid` component or globally, using the theme's `defaultProps`.
+    To restore the previous behavior, set the `disableRowSelectionOnClick` prop to `false` in the individual `DataGrid` component or globally, using
+    the theme's `defaultProps`.
 
     ```tsx
     <DataGrid
@@ -2311,8 +2406,8 @@
 
 - b374300: Adapt the styling of `Alert` to match the updated Comet design
 
-    Remove styling for the `text` variant of buttons used in `Alert`.
-    Use buttons with the `outlined` variant instead to adhere to the Comet design guidelines.
+    Remove styling for the `text` variant of buttons used in `Alert`. Use buttons with the `outlined` variant instead to adhere to the Comet design
+    guidelines.
 
     ```diff
      <Alert
@@ -2329,7 +2424,8 @@
 
 - 717ede6: Merge `@comet/admin-theme` into `@comet/admin`
 
-    This affects the following exports: `breakpointsOptions`, `breakpointValues`, `createCometTheme`, `createTypographyOptions`, `errorPalette`, `greyPalette`, `infoPalette`, `paletteOptions`, `primaryPalette`, `shadows`, `successPalette`, `warningPalette`.
+    This affects the following exports: `breakpointsOptions`, `breakpointValues`, `createCometTheme`, `createTypographyOptions`, `errorPalette`,
+    `greyPalette`, `infoPalette`, `paletteOptions`, `primaryPalette`, `shadows`, `successPalette`, `warningPalette`.
 
     **Migrating your project**
     1. Remove the `@comet/admin-theme` dependency from your project
@@ -2342,7 +2438,8 @@
      const theme = createCometTheme();
     ```
 
-    3. Remove the no longer required type overrides that were previously required for the custom `Typography` variants, typically located in `admin/src/vendors.d.ts`
+    3. Remove the no longer required type overrides that were previously required for the custom `Typography` variants, typically located in
+       `admin/src/vendors.d.ts`
 
     ```diff
     -/// <reference types="@comet/admin-theme" />
@@ -2350,8 +2447,7 @@
 
 - de6d677: Bump @mui/x-data-grid peer dependency to v7
 
-    This has breaking changes in DataGrid.
-    Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v6/)>) to upgrade.
+    This has breaking changes in DataGrid. Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v6/)>) to upgrade.
 
     As well, be aware if you have a date in the data grid, you will need to add a `valueGetter`
 
@@ -2367,7 +2463,8 @@
         />
     ```
 
-    Also, be aware if you have a `valueGetter` or `valueFormatter` in the data grid, you will need to change the arguments passing to the functions. Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
+    Also, be aware if you have a `valueGetter` or `valueFormatter` in the data grid, you will need to change the arguments passing to the functions.
+    Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
 
     ```diff
         <DataGrid
@@ -2403,8 +2500,7 @@
 
 - cfa2f85: Bump @mui/x-data-grid peer dependency to v6
 
-    This has breaking changes in DataGrid.
-    Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v5)>) to upgrade.
+    This has breaking changes in DataGrid. Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v5)>) to upgrade.
 
     The `useDataGridRemote` hook has been changed to match the updated DataGrid props:
 
@@ -2434,7 +2530,8 @@
 ### Patch Changes
 
 - 400dd1e: Adapt `height` of elements in `DataGrid` depending on the `density`-prop to match the Comet DXP design
-- b8817b8: Add `AppHeaderFillSpaceProps`, `ClearInputAdornmentClassKey`, `ToolbarActionButtonClassKey`, `ToolbarActionButton`, `CrudMoreActionsMenuClassKey`, `GridActionsColDef`, `GridBaseColDef`, `GridSingleSelectColDef`, and `TableDndOrderClassKey` to the public API
+- b8817b8: Add `AppHeaderFillSpaceProps`, `ClearInputAdornmentClassKey`, `ToolbarActionButtonClassKey`, `ToolbarActionButton`,
+  `CrudMoreActionsMenuClassKey`, `GridActionsColDef`, `GridBaseColDef`, `GridSingleSelectColDef`, and `TableDndOrderClassKey` to the public API
 - eeb21ce: Allow non-full-width fields in `FieldSet`
 - Updated dependencies [04e308a]
 - Updated dependencies [682a674]
@@ -2674,7 +2771,8 @@
 - 5583c9cff: Export `renderFinalFormChildren` helper
 - 7da81fa2e: Add a new `Button` component to replace `ToolbarActionButton` and MUI's `Button`
 
-    Compared to MUI's `Button` component, the `color` prop has been removed, and the `variant` prop now defines those variants, defined by the Comet design guidelines, `primary` is the default variant.
+    Compared to MUI's `Button` component, the `color` prop has been removed, and the `variant` prop now defines those variants, defined by the Comet
+    design guidelines, `primary` is the default variant.
 
     ```diff
     -import { Button } from "@mui/material";
@@ -2702,9 +2800,8 @@
 
     **Responsive behavior**
 
-    `ToolbarActionButton` is now deprecated.
-    Previously, `ToolbarActionButton` would hide its text content on mobile and add it with a tooltip instead.
-    This behavior can now be achieved by setting the `responsive` prop on the `Button` component.
+    `ToolbarActionButton` is now deprecated. Previously, `ToolbarActionButton` would hide its text content on mobile and add it with a tooltip
+    instead. This behavior can now be achieved by setting the `responsive` prop on the `Button` component.
 
     ```diff
     -import { ToolbarActionButton } from "@comet/admin/lib/common/toolbar/actions/ToolbarActionButton";
@@ -2738,9 +2835,12 @@
 
 - e9f547d95: Adjust how tooltips are triggered
 
-    This is to achieve a more consistent and user-friendly experience by ensuring tooltips are always shown when the user interacts with the underlying element.
-    - When using the default `hover` trigger, tooltips will now be shown on both `hover` and `focus`. Previously, you had to choose between `hover` and `focus`.
-    - The `trigger` prop is deprecated and will be removed in a future major version. The combined `hover`/`focus` trigger will be the only supported behavior.
+    This is to achieve a more consistent and user-friendly experience by ensuring tooltips are always shown when the user interacts with the
+    underlying element.
+    - When using the default `hover` trigger, tooltips will now be shown on both `hover` and `focus`. Previously, you had to choose between `hover`
+      and `focus`.
+    - The `trigger` prop is deprecated and will be removed in a future major version. The combined `hover`/`focus` trigger will be the only supported
+      behavior.
     - Tooltips on touch devices will be shown immediately when the user starts interacting with the underlying element.
 
 ### Patch Changes
@@ -2868,7 +2968,8 @@
 
 - 139616be6: Add `FullHeightContent` component
 
-    Used to help components take advantage of all the available content height, e.g., when using a `DataGrid` inside `Tabs` already contained in a `MainContent` component.
+    Used to help components take advantage of all the available content height, e.g., when using a `DataGrid` inside `Tabs` already contained in a
+    `MainContent` component.
 
     Usage example for `FullHeightContent`:
 
@@ -2901,8 +3002,9 @@
 
 - d8298d59a: Add the `StackMainContent` component
 
-    This version of `MainContent` only adds content spacing and height when it's the last visible `StackSwitch`.
-    Using `StackMainContent` instead of `MainContent` prevents unintended or duplicate spacings in cases where multiple `MainContent` components are used inside nested `StackSwitch` components.
+    This version of `MainContent` only adds content spacing and height when it's the last visible `StackSwitch`. Using `StackMainContent` instead of
+    `MainContent` prevents unintended or duplicate spacings in cases where multiple `MainContent` components are used inside nested `StackSwitch`
+    components.
 
 ### Patch Changes
 
@@ -2915,7 +3017,8 @@
 - eefb0546f: Render empty values correctly when using `renderStaticSelectCell` as a `DataGrid` column's `renderCell` function
 - 795ec73d9: Fix the spacing between the text and chip in `CrudMoreActionsMenu`
 - 8617c3bcd: Fix URL prefix in `SubRouteIndexRoute`
-- daacf1ea6: Fix a bug in `ToolbarBreadcrumbs` where it was possible to open the mobile breadcrumbs menu when there were no items to be shown in the menu
+- daacf1ea6: Fix a bug in `ToolbarBreadcrumbs` where it was possible to open the mobile breadcrumbs menu when there were no items to be shown in the
+  menu
 - 9cc75c141: Prevent the width of the mobile breadcrumbs menu of `ToolbarBreadcrumbs` from being far too small
 - Updated dependencies [e78315c9c]
 - Updated dependencies [c6d3ac36b]
@@ -2933,7 +3036,8 @@
 
 ### Minor Changes
 
-- bc19fb18c: `useDataGridExcelExport`: Add support for `number` and `null` values in the Data Grid Excel export without the need for a `valueFormatter`
+- bc19fb18c: `useDataGridExcelExport`: Add support for `number` and `null` values in the Data Grid Excel export without the need for a
+  `valueFormatter`
 - 00d7ddae1: Allow hiding the header (summary) of `FieldSet` by making the `title` prop optional
 
 ### Patch Changes
@@ -2942,8 +3046,8 @@
 - cf2ee898f: Fix missing key error in `CrudMoreActionsMenu`
 - 03afcd073: Allow customizing `CrudContextMenu`
 
-    Customize existing parts of `CrudContextMenu` using the `slotProps`, `iconMapping` and `messagesMapping` props.
-    Add custom actions by adding instances of `RowActionsItem` to the `children`:
+    Customize existing parts of `CrudContextMenu` using the `slotProps`, `iconMapping` and `messagesMapping` props. Add custom actions by adding
+    instances of `RowActionsItem` to the `children`:
 
     ```tsx
     <CrudContextMenu
@@ -2972,8 +3076,7 @@
 - bb7c2de72: Adapt the `DeleteDialog` in `CrudContextMenu` to match the updated Comet CI
 - c59a60023: Add a `CrudMoreActionsMenu` component
 
-    The component can be used to create a "More actions" menu for a list of items.
-    It is typically used in a toolbar above a Data Grid.
+    The component can be used to create a "More actions" menu for a list of items. It is typically used in a toolbar above a Data Grid.
 
     **Example**
 
@@ -3004,10 +3107,12 @@
 
 - 4cea3e31b: Make it easier to render DataGrid cell content based on the cell's `valueOptions`
 
-    Objects inside a cell's `valueOptions` now support an optional `cellContent` property to allow defining a React node in addition to the `label`, which can only be a string.
+    Objects inside a cell's `valueOptions` now support an optional `cellContent` property to allow defining a React node in addition to the `label`,
+    which can only be a string.
 
-    When using the new `renderStaticSelectCell` helper as the `renderCell` function in the column definition, the helper will render the `cellContent` node of the selected option if defined.
-    The `label` or the string value of the option will be used as the cell's content if no `cellContent` node is provided.
+    When using the new `renderStaticSelectCell` helper as the `renderCell` function in the column definition, the helper will render the `cellContent`
+    node of the selected option if defined. The `label` or the string value of the option will be used as the cell's content if no `cellContent` node
+    is provided.
 
     The following example would behave as follows:
     - If the cell's value is "Shirt", it will render the `cellContent` node (the H2 Typography)
@@ -3040,10 +3145,8 @@
 
 - 216d93a10: File Uploads: Add image endpoint
 
-    Add support for viewing images in the browser.
-    This can be useful for file upload previews, profile pictures etc.
-    The image URL can be obtained by querying the `imageUrl` field of the `FileUpload` type.
-    A `resizeWidth` argument needs to be provided.
+    Add support for viewing images in the browser. This can be useful for file upload previews, profile pictures etc. The image URL can be obtained by
+    querying the `imageUrl` field of the `FileUpload` type. A `resizeWidth` argument needs to be provided.
 
     **Example**
 
@@ -3088,8 +3191,8 @@
 
 - 22863c202: Add an `options` prop to `SelectField` as an alternative to `children`
 
-    Note: the behavior of the `options` prop differs from `FinalFormSelect` and is only intended to work with static options.
-    Use the existing `AsyncSelectField` for dynamic options.
+    Note: the behavior of the `options` prop differs from `FinalFormSelect` and is only intended to work with static options. Use the existing
+    `AsyncSelectField` for dynamic options.
     - Each option must have the `value` and `label` properties. A custom structure is not supported.
     - There are no `getOptionLabel` and `getOptionValue` props. The `label` and `value` properties are used directly.
     - The value stored in the form state is the `value` property, not the whole option object.
@@ -3133,7 +3236,9 @@
 - 1ca46e8da: Extend `MenuItemAnchorLink` to define a correctly styled `LinkExternal` icon if no `secondaryAction` is passed
 - bef162a60: Add possibility for uncontrolled (promise-based) behavior to `FeedbackButton`
 
-    Previously the `FeedbackButton` was controlled by the props `loading` and `hasErrors`. To enable more use cases and easier usage, a promise-based way was added. If neither of the mentioned props are passed, the component uses the promise returned by `onClick` to evaluate the idle, loading and error state.
+    Previously the `FeedbackButton` was controlled by the props `loading` and `hasErrors`. To enable more use cases and easier usage, a promise-based
+    way was added. If neither of the mentioned props are passed, the component uses the promise returned by `onClick` to evaluate the idle, loading
+    and error state.
 
 - 3e013b05d: Add the ability to disable individual `CheckboxListField` and `RadioGroupField` options
 
@@ -3162,8 +3267,8 @@
 
 - 48d1403d7: Fix `FieldContainer` layout on first render
 
-    Previously, `FieldContainer` displayed vertically on desktop instead of horizontally due to the container width not being available during the first render (because `ref.current` was null).
-    The layout corrected itself after interacting with the field, triggering a rerender.
+    Previously, `FieldContainer` displayed vertically on desktop instead of horizontally due to the container width not being available during the
+    first render (because `ref.current` was null). The layout corrected itself after interacting with the field, triggering a rerender.
 
     Now, the rerender is triggered automatically when `ref.current` is set resulting in the correct layout from the start.
 
@@ -3177,8 +3282,8 @@
 
 - 2286234e5: Update required validator in `Field` to correctly handle falsey values
 
-    Previously, the validator incorrectly returned errors for all falsey values, e.g. the number `0`.
-    Now, it only returns an error for `undefined`, `null`, `false` and empty strings.
+    Previously, the validator incorrectly returned errors for all falsey values, e.g. the number `0`. Now, it only returns an error for `undefined`,
+    `null`, `false` and empty strings.
     - @comet/admin-icons@7.3.2
     - @comet/admin-theme@7.3.2
 
@@ -3227,7 +3332,8 @@
 
 ### Minor Changes
 
-- 0fb8d9a26: Allow pinning DataGrid columns using the column config when using `DataGridPro` or `DataGridPremium` with the `usePersistentColumnState` hook
+- 0fb8d9a26: Allow pinning DataGrid columns using the column config when using `DataGridPro` or `DataGridPremium` with the `usePersistentColumnState`
+  hook
 
     ```tsx
     const columns: GridColDef[] = [
@@ -3344,8 +3450,8 @@
 - dfc4a7fff: Adjust the spacing of `FinalFormRangeInput` to align with other inputs
 - 39ab15616: Fix the behavior of `FinalFormRangeInput` when the `min` and `max` values are inverted
 
-    Previously, e.g., when the `min` value was changed to something greater than the `max` value, the `min` value would be set to the same as the max value.
-    Now, the `min` and `max` values are swapped.
+    Previously, e.g., when the `min` value was changed to something greater than the `max` value, the `min` value would be set to the same as the max
+    value. Now, the `min` and `max` values are swapped.
 
 - 2b68513be: Fix the alignment of the input inside `FieldContainer` and `Field` when there is no label with `variant="horizontal"`
 - 374f383ba: Increase `Toolbar` padding left and right from 10px to 20px
@@ -3383,7 +3489,8 @@
 
 - 6054fdcab: Remove the `requiredSymbol` prop from `FieldContainer` and use MUIs native implementation
 
-    This prop was used to display a custom required symbol next to the label of the field. We now use the native implementation of the required attribute of MUI to ensure better accessibility and compatibility with screen readers.
+    This prop was used to display a custom required symbol next to the label of the field. We now use the native implementation of the required
+    attribute of MUI to ensure better accessibility and compatibility with screen readers.
 
 - d0869ac82: Rework `Toolbar`
     - The `Toolbar` is now split into a top and a bottom bar.
@@ -3398,7 +3505,8 @@
 
     - To show a scope indicator, you must pass a `<ContentScopeIndicator />` to the `Toolbar` via the `scopeIndicator` prop
 
-- 9a4530b06: Remove `temporaryDrawerProps`, `permanentDrawerProps`, `temporaryDrawerPaperProps` and `permanentDrawerPaperProps` props from `Menu` component.
+- 9a4530b06: Remove `temporaryDrawerProps`, `permanentDrawerProps`, `temporaryDrawerPaperProps` and `permanentDrawerPaperProps` props from `Menu`
+  component.
 
     Use `slotProps` instead.
 
@@ -3417,20 +3525,19 @@
 
 - 04ed68cc9: Remove the `components` and `componentProps` props from `CopyToClipboardButton`
 
-    Instead, for the icons, use the `copyIcon` and `successIcon` props to pass a `ReactNode` instead of separately passing in values to the `components` and `componentProps` objects.
-    Use `slotPops` to pass props to the remaining elements.
+    Instead, for the icons, use the `copyIcon` and `successIcon` props to pass a `ReactNode` instead of separately passing in values to the
+    `components` and `componentProps` objects. Use `slotPops` to pass props to the remaining elements.
 
 - 61b2acfb2: Add `FeedbackButton` component
 - 2a7bc765c: Replace the `componentsProps` prop with `slotProps` in `FieldSet`
 - 27efe7bd8: `FinalFormFileSelect` is now a simple final form wrapper around `FileSelect`
 
-    Props now mirror those of `FileSelect` and are passed through to the `FileSelect` component.
-    Setting `defaultProps` in the theme must now be done with `CometAdminFileSelect` instead of `CometAdminFinalFormFileSelect`.
+    Props now mirror those of `FileSelect` and are passed through to the `FileSelect` component. Setting `defaultProps` in the theme must now be done
+    with `CometAdminFileSelect` instead of `CometAdminFinalFormFileSelect`.
 
     Class keys have been removed. Apply custom styling to `CometAdminFileSelect` instead of `FinalFormFileSelect`.
 
-    The default value for `maxSize` has been removed.
-    You may want to set the previous default value of 50 MB explicitly.
+    The default value for `maxSize` has been removed. You may want to set the previous default value of 50 MB explicitly.
 
     ```diff
      <Field
@@ -3441,8 +3548,7 @@
      />
     ```
 
-    The `disableDropzone` prop has been removed.
-    Use `slotProps.dropzone.hideDroppableArea` instead.
+    The `disableDropzone` prop has been removed. Use `slotProps.dropzone.hideDroppableArea` instead.
 
     ```diff
      <Field
@@ -3458,8 +3564,7 @@
      />
     ```
 
-    The `disableSelectFileButton` prop has been removed.
-    Use `slotProps.dropzone.hideButton` instead.
+    The `disableSelectFileButton` prop has been removed. Use `slotProps.dropzone.hideButton` instead.
 
     ```diff
      <Field
@@ -3486,12 +3591,13 @@
 
 - 241249bd4: Remove the `disabled` and `focusVisible` class-keys and rename the `inner` class-key to `content` in `AppHeaderButton`
 
-    Use the `:disabled` selector instead when styling the disabled state.
-    Use the `:focus` selector instead when styling the focus state.
+    Use the `:disabled` selector instead when styling the disabled state. Use the `:focus` selector instead when styling the focus state.
 
 - be4e6392d: Remove `endAdornment` prop from `FinalFormSelect` component
 
-    The reason were conflicts with the clearable prop. This decision was based on the fact that MUI doesn't support endAdornment on selects (see: [mui/material-ui#17799](https://github.com/mui/material-ui/issues/17799)), and that there are no common use cases where both `endAdornment` and `clearable` are needed simultaneously.
+    The reason were conflicts with the clearable prop. This decision was based on the fact that MUI doesn't support endAdornment on selects (see:
+    [mui/material-ui#17799](https://github.com/mui/material-ui/issues/17799)), and that there are no common use cases where both `endAdornment` and
+    `clearable` are needed simultaneously.
 
 - a53545438: Remove the `disabled` class-key in `ClearInputButton`
 
@@ -3500,14 +3606,15 @@
 - 1a1d83156: `MenuItem` no longer supports props from MUI's `ListItem` but those from `ListItemButton` instead
 - a2f278bbd: Remove the `popoverPaper` class-key and rename the `popoverRoot` class-key to `popover` in `AppHeaderDropdown`
 
-    Instead of using `styleOverrides` for `popoverPaper` in the theme, use the `slotProps` and `sx` props.
-    Use the `popover` prop instead of `popoverRoot` to override styles.
+    Instead of using `styleOverrides` for `popoverPaper` in the theme, use the `slotProps` and `sx` props. Use the `popover` prop instead of
+    `popoverRoot` to override styles.
 
 - 92eae2ba9: Change the method of overriding the styling of Admin components
     - Remove dependency on the legacy `@mui/styles` package in favor of `@mui/material/styles`.
     - Add the ability to style components using [MUI's `sx` prop](https://mui.com/system/getting-started/the-sx-prop/).
     - Add the ability to style individual elements (slots) of a component using the `slotProps` and `sx` props.
-    - The `# @comet/admin syntax in the theme's `styleOverrides` is no longer supported, see: https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
+    - The `# @comet/admin syntax in the theme's `styleOverrides` is no longer supported, see:
+      https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
 
     ```diff
      const theme = createCometTheme({
@@ -3566,7 +3673,8 @@
     +/>
     ```
 
-    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins theme file, usually located in `admin/src/theme.ts`:
+    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins
+      theme file, usually located in `admin/src/theme.ts`:
 
     ```diff
     -declare module "@mui/styles/defaultTheme" {
@@ -3575,11 +3683,13 @@
     -}
     ```
 
-    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no longer be applied.
-      The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the underlying MUI component.
-      For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
+    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no
+      longer be applied. The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the
+      underlying MUI component. For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name
+      `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
       The component will retain the class-names `MuiInputAdornment-positionEnd`, `MuiInputAdornment-root`, and `CometAdminClearInputAdornment-root`.
-      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue to be applied.
+      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue
+      to be applied.
 
         This affects the following components:
         - `AppHeader`
@@ -3603,8 +3713,8 @@
 - dc8bb6a99: Add hover effect for collapsed menu icons. This ensures that navigation is also possible in collapsed state.
 - 54f775497: Add new `DataGridToolbar` component
 
-    The "normal" `Toolbar` is meant to be used on page-level to show the current scope, breadcrumbs and page-wide action buttons (like save).
-    The `DataGridToolbar`, however, is meant to be used in DataGrids to contain a search input, filter options, bulk actions and an add button.
+    The "normal" `Toolbar` is meant to be used on page-level to show the current scope, breadcrumbs and page-wide action buttons (like save). The
+    `DataGridToolbar`, however, is meant to be used in DataGrids to contain a search input, filter options, bulk actions and an add button.
 
     You can use it like this:
 
@@ -3638,19 +3748,21 @@
 
 - c46146cb3: Add new `FileSelect`, `FileDropzone` and `FileSelectListItem` components
 
-    `FileSelect` combines `FileDropzone` and `FileSelectListItem` to handle the user's selection of files, display those files below, and handle the download and removal actions.
+    `FileSelect` combines `FileDropzone` and `FileSelectListItem` to handle the user's selection of files, display those files below, and handle the
+    download and removal actions.
 
     `FileDropzone` is a wrapper around [react-dropzone](https://www.npmjs.com/package/react-dropzone) that manages error and disabled states.
 
-    `FileSelectListItem` is used to display a list of files, including loading, skeleton, and error states and options to download and delete the file.
+    `FileSelectListItem` is used to display a list of files, including loading, skeleton, and error states and options to download and delete the
+    file.
 
 - 758c65656: Only use horizontal layout in `FieldContainer` when it exceeds `600px` in width
 - 0263a45fa: Add the ability to make `DataGrid` columns responsive by setting the `visible` property of the column definition to a media query
 
     This can be used to hide certain columns on smaller screens and show a combined column instead.
 
-    This will only work when using `usePersistentColumnState` with `DataGridPro`/`DataGridPremium`.
-    When defining the columns, use the `GridColDef` type from `@comet/admin` instead of `@mui/x-data-grid`.
+    This will only work when using `usePersistentColumnState` with `DataGridPro`/`DataGridPremium`. When defining the columns, use the `GridColDef`
+    type from `@comet/admin` instead of `@mui/x-data-grid`.
 
     ```ts
     const columns: GridColDef[] = [
@@ -3715,12 +3827,11 @@
 
 - 119714999: Automatically set `fullWidth` for `FieldContainer` with `variant="horizontal"`
 
-    Horizontal fields are automatically responsive:
-    If they are less than 600px wide, the layout automatically changes to vertical.
-    For this to work correctly, the fields must be `fullWidth`.
-    Therefore, `fullWidth` is now `true` by default for horizontal fields.
+    Horizontal fields are automatically responsive: If they are less than 600px wide, the layout automatically changes to vertical. For this to work
+    correctly, the fields must be `fullWidth`. Therefore, `fullWidth` is now `true` by default for horizontal fields.
 
-- b0249e3bc: Add `helperIcon` prop to MenuItemGroup. Its intended purpose is to render an icon with a `Tooltip` behind the group section title, if the menu is not collapsed.
+- b0249e3bc: Add `helperIcon` prop to MenuItemGroup. Its intended purpose is to render an icon with a `Tooltip` behind the group section title, if the
+  menu is not collapsed.
 
     ### Examples:
 
@@ -3772,10 +3883,8 @@
 
 - 119714999: Automatically set `fullWidth` for `FieldContainer` with `variant="horizontal"`
 
-    Horizontal fields are automatically responsive:
-    If they are less than 600px wide, the layout automatically changes to vertical.
-    For this to work correctly, the fields must be `fullWidth`.
-    Therefore, `fullWidth` is now `true` by default for horizontal fields.
+    Horizontal fields are automatically responsive: If they are less than 600px wide, the layout automatically changes to vertical. For this to work
+    correctly, the fields must be `fullWidth`. Therefore, `fullWidth` is now `true` by default for horizontal fields.
 
 ### Patch Changes
 
@@ -3873,7 +3982,8 @@
 
 - 6054fdcab: Remove the `requiredSymbol` prop from `FieldContainer` and use MUIs native implementation
 
-    This prop was used to display a custom required symbol next to the label of the field. We now use the native implementation of the required attribute of MUI to ensure better accessibility and compatibility with screen readers.
+    This prop was used to display a custom required symbol next to the label of the field. We now use the native implementation of the required
+    attribute of MUI to ensure better accessibility and compatibility with screen readers.
 
 - d0869ac82: Rework `Toolbar`
     - The `Toolbar` is now split into a top and a bottom bar.
@@ -3888,7 +3998,8 @@
 
     - To show a scope indicator, you must pass a `<ContentScopeIndicator />` to the `Toolbar` via the `scopeIndicator` prop
 
-- 9a4530b06: Remove `temporaryDrawerProps`, `permanentDrawerProps`, `temporaryDrawerPaperProps` and `permanentDrawerPaperProps` props from `Menu` component.
+- 9a4530b06: Remove `temporaryDrawerProps`, `permanentDrawerProps`, `temporaryDrawerPaperProps` and `permanentDrawerPaperProps` props from `Menu`
+  component.
 
     Use `slotProps` instead.
 
@@ -3907,8 +4018,8 @@
 
 - 04ed68cc9: Remove the `components` and `componentProps` props from `CopyToClipboardButton`
 
-    Instead, for the icons, use the `copyIcon` and `successIcon` props to pass a `ReactNode` instead of separately passing in values to the `components` and `componentProps` objects.
-    Use `slotPops` to pass props to the remaining elements.
+    Instead, for the icons, use the `copyIcon` and `successIcon` props to pass a `ReactNode` instead of separately passing in values to the
+    `components` and `componentProps` objects. Use `slotPops` to pass props to the remaining elements.
 
 - 61b2acfb2: Add `FeedbackButton` component
 - 2a7bc765c: Replace the `componentsProps` prop with `slotProps` in `FieldSet`
@@ -3923,12 +4034,13 @@
 
 - 241249bd4: Remove the `disabled` and `focusVisible` class-keys and rename the `inner` class-key to `content` in `AppHeaderButton`
 
-    Use the `:disabled` selector instead when styling the disabled state.
-    Use the `:focus` selector instead when styling the focus state.
+    Use the `:disabled` selector instead when styling the disabled state. Use the `:focus` selector instead when styling the focus state.
 
 - be4e6392d: Remove `endAdornment` prop from `FinalFormSelect` component
 
-    The reason were conflicts with the clearable prop. This decision was based on the fact that MUI doesn't support endAdornment on selects (see: [mui/material-ui#17799](https://github.com/mui/material-ui/issues/17799)), and that there are no common use cases where both `endAdornment` and `clearable` are needed simultaneously.
+    The reason were conflicts with the clearable prop. This decision was based on the fact that MUI doesn't support endAdornment on selects (see:
+    [mui/material-ui#17799](https://github.com/mui/material-ui/issues/17799)), and that there are no common use cases where both `endAdornment` and
+    `clearable` are needed simultaneously.
 
 - a53545438: Remove the `disabled` class-key in `ClearInputButton`
 
@@ -3937,14 +4049,15 @@
 - 1a1d83156: `MenuItem` no longer supports props from MUI's `ListItem` but those from `ListItemButton` instead
 - a2f278bbd: Remove the `popoverPaper` class-key and rename the `popoverRoot` class-key to `popover` in `AppHeaderDropdown`
 
-    Instead of using `styleOverrides` for `popoverPaper` in the theme, use the `slotProps` and `sx` props.
-    Use the `popover` prop instead of `popoverRoot` to override styles.
+    Instead of using `styleOverrides` for `popoverPaper` in the theme, use the `slotProps` and `sx` props. Use the `popover` prop instead of
+    `popoverRoot` to override styles.
 
 - 92eae2ba9: Change the method of overriding the styling of Admin components
     - Remove dependency on the legacy `@mui/styles` package in favor of `@mui/material/styles`.
     - Add the ability to style components using [MUI's `sx` prop](https://mui.com/system/getting-started/the-sx-prop/).
     - Add the ability to style individual elements (slots) of a component using the `slotProps` and `sx` props.
-    - The `# @comet/admin syntax in the theme's `styleOverrides` is no longer supported, see: https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
+    - The `# @comet/admin syntax in the theme's `styleOverrides` is no longer supported, see:
+      https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
 
     ```diff
      const theme = createCometTheme({
@@ -4003,7 +4116,8 @@
     +/>
     ```
 
-    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins theme file, usually located in `admin/src/theme.ts`:
+    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins
+      theme file, usually located in `admin/src/theme.ts`:
 
     ```diff
     -declare module "@mui/styles/defaultTheme" {
@@ -4012,11 +4126,13 @@
     -}
     ```
 
-    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no longer be applied.
-      The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the underlying MUI component.
-      For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
+    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no
+      longer be applied. The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the
+      underlying MUI component. For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name
+      `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
       The component will retain the class-names `MuiInputAdornment-positionEnd`, `MuiInputAdornment-root`, and `CometAdminClearInputAdornment-root`.
-      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue to be applied.
+      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue
+      to be applied.
 
         This affects the following components:
         - `AppHeader`
@@ -4040,8 +4156,8 @@
 - dc8bb6a99: Add hover effect for collapsed menu icons. This ensures that navigation is also possible in collapsed state.
 - 54f775497: Add new `DataGridToolbar` component
 
-    The "normal" `Toolbar` is meant to be used on page-level to show the current scope, breadcrumbs and page-wide action buttons (like save).
-    The `DataGridToolbar`, however, is meant to be used in DataGrids to contain a search input, filter options, bulk actions and an add button.
+    The "normal" `Toolbar` is meant to be used on page-level to show the current scope, breadcrumbs and page-wide action buttons (like save). The
+    `DataGridToolbar`, however, is meant to be used in DataGrids to contain a search input, filter options, bulk actions and an add button.
 
     You can use it like this:
 
@@ -4074,8 +4190,8 @@
 
     This can be used to hide certain columns on smaller screens and show a combined column instead.
 
-    This will only work when using `usePersistentColumnState` with `DataGridPro`/`DataGridPremium`.
-    When defining the columns, use the `GridColDef` type from `@comet/admin` instead of `@mui/x-data-grid`.
+    This will only work when using `usePersistentColumnState` with `DataGridPro`/`DataGridPremium`. When defining the columns, use the `GridColDef`
+    type from `@comet/admin` instead of `@mui/x-data-grid`.
 
     ```ts
     const columns: GridColDef[] = [
@@ -4133,7 +4249,8 @@
     </MenuItemGroup>
     ```
 
-- b0249e3bc: Add `helperIcon` prop to MenuItemGroup. Its intended purpose is to render an icon with a `Tooltip` behind the group section title, if the menu is not collapsed.
+- b0249e3bc: Add `helperIcon` prop to MenuItemGroup. Its intended purpose is to render an icon with a `Tooltip` behind the group section title, if the
+  menu is not collapsed.
 
     ### Examples:
 
@@ -4201,8 +4318,9 @@
 
 - ec4685bf3: Prevent unintended `width: 100%` on nested `InputBase` components inside `FieldContainer` and `Field` components
 
-    `FieldContainer` (and therefore `Field`) needs to set the with of the `InputBase` it wraps to 100%.
-    This also caused deeply nested `InputBase` components, e.g., inside a `Dialog`, to get this `width` and break the styling of these components, as they are not intended to be styled by `FieldContainer`.
+    `FieldContainer` (and therefore `Field`) needs to set the with of the `InputBase` it wraps to 100%. This also caused deeply nested `InputBase`
+    components, e.g., inside a `Dialog`, to get this `width` and break the styling of these components, as they are not intended to be styled by
+    `FieldContainer`.
     - @comet/admin-icons@6.17.0
 
 ## 6.16.0
@@ -4360,8 +4478,8 @@
 
 - 8e3dec523: Change `writeClipboardText`/`readClipboardText` clipboard fallback to in-memory
 
-    Using the local storage as a fallback caused issues when writing clipboard contents larger than 5MB.
-    Changing the fallback to in-memory resolves the issue.
+    Using the local storage as a fallback caused issues when writing clipboard contents larger than 5MB. Changing the fallback to in-memory resolves
+    the issue.
 
 ### Patch Changes
 
@@ -4373,10 +4491,9 @@
 
 - d4a269e1e: Add `filterByFragment` to replace graphql-anywhere's `filter`
 
-    [graphql-anywhere](https://www.npmjs.com/package/graphql-anywhere) is no longer maintained.
-    However, its `filter` utility is useful for filtering data by a GraphQL document, e.g., a fragment.
-    Therefore, the function was copied to `@comet/admin`.
-    To migrate, replace all `filter` calls with `filterByFragment`:
+    [graphql-anywhere](https://www.npmjs.com/package/graphql-anywhere) is no longer maintained. However, its `filter` utility is useful for filtering
+    data by a GraphQL document, e.g., a fragment. Therefore, the function was copied to `@comet/admin`. To migrate, replace all `filter` calls with
+    `filterByFragment`:
 
     ```diff
     - import { filter } from "graphql-anywhere";
@@ -4474,8 +4591,8 @@
 
 - 6cb2f9046: Add `ContentOverflow` component
 
-    Used to wrap content that may be too large to fit its container.
-    If the content is too large, it will be truncated. When clicked, the entire content will be displayed in a dialog.
+    Used to wrap content that may be too large to fit its container. If the content is too large, it will be truncated. When clicked, the entire
+    content will be displayed in a dialog.
 
     ```tsx
     <ContentOverflow>{/* Lots of content ... */}</ContentOverflow>
@@ -4567,8 +4684,8 @@
 
 - 298b63b7: FinalForm: remove default `onAfterSubmit` implementation
 
-    In most cases the default implementation is not needed anymore. When upgrading, an empty
-    function override of `onAfterSubmit` can be removed as it is not necessary any longer.
+    In most cases the default implementation is not needed anymore. When upgrading, an empty function override of `onAfterSubmit` can be removed as it
+    is not necessary any longer.
 
     To get back the old behavior use the following in application code:
 
@@ -4585,7 +4702,8 @@
     ```
 
 - 0d768540: FinalForm: Don't handle sync submit differently than async submit
-- 62779124: Change the signatures of `shouldScrollToField`, `shouldShowFieldError` and `shouldShowFieldWarning` in `FinalFormContext` to match the corresponding methods in `Field`
+- 62779124: Change the signatures of `shouldScrollToField`, `shouldShowFieldError` and `shouldShowFieldWarning` in `FinalFormContext` to match the
+  corresponding methods in `Field`
 
     The API in `FinalFormContext` was changed from
 
@@ -4706,8 +4824,8 @@
 
 - 0bed4e7c: Add optional `hasConflict` prop to `SaveButton`, `FinalFormSaveButton` and `FinalFormSaveSplitButton`
 
-    If set to `true`, a new "conflict" display state is triggered.
-    You should pass the `hasConflict` prop returned by `useSaveConflict()`, `useSaveConflictQuery()` and `useFormSaveConflict()`.
+    If set to `true`, a new "conflict" display state is triggered. You should pass the `hasConflict` prop returned by `useSaveConflict()`,
+    `useSaveConflictQuery()` and `useFormSaveConflict()`.
 
 ### Patch Changes
 
@@ -4728,21 +4846,24 @@
     - `url`: The URL where the error occurred
     - `timestamp`: The timestamp when the error occurred
 
-    This information will be displayed in the `ErrorDialog` if no custom `userMessage` has been provided.
-    In addition, a button has been added to allow this information to be copied to the clipboard.
+    This information will be displayed in the `ErrorDialog` if no custom `userMessage` has been provided. In addition, a button has been added to
+    allow this information to be copied to the clipboard.
 
 ### Patch Changes
 
 - 21c30931: Fix `saveAction` in `RouterPrompt` of `FinalForm`
 
-    The submit mutation wasn't correctly awaited if a `FinalForm` using an asynchronous validation was saved via the `saveAction` provided in the `RouterPrompt`.
+    The submit mutation wasn't correctly awaited if a `FinalForm` using an asynchronous validation was saved via the `saveAction` provided in the
+    `RouterPrompt`.
 
-    In practice, this affected `FinalForm`s within an `EditDialog`. The `EditDialog` closed before the submission was completed. All changes were omitted. The result of the submission (fail or success) was never shown.
+    In practice, this affected `FinalForm`s within an `EditDialog`. The `EditDialog` closed before the submission was completed. All changes were
+    omitted. The result of the submission (fail or success) was never shown.
 
 - e33cd652: Fix `EditDialog#onAfterSave` not called on form submission
 
-    The `onAfterSave` callback was only called when submitting a form inside an `EditDialog` by clicking the save button, but not when submitting the form by hitting the enter key.
-    We fix this by adding the callback to the `EditDialogFormApi` and calling it after the form has been successfully submitted.
+    The `onAfterSave` callback was only called when submitting a form inside an `EditDialog` by clicking the save button, but not when submitting the
+    form by hitting the enter key. We fix this by adding the callback to the `EditDialogFormApi` and calling it after the form has been successfully
+    submitted.
     - @comet/admin-icons@5.1.0
 
 ## 5.0.0
@@ -4756,18 +4877,20 @@
 - 0f2794e7: Change the icon used in the `Loading` component from MUI's `CircularProgress` to our `BallTriangle`
 - fe5e0735: Add support for multi-select to `FinalFormSelect` (via the `multiple` prop)
 
-    Add a new `getOptionValue()` prop that can be used to extract a unique string representation for a given option. The default implementation should work in most cases.
-    Remove the `getOptionSelected()` prop that is not needed anymore.
+    Add a new `getOptionValue()` prop that can be used to extract a unique string representation for a given option. The default implementation should
+    work in most cases. Remove the `getOptionSelected()` prop that is not needed anymore.
 
     You can find an example in [our storybook](https://storybook.comet-dxp.com/?path=/story/stories-form-finalform-fields--finalformselect)
 
-- d0773a1a: Change styling of `FilterBar` components to be more consistent with other form components. The classes of `FilterBarMoreFilters` have changed, which may cause custom styling of this component to break.
+- d0773a1a: Change styling of `FilterBar` components to be more consistent with other form components. The classes of `FilterBarMoreFilters` have
+  changed, which may cause custom styling of this component to break.
 
 ### Minor Changes
 
 - 2559ff74: Add CrudVisibility component for implementing visibility column in a Crud Grid
 - ed692f50: Add new open and close hamburger icons and use them in the `AppHeaderMenuButton`
-- 7c6eb68e: Add new `event` parameter to `FinalForm`'s `onSubmit()` method. The `navigatingBack` field of `event` simplifies implementing different navigation patterns after saving
+- 7c6eb68e: Add new `event` parameter to `FinalForm`'s `onSubmit()` method. The `navigatingBack` field of `event` simplifies implementing different
+  navigation patterns after saving
 - 4cd35441: Add a `FinalFormSaveButton` component
 - a7116784: Add support for multiple `StackSwitch` on one `StackPage`
 
@@ -4775,7 +4898,8 @@
 
     You can find an example in [our storybook](https://storybook.comet-dxp.com/?path=/story/comet-admin-stack--stack-nested-one-stack)
 
-- e57c6c66: Move dashboard components from the COMET Starter to the library (`DashboardHeader`, `LatestBuildsDashboardWidget`, `LatestContentUpdatesDashboardWidget`)
+- e57c6c66: Move dashboard components from the COMET Starter to the library (`DashboardHeader`, `LatestBuildsDashboardWidget`,
+  `LatestContentUpdatesDashboardWidget`)
 
 ### Patch Changes
 
@@ -4816,7 +4940,8 @@
 
 - 6d4ca5bf: Deprecate `Table` component
 
-    The `Table` component has been deprecated in favor of [MUI X Data Grid](https://mui.com/x/react-data-grid/) in combination with `useDataGridRemote`. See [docs](https://storybook.comet-dxp.com/?path=/story/docs-components-table-basics--page) for further information.
+    The `Table` component has been deprecated in favor of [MUI X Data Grid](https://mui.com/x/react-data-grid/) in combination with
+    `useDataGridRemote`. See [docs](https://storybook.comet-dxp.com/?path=/story/docs-components-table-basics--page) for further information.
 
 - 07d921d2: Add a generic Loading component for use in Admin
 
@@ -4855,8 +4980,8 @@
 
 - e824ffa6: Add `fullHeight` & `disablePadding` props to MainContent
 
-    `fullHeight` makes MainContent take up the remaining space below to fill the entire page.
-    This is helpful for virtualized components that need a fixed height, such as DataGrid or the PageTree.
+    `fullHeight` makes MainContent take up the remaining space below to fill the entire page. This is helpful for virtualized components that need a
+    fixed height, such as DataGrid or the PageTree.
 
     `disablePadding` is helpful if a component requires the `fullHeight` behaviour but should fill the entire page without the surrounding space.
 
@@ -4959,8 +5084,10 @@
 - 51466b1a: Add initial sort to `useDataGridRemote` hook
 - 51466b1a: Add optional prop `disableCloseAfterSubmit` to `EditDialog`. It prevents the default closing behavior of `EditDialog`.
 - 51466b1a: Add optional prop `onAfterSave()` to `EditDialog`. It is called after successfully saving a `FinalForm` within the `EditDialog`
-- 51466b1a: Added `RowActionsMenu` and `RowActionsItem` components for creating IconButtons with nested Menus and Items for actions in table rows and other listed items.
-- c5f2f918: Add Tooltip Component that adds to MUI Tooltip a trigger prop that allows showing the Tooltip on focus/click without the need for `ClickAwayListener`.
+- 51466b1a: Added `RowActionsMenu` and `RowActionsItem` components for creating IconButtons with nested Menus and Items for actions in table rows and
+  other listed items.
+- c5f2f918: Add Tooltip Component that adds to MUI Tooltip a trigger prop that allows showing the Tooltip on focus/click without the need for
+  `ClickAwayListener`.
 
 ### Patch Changes
 

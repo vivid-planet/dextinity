@@ -1,6 +1,7 @@
 # Toolbar: With Excel Export
 
-Extends the standard toolbar with an export action via `CrudMoreActionsMenu`. The toolbar receives an `exportApi` prop passed through `slotProps.toolbar`.
+Extends the standard toolbar with an export action via `CrudMoreActionsMenu`. The toolbar receives an `exportApi` prop passed through
+`slotProps.toolbar`.
 
 ## Template
 

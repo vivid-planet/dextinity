@@ -57,7 +57,8 @@ Each key in `blocks` maps to a property from the API. The value is a configurati
 
 ### `label` vs `title` — mutually exclusive
 
-- Field helpers (`createCompositeBlockTextField`, `createCompositeBlockSelectField`, `createCompositeBlockSwitchField`) accept a `label` prop that renders inline with the field.
+- Field helpers (`createCompositeBlockTextField`, `createCompositeBlockSelectField`, `createCompositeBlockSwitchField`) accept a `label` prop that
+  renders inline with the field.
 - The block configuration entry has a `title` prop that renders as a section heading above the block.
 - **Never set both.** When the helper has a `label`, omit `title` on the entry. When the helper has no `label`, provide `title` on the entry.
 
@@ -78,15 +79,18 @@ image: {
 
 ### `fullWidth` default
 
-`createCompositeBlockTextField`, `createCompositeBlockSelectField`, and `createCompositeBlockSwitchField` all default `fullWidth` to `true`. Do not pass it explicitly unless overriding to `false`.
+`createCompositeBlockTextField`, `createCompositeBlockSelectField`, and `createCompositeBlockSwitchField` all default `fullWidth` to `true`. Do not
+pass it explicitly unless overriding to `false`.
 
 ---
 
 ## hiddenInSubroute Rules
 
-When a composite block contains sub-route children (list blocks, blocks blocks, one-of blocks), the admin renders them in a nested route. Sibling entries that are not sub-route blocks must be hidden while the user is inside the sub-route, otherwise the layout breaks.
+When a composite block contains sub-route children (list blocks, blocks blocks, one-of blocks), the admin renders them in a nested route. Sibling
+entries that are not sub-route blocks must be hidden while the user is inside the sub-route, otherwise the layout breaks.
 
-**Rule:** Set `hiddenInSubroute: true` on every entry that is **not** itself a sub-route block. **Never set it on list/blocks/one-of block entries** — they must stay visible to show their sub-route content.
+**Rule:** Set `hiddenInSubroute: true` on every entry that is **not** itself a sub-route block. **Never set it on list/blocks/one-of block entries** —
+they must stay visible to show their sub-route content.
 
 ```tsx
 blocks: {

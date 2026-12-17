@@ -2,8 +2,9 @@
 title: Migrate local development to a setup with authentication
 ---
 
-This guide helps to add local authentication in a project.
-That brings the development setup closer to the production setup as it requires real authentication, thus reducing the risk of environment-specific bugs.
+This guide helps to add local authentication in a project. That brings the development setup closer
+to the production setup as it requires real authentication, thus reducing the risk of
+environment-specific bugs.
 
 ## Add Auth-Server
 
@@ -27,7 +28,8 @@ IDP_END_SESSION_ENDPOINT=http://${DEV_DOMAIN:-localhost}:${IDP_PORT}/session/end
 
 3. Create configuration file `dev-oidc-provider.config.mts`
 
-It might be possible that you have to alter the implementation of the `userProvider`-callback according to your `staticUsers`.
+It might be possible that you have to alter the implementation of the `userProvider`-callback
+according to your `staticUsers`.
 
 ```ts
 import { defineConfig } from "dev-oidc-provider";
@@ -151,8 +153,9 @@ OAUTH2_PROXY_SKIP_AUTH_PREFLIGHT=true
 
 ## Remove `useAuthProxy` from API
 
-Remove all instances of `USE_AUTHPROXY`/`useAuthProxy` so that local dev and deployed instances just work the same.
-This includes the `UserService`, so pass the same injected `UserService` in all environments:
+Remove all instances of `USE_AUTHPROXY`/`useAuthProxy` so that local dev and deployed instances just
+work the same. This includes the `UserService`, so pass the same injected `UserService` in all
+environments:
 
 ```diff api/src/app.module.ts
 UserPermissionsModule.forRootAsync({

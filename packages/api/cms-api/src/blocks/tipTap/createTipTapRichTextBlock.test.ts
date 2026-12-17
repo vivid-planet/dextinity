@@ -1128,6 +1128,7 @@ describe("createTipTapRichTextBlock validation", () => {
                                             type: "link",
                                             attrs: {
                                                 data: {
+                                                    title: null,
                                                     attachedBlocks: [{ type: "invalid", props: {} }],
                                                     activeType: "invalid",
                                                 },
@@ -1163,6 +1164,7 @@ describe("createTipTapRichTextBlock validation", () => {
                                             type: "link",
                                             attrs: {
                                                 data: {
+                                                    title: null,
                                                     attachedBlocks: [
                                                         {
                                                             type: "external",

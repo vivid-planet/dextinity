@@ -101,10 +101,16 @@ const validPage = {
     content: { blocks: [] },
     stage: { blocks: [] },
     seo: {
-        openGraphImage: { visible: false },
+        htmlTitle: null,
+        metaDescription: null,
+        openGraphTitle: null,
+        openGraphDescription: null,
+        openGraphImage: { block: null, visible: false },
+        structuredData: null,
         noIndex: false,
         priority: "0_5",
         changeFrequency: "weekly",
+        canonicalUrl: null,
         alternativeLinks: [],
     },
 };
@@ -212,7 +218,7 @@ describe("PageTools that save pages", () => {
     });
 
     it("takes a saved page back as get_page_input returns it, an image included", async () => {
-        const openGraphImage = { block: { damFileId: "0190a5f4-0000-7000-8000-000000000021" }, visible: true };
+        const openGraphImage = { block: { damFileId: "0190a5f4-0000-7000-8000-000000000021", cropArea: null }, visible: true };
         aboutPage = {
             ...aboutPage,
             content: PageContentBlock.blockInputFactory(validPage.content).transformToBlockData(),

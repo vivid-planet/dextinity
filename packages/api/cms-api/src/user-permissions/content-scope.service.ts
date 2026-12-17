@@ -8,7 +8,7 @@ import { DextinityValidationException } from "../common/errors/validation.except
 import { PageTreeService } from "../page-tree/page-tree.service.js";
 import { SCOPED_ENTITY_METADATA_KEY, type ScopedEntityMeta } from "../user-permissions/decorators/scoped-entity.decorator.js";
 import type { ContentScope } from "../user-permissions/interfaces/content-scope.interface.js";
-import { contentScopesAreEqual } from "./content-scopes-are-equal.js";
+import { contentScopesAreEqual } from "./content-scope-rules.js";
 import { AFFECTED_ENTITY_METADATA_KEY, type AffectedEntityMeta } from "./decorators/affected-entity.decorator.js";
 import { AFFECTED_SCOPE_METADATA_KEY, type AffectedScopeMeta } from "./decorators/affected-scope.decorator.js";
 import { getScopesForScopedEntity } from "./get-scopes-for-scoped-entity.js";

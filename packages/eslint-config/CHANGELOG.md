@@ -39,6 +39,13 @@
 - Updated dependencies [7c4f8db]
     - @dextinity/eslint-plugin@11.0.0-beta.0
 
+## 10.17.0
+
+### Patch Changes
+
+- Updated dependencies [838f076]
+    - @dextinity/eslint-plugin@10.17.0
+
 ## 10.16.0
 
 ### Patch Changes

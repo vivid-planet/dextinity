@@ -527,6 +527,83 @@
 
     The error used to read "tipTapContent must be valid TipTap JSON content" for every problem. It now names the problem, e.g. a document without content, an empty text node, or a text block, mark, placeholder, or child block that the rich text doesn't support, and shows what a valid empty rich text looks like.
 
+## 10.17.0
+
+### Minor Changes
+
+- a8cd689: Show retried and killed attempts of jobs in the CronJobs module
+
+    The status cell of the jobs grid now shows, below the status, how many attempts a retried job had, why attempts ended abnormally (e.g. "OOMKilled (exit 137)") and why the job failed (e.g. "Deadline exceeded").
+
+    For this, `KubernetesJob` has new fields `attempts` (the Job's Pods with `podName`, `startedAt`, `finishedAt`, `terminationReason` and `exitCode`), `failureReason` and `failureMessage` (from the Job's `Failed` condition, e.g. `BackoffLimitExceeded` or `DeadlineExceeded`).
+    `kubernetesJobs` loads the Pods of all Jobs of the CronJob with a single request.
+
+    The logs returned by `kubernetesJobLogs` are now sorted by attempt, and each attempt's log is wrapped in a header and footer line stating the Pod, when it started and why it ended (e.g. `OOMKilled, exit code 137`).
+    If the Job failed, the reason of the `Failed` condition is appended.
+
+    A Job is no longer reported as `failed` while it waits for a retry.
+    After a failed attempt, Kubernetes waits for a backoff delay before it retries the Job, and no Pod is active in the meantime.
+    The Job was reported as `failed` during this delay, so a CronJob or build could be started a second time while the retry was pending.
+    The Job is now `pending` until it has the `Failed` condition.
+
+- d65999b: Allow marking a video as decorative in `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock`
+
+    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology with `aria-hidden="true"`. The play/pause button stays accessible.
+
+    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the controls unmarks the video, and the site ignores the option for a video with controls.
+
+    A block created with `createDamVideoBlock` has the option when `controls` is enabled.
+
+- 48525b1: Export `BlockWarningsServiceInterface`, `CreateWarningsServiceInterface` and `WarningData`
+
+    Projects implement these interfaces for the services that create block and entity warnings, so they need to import them.
+
+- 0c6f6fa: Keep manually assigned content scopes that are also granted by a rule
+
+    A content scope that was both manually assigned and granted by a rule could not be removed in the assigned-scopes grid and was silently dropped when another scope was added or removed. The admin derived the manual scopes by subtracting the rule-based scopes from the union, which loses a scope that is present in both.
+
+    The API now exposes both lists directly via the new query `userPermissionsAssignedContentScopes(userId)`, which returns `byRule` and `manual`. The assigned-scopes grid uses them instead of deriving the manual scopes. Such a scope is now shown as "Manual", stays removable, and is preserved when editing other scopes.
+
+    `userPermissionsContentScopes` is deprecated. Use `userPermissionsAssignedContentScopes` instead.
+
+### Patch Changes
+
+- c30a0f6: Speed up the calculation of user permissions and `allowedContentScopes` for users with many permissions and content scopes
+
+    Permission IDs are now hashed with `node:crypto` instead of the pure-JavaScript SHA-1 of `uuid-by-string`. The generated IDs are unchanged.
+    `allowedContentScopes` no longer compares every available content scope with every content scope of every permission.
+
+- 06a4b33: Stop showing the `fileLicenseExpired` warning on the last day of a file's license
+
+    The warning appeared one day before the license actually expires: a license is valid until the end of its `durationTo` day, as `isLicenseValid` already treats it. On its last day, the file now gets the `fileLicenseSoonToExpire` warning instead.
+
+- 7648709: Index the content of table cells
+
+    The table block didn't report its cells as child blocks, so the dependencies, the search text and the block warnings left out everything inside a cell, for example a link to another page.
+
+    For existing content, the dependencies are updated when the `migrateBlocks` command runs after the deployment.
+    The search text of a page is only updated when the page is saved again, and its warnings when it's saved or on the next run of the `check-warnings` command.
+
+- 6d4d14b: Load page tree nodes requested at the same time with a single query
+
+    `PageTreeReadApi.getNode` now combines concurrent calls into one database query. This removes the N+1 queries when transforming blocks with many internal links, for instance a footer with a list of links, without having to call `preloadNodes` first.
+
+- 64c79f6: Find page tree nodes by name in the full-text search
+
+    The name and slug of a page tree node were only indexed when the node was updated, so new nodes couldn't be found by their name. Nodes without an indexed document, such as links, were missing from the search entirely. Both are now found by name. Existing nodes don't need to be saved again.
+
+- 3f8d5dc: Enforce content-scope boundaries when attaching documents and nesting page tree nodes
+
+    `PageTreeService` now rejects operations that the argument-level scope check didn't cover, because the relevant ids are nested inside input objects: attaching a document that is already attached to another node (`attachDocument`, `createNode`, `updateNode`) and placing a node below a parent in a different scope (`createNode`, `updateNodePosition`).
+
+    Without these checks an editor restricted to one scope could read and overwrite documents of another scope, for instance by passing a foreign `pageId` to `savePage`, a foreign `attachedDocument.id` to `createPageTreeNode`/`updatePageTreeNode`, or a foreign `parentId` to `movePageTreeNodesByPos`.
+
+- 11d944d: Stop sending request headers, cookies and the GraphQL context to Sentry
+
+    Errors reported by `SentryModule` included the `Authorization` header, cookies and, for GraphQL requests, the whole GraphQL context.
+    The default integrations now include `requestDataIntegration` with headers and cookies disabled.
+    If you pass your own `integrations`, configure `requestDataIntegration` the same way.
+
 ## 10.16.0
 
 ### Minor Changes

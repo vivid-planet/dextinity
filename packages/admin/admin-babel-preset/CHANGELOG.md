@@ -24,6 +24,10 @@
 
     Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
 
+## 10.17.0
+
+No changes in this release.
+
 ## 10.16.0
 
 No changes in this release.

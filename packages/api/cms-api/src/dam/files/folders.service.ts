@@ -7,7 +7,7 @@ import { createHashedPath } from "../../blob-storage/utils/create-hashed-path.ut
 import { DextinityEntityNotFoundException } from "../../common/errors/entity-not-found.exception.js";
 import type { WrapperType } from "../../common/helper/wrapper-type.js";
 import type { SortDirection } from "../../common/sorting/sort-direction.enum.js";
-import { contentScopesAreEqual } from "../../user-permissions/content-scopes-are-equal.js";
+import { contentScopesAreEqual } from "../../user-permissions/content-scope-rules.js";
 import type { DamConfig } from "../dam.config.js";
 import { DAM_CONFIG } from "../dam.constants.js";
 import type { DamScopeInterface } from "../types.js";

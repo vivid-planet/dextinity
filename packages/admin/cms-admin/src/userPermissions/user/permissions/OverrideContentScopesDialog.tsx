@@ -13,11 +13,11 @@ import {
     IconButton,
     Switch,
 } from "@mui/material";
-import { deepEqual } from "fast-equals";
 import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import type { ContentScope } from "../../../contentScope/Provider";
+import { contentScopesAreEqual } from "../../../contentScope/utils/contentScopeRules";
 import { AddContentScopeDialog } from "./AddContentScopeDialog";
 import { ContentScopeDataGrid } from "./ContentScopeDataGrid";
 import {
@@ -116,7 +116,7 @@ export const OverrideContentScopesDialog = ({ permissionId, userId, handleDialog
     };
 
     const handleAddScope = async (scope: ContentScope) => {
-        if (!contentScopes.some((contentScope) => deepEqual(contentScope, scope))) {
+        if (!contentScopes.some((contentScope) => contentScopesAreEqual(contentScope, scope))) {
             await persist({ overrideContentScopes: overrideContentScopesEnabled, contentScopes: [...contentScopes, scope] });
         }
     };
@@ -124,7 +124,7 @@ export const OverrideContentScopesDialog = ({ permissionId, userId, handleDialog
     const handleDeleteScope = async (scope: ContentScope) => {
         await persist({
             overrideContentScopes: overrideContentScopesEnabled,
-            contentScopes: contentScopes.filter((contentScope) => !deepEqual(contentScope, scope)),
+            contentScopes: contentScopes.filter((contentScope) => !contentScopesAreEqual(contentScope, scope)),
         });
     };
 

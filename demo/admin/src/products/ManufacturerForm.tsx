@@ -17,6 +17,11 @@ import {
 } from "@dextinity/admin";
 import { type AiModeFormField, AiModeFormToolset, queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
 import { Collapse, Divider } from "@mui/material";
+import { TipTapRichTextStringField, type TipTapRichTextStringFormat } from "@src/common/tipTapRichText/TipTapRichTextStringField";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
+import { Markdown } from "@tiptap/markdown";
+import StarterKit from "@tiptap/starter-kit";
 import { deepEqual } from "fast-equals";
 import type { FormApi } from "final-form";
 import { useMemo } from "react";
@@ -58,6 +63,43 @@ type FormValues = Omit<GQLManufacturerFormDetailsFragment, "address" | "addressA
 
 const descriptionOptions: TipTapRichTextEditorOptions = {
     textBlocks: [{ name: "paragraph", tag: "p", label: <FormattedMessage id="manufacturer.description.paragraph" defaultMessage="Paragraph" /> }],
+};
+
+// The extensions decide what the editor and its toolbar offer, so they only enable what the format can store.
+const markdownFormat: TipTapRichTextStringFormat = {
+    extensions: [
+        StarterKit.configure({
+            heading: { levels: [2, 3] },
+            blockquote: false,
+            code: false,
+            codeBlock: false,
+            horizontalRule: false,
+            underline: false,
+            link: { openOnClick: false },
+            trailingNode: false,
+        }),
+        Markdown,
+    ],
+    contentType: "markdown",
+    serialize: (editor) => editor.getMarkdown(),
+};
+
+const htmlFormat: TipTapRichTextStringFormat = {
+    extensions: [
+        StarterKit.configure({
+            heading: { levels: [2, 3] },
+            blockquote: false,
+            code: false,
+            codeBlock: false,
+            horizontalRule: false,
+            link: { openOnClick: false },
+            trailingNode: false,
+        }),
+        Subscript,
+        Superscript,
+    ],
+    contentType: "html",
+    serialize: (editor) => editor.getHTML(),
 };
 
 interface FormProps {
@@ -276,6 +318,18 @@ export function ManufacturerForm({ id }: FormProps) {
                             name="description"
                             label={<FormattedMessage id="manufacturer.description" defaultMessage="Description" />}
                             options={descriptionOptions}
+                        />
+                        <TipTapRichTextStringField
+                            fullWidth
+                            name="descriptionAsMarkdown"
+                            label={<FormattedMessage id="manufacturer.descriptionAsMarkdown" defaultMessage="Description (stored as Markdown)" />}
+                            contentFormat={markdownFormat}
+                        />
+                        <TipTapRichTextStringField
+                            fullWidth
+                            name="descriptionAsHtml"
+                            label={<FormattedMessage id="manufacturer.descriptionAsHtml" defaultMessage="Description (stored as HTML)" />}
+                            contentFormat={htmlFormat}
                         />
                     </FieldSet>
                     <FieldSet

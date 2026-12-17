@@ -81,6 +81,8 @@ const isComplete = true;
 
 Write a comment only for what the code can't show, for instance why a workaround is necessary or a hidden constraint.
 Never write a comment that repeats what the code does.
+Never refer to the current task, ticket, or pull request in a comment.
+That context belongs in the pull request description and goes out of date in the code.
 Before you add a comment, try to make the code show it: rename a variable, extract a function, or replace a value with a named constant.
 A comment can go stale when the code changes, so prefer code that shows the fact.
 

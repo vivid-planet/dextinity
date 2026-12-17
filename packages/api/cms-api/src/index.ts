@@ -118,7 +118,12 @@ export {
     type TipTapTextBlockStyle,
     type TipTapTextBlockTag,
 } from "./blocks/tipTap/createTipTapRichTextBlock.js";
-export { IsTipTapRichText, type IsTipTapRichTextOptions, type TipTapRichTextContent } from "./blocks/tipTap/isTipTapRichText.js";
+export {
+    IsTipTapRichText,
+    type IsTipTapRichTextExtension,
+    type IsTipTapRichTextOptions,
+    type TipTapRichTextContent,
+} from "./blocks/tipTap/isTipTapRichText.js";
 export { transformToBlockSaveIndex } from "./blocks/transformToBlockSaveIndex/transformToBlockSaveIndex.js";
 export { IsLinkTarget } from "./blocks/validator/is-link-target.validator.js";
 export { VimeoVideoBlock } from "./blocks/vimeo-video.block.js";

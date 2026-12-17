@@ -679,12 +679,11 @@ export class ManufacturerInput {
 }
 ```
 
-Custom nodes take the place of child blocks: add them with the editor's `extensions` and insert them with its `toolbarItems`. Pass the same extensions to `IsTipTapRichText`, otherwise the API rejects the nodes. The schema only checks where a node may appear, so validate the data in a node's attributes with `validateNode`, which is called for each node of a type the extensions add:
+Custom nodes take the place of child blocks: add them with the editor's `extensions` and insert them with its `toolbarItems`. Pass the same extensions to `IsTipTapRichText`, otherwise the API rejects the nodes. The schema only checks where a node may appear, so validate the data in a node's attributes with the extension's `validateNode`, which is called for each node of the extension's type:
 
 ```ts title="manufacturer.input.ts (API)"
 @IsTipTapRichText({
-    extensions: [Mention],
-    validateNode: (node) => typeof node.attrs?.data?.userId === "string",
+    extensions: [{ extension: Mention, validateNode: (node) => typeof node.attrs?.data?.userId === "string" }],
 })
 ```
 

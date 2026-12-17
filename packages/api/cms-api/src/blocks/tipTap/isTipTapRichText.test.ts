@@ -1,4 +1,4 @@
-import { type JSONContent, Node } from "@tiptap/core";
+import { Extension, type JSONContent, Node } from "@tiptap/core";
 import { plainToInstance } from "class-transformer";
 import { IsUrl, validate } from "class-validator";
 import { describe, expect, it } from "vitest";
@@ -132,8 +132,7 @@ describe("IsTipTapRichText", () => {
 
         class MentionInput {
             @IsTipTapRichText({
-                extensions: [Mention],
-                validateNode: (node) => typeof node.attrs?.data?.userId === "string",
+                extensions: [{ extension: Mention, validateNode: (node) => typeof node.attrs?.data?.userId === "string" }],
             })
             description: JSONContent;
         }
@@ -158,22 +157,47 @@ describe("IsTipTapRichText", () => {
             expect(errors).toHaveLength(1);
         });
 
-        it("should pass only the nodes added by extensions to validateNode", async () => {
+        it("should pass only the nodes of its extension to validateNode", async () => {
+            const Hashtag = Node.create({ name: "hashtag", group: "inline", inline: true, atom: true });
             const validatedNodeTypes: Array<string | undefined> = [];
 
             class RecordingInput {
                 @IsTipTapRichText({
-                    extensions: [Mention],
-                    validateNode: (node) => {
-                        validatedNodeTypes.push(node.type);
-                        return true;
-                    },
+                    extensions: [
+                        {
+                            extension: Mention,
+                            validateNode: (node) => {
+                                validatedNodeTypes.push(node.type);
+                                return true;
+                            },
+                        },
+                        { extension: Hashtag },
+                    ],
                 })
                 description: JSONContent;
             }
 
-            await validate(plainToInstance(RecordingInput, { description: contentWithMention({ userId: "1" }) }));
+            const description = contentWithMention({ userId: "1" });
+            description.content?.[0].content?.push({ type: "hashtag" });
+            const errors = await validate(plainToInstance(RecordingInput, { description }));
+            expect(errors).toHaveLength(0);
             expect(validatedNodeTypes).toEqual(["mention"]);
+        });
+
+        it("should throw for validateNode on an extension that isn't a node", () => {
+            expect(() =>
+                IsTipTapRichText({ extensions: [{ extension: Extension.create({ name: "shortcuts" }), validateNode: () => true }] }),
+            ).toThrow(/only supported for node extensions/);
+        });
+
+        it("should accept a custom node without validateNode", async () => {
+            class WithoutValidateNodeInput {
+                @IsTipTapRichText({ extensions: [{ extension: Mention }] })
+                description: JSONContent;
+            }
+
+            const errors = await validate(plainToInstance(WithoutValidateNodeInput, { description: contentWithMention({ anything: true }) }));
+            expect(errors).toHaveLength(0);
         });
     });
 });

@@ -1,4 +1,4 @@
-import { type Extensions, getSchema, type JSONContent } from "@tiptap/core";
+import { type AnyExtension, getSchema, type JSONContent } from "@tiptap/core";
 import { type ClassConstructor, plainToInstance } from "class-transformer";
 import { registerDecorator, validate, type ValidationOptions } from "class-validator";
 
@@ -35,17 +35,20 @@ export interface IsTipTapRichTextOptions extends Omit<
      * Additional TipTap extensions, e.g. for custom nodes. Must add the same nodes and marks as the
      * Admin's `extensions`, otherwise the API rejects content the editor produces.
      */
-    extensions?: Extensions;
+    extensions?: IsTipTapRichTextExtension[];
+}
+
+export interface IsTipTapRichTextExtension {
+    extension: AnyExtension;
     /**
-     * Validates each node of a type added by `extensions`, e.g. the data stored in its attributes.
-     * The schema only checks where a node may appear, not the values of its attributes.
+     * Validates each node of the extension's type, e.g. the data stored in its attributes. The schema
+     * only checks where a node may appear, not the values of its attributes. Only for node extensions.
      */
     validateNode?: (node: JSONContent) => boolean | Promise<boolean>;
 }
 
-function collectNodesOfTypes(content: JSONContent, nodeTypes: Set<string>): JSONContent[] {
-    const children = (content.content ?? []).flatMap((child) => collectNodesOfTypes(child, nodeTypes));
-    return content.type !== undefined && nodeTypes.has(content.type) ? [content, ...children] : children;
+function collectNodes(content: JSONContent): JSONContent[] {
+    return [content, ...(content.content ?? []).flatMap(collectNodes)];
 }
 
 /**
@@ -54,15 +57,33 @@ function collectNodesOfTypes(content: JSONContent, nodeTypes: Set<string>): JSON
  * The options must match the Admin's, otherwise the API rejects content the editor produces.
  */
 export function IsTipTapRichText(options: IsTipTapRichTextOptions = {}, validationOptions?: ValidationOptions) {
-    const { link: LinkData, inlineStyles = [], placeholders = [], maxTextBlocks, listLevelMax, extensions = [], validateNode } = options;
+    const { link: LinkData, inlineStyles = [], placeholders = [], maxTextBlocks, listLevelMax, extensions = [] } = options;
     const resolvedOptions = {
         ...resolveTipTapOptions({ nonBreakingSpace: false, softHyphen: false, ...options, link: undefined }),
         link: !!LinkData,
     };
-    const buildOptions = { resolvedOptions, inlineStyles, placeholders, hasBlockChildBlocks: false, hasInlineChildBlocks: false };
-    const schema = getSchema(buildExtensions({ ...buildOptions, extensions }));
-    const builtInNodeTypes = Object.keys(getSchema(buildExtensions(buildOptions)).nodes);
-    const customNodeTypes = new Set(Object.keys(schema.nodes).filter((nodeType) => !builtInNodeTypes.includes(nodeType)));
+    const schema = getSchema(
+        buildExtensions({
+            resolvedOptions,
+            inlineStyles,
+            placeholders,
+            hasBlockChildBlocks: false,
+            hasInlineChildBlocks: false,
+            extensions: extensions.map(({ extension }) => extension),
+        }),
+    );
+
+    const nodeValidators = new Map<string, NonNullable<IsTipTapRichTextExtension["validateNode"]>>();
+    for (const { extension, validateNode } of extensions) {
+        if (validateNode) {
+            if (extension.type !== "node") {
+                throw new Error(
+                    `IsTipTapRichText: validateNode is only supported for node extensions, but "${extension.name}" is a ${extension.type}.`,
+                );
+            }
+            nodeValidators.set(extension.name, validateNode);
+        }
+    }
 
     const isValidSchemaContent = createTipTapContentValidator(schema, {
         inlineStyles,
@@ -86,11 +107,10 @@ export function IsTipTapRichText(options: IsTipTapRichTextOptions = {}, validati
         if (!(await isValidSchemaContent(value))) {
             return false;
         }
-        if (validateNode) {
-            for (const node of collectNodesOfTypes(value as JSONContent, customNodeTypes)) {
-                if (!(await validateNode(node))) {
-                    return false;
-                }
+        for (const node of collectNodes(value as JSONContent)) {
+            const validateNode = node.type !== undefined ? nodeValidators.get(node.type) : undefined;
+            if (validateNode && !(await validateNode(node))) {
+                return false;
             }
         }
         return true;

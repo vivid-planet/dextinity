@@ -590,6 +590,119 @@
     - @dextinity/admin-icons@11.0.0-beta.0
     - @dextinity/admin-rte@11.0.0-beta.0
 
+## 10.17.0
+
+### Minor Changes
+
+- a8cd689: Show retried and killed attempts of jobs in the CronJobs module
+
+    The status cell of the jobs grid now shows, below the status, how many attempts a retried job had, why attempts ended abnormally (e.g. "OOMKilled (exit 137)") and why the job failed (e.g. "Deadline exceeded").
+
+    For this, `KubernetesJob` has new fields `attempts` (the Job's Pods with `podName`, `startedAt`, `finishedAt`, `terminationReason` and `exitCode`), `failureReason` and `failureMessage` (from the Job's `Failed` condition, e.g. `BackoffLimitExceeded` or `DeadlineExceeded`).
+    `kubernetesJobs` loads the Pods of all Jobs of the CronJob with a single request.
+
+    The logs returned by `kubernetesJobLogs` are now sorted by attempt, and each attempt's log is wrapped in a header and footer line stating the Pod, when it started and why it ended (e.g. `OOMKilled, exit code 137`).
+    If the Job failed, the reason of the `Failed` condition is appended.
+
+    A Job is no longer reported as `failed` while it waits for a retry.
+    After a failed attempt, Kubernetes waits for a backoff delay before it retries the Job, and no Pod is active in the meantime.
+    The Job was reported as `failed` during this delay, so a CronJob or build could be started a second time while the retry was pending.
+    The Job is now `pending` until it has the `Failed` condition.
+
+- d65999b: Allow marking a video as decorative in `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock`
+
+    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology with `aria-hidden="true"`. The play/pause button stays accessible.
+
+    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the controls unmarks the video, and the site ignores the option for a video with controls.
+
+    A block created with `createDamVideoBlock` has the option when `controls` is enabled.
+
+- 23edd18: Show the license validity of the selected file in `FileField`
+
+    When the license feature is enabled, `FileField` shows the DAM's license tags below the name of the selected file if its license expires within 30 days, has expired, or isn't valid yet. Editors see the problem in every block where they use the file, for instance `DamImageBlock`, not only in the DAM.
+
+- 69ce735: Support TipTap rich text blocks in `createTextImageBlock`
+
+    The `text` option now accepts any text block, for instance one created with `createTipTapRichTextBlock`. The data, state and input types of the returned block are derived from the passed text block.
+
+    ```tsx
+    export const TextImageBlock = createTextImageBlock({ text: TipTapRichTextBlock, image: DamImageBlock });
+    ```
+
+    Also export the `TipTapRichTextBlockInterface` type.
+
+- 0c6f6fa: Keep manually assigned content scopes that are also granted by a rule
+
+    A content scope that was both manually assigned and granted by a rule could not be removed in the assigned-scopes grid and was silently dropped when another scope was added or removed. The admin derived the manual scopes by subtracting the rule-based scopes from the union, which loses a scope that is present in both.
+
+    The API now exposes both lists directly via the new query `userPermissionsAssignedContentScopes(userId)`, which returns `byRule` and `manual`. The assigned-scopes grid uses them instead of deriving the manual scopes. Such a scope is now shown as "Manual", stays removable, and is preserved when editing other scopes.
+
+    `userPermissionsContentScopes` is deprecated. Use `userPermissionsAssignedContentScopes` instead.
+
+### Patch Changes
+
+- 0d1a9d1: Don't warn about an ignored `groupBy` in `ContentScopeControls` when the content scope has only one dimension
+
+    `ContentScopeControls` now applies its default `groupBy` (the first dimension) only to scopes with more than one dimension. The warning still appears when `groupBy` is set explicitly for a single-dimension scope.
+
+- 6b72864: Fix console errors in the DAM
+
+    - Opening a folder no longer updates state during render
+    - The file editor no longer renders the crop mask with invalid values when the crop area is disabled
+    - The file editor no longer passes `getOptionSelected` to the license type select
+    - `DamFile.image` and the duplicates of a file are now normalized in the Apollo cache, so it no longer warns about merging them
+
+- 6b72864: Stop `FileUploadField` from passing `fullWidth`, `required` and `meta` to the DOM
+- e2f33de: Fix the license column of the DAM file grid
+
+    - Show the "License not valid yet" tag for files whose license starts in the future instead of "Valid until: <date>"
+    - Render the license validity tags as `span` elements to prevent the "In HTML, <div> cannot be a descendant of <p>" error
+
+- e587809: Fix the message ID of the underline tooltip in the TipTap rich text toolbar
+
+    The ID started with `dextintiy.` instead of `dextinity.`, unlike the other message IDs of the toolbar.
+
+- bfdb690: Prevent a crash in `createRichTextBlock` when pasting HTML that contains no content
+
+    Pasting HTML without text, for instance an empty table cell or a clipboard fragment holding only a `<meta>` tag, threw `Cannot read properties of undefined (reading 'getLength')`. The paste is now ignored.
+
+- aa2e29c: Stop the `:first-child` warnings of Emotion in the read-only view of `createTipTapRichTextBlock` and in the cells of the table blocks
+- 9ec8531: Keep the column order of a `TableBlock` when a column is dropped outside the table
+- a7a6fbd: Keep non-breaking spaces in `createTipTapRichTextBlock` when copying and pasting, and show typed ones in the editor
+
+    Previously, a non-breaking space inserted with the toolbar button turned into a regular space when it was pasted in Chrome, and was dropped when it was copied as plain text.
+    A non-breaking space typed directly (e.g., with <kbd>Alt</kbd>+<kbd>0160</kbd>) or pasted from another application was saved correctly, but wasn't marked in the editor.
+    It is now converted into the same non-breaking space the toolbar button inserts.
+
+- c5461bb: Keep the text of list items nested deeper than `listLevelMax` of the TipTap rich text block
+
+    Pasting a list nested deeper than `listLevelMax` removed the deeper items, including their text. They now move up to follow their parent item. The limit also applies to content set when loading the block. With `listLevelMax: 1`, the toolbar no longer shows the indent buttons, which could never be used.
+
+- 66dd4a5: Make the toolbar of the TipTap rich text block usable with assistive technology and the keyboard
+
+    Screen readers announced most toolbar buttons and both selects without a name, and didn't tell whether a formatting button such as bold was on. The buttons and selects now have names, toggle buttons report whether they are pressed, and every toolbar button and the placeholder menu also work with the keyboard.
+
+- 1cf8b86: Show the tooltip of disabled buttons in the TipTap rich text toolbar
+
+    Previously, the tooltip didn't appear for disabled buttons (e.g. undo when there is nothing to undo), and MUI logged a warning about a disabled `button` child every time one rendered.
+
+- c2b588d: Fix block preview crashing with "Cannot read properties of undefined (reading 'outerFrame')" when the device stored in local storage is invalid
+
+    The preview now falls back to the responsive view instead.
+
+- Updated dependencies [d89cace]
+- Updated dependencies [dc8cde0]
+- Updated dependencies [ab05763]
+- Updated dependencies [228a158]
+- Updated dependencies [6b72864]
+- Updated dependencies [f181dd4]
+- Updated dependencies [14cf037]
+- Updated dependencies [d7ac4d8]
+- Updated dependencies [5e139a4]
+    - @dextinity/admin@10.17.0
+    - @dextinity/admin-rte@10.17.0
+    - @dextinity/admin-icons@10.17.0
+
 ## 10.16.0
 
 ### Minor Changes

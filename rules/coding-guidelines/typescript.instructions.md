@@ -12,7 +12,8 @@ alwaysApply: false
 
 ## Function signatures
 
-- Prefer a single options object when the arguments' meaning isn't clear at the call site, for instance boolean flags, parameters of the same type that are easily mixed up, or optional parameters in the middle. Options objects make call sites self-documenting and avoid argument-order mistakes.
+- Prefer a single options object when the arguments' meaning isn't clear at the call site, for instance boolean flags, parameters of the same type that are easily mixed up, or optional parameters in the middle.
+  Options objects make call sites self-documenting and avoid argument-order mistakes.
 
     ```ts
     // Bad
@@ -28,7 +29,8 @@ alwaysApply: false
 
 ## Imports / exports
 
-- Use **named exports only**. Default exports are allowed only when technically required (e.g. a framework demands it).
+- Use **named exports only**.
+  Default exports are allowed only when technically required (e.g. a framework demands it).
 
 ## Async & iteration
 

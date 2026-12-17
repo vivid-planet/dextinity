@@ -4,7 +4,7 @@ import { forwardRef, Inject, Injectable } from "@nestjs/common";
 import { DextinityValidationException } from "../common/errors/validation.exception.js";
 import type { WrapperType } from "../common/helper/wrapper-type.js";
 import { RedirectsService } from "../redirects/redirects.service.js";
-import { contentScopesAreEqual } from "../user-permissions/content-scopes-are-equal.js";
+import { contentScopesAreEqual } from "../user-permissions/content-scope-rules.js";
 import type { AttachedDocumentStrictInput } from "./dto/attached-document.input.js";
 import type { MovePageTreeNodesByPosInput, PageTreeNodeBaseCreateInput } from "./dto/page-tree-node.input.js";
 import { PageTreeSlugAvailability } from "./dto/page-tree-slug-availability.enum.js";

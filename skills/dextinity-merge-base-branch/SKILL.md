@@ -109,5 +109,3 @@ Push the branch and open the pull request against the target:
 - Add the `skip-greptile-review` label when creating it.
 - Description: one sentence on why, then only the resolutions that needed a decision, so the reviewer can check them: which side a conflict followed and why, and what you changed to fix breakage from step 4. Leave out conflicts that resolved mechanically and regenerated files.
 - Follow the pull request rules in `AGENTS.md` for everything else.
-
-The pull request must be merged with a merge commit, not squashed.

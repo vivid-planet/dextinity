@@ -6,7 +6,8 @@ import { createTheme, css, HtmlText, MjmlColumn, MjmlMailRoot, MjmlRaw, MjmlSect
 
 const config: Meta = {
     title: "Docs/Custom Component Examples",
-    parameters: { mailRoot: false, docs: { source: { type: "code" } } },
+    component: HtmlText,
+    parameters: { mailRoot: false },
 };
 
 export default config;

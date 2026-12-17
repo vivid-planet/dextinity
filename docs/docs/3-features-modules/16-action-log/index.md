@@ -26,7 +26,7 @@ import { ActionLogsModule } from "@dextinity/cms-api";
 export class AppModule {}
 ```
 
-The `ActionLog` table comes with the migrations of `@dextinity/cms-api`. Redirects and user permissions are logged as soon as the module is registered.
+The `ActionLog` table comes with the migrations of `@dextinity/cms-api`. Redirects, user permissions and the DAM's files, folders, media alternatives and settings are logged as soon as the module is registered.
 
 ### Log an entity
 

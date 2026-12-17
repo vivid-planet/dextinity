@@ -9,7 +9,7 @@ import { PAGE_TREE_CONFIG } from "../page-tree/page-tree.constants.js";
 import type { PageTreeConfig } from "../page-tree/page-tree.module.js";
 import { type PageTreeReadApi, PageTreeService } from "../page-tree/page-tree.service.js";
 import { type PageTreeNodeInterface, PageTreeNodeVisibility } from "../page-tree/types.js";
-import { contentScopesAreEqual } from "../user-permissions/content-scopes-are-equal.js";
+import { contentScopesAreEqual } from "../user-permissions/content-scope-rules.js";
 import { AffectedEntity } from "../user-permissions/decorators/affected-entity.decorator.js";
 import { RequiredPermission } from "../user-permissions/decorators/required-permission.decorator.js";
 import type { ContentScope } from "../user-permissions/interfaces/content-scope.interface.js";

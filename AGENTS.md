@@ -35,10 +35,6 @@ When running in the cloud/web environment and repo is cloned from scratch, if re
 
 When making changes to demo api, either start the api and verify it's running or at least run `pnpm run console --help` to verify AppModule is configured correctly and schema.gql/block-meta.json regenerates.
 
-## Comments
-
-Follow `rules/coding-guidelines/general.instructions.md#comments`. In addition, never reference the current task, ticket, or PR in comments — that context belongs in the PR description and rots in code.
-
 ## Linting
 
 After every change to a package or demo service, run `pnpm --filter <package-name> run lint:fix` (or `pnpm run lint:fix` in the repo root for all packages) and fix all remaining errors. `tsc` errors must be fixed manually — `lint:fix` does not cover type errors.

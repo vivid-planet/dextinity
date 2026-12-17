@@ -8,14 +8,6 @@ import { getMarksAtSelection } from "./getMarksAtSelection";
 
 const nonBreakingSpaceCharacter = "\u00a0";
 
-declare module "@tiptap/core" {
-    interface Commands<ReturnType> {
-        nonBreakingSpace: {
-            insertNonBreakingSpace: () => ReturnType;
-        };
-    }
-}
-
 const NonBreakingSpaceView = () => (
     <NodeViewWrapper as="span" style={{ position: "relative", letterSpacing: "0.9em" }}>
         <RteNonBreakingSpace

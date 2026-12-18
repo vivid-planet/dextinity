@@ -16,10 +16,6 @@ const config: Meta<typeof MjmlTipTapRichTextBlock> = {
     tags: ["autodocs"],
     parameters: {
         docs: {
-            source: {
-                // "code" shows the story's own source, which creates the theme and the block, instead of the rendered JSX.
-                type: "code",
-            },
             description: {
                 // Duplicates the TSDoc on MjmlTipTapRichTextBlock in createTipTapRichTextBlock.tsx — Storybook cannot read it from factory return type properties. Update both when the description changes.
                 component: "Renders CMS TipTapRichText block data as one `MjmlText` per text block. Must be placed within an `MjmlColumn`.",

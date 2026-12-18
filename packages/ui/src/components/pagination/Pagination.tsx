@@ -4,6 +4,7 @@ import { forwardRef, type HTMLAttributes, useState } from "react";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import { IconButton } from "../iconButton/IconButton";
+import { useLabels } from "../labelsProvider/LabelsProvider";
 import { Menu } from "../menu/Menu";
 import { MenuRadioGroup } from "../menu/MenuRadioGroup";
 import { MenuRadioItem } from "../menu/MenuRadioItem";
@@ -145,7 +146,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
     },
     ref,
 ) {
-    const labels = { ...defaultPaginationLabels, ...labelsProp };
+    const labels = useLabels("Pagination", defaultPaginationLabels, labelsProp);
     const pageCount = total != null ? Math.max(1, Math.ceil(total / pageSize)) : undefined;
     const ownerState: PaginationOwnerState = { page, pageCount };
     const [pageSizeMenuOpen, setPageSizeMenuOpen] = useState(false);

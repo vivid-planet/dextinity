@@ -1,4 +1,5 @@
 import {
+    CrudMoreActionsMenu,
     FillSpace,
     Stack,
     StackPage,
@@ -9,12 +10,11 @@ import {
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
 } from "@dextinity/admin";
-import { ActionLogsGrid, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
+import { ActionLogMenuItem, ActionLogsGrid, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
 import type { DocumentNode } from "graphql";
 import type { JSX, ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import { ActionLogPageMoreActionsMenu } from "../common/ActionLogPageMoreActionsMenu";
 import { useBrevoConfig } from "../common/BrevoConfigProvider";
 import { ConfigVerification } from "../configVerification/ConfigVerification";
 import { type EditTargetGroupFinalFormValues, TargetGroupForm, type TargetGroupFormInput } from "./TargetGroupForm";
@@ -58,7 +58,7 @@ export function createTargetGroupsPage<
                             <Toolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
                                 <FillSpace />
                                 <ToolbarActions>
-                                    <ActionLogPageMoreActionsMenu />
+                                    <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
                                 </ToolbarActions>
                             </Toolbar>
                             <TargetGroupsGrid scope={scope} exportTargetGroupOptions={exportTargetGroupOptions} />

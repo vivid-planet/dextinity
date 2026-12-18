@@ -14,9 +14,9 @@ import {
     useStackApi,
     useStackSwitchApi,
 } from "@dextinity/admin";
-import { ArrowLeft, Time } from "@dextinity/admin-icons";
+import { ArrowLeft } from "@dextinity/admin-icons";
 import {
-    ActionLogDialog,
+    ActionLogMenuItem,
     BlockAdminComponentRoot,
     BlockAdminTabLabel,
     type BlockInterface,
@@ -37,7 +37,7 @@ import {
 } from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { isBefore } from "date-fns";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { useBrevoConfig } from "../../common/BrevoConfigProvider";
@@ -79,7 +79,6 @@ export function EmailCampaignForm({ id, EmailCampaignContentBlock, scope }: Form
     const stackSwitchApi = useStackSwitchApi();
     const client = useApolloClient();
     const mode = id ? "edit" : "add";
-    const [isActionLogOpen, setIsActionLogOpen] = useState(false);
     const previewApi = useBlockPreview();
     const formApiRef = useFormApiRef<EmailCampaignState>();
     const blockContext = useBlockContext();
@@ -249,25 +248,18 @@ export function EmailCampaignForm({ id, EmailCampaignContentBlock, scope }: Form
                 <ToolbarFillSpace />
                 <ToolbarActions>
                     {id && (
-                        <>
-                            <CrudMoreActionsMenu
-                                overallActions={[
-                                    {
-                                        label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
-                                        icon: <Time />,
-                                        onClick: () => setIsActionLogOpen(true),
-                                    },
-                                ]}
-                            />
-                            <ActionLogDialog
-                                entity="BrevoEmailCampaign"
-                                entityId={id}
-                                name={state.title}
-                                scope={scope}
-                                open={isActionLogOpen}
-                                onClose={() => setIsActionLogOpen(false)}
-                            />
-                        </>
+                        <CrudMoreActionsMenu
+                            overallActions={[
+                                <ActionLogMenuItem
+                                    key="actionLog"
+                                    openIn="dialog"
+                                    entity="BrevoEmailCampaign"
+                                    entityId={id}
+                                    name={state.title}
+                                    scope={scope}
+                                />,
+                            ]}
+                        />
                     )}
                     {saveButton}
                 </ToolbarActions>

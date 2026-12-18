@@ -1,4 +1,5 @@
 import {
+    CrudMoreActionsMenu,
     FillSpace,
     Stack,
     StackPage,
@@ -8,11 +9,10 @@ import {
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
 } from "@dextinity/admin";
-import { ActionLogsGrid, type BlockInterface, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
+import { ActionLogMenuItem, ActionLogsGrid, type BlockInterface, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
 import type { JSX } from "react";
 import { useIntl } from "react-intl";
 
-import { ActionLogPageMoreActionsMenu } from "../common/ActionLogPageMoreActionsMenu";
 import { useBrevoConfig } from "../common/BrevoConfigProvider";
 import { ConfigVerification } from "../configVerification/ConfigVerification";
 import { EmailCampaignsGrid } from "./EmailCampaignsGrid";
@@ -51,7 +51,7 @@ export function createEmailCampaignsPage({ EmailCampaignContentBlock }: CreateEm
                             <StackToolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
                                 <FillSpace />
                                 <ToolbarActions>
-                                    <ActionLogPageMoreActionsMenu />
+                                    <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
                                 </ToolbarActions>
                             </StackToolbar>
                             <EmailCampaignsGrid scope={scope} EmailCampaignContentBlock={EmailCampaignContentBlock} />

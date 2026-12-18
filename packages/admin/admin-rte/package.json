@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/admin-rte",
-    "version": "11.0.0-beta.0",
+    "version": "11.0.0-beta.1",
     "description": "Dextinity Admin Rich Text Editor component",
     "repository": {
         "directory": "packages/admin/admin-rte",

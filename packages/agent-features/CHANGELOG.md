@@ -1,5 +1,18 @@
 # @comet/agent-features
 
+## 11.0.0-beta.1
+
+### Minor Changes
+
+- 9575247: Add the `dextinity-action-log` skill, which adds the action log to an entity in the API and the admin
+
+### Patch Changes
+
+- 142b5fe: Add `ActionLogMenuItem` and `ActionLogDialogProvider` to the `dextinity-action-log` skill
+- b4680cf: Add a rule to the general coding guidelines to never refer to the current task, ticket, or pull request in a code comment
+- 0735fb0: Remove the repeated naming table from `references/admin-patterns.md` of the `dextinity-block` skill
+- 50d165a: Remove the repeated naming table from `references/site-patterns.md` of the `dextinity-block` skill
+
 ## 11.0.0-beta.0
 
 ### Major Changes

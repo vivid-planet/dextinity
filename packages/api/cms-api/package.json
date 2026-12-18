@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/cms-api",
-    "version": "11.0.0-beta.0",
+    "version": "11.0.0-beta.1",
     "description": "Dextinity CMS API package",
     "repository": {
         "directory": "packages/api/cms-api",

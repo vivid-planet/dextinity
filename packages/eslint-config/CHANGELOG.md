@@ -1,5 +1,11 @@
 # @comet/eslint-config
 
+## 11.0.0-beta.1
+
+### Patch Changes
+
+- @dextinity/eslint-plugin@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

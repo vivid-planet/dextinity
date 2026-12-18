@@ -11,6 +11,7 @@ import { ProductLogo, ProductSign } from "../ProductLogo";
 import { StoryAssistant } from "../StoryAssistant";
 import styles from "./PageTypeShell.module.scss";
 import { usePrototypeNavigation } from "./prototypeNavigation";
+import { usePrototypeSession } from "./prototypeSession";
 import { ShellCommandPalette } from "./ShellCommandPalette";
 
 function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
@@ -50,6 +51,7 @@ export interface PageTypeShellProps {
  */
 export function PageTypeShell({ currentId, overlay, children }: PropsWithChildren<PageTypeShellProps>) {
     const prototype = usePrototypeNavigation();
+    const session = usePrototypeSession();
     const [ownNavCollapsed, setOwnNavCollapsed] = useState(false);
     const navCollapsed = prototype?.navCollapsed ?? ownNavCollapsed;
     const setNavCollapsed = prototype?.onNavCollapsedChange ?? setOwnNavCollapsed;
@@ -64,10 +66,16 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                 topBar={
                     <TopBar
                         onSearchClick={() => setCommandPaletteOpen(true)}
-                        scope={<StoryScopeSwitcher />}
+                        scope={
+                            <StoryScopeSwitcher
+                                key={`scope-${session?.userName}`}
+                                dimensions={session?.scope?.dimensions}
+                                initialValue={session?.scope?.initialValue}
+                            />
+                        }
                         assistantSwitch={<AiAssistantSwitch />}
                         infoMenu={<StoryInfoMenu />}
-                        userMenu={<StoryUserMenu />}
+                        userMenu={<StoryUserMenu key={`user-${session?.userName}`} name={session?.userName} role={session?.userRole} />}
                     />
                 }
                 assistant={<StoryAssistant onClose={() => setAssistantOpen(false)} />}
@@ -77,6 +85,7 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                 onNavCollapsedChange={setNavCollapsed}
                 disableKeyboardShortcuts
             >
+                {session?.banner != null && <div className={styles.sessionBanner}>{session.banner}</div>}
                 {children}
             </AppShell>
             <ShellCommandPalette

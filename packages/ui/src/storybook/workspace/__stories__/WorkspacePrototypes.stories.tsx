@@ -26,3 +26,12 @@ export const Cms: Story = {
     name: "CMS",
     render: () => <CmsPrototype />,
 };
+
+/**
+ * The CMS with the second version of the page editor: the blocks of all levels in one tree, an inspector for the open block, and actions
+ * that show only where and when they apply.
+ */
+export const CmsEditorV2: Story = {
+    name: "CMS · Editor v2",
+    render: () => <CmsPrototype editorVersion="v2" />,
+};

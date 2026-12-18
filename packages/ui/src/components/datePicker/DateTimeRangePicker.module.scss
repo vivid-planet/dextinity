@@ -1,0 +1,47 @@
+@use "../../theme/forcedColors" as forced-colors;
+@use "dateField";
+
+.dateInput {
+    @include dateField.input;
+
+    min-inline-size: 6.5em;
+}
+
+.timeSeparator {
+    @include dateField.separator;
+
+    align-self: center;
+    inline-size: var(--dextinity-line-width);
+    block-size: 1.2em;
+    background: var(--dextinity-date-picker-separator-color);
+    opacity: var(--dextinity-date-picker-separator-opacity);
+
+    @include forced-colors.fill;
+}
+
+.timeInput {
+    @include dateField.input;
+
+    flex: 0 1 6.5em;
+    min-inline-size: 5em;
+}
+
+.timeTrigger {
+    @include dateField.button;
+
+    margin-inline-end: 0;
+}
+
+.separator {
+    @include dateField.separator;
+
+    --dextinity-icon-size: var(--dextinity-icon-size-xsmall);
+}
+
+.clear {
+    @include dateField.clear-button;
+}
+
+.trigger {
+    @include dateField.button;
+}

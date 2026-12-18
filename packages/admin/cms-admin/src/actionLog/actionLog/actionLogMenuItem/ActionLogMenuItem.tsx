@@ -1,6 +1,7 @@
-import { CrudMoreActionsMenuItem, useStackSwitchApi } from "@dextinity/admin";
+import { CrudMoreActionsMenuContext, CrudMoreActionsMenuItem, useStackSwitchApi } from "@dextinity/admin";
 import { Time } from "@dextinity/admin-icons";
 import { ListItemIcon, ListItemText } from "@mui/material";
+import { useContext } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { type OpenActionLogDialogOptions, useActionLogDialog } from "./ActionLogDialogProvider";
@@ -22,11 +23,13 @@ export type ActionLogMenuItemProps =
       } & OpenActionLogDialogOptions);
 
 /**
- * A menu item for the `overallActions` of a `CrudMoreActionsMenu`.
+ * A menu item for the `overallActions` of a `CrudMoreActionsMenu`. Like the other overall actions, it is disabled
+ * while rows are selected.
  */
 export function ActionLogMenuItem(props: ActionLogMenuItemProps) {
     const stackSwitchApi = useStackSwitchApi();
     const { openActionLogDialog } = useActionLogDialog();
+    const { selectionSize } = useContext(CrudMoreActionsMenuContext);
 
     const handleClick = () => {
         if (props.openIn === "page") {
@@ -38,7 +41,7 @@ export function ActionLogMenuItem(props: ActionLogMenuItemProps) {
     };
 
     return (
-        <CrudMoreActionsMenuItem onClick={handleClick}>
+        <CrudMoreActionsMenuItem onClick={handleClick} disabled={selectionSize > 0}>
             <ListItemIcon>
                 <Time />
             </ListItemIcon>

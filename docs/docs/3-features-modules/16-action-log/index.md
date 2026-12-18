@@ -66,7 +66,7 @@ Every user who may read the action log of an entity reads its complete snapshot,
 apiToken: string;
 ```
 
-This also leaves out the ID of a hidden relation.
+This also leaves out the IDs of a hidden relation, including a many-to-many selection.
 
 :::
 

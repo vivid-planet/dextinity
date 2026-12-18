@@ -1,5 +1,12 @@
 # @comet/brevo-api
 
+## 11.0.0-beta.1
+
+### Patch Changes
+
+- Updated dependencies [89b0de0]
+    - @dextinity/cms-api@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

@@ -1,5 +1,12 @@
 # @comet/admin-date-time
 
+## 11.0.0-beta.1
+
+### Patch Changes
+
+- @dextinity/admin@11.0.0-beta.1
+    - @dextinity/admin-icons@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

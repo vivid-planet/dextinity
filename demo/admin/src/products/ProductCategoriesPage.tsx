@@ -1,4 +1,5 @@
 import {
+    CrudMoreActionsMenu,
     FillSpace,
     SaveBoundary,
     SaveBoundarySaveButton,
@@ -11,8 +12,7 @@ import {
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
 } from "@dextinity/admin";
-import { ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
-import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
+import { ActionLogMenuItem, ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
 import { useIntl } from "react-intl";
 
 import { ProductCategoriesGrid } from "./categories/ProductCategoriesGrid";
@@ -24,7 +24,11 @@ const FormToolbar = ({ id }: { id?: string }) => (
         <ToolbarAutomaticTitleItem />
         <FillSpace />
         <ToolbarActions>
-            {id && <ActionLogMoreActionsMenu entityId={id} entity="ProductCategory" />}
+            {id && (
+                <CrudMoreActionsMenu
+                    overallActions={[<ActionLogMenuItem key="actionLog" openIn="dialog" entity="ProductCategory" entityId={id} />]}
+                />
+            )}
             <SaveBoundarySaveButton />
         </ToolbarActions>
     </StackToolbar>

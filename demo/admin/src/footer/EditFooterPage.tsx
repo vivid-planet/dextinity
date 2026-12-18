@@ -1,6 +1,7 @@
 import { gql } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client/react";
 import {
+    CrudMoreActionsMenu,
     FillSpace,
     MainContent,
     messages,
@@ -12,6 +13,7 @@ import {
     useCurrentRouteMatch,
 } from "@dextinity/admin";
 import {
+    ActionLogMenuItem,
     BlockAdminComponentRoot,
     BlockPreviewWithTabs,
     type BlockState,
@@ -29,7 +31,6 @@ import {
     useSiteConfig,
 } from "@dextinity/cms-admin";
 import type { FooterContentBlockInput } from "@src/blocks.generated";
-import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
 import { deepEqual } from "fast-equals";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
@@ -195,7 +196,11 @@ export function EditFooterPage(): JSX.Element | null {
                 </ToolbarTitleItem>
                 <FillSpace />
                 <ToolbarActions>
-                    {data?.footer && <ActionLogMoreActionsMenu entityId={data.footer.id} entity="Footer" />}
+                    {data?.footer && (
+                        <CrudMoreActionsMenu
+                            overallActions={[<ActionLogMenuItem key="actionLog" openIn="dialog" entity="Footer" entityId={data.footer.id} />]}
+                        />
+                    )}
                     <SaveButton disabled={!hasChanges} loading={saving} hasErrors={hasSaveErrors != null} onClick={handleSavePage} />
                 </ToolbarActions>
             </StackToolbar>

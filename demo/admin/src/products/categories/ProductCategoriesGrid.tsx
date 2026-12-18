@@ -3,6 +3,7 @@ import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
     Button,
     CrudContextMenu,
+    CrudMoreActionsMenu,
     DataGridToolbar,
     FillSpace,
     type GridColDef,
@@ -15,10 +16,9 @@ import {
     useStackSwitchApi,
 } from "@dextinity/admin";
 import { Add as AddIcon, Edit as EditIcon } from "@dextinity/admin-icons";
-import { useAiModeDataGridToolset } from "@dextinity/cms-admin";
+import { ActionLogMenuItem, useAiModeDataGridToolset } from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { DataGridPro, type GridRowOrderChangeParams, type GridSlotsComponent } from "@mui/x-data-grid-pro";
-import { ActionLogPageMoreActionsMenu } from "@src/common/actionLog/ActionLogPageMoreActionsMenu";
 import { useMemo } from "react";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
@@ -76,7 +76,7 @@ function ProductCategoriesGridToolbar() {
         <DataGridToolbar>
             <GridToolbarQuickFilter />
             <FillSpace />
-            <ActionLogPageMoreActionsMenu />
+            <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
             <Button responsive startIcon={<AddIcon />} component={StackLink} pageName="add" payload="add">
                 <FormattedMessage id="productCategory.productCategoriesGrid.newEntry" defaultMessage="New Product Category" />
             </Button>

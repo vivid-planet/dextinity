@@ -3,6 +3,7 @@ import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
     Button,
     CrudContextMenu,
+    CrudMoreActionsMenu,
     DataGridToolbar,
     FillSpace,
     type GridColDef,
@@ -11,9 +12,9 @@ import {
     usePersistentColumnState,
 } from "@dextinity/admin";
 import { Add as AddIcon, Edit as EditIcon } from "@dextinity/admin-icons";
+import { ActionLogMenuItem } from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { DataGridPro, type GridSlotsComponent } from "@mui/x-data-grid-pro";
-import { ActionLogPageMoreActionsMenu } from "@src/common/actionLog/ActionLogPageMoreActionsMenu";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -47,7 +48,7 @@ function ProductHighlightsGridToolbar() {
     return (
         <DataGridToolbar>
             <FillSpace />
-            <ActionLogPageMoreActionsMenu />
+            <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
             <Button responsive startIcon={<AddIcon />} component={StackLink} pageName="add" payload="add">
                 <FormattedMessage id="productHighlight.productHighlightsForm.newEntry" defaultMessage="New Product Highlight" />
             </Button>

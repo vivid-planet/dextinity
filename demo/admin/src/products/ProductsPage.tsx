@@ -18,7 +18,6 @@ import {
     useStackSwitch,
 } from "@dextinity/admin";
 import { ActionLogMenuItem, ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
-import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
 import { useIntl } from "react-intl";
 
 import { ProductForm } from "./ProductForm";
@@ -100,9 +99,15 @@ const ProductsPage = () => {
                                                             <ToolbarAutomaticTitleItem />
                                                             <FillSpace />
                                                             <ToolbarActions>
-                                                                <ActionLogMoreActionsMenu
-                                                                    entityId={selectedProductVariantId}
-                                                                    entity="ProductVariant"
+                                                                <CrudMoreActionsMenu
+                                                                    overallActions={[
+                                                                        <ActionLogMenuItem
+                                                                            key="actionLog"
+                                                                            openIn="dialog"
+                                                                            entity="ProductVariant"
+                                                                            entityId={selectedProductVariantId}
+                                                                        />,
+                                                                    ]}
                                                                 />
                                                                 <SaveBoundarySaveButton />
                                                             </ToolbarActions>

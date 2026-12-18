@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactNode } from "react";
 
 import { MjmlImage } from "../../components/image/MjmlImage.js";
 import { MjmlMailRoot } from "../../components/mailRoot/MjmlMailRoot.js";
@@ -62,35 +61,6 @@ export const Default: StoryObj = {
             }
         `);
 
-        function MailHeaderDefaultLayout({ className }: { className?: string }): ReactNode {
-            return (
-                <MjmlSection indent disableResponsiveBehavior className={className}>
-                    <MjmlColumn width="120px" verticalAlign="middle">
-                        <MjmlImage src="https://picsum.photos/seed/4/240/80" alt="Logo" align="left" width={120} />
-                    </MjmlColumn>
-                    <MjmlColumn width={`${textColumnWidth}px`} verticalAlign="middle">
-                        <MjmlText align="right">
-                            <strong style={{ fontWeight: "bold" }}>DESKTOP</strong> — this text shows only at 600px and wider.
-                        </MjmlText>
-                    </MjmlColumn>
-                </MjmlSection>
-            );
-        }
-
-        function MailHeaderMobileLayout(): ReactNode {
-            return (
-                <MjmlSection indent>
-                    <MjmlColumn>
-                        <MjmlImage src="https://picsum.photos/seed/5/240/80" alt="Logo" align="center" width={120} />
-                        <MjmlSpacer height={16} />
-                        <MjmlText align="center">
-                            <strong style={{ fontWeight: "bold" }}>MOBILE</strong> — this text shows only below 600px.
-                        </MjmlText>
-                    </MjmlColumn>
-                </MjmlSection>
-            );
-        }
-
         return (
             <MjmlMailRoot theme={theme}>
                 <MjmlSection indent>
@@ -107,11 +77,28 @@ export const Default: StoryObj = {
                     </MjmlColumn>
                 </MjmlSection>
 
-                <MailHeaderDefaultLayout className="mailHeader__defaultLayout" />
+                <MjmlSection indent disableResponsiveBehavior className="mailHeader__defaultLayout">
+                    <MjmlColumn width="120px" verticalAlign="middle">
+                        <MjmlImage src="https://picsum.photos/seed/4/240/80" alt="Logo" align="left" width={120} />
+                    </MjmlColumn>
+                    <MjmlColumn width={`${textColumnWidth}px`} verticalAlign="middle">
+                        <MjmlText align="right">
+                            <strong style={{ fontWeight: "bold" }}>DESKTOP</strong> — this text shows only at 600px and wider.
+                        </MjmlText>
+                    </MjmlColumn>
+                </MjmlSection>
 
                 {/* The hiding styles must go on a `<div>`: a section compiles to a table, and `max-height` has no effect on a table. */}
                 <MjmlHtml html={`<div class="mailHeader__mobileLayout" style="${mobileLayoutHideStyles}">`} />
-                <MailHeaderMobileLayout />
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlImage src="https://picsum.photos/seed/5/240/80" alt="Logo" align="center" width={120} />
+                        <MjmlSpacer height={16} />
+                        <MjmlText align="center">
+                            <strong style={{ fontWeight: "bold" }}>MOBILE</strong> — this text shows only below 600px.
+                        </MjmlText>
+                    </MjmlColumn>
+                </MjmlSection>
                 <MjmlHtml html="</div>" />
 
                 <MjmlSection indent>

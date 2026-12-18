@@ -68,16 +68,31 @@ export const Default: StoryObj = {
             }
         `);
 
-        const SymmetricThreeColumnSection = () => {
-            const columnGap = 20;
-            const halfColumnGap = columnGap / 2;
-            const availableContentWidth = theme.sizes.bodyWidth - 2 * getDefaultFromResponsiveValue(theme.sizes.contentIndentation);
-            const contentWidthPerColumn = (availableContentWidth - 2 * columnGap) / 3;
+        const columnGap = 20;
+        const halfColumnGap = columnGap / 2;
+        const availableContentWidth = theme.sizes.bodyWidth - 2 * getDefaultFromResponsiveValue(theme.sizes.contentIndentation);
+        const contentWidthPerColumn = (availableContentWidth - 2 * columnGap) / 3;
 
-            const outerColumnWidth = `${((contentWidthPerColumn + halfColumnGap) / availableContentWidth) * 100}%`;
-            const innerColumnWidth = `${((contentWidthPerColumn + columnGap) / availableContentWidth) * 100}%`;
+        const outerColumnWidth = `${((contentWidthPerColumn + halfColumnGap) / availableContentWidth) * 100}%`;
+        const innerColumnWidth = `${((contentWidthPerColumn + columnGap) / availableContentWidth) * 100}%`;
 
-            return (
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlSpacer height={30} />
+                        <MjmlText variant="heading" bottomSpacing>
+                            Three column layout
+                        </MjmlText>
+                        <MjmlText>
+                            Three columns require explicit width compensation. Inner columns have padding on both sides while outer columns only have
+                            it on one side, so inner columns are given a wider width to keep all content areas equal. On mobile, a flex reset
+                            neutralizes the desktop widths so columns can size equally and then stack.
+                        </MjmlText>
+                        <MjmlSpacer height={30} />
+                    </MjmlColumn>
+                </MjmlSection>
+
                 <MjmlSection indent disableResponsiveBehavior className="symmetricThreeColumnsSection">
                     <MjmlColumn width={outerColumnWidth} paddingRight={halfColumnGap} className="symmetricThreeColumnsSection__column">
                         <MjmlText variant="subheading" bottomSpacing>
@@ -114,27 +129,6 @@ export const Default: StoryObj = {
                         </MjmlText>
                     </MjmlColumn>
                 </MjmlSection>
-            );
-        };
-
-        return (
-            <MjmlMailRoot theme={theme}>
-                <MjmlSection indent>
-                    <MjmlColumn>
-                        <MjmlSpacer height={30} />
-                        <MjmlText variant="heading" bottomSpacing>
-                            Three column layout
-                        </MjmlText>
-                        <MjmlText>
-                            Three columns require explicit width compensation. Inner columns have padding on both sides while outer columns only have
-                            it on one side, so inner columns are given a wider width to keep all content areas equal. On mobile, a flex reset
-                            neutralizes the desktop widths so columns can size equally and then stack.
-                        </MjmlText>
-                        <MjmlSpacer height={30} />
-                    </MjmlColumn>
-                </MjmlSection>
-
-                <SymmetricThreeColumnSection />
 
                 <MjmlSection indent>
                     <MjmlColumn>
@@ -182,16 +176,37 @@ export const NeverStacks: StoryObj = {
             }
         `);
 
-        const NeverStackingThreeColumnSection = () => {
-            const columnGap = 20;
-            const halfColumnGap = columnGap / 2;
-            const availableContentWidth = theme.sizes.bodyWidth - 2 * getDefaultFromResponsiveValue(theme.sizes.contentIndentation);
-            const contentWidthPerColumn = (availableContentWidth - 2 * columnGap) / 3;
+        const columnGap = 20;
+        const halfColumnGap = columnGap / 2;
+        const availableContentWidth = theme.sizes.bodyWidth - 2 * getDefaultFromResponsiveValue(theme.sizes.contentIndentation);
+        const contentWidthPerColumn = (availableContentWidth - 2 * columnGap) / 3;
 
-            const outerColumnWidth = `${((contentWidthPerColumn + halfColumnGap) / availableContentWidth) * 100}%`;
-            const innerColumnWidth = `${((contentWidthPerColumn + columnGap) / availableContentWidth) * 100}%`;
+        const outerColumnWidth = `${((contentWidthPerColumn + halfColumnGap) / availableContentWidth) * 100}%`;
+        const innerColumnWidth = `${((contentWidthPerColumn + columnGap) / availableContentWidth) * 100}%`;
 
-            return (
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlSpacer height={30} />
+                        <MjmlText variant="heading" bottomSpacing>
+                            Three columns that never stack
+                        </MjmlText>
+                        <MjmlText bottomSpacing>
+                            Same width compensation and flex-reset mechanic as the default three-column layout, without the mobile stacking override
+                            so columns stay side-by-side at every viewport.
+                        </MjmlText>
+                        <MjmlText bottomSpacing>
+                            Both layouts set <code>disableResponsiveBehavior</code> to get the inline widths. It also suppresses MJML&apos;s own
+                            mobile auto-stack, which is the wanted result here, so no <code>mobile</code> block replaces it.
+                        </MjmlText>
+                        <MjmlText>
+                            Suitable for short, fixed-value rows — metrics, numeric summaries, icon strips — that remain readable even when narrow.
+                        </MjmlText>
+                        <MjmlSpacer height={30} />
+                    </MjmlColumn>
+                </MjmlSection>
+
                 <MjmlSection indent disableResponsiveBehavior className="neverStackingThreeColumnsSection">
                     <MjmlColumn width={outerColumnWidth} paddingRight={halfColumnGap} className="neverStackingThreeColumnsSection__column">
                         <MjmlText variant="subheading" bottomSpacing>
@@ -217,33 +232,6 @@ export const NeverStacks: StoryObj = {
                         <MjmlText>Dolor</MjmlText>
                     </MjmlColumn>
                 </MjmlSection>
-            );
-        };
-
-        return (
-            <MjmlMailRoot theme={theme}>
-                <MjmlSection indent>
-                    <MjmlColumn>
-                        <MjmlSpacer height={30} />
-                        <MjmlText variant="heading" bottomSpacing>
-                            Three columns that never stack
-                        </MjmlText>
-                        <MjmlText bottomSpacing>
-                            Same width compensation and flex-reset mechanic as the default three-column layout, without the mobile stacking override
-                            so columns stay side-by-side at every viewport.
-                        </MjmlText>
-                        <MjmlText bottomSpacing>
-                            Both layouts set <code>disableResponsiveBehavior</code> to get the inline widths. It also suppresses MJML&apos;s own
-                            mobile auto-stack, which is the wanted result here, so no <code>mobile</code> block replaces it.
-                        </MjmlText>
-                        <MjmlText>
-                            Suitable for short, fixed-value rows — metrics, numeric summaries, icon strips — that remain readable even when narrow.
-                        </MjmlText>
-                        <MjmlSpacer height={30} />
-                    </MjmlColumn>
-                </MjmlSection>
-
-                <NeverStackingThreeColumnSection />
 
                 <MjmlSection indent>
                     <MjmlColumn>

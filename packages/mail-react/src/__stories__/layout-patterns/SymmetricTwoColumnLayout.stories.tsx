@@ -52,11 +52,25 @@ export const Default: StoryObj = {
             }
         `);
 
-        const TwoColumnsSection = () => {
-            const columnGap = 20;
-            const halfGap = columnGap / 2;
+        const columnGap = 20;
+        const halfGap = columnGap / 2;
 
-            return (
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlSpacer height={30} />
+                        <MjmlText variant="heading" bottomSpacing>
+                            Two column layout
+                        </MjmlText>
+                        <MjmlText>
+                            Two columns with equal widths split evenly by MJML. Each column gets half-gap padding on its inner side to create the 20px
+                            gap. No explicit width calculation is needed.
+                        </MjmlText>
+                        <MjmlSpacer height={30} />
+                    </MjmlColumn>
+                </MjmlSection>
+
                 <MjmlSection indent disableResponsiveBehavior className="twoColumnsSection">
                     <MjmlColumn className="twoColumnsSection__leftColumn" paddingRight={halfGap}>
                         <MjmlText variant="subheading" bottomSpacing>
@@ -77,26 +91,6 @@ export const Default: StoryObj = {
                         </MjmlText>
                     </MjmlColumn>
                 </MjmlSection>
-            );
-        };
-
-        return (
-            <MjmlMailRoot theme={theme}>
-                <MjmlSection indent>
-                    <MjmlColumn>
-                        <MjmlSpacer height={30} />
-                        <MjmlText variant="heading" bottomSpacing>
-                            Two column layout
-                        </MjmlText>
-                        <MjmlText>
-                            Two columns with equal widths split evenly by MJML. Each column gets half-gap padding on its inner side to create the 20px
-                            gap. No explicit width calculation is needed.
-                        </MjmlText>
-                        <MjmlSpacer height={30} />
-                    </MjmlColumn>
-                </MjmlSection>
-
-                <TwoColumnsSection />
 
                 <MjmlSection indent>
                     <MjmlColumn>

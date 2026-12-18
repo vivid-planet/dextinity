@@ -56,16 +56,30 @@ export const Default: StoryObj = {
             }
         `);
 
-        const SymmetricFourColumnSection = () => {
-            const columnGap = 20;
-            const halfColumnGap = columnGap / 2;
-            const availableContentWidth = theme.sizes.bodyWidth - 2 * getDefaultFromResponsiveValue(theme.sizes.contentIndentation);
-            const contentWidthPerColumn = (availableContentWidth - 3 * columnGap) / 4;
+        const columnGap = 20;
+        const halfColumnGap = columnGap / 2;
+        const availableContentWidth = theme.sizes.bodyWidth - 2 * getDefaultFromResponsiveValue(theme.sizes.contentIndentation);
+        const contentWidthPerColumn = (availableContentWidth - 3 * columnGap) / 4;
 
-            const outerColumnWidth = `${((contentWidthPerColumn + halfColumnGap) / availableContentWidth) * 100}%`;
-            const innerColumnWidth = `${((contentWidthPerColumn + columnGap) / availableContentWidth) * 100}%`;
+        const outerColumnWidth = `${((contentWidthPerColumn + halfColumnGap) / availableContentWidth) * 100}%`;
+        const innerColumnWidth = `${((contentWidthPerColumn + columnGap) / availableContentWidth) * 100}%`;
 
-            return (
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlSpacer height={30} />
+                        <MjmlText variant="heading" bottomSpacing>
+                            Four column layout
+                        </MjmlText>
+                        <MjmlText>
+                            Four columns follow the same compensation pattern as three columns. The two inner columns each get a wider width to absorb
+                            their double-sided padding. On mobile, a flex reset neutralizes the desktop widths so columns can stack equally.
+                        </MjmlText>
+                        <MjmlSpacer height={30} />
+                    </MjmlColumn>
+                </MjmlSection>
+
                 <MjmlSection indent disableResponsiveBehavior className="symmetricFourColumnsSection">
                     <MjmlColumn width={outerColumnWidth} paddingRight={halfColumnGap} className="symmetricFourColumnsSection__column">
                         <MjmlText variant="subheading" bottomSpacing>
@@ -106,26 +120,6 @@ export const Default: StoryObj = {
                         <MjmlText>Voluptas laudantium cupiditate aut repudiandae iste fugiat nam quas debitis.</MjmlText>
                     </MjmlColumn>
                 </MjmlSection>
-            );
-        };
-
-        return (
-            <MjmlMailRoot theme={theme}>
-                <MjmlSection indent>
-                    <MjmlColumn>
-                        <MjmlSpacer height={30} />
-                        <MjmlText variant="heading" bottomSpacing>
-                            Four column layout
-                        </MjmlText>
-                        <MjmlText>
-                            Four columns follow the same compensation pattern as three columns. The two inner columns each get a wider width to absorb
-                            their double-sided padding. On mobile, a flex reset neutralizes the desktop widths so columns can stack equally.
-                        </MjmlText>
-                        <MjmlSpacer height={30} />
-                    </MjmlColumn>
-                </MjmlSection>
-
-                <SymmetricFourColumnSection />
 
                 <MjmlSection indent>
                     <MjmlColumn>

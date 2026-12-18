@@ -6,7 +6,7 @@ import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { type PrototypeSession, PrototypeSessionContext } from "../../pageTypes/prototypeSession";
 import { useScenario } from "../../scenario";
 import { PrototypeApp } from "../PrototypeApp";
-import { cmsPrototype } from "../prototypes";
+import { cmsEditorV2Prototype, cmsPrototype } from "../prototypes";
 import { accountSections, CmsAccount } from "./account/CmsAccount";
 import { AssetDetail } from "./assetLibrary/AssetDetail";
 import { AssetLibrary } from "./assetLibrary/AssetLibrary";
@@ -15,7 +15,7 @@ import { CmsDashboard } from "./CmsDashboard";
 import { cmsNavGroups, findArticle, findPage, getCmsPageLabel, type SitePage, siteTree } from "./cmsData";
 import { CmsNews } from "./CmsNews";
 import { CmsNewsEditor } from "./CmsNewsEditor";
-import { CmsPageEditor } from "./CmsPageEditor";
+import { CmsPageEditor, type EditorVersion } from "./CmsPageEditor";
 import { CmsPageTree } from "./CmsPageTree";
 import { CmsRedirects } from "./CmsRedirects";
 import { CmsSiteProvider, useCmsSite } from "./CmsSiteContext";
@@ -41,15 +41,15 @@ function findOmittedSamplePage(initialPages: SitePage[], pageId: string) {
     return section === "page-tree" && id != null && findInTree(initialPages, id) == null ? findPage(id) : undefined;
 }
 
-function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string) {
+function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string, editorVersion: EditorVersion) {
     const [section, id] = pageId.split("/");
     const treePage = findTreePage(pages, pageId);
     if (treePage) {
-        return <CmsPageEditor page={treePage} trail={findTrail(pages, treePage.id) ?? []} />;
+        return <CmsPageEditor page={treePage} trail={findTrail(pages, treePage.id) ?? []} version={editorVersion} />;
     }
     const samplePage = findOmittedSamplePage(initialPages, pageId);
     if (samplePage) {
-        return <CmsPageEditor page={samplePage} trail={findTrail(siteTree, samplePage.id) ?? []} />;
+        return <CmsPageEditor page={samplePage} trail={findTrail(siteTree, samplePage.id) ?? []} version={editorVersion} />;
     }
     if (section === "assets" && id != null) {
         return <AssetDetail assetId={id} />;
@@ -147,7 +147,7 @@ function ImpersonationBanner({ user }: { user: CmsUser }) {
 }
 
 // The page tree changes while the prototype runs, so its pages, e.g. one just added, open from the tree's current state
-function CmsApp() {
+function CmsApp({ editorVersion }: { editorVersion: EditorVersion }) {
     const { pages, initialPages } = useCmsSite();
     const { currentUser, impersonatedUser } = useCmsUsers();
     const user = impersonatedUser ?? currentUser;
@@ -162,9 +162,9 @@ function CmsApp() {
     return (
         <PrototypeSessionContext.Provider value={session}>
             <PrototypeApp
-                prototype={cmsPrototype}
+                prototype={editorVersion === "v2" ? cmsEditorV2Prototype : cmsPrototype}
                 navGroups={getNavGroups(user)}
-                renderPage={(pageId) => renderPage(pages, initialPages, pageId)}
+                renderPage={(pageId) => renderPage(pages, initialPages, pageId, editorVersion)}
                 getPageLabel={(pageId) =>
                     pageId.startsWith("page-tree/")
                         ? (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label
@@ -179,13 +179,13 @@ function CmsApp() {
  * A classic website CMS: the overview, the page tree with the page editor, structured data (news) with list and form, and the asset
  * library with the detail page of an asset, the redirects that moving pages creates, and the users with their roles and rights.
  */
-export function CmsPrototype() {
+export function CmsPrototype({ editorVersion = "v1" }: { editorVersion?: EditorVersion }) {
     const scenario = useScenario();
     return (
         <CmsSiteProvider key={scenario} scenario={scenario}>
             <AssetLibraryProvider key={scenario} scenario={scenario}>
                 <CmsUsersProvider>
-                    <CmsApp />
+                    <CmsApp editorVersion={editorVersion} />
                 </CmsUsersProvider>
             </AssetLibraryProvider>
         </CmsSiteProvider>

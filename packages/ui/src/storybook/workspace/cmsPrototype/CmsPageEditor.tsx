@@ -13,6 +13,8 @@ import { Input } from "../../../components/input/Input";
 import { matchesKeyboardShortcut, useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
 import { Menu } from "../../../components/menu/Menu";
 import { MenuCheckboxItem } from "../../../components/menu/MenuCheckboxItem";
+import { MenuItem } from "../../../components/menu/MenuItem";
+import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../components/saveState/SaveState";
@@ -30,6 +32,7 @@ import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { BlockFinder, type BlockFinderFilter, isFinding } from "./BlockFinder";
 import { BlockGallery } from "./BlockGallery";
+import { BlockStructurePanel } from "./BlockStructurePanel";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
@@ -92,6 +95,8 @@ import { useBlockHistory } from "./useBlockHistory";
 import { type BlockSnippet, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
+
+export type EditorVersion = "v1" | "v2";
 
 interface SeoForm {
     metaTitle: string;
@@ -283,7 +288,11 @@ function SettingsFields({
     );
 }
 
-export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
+/**
+ * The page editor. `v2` shows the blocks as one tree with an inspector, and shows the actions only where and when they apply.
+ */
+export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage; trail: SitePage[]; version?: EditorVersion }) {
+    const isV2 = version === "v2";
     const prototype = usePrototypeNavigation();
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
@@ -295,6 +304,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [findFilter, setFindFilter] = useState<BlockFinderFilter | null>(null);
     const [dragType, setDragType] = useState<PageBlockType | null>(null);
     const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
+    const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
     const [direction, setDirection] = useState<"forward" | "back" | null>(null);
     const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -358,7 +368,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         if (leftBlockId.current != null) {
             const row = rowElements.current.get(leftBlockId.current);
             row?.scrollIntoView({ block: "nearest" });
-            row?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+            (row?.getAttribute("role") === "treeitem" ? row : row?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
             leftBlockId.current = null;
         }
     }, [openId]);
@@ -646,18 +656,20 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
 
     const previewActions = (
         <>
-            <Tooltip content={preferences.isFocusMode ? "Show all blocks evenly" : "Dim all but the selected block"}>
-                <IconButton
-                    variant="text"
-                    color="secondary"
-                    size="small"
-                    aria-label="Focus mode"
-                    aria-pressed={preferences.isFocusMode}
-                    onClick={() => updatePreferences({ isFocusMode: !preferences.isFocusMode })}
-                >
-                    <Icon name="contrast" />
-                </IconButton>
-            </Tooltip>
+            {!isV2 && (
+                <Tooltip content={preferences.isFocusMode ? "Show all blocks evenly" : "Dim all but the selected block"}>
+                    <IconButton
+                        variant="text"
+                        color="secondary"
+                        size="small"
+                        aria-label="Focus mode"
+                        aria-pressed={preferences.isFocusMode}
+                        onClick={() => updatePreferences({ isFocusMode: !preferences.isFocusMode })}
+                    >
+                        <Icon name="contrast" />
+                    </IconButton>
+                </Tooltip>
+            )}
             {(hiddenCount > 0 || isLiveView) && (
                 <Tooltip
                     content={isLiveView ? "Hidden blocks are left out, as on the website" : `Shows the page without the ${hiddenCount} hidden blocks`}
@@ -785,84 +797,37 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                 rowRef: trackElement(rowElements.current),
                                             }}
                                         >
-                                            <div className={styles.blockLevel}>
-                                                <BlockFinder
-                                                    entries={outlineEntries}
-                                                    changedIds={changedIds}
-                                                    query={findQuery}
-                                                    onQueryChange={setFindQuery}
-                                                    filter={findFilter}
-                                                    onFilterChange={setFindFilter}
-                                                    hoveredId={hoveredId}
-                                                    onHover={setHoveredId}
-                                                    onOpen={(id) => {
-                                                        setFindQuery("");
-                                                        setFindFilter(null);
-                                                        open(id);
-                                                    }}
-                                                />
-                                                <div className={styles.blockNavigation} hidden={isFindingBlocks}>
-                                                    <Tooltip content="Up one level">
-                                                        <IconButton
-                                                            variant="text"
-                                                            color="secondary"
-                                                            size="small"
-                                                            aria-label="Up one level"
-                                                            disabled={openBlock == null}
-                                                            onClick={goUp}
-                                                        >
-                                                            <Icon name="arrow-up" />
-                                                        </IconButton>
-                                                    </Tooltip>
-                                                    <Breadcrumbs
-                                                        separator="›"
-                                                        maxItems={4}
-                                                        labels={{ breadcrumbs: "Open block" }}
-                                                        items={[
-                                                            { label: "Page", onClick: () => open(null) },
-                                                            ...openPath.map((block) => ({ label: blockLabel(block), onClick: () => open(block.id) })),
-                                                        ]}
-                                                    />
-                                                    <span className={styles.historyActions}>
-                                                        <Tooltip content="Undo · ⌘Z">
-                                                            <IconButton
-                                                                variant="text"
-                                                                color="secondary"
-                                                                size="small"
-                                                                aria-label="Undo the last change"
-                                                                disabled={history.undoCount === 0}
-                                                                onClick={history.undo}
-                                                            >
-                                                                <Icon name="undo" />
-                                                            </IconButton>
-                                                        </Tooltip>
-                                                        <Tooltip content="Redo · ⇧⌘Z">
-                                                            <IconButton
-                                                                variant="text"
-                                                                color="secondary"
-                                                                size="small"
-                                                                aria-label="Redo the change"
-                                                                disabled={history.redoCount === 0}
-                                                                onClick={history.redo}
-                                                            >
-                                                                <Icon name="redo" />
-                                                            </IconButton>
-                                                        </Tooltip>
+                                            {isV2 ? (
+                                                <BlockStructurePanel
+                                                    blocks={blocks}
+                                                    openPath={openPath}
+                                                    onOpen={open}
+                                                    menu={
                                                         <Menu
-                                                            open={isSettingsMenuOpen}
-                                                            onOpenChange={setIsSettingsMenuOpen}
+                                                            open={isOptionsMenuOpen}
+                                                            onOpenChange={setIsOptionsMenuOpen}
                                                             placement="bottom-end"
                                                             trigger={
-                                                                <IconButton
-                                                                    variant="text"
-                                                                    color="secondary"
-                                                                    size="small"
-                                                                    aria-label="Editor settings"
-                                                                >
-                                                                    <Icon name="settings" />
+                                                                <IconButton variant="text" color="secondary" size="small" aria-label="Editor options">
+                                                                    <Icon name="more-horizontal" />
                                                                 </IconButton>
                                                             }
                                                         >
+                                                            <MenuItem
+                                                                label="Undo"
+                                                                icon={<Icon name="undo" />}
+                                                                keyboardShortcut="mod+z"
+                                                                disabled={history.undoCount === 0}
+                                                                onClick={history.undo}
+                                                            />
+                                                            <MenuItem
+                                                                label="Redo"
+                                                                icon={<Icon name="redo" />}
+                                                                keyboardShortcut="mod+shift+z"
+                                                                disabled={history.redoCount === 0}
+                                                                onClick={history.redo}
+                                                            />
+                                                            <MenuSeparator />
                                                             <MenuCheckboxItem
                                                                 label="Edit after adding"
                                                                 checked={preferences.shouldEditAfterAdding}
@@ -879,37 +844,142 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                                 onChange={(checked) => updatePreferences({ isFocusMode: checked })}
                                                             />
                                                         </Menu>
-                                                    </span>
-                                                </div>
-                                                <div
-                                                    key={openId ?? "page"}
-                                                    className={styles.blockLevelContent}
-                                                    data-direction={direction ?? undefined}
-                                                    hidden={isFindingBlocks}
-                                                >
-                                                    {openBlock == null || openLocation == null ? (
-                                                        <>
-                                                            <BlockListEditor address={pageListAddress} list={pageListDefinition} blocks={blocks} />
-                                                            <p className={styles.insertionHint}>
-                                                                Hidden blocks stay saved but aren’t live, even on a published page – so content can be
-                                                                prepared ahead.
-                                                            </p>
-                                                        </>
-                                                    ) : (
-                                                        <PageBlockFields
-                                                            block={openBlock}
-                                                            isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
-                                                            place={{
-                                                                address: openLocation.address,
-                                                                list: listDefinition(openLocation.address, blocks),
-                                                                index: openLocation.index,
-                                                                count: listBlocks(blocks, openLocation.address).length,
-                                                                ...siblingIds(blocks, openLocation.address, openLocation.index),
-                                                            }}
+                                                    }
+                                                />
+                                            ) : (
+                                                <div className={styles.blockLevel}>
+                                                    <BlockFinder
+                                                        entries={outlineEntries}
+                                                        changedIds={changedIds}
+                                                        query={findQuery}
+                                                        onQueryChange={setFindQuery}
+                                                        filter={findFilter}
+                                                        onFilterChange={setFindFilter}
+                                                        hoveredId={hoveredId}
+                                                        onHover={setHoveredId}
+                                                        onOpen={(id) => {
+                                                            setFindQuery("");
+                                                            setFindFilter(null);
+                                                            open(id);
+                                                        }}
+                                                    />
+                                                    <div className={styles.blockNavigation} hidden={isFindingBlocks}>
+                                                        <Tooltip content="Up one level">
+                                                            <IconButton
+                                                                variant="text"
+                                                                color="secondary"
+                                                                size="small"
+                                                                aria-label="Up one level"
+                                                                disabled={openBlock == null}
+                                                                onClick={goUp}
+                                                            >
+                                                                <Icon name="arrow-up" />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                        <Breadcrumbs
+                                                            separator="›"
+                                                            maxItems={4}
+                                                            labels={{ breadcrumbs: "Open block" }}
+                                                            items={[
+                                                                { label: "Page", onClick: () => open(null) },
+                                                                ...openPath.map((block) => ({
+                                                                    label: blockLabel(block),
+                                                                    onClick: () => open(block.id),
+                                                                })),
+                                                            ]}
                                                         />
-                                                    )}
+                                                        <span className={styles.historyActions}>
+                                                            <Tooltip content="Undo · ⌘Z">
+                                                                <IconButton
+                                                                    variant="text"
+                                                                    color="secondary"
+                                                                    size="small"
+                                                                    aria-label="Undo the last change"
+                                                                    disabled={history.undoCount === 0}
+                                                                    onClick={history.undo}
+                                                                >
+                                                                    <Icon name="undo" />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                            <Tooltip content="Redo · ⇧⌘Z">
+                                                                <IconButton
+                                                                    variant="text"
+                                                                    color="secondary"
+                                                                    size="small"
+                                                                    aria-label="Redo the change"
+                                                                    disabled={history.redoCount === 0}
+                                                                    onClick={history.redo}
+                                                                >
+                                                                    <Icon name="redo" />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                            <Menu
+                                                                open={isSettingsMenuOpen}
+                                                                onOpenChange={setIsSettingsMenuOpen}
+                                                                placement="bottom-end"
+                                                                trigger={
+                                                                    <IconButton
+                                                                        variant="text"
+                                                                        color="secondary"
+                                                                        size="small"
+                                                                        aria-label="Editor settings"
+                                                                    >
+                                                                        <Icon name="settings" />
+                                                                    </IconButton>
+                                                                }
+                                                            >
+                                                                <MenuCheckboxItem
+                                                                    label="Edit after adding"
+                                                                    checked={preferences.shouldEditAfterAdding}
+                                                                    onChange={(checked) => updatePreferences({ shouldEditAfterAdding: checked })}
+                                                                />
+                                                                <MenuCheckboxItem
+                                                                    label="Mark changes since saving"
+                                                                    checked={preferences.showChanges}
+                                                                    onChange={(checked) => updatePreferences({ showChanges: checked })}
+                                                                />
+                                                                <MenuCheckboxItem
+                                                                    label="Focus mode in the preview"
+                                                                    checked={preferences.isFocusMode}
+                                                                    onChange={(checked) => updatePreferences({ isFocusMode: checked })}
+                                                                />
+                                                            </Menu>
+                                                        </span>
+                                                    </div>
+                                                    <div
+                                                        key={openId ?? "page"}
+                                                        className={styles.blockLevelContent}
+                                                        data-direction={direction ?? undefined}
+                                                        hidden={isFindingBlocks}
+                                                    >
+                                                        {openBlock == null || openLocation == null ? (
+                                                            <>
+                                                                <BlockListEditor
+                                                                    address={pageListAddress}
+                                                                    list={pageListDefinition}
+                                                                    blocks={blocks}
+                                                                />
+                                                                <p className={styles.insertionHint}>
+                                                                    Hidden blocks stay saved but aren’t live, even on a published page – so content
+                                                                    can be prepared ahead.
+                                                                </p>
+                                                            </>
+                                                        ) : (
+                                                            <PageBlockFields
+                                                                block={openBlock}
+                                                                isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
+                                                                place={{
+                                                                    address: openLocation.address,
+                                                                    list: listDefinition(openLocation.address, blocks),
+                                                                    index: openLocation.index,
+                                                                    count: listBlocks(blocks, openLocation.address).length,
+                                                                    ...siblingIds(blocks, openLocation.address, openLocation.index),
+                                                                }}
+                                                            />
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            )}
                                         </BlockEditorContext.Provider>
                                     ),
                                 },

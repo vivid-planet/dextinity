@@ -96,7 +96,7 @@
         "@nestjs/testing": "^11.2.12",
         "@sentry/node": "^11.27.0",
         "@smithy/types": "^4.21.0",
-        "@swc/core": "^1.16.30",
+        "@swc/core": "^1.16.31",
         "@types/draft-js": "^0.11.20",
         "@types/express": "^5.0.6",
         "@types/html-to-text": "^9.0.4",

@@ -88,6 +88,8 @@ Then check these points:
 
 If the edit page uses an `EditDialog` instead of a page, put the button in the dialog's form or leave it out and ask the user.
 
+If the toolbar already has a `CrudMoreActionsMenu`, add `<ActionLogMenuItem key="actionLog" openIn="dialog" entity="Product" entityId={id} name={product.title} />` to its `overallActions` instead of the button. The dialog is rendered by `ActionLogDialogProvider`: if `App.tsx` doesn't have it yet, add it inside the `ContentScopeProvider`, around the routes. Without it, clicking the menu item throws an error.
+
 **All entries of the entity type.** Add a `StackPage` with `ActionLogsGrid` next to the entity's grid page, and a toolbar button on the grid that activates it:
 
 ```tsx
@@ -100,7 +102,7 @@ If the edit page uses an `EditDialog` instead of a page, put the button in the d
 </StackPage>
 ```
 
-Follow the `dextinity-admin-pages` skill for the page and the button. Match the `scopeIndicator` to the entity's other pages.
+Follow the `dextinity-admin-pages` skill for the page and the button. Match the `scopeIndicator` to the entity's other pages. If the grid toolbar has a `CrudMoreActionsMenu`, add `<ActionLogMenuItem key="actionLog" openIn="page" />` to its `overallActions` instead of the button. It activates the stack page named `action-log`, so keep that name.
 
 **Options for both components:**
 

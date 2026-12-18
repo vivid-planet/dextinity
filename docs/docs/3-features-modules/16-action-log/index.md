@@ -134,6 +134,38 @@ Below the name of an entry, the grid shows the entity's ID. Pass `renderEntitySe
 
 `ActionLogButton` and `ActionLogsGrid` read the entries in the current content scope. Pass `scope` when the entity's scope differs from it, for instance when the entity has fewer scope dimensions.
 
+### Open the action log from a more actions menu
+
+When a toolbar already has a `CrudMoreActionsMenu`, add `ActionLogMenuItem` to its `overallActions` instead of a separate button. With `openIn="page"`, it activates the stack page named `action-log` of the surrounding `StackSwitch`, like the page with the `ActionLogsGrid` above. With `openIn="dialog"`, it opens the versions of one entity, like `ActionLogButton`, and takes the same `entity`, `entityId`, `name` and `scope`:
+
+```tsx
+import { ActionLogMenuItem } from "@dextinity/cms-admin";
+
+<CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />;
+
+<CrudMoreActionsMenu
+    overallActions={[
+        <ActionLogMenuItem
+            key="actionLog"
+            openIn="dialog"
+            entity="Product"
+            entityId={id}
+            name={product.title}
+        />,
+    ]}
+/>;
+```
+
+The menu removes its items when it closes, so the dialog is rendered by `ActionLogDialogProvider`. Add it once in `App.tsx`, inside the `ContentScopeProvider`:
+
+```tsx
+import { ActionLogDialogProvider } from "@dextinity/cms-admin";
+
+<ContentScopeProvider>
+    {() => <ActionLogDialogProvider>{/* ... */}</ActionLogDialogProvider>}
+</ContentScopeProvider>;
+```
+
 ### Show the changes of all entities
 
 `GlobalActionLogPage` lists the entries of all logged entities that the user may read. Add it to the master menu. It requires the `actionLog` permission:

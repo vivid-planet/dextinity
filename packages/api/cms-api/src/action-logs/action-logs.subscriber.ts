@@ -28,10 +28,11 @@ import { getActionLogType } from "./get-action-log-type.js";
 import { getActionLogUserId, unknownUserId } from "./get-action-log-user-id.js";
 
 // The snapshot holds the primary key of a referenced entity instead of the entity itself, so that a change of the
-// reference is visible without copying the referenced entity.
+// reference is visible without copying the referenced entity. Hidden relations are left out, like hidden properties in
+// `toObject()`.
 function getReferencedPrimaryKeys(entity: AnyEntity, relations: EntityProperty[]): Record<string, unknown> {
     const referencedPrimaryKeys: Record<string, unknown> = {};
-    for (const relation of relations) {
+    for (const relation of relations.filter((relation) => !relation.hidden)) {
         if (relation.kind === ReferenceKind.MANY_TO_ONE || (relation.kind === ReferenceKind.ONE_TO_ONE && relation.owner)) {
             const referencedValue = Reference.unwrapReference(entity[relation.name]);
             if (Utils.isEntity(referencedValue)) {

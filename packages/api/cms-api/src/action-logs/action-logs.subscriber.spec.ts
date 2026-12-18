@@ -45,6 +45,16 @@ class Item extends BaseEntity {
 
 @Entity()
 @ActionLogs()
+class HiddenParentItem extends BaseEntity {
+    @PrimaryKey({ type: "uuid" })
+    id: string;
+
+    @ManyToOne(() => Parent, { ref: true, hidden: true })
+    parent: Ref<Parent>;
+}
+
+@Entity()
+@ActionLogs()
 class GeneratedIdItem extends BaseEntity {
     @PrimaryKey({ autoincrement: true })
     id: number;
@@ -72,7 +82,7 @@ describe("ActionLogsSubscriber", () => {
             defineConfig({
                 metadataProvider: ReflectMetadataProvider,
                 dbName: "test-db",
-                entities: [ActionLog, Parent, Item, GeneratedIdItem],
+                entities: [ActionLog, Parent, Item, HiddenParentItem, GeneratedIdItem],
             }),
         );
         entityManager = orm.em.fork();
@@ -96,6 +106,14 @@ describe("ActionLogsSubscriber", () => {
 
         expect(actionLog?.type).toBe(ActionLogType.deleted);
         expect(actionLog?.snapshot).toMatchObject({ id: ITEM_ID, name: "Last name", parent: PARENT_ID });
+    });
+
+    it("leaves the ID of a hidden relation out of the snapshot", async () => {
+        const item = entityManager.create(HiddenParentItem, { id: ITEM_ID, parent: entityManager.getReference(Parent, PARENT_ID) });
+
+        const actionLog = await subscriber.createLog(createChangeSet(entityManager, item, ChangeSetType.UPDATE), entityManager);
+
+        expect(actionLog?.snapshot).toEqual({ id: ITEM_ID });
     });
 
     // The subscriber is registered with the global entity manager, which can't be used outside a request context,

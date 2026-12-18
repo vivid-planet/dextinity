@@ -69,7 +69,7 @@ export class Product extends BaseEntity {
 
 Then check these points:
 
-- **Sensitive fields.** The snapshot stores all own fields of the entity, including fields without `@Field` and fields that a `@ResolveField` protects with a stricter permission. Every user who may read the entity's action log reads the snapshot. Look for tokens, passwords, internal notes and personal data that only some users may see. Propose `hidden: true` on the `@Property` for each of them and let the user decide. `hidden` doesn't help for a relation: the ID of a many-to-one or owning one-to-one relation is always stored, so tell the user about relations whose ID only some users may see.
+- **Sensitive fields.** The snapshot stores all own fields of the entity, including fields without `@Field` and fields that a `@ResolveField` protects with a stricter permission. Every user who may read the entity's action log reads the snapshot. Look for tokens, passwords, internal notes and personal data that only some users may see. Propose `hidden: true` on the `@Property` for each of them and let the user decide. This includes relations whose ID only some users may see: `hidden: true` on a many-to-one or one-to-one relation leaves its ID out of the snapshot.
 - **Name of the entries.** The admin names each entry with the `name` of the entity's `@EntityInfo`. If the entity has no `@EntityInfo`, add the object form with a plain property of the entity, for instance `@EntityInfo<Product>({ name: "title", secondaryInformation: "slug" })`. A SQL `@EntityInfo` or a `name` path through a relation (`product.title`) gives no name, so the admin shows the ID.
 - **Relations.** The snapshot holds the ID of a many-to-one or owning one-to-one relation and the sorted IDs selected in an owned many-to-many relation, not the related entities. Other collections, like one-to-many relations, aren't stored. Tell the user when the entity's important data lives in such a collection, because those changes won't show up in the log.
 
@@ -88,6 +88,8 @@ Then check these points:
 
 If the edit page uses an `EditDialog` instead of a page, put the button in the dialog's form or leave it out and ask the user.
 
+If the toolbar already has a `CrudMoreActionsMenu`, add `<ActionLogMenuItem key="actionLog" openIn="dialog" entity="Product" entityId={id} name={product.title} />` to its `overallActions` instead of the button. The dialog is rendered by `ActionLogDialogProvider`: if `App.tsx` doesn't have it yet, add it inside the `ContentScopeProvider`, around the routes. Without it, clicking the menu item throws an error.
+
 **All entries of the entity type.** Add a `StackPage` with `ActionLogsGrid` next to the entity's grid page, and a toolbar button on the grid that activates it:
 
 ```tsx
@@ -100,7 +102,7 @@ If the edit page uses an `EditDialog` instead of a page, put the button in the d
 </StackPage>
 ```
 
-Follow the `dextinity-admin-pages` skill for the page and the button. Match the `scopeIndicator` to the entity's other pages.
+Follow the `dextinity-admin-pages` skill for the page and the button. Match the `scopeIndicator` to the entity's other pages. If the grid toolbar has a `CrudMoreActionsMenu`, add `<ActionLogMenuItem key="actionLog" openIn="page" />` to its `overallActions` instead of the button. It activates the stack page named `action-log`, so keep that name.
 
 **Options for both components:**
 

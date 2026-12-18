@@ -29,7 +29,10 @@ import { TableRow, type TableRowProps } from "../../components/table/TableRow";
 import { hasRenderableContent } from "../../utils/hasRenderableContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { columnNameOf } from "./columnNameOf";
+import { RowReorderContext, type TableRowMove, useRowReorder } from "./rowReorder";
 import styles from "./Table.module.scss";
+
+export type { TableRowMove } from "./rowReorder";
 
 /**
  * The `meta` of a column that `Table` and `TableColumnsButton` read. Register it with
@@ -105,6 +108,14 @@ export interface TableProps<TFeatures extends TableFeatures, TData extends RowDa
      * `rowSelection` contains it, e.g. after its checkbox of `selectionColumn` was checked.
      */
     getRowProps?: (row: Row<TFeatures, TData>) => Omit<TableRowProps, "children"> & { [dataAttribute: `data-${string}`]: string | undefined };
+    /**
+     * Called when a row is moved with its handle of `reorderColumn`, by dragging or with the keyboard. Move the item in `data` from
+     * `fromIndex` to `toIndex`. Moving is off while the table is sorted by a column.
+     *
+     * Needs `getRowId` of the table to return a stable id of the item, e.g. `(item) => item.id`. With the default ids from the rows'
+     * positions, the focus stays at the old position after a move with the keyboard, so the next move would move another row.
+     */
+    onRowMove?: (move: TableRowMove) => void;
     /** The built-in texts of the table and of its page controls. */
     labels?: Partial<TableLabels>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
@@ -227,6 +238,7 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
     emptyState,
     loading,
     getRowProps,
+    onRowMove,
     labels,
     className,
     slotProps,
@@ -240,6 +252,7 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
     });
     const rows = table.getRowModel().rows;
     const showsEmptyState = rows.length === 0 && !ownerState.loading && hasRenderableContent(emptyState);
+    const rowReorder = useRowReorder({ table, rows, onRowMove });
     const {
         emptyState: emptyStateSlotProps,
         placeholderRow: placeholderRowSlotProps,
@@ -320,7 +333,12 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
             const cells = row.getAllCellsByColumnId();
             const rowProps = getRowProps?.(row);
             return (
-                <TableRow {...rowProps} key={row.id} selected={rowProps?.selected === true || isRowSelected(row)}>
+                <TableRow
+                    {...rowProps}
+                    {...rowReorder.getRowProps(row, rowProps)}
+                    key={row.id}
+                    selected={rowProps?.selected === true || isRowSelected(row)}
+                >
                     {columns.map(({ header, meta }) => {
                         const cell = cells[header.column.id];
                         return meta.rendersOwnCell ? (
@@ -336,7 +354,7 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
         });
     }
 
-    return (
+    const tableRoot = (
         <TableRoot
             {...restProps}
             labels={labels}
@@ -391,5 +409,12 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
             )}
             <TableBody>{renderBody()}</TableBody>
         </TableRoot>
+    );
+
+    return (
+        <RowReorderContext.Provider value={rowReorder.contextValue}>
+            {tableRoot}
+            {rowReorder.liveRegion}
+        </RowReorderContext.Provider>
     );
 }

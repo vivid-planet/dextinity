@@ -348,6 +348,31 @@ export function toIsoTime({ hours, minutes }: TimeOfDay): string {
     return `${pad(hours)}:${pad(minutes)}`;
 }
 
+const isoTimePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/**
+ * The time of day of an `HH:mm` value on the 24-hour clock, or `null` when it is no valid time.
+ */
+export function parseIsoTime(value: string | null | undefined): TimeOfDay | null {
+    const match = value?.match(isoTimePattern);
+    return match ? { hours: Number(match[1]), minutes: Number(match[2]) } : null;
+}
+
+/**
+ * The limit if it is a valid `HH:mm` time, else `undefined`: limits are compared as text, so any other text would compare wrongly.
+ */
+export function validTimeLimit(limit: string | undefined): string | undefined {
+    return parseIsoTime(limit) == null ? undefined : limit;
+}
+
+/**
+ * Whether the time of day lies within `min` and `max` as `HH:mm`, both inclusive and optional.
+ */
+export function isTimeWithin(time: TimeOfDay, min: string | undefined, max: string | undefined) {
+    const isoTime = toIsoTime(time);
+    return (min == null || isoTime >= min) && (max == null || isoTime <= max);
+}
+
 /**
  * Reads a typed time of day: `9:30`, `09.30`, `0930`, `9`, or with `am`/`pm`, e.g. `9:30 pm`. Returns `null` for anything else.
  */
@@ -405,14 +430,15 @@ export function timeStepMinutes(stepMinutes: number): number {
 }
 
 /**
- * The times of a day from midnight in steps of `stepMinutes`, e.g. every 15 minutes.
+ * The times of a day from `first` until midnight in steps of `stepMinutes`, e.g. every 15 minutes.
  */
-export function timesOfDay(stepMinutes: number): TimeOfDay[] {
+export function timesOfDay(stepMinutes: number, first: TimeOfDay = { hours: 0, minutes: 0 }): TimeOfDay[] {
     const step = timeStepMinutes(stepMinutes);
-    return Array.from({ length: Math.ceil((24 * 60) / step) }, (_, index) => ({
-        hours: Math.floor((index * step) / 60),
-        minutes: (index * step) % 60,
-    }));
+    const firstMinute = first.hours * 60 + first.minutes;
+    return Array.from({ length: Math.ceil((24 * 60 - firstMinute) / step) }, (_, index) => {
+        const minute = firstMinute + index * step;
+        return { hours: Math.floor(minute / 60), minutes: minute % 60 };
+    });
 }
 
 /**

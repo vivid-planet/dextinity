@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { createColumnHelper } from "@tanstack/react-table";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -8,17 +9,10 @@ import { EmptyState } from "../../../components/emptyState/EmptyState";
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { Input } from "../../../components/input/Input";
-import { Skeleton } from "../../../components/skeleton/Skeleton";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
-import { TableBody } from "../../../components/table/TableBody";
-import { TableCell } from "../../../components/table/TableCell";
-import { TableHeader } from "../../../components/table/TableHeader";
-import { TableHeaderCell } from "../../../components/table/TableHeaderCell";
-import { type TableColumnWidth, TableRoot } from "../../../components/table/TableRoot";
-import { TableRow } from "../../../components/table/TableRow";
 import { Toast } from "../../../components/toast/Toast";
 import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
-import { jobAds } from "../../../storybook/patterns/jobAds";
+import { type JobAd, jobAds } from "../../../storybook/patterns/jobAds";
 import {
     PatternExample,
     PatternPage,
@@ -29,12 +23,21 @@ import {
     PatternUses,
 } from "../../../storybook/patterns/PatternPage";
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { Table } from "../../../table/table/Table";
+import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
 import styles from "./EmptyLoadingError.stories.module.scss";
 
 const loadingDelay = 1500;
 const skeletonThreshold = 300;
 
-const columnWidths: TableColumnWidth[] = [{ minWidth: 120 }, { width: 136 }];
+const loadedJobAds = jobAds.slice(0, 3);
+const noJobAds: JobAd[] = [];
+
+const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+const columns = columnHelper.columns([
+    columnHelper.accessor("title", { header: "Title", minSize: 120 }),
+    columnHelper.accessor("status", { header: "Status", size: 136, cell: ({ getValue }) => <StatusIndicator status={getValue()} /> }),
+]);
 
 /** Loads for 1.5 s; the skeleton appears only after 300 ms, so quick loads don't flicker. */
 function LoadingExample() {
@@ -56,6 +59,8 @@ function LoadingExample() {
         };
     }, [loading]);
 
+    const table = useTable({ columns, data: showSkeleton ? noJobAds : loadedJobAds, getRowId: (jobAd) => jobAd.id });
+
     return (
         <div className={styles.loading}>
             <Button
@@ -68,28 +73,7 @@ function LoadingExample() {
             >
                 Reload
             </Button>
-            <div className={styles.rows} aria-busy={loading} aria-label="Job ads" role="region">
-                {showSkeleton ? (
-                    <Skeleton variant="row" count={3} />
-                ) : (
-                    <TableRoot aria-label="Job ads" columnWidths={columnWidths} hideSkipLink>
-                        <TableHeader>
-                            <TableHeaderCell>Title</TableHeaderCell>
-                            <TableHeaderCell>Status</TableHeaderCell>
-                        </TableHeader>
-                        <TableBody>
-                            {jobAds.slice(0, 3).map((jobAd) => (
-                                <TableRow key={jobAd.id}>
-                                    <TableCell>{jobAd.title}</TableCell>
-                                    <TableCell>
-                                        <StatusIndicator status={jobAd.status} />
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </TableRoot>
-                )}
-            </div>
+            <Table aria-label="Job ads" table={table} loading={showSkeleton} aria-busy={loading} hideSkipLink className={styles.table} />
         </div>
     );
 }
@@ -219,14 +203,13 @@ export const Default: Story = {
 export const Loading: Story = {
     render: () => <EmptyLoadingErrorPage />,
     play: async ({ canvas }) => {
-        const loadingArea = canvas.getByRole("table", { name: "Job ads" }).closest("[aria-busy]") as HTMLElement;
-        await expect(loadingArea).toHaveAttribute("aria-busy", "false");
+        const table = canvas.getByRole("table", { name: "Job ads" });
+        await expect(table).toHaveAttribute("aria-busy", "false");
         await userEvent.click(canvas.getByRole("button", { name: "Reload" }));
-        await expect(loadingArea).toHaveAttribute("aria-busy", "true");
-        await waitFor(() => expect(within(loadingArea).queryByRole("table")).toBeNull());
-        await waitFor(() => expect(loadingArea).toHaveAttribute("aria-busy", "false"), { timeout: 3000 });
-        await expect(within(loadingArea).getByRole("table", { name: "Job ads" })).toBeVisible();
-        await expect(canvas.getByText("Senior UX Designer")).toBeVisible();
+        await expect(table).toHaveAttribute("aria-busy", "true");
+        await waitFor(() => expect(within(table).queryByText("Senior UX Designer")).toBeNull());
+        await waitFor(() => expect(table).toHaveAttribute("aria-busy", "false"), { timeout: 3000 });
+        await expect(within(table).getByText("Senior UX Designer")).toBeVisible();
     },
 };
 

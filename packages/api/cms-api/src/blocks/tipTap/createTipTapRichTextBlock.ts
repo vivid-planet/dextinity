@@ -4,7 +4,7 @@ import Superscript from "@tiptap/extension-superscript";
 import { Node as ProseMirrorNode, type Schema } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
 import { plainToInstance } from "class-transformer";
-import { registerDecorator, validate, type ValidationOptions } from "class-validator";
+import { registerDecorator, validate, type ValidationArguments, type ValidationError, type ValidationOptions } from "class-validator";
 
 import {
     type Block,
@@ -38,7 +38,12 @@ import { TextBlockListItem } from "./extensions/TextBlockListItem.js";
 import { buildDraftJsToTipTapMigration } from "./migrations/buildDraftJsToTipTapMigration.js";
 import { buildNoopMigration } from "./migrations/buildNoopMigration.js";
 import { buildTextBlockNodeMigration } from "./migrations/buildTextBlockNodeMigration.js";
-import { assertDraftJsHeadingsAreUnambiguous, type ListItemMapping, type TextBlockMapping } from "./migrations/convertDraftJsToTipTap.js";
+import {
+    assertDraftJsHeadingsAreUnambiguous,
+    buildEmptyTipTapDoc,
+    type ListItemMapping,
+    type TextBlockMapping,
+} from "./migrations/convertDraftJsToTipTap.js";
 import {
     defaultTextBlocks,
     findDefaultTextBlock,
@@ -553,6 +558,7 @@ function IsTipTapContent(
         orderedList,
         unorderedList,
         textAlign,
+        emptyContent,
     }: {
         inlineStyles: TipTapInlineStyle[];
         linkBlock?: Block;
@@ -565,119 +571,152 @@ function IsTipTapContent(
         orderedList: false | TipTapResolvedList;
         unorderedList: false | TipTapResolvedList;
         textAlign: TipTapTextAlign[];
+        /** The content of an empty rich text, which the messages show as an example of a valid document. */
+        emptyContent: JSONContent;
     },
     validationOptions?: ValidationOptions,
 ) {
+    const emptyContentExample = `An empty rich text is ${JSON.stringify(emptyContent)}.`;
+    // The message is built after the validation, which only returns whether the value is valid. Keyed by the validated value, so that
+    // validations running at the same time don't mix up their errors.
+    const errorsByContent = new WeakMap<object, string>();
+
+    async function findError(value: object): Promise<string | undefined> {
+        const content = value as JSONContent;
+        // ProseMirror silently drops marks it doesn't know, so they are checked before parsing.
+        if (containsUnknownMarks(value, schema)) {
+            return `it uses a mark that the rich text doesn't support. Its marks are: ${Object.keys(schema.marks).join(", ")}`;
+        }
+        try {
+            ProseMirrorNode.fromJSON(schema, value).check();
+        } catch (error) {
+            if (containsEmptyTextNode(content)) {
+                return `it holds a text node with an empty "text". Leave the node out instead: a text block without text has no "content". ${emptyContentExample}`;
+            }
+            if (content.type === "doc" && (!Array.isArray(content.content) || content.content.length === 0)) {
+                return `it is a document without content. A document holds at least one text block, also when it is empty. ${emptyContentExample}`;
+            }
+            return `it doesn't fit the rich text's schema: ${error instanceof Error ? error.message : String(error)}. ${emptyContentExample}`;
+        }
+
+        if (containsInvalidInlineStyleMarks(content, { inlineStyles, textBlocks })) {
+            return `it uses an inline style that isn't one of ${inlineStyles.map(({ name }) => `"${name}"`).join(", ") || "none"}, or one in a text block that isn't in the style's appliesTo`;
+        }
+
+        if (maxTextBlocks !== undefined && Array.isArray(content.content) && content.content.length > maxTextBlocks) {
+            return `it holds ${content.content.length} top-level nodes, while at most ${maxTextBlocks} are allowed`;
+        }
+
+        if (listLevelMax !== undefined) {
+            const depth = getListNestingDepth(content);
+            if (depth > listLevelMax) {
+                return `it nests lists ${depth} levels deep, while at most ${listLevelMax} are allowed`;
+            }
+        }
+
+        if (containsInvalidTextBlock({ content, textBlocks, defaultTextBlock, orderedList, unorderedList, textAlign })) {
+            return (
+                `a text block has a "textBlock", "textBlockStyle", or "textAlign" that the rich text doesn't allow, or a list item holds a text block that isn't a paragraph. ` +
+                `The text blocks are: ${textBlocks.map(({ name }) => `"${name}"`).join(", ")}; the alignments: ${textAlign.map((alignment) => `"${alignment}"`).join(", ") || "none"}`
+            );
+        }
+
+        if (linkBlock) {
+            for (const { data } of collectLinkMarks(content)) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const validationErrors = await validate(linkBlock.blockInputFactory(data as any), { forbidNonWhitelisted: true, whitelist: true });
+                if (validationErrors.length > 0) {
+                    return `the "data" of a link mark is no valid input of the link block: ${describeValidationErrors(validationErrors)}`;
+                }
+            }
+        }
+
+        if (childBlocks) {
+            for (const { blockType, data } of collectCmsBlockNodes(content)) {
+                const childBlock = childBlocks[blockType];
+                if (!childBlock) {
+                    return `a block node has the "blockType" "${blockType}", which isn't one of: ${Object.keys(childBlocks).join(", ")}`;
+                }
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const validationErrors = await validate(childBlock.blockInputFactory(data as any), { forbidNonWhitelisted: true, whitelist: true });
+                if (validationErrors.length > 0) {
+                    return `the "data" of the block node of the type "${blockType}" is no valid input of its block: ${describeValidationErrors(validationErrors)}`;
+                }
+            }
+        }
+
+        if (allowedPlaceholderNames) {
+            const unknownName = collectPlaceholderNames(content).find((name) => !allowedPlaceholderNames.includes(name));
+            if (unknownName !== undefined) {
+                return `it uses the placeholder "${unknownName}", which isn't one of: ${allowedPlaceholderNames.join(", ") || "none"}`;
+            }
+        }
+
+        return undefined;
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
     return function (object: Object, propertyName: string) {
         registerDecorator({
             name: "isTipTapContent",
             target: object.constructor,
             propertyName,
-            options: { message: "tipTapContent must be valid TipTap JSON content", ...validationOptions },
+            options: {
+                message: ({ value }: ValidationArguments) => {
+                    const error =
+                        typeof value === "object" && value !== null
+                            ? errorsByContent.get(value)
+                            : `it is ${value === null || value === undefined ? String(value) : `a ${typeof value}`}, not an object`;
+                    return `tipTapContent must be valid TipTap JSON content${error ? `, but ${error}` : ""}`;
+                },
+                ...validationOptions,
+            },
             validator: {
                 async validate(value: unknown) {
                     if (typeof value !== "object" || value === null) {
                         return false;
                     }
+                    let error: string | undefined;
                     try {
-                        // Check for unknown marks before parsing (ProseMirror silently drops them)
-                        if (containsUnknownMarks(value, schema)) {
-                            return false;
-                        }
-                        const node = ProseMirrorNode.fromJSON(schema, value);
-                        node.check();
-
-                        // Validate inline style appliesTo constraints
-                        if (containsInvalidInlineStyleMarks(value as JSONContent, { inlineStyles, textBlocks })) {
-                            return false;
-                        }
-
-                        // Enforce maxTextBlocks limit on top-level content nodes
-                        if (maxTextBlocks !== undefined) {
-                            const content = (value as JSONContent).content;
-                            if (Array.isArray(content) && content.length > maxTextBlocks) {
-                                return false;
-                            }
-                        }
-
-                        // Enforce listLevelMax limit on list nesting depth
-                        if (listLevelMax !== undefined) {
-                            const depth = getListNestingDepth(value as JSONContent);
-                            if (depth > listLevelMax) {
-                                return false;
-                            }
-                        }
-
-                        // Enforce the configured text blocks
-                        if (
-                            containsInvalidTextBlock({
-                                content: value as JSONContent,
-                                textBlocks,
-                                defaultTextBlock,
-                                orderedList,
-                                unorderedList,
-                                textAlign,
-                            })
-                        ) {
-                            return false;
-                        }
-
-                        // Validate link mark data
-                        if (linkBlock) {
-                            const linkMarks = collectLinkMarks(value as JSONContent);
-                            for (const { data } of linkMarks) {
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                const validationErrors = await validate(linkBlock.blockInputFactory(data as any), {
-                                    forbidNonWhitelisted: true,
-                                    whitelist: true,
-                                });
-                                if (validationErrors.length > 0) {
-                                    return false;
-                                }
-                            }
-                        }
-
-                        // Validate child block nodes
-                        if (childBlocks) {
-                            const blockNodes = collectCmsBlockNodes(value as JSONContent);
-                            for (const { blockType, data } of blockNodes) {
-                                const childBlock = childBlocks[blockType];
-                                if (!childBlock) {
-                                    return false;
-                                }
-                                const validationErrors = await validate(
-                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                    childBlock.blockInputFactory(data as any),
-                                    {
-                                        forbidNonWhitelisted: true,
-                                        whitelist: true,
-                                    },
-                                );
-                                if (validationErrors.length > 0) {
-                                    return false;
-                                }
-                            }
-                        }
-
-                        // Validate placeholder names
-                        if (allowedPlaceholderNames) {
-                            const usedNames = collectPlaceholderNames(value as JSONContent);
-                            for (const name of usedNames) {
-                                if (!allowedPlaceholderNames.includes(name)) {
-                                    return false;
-                                }
-                            }
-                        }
-
-                        return true;
-                    } catch {
+                        error = await findError(value);
+                    } catch (exception) {
+                        error = exception instanceof Error ? exception.message : String(exception);
+                    }
+                    if (error !== undefined) {
+                        errorsByContent.set(value, error);
                         return false;
                     }
+                    return true;
                 },
             },
         });
     };
+}
+
+function containsEmptyTextNode(content: JSONContent): boolean {
+    if (content.type === "text" && content.text === "") {
+        return true;
+    }
+    return (
+        Array.isArray(content.content) && content.content.some((child) => typeof child === "object" && child !== null && containsEmptyTextNode(child))
+    );
+}
+
+function describeValidationErrors(errors: ValidationError[]): string {
+    return collectValidationMessages(errors).join("; ");
+}
+
+function collectValidationMessages(errors: ValidationError[], parentPath?: string): string[] {
+    return errors.flatMap((error) => {
+        const path = parentPath === undefined ? error.property : `${parentPath}.${error.property}`;
+        // The messages of class-validator name the property but not the objects around it.
+        const messages = Object.values(error.constraints ?? {}).map((message) => (parentPath === undefined ? message : `${path}: ${message}`));
+        const childMessages = collectValidationMessages(error.children ?? [], path);
+        if (messages.length === 0 && childMessages.length === 0) {
+            return [`${path} is invalid`];
+        }
+        return [...messages, ...childMessages];
+    });
 }
 
 interface TextEntry {
@@ -797,7 +836,7 @@ export function createTipTapRichTextBlock(
         ...(migrateFromDraftJs ? { legacyVersions: 1 } : {}),
     };
 
-    @BlockDataMigrationVersion(migrate?.version, migrateVendor?.version)
+    @BlockDataMigrationVersion({ version: migrate?.version, vendorVersion: migrateVendor?.version })
     class TipTapRichTextBlockData extends BlockData implements TipTapRichTextBlockDataInterface {
         @BlockField({ type: "tipTapRichTextBlock", childBlocks, linkBlock: LinkBlock, tipTap })
         tipTapContent: JSONContent;
@@ -863,6 +902,7 @@ export function createTipTapRichTextBlock(
             orderedList: resolvedOptions.orderedList,
             unorderedList: resolvedOptions.unorderedList,
             textAlign: resolvedOptions.textAlign,
+            emptyContent: buildEmptyTipTapDoc(resolvedOptions),
         })
         @BlockField({ type: "tipTapRichTextBlock", childBlocks, linkBlock: LinkBlock, tipTap })
         tipTapContent: JSONContent;

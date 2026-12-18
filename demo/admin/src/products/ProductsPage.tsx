@@ -1,5 +1,5 @@
 import {
-    Button,
+    CrudMoreActionsMenu,
     FieldSet,
     FillSpace,
     FullHeightContent,
@@ -8,7 +8,6 @@ import {
     SaveBoundary,
     SaveBoundarySaveButton,
     Stack,
-    StackLink,
     StackMainContent,
     StackPage,
     StackSwitch,
@@ -18,10 +17,9 @@ import {
     ToolbarBackButton,
     useStackSwitch,
 } from "@dextinity/admin";
-import { Time } from "@dextinity/admin-icons";
-import { ActionLogButton, ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
+import { ActionLogMenuItem, ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
 import { ActionLogMoreActionsMenu } from "@src/common/actionLog/ActionLogMoreActionsMenu";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import { ProductForm } from "./ProductForm";
 import { ProductPriceForm } from "./ProductPriceForm";
@@ -35,7 +33,7 @@ const FormToolbar = ({ id }: { id?: string }) => (
         <ToolbarAutomaticTitleItem />
         <FillSpace />
         <ToolbarActions>
-            {id && <ActionLogButton entityId={id} entity="Product" />}
+            {id && <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="dialog" entity="Product" entityId={id} />]} />}
             <SaveBoundarySaveButton />
         </ToolbarActions>
     </StackToolbar>
@@ -52,12 +50,6 @@ const ProductsPage = () => {
                 <StackPage name="grid">
                     <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
                         <ToolbarAutomaticTitleItem />
-                        <FillSpace />
-                        <ToolbarActions>
-                            <Button variant="textDark" startIcon={<Time />} component={StackLink} pageName="action-log" payload="action-log">
-                                <FormattedMessage id="products.actionLog" defaultMessage="Action Log" />
-                            </Button>
-                        </ToolbarActions>
                     </StackToolbar>
                     <StackMainContent fullHeight>
                         <ProductsGrid />

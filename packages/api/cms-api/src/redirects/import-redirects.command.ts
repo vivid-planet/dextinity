@@ -67,6 +67,7 @@ export class ImportRedirectsCommand extends CommandRunner {
                                         type: "internal",
                                         props: {
                                             targetPageId: node.id,
+                                            targetPageAnchor: null,
                                         },
                                     },
                                 ],
@@ -88,6 +89,7 @@ export class ImportRedirectsCommand extends CommandRunner {
                                         type: "internal",
                                         props: {
                                             targetPageId: node.id,
+                                            targetPageAnchor: null,
                                         },
                                     },
                                 ],

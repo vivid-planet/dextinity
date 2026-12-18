@@ -5,6 +5,7 @@ import {
     type EntityClass,
     EntityManager,
     type EntityProperty,
+    type EventArgs,
     type EventSubscriber,
     type FlushEventArgs,
     PostgreSqlDriver,
@@ -24,10 +25,11 @@ import { getActionLogType } from "./get-action-log-type.js";
 import { getActionLogUserId, unknownUserId } from "./get-action-log-user-id.js";
 
 // The snapshot holds the primary key of a referenced entity instead of the entity itself, so that a change of the
-// reference is visible without copying the referenced entity. Collections are left out.
+// reference is visible without copying the referenced entity. Collections are left out, and so are hidden relations,
+// like hidden properties in `toObject()`.
 function getReferencedPrimaryKeys(entity: AnyEntity, relations: EntityProperty[]): Record<string, unknown> {
     const referencedPrimaryKeys: Record<string, unknown> = {};
-    for (const relation of relations) {
+    for (const relation of relations.filter((relation) => !relation.hidden)) {
         if (relation.kind === ReferenceKind.MANY_TO_ONE || (relation.kind === ReferenceKind.ONE_TO_ONE && relation.owner)) {
             const referencedValue = Reference.unwrapReference(entity[relation.name]);
             if (Utils.isEntity(referencedValue)) {
@@ -43,12 +45,16 @@ function getReferencedPrimaryKeys(entity: AnyEntity, relations: EntityProperty[]
     return referencedPrimaryKeys;
 }
 
+function isLogged(entity: AnyEntity): boolean {
+    return Reflect.hasOwnMetadata(ACTION_LOGS_METADATA_KEY, entity.constructor.prototype);
+}
+
 @Injectable()
 export class ActionLogsSubscriber implements EventSubscriber {
     private readonly logger = new Logger(ActionLogsSubscriber.name);
 
     constructor(
-        private readonly entityManager: EntityManager<PostgreSqlDriver>,
+        entityManager: EntityManager<PostgreSqlDriver>,
         private readonly service: ActionLogsService,
         private readonly userStorageService: UserStorageService,
     ) {
@@ -57,10 +63,8 @@ export class ActionLogsSubscriber implements EventSubscriber {
 
     async onFlush(args: FlushEventArgs): Promise<void> {
         const changeSets = args.uow.getChangeSets();
-        for (const changeSet of changeSets.filter((changeSet) =>
-            Reflect.hasOwnMetadata(ACTION_LOGS_METADATA_KEY, changeSet.entity.constructor.prototype),
-        )) {
-            const actionLog = await this.createLog(changeSet);
+        for (const changeSet of changeSets.filter((changeSet) => changeSet.type !== ChangeSetType.CREATE && isLogged(changeSet.entity))) {
+            const actionLog = await this.createLog(changeSet, args.em as EntityManager<PostgreSqlDriver>);
             if (!actionLog) {
                 continue;
             }
@@ -69,9 +73,22 @@ export class ActionLogsSubscriber implements EventSubscriber {
         }
     }
 
-    async createLog(changeSet: ChangeSet<AnyEntity>): Promise<ActionLog | null> {
+    // A created entity is logged after its insert, because the database may generate its primary key. The insert
+    // still runs in the transaction of the flush.
+    async afterCreate(args: EventArgs<AnyEntity>): Promise<void> {
+        if (!args.changeSet || !isLogged(args.entity)) {
+            return;
+        }
+        const entityManager = args.em as EntityManager<PostgreSqlDriver>;
+        const actionLog = await this.createLog(args.changeSet, entityManager);
+        if (actionLog) {
+            await entityManager.insert(actionLog);
+        }
+    }
+
+    async createLog(changeSet: ChangeSet<AnyEntity>, entityManager: EntityManager<PostgreSqlDriver>): Promise<ActionLog | null> {
         const entityName = changeSet.entity.constructor.name;
-        const entityMetadata = this.entityManager.getMetadata(changeSet.entity.constructor as EntityClass<AnyEntity>);
+        const entityMetadata = entityManager.getMetadata(changeSet.entity.constructor as EntityClass<AnyEntity>);
         if (!entityMetadata) {
             return null;
         }
@@ -84,16 +101,12 @@ export class ActionLogsSubscriber implements EventSubscriber {
             return null;
         }
 
-        if (entityMetadata.primaryKeys.length != 1) {
-            this.logger.error(`Entity '${entityMetadata.className}' doesn't have a single primary key`);
-            return null;
-        }
         const user = this.userStorageService.has("user") ? this.userStorageService.get("user") : undefined;
-        const entityId = changeSet.entity[entityMetadata.primaryKeys[0]];
+        const entityId = String(changeSet.entity[entityMetadata.primaryKeys[0]]);
         if (!user) {
             this.logger.warn(`No user is stored for the change of ${entityName} ${entityId}, it is logged with the user ID "${unknownUserId}"`);
         }
-        const scope = await this.service.getScopeFromEntity(changeSet.entity);
+        const scope = await this.service.getScopeFromEntity(changeSet.entity, entityManager);
 
         // A deletion stores the last state as well, so that a deleted entity can still be named, even without an earlier
         // logged version.
@@ -103,7 +116,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
             ...getReferencedPrimaryKeys(changeSet.entity, entityMetadata.relations),
         };
 
-        return this.entityManager.create(
+        return entityManager.create(
             ActionLog,
             {
                 userId: getActionLogUserId(user),
@@ -112,7 +125,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
                 type: getActionLogType(changeSet.type),
                 snapshot,
                 version: raw(
-                    `(${this.entityManager
+                    `(${entityManager
                         .createQueryBuilder(ActionLog)
                         .select(raw('COALESCE(MAX("version"), 0) + 1'))
                         .where({

@@ -14,8 +14,8 @@ import {
 import { hasRenderableContent } from "../../utils/hasRenderableContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useMergedRef } from "../../utils/useMergedRef";
+import { useOverflowing } from "../../utils/useOverflowing";
 import styles from "./TableRoot.module.scss";
-import { useOverflowing } from "./useOverflowing";
 import { useStickyHeader } from "./useStickyHeader";
 
 /**
@@ -96,7 +96,7 @@ export interface TableRootProps extends Omit<TableHTMLAttributes<HTMLTableElemen
     /**
      * Lets the header row scroll with the page. Without it, the header row stays in view below the top bar of the `AppShell` while the
      * page scrolls past the table, except in windows lower than 30rem. In a scroll container, e.g. the body of a `Drawer`, it sticks to
-     * the top of the container instead; set `--dextinity-table-root-sticky-offset` to `0px` there when the container has no top bar.
+     * the top of the container instead.
      */
     disableStickyHeader?: boolean;
     /**

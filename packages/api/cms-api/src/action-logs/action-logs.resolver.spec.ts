@@ -70,8 +70,9 @@ class AccessControlService extends AbstractAccessControlService {}
 const createActionLogsService = (entities: unknown[]): ActionLogsService => {
     const service = new ActionLogsService(
         createMock(),
-        createMock(),
-        createMock<DiscoverService>({ discoverTargetEntities: () => entities.map((entity) => ({ entity, metadata: { properties: {} } })) as never }),
+        createMock<DiscoverService>({
+            discoverTargetEntities: () => entities.map((entity) => ({ entity, metadata: { primaryKeys: ["id"], properties: {} } })) as never,
+        }),
     );
     service.onModuleInit();
     return service;

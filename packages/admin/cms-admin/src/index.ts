@@ -1,5 +1,7 @@
 export { ActionLogButton } from "./actionLog/actionLog/actionLogButton/ActionLogButton";
 export { ActionLogDialog } from "./actionLog/actionLog/actionLogDialog/ActionLogDialog";
+export { ActionLogDialogProvider, type OpenActionLogDialogOptions } from "./actionLog/actionLog/actionLogMenuItem/ActionLogDialogProvider";
+export { ActionLogMenuItem, type ActionLogMenuItemProps } from "./actionLog/actionLog/actionLogMenuItem/ActionLogMenuItem";
 export { ActionLogsGrid } from "./actionLog/actionLog/actionLogsGrid/ActionLogsGrid";
 export {
     ActionLogShowVersionDialog,
@@ -13,6 +15,25 @@ export { ActionLogTypeChip } from "./actionLog/components/actionLogTypeChip/Acti
 export { DiffHeader, type DiffHeaderProps } from "./actionLog/components/diffHeader/DiffHeader";
 export { DiffViewer, type DiffViewerProps } from "./actionLog/components/diffViewer/DiffViewer";
 export { GlobalActionLogPage } from "./actionLog/globalActionLog/globalActionLogPage/GlobalActionLogPage";
+export { AiModeFormToolset } from "./aiMode/AiModeFormToolset";
+export { AiModeHeaderItem, type AiModeHeaderItemProps } from "./aiMode/AiModeHeaderItem";
+export { AiModeProvider, type AiModeProviderProps } from "./aiMode/AiModeProvider";
+export { AiModeSidePanel } from "./aiMode/AiModeSidePanel";
+export {
+    type AiModeOpenedPageState,
+    type AiModeTool,
+    type AiModeToolHelpers,
+    AiModeToolset,
+    type AiModeToolsetOptions,
+    type AiModeWaitForOpenedPageOptions,
+    useAiModeToolset,
+} from "./aiMode/AiModeToolsets";
+export { type AiModeEditableBlocks, createAiModeEditBlocksTool } from "./aiMode/blockEditTool";
+export type { AiModeBlockRoot } from "./aiMode/blockRoutes";
+export { summarizeBlockStateForAiMode } from "./aiMode/blockStateSummary";
+export type { AiModeFormField } from "./aiMode/formTools";
+export { useAiModeDataGridToolset } from "./aiMode/useAiModeDataGridToolset";
+export { type AiModePageTreeDocumentTab, useAiModePageTreeDocumentToolset } from "./aiMode/useAiModePageTreeDocumentToolset";
 export { AnchorBlock } from "./blocks/AnchorBlock";
 export { BlockAdminComponentButton } from "./blocks/common/BlockAdminComponentButton";
 export { BlockAdminComponentNestedButton } from "./blocks/common/BlockAdminComponentNestedButton";
@@ -113,9 +134,12 @@ export type {
     AnonymousBlockInterface,
     BlockAdminComponent,
     BlockAdminComponentPart,
+    BlockChild,
+    BlockChildren,
     BlockDependency,
     BlockInputApi,
     BlockInterface,
+    BlockList,
     BlockMethods,
     BlockOutputApi,
     BlockPreviewContext,

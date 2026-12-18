@@ -97,6 +97,11 @@ jobs:
               run: pnpm --filter "${{ matrix.project.name }}" run test:storybook
               timeout-minutes: 20
 
+            # A test run killed by the timeout leaves an empty report, which crashes the test reporter.
+            - name: Remove empty test results
+              if: success() || failure()
+              run: find "${{ matrix.project.path }}" -maxdepth 1 -name junit-storybook.xml -empty -delete
+
             - name: Upload test results
               uses: actions/upload-artifact@v7
               if: success() || failure()

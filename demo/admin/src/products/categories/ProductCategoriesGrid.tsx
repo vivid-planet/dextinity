@@ -6,12 +6,16 @@ import {
     DataGridToolbar,
     FillSpace,
     type GridColDef,
+    GridToolbarQuickFilter,
+    muiGridFilterToGql,
     StackLink,
     useBufferedRowCount,
     useDataGridRemote,
     usePersistentColumnState,
+    useStackSwitchApi,
 } from "@dextinity/admin";
 import { Add as AddIcon, Edit as EditIcon } from "@dextinity/admin-icons";
+import { useAiModeDataGridToolset } from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { DataGridPro, type GridRowOrderChangeParams, type GridSlotsComponent } from "@mui/x-data-grid-pro";
 import { ActionLogPageMoreActionsMenu } from "@src/common/actionLog/ActionLogPageMoreActionsMenu";
@@ -38,8 +42,8 @@ const productCategoriesFragment = gql`
 `;
 
 const productCategoriesQuery = gql`
-    query ProductCategoriesGrid($offset: Int!, $limit: Int!, $sort: [ProductCategorySort!]) {
-        productCategories(offset: $offset, limit: $limit, sort: $sort) {
+    query ProductCategoriesGrid($offset: Int!, $limit: Int!, $sort: [ProductCategorySort!], $search: String) {
+        productCategories(offset: $offset, limit: $limit, sort: $sort, search: $search) {
             nodes {
                 ...ProductCategoriesGrid
             }
@@ -65,9 +69,12 @@ const deleteProductCategoryMutation = gql`
     }
 `;
 
+const maxCategoryCount = 100;
+
 function ProductCategoriesGridToolbar() {
     return (
         <DataGridToolbar>
+            <GridToolbarQuickFilter />
             <FillSpace />
             <ActionLogPageMoreActionsMenu />
             <Button responsive startIcon={<AddIcon />} component={StackLink} pageName="add" payload="add">
@@ -81,6 +88,9 @@ export function ProductCategoriesGrid() {
     const client = useApolloClient();
     const intl = useIntl();
     const dataGridProps = { ...useDataGridRemote({ queryParamsPrefix: "productCategories" }), ...usePersistentColumnState("ProductCategoriesGrid") };
+
+    const stackSwitchApi = useStackSwitchApi();
+    const { search } = muiGridFilterToGql([], dataGridProps.filterModel);
 
     const handleRowOrderChange = async ({ row: { id }, targetIndex }: GridRowOrderChangeParams) => {
         await client.mutate<GQLUpdateProductCategoryPositionMutation, GQLUpdateProductCategoryPositionMutationVariables>({
@@ -154,10 +164,23 @@ export function ProductCategoriesGrid() {
     const { data, loading, error } = useQuery<GQLProductCategoriesGridQuery, GQLProductCategoriesGridQueryVariables>(productCategoriesQuery, {
         variables: {
             offset: 0,
-            limit: 100,
+            limit: maxCategoryCount,
             sort: { field: "position", direction: "ASC" },
+            search,
         },
         notifyOnNetworkStatusChange: false,
+    });
+    useAiModeDataGridToolset({
+        entityName: "product_category",
+        entityLabel: "product categories",
+        columns,
+        // Without paging, so that every category can be dragged to any position.
+        dataGridProps: { ...dataGridProps, paginationModel: { page: 0, pageSize: maxCategoryCount }, onPaginationModelChange: undefined },
+        rows: data?.productCategories.nodes ?? [],
+        totalCount: data?.productCategories.totalCount,
+        isLoading: loading,
+        openEditForm: (id) => stackSwitchApi.activatePage("edit", id),
+        openAddForm: () => stackSwitchApi.activatePage("add", "add"),
     });
     const rowCount = useBufferedRowCount(data?.productCategories.totalCount);
     if (error) {
@@ -180,7 +203,8 @@ export function ProductCategoriesGrid() {
             slots={{
                 toolbar: ProductCategoriesGridToolbar as GridSlotsComponent["toolbar"],
             }}
-            rowReordering
+            // The position of a row moved among the search results would be its index among them, not among all categories.
+            rowReordering={!search}
             onRowOrderChange={handleRowOrderChange}
             hideFooterPagination
             showToolbar

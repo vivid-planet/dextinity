@@ -12,12 +12,12 @@ import {
     ToolbarActions,
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
-    useStackSwitchApi,
 } from "@dextinity/admin";
-import { Edit, Time } from "@dextinity/admin-icons";
+import { Edit } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
 import { FormattedMessage } from "react-intl";
 
+import { ActionLogMenuItem } from "../actionLog/actionLog/actionLogMenuItem/ActionLogMenuItem";
 import { ActionLogsGrid } from "../actionLog/actionLog/actionLogsGrid/ActionLogsGrid";
 import { ContentScopeIndicator } from "../contentScope/ContentScopeIndicator";
 import { useContentScopeConfig } from "../contentScope/useContentScopeConfig";
@@ -31,22 +31,6 @@ import { UserPermissionsUserGrid } from "./UserGrid";
 
 function renderUserPermissionUser(snapshot: Record<string, unknown>) {
     return typeof snapshot.userId === "string" ? <UserPermissionActionLogUser userId={snapshot.userId} /> : undefined;
-}
-
-function UserPermissionsMoreActionsMenu() {
-    const stackSwitchApi = useStackSwitchApi();
-
-    return (
-        <CrudMoreActionsMenu
-            overallActions={[
-                {
-                    label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
-                    icon: <Time />,
-                    onClick: () => stackSwitchApi.activatePage("action-log", "action-log"),
-                },
-            ]}
-        />
-    );
 }
 
 export const UserPermissionsPage = () => {
@@ -63,7 +47,7 @@ export const UserPermissionsPage = () => {
                             <>
                                 <FillSpace />
                                 <ToolbarActions>
-                                    <UserPermissionsMoreActionsMenu />
+                                    <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
                                 </ToolbarActions>
                             </>
                         )}

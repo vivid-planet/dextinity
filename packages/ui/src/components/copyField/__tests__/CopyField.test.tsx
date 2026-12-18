@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CopyField } from "../CopyField";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
 
 describe("CopyField", () => {
     it("renders the contract classes and marks the copied state", async () => {
@@ -23,5 +26,26 @@ describe("CopyField", () => {
 
         expect(writeText).toHaveBeenCalledWith("example.com/careers");
         expect(root.dataset.copied).toBe("");
+    });
+
+    it("keeps the copied state after a second copy until the duration of that copy ends", async () => {
+        vi.useFakeTimers();
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
+        render(<CopyField value="example.com/careers" copiedDuration={1000} />);
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+        });
+        act(() => vi.advanceTimersByTime(800));
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Copied" }));
+        });
+        act(() => vi.advanceTimersByTime(800));
+
+        expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+
+        act(() => vi.advanceTimersByTime(200));
+
+        expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
     });
 });

@@ -11,15 +11,15 @@ interface UseCopyToClipboardOptions {
  * Copies a value to the clipboard and reports for a moment that it was copied, so a copy button can confirm it in place.
  */
 export function useCopyToClipboard({ onCopy, copiedDuration = 1600 }: UseCopyToClipboardOptions = {}) {
-    const [copied, setCopied] = useState(false);
+    const [copyCount, setCopyCount] = useState(0);
 
     useEffect(() => {
-        if (!copied) {
+        if (copyCount === 0) {
             return;
         }
-        const timeout = window.setTimeout(() => setCopied(false), copiedDuration);
+        const timeout = window.setTimeout(() => setCopyCount(0), copiedDuration);
         return () => window.clearTimeout(timeout);
-    }, [copied, copiedDuration]);
+    }, [copyCount, copiedDuration]);
 
     async function copy(value: string) {
         try {
@@ -28,9 +28,9 @@ export function useCopyToClipboard({ onCopy, copiedDuration = 1600 }: UseCopyToC
             // Without clipboard permission, the button stays as it is rather than confirming a copy that didn't happen
             return;
         }
-        setCopied(true);
+        setCopyCount((count) => count + 1);
         onCopy?.(value);
     }
 
-    return { copied, copy };
+    return { copied: copyCount > 0, copy };
 }

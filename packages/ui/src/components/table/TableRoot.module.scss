@@ -1,5 +1,6 @@
 @use "../../theme/forcedColors" as forced-colors;
 @use "heldFill";
+@use "../../theme/stickyStack" as sticky-stack;
 
 // Same breakpoint as `shortViewportQuery` in `useStickyHeader.ts`
 $short-viewport: "(max-height: 30rem)";
@@ -17,7 +18,8 @@ $short-viewport: "(max-height: 30rem)";
     // Set by the table while the page scrolls, and read by its parts; declared here, so a table inside a cell doesn't inherit them
     --_toolbar-height: 0px;
     --_header-height: 0px;
-    --_sticky-top: calc(var(--dextinity-table-root-sticky-offset) + var(--_toolbar-height));
+    --_sticky-stop: #{sticky-stack.top(var(--dextinity-table-root-sticky-offset))};
+    --_sticky-top: calc(var(--_sticky-stop) + var(--_toolbar-height));
     --_header-inset: auto;
 
     min-inline-size: 0;
@@ -25,6 +27,11 @@ $short-viewport: "(max-height: 30rem)";
     font-family: var(--dextinity-font-family-text);
     font-size: var(--dextinity-table-root-font-size);
     line-height: var(--dextinity-table-root-line-height);
+
+    // Sticky positions start below the scroll container's padding, which `--_scroll-container-padding` takes back
+    &[data-inscrollcontainer] {
+        --_sticky-stop: calc(var(--dextinity-table-root-scroll-container-sticky-offset) - var(--_scroll-container-padding, 0px));
+    }
 
     // A horizontal scroll container also scrolls vertically, so the header would stick to it instead of the page; the table moves
     // the header with the page scroll instead
@@ -50,7 +57,7 @@ $short-viewport: "(max-height: 30rem)";
 
     .root[data-stickytoolbar] > & {
         position: sticky;
-        inset-block-start: var(--dextinity-table-root-sticky-offset);
+        inset-block-start: var(--_sticky-stop);
         z-index: var(--dextinity-table-root-sticky-toolbar-layer);
 
         @include heldFill.held-fill(var(--_held), var(--_backdrop-filter));

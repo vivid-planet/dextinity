@@ -32,16 +32,11 @@
 
     &[data-layout="fill"] {
         min-block-size: 480px;
-
-        // The content scrolls inside the card, so the header row of the list sticks to the content's top edge, over its top padding
-        .content {
-            --dextinity-table-root-sticky-offset: calc(-1 * var(--dextinity-space-2));
-        }
     }
 
     // Smaller windows scroll the page: the card grows with its content, and the toolbar and the footer stick to the window's edges
     &[data-layout="flow"] {
-        --_toolbar-top: var(--dextinity-layout-sticky-offset);
+        --_toolbar-top: calc(var(--dextinity-layout-sticky-offset) + var(--dextinity-layout-sticky-stack, 0px));
 
         // The top bar sits closer to the window's edge in narrow windows
         @media (width < 768px) {

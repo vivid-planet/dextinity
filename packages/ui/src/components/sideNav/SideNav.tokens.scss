@@ -16,6 +16,9 @@
 
     // Padding around the logo and app name
     --dextinity-side-nav-header-padding: 22px;
+    // Distance of the environment label from the header's end; half the header's padding, so that it neither takes room from the logo's row
+    // nor widens the collapsed navigation
+    --dextinity-side-nav-environment-inset-inline-end: calc(var(--dextinity-side-nav-header-padding) / 2);
     // Fill of the header, which sets it off from the entries below
     --dextinity-side-nav-header-background: var(--dextinity-material-glass-strong);
     // Line below the header

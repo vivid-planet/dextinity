@@ -6,22 +6,28 @@ To evaluate the scope there a two technically very distinctive ways depending on
 
 ### Operations that create entities or query lists
 
-If an operation does not handle existing entities, the scope has to be passed as an argument. Dextinity expects the argument to be named `scope` in order to be able to validate it. So do not forget to provide the `scope` argument in your operation.
+If an operation does not handle existing entities, the scope has to be passed as an argument.
+Dextinity expects the argument to be named `scope` in order to be able to validate it.
+So do not forget to provide the `scope` argument in your operation.
 
 ### Operations that handle specific entities
 
 **@AffectedEntity**
 
-Dextinity needs information on which entities are being handled in the operation (= which entities are affected). Therefore, every operation of this kind needs to be marked with this decorator.
+Dextinity needs information on which entities are being handled in the operation (= which entities are affected).
+Therefore, every operation of this kind needs to be marked with this decorator.
 
 Use this decorator at the **operation level** to specify which entity (and thus scope) is affected by the operation.
 
 :::info
-By default Dextinity tries to load the affected entity by id with the value of the submitted id-argument. However, the name of the argument can be altered by using the `idArg` setting.
+By default Dextinity tries to load the affected entity by id with the value of the submitted id-argument.
+However, the name of the argument can be altered by using the `idArg` setting.
 
-Use `pageTreeNodeIdArg` instead of `idArg` if the argument contains the id of a `PageTreeNode`. Dextinity then uses the scope of that page tree node.
+Use `pageTreeNodeIdArg` instead of `idArg` if the argument contains the id of a `PageTreeNode`.
+Dextinity then uses the scope of that page tree node.
 
-Set `nullable: true` if the argument is optional. If it is missing, Dextinity skips the check for this entity.
+Set `nullable: true` if the argument is optional.
+If it is missing, Dextinity skips the check for this entity.
 :::
 
 ```ts
@@ -53,11 +59,16 @@ async product(@Args("id", { type: () => ID }) id: string, @Args("dealerId", { ty
 
 **@ScopedEntity**
 
-Retrieving the affected entity alone is not sufficient, Dextinity also needs to know the scope of the entity. The simplest case is when the entity has a field named `scope`. If this is true, this decorator is not necessary.
+Retrieving the affected entity alone is not sufficient, Dextinity also needs to know the scope of the entity.
+The simplest case is when the entity has a field named `scope`.
+If this is true, this decorator is not necessary.
 
-If the scope is stored in a different field or the entity has a relation to another entity that stores the scope, additional information is required. This is where this decorator comes into play.
+If the scope is stored in a different field or the entity has a relation to another entity that stores the scope, additional information is required.
+This is where this decorator comes into play.
 
-Use this decorator at the **entity level** to describe the scope of an entity. In most cases, pass the path to the fields that contain the scope. Dextinity loads the relations in the path:
+Use this decorator at the **entity level** to describe the scope of an entity.
+In most cases, pass the path to the fields that contain the scope.
+Dextinity loads the relations in the path:
 
 ```ts
 // The scope is stored in the related entity
@@ -76,7 +87,8 @@ export class Product extends BaseEntity {}
 export class Contract extends BaseEntity {}
 ```
 
-If the scope can't be described as field paths, pass a function that returns the scope. Entities that are indexed by the `FullTextSearchModule` can't use a function, because the module reads the scope from the database.
+If the scope can't be described as field paths, pass a function that returns the scope.
+Entities that are indexed by the `FullTextSearchModule` can't use a function, because the module reads the scope from the database.
 
 ```ts
 @ScopedEntity(async (product: Product) => {
@@ -92,7 +104,9 @@ export class Product extends BaseEntity {}
 You might have to load multiple relations for nested data.
 :::
 
-It's also possible to pass a service which returns the content scope to the `@ScopedEntity` decorator. This is necessary for documents that get their scope from a `PageTreeNode`. Here you can pass the helper service `PageTreeNodeDocumentEntityScopeService` provided by the library:
+It's also possible to pass a service which returns the content scope to the `@ScopedEntity` decorator.
+This is necessary for documents that get their scope from a `PageTreeNode`.
+Here you can pass the helper service `PageTreeNodeDocumentEntityScopeService` provided by the library:
 
 ```ts
 @ScopedEntity(PageTreeNodeDocumentEntityScopeService)

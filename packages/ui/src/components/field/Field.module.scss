@@ -212,6 +212,7 @@
 }
 
 .message {
+    overflow-wrap: anywhere;
     font-size: var(--dextinity-field-message-font-size);
     line-height: var(--dextinity-typography-small-line-height);
     color: var(--dextinity-field-message-color);

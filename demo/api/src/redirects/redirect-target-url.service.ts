@@ -25,7 +25,9 @@ export class RedirectTargetUrlService implements RedirectTargetUrlServiceInterfa
         private readonly predefinedPagesService: PredefinedPagesService,
     ) {}
 
-    async resolveTargetUrl(target: ExtractBlockData<RedirectsLinkBlock>["attachedBlocks"][number]): Promise<string | undefined> {
+    async resolveTargetUrl(
+        target: ExtractBlockData<RedirectsLinkBlock<{ news: typeof NewsLinkBlock }>>["attachedBlocks"][number],
+    ): Promise<string | undefined> {
         if (target.type === "internal") {
             const targetPageId = (target.props as ExtractBlockData<typeof InternalLinkBlock>).targetPageId;
             if (targetPageId) {
@@ -42,7 +44,7 @@ export class RedirectTargetUrlService implements RedirectTargetUrlServiceInterfa
                 return `${baseUrl}/${scope.language}${path}`;
             }
         } else if (target.type === "external") {
-            return (target.props as ExtractBlockData<typeof ExternalLinkBlock>).targetUrl;
+            return (target.props as ExtractBlockData<typeof ExternalLinkBlock>).targetUrl ?? undefined;
         } else {
             const newsId = (target.props as ExtractBlockData<typeof NewsLinkBlock>).id;
             if (newsId) {

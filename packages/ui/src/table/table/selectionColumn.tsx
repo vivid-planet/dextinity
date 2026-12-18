@@ -1,3 +1,5 @@
+"use client";
+
 import type { Row, Row_RowSelection, RowData, StockFeatures, Table_RowSelection, TableFeatures } from "@tanstack/react-table";
 import { useRef } from "react";
 

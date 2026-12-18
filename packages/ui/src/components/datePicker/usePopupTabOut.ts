@@ -1,3 +1,5 @@
+"use client";
+
 import { type KeyboardEvent, type RefObject, useRef } from "react";
 
 function tabbablesIn(root: ParentNode): HTMLElement[] {

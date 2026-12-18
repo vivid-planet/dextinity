@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, type RefObject, useEffect, useRef, useState } from "react";
 
 /**

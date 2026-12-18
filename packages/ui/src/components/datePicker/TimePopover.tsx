@@ -1,3 +1,5 @@
+"use client";
+
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 

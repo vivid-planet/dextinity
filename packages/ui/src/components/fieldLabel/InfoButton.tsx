@@ -1,3 +1,5 @@
+"use client";
+
 import { mergeProps } from "@base-ui/react/merge-props";
 import { type ComponentPropsWithRef, type ReactNode, useRef, useState } from "react";
 

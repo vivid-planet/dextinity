@@ -1,3 +1,5 @@
+"use client";
+
 import { clsx } from "clsx";
 import { type AriaAttributes, type CSSProperties, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef } from "react";
 

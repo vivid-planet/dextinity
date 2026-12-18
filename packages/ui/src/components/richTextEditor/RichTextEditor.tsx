@@ -1,3 +1,5 @@
+"use client";
+
 import type { Extensions } from "@tiptap/core";
 import { Subscript } from "@tiptap/extension-subscript";
 import { Superscript } from "@tiptap/extension-superscript";

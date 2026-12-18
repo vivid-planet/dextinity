@@ -1,3 +1,5 @@
+"use client";
+
 import { Toggle } from "@base-ui/react/toggle";
 import { clsx } from "clsx";
 import { type ComponentPropsWithoutRef, forwardRef, type MouseEvent, type ReactNode } from "react";

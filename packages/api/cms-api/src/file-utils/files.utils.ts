@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "crypto";
 import type createDOMPurify from "dompurify";
 import fs from "fs";
 import { unlink } from "fs/promises";
+import mime from "mime";
 import mimedb from "mime-db";
 import os from "os";
 import { basename, extname } from "path";
@@ -117,8 +118,9 @@ export async function createFileUploadInputFromUrl(url: string): Promise<FileUpl
     const tempDir = fs.mkdtempSync(`${os.tmpdir()}/download`);
     const fakeName = randomUUID();
     const tempFile = `${tempDir}/${fakeName}`;
+    const isHttpUrl = url.substring(0, 4) === "http";
 
-    if (url.substring(0, 4) === "http") {
+    if (isHttpUrl) {
         const response = await fetch(url);
         if (!response.ok || !response.body) {
             throw new Error(`Failed to fetch file from URL: ${url}`);
@@ -133,13 +135,23 @@ export async function createFileUploadInputFromUrl(url: string): Promise<FileUpl
     const { fileTypeFromFile } = await import("file-type");
     const fileType = await fileTypeFromFile(tempFile);
     const stats = fs.statSync(tempFile); // TODO don't use sync
+    const urlExtension = extname(isHttpUrl ? new URL(url).pathname : url);
     const filenameWithoutExtension = basename(url, extname(url));
+
+    // file-type only detects binary formats by their magic number. Text-based formats such as SVG have none,
+    // so fall back to the extension in the URL.
+    const extension = fileType?.ext ?? urlExtension.replace(/^\./, "");
+    const mimetype = fileType?.mime ?? mime.getType(urlExtension);
+
+    if (!extension || !mimetype) {
+        throw new Error(`Failed to detect the file type of ${url}`);
+    }
 
     return {
         fieldname: FILE_UPLOAD_FIELD,
-        originalname: `${filenameWithoutExtension}.${fileType?.ext}`,
+        originalname: `${filenameWithoutExtension}.${extension}`,
         encoding: "utf8",
-        mimetype: fileType?.mime as string,
+        mimetype,
         size: stats.size,
         destination: tempDir,
         filename: fakeName,

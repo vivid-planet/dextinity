@@ -6,6 +6,7 @@ import { Button } from "../button/Button";
 import { Icon } from "../icon/Icon";
 import { Menu, type MenuPlacement, type MenuProps } from "../menu/Menu";
 import { MenuItem } from "../menu/MenuItem";
+import { defaultSplitButtonLabels } from "./defaultSplitButtonLabels";
 import styles from "./SplitButton.module.scss";
 
 type SplitButtonVariant = "contained" | "outlined";
@@ -46,10 +47,6 @@ export interface SplitButtonLabels {
     /** The accessible name of the button that opens the menu with the other actions. */
     menuTrigger: string;
 }
-
-export const defaultSplitButtonLabels: SplitButtonLabels = {
-    menuTrigger: "More actions",
-};
 
 export interface SplitButtonSlotProps {
     /** Props for the `mainButton` slot, the button that runs the main action. */

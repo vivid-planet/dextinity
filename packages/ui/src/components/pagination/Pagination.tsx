@@ -7,6 +7,7 @@ import { IconButton } from "../iconButton/IconButton";
 import { Menu } from "../menu/Menu";
 import { MenuRadioGroup } from "../menu/MenuRadioGroup";
 import { MenuRadioItem } from "../menu/MenuRadioItem";
+import { defaultPaginationLabels } from "./defaultPaginationLabels";
 import styles from "./Pagination.module.scss";
 
 /**
@@ -34,16 +35,6 @@ export interface PaginationLabels {
     /** The accessible name of a page button. */
     page: (page: number) => string;
 }
-
-export const defaultPaginationLabels: PaginationLabels = {
-    navigation: "Pagination",
-    pageSize: "Per page",
-    range: (from, to, total) => `${from}–${to} of ${total}`,
-    rangeWithoutTotal: (from, to) => `${from}–${to}`,
-    previous: "Previous page",
-    next: "Next page",
-    page: (page) => `Page ${page}`,
-};
 
 export interface PaginationSlotProps {
     /** Props for the `pageSize` slot, the "per page" label and picker. */

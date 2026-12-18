@@ -1,6 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef } from "react";
 
-import { matchesKeyboardShortcut } from "../keyboardShortcut/useKeyboardShortcut";
+import { matchesKeyboardShortcut } from "../keyboardShortcut/matchesKeyboardShortcut";
 
 export interface SelectionOptions {
     /** The ids of the visible items, in their order; ranges and "select all" use them. */

@@ -1,22 +1,12 @@
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react";
 
 import type { KeyboardShortcutLabels } from "./formatKeyboardShortcut";
+import { isApplePlatform } from "./isApplePlatform";
 
 /**
  * Which keys a shortcut's `mod` and `alt` stand for: ⌘ and ⌥ on `apple` platforms, Ctrl and Alt on `other` platforms.
  */
 export type KeyboardShortcutPlatform = "apple" | "other";
-
-/**
- * Whether the platform uses ⌘ (Apple devices) rather than Ctrl as the shortcut modifier. Without a browser, e.g. while rendering on the
- * server, it is `false`.
- */
-export function isApplePlatform(): boolean {
-    if (typeof navigator === "undefined") {
-        return false;
-    }
-    return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
-}
 
 interface KeyboardShortcutContextValue {
     platform?: KeyboardShortcutPlatform;

@@ -5,6 +5,7 @@ import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { FilterChip } from "../filterChip/FilterChip";
 import { Icon } from "../icon/Icon";
 import styles from "./BlockPicker.module.scss";
+import { defaultBlockPickerLabels } from "./defaultBlockPickerLabels";
 
 /** A block type offered in the `BlockPicker`. */
 export interface BlockPickerItem {
@@ -44,15 +45,6 @@ export interface BlockPickerLabels {
     /** Shown when no block type matches the search. */
     empty: string;
 }
-
-export const defaultBlockPickerLabels: BlockPickerLabels = {
-    search: "Search blocks",
-    categories: "Categories",
-    all: "All",
-    recent: "Recently used",
-    other: "Other",
-    empty: "No block matches your search.",
-};
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.

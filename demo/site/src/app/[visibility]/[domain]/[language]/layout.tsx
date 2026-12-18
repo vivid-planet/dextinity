@@ -7,6 +7,7 @@ import { headerFragment } from "@src/layout/header/Header.fragment";
 import { TopNavigation } from "@src/layout/topNavigation/TopNavigation";
 import { topMenuPageTreeNodeFragment } from "@src/layout/topNavigation/TopNavigation.fragment";
 import { OrganizationJsonLd } from "@src/organization/OrganizationJsonLd";
+import { UiLabelsProvider } from "@src/uiLabels/UiLabelsProvider";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { IntlProvider } from "@src/util/IntlProvider";
 import { loadMessages } from "@src/util/loadMessages";
@@ -69,7 +70,7 @@ export default async function Layout({ children, params }: LayoutProps<"/[visibi
             <OrganizationJsonLd siteConfig={siteConfig} />
             <TopNavigation data={topMenu} />
             <Header header={header} />
-            {children}
+            <UiLabelsProvider>{children}</UiLabelsProvider>
             {footer && <Footer footer={footer} />}
         </IntlProvider>
     );

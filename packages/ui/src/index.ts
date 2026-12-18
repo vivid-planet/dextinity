@@ -85,7 +85,7 @@ export {
     type DevicePreviewProps,
     type DevicePreviewSlotProps,
 } from "./components/devicePreview/DevicePreview";
-export { Dialog, type DialogOwnerState, type DialogProps, type DialogSlotProps } from "./components/dialog/Dialog";
+export { Dialog, type DialogLabels, type DialogOwnerState, type DialogProps, type DialogSlotProps } from "./components/dialog/Dialog";
 export { DialogFormActions, type DialogFormActionsLabels, type DialogFormActionsOwnerState } from "./components/dialog/DialogFormActions";
 export { type DialogFormActionsProps, type DialogFormActionsSlotProps } from "./components/dialog/DialogFormActions";
 export { Drawer, type DrawerOwnerState, type DrawerProps, type DrawerSlotProps } from "./components/drawer/Drawer";
@@ -178,6 +178,8 @@ export {
 export { type KeyboardShortcutListOwnerState, type KeyboardShortcutListProps } from "./components/keyboardShortcutList/KeyboardShortcutList";
 export { KeyValueList, type KeyValueListItem, type KeyValueListOwnerState, type KeyValueListProps } from "./components/keyValueList/KeyValueList";
 export { type KeyValueListSlotProps } from "./components/keyValueList/KeyValueList";
+export { LabelsProvider, type LabelsProviderProps } from "./components/labelsProvider/LabelsProvider";
+export { type AllUiLabels, type UiLabels } from "./components/labelsProvider/uiLabels";
 export { Link, type LinkLabels, type LinkOwnerState, type LinkProps, type LinkSlotProps } from "./components/link/Link";
 export {
     LinkedContent,

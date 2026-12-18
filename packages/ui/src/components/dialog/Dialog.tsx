@@ -10,12 +10,18 @@ import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { FieldContextReset } from "../field/fieldContext";
 import { Icon } from "../icon/Icon";
 import { IconButton, type IconButtonProps } from "../iconButton/IconButton";
+import { useLabels } from "../labelsProvider/LabelsProvider";
 import styles from "./Dialog.module.scss";
 
 type DialogSize = "small" | "default" | "large";
 type DialogRole = "dialog" | "alertdialog";
 
-const defaultLabels = {
+export interface DialogLabels {
+    /** The accessible name of the close button. */
+    close: string;
+}
+
+const defaultLabels: DialogLabels = {
     close: "Close",
 };
 
@@ -86,7 +92,7 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
     /** The element focused when the dialog opens. Without it, the first focusable element gets focus. */
     initialFocus?: RefObject<HTMLElement | null>;
     /** Built-in texts, e.g. the close button's accessible name. */
-    labels?: Partial<typeof defaultLabels>;
+    labels?: Partial<DialogLabels>;
     /** The content, e.g. a short form. */
     children?: ReactNode;
     /** Added alongside the component's own classes. */
@@ -120,7 +126,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
     ref,
 ) {
     const ownerState: DialogOwnerState = { size, role, dismissible };
-    const labels = { ...defaultLabels, ...labelsProp };
+    const labels = useLabels("Dialog", defaultLabels, labelsProp);
     const { anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
     const Root = ownerState.role === "alertdialog" ? BaseAlertDialog.Root : BaseDialog.Root;
 

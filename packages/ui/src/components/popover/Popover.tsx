@@ -1,3 +1,5 @@
+"use client";
+
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { clsx } from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactElement, type ReactNode, type RefObject } from "react";

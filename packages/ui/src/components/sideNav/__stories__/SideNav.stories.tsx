@@ -5,7 +5,8 @@ import { ProductLogo, ProductSign } from "../../../storybook/ProductLogo";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { SideNavHeader } from "../../sideNavHeader/SideNavHeader";
-import { getSideNavAncestorIds, SideNav } from "../SideNav";
+import { getSideNavAncestorIds } from "../getSideNavAncestorIds";
+import { SideNav } from "../SideNav";
 import styles from "./SideNav.stories.module.scss";
 import { sideNavGroups } from "./sideNavStoryData";
 

@@ -1,3 +1,5 @@
+"use client";
+
 import { clsx } from "clsx";
 import { type CSSProperties, forwardRef, type HTMLAttributes, type KeyboardEvent, type PointerEvent, useRef } from "react";
 

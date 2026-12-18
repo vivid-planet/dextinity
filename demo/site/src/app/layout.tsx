@@ -1,4 +1,6 @@
 import "@dextinity/site-nextjs/css";
+import "@dextinity/ui/css";
+import "@dextinity/ui/css/icons";
 import "@src/styles/global.scss";
 
 import { CookieApiProvider, useLocalStorageCookieApi, useOneTrustCookieApi as useProductionCookieApi } from "@dextinity/site-nextjs";

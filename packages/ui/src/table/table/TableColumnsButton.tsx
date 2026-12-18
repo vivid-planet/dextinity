@@ -1,3 +1,5 @@
+"use client";
+
 import type { Column_ColumnVisibility, Column_RowSorting, RowData, TableFeatures } from "@tanstack/react-table";
 import { clsx } from "clsx";
 import { type ButtonHTMLAttributes, forwardRef } from "react";

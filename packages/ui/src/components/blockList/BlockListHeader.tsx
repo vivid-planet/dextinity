@@ -1,9 +1,12 @@
+"use client";
+
 import { clsx } from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Checkbox } from "../checkbox/Checkbox";
 import styles from "./BlockListHeader.module.scss";
+import { defaultBlockListHeaderLabels } from "./defaultBlockListHeaderLabels";
 
 export interface BlockListHeaderLabels {
     /** The accessible name of the checkbox that selects all blocks. */
@@ -13,12 +16,6 @@ export interface BlockListHeaderLabels {
     /** The number of selected blocks, e.g. "3 selected". */
     selectedCount: (count: number) => string;
 }
-
-export const defaultBlockListHeaderLabels: BlockListHeaderLabels = {
-    selectAll: "Select all blocks",
-    count: (count) => `${count} ${count === 1 ? "block" : "blocks"}`,
-    selectedCount: (count) => `${count} selected`,
-};
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.

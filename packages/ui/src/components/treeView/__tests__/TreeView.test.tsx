@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getExpandableTreeNodeIds, type TreeNode, TreeView } from "../TreeView";
+import { getExpandableTreeNodeIds } from "../getExpandableTreeNodeIds";
+import { type TreeNode, TreeView } from "../TreeView";
 
 afterEach(cleanup);
 

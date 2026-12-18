@@ -16,9 +16,21 @@
         },
         "./css": "./lib/style.css",
         "./css/icons": "./icons.css",
+        "./server": {
+            "types": "./lib/server.d.ts",
+            "react-server": "./lib/server.js",
+            "default": "./lib/serverOutsideServerComponents.js"
+        },
         "./table": {
             "types": "./lib/table/index.d.ts",
             "import": "./lib/table/index.js"
+        }
+    },
+    "imports": {
+        "#labels": {
+            "@dextinity/source": "./src/components/labelsProvider/LabelsProvider.tsx",
+            "react-server": "./lib/components/labelsProvider/serverLabels.js",
+            "default": "./lib/components/labelsProvider/LabelsProvider.js"
         }
     },
     "sideEffects": [

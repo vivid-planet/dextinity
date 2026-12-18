@@ -4,7 +4,8 @@ import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Icon } from "../../icon/Icon";
-import { getExpandableTreeNodeIds, type TreeNode, TreeView } from "../../treeView/TreeView";
+import { getExpandableTreeNodeIds } from "../../treeView/getExpandableTreeNodeIds";
+import { type TreeNode, TreeView } from "../../treeView/TreeView";
 import { TreeViewExpandButtons } from "../TreeViewExpandButtons";
 import styles from "./TreeViewExpandButtons.stories.module.scss";
 

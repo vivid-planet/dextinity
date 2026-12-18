@@ -1,3 +1,5 @@
+"use client";
+
 import { ariaKeyShortcuts } from "./formatKeyboardShortcut";
 import { type KeyboardShortcutPlatform, useKeyboardShortcutPlatform } from "./keyboardShortcutPlatform";
 

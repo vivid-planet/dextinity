@@ -63,9 +63,11 @@ The link needs a build with few files and stable file names, so that an update s
     output: { inlineDynamicImports: true, entryFileNames: "assets/[name].js", chunkFileNames: "assets/[name].js", assetFileNames: "assets/[name][extname]" },
     ```
 
+    In its `features`, add `docgenServer: false`. Storybook then reads the docs client-side instead of writing a JSON file per component and MDX page into `services/`; with them the build has about 680 files, more than the 512 one version of the link can hold. Without server-side docgen, Storybook needs `react-docgen`, which the package doesn't install: for the build, link the one in `node_modules/.pnpm` into `packages/ui/node_modules` and next to the resolved `@storybook/react-vite`, and remove the links afterwards.
+
     Check that each option ended up in the config: if `main.ts` changed and an option went missing, the build still succeeds, but with hashed names and hundreds of files.
 
-3. Build with `pnpm exec storybook build -c .storybook-static-build -o <build directory> --quiet`, empty the build directory first, and delete `.storybook-static-build` afterwards. The build should have about 330 files, plus about 300 icons in `assets/` (see step 6).
+3. Build with `pnpm exec storybook build -c .storybook-static-build -o <build directory> --quiet`, empty the build directory first, and delete `.storybook-static-build` afterwards. The build should have about 370 files, plus about 300 icons in `assets/` (see step 6).
 4. Rename `index.html` in the build to `storybook.html`: the launcher is the link's start page, and the workspace's Storybook tab embeds Storybook's own UI from `storybook.html`.
 5. The Artifact upload refuses the character U+FFFD. Replace it in the build's `.js` files with the escape `\uFFFD`, which stands for the same character in a JavaScript string.
 6. The icons are CSS masks that `assets/style.css` references as `url(./<name>.svg#icon)`, and the build leaves them as files, as they carry a fragment. With them, the build has more files than one version of the link can hold. Replace these references with a base64 `data:image/svg+xml` URL of the file, without the fragment (`#icon` is the id of the SVG's root element, so the image is the same). Leave a reference and its file in place when `assets/iframe.js` names the file, such as the Dextinity logos, whose stories check the file name of the image. Then delete the inlined SVGs from the build. Without this step, the link shows no icons.

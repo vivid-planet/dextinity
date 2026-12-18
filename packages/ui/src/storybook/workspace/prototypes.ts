@@ -79,8 +79,23 @@ export const cmsPrototype: WorkspacePrototype = {
         "page-tree/home",
         "news",
         "news/article-1",
+        "news-v1",
+        "news-v1b",
+        "news-v2",
+        "news-v3",
+        "news-v4",
         "assets",
         "redirects",
+        "users",
+        "account",
+        "account/preferences",
+        "account/notifications",
+        "account/activity",
+        "account/connections",
+        "account/shortcuts",
+        "account/about",
+        "users/anna-klein",
+        "users/eva-steiner",
         // The asset detail page in every format, from the library's demo folder
         "assets/landscape-3x2-6000x4000",
         "assets/landscape-16x9-1920x1080",
@@ -103,4 +118,12 @@ export const cmsPrototype: WorkspacePrototype = {
 };
 
 /** The prototypes by their story's id, for the workspace to list their pages. */
-export const workspacePrototypes = new Map([cmsPrototype].map((prototype) => [prototype.storyId, prototype]));
+/** The CMS with the second version of the page editor, to compare it with the first. */
+export const cmsEditorV2Prototype: WorkspacePrototype = {
+    ...cmsPrototype,
+    storyId: "workspace-prototypes--cms-editor-v-2",
+    appName: "Website CMS · Editor v2",
+    startPageId: "page-tree/home",
+};
+
+export const workspacePrototypes = new Map([cmsPrototype, cmsEditorV2Prototype].map((prototype) => [prototype.storyId, prototype]));

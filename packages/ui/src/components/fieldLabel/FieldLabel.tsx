@@ -14,7 +14,8 @@ import {
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import styles from "./FieldLabel.module.scss";
-import { defaultInfoButtonLabel, InfoButton } from "./InfoButton";
+import { InfoButton } from "./InfoButton";
+import { defaultInfoButtonLabel } from "./infoButtonLabel";
 
 const requiredMarker = "*";
 
@@ -148,6 +149,7 @@ export const FieldLabel: <
     const ownerState: FieldLabelOwnerState = { required: required === true, error: error === true };
 
     const LabelSlot: ElementType = slots?.label ?? "label";
+    const InfoIconSlot: ElementType = slots?.infoIcon ?? Icon;
     const RequiredSlot: ElementType = slots?.required ?? "span";
 
     const labelProps = resolveSlotProps<FieldLabelOwnerState, Label, "label">({
@@ -184,7 +186,7 @@ export const FieldLabel: <
                 {ownerState.required && <RequiredSlot {...requiredProps} />}
             </LabelSlot>
             {info != null && info !== "" && (
-                <InfoButton info={info} infoId={infoId} buttonProps={infoButtonProps} IconSlot={slots?.infoIcon ?? Icon} iconProps={infoIconProps} />
+                <InfoButton info={info} infoId={infoId} buttonProps={infoButtonProps} icon={<InfoIconSlot {...infoIconProps} />} />
             )}
         </span>
     );

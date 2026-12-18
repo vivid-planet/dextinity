@@ -1,9 +1,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
-import { type ComponentPropsWithRef, type ElementType, type ReactNode, useRef, useState } from "react";
+import { type ComponentPropsWithRef, type ReactNode, useRef, useState } from "react";
 
 import { Tooltip, type TooltipOpenChangeReason } from "../tooltip/Tooltip";
-
-export const defaultInfoButtonLabel = "More information";
 
 interface InfoButtonProps {
     info: ReactNode;
@@ -11,15 +9,14 @@ interface InfoButtonProps {
     infoId: string;
     /** Props of the button, including the class of the caller's `infoButton` slot, which styles it with the `infoButton` mixin. */
     buttonProps: ComponentPropsWithRef<"button">;
-    IconSlot: ElementType;
-    iconProps: object;
+    icon: ReactNode;
 }
 
 /**
  * The info button after a label. Hover, keyboard focus, and a tap show the info in a tooltip; a hidden copy of the text describes
  * the control and the button for assistive technology.
  */
-export function InfoButton({ info, infoId, buttonProps, IconSlot, iconProps }: InfoButtonProps) {
+export function InfoButton({ info, infoId, buttonProps, icon }: InfoButtonProps) {
     const [open, setOpen] = useState(false);
     const pointerTypeRef = useRef<string | undefined>(undefined);
     const openedByTapRef = useRef(false);
@@ -49,9 +46,7 @@ export function InfoButton({ info, infoId, buttonProps, IconSlot, iconProps }: I
     return (
         <>
             <Tooltip content={info} open={open} onOpenChange={handleOpenChange} closeOnClick={false}>
-                <button {...mergeProps<"button">(ownProps, buttonProps)}>
-                    <IconSlot {...iconProps} />
-                </button>
+                <button {...mergeProps<"button">(ownProps, buttonProps)}>{icon}</button>
             </Tooltip>
             <span id={infoId} hidden>
                 {info}

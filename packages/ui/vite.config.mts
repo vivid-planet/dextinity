@@ -22,6 +22,8 @@ export default defineConfig({
         },
         rolldownOptions: {
             external: (source) => !source.startsWith(".") && !source.startsWith("/"),
+            // With `preserveModules`, each file keeps its "use client", so the warning that bundling may lose it doesn't apply
+            checks: { moduleLevelDirective: false },
             output: {
                 preserveModules: true,
                 preserveModulesRoot: "src",

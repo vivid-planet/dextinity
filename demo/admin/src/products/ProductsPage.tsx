@@ -99,6 +99,16 @@ const ProductsPage = () => {
                                                             <ToolbarAutomaticTitleItem />
                                                             <FillSpace />
                                                             <ToolbarActions>
+                                                                <CrudMoreActionsMenu
+                                                                    overallActions={[
+                                                                        <ActionLogMenuItem
+                                                                            key="actionLog"
+                                                                            openIn="dialog"
+                                                                            entity="ProductVariant"
+                                                                            entityId={selectedProductVariantId}
+                                                                        />,
+                                                                    ]}
+                                                                />
                                                                 <SaveBoundarySaveButton />
                                                             </ToolbarActions>
                                                         </StackToolbar>

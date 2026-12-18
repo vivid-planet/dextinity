@@ -1,3 +1,5 @@
+"use client";
+
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef } from "react";
 
 import { matchesKeyboardShortcut } from "../keyboardShortcut/matchesKeyboardShortcut";

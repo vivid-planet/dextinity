@@ -1,3 +1,5 @@
+"use client";
+
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { clsx } from "clsx";
 import { type ForwardedRef, forwardRef, type ReactNode, type RefAttributes, useCallback, useState } from "react";

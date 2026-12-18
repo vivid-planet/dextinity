@@ -1,3 +1,5 @@
+"use client";
+
 import { clsx } from "clsx";
 import { type ForwardedRef, forwardRef, type ReactNode, type RefAttributes, useId, useRef } from "react";
 

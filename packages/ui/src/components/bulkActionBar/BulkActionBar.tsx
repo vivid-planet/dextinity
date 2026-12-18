@@ -1,3 +1,5 @@
+"use client";
+
 import { Toolbar } from "@base-ui/react/toolbar";
 import { clsx } from "clsx";
 import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type ReactNode, useId, useState } from "react";

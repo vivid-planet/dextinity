@@ -1,3 +1,5 @@
+"use client";
+
 import { type ChangeEvent, forwardRef, type TextareaHTMLAttributes, useEffect, useLayoutEffect, useRef } from "react";
 
 import { useMergedRef } from "../../utils/useMergedRef";

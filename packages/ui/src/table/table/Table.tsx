@@ -1,3 +1,5 @@
+"use client";
+
 import {
     type Column_RowSorting,
     FlexRender,

@@ -41,6 +41,9 @@ class Item extends BaseEntity {
 
     @ManyToMany(() => Tag, undefined, { owner: true })
     tags = new Collection<Tag>(this);
+
+    @ManyToMany(() => Tag, undefined, { owner: true, hidden: true, pivotTable: "ItemHiddenTags" })
+    hiddenTags = new Collection<Tag>(this);
 }
 
 describe("ActionLogsSubscriber with many-to-many collections", () => {
@@ -105,6 +108,29 @@ describe("ActionLogsSubscriber with many-to-many collections", () => {
         const actionLog = await createSubscriber(entityManager).createLog(createChangeSet(entityManager, item, ChangeSetType.CREATE), entityManager);
 
         expect(actionLog?.snapshot).toMatchObject({ tags: [TAG_A_ID, TAG_B_ID] });
+    });
+
+    it("leaves a hidden selection out of the snapshot", async () => {
+        const entityManager = orm.em.fork();
+        const item = entityManager.create(Item, { id: ITEM_ID, name: "Item", hiddenTags: [entityManager.getReference(Tag, TAG_A_ID)] });
+
+        const actionLog = await createSubscriber(entityManager).createLog(createChangeSet(entityManager, item, ChangeSetType.CREATE), entityManager);
+
+        expect(actionLog?.snapshot).not.toHaveProperty("hiddenTags");
+    });
+
+    it("logs no update when only a hidden selection changed", async () => {
+        const entityManager = orm.em.fork();
+        const item = entityManager.create(Item, { id: ITEM_ID, name: "Item", hiddenTags: [entityManager.getReference(Tag, TAG_A_ID)] });
+        const { args, computeChangeSet } = createFlushEventArgs({
+            entityManager,
+            changeSets: [],
+            collectionUpdates: [item.hiddenTags as Collection<AnyEntity>],
+        });
+
+        await createSubscriber(entityManager).onFlush(args);
+
+        expect(computeChangeSet).not.toHaveBeenCalled();
     });
 
     // An unloaded selection can't have changed, so leaving it out would show it as removed in the comparison.

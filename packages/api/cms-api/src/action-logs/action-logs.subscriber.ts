@@ -28,10 +28,11 @@ import { getActionLogType } from "./get-action-log-type.js";
 import { getActionLogUserId, unknownUserId } from "./get-action-log-user-id.js";
 
 // The snapshot holds the primary key of a referenced entity instead of the entity itself, so that a change of the
-// reference is visible without copying the referenced entity.
+// reference is visible without copying the referenced entity. Hidden relations are left out, like hidden properties in
+// `toObject()`.
 function getReferencedPrimaryKeys(entity: AnyEntity, relations: EntityProperty[]): Record<string, unknown> {
     const referencedPrimaryKeys: Record<string, unknown> = {};
-    for (const relation of relations) {
+    for (const relation of relations.filter((relation) => !relation.hidden)) {
         if (relation.kind === ReferenceKind.MANY_TO_ONE || (relation.kind === ReferenceKind.ONE_TO_ONE && relation.owner)) {
             const referencedValue = Reference.unwrapReference(entity[relation.name]);
             if (Utils.isEntity(referencedValue)) {
@@ -73,7 +74,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
         const loggedEntities = new Set(loggedChangeSets.map((changeSet) => changeSet.entity));
         for (const collection of args.uow.getCollectionUpdates()) {
             const owner = collection.owner;
-            if (!isOwnedManyToMany(collection.property) || !isLogged(owner) || loggedEntities.has(owner)) {
+            if (!isLoggedManyToMany(collection.property) || !isLogged(owner) || loggedEntities.has(owner)) {
                 continue;
             }
             loggedEntities.add(owner);
@@ -159,7 +160,8 @@ export class ActionLogsSubscriber implements EventSubscriber {
         );
     }
 
-    // The snapshot holds the sorted primary keys of the entities selected in each owned many-to-many collection. A
+    // The snapshot holds the sorted primary keys of the entities selected in each owned many-to-many collection that
+    // isn't hidden. A
     // collection that isn't loaded can't have changed in this flush, so its stored selection is loaded instead. An
     // entity that is only a reference has no collection at all.
     private async getSelectedPrimaryKeys(
@@ -167,7 +169,7 @@ export class ActionLogsSubscriber implements EventSubscriber {
         entityMetadata: EntityMetadata<AnyEntity>,
         entityManager: EntityManager<PostgreSqlDriver>,
     ): Promise<Record<string, unknown>> {
-        const relations = entityMetadata.relations.filter(isOwnedManyToMany);
+        const relations = entityMetadata.relations.filter(isLoggedManyToMany);
         const unloadedRelationNames = relations
             .filter((relation) => {
                 const collection = entity[relation.name];
@@ -194,6 +196,6 @@ export class ActionLogsSubscriber implements EventSubscriber {
     }
 }
 
-function isOwnedManyToMany(relation: EntityProperty): boolean {
-    return relation.kind === ReferenceKind.MANY_TO_MANY && relation.owner;
+function isLoggedManyToMany(relation: EntityProperty): boolean {
+    return relation.kind === ReferenceKind.MANY_TO_MANY && relation.owner && !relation.hidden;
 }

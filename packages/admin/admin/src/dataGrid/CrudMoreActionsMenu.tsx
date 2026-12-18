@@ -103,12 +103,18 @@ const MoreActionsMenuItem = createComponentSlot(MenuItem)<CrudMoreActionsMenuCla
 
 type CrudMoreActionsMenuContext = {
     closeMenu: () => void;
+    /**
+     * The `selectionSize` of the menu. An item passed to `overallActions` as an element can use it to disable itself
+     * during a selection, like the menu does with the other overall actions.
+     */
+    selectionSize: number;
 };
 
 export const CrudMoreActionsMenuContext = createContext<CrudMoreActionsMenuContext>({
     closeMenu: () => {
         throw new Error("`CrudMoreActionsMenuContext` cannot be used outside of `CrudMoreActionsMenu`");
     },
+    selectionSize: 0,
 });
 
 export function CrudMoreActionsMenuItem({ onClick, ...props }: MenuItemProps) {
@@ -140,7 +146,7 @@ export function CrudMoreActionsMenu({ slotProps, overallActions, selectiveAction
     const hasSelectiveActions = !!selectiveActions?.length;
 
     return (
-        <CrudMoreActionsMenuContext.Provider value={{ closeMenu: handleClose }}>
+        <CrudMoreActionsMenuContext.Provider value={{ closeMenu: handleClose, selectionSize: selectionSize ?? 0 }}>
             <MoreActionsButton variant="textDark" endIcon={<MoreVertical />} {...buttonProps} onClick={handleClick} responsive>
                 <FormattedMessage id="dextinity.crudMoreActions.title" defaultMessage="More" />
                 {!!selectionSize && <MoreActionsSelectedItemsChip size="small" color="primary" {...chipProps} label={selectionSize} />}

@@ -1,5 +1,11 @@
 # @comet/eslint-config
 
+## 10.17.1
+
+### Patch Changes
+
+- @dextinity/eslint-plugin@10.17.1
+
 ## 10.17.0
 
 ### Patch Changes

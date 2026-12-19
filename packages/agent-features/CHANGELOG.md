@@ -1,5 +1,13 @@
 # @comet/agent-features
 
+## 10.17.1
+
+### Patch Changes
+
+- b4680cf: Add a rule to the general coding guidelines to never refer to the current task, ticket, or pull request in a code comment
+- 0735fb0: Remove the repeated naming table from `references/admin-patterns.md` of the `dextinity-block` skill
+- 50d165a: Remove the repeated naming table from `references/site-patterns.md` of the `dextinity-block` skill
+
 ## 10.17.0
 
 ### Patch Changes

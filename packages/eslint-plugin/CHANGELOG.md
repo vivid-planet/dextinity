@@ -1,5 +1,9 @@
 # @comet/eslint-plugin
 
+## 10.17.1
+
+No changes in this release.
+
 ## 10.17.0
 
 ### Patch Changes

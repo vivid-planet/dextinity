@@ -10,6 +10,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import type { GQLMobileMenuFragment } from "./MobileMenu.fragment.generated";
 import styles from "./MobileMenu.module.scss";
+import { SearchField } from "./SearchField";
 
 interface Props {
     menu: GQLMobileMenuFragment;
@@ -75,6 +76,14 @@ export const MobileMenu = ({ menu }: Props) => {
                                         <SvgUse href="/assets/icons/arrow-left.svg#root" width={16} height={16} color="inherit" />
                                         <FormattedMessage id="header.closeMenu" defaultMessage="Close Menu" />
                                     </button>
+                                </li>
+                                <li className={styles.search}>
+                                    <SearchField
+                                        onResultClick={() => {
+                                            setExpandedSubLevelNavigation(null);
+                                            setIsMenuOpen(false);
+                                        }}
+                                    />
                                 </li>
                                 {menu.items.map((node) => {
                                     return (

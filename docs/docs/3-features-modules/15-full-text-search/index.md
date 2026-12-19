@@ -195,7 +195,7 @@ Site search must also be publicly accessible without user authentication. The bu
 
 #### 1. Create a public resolver
 
-Create a new resolver that uses `EntityInfoFullTextObject` and `PaginatedEntityInfo` from `@dextinity/cms-api`. Mark it with `@RequiredPermission(DisablePermissionCheck)` to make it accessible without authentication, and explicitly list which entity types may appear in results:
+Create a new resolver that uses `EntityInfoFullTextObject` and `PaginatedEntityInfo` from `@dextinity/cms-api`. Filter with `prefixFullTextCondition` so that the last word matches as a prefix, like in `myFullTextSearch`. MikroORM's `$fulltext` operator only matches whole words. Mark the resolver with `@RequiredPermission(DisablePermissionCheck)` to make it accessible without authentication, and explicitly list which entity types may appear in results:
 
 ```typescript title="site-full-text-search.resolver.ts"
 import {
@@ -204,6 +204,7 @@ import {
     EntityInfoFullTextObject,
     EntityInfoObject,
     PaginatedEntityInfo,
+    prefixFullTextCondition,
     RequiredPermission,
 } from "@dextinity/cms-api";
 import { EntityManager, type FilterQuery } from "@mikro-orm/postgresql";
@@ -226,7 +227,7 @@ export class SiteFullTextSearchResolver {
         @Args("scope", { type: () => GraphQLJSONObject, nullable: true }) scope?: ContentScope,
     ): Promise<PaginatedEntityInfo> {
         const where: FilterQuery<EntityInfoFullTextObject> = {
-            fullText: { $fulltext: search },
+            ...prefixFullTextCondition(search),
             entityName: { $in: searchableEntityNames },
             entityInfo: { visible: true },
         };

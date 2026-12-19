@@ -43,6 +43,11 @@
     margin: 0;
 }
 
+.search {
+    padding: var(--spacing-s400) 0;
+    border-bottom: 1px solid var(--brand-grey-200);
+}
+
 .subLevelNavigation {
     list-style-type: none;
     position: fixed;

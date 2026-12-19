@@ -1,5 +1,11 @@
 # @comet/api-generator
 
+## 10.17.1
+
+### Patch Changes
+
+- @dextinity/cms-api@10.17.1
+
 ## 10.17.0
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @comet/brevo-admin
 
+## 10.17.1
+
+### Patch Changes
+
+- @dextinity/admin@10.17.1
+    - @dextinity/admin-icons@10.17.1
+    - @dextinity/cms-admin@10.17.1
+
 ## 10.17.0
 
 ### Patch Changes

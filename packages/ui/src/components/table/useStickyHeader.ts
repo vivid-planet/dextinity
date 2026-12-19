@@ -29,12 +29,15 @@ interface UseStickyHeaderOptions {
 }
 
 /**
- * Measures the sticky toolbar and header into `--_toolbar-height` and `--_header-height` on the root, which the header's sticky
- * position and the scroll margins of the rows read, and sets `data-stuck` on the toolbar and on the header while they are held in
- * place. They stick to the nearest scroll container around the table, which `data-inscrollcontainer` on the root marks and whose top
- * padding goes into `--_scroll-container-padding`, or to the window. While the table scrolls
- * horizontally, its own scrolling area keeps the header from sticking to that container, so this moves the header with the
- * container's scroll through `--_header-shift` on the header.
+ * Gives the styles of a table the sizes and the state of its sticky toolbar and header. They stick to the nearest scroll container around
+ * the table, or to the window. The hook sets:
+ * - `--_toolbar-height` and `--_header-height` on the root, which the sticky position of the header and the scroll margins of the rows
+ *   read.
+ * - `data-inscrollcontainer` on the root while the table is in a scroll container, and `--_scroll-container-padding` with the top padding
+ *   of that container.
+ * - `data-stuck` on the toolbar and on the header while they are held in place.
+ * - `--_header-shift` on the header while it is held in place and the columns overflow. The horizontal scrolling area of the table then
+ *   keeps the header from sticking, so the styles move the header down by the distance that it is held in place.
  */
 export function useStickyHeader({ rootRef, toolbarRef, tableRef, stickyHeader, stickyToolbar, overflowing }: UseStickyHeaderOptions) {
     useLayoutEffect(() => {

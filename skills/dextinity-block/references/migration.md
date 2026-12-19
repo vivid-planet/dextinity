@@ -1,14 +1,17 @@
 # Block Migration Rules
 
-Detailed rules for deciding when a block migration is needed and how to write one. Load this file when an existing block is being edited and the change may affect persisted data.
+Detailed rules for deciding when a block migration is needed and how to write one. Load this file when an existing block is being edited and the
+change may affect persisted data.
 
 ---
 
 ## Overview
 
-Block migrations transform persisted data from an old shape to a new shape when a block's structure changes. They are **API-only** -- Admin and Site layers always work with the latest block shape and never need migration files.
+Block migrations transform persisted data from an old shape to a new shape when a block's structure changes. They are **API-only** -- Admin and Site
+layers always work with the latest block shape and never need migration files.
 
-Not every block change requires a migration. This document provides a decision matrix for when a migration is needed, a step-by-step workflow for writing one, rules for structuring the migration class, and annotated real-world examples.
+Not every block change requires a migration. This document provides a decision matrix for when a migration is needed, a step-by-step workflow for
+writing one, rules for structuring the migration class, and annotated real-world examples.
 
 ---
 
@@ -34,7 +37,8 @@ Use this table to determine whether a migration is needed for a given change.
 | **Wrap a block in a new structure** (e.g., composite → one-of, composite → list, single block → blocks-block) | Yes               | The persisted data has the old block's flat shape; the new wrapper expects a different structural envelope (e.g., `activeType` + `attachedBlocks` for one-of, or an array of items for list). |
 | **Replace a block entirely** (swap one block for a different block with a different data shape)               | Yes               | The persisted data contains the old block's shape; the new block definition rejects it. A migration must transform the old shape into the new one (or provide an empty default).              |
 
-**Rule of thumb:** if existing persisted data would fail validation or render incorrectly after the change, a migration is needed. When in doubt, create a migration -- it is always the safer choice.
+**Rule of thumb:** if existing persisted data would fail validation or render incorrectly after the change, a migration is needed. When in doubt,
+create a migration -- it is always the safer choice.
 
 ---
 
@@ -46,7 +50,8 @@ Follow these steps when a migration is needed.
 
 Place the file in a `migrations/` directory next to the block file. Use the naming convention `{version}-{kebab-case-description}.migration.ts`.
 
-If the block already has migrations, the version is one higher than the current highest `toVersion`. If this is the first migration, the version is `1`.
+If the block already has migrations, the version is one higher than the current highest `toVersion`. If this is the first migration, the version is
+`1`.
 
 ### 2. Define the `From` and `To` interfaces
 
@@ -67,7 +72,8 @@ For detailed rules on structuring these interfaces, see [From/To Interface Rules
 The `migrate` method receives the old data (without the internal `$$version` field) and returns the new shape:
 
 - Always spread `...from` to preserve fields not involved in the migration.
-- Use plain literals for default values -- **never** import enums, block classes, or other application code. Migrations must be self-contained so they don't break when the application code changes later.
+- Use plain literals for default values -- **never** import enums, block classes, or other application code. Migrations must be self-contained so they
+  don't break when the application code changes later.
 - For RichTextBlock empty defaults, use the inline DraftJS structure: `{ draftContent: { blocks: [], entityMap: {} } }`.
 - For child block empty defaults, use `{}` (an empty object representing the block's default state).
 
@@ -76,7 +82,8 @@ The `migrate` method receives the old data (without the internal `$$version` fie
 - **First migration:** Convert the `createBlock` third argument from a plain string to an options object with `name` and `migrate`.
 - **Subsequent migration:** Import the new migration class, append it to the `typeSafeBlockMigrationPipe` array, and increment `version`.
 
-The `version` in the options object must always equal the highest `toVersion` among all migrations. See [Registering Migrations](#registering-migrations) for full patterns, code examples, and version numbering rules.
+The `version` in the options object must always equal the highest `toVersion` among all migrations. See
+[Registering Migrations](#registering-migrations) for full patterns, code examples, and version numbering rules.
 
 ### 5. Update the block classes
 
@@ -111,19 +118,24 @@ export class AddNewFieldMigration extends BlockMigration<(from: From) => To> imp
 }
 ```
 
-This template shows the most common pattern — adding a field. Adapt the `From` and `To` interfaces for other change types using the [From/To Interface Rules](#fromto-interface-rules) below.
+This template shows the most common pattern — adding a field. Adapt the `From` and `To` interfaces for other change types using the
+[From/To Interface Rules](#fromto-interface-rules) below.
 
 ---
 
 ## From/To Interface Rules
 
-- Only include fields **relevant to this migration** in `From` and `To`. Fields that pass through unchanged do not need to appear — the `...from` spread preserves them. For included fields whose values are not inspected, use `unknown` as the type.
+- Only include fields **relevant to this migration** in `From` and `To`. Fields that pass through unchanged do not need to appear — the `...from`
+  spread preserves them. For included fields whose values are not inspected, use `unknown` as the type.
 - **`To extends From`** when adding a field — the new shape is the old shape plus the addition.
-- **`type To = From`** when the structural shape does not change — e.g., filtering entries from an inner array or transforming data within existing fields. With all fields typed as `unknown`, the interfaces are structurally identical.
+- **`type To = From`** when the structural shape does not change — e.g., filtering entries from an inner array or transforming data within existing
+  fields. With all fields typed as `unknown`, the interfaces are structurally identical.
 - **Define `To` independently** (not extending `From`) when removing or renaming fields, because the old and new shapes have different keys.
-- **Never import application types** into `From` or `To`. Use `unknown` for field values and inline type literals for nested structures. Importing block classes, enums, or shared interfaces couples the migration to code that may change later.
+- **Never import application types** into `From` or `To`. Use `unknown` for field values and inline type literals for nested structures. Importing
+  block classes, enums, or shared interfaces couples the migration to code that may change later.
 
-See the table in [workflow step 2](#2-define-the-from-and-to-interfaces) for a per-pattern quick reference. For annotated code examples of each pattern, see the [Annotated Examples](#annotated-examples) section below.
+See the table in [workflow step 2](#2-define-the-from-and-to-interfaces) for a per-pattern quick reference. For annotated code examples of each
+pattern, see the [Annotated Examples](#annotated-examples) section below.
 
 ---
 
@@ -144,9 +156,14 @@ Use these defaults when a migration injects a new field into existing data.
 
 **Notes:**
 
-- **RichTextBlock (from string):** When converting a string field to a RichTextBlock, wrap the existing string value in the DraftJS content structure shown above. Import `uuid` via `import { v4 as uuid } from "uuid"` and use `uuid()` to generate the block key. Fall back to `""` if the old string may be `undefined` (e.g., `text: from.myField ?? ""`). See [Example 2](#example-2-replacing-a-string-field-with-a-richtextblock) for the full pattern.
-- **OneOfBlock (empty):** Replace `"firstType"` with the actual key of the first supported block type (e.g., `"image"` if `supportedBlocks` starts with `image: DamImageBlock`). The `props: {}` represents the child block's empty default state.
-- **Child block (empty):** Most child blocks use `{}` as their empty default. For RichTextBlock children, use the RichTextBlock (empty) pattern above instead.
+- **RichTextBlock (from string):** When converting a string field to a RichTextBlock, wrap the existing string value in the DraftJS content structure
+  shown above. Import `uuid` via `import { v4 as uuid } from "uuid"` and use `uuid()` to generate the block key. Fall back to `""` if the old string
+  may be `undefined` (e.g., `text: from.myField ?? ""`). See [Example 2](#example-2-replacing-a-string-field-with-a-richtextblock) for the full
+  pattern.
+- **OneOfBlock (empty):** Replace `"firstType"` with the actual key of the first supported block type (e.g., `"image"` if `supportedBlocks` starts
+  with `image: DamImageBlock`). The `props: {}` represents the child block's empty default state.
+- **Child block (empty):** Most child blocks use `{}` as their empty default. For RichTextBlock children, use the RichTextBlock (empty) pattern above
+  instead.
 
 ---
 
@@ -156,7 +173,8 @@ After writing the migration class, register it in the block's `createBlock` call
 
 ### First Migration on a Block
 
-When a block has **no existing migrations**, the third argument of `createBlock` is usually a plain name string. Convert it to an options object with `name` and `migrate`. If it already is an options object, for instance because it sets a `description`, add `migrate` to it:
+When a block has **no existing migrations**, the third argument of `createBlock` is usually a plain name string. Convert it to an options object with
+`name` and `migrate`. If it already is an options object, for instance because it sets a `description`, add `migrate` to it:
 
 ```ts
 // Before (no migrations)
@@ -201,7 +219,8 @@ export const MyBlock = createBlock(MyBlockData, MyBlockInput, {
 
 ### `typeSafeBlockMigrationPipe`
 
-`typeSafeBlockMigrationPipe` accepts an ordered array of migration classes and enforces type-safe chaining at compile time (each migration's `To` must be compatible with the next migration's `From`). Import it from `@dextinity/cms-api`.
+`typeSafeBlockMigrationPipe` accepts an ordered array of migration classes and enforces type-safe chaining at compile time (each migration's `To` must
+be compatible with the next migration's `From`). Import it from `@dextinity/cms-api`.
 
 Rules for the migrations array:
 
@@ -220,7 +239,8 @@ If a block has three migrations with `toVersion` values 1, 2, and 3, then `migra
 
 ### Block Factory Variants
 
-Blocks created with factory helpers (e.g., `ColumnsBlockFactory.create`) accept the same name-or-options argument as `createBlock`. The registration pattern is identical — replace the name string with an options object:
+Blocks created with factory helpers (e.g., `ColumnsBlockFactory.create`) accept the same name-or-options argument as `createBlock`. The registration
+pattern is identical — replace the name string with an options object:
 
 ```ts
 // Before
@@ -245,13 +265,17 @@ For full annotated examples of migration registration, see the [Annotated Exampl
 
 ## Important Rules
 
-1. **Never import application code in migrations.** Use plain string literals, inline objects, and hardcoded values. Migrations must remain self-contained so they don't break when enums, block classes, or constants are renamed or removed later.
-2. **Each migration file exports exactly one class.** The class name is the PascalCase version of the file's kebab-case description plus a `Migration` suffix.
+1. **Never import application code in migrations.** Use plain string literals, inline objects, and hardcoded values. Migrations must remain
+   self-contained so they don't break when enums, block classes, or constants are renamed or removed later.
+2. **Each migration file exports exactly one class.** The class name is the PascalCase version of the file's kebab-case description plus a `Migration`
+   suffix.
 3. **Version numbers must be sequential.** The first migration has `toVersion = 1`, the second has `toVersion = 2`, and so on. Gaps are not allowed.
-4. **The block's `version` must equal the highest `toVersion`.** In the `createBlock` options, `migrate.version` must match the `toVersion` of the last migration in the array.
+4. **The block's `version` must equal the highest `toVersion`.** In the `createBlock` options, `migrate.version` must match the `toVersion` of the
+   last migration in the array.
 5. **Migrations are ordered by `toVersion` (ascending)** in the `typeSafeBlockMigrationPipe` array.
 6. **Migrations are API-only.** Admin and Site layers do not need migration files -- they always work with the latest block shape.
-7. **`From` and `To` interfaces should be minimal.** Only include fields relevant to the migration. Use `unknown` for field values that are not inspected or transformed.
+7. **`From` and `To` interfaces should be minimal.** Only include fields relevant to the migration. Use `unknown` for field values that are not
+   inspected or transformed.
 
 ---
 
@@ -259,7 +283,8 @@ For full annotated examples of migration registration, see the [Annotated Exampl
 
 ### Example 1: Adding a New Required Field with a Default Value
 
-**Scenario:** A `HeadlineBlock` has three properties -- `headline` (RichTextBlock), `eyebrow` (string), and `textPosition` (enum). A new `background` enum field must be added. Existing content must default to `"LightGrey"`.
+**Scenario:** A `HeadlineBlock` has three properties -- `headline` (RichTextBlock), `eyebrow` (string), and `textPosition` (enum). A new `background`
+enum field must be added. Existing content must default to `"LightGrey"`.
 
 **Migration file** (`migrations/1-add-background-option.migration.ts`):
 
@@ -307,7 +332,8 @@ export const HeadlineBlock = createBlock(HeadlineBlockData, HeadlineBlockInput, 
 
 ### Example 2: Replacing a String Field with a RichTextBlock
 
-**Scenario:** The `eyebrow` field on `HeadlineBlock` must be changed from a plain string to a `RichTextBlock`. Existing string content must be preserved inside the new structure.
+**Scenario:** The `eyebrow` field on `HeadlineBlock` must be changed from a plain string to a `RichTextBlock`. Existing string content must be
+preserved inside the new structure.
 
 **Migration file** (`migrations/2-replace-text-with-rich-text-block.migration.ts`):
 
@@ -351,13 +377,15 @@ export class ReplaceTextWithRichTextMigration extends BlockMigration<(from: From
 }
 ```
 
-`type To = From` because the field name stays the same -- only its runtime value changes. With all fields typed as `unknown`, the interfaces are structurally identical.
+`type To = From` because the field name stays the same -- only its runtime value changes. With all fields typed as `unknown`, the interfaces are
+structurally identical.
 
 ---
 
 ### Example 3: Adding a New Child Block with an Empty Default
 
-**Scenario:** A `ContactFormBlock` with one property (`contactFormDisclaimer`) needs a new `text` child block (RichTextBlock). It must default to an empty RichTextBlock so existing content renders without changes.
+**Scenario:** A `ContactFormBlock` with one property (`contactFormDisclaimer`) needs a new `text` child block (RichTextBlock). It must default to an
+empty RichTextBlock so existing content renders without changes.
 
 **Migration file** (`migrations/1-add-text-to-contact-form.migration.ts`):
 
@@ -393,7 +421,8 @@ export class AddTextToContactFormMigration extends BlockMigration<(from: From) =
 
 ### Example 4: Removing a Block Type from a Blocks-Block
 
-**Scenario:** The `contactForm` block type has been removed from `ColumnsContentBlock`'s `supportedBlocks`, but existing data may still contain `contactForm` entries. A migration filters out orphaned entries.
+**Scenario:** The `contactForm` block type has been removed from `ColumnsContentBlock`'s `supportedBlocks`, but existing data may still contain
+`contactForm` entries. A migration filters out orphaned entries.
 
 The overall shape does not change -- `From` and `To` are identical. The migration only filters entries from an inner array.
 
@@ -577,7 +606,8 @@ export const ArticleBlock = createBlock(ArticleBlockData, ArticleBlockInput, {
 });
 ```
 
-**Runtime behaviour:** A document at version 0 runs all three migrations in sequence. A document at version 1 skips migration 1 and runs 2 and 3. A document at version 2 runs only migration 3. A document at version 3 runs no migrations.
+**Runtime behaviour:** A document at version 0 runs all three migrations in sequence. A document at version 1 skips migration 1 and runs 2 and 3. A
+document at version 2 runs only migration 3. A document at version 3 runs no migrations.
 
 ---
 

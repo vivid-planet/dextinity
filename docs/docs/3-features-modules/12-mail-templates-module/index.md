@@ -1,11 +1,17 @@
 # Mail-Templates (experimental)
 
-This module provides a way to create and manage mail-templates. It allows you to create reusable mail-templates that can be used in different parts of your application. The templates are created using React components and rendered to HTML.
+This module provides a way to create and manage mail-templates. It allows you to create reusable
+mail-templates that can be used in different parts of your application. The templates are created
+using React components and rendered to HTML.
 
 **Epic:** https://vivid-planet.atlassian.net/browse/COM-2057
 
 :::tip
-`@dextinity/mail-react` lets you build responsive, cross-client-compatible HTML emails using MJML-based React components. For the full theme, component, and customization API, see [Building HTML Emails](../13-building-html-emails/index.md).
+
+`@dextinity/mail-react` lets you build responsive, cross-client-compatible HTML emails using
+MJML-based React components. For the full theme, component, and customization API, see
+[Building HTML Emails](../13-building-html-emails/index.md).
+
 :::
 
 ## Setup
@@ -21,7 +27,8 @@ imports: [
 
 ### Using React
 
-If you plan to use React components in the mail template, update your `tsconfig.json` and install the required packages:
+If you plan to use React components in the mail template, update your `tsconfig.json` and install
+the required packages:
 
 ```json title="/api/tsconfig.json"
 {
@@ -111,7 +118,8 @@ const MailContent = ({ recipient }: MailProps) => {
 
 ## Register the mail template class
 
-Register the mail template class in the module it belongs to, required for debug-tools to find the mail-template
+Register the mail template class in the module it belongs to, required for debug-tools to find the
+mail-template
 
 ```ts title="/api/src/my-module/my-module.module.ts"
 providers: [

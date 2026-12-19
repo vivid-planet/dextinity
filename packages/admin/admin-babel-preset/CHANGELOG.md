@@ -29,10 +29,9 @@ No changes in this release.
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 ## 10.10.0
 
@@ -190,8 +189,7 @@ No changes in this release.
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ### Minor Changes
 
@@ -211,8 +209,7 @@ No changes in this release.
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ## 8.0.0-beta.1
 

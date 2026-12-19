@@ -1,6 +1,7 @@
 # Nested Input DTO
 
-Generated for each `@OneToMany` relation where the child entity is nested (no own CRUD, managed inline through the parent). The parent's `@OneToMany` typically uses `orphanRemoval: true`.
+Generated for each `@OneToMany` relation where the child entity is nested (no own CRUD, managed inline through the parent). The parent's `@OneToMany`
+typically uses `orphanRemoval: true`.
 
 ## File: `dto/{entity-name}-nested-{related-entity-name}.input.ts`
 
@@ -30,7 +31,8 @@ export class ProductTagNestedProductToTagInput {
 - **Include** all fields of the child entity except `id`, `createdAt`, `updatedAt`, and the back-reference to the parent.
 - **ManyToOne** in the child becomes a UUID string field (the FK ID).
 - **No UpdateInput** — nested inputs are always fully replaced (orphanRemoval).
-- **`@ValidateNested()` on the parent field** — `@Type()` only instantiates the child inputs; without `@ValidateNested()` their validators (e.g. `@IsNotEmpty()`) never run.
+- **`@ValidateNested()` on the parent field** — `@Type()` only instantiates the child inputs; without `@ValidateNested()` their validators (e.g.
+  `@IsNotEmpty()`) never run.
 
 ## Usage in Parent Input
 

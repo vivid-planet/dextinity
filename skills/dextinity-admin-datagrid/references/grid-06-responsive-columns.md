@@ -1,6 +1,7 @@
 # Grid Feature: Responsive Columns
 
-Use `visible` with `theme.breakpoints` to show/hide columns based on screen size. Pair an overview column (for small screens) with individual columns (for larger screens).
+Use `visible` with `theme.breakpoints` to show/hide columns based on screen size. Pair an overview column (for small screens) with individual columns
+(for larger screens).
 
 ## Template
 

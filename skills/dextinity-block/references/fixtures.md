@@ -1,12 +1,14 @@
 # Block Fixture Rules
 
-Detailed rules for creating and maintaining block fixture services that generate realistic seed data for Dextinity blocks. Load this file when creating a new block, editing an existing block, or managing fixture services.
+Detailed rules for creating and maintaining block fixture services that generate realistic seed data for Dextinity blocks. Load this file when
+creating a new block, editing an existing block, or managing fixture services.
 
 ---
 
 ## Overview
 
-Block fixtures are NestJS `@Injectable()` services that generate realistic seed data for development databases using `@faker-js/faker`. Each block fixture service maps 1:1 to an API block and implements a `generateBlockInput()` method that returns a populated block input shape.
+Block fixtures are NestJS `@Injectable()` services that generate realistic seed data for development databases using `@faker-js/faker`. Each block
+fixture service maps 1:1 to an API block and implements a `generateBlockInput()` method that returns a populated block input shape.
 
 ---
 
@@ -22,8 +24,10 @@ Block fixtures are NestJS `@Injectable()` services that generate realistic seed 
 
 - **File:** `{block-name}-block-fixture.service.ts` (kebab-case)
 - **Class:** `{BlockName}BlockFixtureService`
-- **Location:** Discover the existing fixtures directory structure in the project. Fixtures typically live in `api/src/db/fixtures/generators/blocks/{category}/`.
-- **Categories** typically mirror block types (e.g., `layout`, `media`, `navigation`, `teaser`, `text-and-content`). Place the new fixture in the category that best matches the block's purpose.
+- **Location:** Discover the existing fixtures directory structure in the project. Fixtures typically live in
+  `api/src/db/fixtures/generators/blocks/{category}/`.
+- **Categories** typically mirror block types (e.g., `layout`, `media`, `navigation`, `teaser`, `text-and-content`). Place the new fixture in the
+  category that best matches the block's purpose.
 
 ---
 
@@ -39,7 +43,8 @@ export type BlockFixture = {
 };
 ```
 
-Every fixture service must implement `generateBlockInput()` returning `Promise<ExtractBlockInputFactoryProps<typeof TheBlock>>`. The service is decorated with `@Injectable()` and composes child fixture services via constructor injection.
+Every fixture service must implement `generateBlockInput()` returning `Promise<ExtractBlockInputFactoryProps<typeof TheBlock>>`. The service is
+decorated with `@Injectable()` and composes child fixture services via constructor injection.
 
 ---
 
@@ -47,7 +52,8 @@ Every fixture service must implement `generateBlockInput()` returning `Promise<E
 
 ### 1. Composite Block Fixture
 
-For blocks created with `createBlock()`. Inject child fixture services via the constructor, generate each field with faker, and delegate child blocks to their fixture services.
+For blocks created with `createBlock()`. Inject child fixture services via the constructor, generate each field with faker, and delegate child blocks
+to their fixture services.
 
 ```ts
 import { faker } from "@faker-js/faker";
@@ -78,7 +84,8 @@ export class MyItemBlockFixtureService implements BlockFixture {
 
 ### 2. List Block Fixture
 
-For blocks created with `createListBlock()`. Accept optional `min`/`max` parameters to control the number of generated items. Each item has a `key`, `visible` flag, and `props` delegated to the item fixture service.
+For blocks created with `createListBlock()`. Accept optional `min`/`max` parameters to control the number of generated items. Each item has a `key`,
+`visible` flag, and `props` delegated to the item fixture service.
 
 ```ts
 import { faker } from "@faker-js/faker";
@@ -112,7 +119,8 @@ export class MyListBlockFixtureService implements BlockFixture {
 
 ### 3. Blocks Block Fixture
 
-For blocks created with `createBlocksBlock()`. Define a `Record<string, BlockFixture>` mapping each supported block type key to its fixture service. Iterate over all types and generate entries.
+For blocks created with `createBlocksBlock()`. Define a `Record<string, BlockFixture>` mapping each supported block type key to its fixture service.
+Iterate over all types and generate entries.
 
 ```ts
 import { faker } from "@faker-js/faker";
@@ -159,7 +167,8 @@ export class MyContentBlockFixtureService implements BlockFixture {
 
 ### 4. One-Of / Union Block Fixture
 
-For blocks created with `createOneOfBlock()` or `createLinkBlock()`. Generate all possible types in the `attachedBlocks` array and randomly select one as `activeType`.
+For blocks created with `createOneOfBlock()` or `createLinkBlock()`. Generate all possible types in the `attachedBlocks` array and randomly select one
+as `activeType`.
 
 ```ts
 import { faker } from "@faker-js/faker";
@@ -223,7 +232,8 @@ export class MySpacerBlockFixtureService implements BlockFixture {
 
 ## Faker.js Guidelines for Realistic Values
 
-Match the faker method to the field's semantic purpose. A headline should be a few words, not a paragraph. A link label should be 1–3 words. List item counts should be small.
+Match the faker method to the field's semantic purpose. A headline should be a few words, not a paragraph. A link label should be 1–3 words. List item
+counts should be small.
 
 | Field Semantic              | Faker Method                                        | Notes                                                           |
 | --------------------------- | --------------------------------------------------- | --------------------------------------------------------------- |
@@ -248,7 +258,10 @@ Match the faker method to the field's semantic purpose. A headline should be a f
 
 RichText blocks use Draft.js structure. Generate the content inline using `draftContent` with `blocks` and `entityMap`.
 
-> **Important:** The `type` value in each Draft.js block must match a block type actually defined in the project's `RichTextBlock`. **Always check the project's Admin-side `RichTextBlock` configuration** (its `blocktypeMap` and `standardBlockType`) before writing fixture data. The examples below use `"paragraph-standard"` and `"header-one"` as illustrations — these types may not exist in the current project. Even `"unstyled"` (the Draft.js default) may be absent if the project overrides `standardBlockType` with a custom type. Use whichever type the project actually defines.
+> **Important:** The `type` value in each Draft.js block must match a block type actually defined in the project's `RichTextBlock`. **Always check the
+> project's Admin-side `RichTextBlock` configuration** (its `blocktypeMap` and `standardBlockType`) before writing fixture data. The examples below
+> use `"paragraph-standard"` and `"header-one"` as illustrations — these types may not exist in the current project. Even `"unstyled"` (the Draft.js
+> default) may be absent if the project overrides `standardBlockType` with a custom type. Use whichever type the project actually defines.
 
 ### Paragraph Content
 
@@ -296,10 +309,13 @@ const generateHeadingRichText = () => ({
 
 ### Notes
 
-- **Always check the project's `RichTextBlock` configuration** to determine which block types are valid. The `type` field must exactly match a type that the block defines — either through `blocktypeMap` or as a standard Draft.js type that is explicitly supported.
+- **Always check the project's `RichTextBlock` configuration** to determine which block types are valid. The `type` field must exactly match a type
+  that the block defines — either through `blocktypeMap` or as a standard Draft.js type that is explicitly supported.
 - `"paragraph-standard"` and `"paragraph-small"` are project-defined custom types and will not exist in every project.
-- `"header-one"` through `"header-six"` are standard Draft.js types but only valid if the project's RichTextBlock actually includes them in `supports`.
-- `"unstyled"` is the Draft.js default but may be suppressed if the project sets a custom `standardBlockType` — in that case it is not a valid choice for fixture data either.
+- `"header-one"` through `"header-six"` are standard Draft.js types but only valid if the project's RichTextBlock actually includes them in
+  `supports`.
+- `"unstyled"` is the Draft.js default but may be suppressed if the project sets a custom `standardBlockType` — in that case it is not a valid choice
+  for fixture data either.
 - Always include `key`, `depth: 0`, `inlineStyleRanges: []`, `entityRanges: []`, and `data: {}`.
 - Wrap the content in `{ draftContent: { blocks: [...], entityMap: {} } }`.
 
@@ -328,10 +344,12 @@ export class FixturesModule {}
 
 ### 2. Wire into the parent block's fixture
 
-The new block is always registered in a parent block (typically a blocks-block like a page content block). Find the parent block's fixture service and add the new fixture there:
+The new block is always registered in a parent block (typically a blocks-block like a page content block). Find the parent block's fixture service and
+add the new fixture there:
 
 1. Inject the new fixture service into the parent fixture's constructor.
-2. Add a new entry in the parent fixture's `blockFixtures` record, mapping the block's type key (the same camelCase key used in `supportedBlocks`) to the new fixture service.
+2. Add a new entry in the parent fixture's `blockFixtures` record, mapping the block's type key (the same camelCase key used in `supportedBlocks`) to
+   the new fixture service.
 
 ```ts
 // In the parent blocks-block fixture service
@@ -348,11 +366,13 @@ constructor(
 
 ### 3. If the parent has no fixture
 
-Check whether the parent blocks-block already has a fixture service. If it does not, ask the user whether a fixture service should be created for the parent block as well, or whether fixtures should be skipped entirely for this block.
+Check whether the parent blocks-block already has a fixture service. If it does not, ask the user whether a fixture service should be created for the
+parent block as well, or whether fixtures should be skipped entirely for this block.
 
 ### 4. Composite block parent
 
-If the new block is a child of another composite block (not a blocks-block), inject the new fixture into that parent fixture's constructor and call its `generateBlockInput()` in the parent's own `generateBlockInput()` method.
+If the new block is a child of another composite block (not a blocks-block), inject the new fixture into that parent fixture's constructor and call
+its `generateBlockInput()` in the parent's own `generateBlockInput()` method.
 
 ---
 

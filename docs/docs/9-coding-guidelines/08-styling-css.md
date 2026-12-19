@@ -3,24 +3,28 @@ title: Styling / CSS
 sidebar_position: -5
 ---
 
-Style the site with SCSS modules: put a `Component.module.scss` file next to the component and import its classes into the component.
-The Admin builds on MUI, so it uses the MUI theme and `styled` from MUI instead.
+Style the site with SCSS modules: put a `Component.module.scss` file next to the component and
+import its classes into the component. The Admin builds on MUI, so it uses the MUI theme and
+`styled` from MUI instead.
 
 ## Theme
 
-- A theme should help developers style quickly and consistently.
-  It should contain definitions/variables for: colors, buttons, forms, fonts, breakpoints, easings, typography.
-- Define the theme as CSS custom properties in a global stylesheet, so that every SCSS module can use them.
-  Breakpoints are the exception: media queries can't use CSS custom properties, so define them as SCSS variables.
+- A theme should help developers style quickly and consistently. It should contain
+  definitions/variables for: colors, buttons, forms, fonts, breakpoints, easings, typography.
+- Define the theme as CSS custom properties in a global stylesheet, so that every SCSS module can
+  use them. Breakpoints are the exception: media queries can't use CSS custom properties, so define
+  them as SCSS variables.
 
 ### Color Naming
 
-Besides basic color definitions (like primary, secondary, grey, etc.), there should be specific definitions with a context in mind (e.g. “colorUiLabel” with “colorUiLabelHover”).
-If there is no meaningful specific context for multiple uses, it is better to just use the basic colors.
+Besides basic color definitions (like primary, secondary, grey, etc.), there should be specific
+definitions with a context in mind (e.g. “colorUiLabel” with “colorUiLabelHover”). If there is no
+meaningful specific context for multiple uses, it is better to just use the basic colors.
 
 ### Buttons
 
-Define buttons or form elements very specifically to reuse the theme structure in other applications.
+Define buttons or form elements very specifically to reuse the theme structure in other
+applications.
 
 :::tip Good
 
@@ -41,8 +45,9 @@ Define buttons or form elements very specifically to reuse the theme structure i
 
 ### Typography
 
-In the Admin, the typography variants come from the MUI theme (`createTypographyOptions` of `@dextinity/admin`).
-In the site, define a class for each typography variant in the SCSS module of a `Typography` component, including the media queries:
+In the Admin, the typography variants come from the MUI theme (`createTypographyOptions` of
+`@dextinity/admin`). In the site, define a class for each typography variant in the SCSS module of a
+`Typography` component, including the media queries:
 
 :::tip Good
 
@@ -83,8 +88,8 @@ In the site, define a class for each typography variant in the SCSS module of a 
 
 ### Spacing
 
-One major part for consistent look and easy styling is defined spacing.
-Dynamic and Static are useful categories:
+One major part for consistent look and easy styling is defined spacing. Dynamic and Static are
+useful categories:
 
 :::tip Good
 
@@ -115,12 +120,13 @@ Dynamic and Static are useful categories:
 
 ## CSS
 
-For the browsers we support and the rules on modern features, see [Browser Support](./03-browser-support.md).
+For the browsers we support and the rules on modern features, see
+[Browser Support](./03-browser-support.md).
 
 ### Grid and Flex
 
-Use CSS Grid and Flexbox to align elements.
-But only use them when necessary — it’s not required to set `display: flex` on every `div`.
+Use CSS Grid and Flexbox to align elements. But only use them when necessary — it’s not required to
+set `display: flex` on every `div`.
 
 :::tip Good
 
@@ -190,7 +196,8 @@ When styling a list to columns you should take the styling to the list and not t
 
 ### Recommendation: Empty Lines
 
-For better code readability, it is recommended to make a empty line between css and every form of selector:
+For better code readability, it is recommended to make a empty line between css and every form of
+selector:
 
 :::warning Bad
 
@@ -246,12 +253,13 @@ For better code readability, it is recommended to make a empty line between css 
 ### Mobile First Approach
 
 When styling a site, block or component, always start with the mobile layout.
-[The Mobile First approach](https://css-tricks.com/how-to-develop-and-test-a-mobile-first-design-in-2021/) helps us to reach the majority of users and provides them with a good-looking page.
+[The Mobile First approach](https://css-tricks.com/how-to-develop-and-test-a-mobile-first-design-in-2021/)
+helps us to reach the majority of users and provides them with a good-looking page.
 
 ### Inline Styles
 
-If possible, don’t use inline styles.
-Put static styles into the SCSS module of the component instead (in the Admin, use `styled` from MUI).
+If possible, don’t use inline styles. Put static styles into the SCSS module of the component
+instead (in the Admin, use `styled` from MUI).
 
 :::warning Bad
 
@@ -291,8 +299,8 @@ const DeleteButton = styled(IconButton)(() => ({
 
 :::
 
-An inline style is fine for passing a runtime value (from props or state) to the stylesheet as a CSS custom property.
-Keep the actual styling in the stylesheet and only set the variable inline.
+An inline style is fine for passing a runtime value (from props or state) to the stylesheet as a CSS
+custom property. Keep the actual styling in the stylesheet and only set the variable inline.
 
 :::tip Good
 
@@ -308,5 +316,5 @@ Keep the actual styling in the stylesheet and only set the variable inline.
 
 :::
 
-Inline styles are also fine in Storybook stories and tests, for instance in a story decorator or a wrapper used for demonstration.
-The rule above targets production code.
+Inline styles are also fine in Storybook stories and tests, for instance in a story decorator or a
+wrapper used for demonstration. The rule above targets production code.

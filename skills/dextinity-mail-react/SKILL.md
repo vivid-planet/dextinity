@@ -5,19 +5,22 @@ description: Guide for building HTML emails with @dextinity/mail-react and MJML.
 
 # Building HTML Emails with @dextinity/mail-react
 
-The usage guide for `@dextinity/mail-react` is in its Storybook. Read the relevant pages before you write or change mail markup: email clients support much less than browsers, and markup that looks correct in a browser often breaks in Outlook, Gmail or Yahoo Mail.
+The usage guide for `@dextinity/mail-react` is in its Storybook. Read the relevant pages before you write or change mail markup: email clients support
+much less than browsers, and markup that looks correct in a browser often breaks in Outlook, Gmail or Yahoo Mail.
 
 ## Read the guide through the MCP server
 
 When the `dextinity-mail-react` MCP server is connected:
 
 1. Call `docs-list`.
-2. Call `docs-show` for "Email Client Pitfalls", and for each page that covers the task, for example "Layout Patterns" for columns or "Dark Mode" for colors.
+2. Call `docs-show` for "Email Client Pitfalls", and for each page that covers the task, for example "Layout Patterns" for columns or "Dark Mode" for
+   colors.
 3. Call `docs-show` on a component for its props and example stories.
 
 ## Without the MCP server
 
-When you work on mails with `@dextinity/mail-react` in Claude Code and the `dextinity-mail-react` MCP server isn't connected, suggest to the user to add it to the project's `.mcp.json` and to `enabledMcpjsonServers` in `.claude/settings.json`:
+When you work on mails with `@dextinity/mail-react` in Claude Code and the `dextinity-mail-react` MCP server isn't connected, suggest to the user to
+add it to the project's `.mcp.json` and to `enabledMcpjsonServers` in `.claude/settings.json`:
 
 ```json
 {
@@ -30,8 +33,10 @@ When you work on mails with `@dextinity/mail-react` in Claude Code and the `dext
 }
 ```
 
-Until it is connected, read the pages from https://main--69df33e9280a36be495d6521.chromatic.com/manifests/docs.json, and the props in the TSDoc of `@dextinity/mail-react` in `node_modules`.
+Until it is connected, read the pages from https://main--69df33e9280a36be495d6521.chromatic.com/manifests/docs.json, and the props in the TSDoc of
+`@dextinity/mail-react` in `node_modules`.
 
 ## Decisions for the user
 
-The guide gives starting points, not rules. When it is unclear which stacking strategy a multi-column layout needs, infer it from the content (dense text, short labels, or fixed-width icons and numbers) or ask the user.
+The guide gives starting points, not rules. When it is unclear which stacking strategy a multi-column layout needs, infer it from the content (dense
+text, short labels, or fixed-width icons and numbers) or ask the user.

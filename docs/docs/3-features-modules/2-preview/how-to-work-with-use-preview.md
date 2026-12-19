@@ -2,9 +2,9 @@
 title: How to work with usePreview
 ---
 
-Sometimes the block preview needs to adapt to a user's interactions.
-For instance, an accordion item should open in the preview when the user hovers over the respective item in the block's admin component.
-This behavior can be achieved by using the `usePreview` hook:
+Sometimes the block preview needs to adapt to a user's interactions. For instance, an accordion item
+should open in the preview when the user hovers over the respective item in the block's admin
+component. This behavior can be achieved by using the `usePreview` hook:
 
 ```tsx
 const { previewType, showPreviewSkeletons, isSelected, isHovered } = usePreview();
@@ -78,8 +78,8 @@ useEffect(() => {
 }, [previewType, data.blocks, isSelected, isHovered]);
 ```
 
-Next, check if an item is focused by comparing the current route in the admin with the item's admin route.
-The item's admin route is stored in `adminMeta`:
+Next, check if an item is focused by comparing the current route in the admin with the item's admin
+route. The item's admin route is stored in `adminMeta`:
 
 ```tsx
 const focusedBlock = data.blocks.find((block) => {
@@ -93,11 +93,14 @@ const focusedBlock = data.blocks.find((block) => {
 });
 ```
 
-The `isWithPreviewPropsData` function is a [type guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html) to tell TypeScript that the item has the `adminMeta` property.
+The `isWithPreviewPropsData` function is a
+[type guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html) to tell TypeScript that
+the item has the `adminMeta` property.
 
 :::tip
 
-Set the `exactMatch` option to `false` to keep the accordion item open even when the user navigates further into the item's admin component.
+Set the `exactMatch` option to `false` to keep the accordion item open even when the user navigates
+further into the item's admin component.
 
 :::
 

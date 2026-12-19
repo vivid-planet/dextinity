@@ -91,7 +91,9 @@ The shell template above shows the default **create + edit** mode (`id` prop is 
 - `FinalForm` gets `mode="add"`
 - Typically receives an `onCreate` callback prop instead of using `stackSwitchApi`
 
-**Page navigates after create** — when the page handles navigation itself via `onCreate` (see `useStackSwitch` in the pages skill), drop `stackSwitchApi` and only call `onCreate?.(newId)` in `setTimeout`. Otherwise the form navigates to the edit page itself, unless the user clicked "Save and go back" (`event.navigatingBack`).
+**Page navigates after create** — when the page handles navigation itself via `onCreate` (see `useStackSwitch` in the pages skill), drop
+`stackSwitchApi` and only call `onCreate?.(newId)` in `setTimeout`. Otherwise the form navigates to the edit page itself, unless the user clicked
+"Save and go back" (`event.navigatingBack`).
 
 ### Fragment field rules by type
 
@@ -113,8 +115,10 @@ The shell template above shows the default **create + edit** mode (`id` prop is 
 - Always include `id` and `updatedAt` in the query (required for save conflict detection)
 - Use exact mutation/query names and input types from the schema — do not guess. Some entities use the same input type for both create and update
 - Only import `finalFormFileUploadFragment` / `finalFormFileUploadDownloadableFragment` when needed
-- Check the return type of each mutation in the schema. If it returns the entity directly (not a payload with errors), select the entity fields directly instead of `<entityName> { ... } errors { ... }`, and drop the error handling for that mutation in `handleSubmit`
-- Create and update return a payload together when the API uses server-side validation (see `feature-02-validation.md` in the API skill) — handle errors for both
+- Check the return type of each mutation in the schema. If it returns the entity directly (not a payload with errors), select the entity fields
+  directly instead of `<entityName> { ... } errors { ... }`, and drop the error handling for that mutation in `handleSubmit`
+- Create and update return a payload together when the API uses server-side validation (see `feature-02-validation.md` in the API skill) — handle
+  errors for both
 
 ---
 

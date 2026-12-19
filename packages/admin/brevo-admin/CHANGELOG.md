@@ -59,7 +59,9 @@
 
 - 9918560: Send Brevo email campaigns in the background and add a `FAILED` sending state
 
-    Sending a large campaign with `sendBrevoEmailCampaignNow` could exceed the gateway timeout. The mutation now returns right after setting the campaign to `SCHEDULED`, and the campaign is sent in the background. If sending fails, or the campaign has no target group to send to, the campaign is set to `FAILED`.
+    Sending a large campaign with `sendBrevoEmailCampaignNow` could exceed the gateway timeout. The mutation now returns right after setting the
+    campaign to `SCHEDULED`, and the campaign is sent in the background. If sending fails, or the campaign has no target group to send to, the
+    campaign is set to `FAILED`.
 
     The admin shows failed campaigns with a red indicator, and they can be edited and sent again.
 
@@ -78,8 +80,9 @@
 
 - edd15dd: Show an alert on the Brevo config page when the data from Brevo can't be loaded
 
-    Previously, the config page opened an error dialog saying only "Internal Server Error" when the senders or double opt-in templates couldn't be loaded from Brevo, for instance because the API key is invalid.
-    Now the page shows an alert that points to the API key and the authorized IP addresses in Brevo instead.
+    Previously, the config page opened an error dialog saying only "Internal Server Error" when the senders or double opt-in templates couldn't be
+    loaded from Brevo, for instance because the API key is invalid. Now the page shows an alert that points to the API key and the authorized IP
+    addresses in Brevo instead.
 
 - Updated dependencies [de4cc90]
 - Updated dependencies [de4cc90]
@@ -204,7 +207,8 @@
 
 - 8c41f26: Allow typing the email campaign schedule date
 
-    The schedule field used the deprecated `FinalFormDateTimePicker` from `@dextinity/admin-date-time`, which renders a read-only input, so the date and time could only be picked from the calendar. It now uses `DateTimePickerField` from `@dextinity/admin`, which accepts keyboard input.
+    The schedule field used the deprecated `FinalFormDateTimePicker` from `@dextinity/admin-date-time`, which renders a read-only input, so the date
+    and time could only be picked from the calendar. It now uses `DateTimePickerField` from `@dextinity/admin`, which accepts keyboard input.
 
     `@dextinity/brevo-admin` no longer depends on `@dextinity/admin-date-time`.
 
@@ -490,7 +494,8 @@
 - 92281f1: Add `"sideEffects"` to package.json for better tree-shakability
 - 51f25f1: Fix `BrevoContactForm` sending `sendDoubleOptIn` in update mutation
 
-    `sendDoubleOptIn` is not a valid field of `BrevoContactUpdateInput` and only applies when creating a contact. The field was being included in the update payload because it was initialized in form state but not stripped out before the update mutation was called.
+    `sendDoubleOptIn` is not a valid field of `BrevoContactUpdateInput` and only applies when creating a contact. The field was being included in the
+    update payload because it was initialized in form state but not stripped out before the update mutation was called.
 
 - Updated dependencies [4c1aeb2]
 - Updated dependencies [92281f1]
@@ -558,7 +563,8 @@
 
 - 51f25f1: Fix `BrevoContactForm` sending `sendDoubleOptIn` in update mutation
 
-    `sendDoubleOptIn` is not a valid field of `BrevoContactUpdateInput` and only applies when creating a contact. The field was being included in the update payload because it was initialized in form state but not stripped out before the update mutation was called.
+    `sendDoubleOptIn` is not a valid field of `BrevoContactUpdateInput` and only applies when creating a contact. The field was being included in the
+    update payload because it was initialized in form state but not stripped out before the update mutation was called.
 
 - Updated dependencies [4c1aeb2]
 - Updated dependencies [15e771b]
@@ -808,7 +814,8 @@
 
 - 297ceeb: Prefix all entities and API requests with `brevo` to prevent naming issues in projects.
 
-    Update the entity name in the `additionalPageTreeNodeFieldsFragment` GraphQL fragment from `TargetGroup` to `BrevoTargetGroup` in the `targetGroupFormConfig`.
+    Update the entity name in the `additionalPageTreeNodeFieldsFragment` GraphQL fragment from `TargetGroup` to `BrevoTargetGroup` in the
+    `targetGroupFormConfig`.
 
     ```
     export const additionalPageTreeNodeFieldsFragment = {
@@ -839,7 +846,8 @@
 
 - 9126afd: Resolve Issues with Brevo Config Page Permissions
     - Address a bug that required the brevo-newsletter-config permission to send email campaigns from the admin interface.
-    - Improve error handling by enhancing the styling and incorporating a MUI Alert component to clearly display messages when the configuration is missing.
+    - Improve error handling by enhancing the styling and incorporating a MUI Alert component to clearly display messages when the configuration is
+      missing.
 
 - cf4405c: Improve error handling for adding contacts:
     - Display specific error messages when attempting to create a contact that already exists or is blacklisted.
@@ -944,7 +952,8 @@
 
     When a user adds a contact and skips sending the double opt-in email, the action is logged.
 
-    If adding contacts without sending a double opt-in email is allowed, use `createBrevoEmailImportLogEntity` for creating `brevo-email-import-log` entity. Pass `Scope` and add it to the `AppModule`:
+    If adding contacts without sending a double opt-in email is allowed, use `createBrevoEmailImportLogEntity` for creating `brevo-email-import-log`
+    entity. Pass `Scope` and add it to the `AppModule`:
 
     ```diff
               BrevoModule.register({
@@ -960,7 +969,8 @@
 
 - fc3bc63: Fix scope parameter handling in `doubleOptInTemplates` query
 
-    Previously, the `scope` parameter in the `doubleOptInTemplates` query was not properly handled, causing it to always resolve to `undefined`. This update:
+    Previously, the `scope` parameter in the `doubleOptInTemplates` query was not properly handled, causing it to always resolve to `undefined`. This
+    update:
     - Adds proper scope parameter handling in the API
     - Implements scope parameter passing from the admin interface
     - Ensures correct template filtering based on scope
@@ -979,7 +989,8 @@
 
 ### Patch Changes
 
-- c15195c: Improve send manager UX by positioning the TargetGroup field at the top and adding an info icon to all other fields, indicating that the TargetGroup must be selected and saved first.
+- c15195c: Improve send manager UX by positioning the TargetGroup field at the top and adding an info icon to all other fields, indicating that the
+  TargetGroup must be selected and saved first.
 - 5059c86: Fix scope in brevoTestContactsSelectQuery
 
 ## 3.0.0
@@ -988,8 +999,9 @@
 
 - adb69fd: Refactor brevo contact import to upload files to public uploads temporarily
 
-    The files for the brevo contact import now get temporarily stored in the public uploads until the import is concluded.
-    This change prepares for future imports to be handled in a separate job, allowing more than 100 contacts to be imported without exhausting api resources or blocking the event loop.
+    The files for the brevo contact import now get temporarily stored in the public uploads until the import is concluded. This change prepares for
+    future imports to be handled in a separate job, allowing more than 100 contacts to be imported without exhausting api resources or blocking the
+    event loop.
 
     It is now necessary to import the `PublicUploadsModule` in the project's `AppModule` and configure it to accept csv files.
 
@@ -1005,8 +1017,8 @@
 
     Add new `NewsletterImageBlock`
 
-- 4fb6b8f: A required brevo config page must now be generated with `createBrevoConfigPage`.
-  All necessary brevo configuration (for each scope) must be configured within this page for emails campaigns to be sent.
+- 4fb6b8f: A required brevo config page must now be generated with `createBrevoConfigPage`. All necessary brevo configuration (for each scope) must be
+  configured within this page for emails campaigns to be sent.
 
     ```diff
     + const BrevoConfigPage = createBrevoConfigPage({
@@ -1049,8 +1061,8 @@
     The environment variable BREVO_DOUBLE_OPT_IN_TEMPLATE_ID can be removed, as it is now available as a maintainable variable in the admin interface.
 
 - 7215ec1: Add `folderId` to `BrevoConfig` to allow overwriting the default folderId `1`
-- cc4bd07: Add a brevo configuration field for `allowedRedirectionUrl`
-  Env vars containing this information can be removed and must be removed from the brevo module configuration.
+- cc4bd07: Add a brevo configuration field for `allowedRedirectionUrl` Env vars containing this information can be removed and must be removed from
+  the brevo module configuration.
 
     ```diff
     BrevoModule.register({
@@ -1076,7 +1088,8 @@
 
     Remove `email` and `redirectionUrl` from `brevoContactsPageAttributesConfig`
 
-- d32e9e8: Replace the `TextField` with a `FinalFormSelect` component in the `TestEmailCampaignForm`, allowing users to choose contacts directly from the `TestContactList`
+- d32e9e8: Replace the `TextField` with a `FinalFormSelect` component in the `TestEmailCampaignForm`, allowing users to choose contacts directly from
+  the `TestContactList`
 - ada83cf: Add filter for `sendingState` in `EmailCampaignsGrid`
 
 ## 2.1.6
@@ -1101,7 +1114,8 @@
 
     Add better feedback after a csv import when something goes wrong. User can download a file with failing rows.
 
-    Fix a bug when importing via csv in a targetgroup. The contact was only added to the manually assigned contacts and not to the actual target group.
+    Fix a bug when importing via csv in a targetgroup. The contact was only added to the manually assigned contacts and not to the actual target
+    group.
 
 ## 2.1.1
 
@@ -1115,7 +1129,8 @@
 
 ### Major Changes
 
-- e5dbbfa: Add `resolvePreviewUrlForScope` in `BrevoConfigProvider` to be able to provide internationalization for the preview. The previous `previewUrl` option has been removed and must be defined via the `resolvePreviewUrlForScope`.
+- e5dbbfa: Add `resolvePreviewUrlForScope` in `BrevoConfigProvider` to be able to provide internationalization for the preview. The previous
+  `previewUrl` option has been removed and must be defined via the `resolvePreviewUrlForScope`.
 
     **The project can then call different urls based on the scope like that:**
 
@@ -1148,8 +1163,8 @@
     -    });
     ```
 
-    Brevo config now must be set in the api brevo module initialization and can be adjusted depending on the scope.
-    Scope argument was added to resolver and service functions to ensure the correct config is used for passed scope.
+    Brevo config now must be set in the api brevo module initialization and can be adjusted depending on the scope. Scope argument was added to
+    resolver and service functions to ensure the correct config is used for passed scope.
 
     ```diff
         BrevoModule.register({
@@ -1174,8 +1189,8 @@
         })
     ```
 
-- 44fcc6c: A required brevo config page must now be generated with `createBrevoConfigPage`.
-  All necessary brevo configuration (for each scope) must be configured within this page for emails campaigns to be sent.
+- 44fcc6c: A required brevo config page must now be generated with `createBrevoConfigPage`. All necessary brevo configuration (for each scope) must be
+  configured within this page for emails campaigns to be sent.
 
     ```diff
     + const BrevoConfigPage = createBrevoConfigPage({
@@ -1220,7 +1235,8 @@
 
     You can import CSV files via the Admin interface or via CLI command.
 
-    **Note:** For the import to work, you must provide a `redirectUrlForImport` to the `BrevoModule` in the API and an `apiUrl` to the `BrevoConfigProvider` in the admin. See the respective changelog entries for more information.
+    **Note:** For the import to work, you must provide a `redirectUrlForImport` to the `BrevoModule` in the API and an `apiUrl` to the
+    `BrevoConfigProvider` in the admin. See the respective changelog entries for more information.
 
     CLI command:
 
@@ -1233,8 +1249,7 @@
 
 - f7c0fdd: Allow sending a campaign to multiple target groups
 - 539b321: Allow react-intl v5 and v6 as peerDependency
-- 42746b1: Add an edit page for brevo contacts
-  It is possible to configure additional form fields for this page in the `createBrevoContactsPage`.
+- 42746b1: Add an edit page for brevo contacts It is possible to configure additional form fields for this page in the `createBrevoContactsPage`.
 
     ```diff
         createBrevoContactsPage({
@@ -1246,5 +1261,5 @@
 
 ### Patch Changes
 
-- 5b763f3: Fix scheduledAt date validation error shown when scheduleAt date is in the past when email campaign is already sending or in sent state
-  Now routing back to the email campaign grid after sending email campaign now
+- 5b763f3: Fix scheduledAt date validation error shown when scheduleAt date is in the past when email campaign is already sending or in sent state Now
+  routing back to the email campaign grid after sending email campaign now

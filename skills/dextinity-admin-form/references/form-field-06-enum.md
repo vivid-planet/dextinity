@@ -25,5 +25,6 @@ Typically `<EnumName>CheckboxListField` or `<EnumName>SelectField` with `multipl
 
 ## Rules
 
-- Always search for an existing reusable enum field component first (glob `**/<EnumName>SelectField.tsx`, `**/<EnumName>RadioGroupField.tsx`, `**/<EnumName>CheckboxListField.tsx`)
+- Always search for an existing reusable enum field component first (glob `**/<EnumName>SelectField.tsx`, `**/<EnumName>RadioGroupField.tsx`,
+  `**/<EnumName>CheckboxListField.tsx`)
 - If none exists, use the `dextinity-admin-enum` skill to create one before generating the form

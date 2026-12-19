@@ -1,6 +1,7 @@
 # Grid Variant: Sub-Entity (with Parent ID)
 
-Used when the grid shows entities scoped to a parent (e.g. variants of a product). The parent ID is passed as a required prop and forwarded to the query.
+Used when the grid shows entities scoped to a parent (e.g. variants of a product). The parent ID is passed as a required prop and forwarded to the
+query.
 
 ## Template
 

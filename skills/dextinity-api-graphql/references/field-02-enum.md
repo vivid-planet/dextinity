@@ -97,5 +97,7 @@ Enum arrays are NOT sortable.
 
 - Import the enum from the entity file or its dedicated enum file.
 - `createEnumFilter` for single enum, `createEnumsFilter` for array enum (note the 's').
-- **Enum filters live in dedicated files**: `dto/{enum-name}.enum-filter.ts` / `dto/{enum-name}.enums-filter.ts` with a named `@InputType()` class `{EnumName}EnumFilter` / `{EnumName}EnumsFilter` extending the factory. Never declare the filter as an inline `const` with `typeof`.
-- **Enum value convention**: Use camelCase for both keys and values, and keep each key equal to its value (e.g., `published = "published"`, `outOfStock = "outOfStock"`). Don't use PascalCase or UPPER_SNAKE_CASE.
+- **Enum filters live in dedicated files**: `dto/{enum-name}.enum-filter.ts` / `dto/{enum-name}.enums-filter.ts` with a named `@InputType()` class
+  `{EnumName}EnumFilter` / `{EnumName}EnumsFilter` extending the factory. Never declare the filter as an inline `const` with `typeof`.
+- **Enum value convention**: Use camelCase for both keys and values, and keep each key equal to its value (e.g., `published = "published"`,
+  `outOfStock = "outOfStock"`). Don't use PascalCase or UPPER_SNAKE_CASE.

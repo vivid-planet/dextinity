@@ -1,9 +1,8 @@
 # Site Block Patterns
 
-Dextinity-specific conventions for the site layer.
-All site blocks live in `{BlockName}Block.tsx` (PascalCase) under `site/src/`, typically `documents/pages/blocks/` or `common/blocks/`.
-Their styles go in `{BlockName}Block.module.scss` next to the block file.
-A nested block that only one block file uses, such as `AccordionContentBlock`, gets a descriptive PascalCase name and is not exported.
+Dextinity-specific conventions for the site layer. All site blocks live in `{BlockName}Block.tsx` (PascalCase) under `site/src/`, typically
+`documents/pages/blocks/` or `common/blocks/`. Their styles go in `{BlockName}Block.module.scss` next to the block file. A nested block that only one
+block file uses, such as `AccordionContentBlock`, gets a descriptive PascalCase name and is not exported.
 
 Skip site block creation when the project has no site package (see [Step 2](../SKILL.md#step-2--discover-the-project) for how to detect one).
 
@@ -33,9 +32,8 @@ import { type MyBlockData } from "@src/blocks.generated";
 
 ## withPreview
 
-Wrap **every** site block with `withPreview`.
-This enables the admin preview overlay.
-The `label` is a short, human-readable name that the overlay shows, for example `"Stage"` or `"Feature Item"`.
+Wrap **every** site block with `withPreview`. This enables the admin preview overlay. The `label` is a short, human-readable name that the overlay
+shows, for example `"Stage"` or `"Feature Item"`.
 
 ```tsx
 export const MyBlock = withPreview(
@@ -49,13 +47,15 @@ export const MyBlock = withPreview(
 );
 ```
 
-**Exception:** Top-level `PageContentBlock` and `PageContent`-wrapper variants are **not** wrapped with `withPreview` — they delegate to the inner block which is already wrapped.
+**Exception:** Top-level `PageContentBlock` and `PageContent`-wrapper variants are **not** wrapped with `withPreview` — they delegate to the inner
+block which is already wrapped.
 
 ---
 
 ## DamImageBlock Site Wrapper
 
-The site layer does **not** use `DamImageBlock` from a `@dextinity` package. It uses the site-specific wrapper, typically at `@src/common/blocks/DamImageBlock`:
+The site layer does **not** use `DamImageBlock` from a `@dextinity` package. It uses the site-specific wrapper, typically at
+`@src/common/blocks/DamImageBlock`:
 
 ```tsx
 // Wrong: import from cms-api
@@ -176,7 +176,8 @@ export const PageContentStandaloneHeadingBlock = (props: PropsWithData<Standalon
 );
 ```
 
-Register the `PageContent`-prefixed variant in the `PageContentBlock` `supportedBlocks` map and the plain variant wherever the block appears nested in other blocks.
+Register the `PageContent`-prefixed variant in the `PageContentBlock` `supportedBlocks` map and the plain variant wherever the block appears nested in
+other blocks.
 
 ---
 

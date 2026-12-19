@@ -1,6 +1,7 @@
 # Grid with Edit Page with RouterTabs
 
-Extends pattern 03 (Grid with Edit on Page). The grid page uses `StackMainContent fullHeight`, and the edit page uses `RouterTabs` to organize content into tabs. Use `forceRender` on form tabs to preserve state, `FullHeightContent` for grid tabs.
+Extends pattern 03 (Grid with Edit on Page). The grid page uses `StackMainContent fullHeight`, and the edit page uses `RouterTabs` to organize content
+into tabs. Use `forceRender` on form tabs to preserve state, `FullHeightContent` for grid tabs.
 
 ```tsx
 <Stack topLevelTitle={<FormattedMessage id="myEntities.title" defaultMessage="My Entities" />}>
@@ -61,7 +62,8 @@ Extends pattern 03 (Grid with Edit on Page). The grid page uses `StackMainConten
 
 Key points:
 
-- **`StackSwitch` must be wrapped in a `Stack`** with a `topLevelTitle` — this sets the top-level breadcrumb and is required for the stack navigation to work
+- **`StackSwitch` must be wrapped in a `Stack`** with a `topLevelTitle` — this sets the top-level breadcrumb and is required for the stack navigation
+  to work
 
 - `forceRender={true}` on form tabs — keeps form state alive when switching tabs within the same `SaveBoundary`
 - Do NOT use `forceRender` on tabs that contain a nested `StackSwitch`

@@ -8,14 +8,17 @@ description: |
 
 # Dextinity GraphQL API Skill
 
-Generate NestJS/GraphQL CRUD API files by analyzing a MikroORM entity (or entity description from the user) and producing resolver, DTO, and (when needed) service files following the patterns in `references/`.
+Generate NestJS/GraphQL CRUD API files by analyzing a MikroORM entity (or entity description from the user) and producing resolver, DTO, and (when
+needed) service files following the patterns in `references/`.
 
 ## Input Sources
 
 The skill accepts two starting points:
 
-1. **Existing entity file** — Read the entity's MikroORM/GraphQL decorators (`@Property`, `@ManyToOne`, `@Enum`, `@RootBlock`, etc.) to derive all API files.
-2. **User description** — The user describes what the entity looks like (fields, types, relations). If information is missing, **ask before generating**:
+1. **Existing entity file** — Read the entity's MikroORM/GraphQL decorators (`@Property`, `@ManyToOne`, `@Enum`, `@RootBlock`, etc.) to derive all API
+   files.
+2. **User description** — The user describes what the entity looks like (fields, types, relations). If information is missing, **ask before
+   generating**:
     - For relations: What type? (`ManyToOne`, `OneToMany`, `ManyToMany`, `OneToOne`)
     - For relations: Is the relation required or nullable?
     - For OneToMany: Is it `orphanRemoval: true` (nested input) or just ID references?
@@ -26,7 +29,9 @@ The skill accepts two starting points:
 ## Prerequisites
 
 1. **Read the entity file** (if it exists) to extract: class name, all properties with their MikroORM/GraphQL decorators, and relation types.
-2. **Determine if the entity is scoped** — Most entities in this project are scoped. If the entity file exists, read it to determine this from its decorators. If working from a user description and scope is not mentioned, **ask the user** before proceeding — do not assume no scope. See [feature-05-scope.md](references/feature-05-scope.md) for the available scope options and their implementation patterns.
+2. **Determine if the entity is scoped** — Most entities in this project are scoped. If the entity file exists, read it to determine this from its
+   decorators. If working from a user description and scope is not mentioned, **ask the user** before proceeding — do not assume no scope. See
+   [feature-05-scope.md](references/feature-05-scope.md) for the available scope options and their implementation patterns.
 3. **Identify the output directory** — ask the user or infer from project structure. DTOs go in a `dto/` subfolder.
 4. **Check the NestJS module** file to understand existing providers and entity registrations.
 
@@ -65,7 +70,9 @@ If the user says "read-only", "no mutations", "query only", or similar, use read
 
 ### Step 3 — Generate files
 
-**Always read [gen-00-resolver.md](references/gen-00-resolver.md) first** — the resolver injects `EntityManager` and contains the full CRUD logic. Read [gen-07-service.md](references/gen-07-service.md) only when a service is needed (entity has a `position` field, or create/update needs business-logic validation). Then read the applicable files:
+**Always read [gen-00-resolver.md](references/gen-00-resolver.md) first** — the resolver injects `EntityManager` and contains the full CRUD logic.
+Read [gen-07-service.md](references/gen-07-service.md) only when a service is needed (entity has a `position` field, or create/update needs
+business-logic validation). Then read the applicable files:
 
 #### Generated File Types
 
@@ -106,7 +113,9 @@ Read the relevant field file when determining how to handle each property in inp
 
 ### Step 4 — Register permission in AppPermission enum
 
-The permission string used in `@RequiredPermission` must be registered in the `AppPermission` enum. Locate it in the api package's auth folder — in a typical Dextinity project it is `api/src/auth/app-permission.enum.ts`. Add a new entry to the `AppPermission` enum for the entity's permission. Use the plural, camelCase entity name (e.g. `weatherStations`) for both the enum key and the value.
+The permission string used in `@RequiredPermission` must be registered in the `AppPermission` enum. Locate it in the api package's auth folder — in a
+typical Dextinity project it is `api/src/auth/app-permission.enum.ts`. Add a new entry to the `AppPermission` enum for the entity's permission. Use
+the plural, camelCase entity name (e.g. `weatherStations`) for both the enum key and the value.
 
 Example — if the resolver uses `@RequiredPermission(["weatherStations"])`:
 
@@ -116,15 +125,18 @@ export enum AppPermission {
 }
 ```
 
-This enum is referenced by `UserPermissionsModule.forRootAsync()` in the api package's `app.module.ts` and controls which permissions are available in the admin UI.
+This enum is referenced by `UserPermissionsModule.forRootAsync()` in the api package's `app.module.ts` and controls which permissions are available in
+the admin UI.
 
 ### Step 5 — Register in NestJS module
 
-Add the resolver (and any generated services) to the module's `providers` array. Ensure all referenced entities are in `MikroOrmModule.forFeature([...])`.
+Add the resolver (and any generated services) to the module's `providers` array. Ensure all referenced entities are in
+`MikroOrmModule.forFeature([...])`.
 
 ### Step 6 — Lint & schema refresh
 
-First, locate the API package (typically `api/` in a Dextinity project; it may differ — e.g. `demo/api` in the Dextinity monorepo) and detect the package manager from the lockfile (`pnpm-lock.yaml` → pnpm, `package-lock.json` → npm, `yarn.lock` → yarn). Then, from the API package folder:
+First, locate the API package (typically `api/` in a Dextinity project; it may differ — e.g. `demo/api` in the Dextinity monorepo) and detect the
+package manager from the lockfile (`pnpm-lock.yaml` → pnpm, `package-lock.json` → npm, `yarn.lock` → yarn). Then, from the API package folder:
 
 1. Run the project's `lint:fix` script (fixes ESLint + Prettier issues), e.g. `pnpm run lint:fix`.
 2. Run `lint:tsc` to verify the API compiles without errors, e.g. `pnpm run lint:tsc`.
@@ -132,17 +144,23 @@ First, locate the API package (typically `api/` in a Dextinity project; it may d
 
 ### Step 7 — Create database migration
 
-After creating or modifying an entity, a database migration must be created to apply the schema changes. From the API package folder (note the `--` before the subcommand when routing through the package manager's run script):
+After creating or modifying an entity, a database migration must be created to apply the schema changes. From the API package folder (note the `--`
+before the subcommand when routing through the package manager's run script):
 
 1. Run the `mikro-orm` script, e.g. `pnpm run mikro-orm -- migration:create`.
 2. This produces a new migration file in the `src/db/migrations/` folder.
-3. **Important: Clean up the migration file.** The generated migration often contains migration steps unrelated to the current change (e.g., from other pending schema differences). Review the file and **remove all statements that are not a direct result of the entity change you just made**. Only keep the SQL statements that correspond to the fields/relations you added, removed, or modified.
+3. **Important: Clean up the migration file.** The generated migration often contains migration steps unrelated to the current change (e.g., from
+   other pending schema differences). Review the file and **remove all statements that are not a direct result of the entity change you just made**.
+   Only keep the SQL statements that correspond to the fields/relations you added, removed, or modified.
 4. Run the `db:migrate` script, e.g. `pnpm run db:migrate`, to execute the migration.
-5. **The migration MUST succeed.** If the migration fails, investigate the error and attempt to fix it (e.g., correct the SQL in the migration file, fix entity definitions, resolve constraint issues). If you cannot resolve the issue after reasonable attempts, ask the user for guidance — do not skip or ignore a failing migration.
+5. **The migration MUST succeed.** If the migration fails, investigate the error and attempt to fix it (e.g., correct the SQL in the migration file,
+   fix entity definitions, resolve constraint issues). If you cannot resolve the issue after reasonable attempts, ask the user for guidance — do not
+   skip or ignore a failing migration.
 
 ## Relation Decision Rules
 
-When encountering a relation on an entity, use this table to determine which pattern to apply. The key question is: **Does the related entity have its own CRUD API (independently queryable/editable)?** This must be determined from the user's description, existing code, or by asking the user.
+When encountering a relation on an entity, use this table to determine which pattern to apply. The key question is: **Does the related entity have its
+own CRUD API (independently queryable/editable)?** This must be determined from the user's description, existing code, or by asking the user.
 
 | #   | Relation Type                           | Has Own CRUD?                                                      | Input DTO Shape                                                                                                                      | Create Mutation (in resolver)                                                                                                          | Update Mutation (in resolver)                                                    | ResolveField                        | Filter/Sort                                                                                             | Child Resolver                                                       |
 | --- | --------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -163,26 +181,35 @@ When encountering a relation on an entity, use this table to determine which pat
 | Uses `orphanRemoval: true`?       | No                                 | Yes                                    |
 | Fully replaced on parent save?    | No                                 | Yes                                    |
 
-When the user describes a relation and it's unclear whether the child should be managed independently or inline with the parent, **always ask the user** before proceeding.
+When the user describes a relation and it's unclear whether the child should be managed independently or inline with the parent, **always ask the
+user** before proceeding.
 
 ## Key Rules
 
 ### Architecture: Resolver-based CRUD, Conditional Services
 
-- **Resolvers ARE the CRUD layer** — they inject `EntityManager` directly and contain the create/update/delete logic inline (`entityManager.create`, `Reference.create`, `collection.set()`, nested input handling), matching what `@dextinity/api-generator` emits.
+- **Resolvers ARE the CRUD layer** — they inject `EntityManager` directly and contain the create/update/delete logic inline (`entityManager.create`,
+  `Reference.create`, `collection.set()`, nested input handling), matching what `@dextinity/api-generator` emits.
 - **Generate a service ONLY when needed** — there are two kinds (see [gen-07-service.md](references/gen-07-service.md)):
-    - a **position helpers service** (`{entity-names}.service.ts`, plural) when the entity has a `position` field — contains only `incrementPositions`/`decrementPositions`/`getLastPosition`;
-    - a hand-written **business-logic (hooks) service** (`{entity-name}.service.ts`, singular) when create/update needs validation or side effects — implements `CrudGeneratorHooksService` from `@dextinity/cms-api`.
+    - a **position helpers service** (`{entity-names}.service.ts`, plural) when the entity has a `position` field — contains only
+      `incrementPositions`/`decrementPositions`/`getLastPosition`;
+    - a hand-written **business-logic (hooks) service** (`{entity-name}.service.ts`, singular) when create/update needs validation or side effects —
+      implements `CrudGeneratorHooksService` from `@dextinity/cms-api`.
 - **Plain scalar entities get no service at all** — never generate a pass-through service.
-- **EVERY relation and block MUST have a `@ResolveField`** — no exceptions. Every `@ManyToOne`, `@OneToMany`, `@ManyToMany`, and `@RootBlock` on the entity requires a corresponding `@ResolveField` method in the resolver. Never eagerly load relations via `.init()` or hardcoded `populate` in queries — rely solely on `@ResolveField` lazy loading.
+- **EVERY relation and block MUST have a `@ResolveField`** — no exceptions. Every `@ManyToOne`, `@OneToMany`, `@ManyToMany`, and `@RootBlock` on the
+  entity requires a corresponding `@ResolveField` method in the resolver. Never eagerly load relations via `.init()` or hardcoded `populate` in
+  queries — rely solely on `@ResolveField` lazy loading.
 - **`@ResolveField` for relations**: `entity.relation.loadOrFail()` (ManyToOne) or `entity.relation.loadItems()` (ManyToMany/OneToMany).
-- **`@ResolveField` for blocks**: `this.blocksTransformer.transformToPlain(entity.blockField)` — `BlocksTransformerService` is injected in the resolver constructor.
-- **Resolver constructor** injects `EntityManager`, plus `BlocksTransformerService` (for blocks), the position helpers service (for position), and the business-logic service (for hooks) as applicable.
+- **`@ResolveField` for blocks**: `this.blocksTransformer.transformToPlain(entity.blockField)` — `BlocksTransformerService` is injected in the
+  resolver constructor.
+- **Resolver constructor** injects `EntityManager`, plus `BlocksTransformerService` (for blocks), the position helpers service (for position), and the
+  business-logic service (for hooks) as applicable.
 
 ### DTOs and Input
 
 - **Import `PartialType` from `@dextinity/cms-api`**, NOT from `@nestjs/graphql`.
-- **Destructure** relation and block fields from input before spreading in the **resolver's mutations**: `const { relation: relationInput, ...assignInput } = input`.
+- **Destructure** relation and block fields from input before spreading in the **resolver's mutations**:
+  `const { relation: relationInput, ...assignInput } = input`.
 - **Always add `and`/`or` fields** to filter DTOs for recursive filtering.
 - **Default sort**: `position ASC` if entity has position, otherwise `createdAt ASC`.
 - **UpdateInput**: Always `extends PartialType(EntityInput)` — nothing else needed.

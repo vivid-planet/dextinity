@@ -3,14 +3,18 @@ title: dextinity-admin-enum
 sidebar_position: 2
 ---
 
-The `dextinity-admin-enum` skill generates React components for displaying and editing GraphQL enums in the Dextinity admin. It covers translations, colored chips, inline-editable chips, and form field components.
+The `dextinity-admin-enum` skill generates React components for displaying and editing GraphQL enums
+in the Dextinity admin. It covers translations, colored chips, inline-editable chips, and form field
+components.
 
 ## What It Generates
 
 - **Translation component** — maps enum values to translated labels using `react-intl`
 - **Chip component** — colored `MuiChip` for displaying enum values (e.g., status badges)
-- **Editable chip** — chip with a dropdown menu that triggers an Apollo mutation to change the value inline
-- **Form field components** — `SelectField`, `AutocompleteField`, `RadioGroupField`, `CheckboxListField`
+- **Editable chip** — chip with a dropdown menu that triggers an Apollo mutation to change the value
+  inline
+- **Form field components** — `SelectField`, `AutocompleteField`, `RadioGroupField`,
+  `CheckboxListField`
 
 ## Key Features
 
@@ -22,7 +26,11 @@ The `dextinity-admin-enum` skill generates React components for displaying and e
 ## Examples
 
 :::tip
-Skills should trigger automatically based on your prompt. If a skill does not activate as expected, you can force it by prefixing your prompt with "Use the dextinity-admin-enum skill" (or `/dextinity-admin-enum`).
+
+Skills should trigger automatically based on your prompt. If a skill does not activate as expected,
+you can force it by prefixing your prompt with "Use the dextinity-admin-enum skill" (or
+`/dextinity-admin-enum`).
+
 :::
 
 ### All components at once

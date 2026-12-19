@@ -38,8 +38,9 @@ export class AppModule {
 
 #### Azure OpenAI
 
-If you want to use Azure OpenAI for the content generation, you can use Dextinity's `AzureOpenAiContentGenerationService`.
-In this case, you must import and configure the `AzureOpenAiContentGenerationModule`:
+If you want to use Azure OpenAI for the content generation, you can use Dextinity's
+`AzureOpenAiContentGenerationService`. In this case, you must import and configure the
+`AzureOpenAiContentGenerationModule`:
 
 ```diff
 ContentGenerationModule.register({
@@ -75,7 +76,8 @@ export class ContentGenerationService implements ContentGenerationServiceInterfa
 
 #### Azure OpenAI
 
-If you want to use Azure OpenAI for analyzing the images, you can use the `AzureOpenAiContentGenerationService` provided by the library:
+If you want to use Azure OpenAI for analyzing the images, you can use the
+`AzureOpenAiContentGenerationService` provided by the library:
 
 ```ts
 @Injectable()
@@ -126,7 +128,8 @@ export class ContentGenerationService implements ContentGenerationServiceInterfa
 
 #### Azure OpenAI
 
-If you want to use Azure OpenAI for analyzing the images, you can use the `AzureOpenAiContentGenerationService` provided by the library:
+If you want to use Azure OpenAI for analyzing the images, you can use the
+`AzureOpenAiContentGenerationService` provided by the library:
 
 ```ts
 @Injectable()
@@ -143,8 +146,8 @@ export class ContentGenerationService implements ContentGenerationServiceInterfa
 
 ### 2) Admin: Wrap the `SeoBlock` with the `ContentGenerationConfigProvider`:
 
-Via the `ContentGenerationConfigProvider` you can provide the content of a document to the `SeoBlock`.
-You can use the `extractTextContents()` method to get the content.
+Via the `ContentGenerationConfigProvider` you can provide the content of a document to the
+`SeoBlock`. You can use the `extractTextContents()` method to get the content.
 
 ```tsx
 // e.g., EditPage.tsx

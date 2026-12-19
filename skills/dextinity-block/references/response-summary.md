@@ -1,6 +1,7 @@
 # Response Template
 
-Use this template for the summary section at the end of **every** block creation or editing response. Include only the sections that apply — omit sections marked "conditional" when they are not relevant.
+Use this template for the summary section at the end of **every** block creation or editing response. Include only the sections that apply — omit
+sections marked "conditional" when they are not relevant.
 
 ---
 
@@ -35,7 +36,8 @@ Use this template for the summary section at the end of **every** block creation
 **Created blocks section:**
 
 - List every new block file created. Include both the list block and its item block as separate entries.
-- For each block, show its registration target(s). If registered in multiple parents, list all: `registered in \`PageContentBlock\` and \`ContentGroupBlock\``.
+- For each block, show its registration target(s). If registered in multiple parents, list all: `registered in \`PageContentBlock\` and
+  \`ContentGroupBlock\``.
 - If the item block is "registered in" a list block, make that explicit: `registered in \`TeaserListBlock\``.
 
 **Edited blocks section:**

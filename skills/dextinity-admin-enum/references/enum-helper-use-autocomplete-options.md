@@ -1,6 +1,7 @@
 # Helper: useAutocompleteOptions
 
-Converts a `MessageDescriptorMap` (from a translatable enum) to an array of `{ value, label }` options for AutocompleteField. Search for it in the project.
+Converts a `MessageDescriptorMap` (from a translatable enum) to an array of `{ value, label }` options for AutocompleteField. Search for it in the
+project.
 
 Create this file if it does not exist.
 

@@ -5,8 +5,9 @@ sidebar_position: -6
 
 # Migrating from v5 to v6
 
-First, execute `npx @comet/upgrade@latest v6` in the root of your project.
-It automatically installs the new versions of all `@comet` libraries, runs an ESLint autofix and handles some of the necessary renames.
+First, execute `npx @comet/upgrade@latest v6` in the root of your project. It automatically installs
+the new versions of all `@comet` libraries, runs an ESLint autofix and handles some of the necessary
+renames.
 
 <details>
 
@@ -73,9 +74,11 @@ It automatically installs the new versions of all `@comet` libraries, runs an ES
     + @GetCurrentUser() user: CurrentUser;
     ```
 
-    It is not possible anymore to use a custom CurrentUserLoader neither to augment/use the CurrentUserInterface.
+    It is not possible anymore to use a custom CurrentUserLoader neither to augment/use the
+    CurrentUserInterface.
 
-3.  Create the `AccessControlService` for the `UserPermissionsModule` (either in a new module or where it fits best)
+3.  Create the `AccessControlService` for the `UserPermissionsModule` (either in a new module or
+    where it fits best)
 
     ```ts
     @Injectable()
@@ -129,9 +132,9 @@ It automatically installs the new versions of all `@comet` libraries, runs an ES
 
 6.  Annotate document entities with `@ScopedEntity()`
 
-    Document entities (e.g. `Page`, `Link`, `PredefinedPage`) don't have their own scope.
-    Instead, they get their scope from the `PageTreeNode` they are attached to.
-    For the scope check to work, you must add the following decorator to the entity:
+    Document entities (e.g. `Page`, `Link`, `PredefinedPage`) don't have their own scope. Instead,
+    they get their scope from the `PageTreeNode` they are attached to. For the scope check to work,
+    you must add the following decorator to the entity:
 
     ```diff
       @Entity()
@@ -147,7 +150,8 @@ It automatically installs the new versions of all `@comet` libraries, runs an ES
     All queries and mutations must
     - have a `scope` argument, _or_
     - be annotated with an `@AffectedEntity()` decorator, _or_
-    - skip the scope check using `@RequiredPermission("examplePermission", { skipScopeCheck: true })`
+    - skip the scope check using
+      `@RequiredPermission("examplePermission", { skipScopeCheck: true })`
 
 8.  Optional: Add the `UserService` (required for Administration Panel, see Admin)
 
@@ -223,7 +227,8 @@ Add `db:migrate` and `createBlockIndexViews` to `start:dev` script in package.js
 
 ### User Permissions
 
-1. Add `<CurrentUserProvider>` beneath `<MuiThemeProvider>` and move `<ErrorDialogHandler>` so that it becomes a sibling of `<CurrentUserProvider>` in App.tsx
+1. Add `<CurrentUserProvider>` beneath `<MuiThemeProvider>` and move `<ErrorDialogHandler>` so that
+   it becomes a sibling of `<CurrentUserProvider>` in App.tsx
 
     ```diff
     <MuiThemeProvider theme={theme}>
@@ -303,7 +308,8 @@ You must make following changes in the application:
     + const sitesConfig = useSitesConfig<SitesConfig>();
     ```
 
-3.  Optional: Remove type annotation from `ContentScopeProvider#resolveSiteConfigForScope` (as it's now inferred)
+3.  Optional: Remove type annotation from `ContentScopeProvider#resolveSiteConfigForScope` (as it's
+    now inferred)
 
     ```diff
     - resolveSiteConfigForScope: (configs: Record<string, SiteConfig>, scope: ContentScope) => configs[scope.domain],
@@ -351,6 +357,8 @@ This was removed because it was often unwanted and overridden.
 
 ### @comet/admin-icons
 
-The icons `Betrieb`, `LogischeFilter`, `Pool`, `Pool2`, `Vignette1`, `Vignette2`, `StateGreen`, `StateGreenRing`, `StateOrange`, `StateOrangeRing`, `StateRed` and `StateRedRing` were removed.
+The icons `Betrieb`, `LogischeFilter`, `Pool`, `Pool2`, `Vignette1`, `Vignette2`, `StateGreen`,
+`StateGreenRing`, `StateOrange`, `StateOrangeRing`, `StateRed` and `StateRedRing` were removed.
 
-If you used any of these icons in your app, you must add them to your project. You can download them [here](https://github.com/vivid-planet/comet/tree/76e50aa86fd69b1df79825967c6c5c50e2cb6df7/packages/admin/admin-icons/icons/deprecated).
+If you used any of these icons in your app, you must add them to your project. You can download them
+[here](https://github.com/vivid-planet/comet/tree/76e50aa86fd69b1df79825967c6c5c50e2cb6df7/packages/admin/admin-icons/icons/deprecated).

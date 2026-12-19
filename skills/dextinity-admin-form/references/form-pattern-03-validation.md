@@ -1,10 +1,12 @@
 # Field Validation
 
-All field components (`TextField`, `NumberField`, `SelectField`, etc.) support a `validate` prop from Final Form. Use it to add client-side validation that shows an error message below the field.
+All field components (`TextField`, `NumberField`, `SelectField`, etc.) support a `validate` prop from Final Form. Use it to add client-side validation
+that shows an error message below the field.
 
 ## Rules
 
-- **Never create validator functions inside a render function or component body.** Validators must be stable references — creating them inline causes the field to re-register on every render. Always define validators in a separate file and import them.
+- **Never create validator functions inside a render function or component body.** Validators must be stable references — creating them inline causes
+  the field to re-register on every render. Always define validators in a separate file and import them.
 - Validator functions return `undefined` when valid, or a `ReactElement` (typically `<FormattedMessage>`) when invalid.
 - For parameterized validators (e.g. max length), use a factory function that returns the validator.
 - Validators live in a shared directory (e.g. `src/common/validators/`) and are reused across forms.
@@ -49,7 +51,8 @@ export const validateMaxLength = (maxLength: number) => {
 
 ## Using validator.js for Complex Validation
 
-For validation rules beyond simple range checks (e.g. email, URL, ISBN, credit card), use the **`validator`** package (validator.js). It is a lightweight, string-only validation library well-suited for frontend form validation.
+For validation rules beyond simple range checks (e.g. email, URL, ISBN, credit card), use the **`validator`** package (validator.js). It is a
+lightweight, string-only validation library well-suited for frontend form validation.
 
 ### Setup
 

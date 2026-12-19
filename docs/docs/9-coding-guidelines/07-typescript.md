@@ -3,12 +3,15 @@ title: Typescript
 sidebar_position: -5
 ---
 
-Everything from [Clean Code concepts adapted for TypeScript](https://github.com/labs42io/clean-code-typescript)
+Everything from
+[Clean Code concepts adapted for TypeScript](https://github.com/labs42io/clean-code-typescript)
 
 ## General
 
-Prefer using an options object when the arguments' meaning isn't clear at the call site, for instance boolean flags, parameters of the same type that are easily mixed up, or optional parameters in the middle
-(Explanation: [Clean Code concepts adapted for TypeScript](https://github.com/labs42io/clean-code-typescript#function-arguments-2-or-fewer-ideally))
+Prefer using an options object when the arguments' meaning isn't clear at the call site, for
+instance boolean flags, parameters of the same type that are easily mixed up, or optional parameters
+in the middle (Explanation:
+[Clean Code concepts adapted for TypeScript](https://github.com/labs42io/clean-code-typescript#function-arguments-2-or-fewer-ideally))
 
 :::warning Bad
 
@@ -38,18 +41,20 @@ getSortedJobs({
 
 :::
 
-Positional parameters are fine when their meaning is obvious from the function name and argument values, even with more than two parameters, e.g. `clamp(value, min, max)` or `addToCart(cart, product, quantity)`.
+Positional parameters are fine when their meaning is obvious from the function name and argument
+values, even with more than two parameters, e.g. `clamp(value, min, max)` or
+`addToCart(cart, product, quantity)`.
 
 - Use named exports only (Exception: Default exports are allowed only if technically required)  
   **Reason:** They are harder to locate and refactor.
 
-- Whether an import may be relative is checked by the ESLint rule `@dextinity/no-other-module-relative-import`; its autofix rewrites a reported import to `@src/…`
+- Whether an import may be relative is checked by the ESLint rule
+  `@dextinity/no-other-module-relative-import`; its autofix rewrites a reported import to `@src/…`
 
 - Prefer async/await over callbacks
 
-- Prefer for...of loops
-  Supports all iterators, async/await, and control statements
-  (See: [Should one use for-of or forEach when iterating through an array?](https://stackoverflow.com/questions/50844095/should-one-use-for-of-or-foreach-when-iterating-through-an-array/50844413#50844413))
+- Prefer for...of loops Supports all iterators, async/await, and control statements (See:
+  [Should one use for-of or forEach when iterating through an array?](https://stackoverflow.com/questions/50844095/should-one-use-for-of-or-foreach-when-iterating-through-an-array/50844413#50844413))
 
 - Use default arguments instead of short-circuiting or conditional logic
 
@@ -74,7 +79,8 @@ function createMicrobrewery(name = "Hipster Brew Co.") {
 
 :::
 
-- Prefer optional parameters (`param?: T`) over `param: T | undefined`, so callers don't have to pass `undefined` explicitly.
+- Prefer optional parameters (`param?: T`) over `param: T | undefined`, so callers don't have to
+  pass `undefined` explicitly.
 
 :::warning Bad
 

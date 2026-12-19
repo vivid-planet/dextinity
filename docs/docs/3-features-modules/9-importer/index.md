@@ -4,11 +4,13 @@ title: Importer
 
 # Importer
 
-The Importer module provides a standardized way to import data. It uses Node.js streams to process data efficiently, reducing memory usage when dealing with large datasets.
+The Importer module provides a standardized way to import data. It uses Node.js streams to process
+data efficiently, reducing memory usage when dealing with large datasets.
 
 ## Overview
 
-The Importer module uses a pipeline-based architecture that processes data through a series of transformation steps(pipes). This architecture provides:
+The Importer module uses a pipeline-based architecture that processes data through a series of
+transformation steps(pipes). This architecture provides:
 
 - Memory-efficient processing via Node.js streams
 - Local files as data source
@@ -27,7 +29,8 @@ To use the Importer module, you'll need to create:
 
 ### 1. Creating an Input Class
 
-Create a class that defines the structure of your imported data and decorate its properties with `@CsvColumn`. This defines how CSV columns map to your entity properties.
+Create a class that defines the structure of your imported data and decorate its properties with
+`@CsvColumn`. This defines how CSV columns map to your entity properties.
 
 ```typescript
 import { CsvColumn, CsvColumnType } from "@dextinity/cms-api";
@@ -203,7 +206,9 @@ class ProductPrePersist extends Transform {
 ### 4. Using the Importer
 
 :::note
+
 This is usually done in a console job.
+
 :::
 
 After setting up your importer, you can use it like this:
@@ -240,7 +245,8 @@ Pipes process the data as it flows through the import pipeline:
 
 ### Composite Pipes
 
-- `ImporterCsvParseAndTransformPipes`: Parses CSV data into objects, transforms them into typed instances, and validates them using class-validator
+- `ImporterCsvParseAndTransformPipes`: Parses CSV data into objects, transforms them into typed
+  instances, and validates them using class-validator
 
 ## Advanced Usage
 
@@ -262,7 +268,8 @@ additionalTypes: ProductType[] = [];
 
 ### Working with Relationships
 
-You can handle entity relationships that need to exist before the main entity is persisted by using pre-persist pipes:
+You can handle entity relationships that need to exist before the main entity is persisted by using
+pre-persist pipes:
 
 ```typescript
 // In pre-persist pipe

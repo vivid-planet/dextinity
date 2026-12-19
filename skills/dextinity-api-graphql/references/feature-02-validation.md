@@ -1,13 +1,17 @@
 # Feature: Validation (Business-Logic Hooks)
 
-Apply when create/update operations need business logic validation beyond what DTO decorators (`@IsNotEmpty`, `@IsUUID`, etc.) can express. Examples: uniqueness checks, cross-field constraints, permission-based restrictions, or external service lookups.
+Apply when create/update operations need business logic validation beyond what DTO decorators (`@IsNotEmpty`, `@IsUUID`, etc.) can express. Examples:
+uniqueness checks, cross-field constraints, permission-based restrictions, or external service lookups.
 
 ## What changes
 
-1. A hand-written **business-logic service** `{EntityName}Service` (singular, see [gen-07-service.md](gen-07-service.md)) implements the `CrudGeneratorHooksService` interface from `@dextinity/cms-api` with `validateCreateInput`/`validateUpdateInput` methods
-2. The service file defines a `{EntityName}MutationErrorCode` enum (registered via `registerEnumType`) and a `{EntityName}MutationError` ObjectType implementing the `MutationError` interface from `@dextinity/cms-api`
+1. A hand-written **business-logic service** `{EntityName}Service` (singular, see [gen-07-service.md](gen-07-service.md)) implements the
+   `CrudGeneratorHooksService` interface from `@dextinity/cms-api` with `validateCreateInput`/`validateUpdateInput` methods
+2. The service file defines a `{EntityName}MutationErrorCode` enum (registered via `registerEnumType`) and a `{EntityName}MutationError` ObjectType
+   implementing the `MutationError` interface from `@dextinity/cms-api`
 3. The resolver defines **payload types** (entity + errors) and returns them from create/update mutations instead of the entity directly
-4. The resolver injects the business-logic service and `@GetCurrentUser() user: CurrentUser`, calls the validate hooks first, and returns `{ errors }` early when validation fails
+4. The resolver injects the business-logic service and `@GetCurrentUser() user: CurrentUser`, calls the validate hooks first, and returns `{ errors }`
+   early when validation fails
 
 ## Business-logic service — `{entity-name}.service.ts`
 
@@ -104,11 +108,13 @@ export class ProductVariantService implements CrudGeneratorHooksService {
 }
 ```
 
-> `@Injectable()` and the `EntityManager` are only needed when validation requires database access. For pure input checks, a plain class without a constructor is enough (it still goes into the module's `providers`).
+> `@Injectable()` and the `EntityManager` are only needed when validation requires database access. For pure input checks, a plain class without a
+> constructor is enough (it still goes into the module's `providers`).
 
 ### With dedicatedResolverArg
 
-When the entity has a dedicated resolver arg (see [feature-03-dedicated-arg.md](feature-03-dedicated-arg.md)), the resolver passes it in `options.args`:
+When the entity has a dedicated resolver arg (see [feature-03-dedicated-arg.md](feature-03-dedicated-arg.md)), the resolver passes it in
+`options.args`:
 
 ```typescript
 async validateCreateInput(
@@ -149,7 +155,8 @@ class UpdateProductVariantPayload {
 
 ## Resolver — validate first, then create/update inline
 
-The resolver injects the business-logic service, calls the validate hook at the start of the mutation, and returns early on errors. The CRUD logic itself stays inline in the resolver:
+The resolver injects the business-logic service, calls the validate hook at the start of the mutation, and returns early on errors. The CRUD logic
+itself stays inline in the resolver:
 
 ```typescript
 import { CurrentUser, GetCurrentUser } from "@dextinity/cms-api";
@@ -195,10 +202,13 @@ async updateProductVariant(
 ## Rules
 
 - Validation logic lives in the hand-written **business-logic service** (singular `{EntityName}Service`), never inline in the resolver.
-- **`{Entity}MutationError`** implements the `MutationError` interface from `@dextinity/cms-api` (import as `type`) and is defined + exported in the service file. Its `code` field is typed with the `registerEnumType`'d `{Entity}MutationErrorCode` enum — never a plain `string`.
+- **`{Entity}MutationError`** implements the `MutationError` interface from `@dextinity/cms-api` (import as `type`) and is defined + exported in the
+  service file. Its `code` field is typed with the `registerEnumType`'d `{Entity}MutationErrorCode` enum — never a plain `string`.
 - **Payload types** are defined in the resolver file (they're GraphQL return types) with an optional entity field and a non-nullable `errors` array.
 - **`CurrentUser`** is extracted via `@GetCurrentUser()` in the resolver and passed to the hooks in the `options` object.
 - For updates, pass the loaded entity in `options.entity`; for creates with a dedicated resolver arg, pass it in `options.args`.
-- Cross-field constraints must run on update too. Fill fields missing from the update input from `options.entity`, and check optional numbers against `null`, not truthiness (`0` is a valid value).
-- Only apply this pattern when business logic validation is needed. Standard DTO validation (`@IsNotEmpty`, `@IsUUID`, `@Min`, etc.) covers most cases.
+- Cross-field constraints must run on update too. Fill fields missing from the update input from `options.entity`, and check optional numbers against
+  `null`, not truthiness (`0` is a valid value).
+- Only apply this pattern when business logic validation is needed. Standard DTO validation (`@IsNotEmpty`, `@IsUUID`, `@Min`, etc.) covers most
+  cases.
 - The `delete` mutation is not affected — it stays the same (no validation payload needed, just returns `boolean`).

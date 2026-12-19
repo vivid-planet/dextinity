@@ -2,7 +2,8 @@
 
 **This is the base grid pattern. Always read this file first before any variant-specific file.**
 
-The grid component wires together server-side data fetching (Apollo `useQuery`), MUI DataGrid rendering, and `@dextinity/admin` hooks for pagination, sorting, and filtering. For column definitions see the `grid-col-def-*.md` files.
+The grid component wires together server-side data fetching (Apollo `useQuery`), MUI DataGrid rendering, and `@dextinity/admin` hooks for pagination,
+sorting, and filtering. For column definitions see the `grid-col-def-*.md` files.
 
 ## GQL (Fragment, Query, Mutation)
 
@@ -39,10 +40,14 @@ export const delete<EntityName>Mutation = gql`
 
 ### GQL Rules
 
-- Fragment name must be `<EntityName>sGridItem` (not `<EntityName>sGrid`) to avoid naming collision with the query operation name. The generated type will be `GQL<EntityName>sGridItemFragment`
+- Fragment name must be `<EntityName>sGridItem` (not `<EntityName>sGrid`) to avoid naming collision with the query operation name. The generated type
+  will be `GQL<EntityName>sGridItemFragment`
 - Only include fields actually used in grid columns in the fragment
 - Omit `deleteXxxMutation` if no delete mutation exists in the schema
-- **Query variable types must match the schema signature** — pay close attention to nullability (`!`), list wrappers (`[...]`), and default values. Copy the type from `schema.gql`, with one exception: declare `$sort` as nullable `[<EntityName>Sort!]` even when the schema declares `sort: [<EntityName>Sort!]! = [...]`. An omitted `$sort` makes the API apply its default sort; a non-null `$sort` would force the grid to send `[]`, which overrides it. Only if the schema's `sort` argument is non-null **without** a default, declare `$sort` non-null as well
+- **Query variable types must match the schema signature** — pay close attention to nullability (`!`), list wrappers (`[...]`), and default values.
+  Copy the type from `schema.gql`, with one exception: declare `$sort` as nullable `[<EntityName>Sort!]` even when the schema declares
+  `sort: [<EntityName>Sort!]! = [...]`. An omitted `$sort` makes the API apply its default sort; a non-null `$sort` would force the grid to send `[]`,
+  which overrides it. Only if the schema's `sort` argument is non-null **without** a default, declare `$sort` non-null as well
 - Use the exact GQL query/mutation names from the schema — do not guess
 - For fragment field selection per column type, see the `grid-col-def-*.md` reference files
 
@@ -215,7 +220,8 @@ Override row height density on the DataGridPro:
 
 ## Rules
 
-- **Pass `sort: muiGridSortToGql(dataGridProps.sortModel, columns)` without a fallback** — it returns `undefined` when the user hasn't sorted, so the API's default sort applies. Never add `?? []`: an empty list overrides the default sort
+- **Pass `sort: muiGridSortToGql(dataGridProps.sortModel, columns)` without a fallback** — it returns `undefined` when the user hasn't sorted, so the
+  API's default sort applies. Never add `?? []`: an empty list overrides the default sort
 - Always pass `showToolbar` when the grid has a toolbar slot — MUI X v8 renders the toolbar only when it's set
 - Only import what is actually used — remove unused imports
 - `queryParamsPrefix` = camelCase entity plural (e.g. `"products"`)
@@ -224,7 +230,8 @@ Override row height density on the DataGridPro:
 - Omit `CrudContextMenu` and `delete*` imports/types if no delete mutation exists in the schema
 - Omit `onRowClick` if the entity has no edit page
 - Use whichever DataGrid variant is installed (`DataGrid`, `DataGridPro`, or `DataGridPremium`)
-- Generated types come from `./<EntityName>sGrid.gql.generated` — codegen writes it next to `<EntityName>sGrid.gql.ts`; never create this file manually
+- Generated types come from `./<EntityName>sGrid.gql.generated` — codegen writes it next to `<EntityName>sGrid.gql.ts`; never create this file
+  manually
 - `renderCell` can always be used for any field type when fully custom rendering is needed
 - For column type patterns, see the `grid-col-def-*.md` reference files
 - For grid variants, see the `grid-01` through `grid-08` reference files

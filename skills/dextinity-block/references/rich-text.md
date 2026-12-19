@@ -9,7 +9,8 @@ Detailed rules for creating and configuring RichText blocks in Dextinity. Load t
 Two usage modes:
 
 1. **Shared project-wide `RichTextBlock`** — defined once in `common/blocks/` and reused wherever full rich text is needed.
-2. **Scoped `RichTextBlock`** — a locally defined `createRichTextBlock(...)` call inside the composite block file, configured for a specific purpose (single-line eyebrow, heading-only field, etc.).
+2. **Scoped `RichTextBlock`** — a locally defined `createRichTextBlock(...)` call inside the composite block file, configured for a specific purpose
+   (single-line eyebrow, heading-only field, etc.).
 
 The API block is always the shared one. Per-field configuration is **Admin-only**.
 
@@ -68,11 +69,13 @@ Admin options: `link` (required), `rte` (partial `IRteOptions` — spread over d
 | `standardBlockType` | Default block type, e.g. `"header-one"` or `"paragraph-standard"` |
 | `blocktypeMap`      | Add custom block types or relabel existing ones                   |
 
-**Available `supports` values:** `"bold"`, `"italic"`, `"underline"`, `"strikethrough"`, `"sub"`, `"sup"`, `"header-one"` through `"header-six"`, `"ordered-list"`, `"unordered-list"`, `"blockquote"`, `"history"`, `"link"`, `"links-remove"`, `"non-breaking-space"`, `"soft-hyphen"`.
+**Available `supports` values:** `"bold"`, `"italic"`, `"underline"`, `"strikethrough"`, `"sub"`, `"sup"`, `"header-one"` through `"header-six"`,
+`"ordered-list"`, `"unordered-list"`, `"blockquote"`, `"history"`, `"link"`, `"links-remove"`, `"non-breaking-space"`, `"soft-hyphen"`.
 
 **Default set** includes all of the above except `"underline"` and `"blockquote"`.
 
-**Link rule:** when a `link` block is configured, always include `"link"` and `"links-remove"` in `supports` unless the field is intentionally link-free.
+**Link rule:** when a `link` block is configured, always include `"link"` and `"links-remove"` in `supports` unless the field is intentionally
+link-free.
 
 ---
 
@@ -92,7 +95,8 @@ export const RichTextBlock = createRichTextBlock({ link: LinkBlock });
 
 When projects need custom paragraph variants, configure `standardBlockType` and `blocktypeMap`:
 
-> **Note:** `"paragraph-standard"` and `"paragraph-small"` below are **examples only**. The actual block type keys are entirely project-defined. Always check the project's `RichTextBlock` definition to see which custom block types are in use — or whether custom block types are used at all.
+> **Note:** `"paragraph-standard"` and `"paragraph-small"` below are **examples only**. The actual block type keys are entirely project-defined.
+> Always check the project's `RichTextBlock` definition to see which custom block types are in use — or whether custom block types are used at all.
 
 ```tsx
 export const RichTextBlock = createRichTextBlock({
@@ -142,7 +146,8 @@ Key settings:
 
 - `maxBlocks: 1` + `minHeight: 0` — single compact line
 - `standardBlockType: "header-one"` — new content defaults to heading 1
-- `blocktypeMap` — only add if the project uses custom heading label names. **Check existing RTE blocks in the project** to see how heading levels are labelled and match that convention. If no custom labels are used, omit `blocktypeMap`.
+- `blocktypeMap` — only add if the project uses custom heading label names. **Check existing RTE blocks in the project** to see how heading levels are
+  labelled and match that convention. If no custom labels are used, omit `blocktypeMap`.
 
 ```tsx
 const HeadlineRichTextBlock = createRichTextBlock({
@@ -188,9 +193,11 @@ const BaseRichTextBlock = createRichTextBlock({
 
 ### Adding Custom Block Types
 
-Custom block types are arbitrary strings outside Draft.js defaults. Define them in `blocktypeMap` and set `standardBlockType` if the custom type should be the default.
+Custom block types are arbitrary strings outside Draft.js defaults. Define them in `blocktypeMap` and set `standardBlockType` if the custom type
+should be the default.
 
-> **Note:** `"paragraph-standard"` and `"paragraph-small"` below are **examples only**. Block type keys are entirely project-defined — always look at the project's `RichTextBlock` definition to see what custom types are actually configured.
+> **Note:** `"paragraph-standard"` and `"paragraph-small"` below are **examples only**. Block type keys are entirely project-defined — always look at
+> the project's `RichTextBlock` definition to see what custom types are actually configured.
 
 ```tsx
 blocktypeMap: {
@@ -208,7 +215,9 @@ blocktypeMap: {
 
 When `standardBlockType` is set to something other than `"unstyled"`, the `"unstyled"` block type is hidden from the dropdown.
 
-A custom block type that should render as a **list** needs a `renderConfig` with its own `wrapper` element and `element: "li"`. When the field renders into an email, it also needs a matching `list` entry in the mail block's `blockTypes`. See "Custom List Block Types" on the "Blocks" page of the `@dextinity/mail-react` Storybook. The `dextinity-mail-react` skill explains how to read it.
+A custom block type that should render as a **list** needs a `renderConfig` with its own `wrapper` element and `element: "li"`. When the field renders
+into an email, it also needs a matching `list` entry in the mail block's `blockTypes`. See "Custom List Block Types" on the "Blocks" page of the
+`@dextinity/mail-react` Storybook. The `dextinity-mail-react` skill explains how to read it.
 
 ### Relabeling Existing Block Types
 
@@ -233,7 +242,8 @@ blocktypeMap: {
 - Site: `site/src/common/blocks/RichTextBlock.tsx`
 - Export name: `RichTextBlock`
 
-**Scoped RichTextBlock:** name descriptively as `{Purpose}RichTextBlock` (e.g., `EyebrowRichTextBlock`, `HeadlineRichTextBlock`, `DescriptionRichTextBlock`). Define as a non-exported `const` inside the composite block file:
+**Scoped RichTextBlock:** name descriptively as `{Purpose}RichTextBlock` (e.g., `EyebrowRichTextBlock`, `HeadlineRichTextBlock`,
+`DescriptionRichTextBlock`). Define as a non-exported `const` inside the composite block file:
 
 ```tsx
 // Inside admin/src/documents/pages/blocks/TeaserItemBlock.tsx
@@ -272,7 +282,8 @@ Use `hasRichTextBlockContent` to conditionally render:
 }
 ```
 
-When custom block types are added in the Admin, add matching entries in the site's `blocks` renderer map. The keys must exactly match what is defined in the project's Admin-side `RichTextBlock` configuration — `"paragraph-standard"` and `"paragraph-small"` below are **examples only**:
+When custom block types are added in the Admin, add matching entries in the site's `blocks` renderer map. The keys must exactly match what is defined
+in the project's Admin-side `RichTextBlock` configuration — `"paragraph-standard"` and `"paragraph-small"` below are **examples only**:
 
 ```tsx
 blocks: {
@@ -281,7 +292,8 @@ blocks: {
 },
 ```
 
-Do **not** wrap `RichTextBlock` in a `Typography` component — the block already defines its own typography through its renderers; wrapping produces conflicting styles.
+Do **not** wrap `RichTextBlock` in a `Typography` component — the block already defines its own typography through its renderers; wrapping produces
+conflicting styles.
 
 ---
 
@@ -296,14 +308,16 @@ Do **not** wrap `RichTextBlock` in a `Typography` component — the block alread
 | Email campaign with different link block                      | No         | Yes — different link block |
 | Content area with fewer features than default                 | No         | Yes — limited feature set  |
 
-**Rule of thumb:** if the field needs `maxBlocks`, a custom `supports` set, a custom `standardBlockType`, or a different `link` block — create a scoped RichTextBlock.
+**Rule of thumb:** if the field needs `maxBlocks`, a custom `supports` set, a custom `standardBlockType`, or a different `link` block — create a
+scoped RichTextBlock.
 
 ---
 
 ## Common Pitfalls
 
 1. **Forgetting `minHeight: 0`** with `maxBlocks: 1` — editor area is unnecessarily tall for a single-line field.
-2. **Adding custom block types in Admin without updating the site** — site renderers must include all custom block type keys or content using those types renders as nothing.
+2. **Adding custom block types in Admin without updating the site** — site renderers must include all custom block type keys or content using those
+   types renders as nothing.
 3. **Setting `standardBlockType` to a custom type without defining it in `blocktypeMap`** — the dropdown label renders incorrectly.
 4. **Trying to customize the API block per-field** — the API block is shared; all per-field customization is Admin-only.
 5. **Exporting scoped RichTextBlocks** — they must remain private (`const` without `export`) in the composite block file.

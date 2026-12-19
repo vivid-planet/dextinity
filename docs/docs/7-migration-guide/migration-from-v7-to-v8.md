@@ -5,15 +5,16 @@ sidebar_position: -8
 
 # Migrating from v7 to v8
 
-The following sections go over all necessary changes.
-They also give recommendations on how to structure your PRs and commits.
+The following sections go over all necessary changes. They also give recommendations on how to
+structure your PRs and commits.
 
 :::warning
+
 Many changes can be handled by upgrade scripts. **Use them!**
 
-The 🤖 emoji marks changes that can be handled by an upgrade script.
-You just have to execute the script.
-Below the command there usually is a details drawer that describes the changes made.
+The 🤖 emoji marks changes that can be handled by an upgrade script. You just have to execute the
+script. Below the command there usually is a details drawer that describes the changes made.
+
 :::
 
 ## Prerequisites
@@ -23,11 +24,12 @@ There are some steps that are necessary for the COMET v8 update but can be done 
 ### Step 1: Upgrade node to v22 (PR #1)
 
 :::info
+
 You can skip this step if your project already uses node v22
+
 :::
 
-**Create a branch `node-22`.**
-Then make the following changes:
+**Create a branch `node-22`.** Then make the following changes:
 
 #### 🤖 In development:
 
@@ -85,7 +87,9 @@ Make sure to extend the correct jobs and replace all images and base images.
 ### Step 2: Update Typescript to v5 (PR #2)
 
 :::info
+
 You can skip this step if your project already uses typescript v5 **everywhere**
+
 :::
 
 **Create a branch `typescript-5`.**
@@ -114,9 +118,8 @@ You can skip this step if your project already uses typescript v5 **everywhere**
 
 2. Execute `npm install` in each folder (`/api`, `/admin`, `/site`, `/`)
 
-    Check carefully for errors during the install.
-    Errors might occur because of other packages that depend on typescript v4.
-    Update such packages to make the errors disappear.
+    Check carefully for errors during the install. Errors might occur because of other packages that
+    depend on typescript v4. Update such packages to make the errors disappear.
 
 3. Execute `npm run lint` in the root directory.
 
@@ -149,15 +152,20 @@ You can skip this step if your project already uses typescript v5 **everywhere**
 ### Step 3: Switch from `@comet/cms-site` to `@comet/site-nextjs` (PR #3)
 
 :::info
+
 You can skip this step if your project doesn't have a site
+
 :::
 
 :::warning
-This doesn't work if you use other packages that depend on `@comet/cms-site`.
-In that case, skip this step for now and do it later during the v8 update.
+
+This doesn't work if you use other packages that depend on `@comet/cms-site`. In that case, skip
+this step for now and do it later during the v8 update.
+
 :::
 
-The `@comet/cms-site` package has been reworked and renamed to `@comet/site-nextjs`. Notable changes are
+The `@comet/cms-site` package has been reworked and renamed to `@comet/site-nextjs`. Notable changes
+are
 
 - Styled components is no longer a required peer dependency
 - Instead, SCSS modules are used internally
@@ -169,7 +177,8 @@ To switch you must
 2. `cd site`
 3. `npm uninstall @comet/cms-site`
 4. `npm install @comet/site-nextjs@7`
-5. Change all imports from `@comet/cms-site` to `@comet/site-nextjs` (with search and replace in your IDE)
+5. Change all imports from `@comet/cms-site` to `@comet/site-nextjs` (with search and replace in
+   your IDE)
 6. Import the css file exported by the package:
 
     ```diff title="site/src/app/layout.tsx"
@@ -219,9 +228,11 @@ Update ESLint to v9
 + "eslint": "^9.0.0",
 ```
 
-An ESM compatible ESLint config is required. Delete the related `.eslintrc.json` and move the configured rules to the new ESLint flat configuration `eslint.config.mjs`.
+An ESM compatible ESLint config is required. Delete the related `.eslintrc.json` and move the
+configured rules to the new ESLint flat configuration `eslint.config.mjs`.
 
-Migration Guide of ESLint 9.0 can be found here: [Migration Guide](https://eslint.org/docs/latest/use/migrate-to-9.0.0)
+Migration Guide of ESLint 9.0 can be found here:
+[Migration Guide](https://eslint.org/docs/latest/use/migrate-to-9.0.0)
 
 ##### `admin/eslint.config.mjs`
 
@@ -286,9 +297,9 @@ After executing the script, create a commit with `--no-verify`.
 
 :::warning
 
-The upgrade script only creates a simple version of the new `eslint.config.mjs`.
-It adds the old config from `.eslintrc.json` to the new file as a comment at the top.
-You must now manually go through all the eslint configs and migrate your custom rules (if you have any).
+The upgrade script only creates a simple version of the new `eslint.config.mjs`. It adds the old
+config from `.eslintrc.json` to the new file as a comment at the top. You must now manually go
+through all the eslint configs and migrate your custom rules (if you have any).
 
 :::
 
@@ -364,8 +375,9 @@ Yes, you can do that before updating everything else to v8.
 
 4. 🤖 Remove React barrel imports
 
-    Importing `React` is no longer necessary due to the new JSX transform, which automatically imports the necessary `react/jsx-runtime` functions.
-    Use individual named imports instead, e.g, `import { useState } from "react"`.
+    Importing `React` is no longer necessary due to the new JSX transform, which automatically
+    imports the necessary `react/jsx-runtime` functions. Use individual named imports instead, e.g,
+    `import { useState } from "react"`.
 
     :::note Execute the following upgrade script:
 
@@ -377,7 +389,8 @@ Yes, you can do that before updating everything else to v8.
 
 5. Commit your changes with `--no-verify`
 
-6. 🤖 Ignore import restrictions for `@mui/material` (this is done temporarily, we'll fix this later during the v8 update)
+6. 🤖 Ignore import restrictions for `@mui/material` (this is done temporarily, we'll fix this later
+   during the v8 update)
 
     :::note Execute the following upgrade script:
 
@@ -397,8 +410,9 @@ Yes, you can do that before updating everything else to v8.
 2. Commit your changes with `--no-verify`
 3. 🤖 Remove React barrel imports
 
-    Importing `React` is no longer necessary due to the new JSX transform, which automatically imports the necessary `react/jsx-runtime` functions.
-    Use individual named imports instead, e.g, `import { useState } from "react"`.
+    Importing `React` is no longer necessary due to the new JSX transform, which automatically
+    imports the necessary `react/jsx-runtime` functions. Use individual named imports instead, e.g,
+    `import { useState } from "react"`.
 
     :::note Execute the following upgrade script:
 
@@ -416,8 +430,8 @@ Yes, you can do that before updating everything else to v8.
 
 ## Update process
 
-Once all the above PRs are merged, you can now start the actual v8 update.
-We recommend doing it service-by-service like this:
+Once all the above PRs are merged, you can now start the actual v8 update. We recommend doing it
+service-by-service like this:
 
 1. Root
 2. API
@@ -450,7 +464,8 @@ Before installing, we must update the following dependency versions:
 
 ### 🤖 Upgrade peer dependencies
 
-The following upgrade script will update peer dependency versions and make some minor changes in the code.
+The following upgrade script will update peer dependency versions and make some minor changes in the
+code.
 
 :::note Execute the following upgrade script:
 
@@ -675,7 +690,8 @@ npx @comet/upgrade@latest v8/api/before-install/update-sentry.ts
     }
     ```
 
-2. Update your `main.ts` file to remove all `Sentry.Handlers` and add `Sentry.setupExpressErrorHandler(app)`:
+2. Update your `main.ts` file to remove all `Sentry.Handlers` and add
+   `Sentry.setupExpressErrorHandler(app)`:
 
     ```diff
     -   app.use(Sentry.Handlers.requestHandler());
@@ -684,7 +700,8 @@ npx @comet/upgrade@latest v8/api/before-install/update-sentry.ts
     +   Sentry.setupExpressErrorHandler(app);
     ```
 
-None of the other breaking changes in `@sentry/node` should affect us. If you still encounter problems, consult the official migration guides:
+None of the other breaking changes in `@sentry/node` should affect us. If you still encounter
+problems, consult the official migration guides:
 
 - [Migration from v7 to v8](https://docs.sentry.io/platforms/javascript/guides/node/migration/v7-to-v8/)
 - [Migration from v8 to v9](https://docs.sentry.io/platforms/javascript/guides/node/migration/v8-to-v9/)
@@ -746,10 +763,11 @@ Remove the package:
 
 #### ✅ Remove nestjs-console and install nest-commander
 
-The [nestjs-console](https://github.com/Pop-Code/nestjs-console) package isn't actively maintained anymore.
-We therefore replace it with [nest-command](https://nest-commander.jaymcdoniel.dev/).
+The [nestjs-console](https://github.com/Pop-Code/nestjs-console) package isn't actively maintained
+anymore. We therefore replace it with [nest-command](https://nest-commander.jaymcdoniel.dev/).
 
-The upgrade script will remove the `nestjs-console` package and install `nest-commander` and `@types/inquirer`.
+The upgrade script will remove the `nestjs-console` package and install `nest-commander` and
+`@types/inquirer`.
 
 <details>
 
@@ -765,6 +783,7 @@ npx @comet/upgrade@latest v8/api/before-install/replace-nestjs-console-with-nest
 
 1. Uninstall `nestjs-console`
 2. Install `nest-commander` and `@types/inquirer`
+
  </details>
 
 #### ✅ Remove passport
@@ -811,6 +830,8 @@ devDependencies: {
 
 Now it's time to run npm install:
 
+<!-- prettier-ignore-start -->
+
 1. Enter the /api folder: `cd api`
 2. Delete `node_modules` and `package-lock.json` to avoid false positive errors: `rm package-lock.json && rm -rf node_modules`
 3. Update `@comet/` packages to the newest v8 version. You can find the latest release on [Github](https://github.com/vivid-planet/comet/releases).
@@ -823,6 +844,8 @@ Now it's time to run npm install:
     :::
 
 5. Once the install passed, commit your changes with `--no-verify`
+
+<!-- prettier-ignore-end -->
 
 ### NestJS-related changes
 
@@ -865,15 +888,15 @@ Now it's time to run npm install:
 
     </details>
 
-2. You may need to update some of your routes to support Express v5.
-   See the [migration guide](https://docs.nestjs.com/migration-guide#express-v5) for more information.
+2. You may need to update some of your routes to support Express v5. See the
+   [migration guide](https://docs.nestjs.com/migration-guide#express-v5) for more information.
 
 ### MikroORM-related changes
 
 Follow the official [migration guide](https://mikro-orm.io/docs/upgrading-v5-to-v6) to upgrade.
 
-We provide upgrade scripts for basic migrations.
-**Please note that these scripts might not cover all necessary migrations.**
+We provide upgrade scripts for basic migrations. **Please note that these scripts might not cover
+all necessary migrations.**
 
 1. 🤖 Remove generic from `BaseEntity`:
 
@@ -947,8 +970,8 @@ We provide upgrade scripts for basic migrations.
 
 ### 🤖 Replace `@comet/blocks-api` imports with `@comet/cms-api`
 
-The `@comet/blocks-api` package has been merged into the `@comet/cms-api` package.
-Thus, all imports must be updated.
+The `@comet/blocks-api` package has been merged into the `@comet/cms-api` package. Thus, all imports
+must be updated.
 
 :::note Execute the following upgrade script:
 
@@ -1000,7 +1023,9 @@ npx @comet/upgrade@latest v8/api/after-install/update-s3-config.ts
 
 <details>
 
-Previously configuration had its own structure, now credentials are nested under `credentials` and the `accessKeyId` and `secretAccessKey` are no longer top-level properties. Bucket is not part of s3-config but still required, so it's passed as a top-level property.
+Previously configuration had its own structure, now credentials are nested under `credentials` and
+the `accessKeyId` and `secretAccessKey` are no longer top-level properties. Bucket is not part of
+s3-config but still required, so it's passed as a top-level property.
 
 ```diff title=api/src/config/config.ts
 blob: {
@@ -1033,8 +1058,8 @@ blob: {
 
 ### 🤖 Add `ImgproxyModule` and change config of `BlobStorageModule` and `DamModule`
 
-The `FileUploadsModule` has been completely separated from the `DamModule` and now works independently.
-Some structural changes were necessary to achieve this.
+The `FileUploadsModule` has been completely separated from the `DamModule` and now works
+independently. Some structural changes were necessary to achieve this.
 
 :::note Execute the following upgrade script:
 
@@ -1123,8 +1148,8 @@ if (process.env.TRACING_ENABLED) {
 
 ### Replace nestjs-console with nest-commander
 
-The [nestjs-console](https://github.com/Pop-Code/nestjs-console) package isn't actively maintained anymore.
-We therefore replace it with [nest-command](https://nest-commander.jaymcdoniel.dev/).
+The [nestjs-console](https://github.com/Pop-Code/nestjs-console) package isn't actively maintained
+anymore. We therefore replace it with [nest-command](https://nest-commander.jaymcdoniel.dev/).
 
 You have to perform the following steps manually:
 
@@ -1159,6 +1184,8 @@ You have to perform the following steps manually:
 #### Migrating nestjs-console commands to nest-commander
 
 This section highlights the necessary changes to convert a nestjs-console command to nest-commander.
+
+<!-- prettier-ignore-start -->
 
 1. Replace the `@Console()` decorator with `@Command()`:
 
@@ -1284,13 +1311,21 @@ This section highlights the necessary changes to convert a nestjs-console comman
     }
     ```
 
+<!-- prettier-ignore-end -->
+
 ### Remove passport
 
-The passport dependencies were removed before the install. The following steps must be done manually:
+The passport dependencies were removed before the install. The following steps must be done
+manually:
 
 :::info
-If you're unsure about how to structure the AuthModule, look at the [Demo's AuthModule in v8.0.0](https://github.com/vivid-planet/dextinity/blob/v8.0.0/demo/api/src/auth/auth.module.ts).
+
+If you're unsure about how to structure the AuthModule, look at the
+[Demo's AuthModule in v8.0.0](https://github.com/vivid-planet/dextinity/blob/v8.0.0/demo/api/src/auth/auth.module.ts).
+
 :::
+
+<!-- prettier-ignore-start -->
 
 1. Rename the `strategy`-factories and wrap them in `...createAuthGuardProviders()`:
 
@@ -1345,17 +1380,22 @@ If you're unsure about how to structure the AuthModule, look at the [Demo's Auth
     +   imports: [JwtModule],
     ```
 
+<!-- prettier-ignore-end -->
+
 ### Use strings for date-only columns
 
 :::warning
-This change only applies to **date-only** columns, meaning columns where we only want to save the date **without a time**.
+
+This change only applies to **date-only** columns, meaning columns where we only want to save the
+date **without a time**.
 
 It does not apply to timestamps, where we save the date and time (e.g., `createdAt` or `updatedAt`).
 For these cases, you don't have to change anything.
+
 :::
 
-Starting with v6 MikroORM maps date-only columns to `string` instead of `Date`.
-Perform the following changes:
+Starting with v6 MikroORM maps date-only columns to `string` instead of `Date`. Perform the
+following changes:
 
 1. Use `string` instead of `Date` for date-only columns:
 
@@ -1384,7 +1424,8 @@ Perform the following changes:
 
     :::info Why this change?
 
-    The `GraphQLDate` scalar coerces strings (e.g., `2025-06-30`) to `Date` objects when used as an input type, whereas the `GraphQLLocalDate` performs no type coercion.
+    The `GraphQLDate` scalar coerces strings (e.g., `2025-06-30`) to `Date` objects when used as an
+    input type, whereas the `GraphQLLocalDate` performs no type coercion.
 
     :::
 
@@ -1399,7 +1440,9 @@ You now need to pass the entity metadata instead of the repository to `gqlArgsTo
 
 ### Typed Permissions System
 
-Search for all `@CrudGenerator` or `@RequiredPermission` decorators and move all permissions into the AppPermission enum. Add also module augmentation for `PermissionOverrides` to include the new `AppPermission` enum.
+Search for all `@CrudGenerator` or `@RequiredPermission` decorators and move all permissions into
+the AppPermission enum. Add also module augmentation for `PermissionOverrides` to include the new
+`AppPermission` enum.
 
 1. Create a new `AppPermission` enum:
 
@@ -1443,7 +1486,8 @@ Search for all `@CrudGenerator` or `@RequiredPermission` decorators and move all
     +@CrudGenerator({ targetDirectory: `${__dirname}/../generated/`, requiredPermission: ["news"] })
     ```
 
-5. In admin, also add module augmentation for `PermissionOverrides` with created types from GraphQL Codegen:
+5. In admin, also add module augmentation for `PermissionOverrides` with created types from GraphQL
+   Codegen:
 
     ```diff title="demo/admin/src/App.tsx"
     +import type { GQLPermission } from "@src/graphql.generated";
@@ -1460,15 +1504,16 @@ Search for all `@CrudGenerator` or `@RequiredPermission` decorators and move all
 
 ### API Generator - Removed Special `status` Field Behavior
 
-Previously, if entities specified a `status` enum, it was automatically added to list queries arguments with a default value.
+Previously, if entities specified a `status` enum, it was automatically added to list queries
+arguments with a default value.
 
-This special handling has been removed. The `status` field now behaves like a normal enum. Filtering by `status` can be
-done with the normal filtering mechanism.
+This special handling has been removed. The `status` field now behaves like a normal enum. Filtering
+by `status` can be done with the normal filtering mechanism.
 
 ### API Generator - Don't commit generated files
 
-The improved performance of API Generator doesn't make it necessary anymore to add generated files to git.
-You can remove previously generated files and generate them on demand:
+The improved performance of API Generator doesn't make it necessary anymore to add generated files
+to git. You can remove previously generated files and generate them on demand:
 
 1. Run api-generator in prebuild:
 
@@ -1515,7 +1560,9 @@ You can remove previously generated files and generate them on demand:
 
 ### Brevo module
 
-If your project uses the COMET brevo module for newsletter integration, check out the [brevo module migration guide](/docs/features-modules/brevo-module/migration-guide/migration-from-brevo-v3-to-v8#api) for necessary steps.
+If your project uses the COMET brevo module for newsletter integration, check out the
+[brevo module migration guide](/docs/features-modules/brevo-module/migration-guide/migration-from-brevo-v3-to-v8#api)
+for necessary steps.
 
 ### Fix linting errors
 
@@ -1551,7 +1598,8 @@ If your project uses the COMET brevo module for newsletter integration, check ou
 
 ### 🤖 Upgrade peer dependencies
 
-The following upgrade script will update peer dependency versions and make some minor changes in the code.
+The following upgrade script will update peer dependency versions and make some minor changes in the
+code.
 
 :::note Execute the following upgrade script:
 
@@ -1602,7 +1650,8 @@ npx @comet/upgrade@latest v8/admin/before-install/update-react-dependencies.ts
 
 #### ✅ MUI
 
-The MUI dependencies (`@mui/material`, `@mui/system`, `@mui/utils`, `@mui/icons-material`, `@mui/lab`) were bumped to v7.
+The MUI dependencies (`@mui/material`, `@mui/system`, `@mui/utils`, `@mui/icons-material`,
+`@mui/lab`) were bumped to v7.
 
 <details>
 
@@ -1806,14 +1855,14 @@ npx @comet/upgrade@latest v8/admin/before-install/use-mui-date-picker-in-grid.ts
 
 :::
 
-This update improves the UX of date filtering by replacing the current date picker solution with MUI's `DatePicker`.
+This update improves the UX of date filtering by replacing the current date picker solution with
+MUI's `DatePicker`.
 
 It **requires installation of new dependencies** and setup of `LocalizationProvider` in your app.
 
 **Migration steps:**
 
-- **Install dependencies:**
-  Add the following dependencies to your `package.json`:
+- **Install dependencies:** Add the following dependencies to your `package.json`:
 
 ```diff
     "dependencies": {
@@ -1836,7 +1885,8 @@ Update your application root to include `LocalizationProvider from @mui/x-date-p
     </IntlProvider>;
 ```
 
-If you are already using the `dataGridDateColumn` or `dataGridDateTimeColumn` helpers, the new MUI DatePicker will be used automatically for filtering:
+If you are already using the `dataGridDateColumn` or `dataGridDateTimeColumn` helpers, the new MUI
+DatePicker will be used automatically for filtering:
 
 ```tsx
 import { dataGridDateTimeColumn } from "@comet/admin";
@@ -1854,7 +1904,9 @@ const columns: GridColDef[] = [
 
 :::info Action required
 
-If your application uses internationalization or a language other than English (US), additional configuration is required. The codemod will add a TODO comment at the relevant location to remind you to configure the appropriate locale for the LocalizationProvider.
+If your application uses internationalization or a language other than English (US), additional
+configuration is required. The codemod will add a TODO comment at the relevant location to remind
+you to configure the appropriate locale for the LocalizationProvider.
 
 :::
 
@@ -1874,6 +1926,8 @@ devDependencies: {
 
 Now it's time to run npm install:
 
+<!-- prettier-ignore-start -->
+
 1. Enter the /admin folder: `cd admin`
 2. Delete `node_modules` and `package-lock.json` to avoid false positive errors: `rm package-lock.json && rm -rf node_modules`
 3. Update `@comet/` packages to the newest v8 version. You can find the latest release on [Github](https://github.com/vivid-planet/comet/releases).
@@ -1886,6 +1940,8 @@ Now it's time to run npm install:
     :::
 
 5. Once the install passed, commit your changes with `--no-verify`
+
+<!-- prettier-ignore-end -->
 
 ### Remove `@comet/blocks-admin`
 
@@ -1910,7 +1966,9 @@ The `@comet/blocks-admin` package has been merged into the `@comet/cms-admin` pa
 
      </details>
 
-2. Manually remove usages of removed exports `CannotPasteBlockDialog`, `ClipboardContent`, `useBlockClipboard`, `Collapsible`, `CollapsibleSwitchButtonHeader`, `usePromise`, `DispatchSetStateAction`, `SetStateAction`, and `SetStateFn`
+2. Manually remove usages of removed exports `CannotPasteBlockDialog`, `ClipboardContent`,
+   `useBlockClipboard`, `Collapsible`, `CollapsibleSwitchButtonHeader`, `usePromise`,
+   `DispatchSetStateAction`, `SetStateAction`, and `SetStateFn`
 
     :::tip
 
@@ -1932,7 +1990,8 @@ npx @comet/upgrade@latest v8/admin/after-install/merge-admin-theme-into-admin.ts
 
 <summary>Handled by @comet/upgrade</summary>
 
-The `@comet/admin-theme` package has been merged into `@comet/admin`, adjust the imports accordingly:
+The `@comet/admin-theme` package has been merged into `@comet/admin`, adjust the imports
+accordingly:
 
 ```diff
 - import { createCometTheme } from "@comet/admin-theme";
@@ -1945,8 +2004,8 @@ The `@comet/admin-theme` package has been merged into `@comet/admin`, adjust the
 
 ### Remove `@comet/admin-react-select`
 
-`@comet/admin-react-select` was removed.
-It is recommended to use the `AutocompleteField` or the `SelectField` components from `@comet/admin` instead:
+`@comet/admin-react-select` was removed. It is recommended to use the `AutocompleteField` or the
+`SelectField` components from `@comet/admin` instead:
 
 ```diff
 - import { FinalFormReactSelectStaticOptions } from "@comet/admin-react-select";
@@ -1957,8 +2016,8 @@ It is recommended to use the `AutocompleteField` or the `SelectField` components
 
 ### Add proxy for `/api` and `/dam` URLs
 
-In our deployed setup, all API requests from the admin are routed through the AuthProxy that runs under the admin domain.
-To be closer to this setup, we now also do that locally:
+In our deployed setup, all API requests from the admin are routed through the AuthProxy that runs
+under the admin domain. To be closer to this setup, we now also do that locally:
 
 ```diff title=".env"
  # api
@@ -1967,9 +2026,8 @@ To be closer to this setup, we now also do that locally:
 +API_URL=$ADMIN_URL/api
 ```
 
-Also, the API now only returns relative URLs for DAM assets.
-You must proxy the `/dam` URLs in your application to the API.
-This must be done for local development and production.
+Also, the API now only returns relative URLs for DAM assets. You must proxy the `/dam` URLs in your
+application to the API. This must be done for local development and production.
 
 #### In development:
 
@@ -2069,7 +2127,8 @@ admin:
 
 ### 🤖 Merge providers into `CometConfigProvider`
 
-The separate providers for CMS features (e.g, `DamConfigProvider`) have been merged into a `CometConfigProvider`.
+The separate providers for CMS features (e.g, `DamConfigProvider`) have been merged into a
+`CometConfigProvider`.
 
 :::note Execute the following upgrade script:
 
@@ -2174,8 +2233,8 @@ Remove the `allCategories` prop from `PagesPage`:
     export function App() {
 ```
 
-The `ContentScopeInterface` export from `@comet/cms-admin` was removed.
-Instead, use `ContentScope` directly:
+The `ContentScopeInterface` export from `@comet/cms-admin` was removed. Instead, use `ContentScope`
+directly:
 
 ```diff
 - import { type ContentScopeInterface } from "@comet/cms-admin";
@@ -2208,7 +2267,8 @@ UserPermissionsModule.forRootAsync({
 }),
 ```
 
-Then you can use the `ContentScopeProvider` from `@comet/cms-admin` directly in your `App.tsx` and delete `admin/src/common/ContentScopeProvider.tsx`:
+Then you can use the `ContentScopeProvider` from `@comet/cms-admin` directly in your `App.tsx` and
+delete `admin/src/common/ContentScopeProvider.tsx`:
 
 ```diff title="admin/src/App.tsx"
 -   import { ContentScopeProvider } from "./common/ContentScopeProvider";
@@ -2241,7 +2301,8 @@ Make sure to remove the generics:
 
 The React dependency has been bumped to v18.
 
-Follow the official [migration guide](https://react.dev/blog/2022/03/08/react-18-upgrade-guide) to upgrade.
+Follow the official [migration guide](https://react.dev/blog/2022/03/08/react-18-upgrade-guide) to
+upgrade.
 
 #### Update to client rendering API
 
@@ -2252,19 +2313,25 @@ Follow the official [migration guide](https://react.dev/blog/2022/03/08/react-18
 ```
 
 :::info
-Otherwise, there's probably not much to do here.
-You can also fix potential errors later during the lint step.
+
+Otherwise, there's probably not much to do here. You can also fix potential errors later during the
+lint step.
+
 :::
 
 :::tip
 
-Use [types-react-codemod](https://github.com/eps1lon/types-react-codemod) to fix potential TypeScript compile errors when upgrading to `@types/react@^18.0.0`.
+Use [types-react-codemod](https://github.com/eps1lon/types-react-codemod) to fix potential
+TypeScript compile errors when upgrading to `@types/react@^18.0.0`.
 
 :::
 
 ### MUI-related changes
 
-The MUI dependencies (`@mui/material`, `@mui/system`, `@mui/utils`, `@mui/icons-material`, `@mui/lab`) were bumped to v7.
+The MUI dependencies (`@mui/material`, `@mui/system`, `@mui/utils`, `@mui/icons-material`,
+`@mui/lab`) were bumped to v7.
+
+<!-- prettier-ignore-start -->
 
 1. 🤖 Execute MUI codemods to update your code
 
@@ -2289,6 +2356,8 @@ The MUI dependencies (`@mui/material`, `@mui/system`, `@mui/utils`, `@mui/icons-
       You can also fix potential errors later during the lint step.
       :::
 
+<!-- prettier-ignore-end -->
+
 ### MUI X (DataGrid)-related changes
 
 The MUI dependencies (`@mui/x-data-grid`, `@mui/x-data-grid-pro`) were bumped to v7.
@@ -2309,8 +2378,8 @@ The MUI dependencies (`@mui/x-data-grid`, `@mui/x-data-grid-pro`) were bumped to
 
 2.  Search for `valueGetter` and `valueFormatter`
 
-    Change the arguments passed to the functions.
-    Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
+    Change the arguments passed to the functions. Previously, arguments were passed as an object.
+    Now, they are passed directly as individual parameters
 
     ```diff
         <DataGrid
@@ -2327,7 +2396,9 @@ The MUI dependencies (`@mui/x-data-grid`, `@mui/x-data-grid-pro`) were bumped to
         />
     ```
 
-3.  A lots of props have been renamed from MUI, for a detailed look, see the official [migration guide v5 -> v6](https://mui.com/x/migration/migration-data-grid-v5) and [migration guide v6 -> v7](https://mui.com/x/migration/migration-data-grid-v6/).
+3.  A lots of props have been renamed from MUI, for a detailed look, see the official
+    [migration guide v5 -> v6](https://mui.com/x/migration/migration-data-grid-v5) and
+    [migration guide v6 -> v7](https://mui.com/x/migration/migration-data-grid-v6/).
 
     There is also a codemod from MUI which handles most of the changes:
 
@@ -2341,9 +2412,12 @@ The MUI dependencies (`@mui/x-data-grid`, `@mui/x-data-grid-pro`) were bumped to
 
 #### Update usage of `DataGridToolbar`
 
-`DataGridToolbar` has been simplified to a basic wrapper component. Props and features from the standard `Toolbar` component have been removed, along with the `density` prop since density is now controlled by the `DataGrid`.
+`DataGridToolbar` has been simplified to a basic wrapper component. Props and features from the
+standard `Toolbar` component have been removed, along with the `density` prop since density is now
+controlled by the `DataGrid`.
 
-The new usage simplifies the component structure - children can now be passed directly without needing to wrap them in `ToolbarItem` and `ToolbarActions` components:
+The new usage simplifies the component structure - children can now be passed directly without
+needing to wrap them in `ToolbarItem` and `ToolbarActions` components:
 
 ```diff
 - <DataGridToolbar density="compact">
@@ -2377,7 +2451,8 @@ The new usage simplifies the component structure - children can now be passed di
 npx @comet/upgrade@latest v8/admin/after-install/mui-grid-sort-to-gql.ts
 ```
 
-**Note:** This upgrade script will naively change the second argument of `muiGridSortToGql` function to `columns`, assuming that `columns` is available in the current scope.
+**Note:** This upgrade script will naively change the second argument of `muiGridSortToGql` function
+to `columns`, assuming that `columns` is available in the current scope.
 
 :::
 
@@ -2404,7 +2479,9 @@ const persistentColumnState = usePersistentColumnState("persistent_column_state"
 
 #### Remove `error` prop from DataGrid
 
-> The error and onError props were removed - the grid no longer catches errors during rendering. To catch errors that happen during rendering use the error boundary. The components.ErrorOverlay slot was also removed.
+> The error and onError props were removed - the grid no longer catches errors during rendering. To
+> catch errors that happen during rendering use the error boundary. The components.ErrorOverlay slot
+> was also removed.
 >
 > – [MUI migration guide](https://mui.com/x/migration/migration-data-grid-v5/#removed-props)
 
@@ -2414,7 +2491,8 @@ const persistentColumnState = usePersistentColumnState("persistent_column_state"
 npx @comet/upgrade@latest v8/admin/after-install/mui-data-grid-remove-error-prop.ts
 ```
 
-**Note:** Error handling must be implemented manually, the upgrade script simply removes all usages of the error prop on DataGrids and adds a TODO: comment.
+**Note:** Error handling must be implemented manually, the upgrade script simply removes all usages
+of the error prop on DataGrids and adds a TODO: comment.
 
 :::
 
@@ -2424,7 +2502,8 @@ npx @comet/upgrade@latest v8/admin/after-install/mui-data-grid-remove-error-prop
 
 :::
 
-The recommended way to handle errors is to use the `ErrorBoundary` in the parent component and throw errors where the query error happens.
+The recommended way to handle errors is to use the `ErrorBoundary` in the parent component and throw
+errors where the query error happens.
 
 ```diff
 - const { loading, data, error } = useQuery(/* query parameters */)
@@ -2448,15 +2527,16 @@ The `useDataGridRemote` hook has been changed to match the updated DataGrid prop
 
 :::warning `rowCount` must be passed
 
-Be aware that you must pass `rowCount` to the DataGrid when using the `useDataGridRemote` hook. Otherwise, the pagination component will show a `NaN` value when used with server-side pagination.
+Be aware that you must pass `rowCount` to the DataGrid when using the `useDataGridRemote` hook.
+Otherwise, the pagination component will show a `NaN` value when used with server-side pagination.
 
 :::
 
 #### i18n for MUI X date picker
 
-In the before-install script, a `LocalizationProvider` was added to `App.tsx`.
-A `adapterLocale` is passed to the provider.
-If your application uses internationalization or a language other than English (US), make sure to pass the right locale based on the supported languages.
+In the before-install script, a `LocalizationProvider` was added to `App.tsx`. A `adapterLocale` is
+passed to the provider. If your application uses internationalization or a language other than
+English (US), make sure to pass the right locale based on the supported languages.
 
 ### 🤖 Rename `Menu` and related components to `MainNavigation` in `@comet/admin`
 
@@ -2472,7 +2552,8 @@ If your application uses internationalization or a language other than English (
 
 <summary>Handled by @comet/upgrade</summary>
 
-To better differentiate between imports from `@comet/admin` and `@mui/material`, the following components and related types have been renamed:
+To better differentiate between imports from `@comet/admin` and `@mui/material`, the following
+components and related types have been renamed:
 
 - `Menu` → `MainNavigation`
 - `MenuProps` → `MainNavigationProps`
@@ -2502,8 +2583,11 @@ The `MenuContext` has been removed, use the new `useMainNavigation` hook instead
 #### 🤖 Import `Dialog` from `@comet/admin` package
 
 :::warning
-`Dialog` now supports a `title` prop that automatically adds a `DialogTitle` component.
-So if you have a `Dialog` with a `DialogTitle` as a child, you should remove the `DialogTitle` and pass its children as `title` prop to `Dialog`.
+
+`Dialog` now supports a `title` prop that automatically adds a `DialogTitle` component. So if you
+have a `Dialog` with a `DialogTitle` as a child, you should remove the `DialogTitle` and pass its
+children as `title` prop to `Dialog`.
+
 :::
 
 :::note Execute the following upgrade script:
@@ -2535,9 +2619,10 @@ So if you have a `Dialog` with a `DialogTitle` as a child, you should remove the
 
 <details>
 
-The `DialogContent` inside `EditDialog` has been removed.
-To maintain the existing styling of `EditDialog`, such as for forms and text, manually wrap the content with `DialogContent` to ensure proper spacing.
-For grids or other elements that already handle their own spacing (e.g., `DataGrid`), adding `DialogContent` is not necessary.
+The `DialogContent` inside `EditDialog` has been removed. To maintain the existing styling of
+`EditDialog`, such as for forms and text, manually wrap the content with `DialogContent` to ensure
+proper spacing. For grids or other elements that already handle their own spacing (e.g.,
+`DataGrid`), adding `DialogContent` is not necessary.
 
 ```diff
     <EditDialog>
@@ -2584,7 +2669,8 @@ For grids or other elements that already handle their own spacing (e.g., `DataGr
 
 <details>
 
-The `trigger` prop has been removed. The combined `hover`/`focus` trigger is now the only supported behavior.
+The `trigger` prop has been removed. The combined `hover`/`focus` trigger is now the only supported
+behavior.
 
 Example:
 
@@ -2630,8 +2716,7 @@ type Variant =
     | "textDark";
 ```
 
-You must choose visually, which variant is correct for you.
-Probably the two most common cases are:
+You must choose visually, which variant is correct for you. Probably the two most common cases are:
 
 ```diff
 - <Button color="primary" variant="contained" />
@@ -2645,7 +2730,8 @@ Probably the two most common cases are:
 
 ### `FinalFormToggleButtonGroup` deprecated
 
-`FinalFormToggleButtonGroup` has been deprecated and a new component `ToggleButtonGroupField` got introduced that has the Final Form Field wrapped around it.
+`FinalFormToggleButtonGroup` has been deprecated and a new component `ToggleButtonGroupField` got
+introduced that has the Final Form Field wrapped around it.
 
 ```diff
 - import { FinalFormToggleButtonGroup } from "@comet/cms-admin";
@@ -2675,7 +2761,9 @@ Probably the two most common cases are:
 +    />
 ```
 
-The `FinalFormToggleButtonGroup` component is still available, but moved from `@comet/cms-admin` to `@comet/admin` package. Furthermore, the value `icon` in the `options` prop has been renamed to `label`.
+The `FinalFormToggleButtonGroup` component is still available, but moved from `@comet/cms-admin` to
+`@comet/admin` package. Furthermore, the value `icon` in the `options` prop has been renamed to
+`label`.
 
 ```diff
 - <Field
@@ -2703,7 +2791,8 @@ scalars: rootBlocks.reduce(
 
 ### `DashboardWidgetRoot` / `LatestContentUpdates` no longer handles Grid layout
 
-The `DashboardWidgetRoot` / `LatestContentUpdates` component no longer wraps its children in a `<Grid>` component. This means that layout and sizing must now be handled by the parent component.
+The `DashboardWidgetRoot` / `LatestContentUpdates` component no longer wraps its children in a
+`<Grid>` component. This means that layout and sizing must now be handled by the parent component.
 
 **Migration steps `DashboardWidgetRoot:**
 
@@ -2738,7 +2827,9 @@ The `DashboardWidgetRoot` / `LatestContentUpdates` component no longer wraps its
     ```
 
 **Action required:**  
-Review all usages of `DashboardWidgetRoot` / `LatestContentUpdates` in your dashboards and ensure they are wrapped in a `<Grid>` (or another layout component as appropriate). This gives you full control over widget placement and sizing.
+Review all usages of `DashboardWidgetRoot` / `LatestContentUpdates` in your dashboards and ensure
+they are wrapped in a `<Grid>` (or another layout component as appropriate). This gives you full
+control over widget placement and sizing.
 
 ### Move redirects `scopeParts` to `CometConfigProvider`.
 
@@ -2796,11 +2887,14 @@ export const RedirectsPage = createRedirectsPage({
 });
 ```
 
-This change was made because `RedirectsLinkBlock` is also needed by `RedirectDependency`, and can therefore be reused.
+This change was made because `RedirectsLinkBlock` is also needed by `RedirectDependency`, and can
+therefore be reused.
 
 ### Brevo module
 
-If your project uses the COMET brevo module for newsletter integration, check out the [brevo module migration guide](/docs/features-modules/brevo-module/migration-guide/migration-from-brevo-v3-to-v8#admin) for necessary steps.
+If your project uses the COMET brevo module for newsletter integration, check out the
+[brevo module migration guide](/docs/features-modules/brevo-module/migration-guide/migration-from-brevo-v3-to-v8#admin)
+for necessary steps.
 
 ### Fix linting errors
 
@@ -2835,8 +2929,9 @@ If your project uses the COMET brevo module for newsletter integration, check ou
 
 ### Switch from `@comet/cms-site` to `@comet/site-nextjs`
 
-Ignore this if you already did it beforehand in [step 3](#step-3-switch-from-cometcms-site-to-cometsite-nextjs-pr-3).
-Otherwise, go back and do it now.
+Ignore this if you already did it beforehand in
+[step 3](#step-3-switch-from-cometcms-site-to-cometsite-nextjs-pr-3). Otherwise, go back and do it
+now.
 
 ### 🤖 Upgrade peer dependencies
 
@@ -2886,8 +2981,10 @@ npx @comet/upgrade@latest v8/site/before-install/update-graphql-site.ts
 Now it's time to run npm install:
 
 1. Enter the /site folder: `cd site`
-2. Delete `node_modules` and `package-lock.json` to avoid false positive errors: `rm package-lock.json && rm -rf node_modules`
-3. Update `@comet/` packages to the newest v8 version. You can find the latest release on [Github](https://github.com/vivid-planet/comet/releases).
+2. Delete `node_modules` and `package-lock.json` to avoid false positive errors:
+   `rm package-lock.json && rm -rf node_modules`
+3. Update `@comet/` packages to the newest v8 version. You can find the latest release on
+   [Github](https://github.com/vivid-planet/comet/releases).
 4. `npm install`
 5. Once the install passed, commit your changes with `--no-verify`
 
@@ -2937,7 +3034,9 @@ scalars: rootBlocks.reduce(
 
 ### Brevo module
 
-If your project uses the COMET brevo module for newsletter integration, check out the [brevo module migration guide](/docs/features-modules/brevo-module/migration-guide/migration-from-brevo-v3-to-v8#site) for necessary steps.
+If your project uses the COMET brevo module for newsletter integration, check out the
+[brevo module migration guide](/docs/features-modules/brevo-module/migration-guide/migration-from-brevo-v3-to-v8#site)
+for necessary steps.
 
 ### Fix linting errors
 
@@ -2966,5 +3065,6 @@ If your project uses the COMET brevo module for newsletter integration, check ou
 1. Start the site with `dpm start site`
 2. Check the logs with `dpm logs site`
 3. Fix occurring errors
-4. Build the site for production and start it, e.g. with `./build-and-run-site.sh` if your project has this script
+4. Build the site for production and start it, e.g. with `./build-and-run-site.sh` if your project
+   has this script
 5. Once the site runs without problems: Commit **without** `--no-verify`

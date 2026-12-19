@@ -6,34 +6,40 @@
 
 - a8cd689: Show retried and killed attempts of jobs in the CronJobs module
 
-    The status cell of the jobs grid now shows, below the status, how many attempts a retried job had, why attempts ended abnormally (e.g. "OOMKilled (exit 137)") and why the job failed (e.g. "Deadline exceeded").
+    The status cell of the jobs grid now shows, below the status, how many attempts a retried job had, why attempts ended abnormally (e.g. "OOMKilled
+    (exit 137)") and why the job failed (e.g. "Deadline exceeded").
 
-    For this, `KubernetesJob` has new fields `attempts` (the Job's Pods with `podName`, `startedAt`, `finishedAt`, `terminationReason` and `exitCode`), `failureReason` and `failureMessage` (from the Job's `Failed` condition, e.g. `BackoffLimitExceeded` or `DeadlineExceeded`).
+    For this, `KubernetesJob` has new fields `attempts` (the Job's Pods with `podName`, `startedAt`, `finishedAt`, `terminationReason` and
+    `exitCode`), `failureReason` and `failureMessage` (from the Job's `Failed` condition, e.g. `BackoffLimitExceeded` or `DeadlineExceeded`).
     `kubernetesJobs` loads the Pods of all Jobs of the CronJob with a single request.
 
-    The logs returned by `kubernetesJobLogs` are now sorted by attempt, and each attempt's log is wrapped in a header and footer line stating the Pod, when it started and why it ended (e.g. `OOMKilled, exit code 137`).
-    If the Job failed, the reason of the `Failed` condition is appended.
+    The logs returned by `kubernetesJobLogs` are now sorted by attempt, and each attempt's log is wrapped in a header and footer line stating the Pod,
+    when it started and why it ended (e.g. `OOMKilled, exit code 137`). If the Job failed, the reason of the `Failed` condition is appended.
 
-    A Job is no longer reported as `failed` while it waits for a retry.
-    After a failed attempt, Kubernetes waits for a backoff delay before it retries the Job, and no Pod is active in the meantime.
-    The Job was reported as `failed` during this delay, so a CronJob or build could be started a second time while the retry was pending.
-    The Job is now `pending` until it has the `Failed` condition.
+    A Job is no longer reported as `failed` while it waits for a retry. After a failed attempt, Kubernetes waits for a backoff delay before it retries
+    the Job, and no Pod is active in the meantime. The Job was reported as `failed` during this delay, so a CronJob or build could be started a second
+    time while the retry was pending. The Job is now `pending` until it has the `Failed` condition.
 
 - d65999b: Allow marking a video as decorative in `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock`
 
-    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology with `aria-hidden="true"`. The play/pause button stays accessible.
+    Editors can mark a video without controls as decorative, for instance a background video. The site then hides the video from assistive technology
+    with `aria-hidden="true"`. The play/pause button stays accessible.
 
-    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the controls unmarks the video, and the site ignores the option for a video with controls.
+    The option is only available while "Show controls" is off, because `aria-hidden` would hide the controls from screen reader users. Showing the
+    controls unmarks the video, and the site ignores the option for a video with controls.
 
     A block created with `createDamVideoBlock` has the option when `controls` is enabled.
 
 - 23edd18: Show the license validity of the selected file in `FileField`
 
-    When the license feature is enabled, `FileField` shows the DAM's license tags below the name of the selected file if its license expires within 30 days, has expired, or isn't valid yet. Editors see the problem in every block where they use the file, for instance `DamImageBlock`, not only in the DAM.
+    When the license feature is enabled, `FileField` shows the DAM's license tags below the name of the selected file if its license expires within 30
+    days, has expired, or isn't valid yet. Editors see the problem in every block where they use the file, for instance `DamImageBlock`, not only in
+    the DAM.
 
 - 69ce735: Support TipTap rich text blocks in `createTextImageBlock`
 
-    The `text` option now accepts any text block, for instance one created with `createTipTapRichTextBlock`. The data, state and input types of the returned block are derived from the passed text block.
+    The `text` option now accepts any text block, for instance one created with `createTipTapRichTextBlock`. The data, state and input types of the
+    returned block are derived from the passed text block.
 
     ```tsx
     export const TextImageBlock = createTextImageBlock({ text: TipTapRichTextBlock, image: DamImageBlock });
@@ -43,9 +49,13 @@
 
 - 0c6f6fa: Keep manually assigned content scopes that are also granted by a rule
 
-    A content scope that was both manually assigned and granted by a rule could not be removed in the assigned-scopes grid and was silently dropped when another scope was added or removed. The admin derived the manual scopes by subtracting the rule-based scopes from the union, which loses a scope that is present in both.
+    A content scope that was both manually assigned and granted by a rule could not be removed in the assigned-scopes grid and was silently dropped
+    when another scope was added or removed. The admin derived the manual scopes by subtracting the rule-based scopes from the union, which loses a
+    scope that is present in both.
 
-    The API now exposes both lists directly via the new query `userPermissionsAssignedContentScopes(userId)`, which returns `byRule` and `manual`. The assigned-scopes grid uses them instead of deriving the manual scopes. Such a scope is now shown as "Manual", stays removable, and is preserved when editing other scopes.
+    The API now exposes both lists directly via the new query `userPermissionsAssignedContentScopes(userId)`, which returns `byRule` and `manual`. The
+    assigned-scopes grid uses them instead of deriving the manual scopes. Such a scope is now shown as "Manual", stays removable, and is preserved
+    when editing other scopes.
 
     `userPermissionsContentScopes` is deprecated. Use `userPermissionsAssignedContentScopes` instead.
 
@@ -53,7 +63,8 @@
 
 - 0d1a9d1: Don't warn about an ignored `groupBy` in `ContentScopeControls` when the content scope has only one dimension
 
-    `ContentScopeControls` now applies its default `groupBy` (the first dimension) only to scopes with more than one dimension. The warning still appears when `groupBy` is set explicitly for a single-dimension scope.
+    `ContentScopeControls` now applies its default `groupBy` (the first dimension) only to scopes with more than one dimension. The warning still
+    appears when `groupBy` is set explicitly for a single-dimension scope.
 
 - 6b72864: Fix console errors in the DAM
 
@@ -74,29 +85,36 @@
 
 - bfdb690: Prevent a crash in `createRichTextBlock` when pasting HTML that contains no content
 
-    Pasting HTML without text, for instance an empty table cell or a clipboard fragment holding only a `<meta>` tag, threw `Cannot read properties of undefined (reading 'getLength')`. The paste is now ignored.
+    Pasting HTML without text, for instance an empty table cell or a clipboard fragment holding only a `<meta>` tag, threw
+    `Cannot read properties of undefined (reading 'getLength')`. The paste is now ignored.
 
 - aa2e29c: Stop the `:first-child` warnings of Emotion in the read-only view of `createTipTapRichTextBlock` and in the cells of the table blocks
 - 9ec8531: Keep the column order of a `TableBlock` when a column is dropped outside the table
 - a7a6fbd: Keep non-breaking spaces in `createTipTapRichTextBlock` when copying and pasting, and show typed ones in the editor
 
-    Previously, a non-breaking space inserted with the toolbar button turned into a regular space when it was pasted in Chrome, and was dropped when it was copied as plain text.
-    A non-breaking space typed directly (e.g., with <kbd>Alt</kbd>+<kbd>0160</kbd>) or pasted from another application was saved correctly, but wasn't marked in the editor.
-    It is now converted into the same non-breaking space the toolbar button inserts.
+    Previously, a non-breaking space inserted with the toolbar button turned into a regular space when it was pasted in Chrome, and was dropped when
+    it was copied as plain text. A non-breaking space typed directly (e.g., with <kbd>Alt</kbd>+<kbd>0160</kbd>) or pasted from another application
+    was saved correctly, but wasn't marked in the editor. It is now converted into the same non-breaking space the toolbar button inserts.
 
 - c5461bb: Keep the text of list items nested deeper than `listLevelMax` of the TipTap rich text block
 
-    Pasting a list nested deeper than `listLevelMax` removed the deeper items, including their text. They now move up to follow their parent item. The limit also applies to content set when loading the block. With `listLevelMax: 1`, the toolbar no longer shows the indent buttons, which could never be used.
+    Pasting a list nested deeper than `listLevelMax` removed the deeper items, including their text. They now move up to follow their parent item. The
+    limit also applies to content set when loading the block. With `listLevelMax: 1`, the toolbar no longer shows the indent buttons, which could
+    never be used.
 
 - 66dd4a5: Make the toolbar of the TipTap rich text block usable with assistive technology and the keyboard
 
-    Screen readers announced most toolbar buttons and both selects without a name, and didn't tell whether a formatting button such as bold was on. The buttons and selects now have names, toggle buttons report whether they are pressed, and every toolbar button and the placeholder menu also work with the keyboard.
+    Screen readers announced most toolbar buttons and both selects without a name, and didn't tell whether a formatting button such as bold was on.
+    The buttons and selects now have names, toggle buttons report whether they are pressed, and every toolbar button and the placeholder menu also
+    work with the keyboard.
 
 - 1cf8b86: Show the tooltip of disabled buttons in the TipTap rich text toolbar
 
-    Previously, the tooltip didn't appear for disabled buttons (e.g. undo when there is nothing to undo), and MUI logged a warning about a disabled `button` child every time one rendered.
+    Previously, the tooltip didn't appear for disabled buttons (e.g. undo when there is nothing to undo), and MUI logged a warning about a disabled
+    `button` child every time one rendered.
 
-- c2b588d: Fix block preview crashing with "Cannot read properties of undefined (reading 'outerFrame')" when the device stored in local storage is invalid
+- c2b588d: Fix block preview crashing with "Cannot read properties of undefined (reading 'outerFrame')" when the device stored in local storage is
+  invalid
 
     The preview now falls back to the responsive view instead.
 
@@ -119,7 +137,8 @@
 
 - e91490a: Add `name` option to `createDamVideoBlock`
 
-    A `DamVideoBlock` created with an option disabled needs a name of its own, because `DamVideo` is taken by the exported `DamVideoBlock`. The name must match the name of the block created with `createDamVideoBlock` in the API.
+    A `DamVideoBlock` created with an option disabled needs a name of its own, because `DamVideo` is taken by the exported `DamVideoBlock`. The name
+    must match the name of the block created with `createDamVideoBlock` in the API.
 
     **Example**
 
@@ -131,9 +150,11 @@
 
 - e91490a: Replace the `supports` option of `createDamVideoBlock` with one option per feature
 
-    `controls` and `previewImage` are enabled by default and disabled by passing `false`, so a configuration only states what it leaves out, like the options of `createTipTapRichTextBlock`.
-    A disabled option is neither offered in the editor nor sent to the API, so disable the same options in the API block created with `createDamVideoBlock`, which rejects input for an option it doesn't have.
-    `supports` is deprecated and can't be combined with the new options. It keeps only hiding options from the editor, as the `DamVideoBlock` exported by the API requires them, so replace it together with the API block:
+    `controls` and `previewImage` are enabled by default and disabled by passing `false`, so a configuration only states what it leaves out, like the
+    options of `createTipTapRichTextBlock`. A disabled option is neither offered in the editor nor sent to the API, so disable the same options in the
+    API block created with `createDamVideoBlock`, which rejects input for an option it doesn't have. `supports` is deprecated and can't be combined
+    with the new options. It keeps only hiding options from the editor, as the `DamVideoBlock` exported by the API requires them, so replace it
+    together with the API block:
 
     ```diff
     -createDamVideoBlock({ name: "TeaserVideo", supports: ["controls"] });
@@ -149,12 +170,13 @@
 - 681bc57: Change the "Standard" redirect type label to "Standard (Temporary)"
 - bf7ec52: Use `Chip` for the DAM license and archived tags to prevent clipping them on both sides
 
-    Previously, the "License expires in …" tag in the DAM data grid was clipped on the left and right when the license column was narrower than the tag.
-    The tags now keep the icon visible and truncate the text with an ellipsis. They also match the look of the other chips in the admin.
+    Previously, the "License expires in …" tag in the DAM data grid was clipped on the left and right when the license column was narrower than the
+    tag. The tags now keep the icon visible and truncate the text with an ellipsis. They also match the look of the other chips in the admin.
 
 - 4a1d83d: Show an error in `FinalFormFileUpload` when the upload request fails
 
-    Previously, a network error (e.g., a dropped connection) or a non-JSON response left the file in the loading state forever. The file is now shown as a failed upload instead.
+    Previously, a network error (e.g., a dropped connection) or a non-JSON response left the file in the loading state forever. The file is now shown
+    as a failed upload instead.
 
 - 0dcec9b: Keep the order of pages and subpages when copying and pasting pages in the page tree
 
@@ -163,15 +185,19 @@
 - 2b61fef: Keep the additional fields of a one-of block, such as a link's title, in `output2State`
 - 495ec2e: Show the `MasterMenu` when all visible items are inside a single group
 
-    Previously, the menu counted only top-level entries to decide whether to render, so a group counted as a single entry regardless of how many items it contained. Users whose permitted pages were all inside one group got no navigation at all. The menu now counts the navigable items inside groups and collapsible items.
+    Previously, the menu counted only top-level entries to decide whether to render, so a group counted as a single entry regardless of how many items
+    it contained. Users whose permitted pages were all inside one group got no navigation at all. The menu now counts the navigable items inside
+    groups and collapsible items.
 
 - f4cbd70: Return a referentially stable callback from `useUserPermissionCheck`
 
-    The returned function changed identity on every render, so consumers using it as a `useMemo`/`useCallback` dependency never got a cache hit. It is now memoized and only changes when the current user or the content scope changes.
+    The returned function changed identity on every render, so consumers using it as a `useMemo`/`useCallback` dependency never got a cache hit. It is
+    now memoized and only changes when the current user or the content scope changes.
 
 - 25a2c8e: Fix duplicate `actions` columns in `UserPermissionsUserGrid`
 
-    The actions column was appended to the memoized column array in the render phase, so every re-render that did not invalidate the memo added another copy of it, causing React duplicate-key warnings.
+    The actions column was appended to the memoized column array in the render phase, so every re-render that did not invalidate the memo added
+    another copy of it, causing React duplicate-key warnings.
 
 - @dextinity/admin@10.16.0
     - @dextinity/admin-icons@10.16.0
@@ -183,13 +209,16 @@
 
 - c6ce8a8: Allow choosing the fallback image for invalid licenses before blocking is activated
 
-    The DAM's "Settings" action is now shown whenever the license feature is enabled, not only when `blockFilesWithInvalidLicense` is set.
-    This allows editors to prepare the fallback image before blocking files with invalid licenses is activated.
-    While blocking is disabled, the settings page shows a notice that the fallback image isn't used yet and that the website administrator needs to be contacted to activate it.
+    The DAM's "Settings" action is now shown whenever the license feature is enabled, not only when `blockFilesWithInvalidLicense` is set. This allows
+    editors to prepare the fallback image before blocking files with invalid licenses is activated. While blocking is disabled, the settings page
+    shows a notice that the fallback image isn't used yet and that the website administrator needs to be contacted to activate it.
 
 - 41492ce: Add `createExternalLinkBlock` factory
 
-    The `ExternalLinkBlock` always has the options "Open in new window" and "No follow" besides the URL, even where neither has an effect. The factory disables an option by passing `false`, both are enabled by default. A disabled option is neither offered in the editor nor part of the block: it is absent from `block-meta.json` and the generated types, and sending it as input is rejected by validation. `ExternalLinkBlock` is now created from the factory and still exported, so this is non-breaking.
+    The `ExternalLinkBlock` always has the options "Open in new window" and "No follow" besides the URL, even where neither has an effect. The factory
+    disables an option by passing `false`, both are enabled by default. A disabled option is neither offered in the editor nor part of the block: it
+    is absent from `block-meta.json` and the generated types, and sending it as input is rejected by validation. `ExternalLinkBlock` is now created
+    from the factory and still exported, so this is non-breaking.
 
     **Example**
 
@@ -209,19 +238,25 @@
 
     Create the API and the admin block with the same name and the same options disabled, and add a site component.
 
-    A block created by the API factory carries the migrations shipped with the `ExternalLinkBlock` as vendor migrations, so it can replace the `ExternalLinkBlock` in an existing project: it reads the content the `ExternalLinkBlock` stored, and its own migrations start with version 1. Values stored for a disabled option aren't passed on to the admin or the site, and are dropped the next time an editor saves the block.
+    A block created by the API factory carries the migrations shipped with the `ExternalLinkBlock` as vendor migrations, so it can replace the
+    `ExternalLinkBlock` in an existing project: it reads the content the `ExternalLinkBlock` stored, and its own migrations start with version 1.
+    Values stored for a disabled option aren't passed on to the admin or the site, and are dropped the next time an editor saves the block.
 
     **Redirects no longer offer "Open in new window" and "No follow"**
 
-    A redirect resolves to an HTTP redirect, which has neither a `target` nor a `rel` attribute, so both options were without effect there. The external target of redirects is now a `RedirectsExternalLink` block without them, in the API and the admin. Stored redirects load as before.
+    A redirect resolves to an HTTP redirect, which has neither a `target` nor a `rel` attribute, so both options were without effect there. The
+    external target of redirects is now a `RedirectsExternalLink` block without them, in the API and the admin. Stored redirects load as before.
 
 ### Patch Changes
 
 - d9c1a9b: Fix images breaking with "Missing crop dimensions"
 
-    Clicking into the crop area without dragging cleared the selected crop area in the DAM's crop settings and in the image block's crop dialog. Saving afterwards stored a crop area that had a focal point but no dimensions. Such a crop area cannot be cropped: images using it fail to render with `Missing crop dimensions` when `aspectRatio="inherit"` is used, and their image URLs resolve to an invalid crop.
+    Clicking into the crop area without dragging cleared the selected crop area in the DAM's crop settings and in the image block's crop dialog.
+    Saving afterwards stored a crop area that had a focal point but no dimensions. Such a crop area cannot be cropped: images using it fail to render
+    with `Missing crop dimensions` when `aspectRatio="inherit"` is used, and their image URLs resolve to an invalid crop.
 
-    Crop areas without usable dimensions are now rejected by the API, existing ones in the DAM are reset to the full image by a migration, and existing ones in image blocks fall back to the DAM's crop settings.
+    Crop areas without usable dimensions are now rejected by the API, existing ones in the DAM are reset to the full image by a migration, and
+    existing ones in image blocks fall back to the DAM's crop settings.
 
 - @dextinity/admin@10.15.0
     - @dextinity/admin-icons@10.15.0
@@ -234,8 +269,8 @@
 - da2f8e6: Show a "No pages yet" message in `PagesPage` when the page tree is empty
 - 5db7734: Add an optional redirect type to choose between temporary and permanent redirects
 
-    Redirects have a new `redirectType` field (`temporary` or `permanent`), which defaults to `temporary` for new and existing redirects.
-    The site must handle the redirect type, so the setting is hidden in the admin by default. To enable it, first respect the redirect type in the site:
+    Redirects have a new `redirectType` field (`temporary` or `permanent`), which defaults to `temporary` for new and existing redirects. The site
+    must handle the redirect type, so the setting is hidden in the admin by default. To enable it, first respect the redirect type in the site:
 
     ```tsx
     const { redirectBySource } = await graphQLFetch(/* query including redirectBySource { target redirectType } */);
@@ -262,9 +297,9 @@
 
 - 1595266: Add a `textAlign` option to `createTipTapRichTextBlock`
 
-    Editors can align paragraphs and headings left, center, right, or justified, using the toolbar or the shortcuts `Mod-Shift-L`, `Mod-Shift-E`, `Mod-Shift-R`, and `Mod-Shift-J`.
-    The alignment is stored in the text block's `textAlign` attribute.
-    The option is disabled by default and must be enabled in both the API and the Admin:
+    Editors can align paragraphs and headings left, center, right, or justified, using the toolbar or the shortcuts `Mod-Shift-L`, `Mod-Shift-E`,
+    `Mod-Shift-R`, and `Mod-Shift-J`. The alignment is stored in the text block's `textAlign` attribute. The option is disabled by default and must be
+    enabled in both the API and the Admin:
 
     ```ts
     createTipTapRichTextBlock({ textAlign: true });
@@ -276,32 +311,36 @@
     createTipTapRichTextBlock({ textAlign: { left: true, center: true } });
     ```
 
-    `renderTipTapRichText` renders the alignment as the text block's `text-align` style.
-    A custom `textBlock` handler has to apply `node.attrs.textAlign` itself.
+    `renderTipTapRichText` renders the alignment as the text block's `text-align` style. A custom `textBlock` handler has to apply
+    `node.attrs.textAlign` itself.
 
 ### Patch Changes
 
 - de4cc90: Prevent lost updates when several forms in a block change before the next render
 
-    `createFinalFormBlock` resolved each update against the field value of the render that created the handler.
-    When two forms in the block saved one after the other before the next render, for instance after a text edit and a link type change in a `createTextLinkBlock`, the second update overwrote the first one, and both changes could be lost.
-    The preview image of `createDamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` had the same problem together with the video options form.
+    `createFinalFormBlock` resolved each update against the field value of the render that created the handler. When two forms in the block saved one
+    after the other before the next render, for instance after a text edit and a link type change in a `createTextLinkBlock`, the second update
+    overwrote the first one, and both changes could be lost. The preview image of `createDamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` had
+    the same problem together with the video options form.
 
 - de4cc90: Prevent an endless autosave loop in `BlocksFinalForm`
 
-    `BlocksFinalForm` scheduled an autosave on every render while the form was dirty, and each autosave called the `onSubmit` of the render that scheduled it.
-    In large blocks, these outdated autosaves wrote old block states, which made other forms dirty again, and the admin stopped responding.
-    Now each form has at most one pending autosave, which calls the latest `onSubmit` and only runs when the form values changed since the last autosave.
+    `BlocksFinalForm` scheduled an autosave on every render while the form was dirty, and each autosave called the `onSubmit` of the render that
+    scheduled it. In large blocks, these outdated autosaves wrote old block states, which made other forms dirty again, and the admin stopped
+    responding. Now each form has at most one pending autosave, which calls the latest `onSubmit` and only runs when the form values changed since the
+    last autosave.
 
 - c586a3d: Fix page tree crashing when switching the category while a search without matches is active
 - def6e3e: Fix the page select dialog crashing when it opens with a selected page that isn't in the list yet
 - e6909e2: Prevent the runtime of a job from being truncated in the jobs grid of the CronJobs module
 
-    The runtime column is now as wide as in the CronJobs grid and the publisher, so start time, completion time and duration fit without being cut off.
+    The runtime column is now as wide as in the CronJobs grid and the publisher, so start time, completion time and duration fit without being cut
+    off.
 
 - e131e00: Show an error inside `LatestBuildsDashboardWidget` when the builds can't be loaded
 
-    Previously, a failing `builds` query replaced the whole dashboard with an error and opened the global error dialog. On deployments without Kubernetes, where the query is always forbidden, the dialog wrongly reported an expired login session.
+    Previously, a failing `builds` query replaced the whole dashboard with an error and opened the global error dialog. On deployments without
+    Kubernetes, where the query is always forbidden, the dialog wrongly reported an expired login session.
 
 - Updated dependencies [1595266]
 - Updated dependencies [45cb8e2]
@@ -324,7 +363,9 @@
 
 - ad3f6d5: Make blocking files with an invalid license opt-in with `blockFilesWithInvalidLicense`
 
-    A project decides whether files whose license has expired or isn't valid yet are blocked. While the option is off, which is the default, such files are delivered as before blocking was added: their URLs don't answer `410 Gone`, blocks don't hide them or replace them with the fallback image, and the DAM hides its "Settings" action, where the fallback image is chosen.
+    A project decides whether files whose license has expired or isn't valid yet are blocked. While the option is off, which is the default, such
+    files are delivered as before blocking was added: their URLs don't answer `410 Gone`, blocks don't hide them or replace them with the fallback
+    image, and the DAM hides its "Settings" action, where the fallback image is chosen.
 
     A project that blocks such files since blocking was added needs to enable the option in the API and in the Admin:
 
@@ -346,8 +387,9 @@
 
 - 46a1a08: Render list items in `createTipTapRichTextBlock` through the list's `element`
 
-    The editor ignored the `element` of `orderedList` and `unorderedList`. A list item was rendered through the style its text block kept from before it was turned into a list item, or as a plain `p` without a style.
-    A text block in a list item is now rendered through the list's style, then the list's `element`, then the text block's style, then the text block's `element`.
+    The editor ignored the `element` of `orderedList` and `unorderedList`. A list item was rendered through the style its text block kept from before
+    it was turned into a list item, or as a plain `p` without a style. A text block in a list item is now rendered through the list's style, then the
+    list's `element`, then the text block's style, then the text block's `element`.
 
 - b16df0b: Update `react-hotkeys-hook` to v5
     - @dextinity/admin@10.13.0
@@ -360,35 +402,39 @@
 
 - ffcbdd7: Keep the text block style select of `createTipTapRichTextBlock` in the toolbar where the selected node has no styles
 
-    Previously, the toolbar hid the select where the selected node had no styles, for instance in a list without styles, and the toolbar buttons to its right moved to the left.
-    Now the select stays in the toolbar and is disabled there.
-    Blocks without any text block styles still show no select.
+    Previously, the toolbar hid the select where the selected node had no styles, for instance in a list without styles, and the toolbar buttons to
+    its right moved to the left. Now the select stays in the toolbar and is disabled there. Blocks without any text block styles still show no select.
 
 ### Patch Changes
 
 - 1b288ab: Copy referenced DAM assets to the target scope when pasting blocks
 
-    Previously, only pasting pages in the page tree copied the referenced DAM assets. Blocks pasted into another scope kept referencing the assets of the source scope, so deleting an asset in the source scope broke the page it was pasted into.
+    Previously, only pasting pages in the page tree copied the referenced DAM assets. Blocks pasted into another scope kept referencing the assets of
+    the source scope, so deleting an asset in the source scope broke the page it was pasted into.
 
-    Pasting blocks now behaves like pasting pages: assets that don't live in the target DAM scope are copied into an inbox folder of the target scope (reusing an existing copy if there is one) and the pasted blocks reference the copies. Pasting within the same scope is unchanged.
+    Pasting blocks now behaves like pasting pages: assets that don't live in the target DAM scope are copied into an inbox folder of the target scope
+    (reusing an existing copy if there is one) and the pasted blocks reference the copies. Pasting within the same scope is unchanged.
 
-    Like when pasting pages, dependencies that can't be carried over to another scope are removed when pasting blocks into another content scope, e.g., links to pages of the source scope.
+    Like when pasting pages, dependencies that can't be carried over to another scope are removed when pasting blocks into another content scope,
+    e.g., links to pages of the source scope.
 
 - 2735896: TipTap Rich Text Block: disable the horizontal rule
 
-    The schema contained StarterKit's `horizontalRule` node, so the editor inserted one when typing `---`, `___ ` or `*** ` at the start of a text block. Neither the site nor the mail renderer renders it, so it silently disappeared on the site. The API now rejects content containing a `horizontalRule`, and the editor no longer creates one.
+    The schema contained StarterKit's `horizontalRule` node, so the editor inserted one when typing `---`, `___ ` or `*** ` at the start of a text
+    block. Neither the site nor the mail renderer renders it, so it silently disappeared on the site. The API now rejects content containing a
+    `horizontalRule`, and the editor no longer creates one.
 
     Remove horizontal rules from existing content before saving it again, as saving fails otherwise.
 
 - eb77fc2: Clarify the error thrown by `createOneOfBlock` when `activeType` has no entry in `attachedBlocks`
 
-    The message now names the active type and the types that `attachedBlocks` holds.
-    A missing `x-include-invisible-content` HTTP header is mentioned only as one possible cause, since the state can also come from malformed input to `output2State`.
+    The message now names the active type and the types that `attachedBlocks` holds. A missing `x-include-invisible-content` HTTP header is mentioned
+    only as one possible cause, since the state can also come from malformed input to `output2State`.
 
 - 3d1fb7c: Keep the target of links and the data of child blocks when copying and pasting in `createTipTapRichTextBlock`
 
-    The editor wrote the data of links and child blocks into the clipboard as `[object Object]`, so a pasted link had no target and a pasted child block lost its content.
-    Saving a rich text with such a link failed.
+    The editor wrote the data of links and child blocks into the clipboard as `[object Object]`, so a pasted link had no target and a pasted child
+    block lost its content. Saving a rich text with such a link failed.
     - @dextinity/admin@10.12.0
     - @dextinity/admin-icons@10.12.0
     - @dextinity/admin-rte@10.12.0
@@ -399,14 +445,14 @@
 
 - 05ea45d: Add a DAM settings page to set the fallback image for invalid licenses
 
-    When the license feature is enabled (`enableLicenseFeature`), the "More actions" menu of the DAM contains a "Settings" item.
-    It opens a page where you can choose the image that replaces images whose license has expired or isn't valid yet on the site.
+    When the license feature is enabled (`enableLicenseFeature`), the "More actions" menu of the DAM contains a "Settings" item. It opens a page where
+    you can choose the image that replaces images whose license has expired or isn't valid yet on the site.
 
 - a6f647b: Render `TableBlock` with the data grid configured in `DextinityConfig`
 
-    `TableBlock` no longer needs `@mui/x-data-grid-pro`.
-    With the free `DataGrid`, rows and columns can only be moved with the menu items, not by dragging.
-    `TableBlock` treats every configured grid other than MUI's `DataGrid` as a Pro or Premium grid, so configure `DataGrid` itself, not a wrapper around it.
+    `TableBlock` no longer needs `@mui/x-data-grid-pro`. With the free `DataGrid`, rows and columns can only be moved with the menu items, not by
+    dragging. `TableBlock` treats every configured grid other than MUI's `DataGrid` as a Pro or Premium grid, so configure `DataGrid` itself, not a
+    wrapper around it.
 
     **Action required for drag-and-drop**
 
@@ -423,20 +469,21 @@
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 - 43ee19a: Use dedicated icons to insert and move rows and columns in the `TableBlock` menus
 - 96bf6f1: Keep the focus in the child block dialog of `createTipTapRichTextBlock`
 
-    Choosing a child block from the toolbar's "Insert block" menu refocused the editor shortly after the dialog had opened, which moved the focus away from the dialog's fields, for instance from a field with `autoFocus`.
+    Choosing a child block from the toolbar's "Insert block" menu refocused the editor shortly after the dialog had opened, which moved the focus away
+    from the dialog's fields, for instance from a field with `autoFocus`.
 
 - c5f02ac: Keep bold, italic and links on soft hyphens and non-breaking spaces in TipTap rich texts
 
-    `migrateFromDraftJs` and the editor's soft hyphen and non-breaking space buttons created these nodes without the marks of the surrounding text.
-    On the site, a soft hyphen in a bold word was rendered outside the `<strong>`, so the hyphen at a line break was thinner than the letters around it, and a link containing one was split into two links.
+    `migrateFromDraftJs` and the editor's soft hyphen and non-breaking space buttons created these nodes without the marks of the surrounding text. On
+    the site, a soft hyphen in a bold word was rendered outside the `<strong>`, so the hyphen at a line break was thinner than the letters around it,
+    and a link containing one was split into two links.
 
 - f423240: Update `react-window` to v2
 
@@ -457,8 +504,8 @@
 
 - d44bdd0: Add `isTipTapRichTextEmpty`
 
-    The TipTap counterpart of `isRichTextEmpty`: it returns `true` when the `tipTapContent` of a `createTipTapRichTextBlock` block holds neither text nor a child block.
-    It takes the content rather than the block state, so it works with the block's data and its state alike.
+    The TipTap counterpart of `isRichTextEmpty`: it returns `true` when the `tipTapContent` of a `createTipTapRichTextBlock` block holds neither text
+    nor a child block. It takes the content rather than the block state, so it works with the block's data and its state alike.
 
     ```ts
     if (isTipTapRichTextEmpty(notes.tipTapContent)) {
@@ -469,40 +516,50 @@
 - 8ca42f5: Add a preview text to the table block
 - 7a121f1: Rework the content scopes management in the user permissions panel
 
-    The user permissions panel now renders a consistent set of content scope columns for every user based on the content scope dimensions declared in the API (`userPermissionsAvailableContentScopeDimensions`). A dimension whose value is the `"*"` wildcard is shown as "All".
-    - Content scopes are assigned through an "Add scope" dialog that builds a scope from one dropdown per enumerable dimension, cascading so that only existing combinations can be selected. Each dropdown also offers an "All" option to grant every value of that dimension (`*` wildcard). Dimensions that are not part of `availableContentScopes` are entered as a free text value (`*` grants all values).
-    - The assigned content scopes and the permission-specific content scopes (override dialog) use the same paginated grid and add dialog, and show manually assigned scopes first.
+    The user permissions panel now renders a consistent set of content scope columns for every user based on the content scope dimensions declared in
+    the API (`userPermissionsAvailableContentScopeDimensions`). A dimension whose value is the `"*"` wildcard is shown as "All".
+    - Content scopes are assigned through an "Add scope" dialog that builds a scope from one dropdown per enumerable dimension, cascading so that only
+      existing combinations can be selected. Each dropdown also offers an "All" option to grant every value of that dimension (`*` wildcard).
+      Dimensions that are not part of `availableContentScopes` are entered as a free text value (`*` grants all values).
+    - The assigned content scopes and the permission-specific content scopes (override dialog) use the same paginated grid and add dialog, and show
+      manually assigned scopes first.
     - Removing a content scope asks for confirmation, consistent with removing a permission.
     - The assignment type is shown in a consistent way across the permissions and content scopes grids.
 
 - ad1ad05: Show only warnings of visible entities by default in the warnings grid
 
-    The grid has a new "Visible" column, and the default filter shows only warnings whose entity is visible (e.g., a published page).
-    Remove the filter to see warnings of unpublished entities as well.
+    The grid has a new "Visible" column, and the default filter shows only warnings whose entity is visible (e.g., a published page). Remove the
+    filter to see warnings of unpublished entities as well.
 
 ### Patch Changes
 
 - 7f5eefe: Show the correct error message when a DAM file upload is rejected by the API
 
-    Previously, rejected uploads (e.g., an image exceeding the maximum resolution) were treated as successful, resulting in a generic error like "Variable $id of required type ID! was not provided" instead of the specific validation message.
+    Previously, rejected uploads (e.g., an image exceeding the maximum resolution) were treated as successful, resulting in a generic error like
+    "Variable $id of required type ID! was not provided" instead of the specific validation message.
 
     Replacing a file now also shows the HTTP status instead of a JSON parse error when the API responds with a non-JSON error.
 
 - bfc162a: Don't read files into memory before uploading them to the DAM
 
-    Previously, every file was fully loaded into the browser's memory before the upload started, which could cause high memory usage and a delay before the upload progress was shown for large files.
+    Previously, every file was fully loaded into the browser's memory before the upload started, which could cause high memory usage and a delay
+    before the upload progress was shown for large files.
 
 - c1ac227: Fix hover marking between a block list and the block preview
 
-    Hovering a block in the block list didn't mark it in the block preview, and hovering a block in the block preview neither marked its entry in the block list nor scrolled the list to it. This affected the entries of `BlocksBlock`, `ListBlock` and `ColumnsBlock` and the child blocks of composite blocks.
+    Hovering a block in the block list didn't mark it in the block preview, and hovering a block in the block preview neither marked its entry in the
+    block list nor scrolled the list to it. This affected the entries of `BlocksBlock`, `ListBlock` and `ColumnsBlock` and the child blocks of
+    composite blocks.
 
 - 245faa3: Fix the "Each child in a list should have a unique key prop" warning in `createListBlock` and the TipTap block dialog
 
-    `FormattedMessage` returns an array when a value is a React element. The `itemName`, `itemsName` and `displayName` values are usually a `FormattedMessage` and are now wrapped in a keyed `Fragment`.
+    `FormattedMessage` returns an array when a value is a React element. The `itemName`, `itemsName` and `displayName` values are usually a
+    `FormattedMessage` and are now wrapped in a keyed `Fragment`.
 
 - 98499dd: Remove the unsupported `rowsMax` prop from the description fields of `createSeoBlock`
 
-    MUI v5 removed `rowsMax`, so the prop had no effect and only caused the React warning "React does not recognize the `rowsMax` prop on a DOM element". The fields keep their height of three rows.
+    MUI v5 removed `rowsMax`, so the prop had no effect and only caused the React warning "React does not recognize the `rowsMax` prop on a DOM
+    element". The fields keep their height of three rows.
 
 - 43461dd: Show the folder path of search results in the dialogs for choosing DAM files
 
@@ -514,11 +571,13 @@
 
 - 6683f95: Fix the empty line after a list at the end of a TipTap rich text that couldn't be deleted
 
-    The editor no longer adds an empty text block after a list at the end of the content. Deleting this empty line added it again right away. To continue writing after the list, press Enter in its empty last item.
+    The editor no longer adds an empty text block after a list at the end of the content. Deleting this empty line added it again right away. To
+    continue writing after the list, press Enter in its empty last item.
 
 - a607533: Fix the TipTap rich text block keeping a text block style the new text block doesn't offer when no `defaultStyle` is configured
 
-    Changing a styled paragraph to a heading, e.g. with the `Mod-Alt-1` shortcut, kept the paragraph's style, so the API rejected the content and the block couldn't be saved.
+    Changing a styled paragraph to a heading, e.g. with the `Mod-Alt-1` shortcut, kept the paragraph's style, so the API rejected the content and the
+    block couldn't be saved.
 
 - fdce21f: Separate the lines of a `TipTapRichTextBlock` with a space in the block preview
 
@@ -544,9 +603,11 @@
 
 - 13838dc: Support scopes in `DependentsList` and `DependenciesList`
 
-    Entities can be used across scopes, for instance a DAM that is shared between multiple sites. Until now, the links in both lists always pointed to the currently active scope, leading to a wrong or non-existent page. In addition, the lists didn't show which scope an entry belongs to.
+    Entities can be used across scopes, for instance a DAM that is shared between multiple sites. Until now, the links in both lists always pointed to
+    the currently active scope, leading to a wrong or non-existent page. In addition, the lists didn't show which scope an entry belongs to.
 
-    The `Dependency` type now has a `scope` field, which is resolved from the entity's `scope` property or its `@ScopedEntity()` decorator. Both lists use it to link to the entry in its own scope and show a scope column when more than one scope exists.
+    The `Dependency` type now has a `scope` field, which is resolved from the entity's `scope` property or its `@ScopedEntity()` decorator. Both lists
+    use it to link to the entry in its own scope and show a scope column when more than one scope exists.
 
     **Example**
 
@@ -570,13 +631,19 @@
 
 - 1c29104: TipTap Rich Text Block: add `defaultStyle` to a text block
 
-    The styling select always offered a "Default" entry standing for "no style", even where a design has no unstyled variant and every paragraph or heading is meant to carry one of the configured styles.
+    The styling select always offered a "Default" entry standing for "no style", even where a design has no unstyled variant and every paragraph or
+    heading is meant to carry one of the configured styles.
 
-    A text block (or list) with a `defaultStyle` has no such state: the select drops its "Default" entry, and the style is applied to new content, to a text block the editor converts through the type select, and to any text block the editor creates without one — pressing Enter at the end of a text block, the `Mod-Alt-<level>` shortcuts, or pasting. Switching the type keeps a style the new text block also offers and falls back to its `defaultStyle` otherwise.
+    A text block (or list) with a `defaultStyle` has no such state: the select drops its "Default" entry, and the style is applied to new content, to
+    a text block the editor converts through the type select, and to any text block the editor creates without one — pressing Enter at the end of a
+    text block, the `Mod-Alt-<level>` shortcuts, or pasting. Switching the type keeps a style the new text block also offers and falls back to its
+    `defaultStyle` otherwise.
 
-    Toggling a list hands a paragraph from its text block to the list or back, so the styles of whichever now holds it apply. The list keyboard shortcuts do this as well as the toolbar's list buttons.
+    Toggling a list hands a paragraph from its text block to the list or back, so the styles of whichever now holds it apply. The list keyboard
+    shortcuts do this as well as the toolbar's list buttons.
 
-    Because the default sits on the text block rather than on a shared tag, two text blocks with the same tag can have different defaults, and a text block without one keeps the "Default" entry next to text blocks that have one.
+    Because the default sits on the text block rather than on a shared tag, two text blocks with the same tag can have different defaults, and a text
+    block without one keeps the "Default" entry next to text blocks that have one.
 
     **Example**
 
@@ -589,15 +656,19 @@
     });
     ```
 
-    `defaultStyle` must be one of the text block's `styles`, otherwise an error is thrown. It only exists next to `styles`, not next to a text block's own `element`.
+    `defaultStyle` must be one of the text block's `styles`, otherwise an error is thrown. It only exists next to `styles`, not next to a text block's
+    own `element`.
 
-    Content written before a `defaultStyle` was configured carries no style, and the editor fills it in on the first edit rather than when the document is opened, so opening a document does not mark it as changed.
+    Content written before a `defaultStyle` was configured carries no style, and the editor fills it in on the first edit rather than when the
+    document is opened, so opening a document does not mark it as changed.
 
 - e84ba03: TipTap Rich Text Block: define text block styles inside the text blocks
 
-    A text block style had to be configured in two places: globally in `textBlockStyles`, and again through an `appliesTo` listing the text block types it was allowed for. Reading what a text block offers meant scanning every style's `appliesTo`.
+    A text block style had to be configured in two places: globally in `textBlockStyles`, and again through an `appliesTo` listing the text block
+    types it was allowed for. Reading what a text block offers meant scanning every style's `appliesTo`.
 
-    A text block now carries its style definitions directly, and `textBlockStyles` is gone. Text blocks that offer the same style share its definition, which makes the shared set explicit instead of implying it through repeated names.
+    A text block now carries its style definitions directly, and `textBlockStyles` is gone. Text blocks that offer the same style share its
+    definition, which makes the shared set explicit instead of implying it through repeated names.
 
     **Example**
 
@@ -626,7 +697,8 @@
 
     In the API the styles are `{ name }` objects, mirroring the Admin configuration without the labels and elements.
 
-    A text block that needs no style choice carries its own `element` instead of `styles`. The two exclude each other, so a text block offers a style choice or renders one way, never both:
+    A text block that needs no style choice carries its own `element` instead of `styles`. The two exclude each other, so a text block offers a style
+    choice or renders one way, never both:
 
     ```tsx
     createTipTapRichTextBlock({
@@ -638,7 +710,8 @@
     - `textBlockStyles` and a style's `appliesTo` → the `styles` of the text blocks that offer the style.
     - `appliesTo: ["ordered-list", "unordered-list"]` → `orderedList`/`unorderedList` accept `{ styles }` instead of `true`.
     - An inline style's `appliesTo` now lists text block names (plus `ordered-list`/`unordered-list`) instead of text block types.
-    - In the Admin, a style's `element` receives the tag of the text block it is applied to, so one style can be shared: `element: (props, Tag) => <Tag {...props} />`.
+    - In the Admin, a style's `element` receives the tag of the text block it is applied to, so one style can be shared:
+      `element: (props, Tag) => <Tag {...props} />`.
 
     A style's `name` still identifies it in the content's `textBlockStyle` attribute, so the stored content format is unchanged.
 
@@ -647,13 +720,18 @@
 - 58aef82: Focus the rich text editor when editing a cell in `TableBlock`
 - f899c6b: Fix block editor keeping the previously selected block's content
 
-    Clicking a block in the block preview opens that block's editor in the block list. When the newly selected block had the same type as the previously selected one, React reused the already mounted admin component instead of remounting it. Editors that build internal state on mount, most notably the TipTap rich text block whose document is created once from the initial content, therefore kept showing the previous block's content.
+    Clicking a block in the block preview opens that block's editor in the block list. When the newly selected block had the same type as the
+    previously selected one, React reused the already mounted admin component instead of remounting it. Editors that build internal state on mount,
+    most notably the TipTap rich text block whose document is created once from the initial content, therefore kept showing the previous block's
+    content.
 
-    The admin component rendered by `createBlocksBlock` and `createListBlock` is now keyed by the selected block, so it remounts whenever the selection changes.
+    The admin component rendered by `createBlocksBlock` and `createListBlock` is now keyed by the selected block, so it remounts whenever the
+    selection changes.
 
 - f486058: Fix the first scroll in the preview sometimes not working
 
-    When the preview loaded while the mouse was outside of it, the preview sometimes ignored the first attempt to scroll, for instance in mail previews.
+    When the preview loaded while the mouse was outside of it, the preview sometimes ignored the first attempt to scroll, for instance in mail
+    previews.
 
 - fad8ab4: Scroll to and highlight the `TableBlock` cell that was clicked in the block preview
 - 013a03f: Fix scrolling in the cell editor of the `TableBlock`
@@ -662,15 +740,20 @@
 
 - be674a9: Fix pasting more text blocks than `maxTextBlocks` allows into the TipTap Rich Text Block
 
-    Instead of cutting the content off at the limit, the editor threw an error. The extra text blocks stayed in the editor, and changes were missing from the saved content until it was back within the limit.
+    Instead of cutting the content off at the limit, the editor threw an error. The extra text blocks stayed in the editor, and changes were missing
+    from the saved content until it was back within the limit.
 
 - e9067c3: Fix saving a TipTap rich text that ends with a list
 
-    Since v10.8.0, the editor added an empty list after a list at the end of the content. The API rejects a list without items, so saving failed with "Validation failed". Removing the list didn't fix it: the empty list stayed at the end of the content, where editors couldn't see or remove it.
+    Since v10.8.0, the editor added an empty list after a list at the end of the content. The API rejects a list without items, so saving failed with
+    "Validation failed". Removing the list didn't fix it: the empty list stayed at the end of the content, where editors couldn't see or remove it.
 
-    ProseMirror fills content with the schema's first block node, for instance after a list at the end of the content or when all content is deleted. When the `textBlock` node replaced the paragraph and heading nodes, it lost the paragraph's priority, so a list became the first block node. The `textBlock` node gets the paragraph's priority again, so the editor adds an empty text block after a list, as it did before v10.8.0.
+    ProseMirror fills content with the schema's first block node, for instance after a list at the end of the content or when all content is deleted.
+    When the `textBlock` node replaced the paragraph and heading nodes, it lost the paragraph's priority, so a list became the first block node. The
+    `textBlock` node gets the paragraph's priority again, so the editor adds an empty text block after a list, as it did before v10.8.0.
 
-    With `maxTextBlocks`, the editor only adds this empty text block when the content stays within the limit. Otherwise, a list as the last allowed block was followed by a block over the limit, and the content couldn't be saved.
+    With `maxTextBlocks`, the editor only adds this empty text block when the content stays within the limit. Otherwise, a list as the last allowed
+    block was followed by a block over the limit, and the content couldn't be saved.
 
 - Updated dependencies [847b2a0]
     - @dextinity/admin@10.9.0
@@ -683,7 +766,9 @@
 
 - 9109aa3: TipTap Rich Text Block: replace the `paragraph` and `heading` options with `textBlocks`
 
-    The text block type select could only ever offer a fixed paragraph entry plus every enabled heading level, in a fixed order. `textBlocks` configures the text block types explicitly, which decouples a text block from the tag it is stored as and lets several text blocks share a tag, for instance a display headline next to a regular heading 1.
+    The text block type select could only ever offer a fixed paragraph entry plus every enabled heading level, in a fixed order. `textBlocks`
+    configures the text block types explicitly, which decouples a text block from the tag it is stored as and lets several text blocks share a tag,
+    for instance a display headline next to a regular heading 1.
 
     **Example**
 
@@ -702,10 +787,15 @@
     The API takes the same option without the labels.
 
     **Migrating an existing configuration**
-    - `paragraph`/`heading` → one `textBlocks` entry per text block type (`tag: "p"` for the paragraph, `h1`-`h6` for the headings). It defaults to a paragraph plus a heading for every level, so only a restricted set needs to be configured. Leaving the paragraph out replaces `paragraph: false`.
+    - `paragraph`/`heading` → one `textBlocks` entry per text block type (`tag: "p"` for the paragraph, `h1`-`h6` for the headings). It defaults to a
+      paragraph plus a heading for every level, so only a restricted set needs to be configured. Leaving the paragraph out replaces
+      `paragraph: false`.
     - `heading: { levels }` → the `textBlocks` entries for those levels.
     - `heading: { defaultLevel }` → `defaultTextBlock`, which names the text block new content starts with and defaults to the first one.
-    - `migrateFromDraftJs`' `textBlockStyleMap` → `textBlockMap`, which now takes a `{ textBlock, textBlockStyle }` object for every DraftJS block type: `textBlock` names the text block the block becomes (instead of the tag the previous `textBlockType` named), `textBlockStyle` stays optional. Where two text blocks share a heading tag, `textBlockMap` has to name the one a DraftJS `header-one`…`header-six` becomes, unless it is the `defaultTextBlock` — the block throws otherwise, because the conversion runs once and the DraftJS content is gone afterwards.
+    - `migrateFromDraftJs`' `textBlockStyleMap` → `textBlockMap`, which now takes a `{ textBlock, textBlockStyle }` object for every DraftJS block
+      type: `textBlock` names the text block the block becomes (instead of the tag the previous `textBlockType` named), `textBlockStyle` stays
+      optional. Where two text blocks share a heading tag, `textBlockMap` has to name the one a DraftJS `header-one`…`header-six` becomes, unless it
+      is the `defaultTextBlock` — the block throws otherwise, because the conversion runs once and the DraftJS content is gone afterwards.
 
     **The stored format changes**
 
@@ -715,13 +805,18 @@
     { "type": "textBlock", "attrs": { "textBlock": "heading-2" }, "content": [{ "type": "text", "text": "Headline" }] }
     ```
 
-    The tag lives in the configuration, so changing a text block's `tag` takes effect without a migration, while renaming or removing one invalidates the content that names it.
+    The tag lives in the configuration, so changing a text block's `tag` takes effect without a migration, while renaming or removing one invalidates
+    the content that names it.
 
-    Content stored by an earlier version holds `paragraph` and `heading` nodes. A vendor migration converts it when the block is loaded, so a project needs no migration of its own. It resolves the text block from the node's tag, which is unambiguous for that content: two text blocks could not share a tag before `textBlocks` existed.
+    Content stored by an earlier version holds `paragraph` and `heading` nodes. A vendor migration converts it when the block is loaded, so a project
+    needs no migration of its own. It resolves the text block from the node's tag, which is unambiguous for that content: two text blocks could not
+    share a tag before `textBlocks` existed.
 
-    A project migration sees the converted nodes, because the vendor migrations run before the block's own. A migration written against `{ type: "heading", attrs: { level } }` has to be changed to match `{ type: "textBlock", attrs: { textBlock } }`.
+    A project migration sees the converted nodes, because the vendor migrations run before the block's own. A migration written against
+    `{ type: "heading", attrs: { level } }` has to be changed to match `{ type: "textBlock", attrs: { textBlock } }`.
 
-    On the site, `renderTipTapRichText` renders a `textBlock` by its name: `heading-1` to `heading-6` — the default text blocks — as `<h1>` to `<h6>`, anything else as `<p>`. A block that renames a text block or adds one needs its own handler, which reads the name:
+    On the site, `renderTipTapRichText` renders a `textBlock` by its name: `heading-1` to `heading-6` — the default text blocks — as `<h1>` to `<h6>`,
+    anything else as `<p>`. A block that renames a text block or adds one needs its own handler, which reads the name:
 
     ```tsx
     const nodeMapping: Record<string, TipTapNodeHandler> = {
@@ -733,27 +828,30 @@
 
 - f9ba8df: Resolve the target language of `AzureAiTranslatorProvider` via `useContentLanguage`
 
-    The `targetLanguage` sent to the Azure AI translation queries was read directly from `scope.language`.
-    That only works in projects whose content scope happens to contain a `language` dimension.
-    It is now resolved through the `contentLanguage` config, like the rest of the admin.
+    The `targetLanguage` sent to the Azure AI translation queries was read directly from `scope.language`. That only works in projects whose content
+    scope happens to contain a `language` dimension. It is now resolved through the `contentLanguage` config, like the rest of the admin.
 
 - 350294d: Allow typing the DAM licence duration dates
 
-    The licence duration fields used the deprecated `FinalFormDatePicker` from `@dextinity/admin-date-time`, which renders a read-only input, so a date could only be picked from the calendar. They now use `DatePickerField` from `@dextinity/admin`, which accepts keyboard input.
+    The licence duration fields used the deprecated `FinalFormDatePicker` from `@dextinity/admin-date-time`, which renders a read-only input, so a
+    date could only be picked from the calendar. They now use `DatePickerField` from `@dextinity/admin`, which accepts keyboard input.
 
-    The fields are labelled "From" and "To" instead of using untranslated `from`/`to` placeholders, and the calendar icon moved from the end to the start of the input.
+    The fields are labelled "From" and "To" instead of using untranslated `from`/`to` placeholders, and the calendar icon moved from the end to the
+    start of the input.
 
     `@dextinity/cms-admin` no longer depends on `@dextinity/admin-date-time`.
 
 - 748dd34: Apply content changes from outside to the TipTap rich text block's editor
 
-    `useEditor` only applies its `content` option once, so content set from outside the editor — for instance by an agent rewriting the text — was ignored while the editor was mounted. It is now synced into the editor, keeping the caret where it was. Content the editor emitted itself is skipped, so typing is unaffected.
+    `useEditor` only applies its `content` option once, so content set from outside the editor — for instance by an agent rewriting the text — was
+    ignored while the editor was mounted. It is now synced into the editor, keeping the caret where it was. Content the editor emitted itself is
+    skipped, so typing is unaffected.
 
 - f9ba8df: Resolve the language for translated page slugs via `useContentLanguage`
 
-    When translating pages in the page tree, the locale used to slugify the translated page name was read directly from `scope.language`.
-    That only works in projects whose content scope happens to contain a `language` dimension.
-    The language is now resolved through the `contentLanguage` config, consistent with `createEditPageNode`, which already slugifies using `useContentLanguage`.
+    When translating pages in the page tree, the locale used to slugify the translated page name was read directly from `scope.language`. That only
+    works in projects whose content scope happens to contain a `language` dimension. The language is now resolved through the `contentLanguage`
+    config, consistent with `createEditPageNode`, which already slugifies using `useContentLanguage`.
     - @dextinity/admin@10.8.0
     - @dextinity/admin-icons@10.8.0
     - @dextinity/admin-rte@10.8.0
@@ -764,9 +862,13 @@
 
 - ae93af6: Support heading-only TipTap rich text blocks
 
-    `paragraph` is now a feature of `createTipTapRichTextBlock` like the other text block types, enabled by default. Turning it off results in a heading-only block (e.g. a headline): the text block type select only offers headings, the editor starts with a heading instead of a paragraph, and content containing a paragraph is rejected during validation.
+    `paragraph` is now a feature of `createTipTapRichTextBlock` like the other text block types, enabled by default. Turning it off results in a
+    heading-only block (e.g. a headline): the text block type select only offers headings, the editor starts with a heading instead of a paragraph,
+    and content containing a paragraph is rejected during validation.
 
-    The `heading` options gain a `defaultLevel`, the level a newly created heading gets. It defaults to the lowest allowed level and must be one of them. `migrateFromDraftJs` uses it for Draft.js blocks that don't carry a heading level, so migrated content doesn't fall back to paragraphs the schema doesn't allow.
+    The `heading` options gain a `defaultLevel`, the level a newly created heading gets. It defaults to the lowest allowed level and must be one of
+    them. `migrateFromDraftJs` uses it for Draft.js blocks that don't carry a heading level, so migrated content doesn't fall back to paragraphs the
+    schema doesn't allow.
 
     **Example**
 
@@ -780,15 +882,15 @@
     });
     ```
 
-    Lists are disabled in a heading-only block, because a list item's content starts with a paragraph. Enabling one explicitly throws, as does turning off `paragraph` and `heading` together, which would leave no text block type at all.
+    Lists are disabled in a heading-only block, because a list item's content starts with a paragraph. Enabling one explicitly throws, as does turning
+    off `paragraph` and `heading` together, which would leave no text block type at all.
 
 - 0ba6e01: Display only warnings of the currently selected scope by default
 
-    Previously, `WarningsPage` and `LatestWarningsDashboardWidget` displayed the warnings of all scopes the user is allowed to access.
-    Now, they only display the warnings of the currently selected scope by default.
-    Switching the scope automatically updates the displayed warnings.
-    Warnings without a scope (e.g., DAM warnings) and warnings with a partial scope (e.g., only `domain`) remain visible.
-    In `WarningsPage`, filtering the `scope` column is only possible with `showAllScopes`, because it otherwise queries a single scope.
+    Previously, `WarningsPage` and `LatestWarningsDashboardWidget` displayed the warnings of all scopes the user is allowed to access. Now, they only
+    display the warnings of the currently selected scope by default. Switching the scope automatically updates the displayed warnings. Warnings
+    without a scope (e.g., DAM warnings) and warnings with a partial scope (e.g., only `domain`) remain visible. In `WarningsPage`, filtering the
+    `scope` column is only possible with `showAllScopes`, because it otherwise queries a single scope.
 
     Use the new `showAllScopes` prop to restore the previous behavior:
 
@@ -804,13 +906,19 @@
 
 - 33cfcdd: Fix an empty paragraph appearing after switching a block to a heading
 
-    Turning the editor's only (or last) block into a heading via the text block type dropdown left an empty paragraph behind it. This came from TipTap's `TrailingNode` extension, which inserts an empty paragraph after the last block whenever that block isn't of the schema's default type, so a document never ends on a block with no direct way to place the cursor after it. A heading doesn't need that: pressing Enter at its end already creates a paragraph below it, unlike a non-text block such as an inserted child block.
+    Turning the editor's only (or last) block into a heading via the text block type dropdown left an empty paragraph behind it. This came from
+    TipTap's `TrailingNode` extension, which inserts an empty paragraph after the last block whenever that block isn't of the schema's default type,
+    so a document never ends on a block with no direct way to place the cursor after it. A heading doesn't need that: pressing Enter at its end
+    already creates a paragraph below it, unlike a non-text block such as an inserted child block.
 
-    `createTipTapRichTextBlock` now excludes headings from that check, so switching a block to a heading (and back) no longer adds or leaves behind an extra paragraph.
+    `createTipTapRichTextBlock` now excludes headings from that check, so switching a block to a heading (and back) no longer adds or leaves behind an
+    extra paragraph.
 
 - 320f47a: Fix invalid HTML nesting in `textBlockStyles` node views
 
-    `TextBlockStyleParagraph` and `TextBlockStyleHeading` rendered their editable content in a `NodeViewContent`, which defaults to a `<div>`. Wrapped in a `<p>`, a heading tag, or a custom `element` that renders one of those tags, this produced invalid markup (a `<div>` inside a `<p>`/heading), which React flags as a DOM nesting warning in development. `NodeViewContent` now renders as a `<span>`, which both tags allow as content.
+    `TextBlockStyleParagraph` and `TextBlockStyleHeading` rendered their editable content in a `NodeViewContent`, which defaults to a `<div>`. Wrapped
+    in a `<p>`, a heading tag, or a custom `element` that renders one of those tags, this produced invalid markup (a `<div>` inside a `<p>`/heading),
+    which React flags as a DOM nesting warning in development. `NodeViewContent` now renders as a `<span>`, which both tags allow as content.
     - @dextinity/admin@10.7.0
     - @dextinity/admin-date-time@10.7.0
     - @dextinity/admin-icons@10.7.0
@@ -822,7 +930,8 @@
 
 - 65d5f1c: Add `minHeight` option to `createTipTapRichTextBlock`
 
-    The editor's content area previously had a hardcoded minimum height of 200px with no way to override it. Compact use cases (e.g. a single-line rich text field) now have a supported way to shrink it:
+    The editor's content area previously had a hardcoded minimum height of 200px with no way to override it. Compact use cases (e.g. a single-line
+    rich text field) now have a supported way to shrink it:
 
     ```ts
     createTipTapRichTextBlock({ minHeight: 0 });
@@ -841,16 +950,19 @@
 
 - d800488: Fix the DAM video block losing its playback settings when no video file is selected
 
-    `output2State` dropped `autoplay`, `loop` and `showControls` when the block had no `damFileId`, so the stored playback settings were reset as soon as the video file was removed.
+    `output2State` dropped `autoplay`, `loop` and `showControls` when the block had no `damFileId`, so the stored playback settings were reset as soon
+    as the video file was removed.
 
 - 9cbbd61: Track the preview image of the video blocks as a block dependency
 
-    `createDamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` didn't report the DAM file used as preview image as a dependency, so it showed no usages and its ID wasn't remapped when copying pages between scopes, leaving a dangling reference.
-    The blocks now delegate to `PixelImageBlock` for the preview image. `createDamVideoBlock` merges the result with the dependency of its own video file.
+    `createDamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` didn't report the DAM file used as preview image as a dependency, so it showed no
+    usages and its ID wasn't remapped when copying pages between scopes, leaving a dangling reference. The blocks now delegate to `PixelImageBlock`
+    for the preview image. `createDamVideoBlock` merges the result with the dependency of its own video file.
 
 - 97fd75d: Implement `extractTextContents` in the SEO block
 
-    The SEO block only extracted the text contents of the Open Graph image, so its own texts (HTML title, meta description, Open Graph title and description) were missing wherever block text contents are used, e.g., for SEO text generation.
+    The SEO block only extracted the text contents of the Open Graph image, so its own texts (HTML title, meta description, Open Graph title and
+    description) were missing wherever block text contents are used, e.g., for SEO text generation.
     - @dextinity/admin@10.5.1
     - @dextinity/admin-date-time@10.5.1
     - @dextinity/admin-icons@10.5.1
@@ -862,9 +974,12 @@
 
 - 0be2f59: Replace the TipTap Rich Text Block's `supports` array with one option per feature
 
-    `createTipTapRichTextBlock` now takes a single root options object with one option per editor feature, similar to TipTap's `StarterKit` configuration. Feature-specific options move into a nested options object of the feature they belong to, so `headingLevels` becomes `heading: { levels: [...] }`.
+    `createTipTapRichTextBlock` now takes a single root options object with one option per editor feature, similar to TipTap's `StarterKit`
+    configuration. Feature-specific options move into a nested options object of the feature they belong to, so `headingLevels` becomes
+    `heading: { levels: [...] }`.
 
-    Every feature is enabled by default (except `underline`) and is disabled by passing `false`, so a configuration only has to state what deviates from the defaults instead of repeating every supported feature. Links stay the exception: they are enabled by passing the link block as `link`.
+    Every feature is enabled by default (except `underline`) and is disabled by passing `false`, so a configuration only has to state what deviates
+    from the defaults instead of repeating every supported feature. Links stay the exception: they are enabled by passing the link block as `link`.
 
     **Example**
 
@@ -883,13 +998,17 @@
     });
     ```
 
-    The features are named after their option: `bold`, `italic`, `underline`, `strike`, `sub`, `sup`, `heading`, `orderedList`, `unorderedList`, `nonBreakingSpace`, `softHyphen` and `link`. Additionally, `undoRedoButtons` (Admin only) shows or hides the undo/redo buttons in the toolbar; the keyboard shortcuts work regardless. The document-level limits `maxTextBlocks` and `listLevelMax` are unchanged.
+    The features are named after their option: `bold`, `italic`, `underline`, `strike`, `sub`, `sup`, `heading`, `orderedList`, `unorderedList`,
+    `nonBreakingSpace`, `softHyphen` and `link`. Additionally, `undoRedoButtons` (Admin only) shows or hides the undo/redo buttons in the toolbar; the
+    keyboard shortcuts work regardless. The document-level limits `maxTextBlocks` and `listLevelMax` are unchanged.
 
 - ceca60a: Add an in-toolbar translate button to the TipTap rich text block
 
-    The Draft.js-based rich text block already has a toolbar button to translate a single field, with an optional dialog to review the translation before applying it. The TipTap rich text block had no equivalent, leaving document-wide translation as the only option for TipTap fields.
+    The Draft.js-based rich text block already has a toolbar button to translate a single field, with an optional dialog to review the translation
+    before applying it. The TipTap rich text block had no equivalent, leaving document-wide translation as the only option for TipTap fields.
 
-    The button now appears in the TipTap toolbar whenever a `ContentTranslationServiceProvider` is enabled, and can be hidden per block with the new `contentTranslation` option:
+    The button now appears in the TipTap toolbar whenever a `ContentTranslationServiceProvider` is enabled, and can be hidden per block with the new
+    `contentTranslation` option:
 
     ```tsx
     createTipTapRichTextBlock({ contentTranslation: false });
@@ -908,7 +1027,8 @@
 
 - 4b9ead5: Add `icon` option to `TipTapInlineStyle`
 
-    Custom inline styles shown in the rich text toolbar's "More options" menu can now specify an `icon`, displayed next to the label the same way Superscript/Subscript already are:
+    Custom inline styles shown in the rich text toolbar's "More options" menu can now specify an `icon`, displayed next to the label the same way
+    Superscript/Subscript already are:
 
     ```tsx
     createTipTapRichTextBlock({
@@ -927,11 +1047,14 @@
 
 - 4b9ead5: Move custom TipTap inline styles into the toolbar's "More options" menu
 
-    Custom `inlineStyles` (e.g. a project-specific "Uppercase" style) used to render as their own always-visible dropdown in the rich text toolbar. They now appear as toggleable menu items inside the "More options" ("...") menu, next to Superscript/Subscript, matching how the previous Draft.js-based rich text editor exposed custom inline styles as toolbar toggles rather than a separate dropdown.
+    Custom `inlineStyles` (e.g. a project-specific "Uppercase" style) used to render as their own always-visible dropdown in the rich text toolbar.
+    They now appear as toggleable menu items inside the "More options" ("...") menu, next to Superscript/Subscript, matching how the previous
+    Draft.js-based rich text editor exposed custom inline styles as toolbar toggles rather than a separate dropdown.
 
 - a00f0b2: Support wildcard values for content scope dimensions in `getContentScopesForUser`
 
-    `getContentScopesForUser` can now use the wildcard value `"*"` as the value of a content scope dimension to grant access to any value for that dimension. The wildcard is matched during the content scope check, so it does not need to be part of `availableContentScopes`.
+    `getContentScopesForUser` can now use the wildcard value `"*"` as the value of a content scope dimension to grant access to any value for that
+    dimension. The wildcard is matched during the content scope check, so it does not need to be part of `availableContentScopes`.
 
     **Example**
 
@@ -942,13 +1065,17 @@
     }
     ```
 
-    For users with access to all content scopes, `currentUser.permissions[].contentScopes` now returns a single wildcard scope (e.g. `[{ domain: "*", language: "*" }]`) instead of the enumerated `availableContentScopes`. The default `isAllowed` and `currentUser.allowedContentScopes` handle the wildcard; a custom `isAllowed` must treat `"*"` as matching any value of a dimension.
+    For users with access to all content scopes, `currentUser.permissions[].contentScopes` now returns a single wildcard scope (e.g.
+    `[{ domain: "*", language: "*" }]`) instead of the enumerated `availableContentScopes`. The default `isAllowed` and
+    `currentUser.allowedContentScopes` handle the wildcard; a custom `isAllowed` must treat `"*"` as matching any value of a dimension.
 
 ### Patch Changes
 
 - b6cbbd9: Move icons to the start of the TipTap "More options" menu items
 
-    Superscript, Subscript, and custom inline-style menu items placed their icon directly after the label using a custom flexbox layout, so the icon's horizontal position varied with the label's length. They now use MUI's `ListItemIcon`/`ListItemText` with the icon leading the label, matching MUI's own menu item convention.
+    Superscript, Subscript, and custom inline-style menu items placed their icon directly after the label using a custom flexbox layout, so the icon's
+    horizontal position varied with the label's length. They now use MUI's `ListItemIcon`/`ListItemText` with the icon leading the label, matching
+    MUI's own menu item convention.
     - @dextinity/admin@10.4.0
     - @dextinity/admin-date-time@10.4.0
     - @dextinity/admin-icons@10.4.0
@@ -960,9 +1087,9 @@
 
 - 504c97f: Expose `setPageState` in the `usePage` hook returned by `createUsePage`
 
-    Until now, the page state could only be read, so features that modify a page's content had to be built into `createUsePage` itself (like `translateContent`).
-    `setPageState` allows applications to change the page's content programmatically, for instance, to apply changes suggested by an assistant.
-    The changes are applied locally only, `handleSavePage` persists them.
+    Until now, the page state could only be read, so features that modify a page's content had to be built into `createUsePage` itself (like
+    `translateContent`). `setPageState` allows applications to change the page's content programmatically, for instance, to apply changes suggested by
+    an assistant. The changes are applied locally only, `handleSavePage` persists them.
 
     Additionally, the `PageState` type is exported now.
 
@@ -990,11 +1117,13 @@
 
 - ddea65d: Remove the "Permissions" and "Scopes" columns from the user permissions users list
 
-    The users list now shows the name, the email and the row actions. The `permissionsCount` and `contentScopesCount` fields of `UserPermissionsUser` are deprecated and now return `0`. They will be removed in the next major version.
+    The users list now shows the name, the email and the row actions. The `permissionsCount` and `contentScopesCount` fields of `UserPermissionsUser`
+    are deprecated and now return `0`. They will be removed in the next major version.
 
 - 66cb98a: DAM: Allow replacing a file with a file of the same category instead of the same mimetype
 
-    Previously, "Replace File" only accepted a file with the exact same mimetype, so a JPEG couldn't be replaced by a WebP even though both are pixel images. Now a file can be replaced by any file of the same category:
+    Previously, "Replace File" only accepted a file with the exact same mimetype, so a JPEG couldn't be replaced by a WebP even though both are pixel
+    images. Now a file can be replaced by any file of the same category:
 
     | Category     | Examples             |
     | ------------ | -------------------- |
@@ -1006,9 +1135,12 @@
 
     SVG images and pixel images remain separate categories.
 
-    Files in the `document` category still require the exact same mimetype, since their purposes vary too much: a VTT file is a video's subtitles, whereas a PDF is a download, so replacing one with the other must not be possible.
+    Files in the `document` category still require the exact same mimetype, since their purposes vary too much: a VTT file is a video's subtitles,
+    whereas a PDF is a download, so replacing one with the other must not be possible.
 
-    The file's usages stay unchanged. Only the extension of the file's name is adjusted to match the new file (for instance, `photo.jpg` becomes `photo.webp`). If a file with that name already exists in the same folder, a counter is appended to keep the name unique (for instance, `photo-2.webp`), and the Admin shows a snackbar informing about the new name.
+    The file's usages stay unchanged. Only the extension of the file's name is adjusted to match the new file (for instance, `photo.jpg` becomes
+    `photo.webp`). If a file with that name already exists in the same folder, a counter is appended to keep the name unique (for instance,
+    `photo-2.webp`), and the Admin shows a snackbar informing about the new name.
 
     The new `getDamFileCategory` helper is exported from both packages:
 
@@ -1023,7 +1155,10 @@
 
 - 12be273: Fix the block list not marking the block that is hovered in a block preview
 
-    `HoverPreviewComponent` built the block's route from `useRouteMatch`, which does not see the path of a `SubRoute`. Below a `SaveBoundary` the route therefore missed that segment and never matched the route the preview reports, so hovering a block in the preview left its list entry unmarked, and hovering a list entry left the block in the preview unmarked. The route is now built from `useSubRoutePrefix`, the prefix the block routes in `BlockPreviewContext` already use.
+    `HoverPreviewComponent` built the block's route from `useRouteMatch`, which does not see the path of a `SubRoute`. Below a `SaveBoundary` the
+    route therefore missed that segment and never matched the route the preview reports, so hovering a block in the preview left its list entry
+    unmarked, and hovering a list entry left the block in the preview unmarked. The route is now built from `useSubRoutePrefix`, the prefix the block
+    routes in `BlockPreviewContext` already use.
 
 - 876887b: Fix order of `link` and special character (`nonBreakingSpace`, `softHyphen`) buttons in the TipTap rich text block toolbar
 
@@ -1031,9 +1166,12 @@
 
 - 0c211e9: Stop deduplicating content scopes in the user permissions API
 
-    `UserPermissionsService.getAvailableContentScopes()`, `getContentScopes()` and `getPermissionsAndContentScopes()` no longer deduplicate their content scopes. Deduplication only mattered for how the scopes are displayed, so it now happens in the admin where the lists are rendered. This also removes the `lodash.uniqwith` dependency.
+    `UserPermissionsService.getAvailableContentScopes()`, `getContentScopes()` and `getPermissionsAndContentScopes()` no longer deduplicate their
+    content scopes. Deduplication only mattered for how the scopes are displayed, so it now happens in the admin where the lists are rendered. This
+    also removes the `lodash.uniqwith` dependency.
 
-    Projects that consume `UserPermissionsPublicService` or the `currentUser` / `availableContentScopes` GraphQL fields directly and rely on the scopes being unique should deduplicate them on their side.
+    Projects that consume `UserPermissionsPublicService` or the `currentUser` / `availableContentScopes` GraphQL fields directly and rely on the
+    scopes being unique should deduplicate them on their side.
 
 - Updated dependencies [4d6408f]
     - @dextinity/admin@10.3.0
@@ -1047,12 +1185,12 @@
 
 - 7f9e1f7: Add `createDamVideoBlock` factory
 
-    The factory allows restricting what the editor can set on a video, for sites that don't use all of it.
-    Pass what the site supports via `supports` — anything left out isn't shown in the block's admin component anymore.
-    Values that are already stored stay untouched, the editor just can't change them anymore.
-    The preview image remains part of the block's data in any case, leaving it out only hides it from the editor.
+    The factory allows restricting what the editor can set on a video, for sites that don't use all of it. Pass what the site supports via `supports`
+    — anything left out isn't shown in the block's admin component anymore. Values that are already stored stay untouched, the editor just can't
+    change them anymore. The preview image remains part of the block's data in any case, leaving it out only hides it from the editor.
 
-    `supports` takes `"controls"` (the playback options autoplay, loop and show controls, offered together since autoplay and show controls depend on each other) and `"previewImage"` (the poster image).
+    `supports` takes `"controls"` (the playback options autoplay, loop and show controls, offered together since autoplay and show controls depend on
+    each other) and `"previewImage"` (the poster image).
 
     `DamVideoBlock` is now created with the factory and is still exported, so nothing needs to be changed in existing applications.
 
@@ -1074,7 +1212,9 @@
 
 - edf2027: Allow restricting selectable heading levels in the TipTap rich text block via a new `headingLevels` option
 
-    `createTipTapRichTextBlock` accepts a new `headingLevels?: number[]` option to limit which heading levels (1-6) are selectable. Defaults to `[1, 2, 3, 4, 5, 6]`, so existing usages are unaffected. Must be a non-empty array of unique integers between 1 and 6, otherwise an error is thrown.
+    `createTipTapRichTextBlock` accepts a new `headingLevels?: number[]` option to limit which heading levels (1-6) are selectable. Defaults to
+    `[1, 2, 3, 4, 5, 6]`, so existing usages are unaffected. Must be a non-empty array of unique integers between 1 and 6, otherwise an error is
+    thrown.
 
     ```tsx
     createTipTapRichTextBlock({
@@ -1087,7 +1227,8 @@
 
 - 30fad2a: Make the TipTap rich text block's toolbar sticky
 
-    The toolbar now stays fixed at the top of the editor while scrolling through longer text content, matching the previous Draft.js-based rich text editor's behavior.
+    The toolbar now stays fixed at the top of the editor while scrolling through longer text content, matching the previous Draft.js-based rich text
+    editor's behavior.
     - @dextinity/admin@10.2.0
     - @dextinity/admin-date-time@10.2.0
     - @dextinity/admin-icons@10.2.0
@@ -1121,11 +1262,16 @@
     Update the dependency in `package.json` and all imports.
 
     **Breaking changes**
-    - Rename `CometConfigProvider` to `DextinityConfigProvider`, `useCometConfig` to `useDextinityConfig` and the `CometConfig` type to `DextinityConfig`. By convention, the project's `comet-config.json` is renamed to `dextinity-config.json`
-    - Rename the `cometType` property of iframe messages to `dextinityType`. The site must use a matching `@dextinity/site-react` or `@dextinity/site-nextjs` version
-    - Rename the site preview cookie from `__comet_site_preview` to `__dextinity_site_preview` and the impersonation cookie from `comet-impersonate-user-id` to `dextinity-impersonate-user-id`
-    - Expect the renamed `DextinityImageResolutionException` and `DextinityValidationException` error codes in DAM file uploads. A matching `@dextinity/cms-api` version is required
-    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme` and the generated CSS class names
+    - Rename `CometConfigProvider` to `DextinityConfigProvider`, `useCometConfig` to `useDextinityConfig` and the `CometConfig` type to
+      `DextinityConfig`. By convention, the project's `comet-config.json` is renamed to `dextinity-config.json`
+    - Rename the `cometType` property of iframe messages to `dextinityType`. The site must use a matching `@dextinity/site-react` or
+      `@dextinity/site-nextjs` version
+    - Rename the site preview cookie from `__comet_site_preview` to `__dextinity_site_preview` and the impersonation cookie from
+      `comet-impersonate-user-id` to `dextinity-impersonate-user-id`
+    - Expect the renamed `DextinityImageResolutionException` and `DextinityValidationException` error codes in DAM file uploads. A matching
+      `@dextinity/cms-api` version is required
+    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme`
+      and the generated CSS class names
     - Rename the CSS variables from `--comet-admin-*` to `--dextinity-admin-*`
     - Replace the Comet logo in the header, the about modal and the site preview with the Dextinity logo
 
@@ -1149,11 +1295,16 @@
     Update the dependency in `package.json` and all imports.
 
     **Breaking changes**
-    - Rename `CometConfigProvider` to `DextinityConfigProvider`, `useCometConfig` to `useDextinityConfig` and the `CometConfig` type to `DextinityConfig`. By convention, the project's `comet-config.json` is renamed to `dextinity-config.json`
-    - Rename the `cometType` property of iframe messages to `dextinityType`. The site must use a matching `@dextinity/site-react` or `@dextinity/site-nextjs` version
-    - Rename the site preview cookie from `__comet_site_preview` to `__dextinity_site_preview` and the impersonation cookie from `comet-impersonate-user-id` to `dextinity-impersonate-user-id`
-    - Expect the renamed `DextinityImageResolutionException` and `DextinityValidationException` error codes in DAM file uploads. A matching `@dextinity/cms-api` version is required
-    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme` and the generated CSS class names
+    - Rename `CometConfigProvider` to `DextinityConfigProvider`, `useCometConfig` to `useDextinityConfig` and the `CometConfig` type to
+      `DextinityConfig`. By convention, the project's `comet-config.json` is renamed to `dextinity-config.json`
+    - Rename the `cometType` property of iframe messages to `dextinityType`. The site must use a matching `@dextinity/site-react` or
+      `@dextinity/site-nextjs` version
+    - Rename the site preview cookie from `__comet_site_preview` to `__dextinity_site_preview` and the impersonation cookie from
+      `comet-impersonate-user-id` to `dextinity-impersonate-user-id`
+    - Expect the renamed `DextinityImageResolutionException` and `DextinityValidationException` error codes in DAM file uploads. A matching
+      `@dextinity/cms-api` version is required
+    - Rename the theme component prefix from `CometAdmin` to `DextinityAdmin`. This affects `components` overrides passed to `createDextinityTheme`
+      and the generated CSS class names
     - Rename the CSS variables from `--comet-admin-*` to `--dextinity-admin-*`
     - Replace the Comet logo in the header, the about modal and the site preview with the Dextinity logo
 
@@ -1194,7 +1345,8 @@
 
 - 71d6a95: Add read-only rendering to the TipTap rich text block
 
-    `createTipTapRichTextBlock` now returns a `ReadOnlyComponent` that renders saved content without an editing UI, for showing the content where it must not be editable.
+    `createTipTapRichTextBlock` now returns a `ReadOnlyComponent` that renders saved content without an editing UI, for showing the content where it
+    must not be editable.
 
     ```tsx
     const RichTextBlock = createTipTapRichTextBlock();
@@ -1207,7 +1359,8 @@
 - 4e27111: Rename the TipTap block type dropdown's `Default` entry to `Paragraph`, after the HTML tag it produces
 - 0f17fbd: Open the `Permissions` tab by default when editing a user in the `UserPermissionsPage`
 
-    Selecting a user now opens the `Permissions` tab instead of `Basic Data`, while the tab order stays unchanged. Users without the `userPermissions` permission (who don't see the `Permissions` tab) continue to open the `Basic Data` tab.
+    Selecting a user now opens the `Permissions` tab instead of `Basic Data`, while the tab order stays unchanged. Users without the `userPermissions`
+    permission (who don't see the `Permissions` tab) continue to open the `Basic Data` tab.
 
 - Updated dependencies [bf1ff64]
 - Updated dependencies [085b9ac]
@@ -1222,7 +1375,9 @@
 
 - 924b66c: Add `underline` support to `createTipTapRichTextBlock`
 
-    The `underline` inline style is now part of the `supports` list and can be toggled via a new toolbar button. The underline mark is validated by the API, rendered as `<u>` by `renderTipTapRichText`, and the DraftJS migration maps the `UNDERLINE` inline style to it when supported. Per default it is disabled, pass a `supports` list with `underline` to enable it.
+    The `underline` inline style is now part of the `supports` list and can be toggled via a new toolbar button. The underline mark is validated by
+    the API, rendered as `<u>` by `renderTipTapRichText`, and the DraftJS migration maps the `UNDERLINE` inline style to it when supported. Per
+    default it is disabled, pass a `supports` list with `underline` to enable it.
 
 ### Patch Changes
 
@@ -1256,7 +1411,8 @@
 
 - ee0bf93: Add AI content disclosure for DAM assets (EU AI Act, Article 50)
 
-    Editors can mark a DAM asset as **AI generated** or **AI modified** in the file settings. When such an asset is published, the site renders the official EU AI-content label and merges the disclosure into the media element's accessible name, so screen-reader users learn which asset is AI.
+    Editors can mark a DAM asset as **AI generated** or **AI modified** in the file settings. When such an asset is published, the site renders the
+    official EU AI-content label and merges the disclosure into the media element's accessible name, so screen-reader users learn which asset is AI.
 
     **API**
 
@@ -1277,12 +1433,14 @@
 
 - ba56f97: Warn editors when videos that are too large for performant delivery are used
 
-    Videos are delivered without optimization, so large videos can lead to poor loading performance. A warning is now shown when a video exceeds a configurable file size:
+    Videos are delivered without optimization, so large videos can lead to poor loading performance. A warning is now shown when a video exceeds a
+    configurable file size:
     - as a snackbar after uploading it to the DAM
     - as an alert on the DAM asset detail page
     - as an alert in the `DamVideoBlock` when such a video is selected
 
-    The threshold defaults to 10 MB and can be configured (or the warning disabled entirely) via the new `videoPerformanceWarningFileSize` option in the `dam` config:
+    The threshold defaults to 10 MB and can be configured (or the warning disabled entirely) via the new `videoPerformanceWarningFileSize` option in
+    the `dam` config:
 
     ```tsx
     <CometConfigProvider
@@ -1298,15 +1456,18 @@
 
 - 8c866a3: Persist the DAM sorting preference across sessions
 
-    The Digital Asset Management asset list now remembers the selected sorting (column and direction) in `localStorage` instead of resetting to alphabetical (`name` ascending) on every visit.
+    The Digital Asset Management asset list now remembers the selected sorting (column and direction) in `localStorage` instead of resetting to
+    alphabetical (`name` ascending) on every visit.
 
 - 48d06d6: Fix hard-to-read text color in the DAM drag & drop upload overlay
 
-    The upload overlay (shown when dragging files over a DAM folder) used a dark grey text color on its near-black background, making the text hard to read. It now uses white text for proper contrast.
+    The upload overlay (shown when dragging files over a DAM folder) used a dark grey text color on its near-black background, making the text hard to
+    read. It now uses white text for proper contrast.
 
 - eb0b156: Fix the warnings page crashing due to an invalid `state` filter
 
-    The `WarningsGrid` initialized its default filter with the field `state` instead of `status`, which doesn't exist on the `WarningFilter` input type. This caused the GraphQL request to fail with a `400 Bad Request`, crashing the warnings page (`/system/warnings`).
+    The `WarningsGrid` initialized its default filter with the field `state` instead of `status`, which doesn't exist on the `WarningFilter` input
+    type. This caused the GraphQL request to fail with a `400 Bad Request`, crashing the warnings page (`/system/warnings`).
 
 - Updated dependencies [5a05d97]
     - @comet/admin@9.2.0
@@ -1320,7 +1481,9 @@
 
 - 097f85a: Fix the dependencies list crashing due to an invalid `visible` filter
 
-    The `DependenciesList` initialized the `visible` filter with the string `"true"` instead of the boolean `true`, causing the GraphQL request to fail with a `400 Bad Request` (`Boolean cannot represent a non boolean value`). This made the dependencies/dependents tab (e.g., on global content) crash with a network error. This is the counterpart to the earlier fix for `DependentsList`.
+    The `DependenciesList` initialized the `visible` filter with the string `"true"` instead of the boolean `true`, causing the GraphQL request to
+    fail with a `400 Bad Request` (`Boolean cannot represent a non boolean value`). This made the dependencies/dependents tab (e.g., on global
+    content) crash with a network error. This is the counterpart to the earlier fix for `DependentsList`.
     - @comet/admin@9.1.1
     - @comet/admin-date-time@9.1.1
     - @comet/admin-icons@9.1.1
@@ -1332,9 +1495,12 @@
 
 - 319f5b8: Allow filtering, searching and sorting warnings by name, info and type
 
-    The warnings data grid now supports filtering and full-text searching by the related entity's name and secondary information, filtering by type, and sorting by name and type.
+    The warnings data grid now supports filtering and full-text searching by the related entity's name and secondary information, filtering by type,
+    and sorting by name and type.
 
-    On the API, the `WarningFilter` gains `name` and `secondaryInformation` fields and `WarningSortField` gains a `name` value. The related entity's name and secondary information are resolved by joining the `EntityInfo` view, while the type is read from the warning's `sourceInfo`. The view is only joined when a query actually references name or info. A migration adds an index on the `EntityInfo` join keys to keep that join fast.
+    On the API, the `WarningFilter` gains `name` and `secondaryInformation` fields and `WarningSortField` gains a `name` value. The related entity's
+    name and secondary information are resolved by joining the `EntityInfo` view, while the type is read from the warning's `sourceInfo`. The view is
+    only joined when a query actually references name or info. A migration adds an index on the `EntityInfo` join keys to keep that join fast.
 
 ### Patch Changes
 
@@ -1349,7 +1515,9 @@
 
 - 0c8063e: Fix the dependents list crashing due to an invalid `visible` filter
 
-    The `DependentsList` initialized the `visible` filter with the string `"true"` instead of the boolean `true`, causing the GraphQL request to fail with a `400 Bad Request` (`Boolean cannot represent a non boolean value`). This made the dependents tab (e.g., on assets) crash with a network error.
+    The `DependentsList` initialized the `visible` filter with the string `"true"` instead of the boolean `true`, causing the GraphQL request to fail
+    with a `400 Bad Request` (`Boolean cannot represent a non boolean value`). This made the dependents tab (e.g., on assets) crash with a network
+    error.
     - @comet/admin@9.0.1
     - @comet/admin-date-time@9.0.1
     - @comet/admin-icons@9.0.1
@@ -1361,13 +1529,16 @@
 
 - 8c2fdde: Add filtering and sorting to `DependenciesList` and `DependentsList`
 
-    Users can now filter dependencies/dependents by name, type, secondary information, and visibility, and sort by all columns. A default filter shows only visible items. The `GqlFilter` type is now exported from `@comet/admin`.
+    Users can now filter dependencies/dependents by name, type, secondary information, and visibility, and sort by all columns. A default filter shows
+    only visible items. The `GqlFilter` type is now exported from `@comet/admin`.
 
     **Breaking changes:**
 
-    **`@comet/cms-api`:** `DependencyFilter.targetGraphqlObjectType` and `DependentFilter.rootGraphqlObjectType` changed from `string` to `StringFilter`. Update any code passing a plain string to use `{ equal: "..." }` instead.
+    **`@comet/cms-api`:** `DependencyFilter.targetGraphqlObjectType` and `DependentFilter.rootGraphqlObjectType` changed from `string` to
+    `StringFilter`. Update any code passing a plain string to use `{ equal: "..." }` instead.
 
-    **`@comet/cms-api`:** `DependenciesService.getDependents()` and `getDependencies()` consolidated the `filter`, `paginationArgs`, and `options` parameters into a single `options` object. If you call these methods directly, merge the arguments:
+    **`@comet/cms-api`:** `DependenciesService.getDependents()` and `getDependencies()` consolidated the `filter`, `paginationArgs`, and `options`
+    parameters into a single `options` object. If you call these methods directly, merge the arguments:
 
     ```ts
     // Before
@@ -1377,7 +1548,8 @@
     service.getDependents(target, { filter, offset, limit, forceRefresh, sort });
     ```
 
-    **`@comet/cms-admin`:** The GQL queries passed to `DependenciesList` and `DependentsList` must now accept `$filter` and `$sort` variables and forward them to the `dependencies`/`dependents` field. Update your queries as follows:
+    **`@comet/cms-admin`:** The GQL queries passed to `DependenciesList` and `DependentsList` must now accept `$filter` and `$sort` variables and
+    forward them to the `dependencies`/`dependents` field. Update your queries as follows:
 
     ```graphql
     # DependentsList
@@ -1431,7 +1603,8 @@
 - 790e8d0: Remove the `filesInfoText` slot from `FileSelect`
 - 85b09a2: Replace `DependencyList` with `DependenciesList` and `DependentsList`
 
-    **Breaking change:** `DependencyList` has been removed. Use `DependenciesList` for queries returning `item.dependencies` and `DependentsList` for queries returning `item.dependents`.
+    **Breaking change:** `DependencyList` has been removed. Use `DependenciesList` for queries returning `item.dependencies` and `DependentsList` for
+    queries returning `item.dependents`.
 
 - 171c335: Redirects: add `domain` source type
 
@@ -1441,11 +1614,13 @@
 
 - 4c1aeb2: Add `noFollow` option to `ExternalLinkBlock`
 
-    Editors can now mark an external link as `nofollow` via a new checkbox in the admin form. When enabled, the rendered `<a>` tag receives `rel="nofollow"`. Existing links are unaffected by an automatic block-data migration that sets `noFollow` to `false`.
+    Editors can now mark an external link as `nofollow` via a new checkbox in the admin form. When enabled, the rendered `<a>` tag receives
+    `rel="nofollow"`. Existing links are unaffected by an automatic block-data migration that sets `noFollow` to `false`.
 
 - dc8f29c: Add `SitePreviewAction` to `DocumentInterface`
 
-    Allows overriding the site preview button in the page tree row actions on a per-document-type basis. When set, the provided component replaces the default preview `RowActionsItem`, enabling custom preview URL construction (e.g., using additional GraphQL queries or scope data).
+    Allows overriding the site preview button in the page tree row actions on a per-document-type basis. When set, the provided component replaces the
+    default preview `RowActionsItem`, enabling custom preview URL construction (e.g., using additional GraphQL queries or scope data).
 
     **Example**
 
@@ -1479,11 +1654,14 @@
     };
     ```
 
-- c0cee12: Add `placeholders` option to `createTipTapRichTextBlock` that allows inserting pre-defined placeholder tokens into the rich text editor. Placeholders are rendered as non-editable chips and can only be removed as a whole unit.
-- 7fbe2a7: Add `allowPageDelete` option to disable deletion of pages in the PageTree. When set to `false`, the delete option is hidden in the Admin UI and the API blocks deletion attempts.
+- c0cee12: Add `placeholders` option to `createTipTapRichTextBlock` that allows inserting pre-defined placeholder tokens into the rich text editor.
+  Placeholders are rendered as non-editable chips and can only be removed as a whole unit.
+- 7fbe2a7: Add `allowPageDelete` option to disable deletion of pages in the PageTree. When set to `false`, the delete option is hidden in the Admin UI
+  and the API blocks deletion attempts.
 - d7b77af: Add `onError` to `CometConfig` for centralized error reporting from all error boundaries
 
-    `CometConfigProvider` now accepts an optional `onError(error, errorInfo)` callback that is invoked whenever any descendant `ErrorBoundary` catches an error. Use this to forward errors to a reporting service such as Sentry.
+    `CometConfigProvider` now accepts an optional `onError(error, errorInfo)` callback that is invoked whenever any descendant `ErrorBoundary` catches
+    an error. Use this to forward errors to a reporting service such as Sentry.
 
     **Example**
 
@@ -1514,7 +1692,10 @@
 - 127a492: Add TipTapRichTextBlock as an alternative to RichTextBlock
 - c6703db: Add `multiple` prop to `FileField` for selecting multiple DAM files
 
-    `FileField` now accepts `multiple={true}` to select a list of DAM files instead of a single file. Multi-file values are typed as `GQLDamFileFieldFileFragment[]` (the same fragment used in single-file mode); the component renders a stacked list of files with per-row menu and remove actions. The picker dialog pre-checks the current selection via `initialFileIds` and returns the picked file ids on confirm. The single-file API is unchanged.
+    `FileField` now accepts `multiple={true}` to select a list of DAM files instead of a single file. Multi-file values are typed as
+    `GQLDamFileFieldFileFragment[]` (the same fragment used in single-file mode); the component renders a stacked list of files with per-row menu and
+    remove actions. The picker dialog pre-checks the current selection via `initialFileIds` and returns the picked file ids on confirm. The
+    single-file API is unchanged.
 
     **Example**
 
@@ -1525,11 +1706,15 @@
 - 25f7342: Export `PageTreeSelect`
 - 71dce06: Make DataGrid columns in DAM sortable
 
-    Make Name, Type/Format, Info, Creation, and Latest Change columns in the `FolderDataGrid` sortable via column header clicks, using the standard `muiGridSortToGql` pattern from generated grids. Remove the separate Sort dropdown from the toolbar. Sort state is now stored in URL params instead of localStorage.
+    Make Name, Type/Format, Info, Creation, and Latest Change columns in the `FolderDataGrid` sortable via column header clicks, using the standard
+    `muiGridSortToGql` pattern from generated grids. Remove the separate Sort dropdown from the toolbar. Sort state is now stored in URL params
+    instead of localStorage.
 
 - 7ab96c2: Add `SearchHeaderItem` component for full-text search
 
-    The `SearchHeaderItem` component renders a search input (intended for the header) that opens a dropdown with the results of the `myFullTextSearch` query. The search is restricted to the currently selected content scope. Clicking a result opens the corresponding entity using the `entityDependencyMap` from the `DependenciesConfig` (the same mechanism used by warnings and dependencies).
+    The `SearchHeaderItem` component renders a search input (intended for the header) that opens a dropdown with the results of the `myFullTextSearch`
+    query. The search is restricted to the currently selected content scope. Clicking a result opens the corresponding entity using the
+    `entityDependencyMap` from the `DependenciesConfig` (the same mechanism used by warnings and dependencies).
 
     **Example**
 
@@ -1546,7 +1731,11 @@
 - 8ad9dd8: Add support for deleting multiple redirects in the grid
 - bc57b4a: Add support for child blocks in `createTipTapRichTextBlock`
 
-    Child blocks can now be embedded into the TipTap rich text editor, similar to the existing link feature. Configure the supported blocks via the new `childBlocks` option (both admin and API): a record keyed by a stable key, where each entry is `{ block, display }`. `display` is either `"block"` (a standalone block element on its own line) or `"inline"` (rendered inline within the surrounding text). A "+" button in the toolbar opens a menu listing the configured child blocks. Selecting one opens a dialog with the block's Admin component; on confirmation, the block is inserted into the editor as a non-editable preview that can be edited (by clicking it) or removed.
+    Child blocks can now be embedded into the TipTap rich text editor, similar to the existing link feature. Configure the supported blocks via the
+    new `childBlocks` option (both admin and API): a record keyed by a stable key, where each entry is `{ block, display }`. `display` is either
+    `"block"` (a standalone block element on its own line) or `"inline"` (rendered inline within the surrounding text). A "+" button in the toolbar
+    opens a menu listing the configured child blocks. Selecting one opens a dialog with the block's Admin component; on confirmation, the block is
+    inserted into the editor as a non-editable preview that can be edited (by clicking it) or removed.
 
     **Example**
 
@@ -1601,7 +1790,8 @@
 
     **Page tree integration**
 
-    The page tree context menu and bulk action toolbar automatically show a "Translate" action for pages. This translates the page name, slug, and document content.
+    The page tree context menu and bulk action toolbar automatically show a "Translate" action for pages. This translates the page name, slug, and
+    document content.
 
 ### Patch Changes
 
@@ -1609,34 +1799,47 @@
 - 1475f4a: Hide selective actions of DAM more actions menu in `ChooseDamFileDialog`
 - 3cbf0ff: Show `ArchivedTag` next to the title on the DAM file detail page
 
-    Previously the archived state was only visible in the DAM file list, which could be confusing when opening an archived file's detail page via link.
+    Previously the archived state was only visible in the DAM file list, which could be confusing when opening an archived file's detail page via
+    link.
 
 - 8a93124: Fix `hideContextMenu` not hiding the context menu column in the DAM `DataGrid`
 
-    The visibility flag was applied to a no-longer-existing `contextMenu` column id; the column had been renamed to `actions`. The flag now targets the correct column.
+    The visibility flag was applied to a no-longer-existing `contextMenu` column id; the column had been renamed to `actions`. The flag now targets
+    the correct column.
 
 - 0e9189b: Export `AnonymousBlockInterface` type
 - fa5c7a4: Fix `FileField` breaking image block selection
 
-    The `DamFileFieldFile` fragment lost the image dimensions (`width`, `height`, `cropArea`) needed by `DamImageBlock`/`PixelImageBlock`. Selecting an image inside an image block crashed because those fields were missing. Restored them on the fragment.
+    The `DamFileFieldFile` fragment lost the image dimensions (`width`, `height`, `cropArea`) needed by `DamImageBlock`/`PixelImageBlock`. Selecting
+    an image inside an image block crashed because those fields were missing. Restored them on the fragment.
 
-    Composing the fragment into a parent collection (e.g. a many-to-many to `DamFile`) exposed a Mikro-ORM gotcha: `Collection.loadItems()` does not honor `eager: true`, so each loaded `DamFile` had an uninitialized `image` Reference and GraphQL threw `Cannot return null for non-nullable field DamFileImage.width`. Added an `image` `@ResolveField` on `FilesResolver` that initializes the Reference if needed, so consumers don't have to remember to populate it.
+    Composing the fragment into a parent collection (e.g. a many-to-many to `DamFile`) exposed a Mikro-ORM gotcha: `Collection.loadItems()` does not
+    honor `eager: true`, so each loaded `DamFile` had an uninitialized `image` Reference and GraphQL threw
+    `Cannot return null for non-nullable field DamFileImage.width`. Added an `image` `@ResolveField` on `FilesResolver` that initializes the Reference
+    if needed, so consumers don't have to remember to populate it.
 
 - 5d006c1: Fix `1-NaN of NaN` pagination footer and `rowCount` warning in DAM `FolderDataGrid`
 
-    The grid now routes `totalCount` through `useBufferedRowCount`, so `rowCount` stays a number across refetches instead of becoming `undefined` while data is loading.
+    The grid now routes `totalCount` through `useBufferedRowCount`, so `rowCount` stays a number across refetches instead of becoming `undefined`
+    while data is loading.
 
 - 31d9296: Fix duplicate TipTap `'link'` extension warning by explicitly disabling StarterKit's built-in Link extension
 
-    StarterKit (v3+) includes `@tiptap/extension-link` by default. Since we register our own `CmsLink` mark (also named `"link"`), this caused a "Duplicate extension names found: ['link']" warning. Setting `link: false` in `StarterKit.configure()` resolves this.
+    StarterKit (v3+) includes `@tiptap/extension-link` by default. Since we register our own `CmsLink` mark (also named `"link"`), this caused a
+    "Duplicate extension names found: ['link']" warning. Setting `link: false` in `StarterKit.configure()` resolves this.
 
 - c7f80e9: Fix page search not expanding the tree when navigating between matches after "Collapse all"
 
-    Previously, jumping to the next or previous search match only scrolled to the match without expanding its collapsed ancestors. After collapsing the tree via "Collapse all" during an active search, continuing the search revealed nothing. Navigating between matches now re-expands the current match's ancestors before scrolling to it.
+    Previously, jumping to the next or previous search match only scrolled to the match without expanding its collapsed ancestors. After collapsing
+    the tree via "Collapse all" during an active search, continuing the search revealed nothing. Navigating between matches now re-expands the current
+    match's ancestors before scrolling to it.
 
 - ae85ba9: Fix `TipTapRichTextBlock` toolbar colors to match the existing `RichTextBlock` toolbar
 
-    The TipTap toolbar incorrectly used Comet's `greyPalette` (where `greyPalette[100]` is `#D9D9D9`) for the toolbar background, button icon, hover, and disabled states. This made the toolbar look noticeably darker than the existing Draft.js-based `RichTextBlock` toolbar, which uses MUI's lighter `grey` palette (`grey[100]` is `#F5F5F5`). The TipTap toolbar now uses the same MUI grey shades for these states so the two toolbars look consistent.
+    The TipTap toolbar incorrectly used Comet's `greyPalette` (where `greyPalette[100]` is `#D9D9D9`) for the toolbar background, button icon, hover,
+    and disabled states. This made the toolbar look noticeably darker than the existing Draft.js-based `RichTextBlock` toolbar, which uses MUI's
+    lighter `grey` palette (`grey[100]` is `#F5F5F5`). The TipTap toolbar now uses the same MUI grey shades for these states so the two toolbars look
+    consistent.
 
 - b459ec7: Reduce published package size by keeping non-runtime build artifacts out of the bundle
 - f29b2d7: Deprecate `ChooseFileDialog` export
@@ -1645,16 +1848,18 @@
 
 - 5e87236: Remove pagination from `StartBuildsDialog` data grid
 
-    The `buildTemplates` query always returns all templates, so the page-based pagination in the dialog grid was misleading. All templates are now displayed at once.
+    The `buildTemplates` query always returns all templates, so the page-based pagination in the dialog grid was misleading. All templates are now
+    displayed at once.
 
 - 4729b3f: Prevent links in the `TableBlock` RTE cell preview from opening when editing a cell
 
-    Double-clicking a cell to edit it would open any link in the preview.
-    Pointer events are now disabled on the preview, while text selection still works.
+    Double-clicking a cell to edit it would open any link in the preview. Pointer events are now disabled on the preview, while text selection still
+    works.
 
 - ab5e547: Validate the SEO block's structured data field as JSON
 
-    The structured data field in the SEO block now shows a validation error when the entered value is not valid JSON. This matches the existing API-side `@IsJSON()` validation and prevents invalid payloads from being saved.
+    The structured data field in the SEO block now shows a validation error when the entered value is not valid JSON. This matches the existing
+    API-side `@IsJSON()` validation and prevents invalid payloads from being saved.
 
 - Updated dependencies [92281f1]
 - Updated dependencies [15e771b]
@@ -1691,12 +1896,16 @@
 
 - 4c1aeb2: Add `noFollow` option to `ExternalLinkBlock`
 
-    Editors can now mark an external link as `nofollow` via a new checkbox in the admin form. When enabled, the rendered `<a>` tag receives `rel="nofollow"`. Existing links are unaffected by an automatic block-data migration that sets `noFollow` to `false`.
+    Editors can now mark an external link as `nofollow` via a new checkbox in the admin form. When enabled, the rendered `<a>` tag receives
+    `rel="nofollow"`. Existing links are unaffected by an automatic block-data migration that sets `noFollow` to `false`.
 
-- 7fbe2a7: Add `allowPageDelete` option to disable deletion of pages in the PageTree. When set to `false`, the delete option is hidden in the Admin UI and the API blocks deletion attempts.
+- 7fbe2a7: Add `allowPageDelete` option to disable deletion of pages in the PageTree. When set to `false`, the delete option is hidden in the Admin UI
+  and the API blocks deletion attempts.
 - 7ab96c2: Add `SearchHeaderItem` component for full-text search
 
-    The `SearchHeaderItem` component renders a search input (intended for the header) that opens a dropdown with the results of the `myFullTextSearch` query. The search is restricted to the currently selected content scope. Clicking a result opens the corresponding entity using the `entityDependencyMap` from the `DependenciesConfig` (the same mechanism used by warnings and dependencies).
+    The `SearchHeaderItem` component renders a search input (intended for the header) that opens a dropdown with the results of the `myFullTextSearch`
+    query. The search is restricted to the currently selected content scope. Clicking a result opens the corresponding entity using the
+    `entityDependencyMap` from the `DependenciesConfig` (the same mechanism used by warnings and dependencies).
 
     **Example**
 
@@ -1715,12 +1924,15 @@
 - 0e9189b: Export `AnonymousBlockInterface` type
 - c7f80e9: Fix page search not expanding the tree when navigating between matches after "Collapse all"
 
-    Previously, jumping to the next or previous search match only scrolled to the match without expanding its collapsed ancestors. After collapsing the tree via "Collapse all" during an active search, continuing the search revealed nothing. Navigating between matches now re-expands the current match's ancestors before scrolling to it.
+    Previously, jumping to the next or previous search match only scrolled to the match without expanding its collapsed ancestors. After collapsing
+    the tree via "Collapse all" during an active search, continuing the search revealed nothing. Navigating between matches now re-expands the current
+    match's ancestors before scrolling to it.
 
 - b459ec7: Reduce published package size by keeping non-runtime build artifacts out of the bundle
 - 5e87236: Remove pagination from `StartBuildsDialog` data grid
 
-    The `buildTemplates` query always returns all templates, so the page-based pagination in the dialog grid was misleading. All templates are now displayed at once.
+    The `buildTemplates` query always returns all templates, so the page-based pagination in the dialog grid was misleading. All templates are now
+    displayed at once.
 
 - Updated dependencies [15e771b]
 - Updated dependencies [1a83c01]
@@ -1737,7 +1949,8 @@
 
 ### Minor Changes
 
-- c0cee12: Add `placeholders` option to `createTipTapRichTextBlock` that allows inserting pre-defined placeholder tokens into the rich text editor. Placeholders are rendered as non-editable chips and can only be removed as a whole unit.
+- c0cee12: Add `placeholders` option to `createTipTapRichTextBlock` that allows inserting pre-defined placeholder tokens into the rich text editor.
+  Placeholders are rendered as non-editable chips and can only be removed as a whole unit.
 - 8cb0844: Export `isLinkTarget` and `validateLinkTarget`
 - 8ad9dd8: Add support for deleting multiple redirects in the grid
 
@@ -1745,11 +1958,13 @@
 
 - 3cbf0ff: Show `ArchivedTag` next to the title on the DAM file detail page
 
-    Previously the archived state was only visible in the DAM file list, which could be confusing when opening an archived file's detail page via link.
+    Previously the archived state was only visible in the DAM file list, which could be confusing when opening an archived file's detail page via
+    link.
 
 - 5d006c1: Fix `1-NaN of NaN` pagination footer and `rowCount` warning in DAM `FolderDataGrid`
 
-    The grid now routes `totalCount` through `useBufferedRowCount`, so `rowCount` stays a number across refetches instead of becoming `undefined` while data is loading.
+    The grid now routes `totalCount` through `useBufferedRowCount`, so `rowCount` stays a number across refetches instead of becoming `undefined`
+    while data is loading.
 
 - Updated dependencies [fdabaf1]
     - @comet/admin@9.0.0-beta.5
@@ -1763,7 +1978,8 @@
 
 - d7b77af: Add `onError` to `CometConfig` for centralized error reporting from all error boundaries
 
-    `CometConfigProvider` now accepts an optional `onError(error, errorInfo)` callback that is invoked whenever any descendant `ErrorBoundary` catches an error. Use this to forward errors to a reporting service such as Sentry.
+    `CometConfigProvider` now accepts an optional `onError(error, errorInfo)` callback that is invoked whenever any descendant `ErrorBoundary` catches
+    an error. Use this to forward errors to a reporting service such as Sentry.
 
     **Example**
 
@@ -1792,7 +2008,10 @@
 - 127a492: Add TipTapRichTextBlock as an alternative to RichTextBlock
 - c6703db: Add `multiple` prop to `FileField` for selecting multiple DAM files
 
-    `FileField` now accepts `multiple={true}` to select a list of DAM files instead of a single file. Multi-file values are typed as `GQLDamFileFieldFileFragment[]` (the same fragment used in single-file mode); the component renders a stacked list of files with per-row menu and remove actions. The picker dialog pre-checks the current selection via `initialFileIds` and returns the picked file ids on confirm. The single-file API is unchanged.
+    `FileField` now accepts `multiple={true}` to select a list of DAM files instead of a single file. Multi-file values are typed as
+    `GQLDamFileFieldFileFragment[]` (the same fragment used in single-file mode); the component renders a stacked list of files with per-row menu and
+    remove actions. The picker dialog pre-checks the current selection via `initialFileIds` and returns the picked file ids on confirm. The
+    single-file API is unchanged.
 
     **Example**
 
@@ -1845,27 +2064,37 @@
 
     **Page tree integration**
 
-    The page tree context menu and bulk action toolbar automatically show a "Translate" action for pages. This translates the page name, slug, and document content.
+    The page tree context menu and bulk action toolbar automatically show a "Translate" action for pages. This translates the page name, slug, and
+    document content.
 
 ### Patch Changes
 
 - fa5c7a4: Fix `FileField` breaking image block selection
 
-    The `DamFileFieldFile` fragment lost the image dimensions (`width`, `height`, `cropArea`) needed by `DamImageBlock`/`PixelImageBlock`. Selecting an image inside an image block crashed because those fields were missing. Restored them on the fragment.
+    The `DamFileFieldFile` fragment lost the image dimensions (`width`, `height`, `cropArea`) needed by `DamImageBlock`/`PixelImageBlock`. Selecting
+    an image inside an image block crashed because those fields were missing. Restored them on the fragment.
 
-    Composing the fragment into a parent collection (e.g. a many-to-many to `DamFile`) exposed a Mikro-ORM gotcha: `Collection.loadItems()` does not honor `eager: true`, so each loaded `DamFile` had an uninitialized `image` Reference and GraphQL threw `Cannot return null for non-nullable field DamFileImage.width`. Added an `image` `@ResolveField` on `FilesResolver` that initializes the Reference if needed, so consumers don't have to remember to populate it.
+    Composing the fragment into a parent collection (e.g. a many-to-many to `DamFile`) exposed a Mikro-ORM gotcha: `Collection.loadItems()` does not
+    honor `eager: true`, so each loaded `DamFile` had an uninitialized `image` Reference and GraphQL threw
+    `Cannot return null for non-nullable field DamFileImage.width`. Added an `image` `@ResolveField` on `FilesResolver` that initializes the Reference
+    if needed, so consumers don't have to remember to populate it.
 
 - 31d9296: Fix duplicate TipTap `'link'` extension warning by explicitly disabling StarterKit's built-in Link extension
 
-    StarterKit (v3+) includes `@tiptap/extension-link` by default. Since we register our own `CmsLink` mark (also named `"link"`), this caused a "Duplicate extension names found: ['link']" warning. Setting `link: false` in `StarterKit.configure()` resolves this.
+    StarterKit (v3+) includes `@tiptap/extension-link` by default. Since we register our own `CmsLink` mark (also named `"link"`), this caused a
+    "Duplicate extension names found: ['link']" warning. Setting `link: false` in `StarterKit.configure()` resolves this.
 
 - ae85ba9: Fix `TipTapRichTextBlock` toolbar colors to match the existing `RichTextBlock` toolbar
 
-    The TipTap toolbar incorrectly used Comet's `greyPalette` (where `greyPalette[100]` is `#D9D9D9`) for the toolbar background, button icon, hover, and disabled states. This made the toolbar look noticeably darker than the existing Draft.js-based `RichTextBlock` toolbar, which uses MUI's lighter `grey` palette (`grey[100]` is `#F5F5F5`). The TipTap toolbar now uses the same MUI grey shades for these states so the two toolbars look consistent.
+    The TipTap toolbar incorrectly used Comet's `greyPalette` (where `greyPalette[100]` is `#D9D9D9`) for the toolbar background, button icon, hover,
+    and disabled states. This made the toolbar look noticeably darker than the existing Draft.js-based `RichTextBlock` toolbar, which uses MUI's
+    lighter `grey` palette (`grey[100]` is `#F5F5F5`). The TipTap toolbar now uses the same MUI grey shades for these states so the two toolbars look
+    consistent.
 
 - ab5e547: Validate the SEO block's structured data field as JSON
 
-    The structured data field in the SEO block now shows a validation error when the entered value is not valid JSON. This matches the existing API-side `@IsJSON()` validation and prevents invalid payloads from being saved.
+    The structured data field in the SEO block now shows a validation error when the entered value is not valid JSON. This matches the existing
+    API-side `@IsJSON()` validation and prevents invalid payloads from being saved.
 
 - Updated dependencies [d7b77af]
 - Updated dependencies [8e40458]
@@ -1882,7 +2111,8 @@
 
 - dc8f29c: Add `SitePreviewAction` to `DocumentInterface`
 
-    Allows overriding the site preview button in the page tree row actions on a per-document-type basis. When set, the provided component replaces the default preview `RowActionsItem`, enabling custom preview URL construction (e.g., using additional GraphQL queries or scope data).
+    Allows overriding the site preview button in the page tree row actions on a per-document-type basis. When set, the provided component replaces the
+    default preview `RowActionsItem`, enabling custom preview URL construction (e.g., using additional GraphQL queries or scope data).
 
     **Example**
 
@@ -1918,14 +2148,17 @@
 
 - 71dce06: Make DataGrid columns in DAM sortable
 
-    Make Name, Type/Format, Info, Creation, and Latest Change columns in the `FolderDataGrid` sortable via column header clicks, using the standard `muiGridSortToGql` pattern from generated grids. Remove the separate Sort dropdown from the toolbar. Sort state is now stored in URL params instead of localStorage.
+    Make Name, Type/Format, Info, Creation, and Latest Change columns in the `FolderDataGrid` sortable via column header clicks, using the standard
+    `muiGridSortToGql` pattern from generated grids. Remove the separate Sort dropdown from the toolbar. Sort state is now stored in URL params
+    instead of localStorage.
 
 ### Patch Changes
 
 - 1475f4a: Hide selective actions of DAM more actions menu in `ChooseDamFileDialog`
 - 8a93124: Fix `hideContextMenu` not hiding the context menu column in the DAM `DataGrid`
 
-    The visibility flag was applied to a no-longer-existing `contextMenu` column id; the column had been renamed to `actions`. The flag now targets the correct column.
+    The visibility flag was applied to a no-longer-existing `contextMenu` column id; the column had been renamed to `actions`. The flag now targets
+    the correct column.
 
 - f29b2d7: Deprecate `ChooseFileDialog` export
 
@@ -1933,8 +2166,8 @@
 
 - 4729b3f: Prevent links in the `TableBlock` RTE cell preview from opening when editing a cell
 
-    Double-clicking a cell to edit it would open any link in the preview.
-    Pointer events are now disabled on the preview, while text selection still works.
+    Double-clicking a cell to edit it would open any link in the preview. Pointer events are now disabled on the preview, while text selection still
+    works.
 
 - Updated dependencies [cabba53]
 - Updated dependencies [3c81ff0]
@@ -1972,13 +2205,16 @@
 
 - 8c2fdde: Add filtering and sorting to `DependenciesList` and `DependentsList`
 
-    Users can now filter dependencies/dependents by name, type, secondary information, and visibility, and sort by all columns. A default filter shows only visible items. The `GqlFilter` type is now exported from `@comet/admin`.
+    Users can now filter dependencies/dependents by name, type, secondary information, and visibility, and sort by all columns. A default filter shows
+    only visible items. The `GqlFilter` type is now exported from `@comet/admin`.
 
     **Breaking changes:**
 
-    **`@comet/cms-api`:** `DependencyFilter.targetGraphqlObjectType` and `DependentFilter.rootGraphqlObjectType` changed from `string` to `StringFilter`. Update any code passing a plain string to use `{ equal: "..." }` instead.
+    **`@comet/cms-api`:** `DependencyFilter.targetGraphqlObjectType` and `DependentFilter.rootGraphqlObjectType` changed from `string` to
+    `StringFilter`. Update any code passing a plain string to use `{ equal: "..." }` instead.
 
-    **`@comet/cms-api`:** `DependenciesService.getDependents()` and `getDependencies()` consolidated the `filter`, `paginationArgs`, and `options` parameters into a single `options` object. If you call these methods directly, merge the arguments:
+    **`@comet/cms-api`:** `DependenciesService.getDependents()` and `getDependencies()` consolidated the `filter`, `paginationArgs`, and `options`
+    parameters into a single `options` object. If you call these methods directly, merge the arguments:
 
     ```ts
     // Before
@@ -1988,7 +2224,8 @@
     service.getDependents(target, { filter, offset, limit, forceRefresh, sort });
     ```
 
-    **`@comet/cms-admin`:** The GQL queries passed to `DependenciesList` and `DependentsList` must now accept `$filter` and `$sort` variables and forward them to the `dependencies`/`dependents` field. Update your queries as follows:
+    **`@comet/cms-admin`:** The GQL queries passed to `DependenciesList` and `DependentsList` must now accept `$filter` and `$sort` variables and
+    forward them to the `dependencies`/`dependents` field. Update your queries as follows:
 
     ```graphql
     # DependentsList
@@ -2032,7 +2269,8 @@
 
 - 85b09a2: Replace `DependencyList` with `DependenciesList` and `DependentsList`
 
-    **Breaking change:** `DependencyList` has been removed. Use `DependenciesList` for queries returning `item.dependencies` and `DependentsList` for queries returning `item.dependents`.
+    **Breaking change:** `DependencyList` has been removed. Use `DependenciesList` for queries returning `item.dependencies` and `DependentsList` for
+    queries returning `item.dependents`.
 
 - 171c335: Redirects: add `domain` source type
 
@@ -2131,7 +2369,9 @@
 
 - ed029fb: Export `CurrentUserContext` from `@comet/cms-admin`
 
-    `CurrentUserContext` is now exported so that consumers can directly access the React context. This is needed for use cases such as providing a custom implementation of the context (e.g. in tests or in applications that manage their own user context) and for components that need to consume the context directly rather than through the `useCurrentUser` hook.
+    `CurrentUserContext` is now exported so that consumers can directly access the React context. This is needed for use cases such as providing a
+    custom implementation of the context (e.g. in tests or in applications that manage their own user context) and for components that need to consume
+    the context directly rather than through the `useCurrentUser` hook.
 
 - Updated dependencies [0ce431c]
 - Updated dependencies [d344f53]
@@ -2180,9 +2420,11 @@
 
 - 2bbb9c1: Fix scope not switching when impersonating a user
 
-    Previously, the `ContentScopeProvider` blindly restored the scope from localStorage, which could redirect impersonated users to scopes they don't have access to.
+    Previously, the `ContentScopeProvider` blindly restored the scope from localStorage, which could redirect impersonated users to scopes they don't
+    have access to.
 
-    Now, the stored scope is validated against the user's allowed scopes before being applied. If the stored scope is not allowed, it is cleared from localStorage and the default scope is used instead.
+    Now, the stored scope is validated against the user's allowed scopes before being applied. If the stored scope is not allowed, it is cleared from
+    localStorage and the default scope is used instead.
 
     Additionally, the `NODE_ENV` guard on persisting the selected scope to localStorage is removed so scope persistence is also done locally again.
 
@@ -2324,7 +2566,8 @@
 
 ### Minor Changes
 
-- e62d6bd: Add support for temporary file uploads with configurable expiration times. The `expiresIn` duration can be set as a default value in the module configuration, and can be overridden by setting the value when using the `FileUploadsService` or sending the request to the upload endpoint.
+- e62d6bd: Add support for temporary file uploads with configurable expiration times. The `expiresIn` duration can be set as a default value in the
+  module configuration, and can be overridden by setting the value when using the `FileUploadsService` or sending the request to the upload endpoint.
 
     Files are automatically validated for expiration when accessed, and expired files are cleared every minute in the background.
 
@@ -2376,9 +2619,12 @@
 
     I want to manually assign them the permission `products` but only for the scope `{ domain: "main", language: "de" }`.
 
-    Previously, this wasn't possible because when assigning specific scopes for a permission, the scopes a user already had couldn’t be deselected. (In our scenario, I couldn’t deselect `{ domain: "main", language: "en" }`. So I had no other choice but giving the user the `products` permission for both scopes.)
+    Previously, this wasn't possible because when assigning specific scopes for a permission, the scopes a user already had couldn’t be deselected.
+    (In our scenario, I couldn’t deselect `{ domain: "main", language: "en" }`. So I had no other choice but giving the user the `products` permission
+    for both scopes.)
 
-    Now, all scopes are selectable / de-selectable in the dialog. So in our scenario, I can now assign the `products` permission only for `{ domain: "main", language: "de" }`.
+    Now, all scopes are selectable / de-selectable in the dialog. So in our scenario, I can now assign the `products` permission only for
+    `{ domain: "main", language: "de" }`.
 
 - Updated dependencies [6c5578a]
     - @comet/admin@8.6.0
@@ -2490,7 +2736,8 @@
 
 - 8ba4f62: Prevent phishing in SitePreview
 
-    Affected applications: if the property `resolvePath` of the `SitePreview` component returns the plain path. The default implementation in the starter is not affected.
+    Affected applications: if the property `resolvePath` of the `SitePreview` component returns the plain path. The default implementation in the
+    starter is not affected.
 
 - 8d3d048: Add `tags` property to block factories to support adding translatable key words and improve searching for blocks in the `AddBlockDrawer`
 
@@ -2542,7 +2789,8 @@
 - ec0c8bd: Display the DAM file path in `EditImageDialog`
 - 0e0eb90: Add toGqlFilter callback to GridColDefExtension
 
-    This allows to map custom filters to more complex gql filter structures, especially if it's required to combine multiple gql-filter objects with `and` or `or`.
+    This allows to map custom filters to more complex gql filter structures, especially if it's required to combine multiple gql-filter objects with
+    `and` or `or`.
 
 ### Patch Changes
 
@@ -2628,7 +2876,8 @@
 
 - ef1c645: Add warnings feature
 
-    The warnings module can be used to display application-wide warnings in the admin. See the [docs](https://docs.comet-dxp.com/docs/features-modules/warning-module) for more information.
+    The warnings module can be used to display application-wide warnings in the admin. See the
+    [docs](https://docs.comet-dxp.com/docs/features-modules/warning-module) for more information.
 
 - 9ddb6c4: Remove deprecated `readClipboard` and `writeClipboard` helpers
 
@@ -2638,10 +2887,10 @@
 - b039dcb: Remove `imgproxyConfig` from `CometConfigProvider` and move `maxSrcResolution` to `damConfig`
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
-- 8e193a3: Introduce a strongly-typed permission system using the new `Permission` GraphQL enum and `Permission` type, replacing previous string-based permissions.
+- 8e193a3: Introduce a strongly-typed permission system using the new `Permission` GraphQL enum and `Permission` type, replacing previous string-based
+  permissions.
 
     **Breaking changes**
     1. **Mandatory `requiredPermission`**: The `@CrudGenerator` decorator now requires the `requiredPermission` parameter to be explicitly specified
@@ -2649,13 +2898,12 @@
 
 - e7ad83b: Remove `Grid` layout responsibility from `DashboardWidgetRoot`.
 
-    The component `DashboardWidgetRoot` no longer wraps its content inside a `<Grid>` component. This change delegates layout responsibility (e.g., grid column sizing) to the parent component.
+    The component `DashboardWidgetRoot` no longer wraps its content inside a `<Grid>` component. This change delegates layout responsibility (e.g.,
+    grid column sizing) to the parent component.
 
-    **Before:**
-    `DashboardWidgetRoot` was always wrapped in `<Grid size={{ xs: 12, lg: 6 }}>`.
+    **Before:** `DashboardWidgetRoot` was always wrapped in `<Grid size={{ xs: 12, lg: 6 }}>`.
 
-    **After:**
-    No layout assumptions — parent components must now position the widget explicitly.
+    **After:** No layout assumptions — parent components must now position the widget explicitly.
 
     This change may require updates where `DashboardWidgetRoot` is used inside grid layouts.
 
@@ -2667,9 +2915,8 @@
 
 - b10c4f9: Merge providers into new `CometConfigProvider`
 
-    Previously, each module (e.g., DAM) had its own provider used for configuration.
-    This led to crowding the application since most applications use multiple CMS features.
-    A new `CometConfigProvider` provider is introduced to use instead.
+    Previously, each module (e.g., DAM) had its own provider used for configuration. This led to crowding the application since most applications use
+    multiple CMS features. A new `CometConfigProvider` provider is introduced to use instead.
 
     **Example**
 
@@ -2699,7 +2946,8 @@
     ```
 
     **Breaking changes**
-    - Multiple exports have been removed: `CmsBlockContext`, `CmsBlockContextProvider`, `useCmsBlockContext`, `BuildInformationProvider`, `DamConfigProvider`, `useDamConfig`, `DependenciesConfigProvider`, `useDependenciesConfig`, `LocaleProvider`, `SitesConfigProvider`
+    - Multiple exports have been removed: `CmsBlockContext`, `CmsBlockContextProvider`, `useCmsBlockContext`, `BuildInformationProvider`,
+      `DamConfigProvider`, `useDamConfig`, `DependenciesConfigProvider`, `useDependenciesConfig`, `LocaleProvider`, `SitesConfigProvider`
     - `useLocale` has been renamed to `useContentLanguage`
     - `useSitesConfig` has been renamed to `useSiteConfigs`
 
@@ -2710,8 +2958,7 @@
 
 - de6d677: Bump @mui/x-data-grid peer dependency to v7
 
-    This has breaking changes in DataGrid.
-    Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v6/)>) to upgrade.
+    This has breaking changes in DataGrid. Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v6/)>) to upgrade.
 
     As well, be aware if you have a date in the data grid, you will need to add a `valueGetter`
 
@@ -2727,7 +2974,8 @@
         />
     ```
 
-    Also, be aware if you have a `valueGetter` or `valueFormatter` in the data grid, you will need to change the arguments passing to the functions. Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
+    Also, be aware if you have a `valueGetter` or `valueFormatter` in the data grid, you will need to change the arguments passing to the functions.
+    Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
 
     ```diff
         <DataGrid
@@ -2746,17 +2994,13 @@
 
 - 9c3f72e: Make impersonation usable for non root users.
 
-    If activated, impersonation is only available if the impersonating user
-    has as many or fewer permissions and content scopes as the user to impersonate.
-    Since this is an expensive calculation the button to impersonate is only
-    available in the detail view of the user and has been removed from the list
-    view.
+    If activated, impersonation is only available if the impersonating user has as many or fewer permissions and content scopes as the user to
+    impersonate. Since this is an expensive calculation the button to impersonate is only available in the detail view of the user and has been
+    removed from the list view.
 
-    When enabling the `impersonation` permission for non root users the
-    permission should also be added to `requiredPermission` for
-    `UserPermissionsPage`. This enables the user to select the user to impersonate.
-    Nevertheless, without the `userPermissions` permission it's not possible to
-    change permission of users.
+    When enabling the `impersonation` permission for non root users the permission should also be added to `requiredPermission` for
+    `UserPermissionsPage`. This enables the user to select the user to impersonate. Nevertheless, without the `userPermissions` permission it's not
+    possible to change permission of users.
 
 - 04e308a: Upgrade from MUI v5 to v7
 
@@ -2778,14 +3022,12 @@
 
 - 487fd69: Use ContentScope interface augmentation in admin
 
-    The export `ContentScopeInterface` has been renamed to `ContentScope`.
-    Also, generics have been removed from `ContentScopeSelect`, `ContentScopeControls` and `useContentScope`.
-    All these things hardly were used in projects.
+    The export `ContentScopeInterface` has been renamed to `ContentScope`. Also, generics have been removed from `ContentScopeSelect`,
+    `ContentScopeControls` and `useContentScope`. All these things hardly were used in projects.
 
 - cfa2f85: Bump @mui/x-data-grid peer dependency to v6
 
-    This has breaking changes in DataGrid.
-    Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v5)>) to upgrade.
+    This has breaking changes in DataGrid. Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v5)>) to upgrade.
 
     The `useDataGridRemote` hook has been changed to match the updated DataGrid props:
 
@@ -2807,9 +3049,8 @@
 
 - 9ddb6c4: Merge `@comet/blocks-admin` into `@comet/cms-admin`
 
-    The dedicated `@comet/blocks-admin` package was originally introduced to support projects without CMS parts.
-    It turned out that this is never the case, so the separation doesn't make sense anymore.
-    Therefore, the `@comet/blocks-admin` is merged into this package.
+    The dedicated `@comet/blocks-admin` package was originally introduced to support projects without CMS parts. It turned out that this is never the
+    case, so the separation doesn't make sense anymore. Therefore, the `@comet/blocks-admin` is merged into this package.
 
     **Breaking changes**
     - The `@comet/blocks-admin` package doesn't exist anymore
@@ -2945,12 +3186,11 @@
 
     Previously, when copying a page from another instance (e.g., staging to dev), COMET would try to download the files from the other instance.
 
-    Files from another instance were recognized by looking at their file URL.
-    If the domain was different from the current domain, COMET would try to download the file.
+    Files from another instance were recognized by looking at their file URL. If the domain was different from the current domain, COMET would try to
+    download the file.
 
-    This doesn't work anymore because now we only have relative file URLs.
-    It also sometimes caused issues with the file download, e.g., when the file was not available anymore.
-    Therefore, we removed this feature.
+    This doesn't work anymore because now we only have relative file URLs. It also sometimes caused issues with the file download, e.g., when the file
+    was not available anymore. Therefore, we removed this feature.
 
 - 2a9f23d: Support block preview scope for BFF requests
 
@@ -2966,14 +3206,14 @@
     Prevents phishing attacks.
 
 - e983344: Adapt styling of `RedirectActiveness` dropdown to align with Comet DXP design
-- 286fbfb: Added missing prop types to `FileUploadFieldProps` that are forwarded to `FinalFormFileUpload`, ensuring consistent typing and easier customization.
+- 286fbfb: Added missing prop types to `FileUploadFieldProps` that are forwarded to `FinalFormFileUpload`, ensuring consistent typing and easier
+  customization.
 - cf1a829: Remove `video/avi`, `image/psd` and `video/x-m4v` from default accepted mimetypes
 
     None of this mimetypes had an actual impact:
     - `video/avi` doesn't actually exist
     - `image/psd` doesn't exist / is non-standard
-    - `video/x-m4v` is a niche format and the mimetype is not widely used (e.g., Google Chrome and MacOS use `video/mp4`
-      instead)
+    - `video/x-m4v` is a niche format and the mimetype is not widely used (e.g., Google Chrome and MacOS use `video/mp4` instead)
 
     So removing them shouldn't have any noticeable effects.
 
@@ -2982,7 +3222,8 @@
 - 8f58741: Remove unused field `allowedImageSizes` from DamConfig
 - b4d1677: Copying a page between scopes with the same DAM scope now retains DAM file references
 
-    Previously, when copying a page from one scope to another and these scopes shared the same DAM scope, the copied page would lose all references to DAM files.
+    Previously, when copying a page from one scope to another and these scopes shared the same DAM scope, the copied page would lose all references to
+    DAM files.
 
     Example:
     - You copy a page from scope `{ domain: "main", language: "en" }` to `{ domain: "main", language: "de" }`
@@ -3064,7 +3305,8 @@
 
 - ef1c645: Add warnings feature
 
-    The warnings module can be used to display application-wide warnings in the admin. See the [docs](https://docs.comet-dxp.com/docs/features-modules/warning-module) for more information.
+    The warnings module can be used to display application-wide warnings in the admin. See the
+    [docs](https://docs.comet-dxp.com/docs/features-modules/warning-module) for more information.
 
 - 44915b9: Changed format for `useCurrentUser().allowedContentScopes`
     - Old: `{ [key]: string }[]`
@@ -3080,7 +3322,8 @@
 ### Patch Changes
 
 - e983344: Adapt styling of `RedirectActiveness` dropdown to align with Comet DXP design
-- 286fbfb: Added missing prop types to `FileUploadFieldProps` that are forwarded to `FinalFormFileUpload`, ensuring consistent typing and easier customization.
+- 286fbfb: Added missing prop types to `FileUploadFieldProps` that are forwarded to `FinalFormFileUpload`, ensuring consistent typing and easier
+  customization.
 - 44915b9: Fix returning duplicated entries in `useCurrentUser().allowedContentScopes`
 - Updated dependencies [9e3e943]
 - Updated dependencies [afc306b]
@@ -3101,23 +3344,18 @@
 
 - 9c3f72e: Make impersonation usable for non root users.
 
-    If activated, impersonation is only available if the impersonating user
-    has as many or fewer permissions and content scopes as the user to impersonate.
-    Since this is an expensive calculation the button to impersonate is only
-    available in the detail view of the user and has been removed from the list
-    view.
+    If activated, impersonation is only available if the impersonating user has as many or fewer permissions and content scopes as the user to
+    impersonate. Since this is an expensive calculation the button to impersonate is only available in the detail view of the user and has been
+    removed from the list view.
 
-    When enabling the `impersonation` permission for non root users the
-    permission should also be added to `requiredPermission` for
-    `UserPermissionsPage`. This enables the user to select the user to impersonate.
-    Nevertheless, without the `userPermissions` permission it's not possible to
-    change permission of users.
+    When enabling the `impersonation` permission for non root users the permission should also be added to `requiredPermission` for
+    `UserPermissionsPage`. This enables the user to select the user to impersonate. Nevertheless, without the `userPermissions` permission it's not
+    possible to change permission of users.
 
 - 487fd69: Use ContentScope interface augmentation in admin
 
-    The export `ContentScopeInterface` has been renamed to `ContentScope`.
-    Also, generics have been removed from `ContentScopeSelect`, `ContentScopeControls` and `useContentScope`.
-    All these things hardly were used in projects.
+    The export `ContentScopeInterface` has been renamed to `ContentScope`. Also, generics have been removed from `ContentScopeSelect`,
+    `ContentScopeControls` and `useContentScope`. All these things hardly were used in projects.
 
 ### Minor Changes
 
@@ -3216,14 +3454,12 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - b10c4f9: Merge providers into new `CometConfigProvider`
 
-    Previously, each module (e.g., DAM) had its own provider used for configuration.
-    This led to crowding the application since most applications use multiple CMS features.
-    A new `CometConfigProvider` provider is introduced to use instead.
+    Previously, each module (e.g., DAM) had its own provider used for configuration. This led to crowding the application since most applications use
+    multiple CMS features. A new `CometConfigProvider` provider is introduced to use instead.
 
     **Example**
 
@@ -3253,7 +3489,8 @@
     ```
 
     **Breaking changes**
-    - Multiple exports have been removed: `CmsBlockContext`, `CmsBlockContextProvider`, `useCmsBlockContext`, `BuildInformationProvider`, `DamConfigProvider`, `useDamConfig`, `DependenciesConfigProvider`, `useDependenciesConfig`, `LocaleProvider`, `SitesConfigProvider`
+    - Multiple exports have been removed: `CmsBlockContext`, `CmsBlockContextProvider`, `useCmsBlockContext`, `BuildInformationProvider`,
+      `DamConfigProvider`, `useDamConfig`, `DependenciesConfigProvider`, `useDependenciesConfig`, `LocaleProvider`, `SitesConfigProvider`
     - `useLocale` has been renamed to `useContentLanguage`
     - `useSitesConfig` has been renamed to `useSiteConfigs`
 
@@ -3310,9 +3547,9 @@
 - 682a674: Remove `BindBlockAdminComponent` from public API
 - 93a9f1d: Stay on same page when changing scopes
 
-    Previously, `redirectPathAfterChange` of `useContentScopeConfig` had to be explicitly set to ensure that the Admin stays on the same page after changing scopes.
-    This was often forgotten, resulting in redirects to the default page (usually the dashboard page).
-    Now, as it is the preferred behavior, the Admin will stay on the same page per default.
+    Previously, `redirectPathAfterChange` of `useContentScopeConfig` had to be explicitly set to ensure that the Admin stays on the same page after
+    changing scopes. This was often forgotten, resulting in redirects to the default page (usually the dashboard page). Now, as it is the preferred
+    behavior, the Admin will stay on the same page per default.
 
     To upgrade, perform the following changes:
     1. Remove the `path` prop from the `PagesPage` component
@@ -3332,8 +3569,7 @@
 
 - de6d677: Bump @mui/x-data-grid peer dependency to v7
 
-    This has breaking changes in DataGrid.
-    Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v6/)>) to upgrade.
+    This has breaking changes in DataGrid. Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v6/)>) to upgrade.
 
     As well, be aware if you have a date in the data grid, you will need to add a `valueGetter`
 
@@ -3349,7 +3585,8 @@
         />
     ```
 
-    Also, be aware if you have a `valueGetter` or `valueFormatter` in the data grid, you will need to change the arguments passing to the functions. Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
+    Also, be aware if you have a `valueGetter` or `valueFormatter` in the data grid, you will need to change the arguments passing to the functions.
+    Previously, arguments were passed as an object. Now, they are passed directly as individual parameters
 
     ```diff
         <DataGrid
@@ -3381,8 +3618,7 @@
 
 - cfa2f85: Bump @mui/x-data-grid peer dependency to v6
 
-    This has breaking changes in DataGrid.
-    Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v5)>) to upgrade.
+    This has breaking changes in DataGrid. Follow the official [migration guide](<(https://mui.com/x/migration/migration-data-grid-v5)>) to upgrade.
 
     The `useDataGridRemote` hook has been changed to match the updated DataGrid props:
 
@@ -3404,9 +3640,8 @@
 
 - 9ddb6c4: Merge `@comet/blocks-admin` into `@comet/cms-admin`
 
-    The dedicated `@comet/blocks-admin` package was originally introduced to support projects without CMS parts.
-    It turned out that this is never the case, so the separation doesn't make sense anymore.
-    Therefore, the `@comet/blocks-admin` is merged into this package.
+    The dedicated `@comet/blocks-admin` package was originally introduced to support projects without CMS parts. It turned out that this is never the
+    case, so the separation doesn't make sense anymore. Therefore, the `@comet/blocks-admin` is merged into this package.
 
     **Breaking changes**
     - The `@comet/blocks-admin` package doesn't exist anymore
@@ -3489,8 +3724,7 @@
     None of this mimetypes had an actual impact:
     - `video/avi` doesn't actually exist
     - `image/psd` doesn't exist / is non-standard
-    - `video/x-m4v` is a niche format and the mimetype is not widely used (e.g., Google Chrome and MacOS use `video/mp4`
-      instead)
+    - `video/x-m4v` is a niche format and the mimetype is not widely used (e.g., Google Chrome and MacOS use `video/mp4` instead)
 
     So removing them shouldn't have any noticeable effects.
 
@@ -3772,8 +4006,7 @@
 - 997b220fa: Adapt styling of the link dialog in `createRichTextBlock` to match the Comet DXP design
 - ed9282b3b: Improve the block preview of redirect targets
 
-    Display the redirect target in the first line.
-    Move additional information (type, path) to the second line.
+    Display the redirect target in the first line. Move additional information (type, path) to the second line.
 
 ### Patch Changes
 
@@ -3827,7 +4060,9 @@
 
 - 7f72e82fc: Add `extractTextContents` method to blocks
 
-    `extractTextContents` can be used to extract plain text from blocks. This functionality is particularly useful for operations such as search indexing or using the content for LLM-based tasks. The option `includeInvisibleContent` can be set to include the content of invisible blocks in the extracted text.
+    `extractTextContents` can be used to extract plain text from blocks. This functionality is particularly useful for operations such as search
+    indexing or using the content for LLM-based tasks. The option `includeInvisibleContent` can be set to include the content of invisible blocks in
+    the extracted text.
 
     The method is optional for now, but it is recommended to implement it for all blocks and documents. The default behavior is to return
     - if the state is a string: the string itself
@@ -3899,15 +4134,14 @@
     None of this mimetypes had an actual impact:
     - `video/avi` doesn't actually exist
     - `image/psd` doesn't exist / is non-standard
-    - `video/x-m4v` is a niche format and the mimetype is not widely used (e.g., Google Chrome and MacOS use `video/mp4`
-      instead)
+    - `video/x-m4v` is a niche format and the mimetype is not widely used (e.g., Google Chrome and MacOS use `video/mp4` instead)
 
     So removing them shouldn't have any noticeable effects.
 
 - cf1a829c5: Add `image/x-icon` to default accepted mimetypes
 
-    Previously, only `image/vnd.microsoft.icon` was supported. That could lead to problems uploading .ico files, since
-    `image/vnd.microsoft.icon` and `image/x-icon` are valid mimetypes for this format.
+    Previously, only `image/vnd.microsoft.icon` was supported. That could lead to problems uploading .ico files, since `image/vnd.microsoft.icon` and
+    `image/x-icon` are valid mimetypes for this format.
 
 - 02dd20ac4: Export `useDamScope` hook
 
@@ -4035,8 +4269,8 @@
 - b721ac044: Harmonize the size and alignment of the DAM filters
 - c6d3ac36b: Add support for file replacement on upload in the DAM
 
-    When uploading a file to the DAM with the same filename as an existing file, it's now possible to replace the existing file.
-    This is useful when you want to update a file without changing its URL.
+    When uploading a file to the DAM with the same filename as an existing file, it's now possible to replace the existing file. This is useful when
+    you want to update a file without changing its URL.
 
 - 4037b4d8c: Rework the DAM crop/focus settings UI
 - 059636aba: Pass the `graphQLApiUrl` for `useBlockPreviewFetch` through the `IFrameBridge`
@@ -4080,13 +4314,13 @@
 
 - bfa5dbac8: Fix schema generation if `FileUpload` object type isn't used
 
-    Previously, the file uploads module always added the `downloadUrl` and `imageUrl` fields to the `FileUpload` object type, even if the type wasn't used in the application.
-    This lead to errors when generating the GraphQL schema.
+    Previously, the file uploads module always added the `downloadUrl` and `imageUrl` fields to the `FileUpload` object type, even if the type wasn't
+    used in the application. This lead to errors when generating the GraphQL schema.
 
     Now, the fields are only added if the `download` option of the module is used.
 
-    Note: As a consequence, the `finalFormFileUploadFragment` doesn't include the fields anymore.
-    To enable downloading file uploads in forms, use the newly added `finalFormFileUploadDownloadableFragment`:
+    Note: As a consequence, the `finalFormFileUploadFragment` doesn't include the fields anymore. To enable downloading file uploads in forms, use the
+    newly added `finalFormFileUploadDownloadableFragment`:
 
     ```diff
     export const productFormFragment = gql`
@@ -4165,22 +4399,25 @@
 - 1f5c29ce8: Show the number of permissions and content scopes in the User Permissions Admin panel
 - 671e2b234: Create site preview JWT in the API
 
-    With this change the site preview can be deployed unprotected. Authentication is made via a JWT created in the API and validated in the site. A separate domain for the site preview is still necessary.
+    With this change the site preview can be deployed unprotected. Authentication is made via a JWT created in the API and validated in the site. A
+    separate domain for the site preview is still necessary.
 
-    **Note:** This requires the `sitePreviewSecret` option to be configured in the `PageTreeModule`.
-    Run `npx @comet/upgrade@latest v7/add-site-preview-secret.ts` in the root of your project to perform the necessary code changes.
-    Changes to the deployment setup might still be necessary.
+    **Note:** This requires the `sitePreviewSecret` option to be configured in the `PageTreeModule`. Run
+    `npx @comet/upgrade@latest v7/add-site-preview-secret.ts` in the root of your project to perform the necessary code changes. Changes to the
+    deployment setup might still be necessary.
 
 - 3ea66fb38: Add support for user impersonation
 
-    Prerequisites for setups with separate domains for admin and api: `credentials: "include"` must be set in the `createApolloClient` function in the admin.
+    Prerequisites for setups with separate domains for admin and api: `credentials: "include"` must be set in the `createApolloClient` function in the
+    admin.
 
-    Adds an "Impersonation" button to the detail view of a user in the User Permissions admin panel. The impersonation can be exited by clicking the button in the user's info on the top right.
+    Adds an "Impersonation" button to the detail view of a user in the User Permissions admin panel. The impersonation can be exited by clicking the
+    button in the user's info on the top right.
 
 - d54a8c9f8: Add support for multiple paths in `ContentScopeProvider`
 
-    This enables using different paths for scopes with non-overlapping dimensions.
-    The `location.createPath` and `location.createUrl` functions can be used to override the default behavior.
+    This enables using different paths for scopes with non-overlapping dimensions. The `location.createPath` and `location.createUrl` functions can be
+    used to override the default behavior.
 
     **Example**
 
@@ -4203,7 +4440,8 @@
 
 - 05058fc1b: Export components to allow customization of User Permissions Admin panel
 
-    The application can provide a custom UserPermissionsPage based on the [default UserPermissionsPage](https://github.com/vivid-planet/comet/blob/main/packages/admin/cms-admin/src/userPermissions/UserPermissionsPage.tsx).
+    The application can provide a custom UserPermissionsPage based on the
+    [default UserPermissionsPage](https://github.com/vivid-planet/comet/blob/main/packages/admin/cms-admin/src/userPermissions/UserPermissionsPage.tsx).
 
 - 0589ef554: Add `displayName` prop to `createTextLinkBlock` factory to support setting a custom display name
 
@@ -4211,8 +4449,8 @@
 
 - 11ce320e9: Fix validation of empty `PhoneLinkBlock`
 
-    Previously, the default phone value was an empty string, meaning `@IsOptional()` didn't prevent validation.
-    Since an empty string is not a valid phone number, the validation failed.
+    Previously, the default phone value was an empty string, meaning `@IsOptional()` didn't prevent validation. Since an empty string is not a valid
+    phone number, the validation failed.
 
     This change sets the default value to `undefined`.
 
@@ -4247,10 +4485,8 @@
 
 - 216d93a10: File Uploads: Add image endpoint
 
-    Add support for viewing images in the browser.
-    This can be useful for file upload previews, profile pictures etc.
-    The image URL can be obtained by querying the `imageUrl` field of the `FileUpload` type.
-    A `resizeWidth` argument needs to be provided.
+    Add support for viewing images in the browser. This can be useful for file upload previews, profile pictures etc. The image URL can be obtained by
+    querying the `imageUrl` field of the `FileUpload` type. A `resizeWidth` argument needs to be provided.
 
     **Example**
 
@@ -4464,8 +4700,7 @@
 
 - bbb753600: Fix false positives in `resolveHasSaveConflict` check
 
-    The check occasionally failed due to rounding errors.
-    This is fixed by rounding to full seconds before checking.
+    The check occasionally failed due to rounding errors. This is fixed by rounding to full seconds before checking.
 
 - Updated dependencies [3adf5fecd]
 - Updated dependencies [04844d39e]
@@ -4501,8 +4736,7 @@
 
 - 3574617ea: Remove `EditPageLayout`
 
-    You can completely remove `EditPageLayout` from your application.
-    Instead, use `MainContent` to wrap all your page content except the `Toolbar`.
+    You can completely remove `EditPageLayout` from your application. Instead, use `MainContent` to wrap all your page content except the `Toolbar`.
     If needed, wrap `MainContent` and `Toolbar` in a fragment.
 
     Example:
@@ -4525,9 +4759,11 @@
 - 0e6debb06: CRUD Generator: Remove `lastUpdatedAt` argument from update mutations
 - 2abc096fe: Replace the `ContentScopeIndicator` with a new version intended for use in the new `Toolbar`
 
-    The old `ContentScopeIndicator` was a purely cosmetic component. Hence, the logic for displaying the current scope had to be implemented in the project (usually in a project-internal `ContentScopeIndicator` component).
+    The old `ContentScopeIndicator` was a purely cosmetic component. Hence, the logic for displaying the current scope had to be implemented in the
+    project (usually in a project-internal `ContentScopeIndicator` component).
 
-    The new `ContentScopeIndicator` has the logic for displaying the current scope built-in. Thus, you can remove your project's `ContentScopeIndicator` implementation and directly use the `ContentScopeIndicator` from this library.
+    The new `ContentScopeIndicator` has the logic for displaying the current scope built-in. Thus, you can remove your project's
+    `ContentScopeIndicator` implementation and directly use the `ContentScopeIndicator` from this library.
 
     Usage:
     - Per default, the `ContentScopeIndicator` displays the current `ContentScope`
@@ -4591,13 +4827,13 @@
 
 - 06768a70f: Make icon required for top level menu and group items
 
-    This fixes the problem, that there was no icon or text to display in the collapsed state of the menu if no icon was passed.
-    Icons are required for all top level menu items and the items of groups. Groups themselves do not require an icon.
+    This fixes the problem, that there was no icon or text to display in the collapsed state of the menu if no icon was passed. Icons are required for
+    all top level menu items and the items of groups. Groups themselves do not require an icon.
 
 - ebf597120: Remove unused/unnecessary peer dependencies
 
-    Some dependencies were incorrectly marked as peer dependencies.
-    If you don't use them in your application, you may remove the following dependencies:
+    Some dependencies were incorrectly marked as peer dependencies. If you don't use them in your application, you may remove the following
+    dependencies:
     - Admin: `axios`
     - API: `@aws-sdk/client-s3`, `@azure/storage-blob` and `pg-error-constants`
 
@@ -4656,9 +4892,8 @@
         ];
         ```
 
-    2. The `config` prop of `ContentScopeControls` has been removed.
-       You can use the props `searchable`, `groupBy`, and `icon` instead.
-       You may also remove the convenience wrapper defined in the application as it doesn't offer a real benefit anymore:
+    2. The `config` prop of `ContentScopeControls` has been removed. You can use the props `searchable`, `groupBy`, and `icon` instead. You may also
+       remove the convenience wrapper defined in the application as it doesn't offer a real benefit anymore:
 
         ```diff
         + import { ContentScopeControls } from "@comet/cms-admin";
@@ -4671,8 +4906,8 @@
 
 - ae0142029: Support single host for block preview
 
-    The content scope is passed through the iframe-bridge in the admin and accessible in the site in the IFrameBridgeProvider.
-    Breaking: `previewUrl`-property of `SiteConfig` has changed to `blockPreviewBaseUrl`
+    The content scope is passed through the iframe-bridge in the admin and accessible in the site in the IFrameBridgeProvider. Breaking:
+    `previewUrl`-property of `SiteConfig` has changed to `blockPreviewBaseUrl`
 
 - c3940df58: Replace `additionalMimeTypes` and `overrideAcceptedMimeTypes` in `DamConfigProvider` with `acceptedMimeTypes`
 
@@ -4706,7 +4941,8 @@
     - Remove dependency on the legacy `@mui/styles` package in favor of `@mui/material/styles`.
     - Add the ability to style components using [MUI's `sx` prop](https://mui.com/system/getting-started/the-sx-prop/).
     - Add the ability to style individual elements (slots) of a component using the `slotProps` and `sx` props.
-    - The `# @comet/cms-admin syntax in the theme's `styleOverrides` is no longer supported, see: https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
+    - The `# @comet/cms-admin syntax in the theme's `styleOverrides` is no longer supported, see:
+      https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
 
     ```diff
      const theme = createCometTheme({
@@ -4765,7 +5001,8 @@
     +/>
     ```
 
-    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins theme file, usually located in `admin/src/theme.ts`:
+    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins
+      theme file, usually located in `admin/src/theme.ts`:
 
     ```diff
     -declare module "@mui/styles/defaultTheme" {
@@ -4774,11 +5011,13 @@
     -}
     ```
 
-    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no longer be applied.
-      The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the underlying MUI component.
-      For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
+    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no
+      longer be applied. The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the
+      underlying MUI component. For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name
+      `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
       The component will retain the class-names `MuiInputAdornment-positionEnd`, `MuiInputAdornment-root`, and `CometAdminClearInputAdornment-root`.
-      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue to be applied.
+      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue
+      to be applied.
 
         This affects the following components:
         - `AppHeader`
@@ -4798,8 +5037,8 @@
 
 - 769bd72f0: Use the Next.js Preview Mode for the site preview
 
-    The preview is entered by navigating to an API Route in the site, which has to be executed in a secured environment.
-    In the API Route the current scope is checked (and possibly stored), then the client is redirected to the preview.
+    The preview is entered by navigating to an API Route in the site, which has to be executed in a secured environment. In the API Route the current
+    scope is checked (and possibly stored), then the client is redirected to the preview.
 
 ### Minor Changes
 
@@ -4833,8 +5072,8 @@
 - 2486e8a91: Add future Admin Generator that works with configuration files
 - 5c5500733: Remove "Re-login"-button from `CurrentUserProvider`
 
-    The button is already implemented in `createErrorDialogApolloLink()`. The correct arrangement of
-    the components in `App.tsx` (see migration guide) makes the double implementation needless.
+    The button is already implemented in `createErrorDialogApolloLink()`. The correct arrangement of the components in `App.tsx` (see migration guide)
+    makes the double implementation needless.
 
 - 8d920da56: CRUD Generator: Add support for date-only fields
 - 52a925e0f: Admin Generator: Use variant="horizontal" for all generated form fields
@@ -4845,16 +5084,18 @@
 
 - b7560e3a7: Add preview image to `YouTubeVideoBlock` and `DamVideoBlock`
 
-    The `YouTubeVideoBlock` and the `DamVideoBlock` now support a preview image out of the box. For customisation the default `VideoPreviewImage` component can be overridden with the optional `renderPreviewImage` method.
+    The `YouTubeVideoBlock` and the `DamVideoBlock` now support a preview image out of the box. For customisation the default `VideoPreviewImage`
+    component can be overridden with the optional `renderPreviewImage` method.
 
-    It is recommended to replace the custom implemented video blocks in the projects with the updated `YouTubeVideoBlock` and `DamVideoBlock` from the library.
+    It is recommended to replace the custom implemented video blocks in the projects with the updated `YouTubeVideoBlock` and `DamVideoBlock` from the
+    library.
 
 ### Patch Changes
 
 - 53fe8d76e: Redirect to edit page after adding a redirect
 
-    Previously, the user wasn't redirected to the edit page after creating a new redirect.
-    This caused strange validation errors and made it impossible to edit the redirect after creating it.
+    Previously, the user wasn't redirected to the edit page after creating a new redirect. This caused strange validation errors and made it
+    impossible to edit the redirect after creating it.
 
 - Updated dependencies [05ce68ec0]
 - Updated dependencies [949356e84]
@@ -4981,9 +5222,11 @@
 
 - b7560e3a7: Add preview image to `YouTubeVideoBlock` and `DamVideoBlock`
 
-    The `YouTubeVideoBlock` and the `DamVideoBlock` now support a preview image out of the box. For customisation the default `VideoPreviewImage` component can be overridden with the optional `renderPreviewImage` method.
+    The `YouTubeVideoBlock` and the `DamVideoBlock` now support a preview image out of the box. For customisation the default `VideoPreviewImage`
+    component can be overridden with the optional `renderPreviewImage` method.
 
-    It is recommended to replace the custom implemented video blocks in the projects with the updated `YouTubeVideoBlock` and `DamVideoBlock` from the library.
+    It is recommended to replace the custom implemented video blocks in the projects with the updated `YouTubeVideoBlock` and `DamVideoBlock` from the
+    library.
 
 ### Patch Changes
 
@@ -5004,8 +5247,8 @@
 
 - 06768a70f: Make icon required for top level menu and group items
 
-    This fixes the problem, that there was no icon or text to display in the collapsed state of the menu if no icon was passed.
-    Icons are required for all top level menu items and the items of groups. Groups themselves do not require an icon.
+    This fixes the problem, that there was no icon or text to display in the collapsed state of the menu if no icon was passed. Icons are required for
+    all top level menu items and the items of groups. Groups themselves do not require an icon.
 
 ### Patch Changes
 
@@ -5023,8 +5266,7 @@
 
 - 3574617ea: Remove `EditPageLayout`
 
-    You can completely remove `EditPageLayout` from your application.
-    Instead, use `MainContent` to wrap all your page content except the `Toolbar`.
+    You can completely remove `EditPageLayout` from your application. Instead, use `MainContent` to wrap all your page content except the `Toolbar`.
     If needed, wrap `MainContent` and `Toolbar` in a fragment.
 
     Example:
@@ -5048,9 +5290,8 @@
 
 - acfcef9e4: The `documentTypes` prop of `PagesPage` now also accepts a function mapping categories to document types
 
-    Previously, only the supported documentTypes of the current category could be passed to the `PagesPage`.
-    That made it impossible to verify if a document can be moved to another category.
-    If a document was moved to a category that didn't support its type, the PageTree crashed.
+    Previously, only the supported documentTypes of the current category could be passed to the `PagesPage`. That made it impossible to verify if a
+    document can be moved to another category. If a document was moved to a category that didn't support its type, the PageTree crashed.
 
     If a mapping function is passed to `documentTypes`, documents can only be moved to categories that support their type.
 
@@ -5195,9 +5436,11 @@
 - 0e6debb06: CRUD Generator: Remove `lastUpdatedAt` argument from update mutations
 - 2abc096fe: Replace the `ContentScopeIndicator` with a new version intended for use in the new `Toolbar`
 
-    The old `ContentScopeIndicator` was a purely cosmetic component. Hence, the logic for displaying the current scope had to be implemented in the project (usually in a project-internal `ContentScopeIndicator` component).
+    The old `ContentScopeIndicator` was a purely cosmetic component. Hence, the logic for displaying the current scope had to be implemented in the
+    project (usually in a project-internal `ContentScopeIndicator` component).
 
-    The new `ContentScopeIndicator` has the logic for displaying the current scope built-in. Thus, you can remove your project's `ContentScopeIndicator` implementation and directly use the `ContentScopeIndicator` from this library.
+    The new `ContentScopeIndicator` has the logic for displaying the current scope built-in. Thus, you can remove your project's
+    `ContentScopeIndicator` implementation and directly use the `ContentScopeIndicator` from this library.
 
     Usage:
     - Per default, the `ContentScopeIndicator` displays the current `ContentScope`
@@ -5261,8 +5504,8 @@
 
 - ebf597120: Remove unused/unnecessary peer dependencies
 
-    Some dependencies were incorrectly marked as peer dependencies.
-    If you don't use them in your application, you may remove the following dependencies:
+    Some dependencies were incorrectly marked as peer dependencies. If you don't use them in your application, you may remove the following
+    dependencies:
     - Admin: `axios`
     - API: `@aws-sdk/client-s3`, `@azure/storage-blob` and `pg-error-constants`
 
@@ -5307,9 +5550,8 @@
         ];
         ```
 
-    2. The `config` prop of `ContentScopeControls` has been removed.
-       You can use the props `searchable`, `groupBy`, and `icon` instead.
-       You may also remove the convenience wrapper defined in the application as it doesn't offer a real benefit anymore:
+    2. The `config` prop of `ContentScopeControls` has been removed. You can use the props `searchable`, `groupBy`, and `icon` instead. You may also
+       remove the convenience wrapper defined in the application as it doesn't offer a real benefit anymore:
 
         ```diff
         + import { ContentScopeControls } from "@comet/cms-admin";
@@ -5322,14 +5564,15 @@
 
 - ae0142029: Support single host for block preview
 
-    The content scope is passed through the iframe-bridge in the admin and accessible in the site in the IFrameBridgeProvider.
-    Breaking: `previewUrl`-property of `SiteConfig` has changed to `blockPreviewBaseUrl`
+    The content scope is passed through the iframe-bridge in the admin and accessible in the site in the IFrameBridgeProvider. Breaking:
+    `previewUrl`-property of `SiteConfig` has changed to `blockPreviewBaseUrl`
 
 - 92eae2ba9: Change the method of overriding the styling of Admin components
     - Remove dependency on the legacy `@mui/styles` package in favor of `@mui/material/styles`.
     - Add the ability to style components using [MUI's `sx` prop](https://mui.com/system/getting-started/the-sx-prop/).
     - Add the ability to style individual elements (slots) of a component using the `slotProps` and `sx` props.
-    - The `# @comet/cms-admin syntax in the theme's `styleOverrides` is no longer supported, see: https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
+    - The `# @comet/cms-admin syntax in the theme's `styleOverrides` is no longer supported, see:
+      https://mui.com/material-ui/migration/v5-style-changes/#migrate-theme-styleoverrides-to-emotion
 
     ```diff
      const theme = createCometTheme({
@@ -5388,7 +5631,8 @@
     +/>
     ```
 
-    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins theme file, usually located in `admin/src/theme.ts`:
+    - The module augmentation for the `DefaultTheme` type from `@mui/styles/defaultTheme` is no longer needed and needs to be removed from the admins
+      theme file, usually located in `admin/src/theme.ts`:
 
     ```diff
     -declare module "@mui/styles/defaultTheme" {
@@ -5397,11 +5641,13 @@
     -}
     ```
 
-    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no longer be applied.
-      The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the underlying MUI component.
-      For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
+    - Class-keys originating from MUI components have been removed from Comet Admin components, causing certain class-names and `styleOverrides` to no
+      longer be applied. The components `root` class-key is not affected. Other class-keys will retain the class-names and `styleOverrides` from the
+      underlying MUI component. For example, in `ClearInputAdornment` (when used with `position="end"`) the class-name
+      `CometAdminClearInputAdornment-positionEnd` and the `styleOverrides` for `CometAdminClearInputAdornment.positionEnd` will no longer be applied.
       The component will retain the class-names `MuiInputAdornment-positionEnd`, `MuiInputAdornment-root`, and `CometAdminClearInputAdornment-root`.
-      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue to be applied.
+      Also, the `styleOverrides` for `MuiInputAdornment.positionEnd`, `MuiInputAdornment.root`, and `CometAdminClearInputAdornment.root` will continue
+      to be applied.
 
         This affects the following components:
         - `AppHeader`
@@ -5421,8 +5667,8 @@
 
 - 769bd72f0: Uses the Next.JS Preview mode for the site preview
 
-    The preview is entered by navigating to an API-Route in the site, which has to be executed in a secured environment.
-    In the API-Routes the current scope is checked (and possibly stored), then the client is redirected to the Preview.
+    The preview is entered by navigating to an API-Route in the site, which has to be executed in a secured environment. In the API-Routes the current
+    scope is checked (and possibly stored), then the client is redirected to the Preview.
 
     // TODO Move the following introduction to the migration guide before releasing
 
@@ -5475,8 +5721,8 @@
 - 2486e8a91: Add future Admin Generator that works with configuration files
 - 5c5500733: Remove "Re-login"-button from `CurrentUserProvider`
 
-    The button is already implemented in `createErrorDialogApolloLink()`. The correct arrangement of
-    the components in `App.tsx` (see migration guide) makes the double implementation needless.
+    The button is already implemented in `createErrorDialogApolloLink()`. The correct arrangement of the components in `App.tsx` (see migration guide)
+    makes the double implementation needless.
 
 - 3b1dc72d3: Adapt `Header` and `UserHeaderItem` used in `AppHeader` for mobile devices (<900px)
 
@@ -5563,18 +5809,16 @@
 
 - 9ddf65554: Require a file extension when changing the filename in the DAM
 
-    Previously, files in the DAM could be renamed without restrictions.
-    Files could have invalid extensions (for their mimetype) or no extension at all.
-    This theoretically made the following attack possible:
+    Previously, files in the DAM could be renamed without restrictions. Files could have invalid extensions (for their mimetype) or no extension at
+    all. This theoretically made the following attack possible:
     1. Creating a dangerous .exe file locally
     2. Renaming it to .jpg locally
     3. Uploading the file as a .jpg
     4. Renaming it to .exe in the DAM
     5. The file is now downloaded as .exe
 
-    Now, filenames must always have an extension that matches their mimetype.
-    This is enforced in the admin and API.
-    Existing files without an extension are automatically assigned an extension via a DB migration.
+    Now, filenames must always have an extension that matches their mimetype. This is enforced in the admin and API. Existing files without an
+    extension are automatically assigned an extension via a DB migration.
 
 ### Patch Changes
 
@@ -5596,7 +5840,8 @@
 
 ### Minor Changes
 
-- 5e830f8d9: Add an [Azure AI Translator](https://azure.microsoft.com/en-us/products/ai-services/ai-translator) implementation of the content translation feature
+- 5e830f8d9: Add an [Azure AI Translator](https://azure.microsoft.com/en-us/products/ai-services/ai-translator) implementation of the content
+  translation feature
 
     To use it, do the following:
 
@@ -5630,7 +5875,8 @@
     <AzureAiTranslatorProvider enabled={true}>{/*  ...  */}</AzureAiTranslatorProvider>
     ```
 
-    Note: `AzureAiTranslatorProvider` automatically checks for the `translation` permission. The translation button is only shown for users with this permission.
+    Note: `AzureAiTranslatorProvider` automatically checks for the `translation` permission. The translation button is only shown for users with this
+    permission.
 
 ### Patch Changes
 
@@ -5660,7 +5906,8 @@
 
 - cdc861cb7: Add `buttonChildren` and `children` props to `UserHeaderItem`
 
-    This increases the flexibility of the `UserHeaderItem` component by allowing the `AppHeaderDropdown` label to be passed via `buttonChildren`. More buttons or other list items in the dropdown can be passed via `children`.
+    This increases the flexibility of the `UserHeaderItem` component by allowing the `AppHeaderDropdown` label to be passed via `buttonChildren`. More
+    buttons or other list items in the dropdown can be passed via `children`.
 
     **Example:**
 
@@ -5715,9 +5962,8 @@
 
 - acfcef9e4: The `documentTypes` prop of `PagesPage` now also accepts a function mapping categories to document types
 
-    Previously, only the supported documentTypes of the current category could be passed to the `PagesPage`.
-    That made it impossible to verify if a document can be moved to another category.
-    If a document was moved to a category that didn't support its type, the PageTree crashed.
+    Previously, only the supported documentTypes of the current category could be passed to the `PagesPage`. That made it impossible to verify if a
+    document can be moved to another category. If a document was moved to a category that didn't support its type, the PageTree crashed.
 
     If a mapping function is passed to `documentTypes`, documents can only be moved to categories that support their type.
 
@@ -5776,7 +6022,9 @@
 
 - c51b250ca: Add loading spinner to `IFrameViewer`
 
-    This feature was added to inform users that the iframe is loading. It is particularly useful when loading takes a long time due to a slow network connection or a large amount of content or data. The feedback remains visible until the iframe is fully loaded and the `onLoad` event is triggered.
+    This feature was added to inform users that the iframe is loading. It is particularly useful when loading takes a long time due to a slow network
+    connection or a large amount of content or data. The feedback remains visible until the iframe is fully loaded and the `onLoad` event is
+    triggered.
 
 - dcf3f70f4: Add `overrideAcceptedMimeTypes` configuration to DAM
 
@@ -5850,9 +6098,8 @@
 
 - e10753b65: Allow disabling the "Open preview" button in the `PageTree` for certain document types
 
-    The "Open preview" button is shown for all document types in the `PageTree`.
-    But some document types (e.g., links) don't have a preview.
-    Clicking on the preview button leads to an error page.
+    The "Open preview" button is shown for all document types in the `PageTree`. But some document types (e.g., links) don't have a preview. Clicking
+    on the preview button leads to an error page.
 
     Now, it's possible to disable the button by setting `hasNoSitePreview` for the document:
 
@@ -5869,8 +6116,8 @@
 
 - 815ba51e7: Fix link target validation in `ExternalLinkBlock`
 
-    Previously, two different validation checks were used.
-    This resulted in an error when saving an invalid link target but no error message was shown.
+    Previously, two different validation checks were used. This resulted in an error when saving an invalid link target but no error message was
+    shown.
 
 - Updated dependencies [8e3dec523]
     - @comet/admin@6.11.0
@@ -5887,10 +6134,9 @@
 - f89af8bb2: Add `disableHideInMenu` option to `createEditPageNode` to hide the "Hide in menu" checkbox
 - d4a269e1e: Add `filterByFragment` to replace graphql-anywhere's `filter`
 
-    [graphql-anywhere](https://www.npmjs.com/package/graphql-anywhere) is no longer maintained.
-    However, its `filter` utility is useful for filtering data by a GraphQL document, e.g., a fragment.
-    Therefore, the function was copied to `@comet/admin`.
-    To migrate, replace all `filter` calls with `filterByFragment`:
+    [graphql-anywhere](https://www.npmjs.com/package/graphql-anywhere) is no longer maintained. However, its `filter` utility is useful for filtering
+    data by a GraphQL document, e.g., a fragment. Therefore, the function was copied to `@comet/admin`. To migrate, replace all `filter` calls with
+    `filterByFragment`:
 
     ```diff
     - import { filter } from "graphql-anywhere";
@@ -5922,8 +6168,8 @@
     1. In the `EditFile` form, the `folderId` wasn't passed to the mutation
     2. In `FilesService#updateByEntity`, the duplicate check was always done against the root folder if no `folderId` was passed
 
-    This caused an error when saving a file in any folder if there was another file with the same name in the root folder.
-    And it was theoretically possible to create two files with the same name in one folder (though this was still prevented by admin-side validation).
+    This caused an error when saving a file in any folder if there was another file with the same name in the root folder. And it was theoretically
+    possible to create two files with the same name in one folder (though this was still prevented by admin-side validation).
 
 - Updated dependencies [a8a098a24]
 - Updated dependencies [d4a269e1e]
@@ -5988,7 +6234,8 @@
 
 - 0758d2339: Hide the "Dependents" tab in the DAM if the `DependenciesConfigProvider` is not configured
 
-    Previously, the tab was always shown, even if the feature wasn't configured. Though it didn't cause an error, the tab showed no valuable information.
+    Previously, the tab was always shown, even if the feature wasn't configured. Though it didn't cause an error, the tab showed no valuable
+    information.
 
     Now, we hide the tab if no configuration is passed via the `DependenciesConfigProvider`.
     - @comet/admin@6.6.2
@@ -6108,8 +6355,8 @@
 
 - 322da3831: Add `DependencyInterface`
 
-    The `DependencyInterface` must be implemented for entities to be displayed correctly in the `DependencyList`.
-    The implementation must then be passed to the `DependenciesConfigProvider`.
+    The `DependencyInterface` must be implemented for entities to be displayed correctly in the `DependencyList`. The implementation must then be
+    passed to the `DependenciesConfigProvider`.
 
     You can use one of the helper methods to implement the `resolvePath()` method required by `DependencyInterface`:
     - `createDocumentDependencyMethods()` for documents
@@ -6198,8 +6445,9 @@
 
 - 5dfe4839: Prevent the document editor from losing its state when (re)gaining focus
 
-    In v6.1.0 a loading indicator was added to the document editor (in `PagesPage`).
-    This had an unwanted side effect: Focusing the edit page automatically causes a GraphQL request to check for a newer version of the document. This request also caused the loading indicator to render, thus unmounting the editor (`EditComponent`). Consequently, the local state of the editor was lost.
+    In v6.1.0 a loading indicator was added to the document editor (in `PagesPage`). This had an unwanted side effect: Focusing the edit page
+    automatically causes a GraphQL request to check for a newer version of the document. This request also caused the loading indicator to render,
+    thus unmounting the editor (`EditComponent`). Consequently, the local state of the editor was lost.
     - @comet/admin@6.2.0
     - @comet/admin-date-time@6.2.0
     - @comet/admin-icons@6.2.0
@@ -6246,10 +6494,9 @@
 
 - d86d5a90: Make sites config generic
 
-    The sites config was previously assumed to be `Record<string, SiteConfg>`.
-    However, as the sites config is solely used in application code, it could be of any shape.
-    Therefore, the `SitesConfigProvider` and `useSitesConfig` are made generic.
-    The following changes have to be made in the application:
+    The sites config was previously assumed to be `Record<string, SiteConfg>`. However, as the sites config is solely used in application code, it
+    could be of any shape. Therefore, the `SitesConfigProvider` and `useSitesConfig` are made generic. The following changes have to be made in the
+    application:
     1.  Define the type of your sites config
 
         Preferably this should be done in `config.ts`:
@@ -6327,9 +6574,9 @@
 
 - 1b37b1f6: Show `additionalToolbarItems` in `ChooseFileDialog`
 
-    The `additionalToolbarItems` were only shown inside the `DamPage`, but not in the `ChooseFileDialog`.
-    To fix this, use the `additionalToolbarItems` option in `DamConfigProvider`.
-    The `additionalToolbarItems` prop of `DamPage` has been deprecated in favor of this option.
+    The `additionalToolbarItems` were only shown inside the `DamPage`, but not in the `ChooseFileDialog`. To fix this, use the
+    `additionalToolbarItems` option in `DamConfigProvider`. The `additionalToolbarItems` prop of `DamPage` has been deprecated in favor of this
+    option.
 
     **Previously:**
 
@@ -6380,7 +6627,8 @@
 
 - e146d8bb: Support the import of files from external DAMs
 
-    To connect an external DAM, implement a component with the necessary logic (asset picker, upload functionality, ...). Pass this component to the `DamPage` via the `additionalToolbarItems` prop.
+    To connect an external DAM, implement a component with the necessary logic (asset picker, upload functionality, ...). Pass this component to the
+    `DamPage` via the `additionalToolbarItems` prop.
 
     ```tsx
     <DamPage
@@ -6473,14 +6721,14 @@
 
 - 0bed4e7c: `useSaveConflict()`, `useSaveConflictQuery()` and `useFormSaveConflict()` now return a `hasConflict` prop
 
-    If `hasConflict` is true, a save conflict has been detected.
-    You should pass `hasConflict` on to `SaveButton`, `FinalFormSaveButton` or `FinalFormSaveSplitButton`. The button will then display a "conflict" state.
+    If `hasConflict` is true, a save conflict has been detected. You should pass `hasConflict` on to `SaveButton`, `FinalFormSaveButton` or
+    `FinalFormSaveSplitButton`. The button will then display a "conflict" state.
 
-- 0bed4e7c: Admin Generator: In the generated form, the `hasConflict` prop is passed from the `useFormSaveConflict()` hook to the `FinalFormSaveSplitButton`
+- 0bed4e7c: Admin Generator: In the generated form, the `hasConflict` prop is passed from the `useFormSaveConflict()` hook to the
+  `FinalFormSaveSplitButton`
 - 6fda5a53: CRUD Generator: Change the file ending of the private sibling GraphQL files from `.gql.tsx` to `.gql.ts`
 
-    The GraphQL files do not contain JSX.
-    Regenerate the files to apply this change to a project.
+    The GraphQL files do not contain JSX. Regenerate the files to apply this change to a project.
 
 ### Patch Changes
 
@@ -6552,7 +6800,9 @@
     - The `BlockInterface` now has an optional `dependencies()` and a required `replaceDependenciesInOutput()` method
     - `rewriteInternalLinks()` was removed from `@comet/cms-admin`. Its functionality is replaced by `replaceDependenciesInOutput()`.
 
-    `dependencies()` returns information about dependencies of a document or block (e.g. a used `DamFile` or linked `PageTreeNode`). `replaceDependenciesInOutput()` replaces the IDs of all dependencies of a document or block with new IDs (necessary for copying documents or blocks to another scope).
+    `dependencies()` returns information about dependencies of a document or block (e.g. a used `DamFile` or linked `PageTreeNode`).
+    `replaceDependenciesInOutput()` replaces the IDs of all dependencies of a document or block with new IDs (necessary for copying documents or
+    blocks to another scope).
 
     You can use the new `createDocumentRootBlocksMethods()` to generate the methods for documents.
 
@@ -6562,9 +6812,9 @@
 
 - 168380d9: Add Admin CRUD Generator that creates a simple CRUD admin view for an entity
 
-    It automatically generates an admin page, grid and form based on the GraphQL schema definition of an object type.
-    It's meant to be used together with the existing API CRUD Generator.
-    Go through [the commits of this PR](https://github.com/vivid-planet/comet/pull/1294/files) for a step-by-step example of how to use the API and Admin Generators.
+    It automatically generates an admin page, grid and form based on the GraphQL schema definition of an object type. It's meant to be used together
+    with the existing API CRUD Generator. Go through [the commits of this PR](https://github.com/vivid-planet/comet/pull/1294/files) for a
+    step-by-step example of how to use the API and Admin Generators.
 
 - 8ed96981: Support copy/pasting DAM files across server instances by downloading the copied file
 - adb5bc34: Add `queryUpdatedAt()` helper that can be used to check conflicts without having to write an additional query
@@ -6584,10 +6834,12 @@
 
     It automatically adds `inputToOutput()`, `anchors()`, `dependencies()` and `replaceDependenciesInOutput()` to a document.
 
-    You can see how it can be used [in the COMET Demo project](https://github.com/vivid-planet/comet/blob/a673476017fa35efb6361877d0fcf2b0c8231439/demo/admin/src/pages/Page.tsx#L57-L60).
+    You can see how it can be used
+    [in the COMET Demo project](https://github.com/vivid-planet/comet/blob/a673476017fa35efb6361877d0fcf2b0c8231439/demo/admin/src/pages/Page.tsx#L57-L60).
 
 - f25eccf0: Add a hover preview for images to the DAM
-- e57c6c66: Move dashboard components from the COMET Starter to the library (`DashboardHeader`, `LatestBuildsDashboardWidget`, `LatestContentUpdatesDashboardWidget`)
+- e57c6c66: Move dashboard components from the COMET Starter to the library (`DashboardHeader`, `LatestBuildsDashboardWidget`,
+  `LatestContentUpdatesDashboardWidget`)
 - 2d0f320c: Add `useFormSaveConflict()` hook to check for save conflicts in forms
 
 ### Patch Changes
@@ -6742,7 +6994,8 @@
 
 - 9b1a6507: Silence polling errors in page tree
 
-    Errors during polling (pages query, check for changes query) led to multiple consecutive error dialogs, which were irritating for our users. As these errors occurred randomly and would typically be resolved by the next poll, we decided to silence them altogether.
+    Errors during polling (pages query, check for changes query) led to multiple consecutive error dialogs, which were irritating for our users. As
+    these errors occurred randomly and would typically be resolved by the next poll, we decided to silence them altogether.
 
 - a77da844: Add little helper for mui grid pagination (muiGridPagingToGql)
 
@@ -6783,8 +7036,8 @@
 
 - c725984f: Disable the DAM license feature per default.
 
-    The form fields to add license information to assets are now hidden per default. License warnings are not shown per default.
-    Setting the `enableLicenseFeature` option via the DamConfigProvider is now necessary to show the license fields and warnings.
+    The form fields to add license information to assets are now hidden per default. License warnings are not shown per default. Setting the
+    `enableLicenseFeature` option via the DamConfigProvider is now necessary to show the license fields and warnings.
 
 - Updated dependencies [3dc5f55a]
 - Updated dependencies [865cc5cf]
@@ -6799,11 +7052,13 @@
 
 ### Minor Changes
 
-- 7b7b786e: Add support to search values in content scope controls. Add `searchable: true` to a control's config to make it searchable. See [ContentScopeProvider](demo/admin/src/common/ContentScopeProvider.tsx) for an example
+- 7b7b786e: Add support to search values in content scope controls. Add `searchable: true` to a control's config to make it searchable. See
+  [ContentScopeProvider](demo/admin/src/common/ContentScopeProvider.tsx) for an example
 
 ### Patch Changes
 
-- b4d564b6: Add spacing by default between the tabs and the tab content when using `AdminTabs` or `BlockPreviewWithTabs`. This may add unwanted additional spacing in cases where the spacing was added manually.
+- b4d564b6: Add spacing by default between the tabs and the tab content when using `AdminTabs` or `BlockPreviewWithTabs`. This may add unwanted
+  additional spacing in cases where the spacing was added manually.
 - Updated dependencies [67e54a82]
 - Updated dependencies [3567533e]
 - Updated dependencies [7b614c13]

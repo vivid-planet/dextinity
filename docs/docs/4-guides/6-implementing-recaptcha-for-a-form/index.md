@@ -2,8 +2,9 @@
 title: Implementing reCAPTCHA for a form
 ---
 
-This guide explains how to add [Google reCAPTCHA Enterprise](https://cloud.google.com/recaptcha) to a form in a Dextinity site.
-reCAPTCHA protects your forms from spam and abuse by assessing risk on the server side without requiring user interaction.
+This guide explains how to add [Google reCAPTCHA Enterprise](https://cloud.google.com/recaptcha) to
+a form in a Dextinity site. reCAPTCHA protects your forms from spam and abuse by assessing risk on
+the server side without requiring user interaction.
 
 ## Prerequisites
 
@@ -17,7 +18,9 @@ npm install @google-cloud/recaptcha-enterprise
 npm install --save-dev @types/grecaptcha
 ```
 
-Add `@types/grecaptcha` to `knip.json` under `ignoreDependencies` for your site workspace since it is a type-only package. The site usually lives in `site/`, but may be located in another folder (e.g., `frontend/`); use whichever path matches your project:
+Add `@types/grecaptcha` to `knip.json` under `ignoreDependencies` for your site workspace since it
+is a type-only package. The site usually lives in `site/`, but may be located in another folder
+(e.g., `frontend/`); use whichever path matches your project:
 
 ```json title="knip.json"
 "site": {
@@ -40,7 +43,8 @@ The service account JSON must be base64-encoded:
 base64 -i service-account.json
 ```
 
-Pass `RECAPTCHA_SITE_KEY` through the site config so it is available at runtime (see [Pass the site key through site config](#pass-the-site-key-through-site-config)).
+Pass `RECAPTCHA_SITE_KEY` through the site config so it is available at runtime (see
+[Pass the site key through site config](#pass-the-site-key-through-site-config)).
 
 ## Create server-side utilities
 
@@ -68,7 +72,8 @@ export const recaptchaResourceName = recaptchaClient.projectPath(serviceAccountO
 
 ### Token assessment
 
-Create a helper that validates a reCAPTCHA token server-side and returns whether it passes the risk threshold:
+Create a helper that validates a reCAPTCHA token server-side and returns whether it passes the risk
+threshold:
 
 ```ts title="src/util/recaptcha/assessRecaptchaToken.ts"
 import { recaptchaClient, recaptchaResourceName } from "./recaptchaClient";
@@ -108,7 +113,9 @@ export const assessRecaptchaToken = async ({
 };
 ```
 
-The default threshold of `0.5` is [recommended by Google](https://cloud.google.com/recaptcha/docs/interpret-assessment-website#handle_the_response). Adjust it based on your use case.
+The default threshold of `0.5` is
+[recommended by Google](https://cloud.google.com/recaptcha/docs/interpret-assessment-website#handle_the_response).
+Adjust it based on your use case.
 
 ## Create a client-side token helper
 
@@ -153,7 +160,8 @@ export interface SiteConfig extends BaseSiteConfig {
 }
 ```
 
-Set the value in each site config. The source depends on your project setup — read it from an environment variable, fetch it from 1Password, or hardcode it:
+Set the value in each site config. The source depends on your project setup — read it from an
+environment variable, fetch it from 1Password, or hardcode it:
 
 ```ts title="site-configs/main.ts"
 public: {
@@ -164,8 +172,8 @@ public: {
 
 ## Load the reCAPTCHA script
 
-Load the reCAPTCHA Enterprise script via the Next.js `<Script>` component in the component that renders the form.
-Use the site key from the site config:
+Load the reCAPTCHA Enterprise script via the Next.js `<Script>` component in the component that
+renders the form. Use the site key from the site config:
 
 ```tsx
 import Script from "next/script";
@@ -187,7 +195,9 @@ To hide the reCAPTCHA badge, add the following CSS to your form component's styl
 }
 ```
 
-When hiding the badge, Google [requires you to add a disclaimer](https://developers.google.com/recaptcha/docs/faq#id-like-to-hide-the-recaptcha-badge.-what-is-allowed) near the submit button instead:
+When hiding the badge, Google
+[requires you to add a disclaimer](https://developers.google.com/recaptcha/docs/faq#id-like-to-hide-the-recaptcha-badge.-what-is-allowed)
+near the submit button instead:
 
 ```tsx
 <p>
@@ -212,8 +222,8 @@ If your site defines a Content Security Policy, add the required Google domains:
 
 ## Integrate reCAPTCHA in your form component
 
-Before submitting the form, request a token and include it in the request body.
-Handle both the case where the site key is missing and the case where the token request fails:
+Before submitting the form, request a token and include it in the request body. Handle both the case
+where the site key is missing and the case where the token request fails:
 
 ```tsx title="src/common/blocks/YourFormBlock.tsx"
 "use client";
@@ -265,8 +275,8 @@ const onSubmit = async (formValues) => {
 
 ## Validate the token in the API route
 
-In your Next.js API route, validate the token before processing the form submission.
-Use `getSiteConfigForDomain` to retrieve the site key at runtime:
+In your Next.js API route, validate the token before processing the form submission. Use
+`getSiteConfigForDomain` to retrieve the site key at runtime:
 
 ```ts title="src/app/.../api/your-form/route.ts"
 import { assessRecaptchaToken } from "@src/util/recaptcha/assessRecaptchaToken";

@@ -6,8 +6,8 @@
 
 - 2162b2e: Announce links that open in a new window in `ExternalLinkBlock` and `DamFileDownloadLinkBlock`
 
-    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users know about it (WCAG 2.4.4).
-    Pass a translated text with the new `newWindowHint` prop:
+    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users
+    know about it (WCAG 2.4.4). Pass a translated text with the new `newWindowHint` prop:
 
     ```tsx
     <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
@@ -17,7 +17,8 @@
 
 - c814c5c: Read the storage options of `dextinity-upload-build-assets` from environment variables
 
-    Each storage option falls back to an environment variable, so the credentials no longer have to be passed as command-line arguments, where tools that print their arguments can write them to build logs:
+    Each storage option falls back to an environment variable, so the credentials no longer have to be passed as command-line arguments, where tools
+    that print their arguments can write them to build logs:
 
     | Option                | Environment variable                |
     | --------------------- | ----------------------------------- |
@@ -43,7 +44,8 @@
 
 - 40f22f2: Name the play button on the preview image of `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` for screen readers
 
-    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via `previewImageIcon`. The default icon is hidden from assistive technology.
+    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via
+    `previewImageIcon`. The default icon is hidden from assistive technology.
 
 - Updated dependencies [0a218e4]
 - Updated dependencies [d65999b]
@@ -58,16 +60,15 @@
 
 - d2285c9: Delete the build assets of older uploads in `dextinity-upload-build-assets`
 
-    The storage keeps the build assets of the last 10 uploads, configurable with `--keep-builds` (or `keepBuilds` of `uploadBuildAssets`).
-    Each upload stores a manifest of its build assets under `<storage-key-prefix>/build-assets-manifests/`.
-    Build assets listed only in the manifests of older uploads are deleted.
-    Build assets no manifest lists are never deleted, so an upload running in parallel keeps its files.
-    A failed cleanup is logged and doesn't fail the upload.
+    The storage keeps the build assets of the last 10 uploads, configurable with `--keep-builds` (or `keepBuilds` of `uploadBuildAssets`). Each upload
+    stores a manifest of its build assets under `<storage-key-prefix>/build-assets-manifests/`. Build assets listed only in the manifests of older
+    uploads are deleted. Build assets no manifest lists are never deleted, so an upload running in parallel keeps its files. A failed cleanup is
+    logged and doesn't fail the upload.
 
     The storage needs to allow listing and deleting files.
 
-    Build assets uploaded before this version aren't listed in a manifest and therefore aren't deleted.
-    Delete them manually from `<storage-key-prefix>/_next/static/` once all running instances serve builds uploaded with this version.
+    Build assets uploaded before this version aren't listed in a manifest and therefore aren't deleted. Delete them manually from
+    `<storage-key-prefix>/_next/static/` once all running instances serve builds uploaded with this version.
 
 - 0b43115: Mark the TipTap Rich Text Block as stable
 
@@ -91,29 +92,34 @@
 
 - 1000778: Allow rendering `PreviewSkeleton` as a server component
 
-    `PreviewSkeleton` is no longer a client component. When `hasContent` is `true`, it renders its children directly, so no client reference carrying `title` and `children` is added to the RSC payload. The placeholder shown for empty content is still rendered on the client, and its behavior in the block and site preview is unchanged.
+    `PreviewSkeleton` is no longer a client component. When `hasContent` is `true`, it renders its children directly, so no client reference carrying
+    `title` and `children` is added to the RSC payload. The placeholder shown for empty content is still rendered on the client, and its behavior in
+    the block and site preview is unchanged.
 
 - 8c434ec: Add `dextinity-upload-build-assets` and `serveBuildAsset` to serve build assets of other builds during rolling deployments
 
-    During a rolling deployment, instances of the old and the new site build run side by side, so a request for a `/_next/static` file can reach an instance that doesn't have it.
-    `dextinity-upload-build-assets` uploads the `.next/static` files of a build to a storage that holds the files of every deployed build, and `serveBuildAsset` serves a file that's missing in the own build from there.
-    It passes on the content type and cache header stored with the file. Requests for other paths, for files of the own build and for files missing in the storage are left to Next.js.
+    During a rolling deployment, instances of the old and the new site build run side by side, so a request for a `/_next/static` file can reach an
+    instance that doesn't have it. `dextinity-upload-build-assets` uploads the `.next/static` files of a build to a storage that holds the files of
+    every deployed build, and `serveBuildAsset` serves a file that's missing in the own build from there. It passes on the content type and cache
+    header stored with the file. Requests for other paths, for files of the own build and for files missing in the storage are left to Next.js.
 
-    S3-compatible storages (`s3`, e.g., AWS S3, DigitalOcean Spaces or IBM Cloud Object Storage) and Azure Blob Storage (`azure`) are supported.
-    They require `@aws-sdk/client-s3` or `@azure/storage-blob`. Only the SDK of the used storage is loaded.
-    The storage key prefix is required and must be unique per project, e.g., `my-project`, since a storage can be shared by several projects. If environments share a storage, add the environment, e.g., `my-project/prod`.
-    Use the same prefix for the upload and in the site server.
+    S3-compatible storages (`s3`, e.g., AWS S3, DigitalOcean Spaces or IBM Cloud Object Storage) and Azure Blob Storage (`azure`) are supported. They
+    require `@aws-sdk/client-s3` or `@azure/storage-blob`. Only the SDK of the used storage is loaded. The storage key prefix is required and must be
+    unique per project, e.g., `my-project`, since a storage can be shared by several projects. If environments share a storage, add the environment,
+    e.g., `my-project/prod`. Use the same prefix for the upload and in the site server.
 
     **1. Upload the build assets of every build**
 
-    Run `dextinity-upload-build-assets` in the site directory after `next build` and before the build is rolled out, e.g., at the end of the build or in a job before the deployment:
+    Run `dextinity-upload-build-assets` in the site directory after `next build` and before the build is rolled out, e.g., at the end of the build or
+    in a job before the deployment:
 
     ```bash
     npx dextinity-upload-build-assets --driver s3 --storage-key-prefix my-project --bucket <bucket> --region <region> --endpoint <url> --access-key-id <id> --secret-access-key <key>
     npx dextinity-upload-build-assets --driver azure --storage-key-prefix my-project --account-name <name> --account-key <key> --container <container>
     ```
 
-    The files are uploaded from `.next/static` with `Cache-Control: public, max-age=31536000, immutable`, like Next.js serves them. Use `--directory` and `--cache-control` to change them.
+    The files are uploaded from `.next/static` with `Cache-Control: public, max-age=31536000, immutable`, like Next.js serves them. Use `--directory`
+    and `--cache-control` to change them.
 
     **2. Serve build assets of other builds in the site server**
 
@@ -143,10 +149,10 @@
 
 - dbd0314: Declare the dependencies of the bundled `@dextinity/site-react` code
 
-    `@dextinity/site-nextjs` includes the compiled code of `@dextinity/site-react`, which imports `clsx`, `fast-equals`, `scroll-into-view-if-needed` and `usehooks-ts`.
-    These packages are now dependencies of `@dextinity/site-nextjs` as well.
-    Before, the imports only resolved if the package manager hoisted the packages to a reachable `node_modules` folder.
-    Otherwise, `next build` failed with "Module not found: Can't resolve 'scroll-into-view-if-needed'", or the code used a different major version installed by another package.
+    `@dextinity/site-nextjs` includes the compiled code of `@dextinity/site-react`, which imports `clsx`, `fast-equals`, `scroll-into-view-if-needed`
+    and `usehooks-ts`. These packages are now dependencies of `@dextinity/site-nextjs` as well. Before, the imports only resolved if the package
+    manager hoisted the packages to a reachable `node_modules` folder. Otherwise, `next build` failed with "Module not found: Can't resolve
+    'scroll-into-view-if-needed'", or the code used a different major version installed by another package.
 
 - Updated dependencies [1000778]
 - Updated dependencies [9ed0039]
@@ -181,10 +187,9 @@
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 - Updated dependencies [85eecab]
 - Updated dependencies [a4cc3bb]
@@ -263,7 +268,9 @@
 
 - 3a6c451: Make the generated `TipTapNode` type compatible with TipTap's `JSONContent`
 
-    `TipTapNode["type"]` is optional now, matching `JSONContent["type"]`. Both types can be used interchangeably, so no cast is needed when passing a rich text block's content to a TipTap utility or when rendering a `JSONContent` value with `renderTipTapRichText`. `renderTipTapRichText` renders a node without a `type` as a text node.
+    `TipTapNode["type"]` is optional now, matching `JSONContent["type"]`. Both types can be used interchangeably, so no cast is needed when passing a
+    rich text block's content to a TipTap utility or when rendering a `JSONContent` value with `renderTipTapRichText`. `renderTipTapRichText` renders
+    a node without a `type` as a text node.
 
     **Example**
 
@@ -368,7 +375,9 @@
 
 - 924b66c: Add `underline` support to `createTipTapRichTextBlock`
 
-    The `underline` inline style is now part of the `supports` list and can be toggled via a new toolbar button. The underline mark is validated by the API, rendered as `<u>` by `renderTipTapRichText`, and the DraftJS migration maps the `UNDERLINE` inline style to it when supported. Per default it is disabled, pass a `supports` list with `underline` to enable it.
+    The `underline` inline style is now part of the `supports` list and can be toggled via a new toolbar button. The underline mark is validated by
+    the API, rendered as `<u>` by `renderTipTapRichText`, and the DraftJS migration maps the `UNDERLINE` inline style to it when supported. Per
+    default it is disabled, pass a `supports` list with `underline` to enable it.
 
 ### Patch Changes
 
@@ -387,7 +396,9 @@
 
 - 94a1d58: Fix client-side crash in `useCookieBotCookieApi` when Cookiebot is not yet initialized
 
-    The hook read `window.Cookiebot.consent` in its initial call, but `window.Cookiebot` exists as soon as the Cookiebot script has run, while `consent` is only populated once Cookiebot fires `CookiebotOnConsentReady`. Calling `Object.keys(consent)` before that threw `TypeError: Cannot convert undefined or null to object`, crashing the client. The initial call is now a no-op until consent is available.
+    The hook read `window.Cookiebot.consent` in its initial call, but `window.Cookiebot` exists as soon as the Cookiebot script has run, while
+    `consent` is only populated once Cookiebot fires `CookiebotOnConsentReady`. Calling `Object.keys(consent)` before that threw
+    `TypeError: Cannot convert undefined or null to object`, crashing the client. The initial call is now a no-op until consent is available.
 
 - Updated dependencies [94a1d58]
     - @comet/site-react@9.2.1
@@ -398,7 +409,8 @@
 
 - ee0bf93: Add AI content disclosure for DAM assets (EU AI Act, Article 50)
 
-    Editors can mark a DAM asset as **AI generated** or **AI modified** in the file settings. When such an asset is published, the site renders the official EU AI-content label and merges the disclosure into the media element's accessible name, so screen-reader users learn which asset is AI.
+    Editors can mark a DAM asset as **AI generated** or **AI modified** in the file settings. When such an asset is published, the site renders the
+    official EU AI-content label and merges the disclosure into the media element's accessible name, so screen-reader users learn which asset is AI.
 
     **API**
 
@@ -446,9 +458,12 @@
 
 - 8b3932d: Move server-only exports to `/server` subpath
 
-    Server-only exports have been moved to a separate `/server` entry point to prevent server-only code from being pulled into client bundles. While tree-shaking previously removed unused server code, this is an optional optimization — Vite's dev server, for example, does not tree-shake, causing errors when importing these packages in non-server environments (e.g., Storybook).
+    Server-only exports have been moved to a separate `/server` entry point to prevent server-only code from being pulled into client bundles. While
+    tree-shaking previously removed unused server code, this is an optional optimization — Vite's dev server, for example, does not tree-shake,
+    causing errors when importing these packages in non-server environments (e.g., Storybook).
 
-    **`@comet/site-nextjs`**: `sitePreviewRoute`, `legacyPagesRouterSitePreviewApiHandler`, `previewParams`, `legacyPagesRouterPreviewParams`, and `persistedQueryRoute` must now be imported from `@comet/site-nextjs/server`:
+    **`@comet/site-nextjs`**: `sitePreviewRoute`, `legacyPagesRouterSitePreviewApiHandler`, `previewParams`, `legacyPagesRouterPreviewParams`, and
+    `persistedQueryRoute` must now be imported from `@comet/site-nextjs/server`:
 
     ```diff
     - import { sitePreviewRoute } from "@comet/site-nextjs";
@@ -476,7 +491,8 @@
 
 - ab5e547: Add `JsonLd` component for typed schema.org structured data
 
-    Renders any [`schema-dts`](https://www.npmjs.com/package/schema-dts) entity inside a `<script type="application/ld+json">` tag. The payload is escaped so a `</script>` sequence in user content cannot break out of the script tag.
+    Renders any [`schema-dts`](https://www.npmjs.com/package/schema-dts) entity inside a `<script type="application/ld+json">` tag. The payload is
+    escaped so a `</script>` sequence in user content cannot break out of the script tag.
 
     ```tsx
     import { JsonLd } from "@comet/site-react";
@@ -497,9 +513,13 @@
 
 - 54f57dd: Support loading data for child blocks embedded in rich text content in `recursivelyLoadBlockData`
 
-    Child blocks embedded in a `createTipTapRichTextBlock` rich text block (stored as `cmsBlock`/`cmsInlineBlock` nodes) are now traversed by `recursivelyLoadBlockData`, so their registered block loaders run just like for any other nested block. This allows rich text child blocks to load additional data (e.g. via a GraphQL query) without relying on a `BlockTransformerService` on the API side.
+    Child blocks embedded in a `createTipTapRichTextBlock` rich text block (stored as `cmsBlock`/`cmsInlineBlock` nodes) are now traversed by
+    `recursivelyLoadBlockData`, so their registered block loaders run just like for any other nested block. This allows rich text child blocks to load
+    additional data (e.g. via a GraphQL query) without relying on a `BlockTransformerService` on the API side.
 
-    To support this, the `tipTapContent` field of a `createTipTapRichTextBlock` block is now declared with a dedicated `TipTapRichTextBlock` block meta kind (instead of `Json`) that carries the configured child blocks. The block loader uses this kind to detect rich text content instead of inspecting arbitrary `Json` fields.
+    To support this, the `tipTapContent` field of a `createTipTapRichTextBlock` block is now declared with a dedicated `TipTapRichTextBlock` block
+    meta kind (instead of `Json`) that carries the configured child blocks. The block loader uses this kind to detect rich text content instead of
+    inspecting arbitrary `Json` fields.
 
     Also re-exported from `@comet/site-nextjs`.
 
@@ -515,7 +535,10 @@
 
 - b7daf28: Fix `PixelImageBlock` and `Image` failing to render in Next.js Pages Router with `Error: Element type is invalid ... but got: object`
 
-    `@comet/site-nextjs` is published as ESM (`"type": "module"`) and the components used a default import of `next/image` (CJS). Under Next.js Pages Router the server bundler keeps node_modules ESM packages as Node-style externals, which applies Node-style ESM↔CJS interop: `import NextImage from "next/image"` yields the entire module-namespace object (`{ default, getImageProps, __esModule: true }`) instead of the component. The default import is now unwrapped at module evaluation time so the components work under both bundler-style and Node-style interop.
+    `@comet/site-nextjs` is published as ESM (`"type": "module"`) and the components used a default import of `next/image` (CJS). Under Next.js Pages
+    Router the server bundler keeps node_modules ESM packages as Node-style externals, which applies Node-style ESM↔CJS interop:
+    `import NextImage from "next/image"` yields the entire module-namespace object (`{ default, getImageProps, __esModule: true }`) instead of the
+    component. The default import is now unwrapped at module evaluation time so the components work under both bundler-style and Node-style interop.
 
 - 865fcfd: Remove legacy CJS fields (`module`, `types`) from package.json as these packages are ESM-only
 - Updated dependencies [ab5e547]
@@ -552,9 +575,12 @@
 
 - 8b3932d: Move server-only exports to `/server` subpath
 
-    Server-only exports have been moved to a separate `/server` entry point to prevent server-only code from being pulled into client bundles. While tree-shaking previously removed unused server code, this is an optional optimization — Vite's dev server, for example, does not tree-shake, causing errors when importing these packages in non-server environments (e.g., Storybook).
+    Server-only exports have been moved to a separate `/server` entry point to prevent server-only code from being pulled into client bundles. While
+    tree-shaking previously removed unused server code, this is an optional optimization — Vite's dev server, for example, does not tree-shake,
+    causing errors when importing these packages in non-server environments (e.g., Storybook).
 
-    **`@comet/site-nextjs`**: `sitePreviewRoute`, `legacyPagesRouterSitePreviewApiHandler`, `previewParams`, `legacyPagesRouterPreviewParams`, and `persistedQueryRoute` must now be imported from `@comet/site-nextjs/server`:
+    **`@comet/site-nextjs`**: `sitePreviewRoute`, `legacyPagesRouterSitePreviewApiHandler`, `previewParams`, `legacyPagesRouterPreviewParams`, and
+    `persistedQueryRoute` must now be imported from `@comet/site-nextjs/server`:
 
     ```diff
     - import { sitePreviewRoute } from "@comet/site-nextjs";
@@ -582,7 +608,8 @@
 
 - ab5e547: Add `JsonLd` component for typed schema.org structured data
 
-    Renders any [`schema-dts`](https://www.npmjs.com/package/schema-dts) entity inside a `<script type="application/ld+json">` tag. The payload is escaped so a `</script>` sequence in user content cannot break out of the script tag.
+    Renders any [`schema-dts`](https://www.npmjs.com/package/schema-dts) entity inside a `<script type="application/ld+json">` tag. The payload is
+    escaped so a `</script>` sequence in user content cannot break out of the script tag.
 
     ```tsx
     import { JsonLd } from "@comet/site-react";
@@ -605,7 +632,10 @@
 
 - b7daf28: Fix `PixelImageBlock` and `Image` failing to render in Next.js Pages Router with `Error: Element type is invalid ... but got: object`
 
-    `@comet/site-nextjs` is published as ESM (`"type": "module"`) and the components used a default import of `next/image` (CJS). Under Next.js Pages Router the server bundler keeps node_modules ESM packages as Node-style externals, which applies Node-style ESM↔CJS interop: `import NextImage from "next/image"` yields the entire module-namespace object (`{ default, getImageProps, __esModule: true }`) instead of the component. The default import is now unwrapped at module evaluation time so the components work under both bundler-style and Node-style interop.
+    `@comet/site-nextjs` is published as ESM (`"type": "module"`) and the components used a default import of `next/image` (CJS). Under Next.js Pages
+    Router the server bundler keeps node_modules ESM packages as Node-style externals, which applies Node-style ESM↔CJS interop:
+    `import NextImage from "next/image"` yields the entire module-namespace object (`{ default, getImageProps, __esModule: true }`) instead of the
+    component. The default import is now unwrapped at module evaluation time so the components work under both bundler-style and Node-style interop.
 
 - Updated dependencies [ab5e547]
 - Updated dependencies [8b3932d]
@@ -638,7 +668,8 @@
 
 - 740dba8: Bump Next.js peer dependency to v16
 
-    Follow the official migration guides ([v15](https://nextjs.org/docs/app/guides/upgrading/version-15), [v16](https://nextjs.org/docs/app/guides/upgrading/version-16)) to upgrade.
+    Follow the official migration guides ([v15](https://nextjs.org/docs/app/guides/upgrading/version-15),
+    [v16](https://nextjs.org/docs/app/guides/upgrading/version-16)) to upgrade.
 
 - 740dba8: Bump React peer dependency to v19
 
@@ -743,7 +774,8 @@
 
 ### Minor Changes
 
-- d538073: Add an overridable `PlayPauseButton` to all video blocks to enable pausing videos without controls and export its types `PlayPauseButtonProps`
+- d538073: Add an overridable `PlayPauseButton` to all video blocks to enable pausing videos without controls and export its types
+  `PlayPauseButtonProps`
 
     To add custom styling to the button, a custom component can be passed to the video blocks, for example:
 
@@ -808,8 +840,8 @@
 
 - 10fc9e7: Move `YoutubeVideoBlock`, `VimeoVideoBlock` and `DamVideoBlock` to `@comet/site-react`
 
-    The blocks in `@comet/site-react` provide no default implementation for `renderPreviewImage`.
-    Instead, use the new `VideoPreviewImage` component with the `renderImage` prop to create the preview image.
+    The blocks in `@comet/site-react` provide no default implementation for `renderPreviewImage`. Instead, use the new `VideoPreviewImage` component
+    with the `renderImage` prop to create the preview image.
 
 - 559c536: Move `DamFileDownloadLinkBlock`, `EmailLinkBlock`, `ExternalLinkBlock` and `PhoneLinkBlock` to `@comet/site-react`
 
@@ -841,7 +873,8 @@
 
 - a5500b1: Set `referrerPolicy="strict-origin-when-cross-origin"` in the `YouTubeVideoBlock`
 
-    Apparently, YouTube recently started requiring a `Referer` header for embedded videos. If no `Referer` is present, the video fails to load ("Error 153").
+    Apparently, YouTube recently started requiring a `Referer` header for embedded videos. If no `Referer` is present, the video fails to load ("Error
+    153").
     - @comet/site-react@8.5.2
 
 ## 8.5.1
@@ -890,9 +923,11 @@
 
 - 8ba4f62: Prevent phishing in SitePreview
 
-    Affected applications: if the property `resolvePath` of the `SitePreview` component returns the plain path. The default implementation in the starter is not affected.
+    Affected applications: if the property `resolvePath` of the `SitePreview` component returns the plain path. The default implementation in the
+    starter is not affected.
 
-- f1890f0: Improve accessibility of `playIcon` by setting an aria-label that can be overridden by using the `playButtonAriaLabel` prop in `DamVideoBlock`, `YoutubeBlock` and `VimeoBlock`
+- f1890f0: Improve accessibility of `playIcon` by setting an aria-label that can be overridden by using the `playButtonAriaLabel` prop in
+  `DamVideoBlock`, `YoutubeBlock` and `VimeoBlock`
 
 ### Patch Changes
 
@@ -917,18 +952,17 @@
 - 67ae9df: Fix opacity on `VideoPreviewImage` to only affect the background color
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - eb65ef1: Remove unused GraphQL client/fetch from site preview handlers
 
-    The client/fetch was passed as the last argument for `sitePreviewRoute` and `legacyPagesRouterSitePreviewApiHandler`.
-    Remove the argument from the respective function calls or use the provided upgrade script (https://github.com/vivid-planet/comet-upgrade/pull/33)
+    The client/fetch was passed as the last argument for `sitePreviewRoute` and `legacyPagesRouterSitePreviewApiHandler`. Remove the argument from the
+    respective function calls or use the provided upgrade script (https://github.com/vivid-planet/comet-upgrade/pull/33)
 
 - 23f393b: Protect images in the site preview
 
-    The image URLs in the site preview are now generated as preview URLs.
-    Authorization is handled via the new `createSitePreviewAuthService`, which validates the site preview cookie.
+    The image URLs in the site preview are now generated as preview URLs. Authorization is handled via the new `createSitePreviewAuthService`, which
+    validates the site preview cookie.
 
 - e19e997: Remove the `@comet/cms-site` package in favor of `@comet/site-nextjs`
 
@@ -941,24 +975,21 @@
 
 ### Patch Changes
 
-- b8817b8: Add `AdminMessageType`, `IAdminContentScopeMessage`, `IAdminGraphQLApiUrlMessage`, `IAdminHoverComponentMessage`, `IAdminShowOnlyVisibleMessage`, `IFrameHoverComponentMessage`, `IFrameLocationMessage`, `IFrameMessage`, `IFrameMessageType`, `IFrameOpenLinkMessage`, `IFrameSelectComponentMessage`, and `IReadyIFrameMessage` to the public API
+- b8817b8: Add `AdminMessageType`, `IAdminContentScopeMessage`, `IAdminGraphQLApiUrlMessage`, `IAdminHoverComponentMessage`,
+  `IAdminShowOnlyVisibleMessage`, `IFrameHoverComponentMessage`, `IFrameLocationMessage`, `IFrameMessage`, `IFrameMessageType`,
+  `IFrameOpenLinkMessage`, `IFrameSelectComponentMessage`, and `IReadyIFrameMessage` to the public API
 - bc00273: Set focus on `playIcon` in VideoPreviewImage for better visibility
 - b5d084a: Include `@comet/site-react` in the bundle of `@comet/site-nextjs`
 
     Previously, `@comet/site-react` was treated as an external dependency.
 
-    In `@comet/site-nextjs`' index.ts, many exports from `@comet/site-react` are reexported.
-    This caused problems in NextJS when using methods from `@comet/site-react` in the middleware.
-    Edge runtime errors containing completely unrelated modules occurred, e.g.
+    In `@comet/site-nextjs`' index.ts, many exports from `@comet/site-react` are reexported. This caused problems in NextJS when using methods from
+    `@comet/site-react` in the middleware. Edge runtime errors containing completely unrelated modules occurred, e.g.
 
     > The error was caused by importing 'usehooks-ts/dist/index.js' in '../../packages/site/site-react/lib/cookies/useLocalStorageCookieApi.js'.
     >
-    > Import trace for requested module:
-    > ../../packages/site/site-react/lib/cookies/useLocalStorageCookieApi.js
-    > ../../packages/site/site-react/lib/index.js
-    > ../../packages/site/site-nextjs/lib/index.js
-    > ./src/middleware/predefinedPages.ts
-    > ./src/middleware.ts
+    > Import trace for requested module: ../../packages/site/site-react/lib/cookies/useLocalStorageCookieApi.js
+    > ../../packages/site/site-react/lib/index.js ../../packages/site/site-nextjs/lib/index.js ./src/middleware/predefinedPages.ts ./src/middleware.ts
     > occurred in a file that only imported
 
     ```ts
@@ -969,7 +1000,9 @@
 
     Bundling `@comet/site-react` with `@comet/site-nextjs` prevents this behavior and the associated error.
 
-- b8817b8: Add `AdminMessageType`, `IAdminContentScopeMessage`, `IAdminGraphQLApiUrlMessage`, `IAdminHoverComponentMessage`, `IAdminShowOnlyVisibleMessage`, `IFrameHoverComponentMessage`, `IFrameLocationMessage`, `IFrameMessage`, `IFrameMessageType`, `IFrameOpenLinkMessage`, `IFrameSelectComponentMessage`, and `IReadyIFrameMessage` to the public API
+- b8817b8: Add `AdminMessageType`, `IAdminContentScopeMessage`, `IAdminGraphQLApiUrlMessage`, `IAdminHoverComponentMessage`,
+  `IAdminShowOnlyVisibleMessage`, `IFrameHoverComponentMessage`, `IFrameLocationMessage`, `IFrameMessage`, `IFrameMessageType`,
+  `IFrameOpenLinkMessage`, `IFrameSelectComponentMessage`, and `IReadyIFrameMessage` to the public API
 - Updated dependencies [f904b71]
 - Updated dependencies [b8817b8]
 - Updated dependencies [b8817b8]
@@ -1000,18 +1033,13 @@
 
     Previously, `@comet/site-react` was treated as an external dependency.
 
-    In `@comet/site-nextjs`' index.ts, many exports from `@comet/site-react` are reexported.
-    This caused problems in NextJS when using methods from `@comet/site-react` in the middleware.
-    Edge runtime errors containing completely unrelated modules occurred, e.g.
+    In `@comet/site-nextjs`' index.ts, many exports from `@comet/site-react` are reexported. This caused problems in NextJS when using methods from
+    `@comet/site-react` in the middleware. Edge runtime errors containing completely unrelated modules occurred, e.g.
 
     > The error was caused by importing 'usehooks-ts/dist/index.js' in '../../packages/site/site-react/lib/cookies/useLocalStorageCookieApi.js'.
     >
-    > Import trace for requested module:
-    > ../../packages/site/site-react/lib/cookies/useLocalStorageCookieApi.js
-    > ../../packages/site/site-react/lib/index.js
-    > ../../packages/site/site-nextjs/lib/index.js
-    > ./src/middleware/predefinedPages.ts
-    > ./src/middleware.ts
+    > Import trace for requested module: ../../packages/site/site-react/lib/cookies/useLocalStorageCookieApi.js
+    > ../../packages/site/site-react/lib/index.js ../../packages/site/site-nextjs/lib/index.js ./src/middleware/predefinedPages.ts ./src/middleware.ts
     > occurred in a file that only imported
 
     ```ts
@@ -1076,9 +1104,8 @@
 
 - c84874edf: Revert "Fix `PixelImageBlock` fixed height, auto width issue" added in v7.20.0
 
-    In v7.20.0, height was set to `100%` for `PixelImageBlock`.
-    This caused issues when the image was not wrapped, as it would inherit the height of the next parent element instead of maintaining its aspect ratio.
-    Thus, we are reverting this change to restore the previous behavior.
+    In v7.20.0, height was set to `100%` for `PixelImageBlock`. This caused issues when the image was not wrapped, as it would inherit the height of
+    the next parent element instead of maintaining its aspect ratio. Thus, we are reverting this change to restore the previous behavior.
     - @comet/site-react@7.21.1
 
 ## 7.21.0

@@ -86,15 +86,15 @@
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 - 48a9757: Update `commander` to v14
 
-    Commands now fail with "too many arguments" when they receive positional arguments they don't declare. Before, these arguments were ignored.
-    For example, an unquoted glob passed to `dextinity-admin-generator generate --file` is expanded by the shell into several arguments, and only the first file was generated. Quote the glob so the admin generator receives it as one pattern:
+    Commands now fail with "too many arguments" when they receive positional arguments they don't declare. Before, these arguments were ignored. For
+    example, an unquoted glob passed to `dextinity-admin-generator generate --file` is expanded by the shell into several arguments, and only the
+    first file was generated. Quote the glob so the admin generator receives it as one pattern:
 
     ```bash
     dextinity-admin-generator generate --file 'src/products/**/*.dextinityGen.tsx'
@@ -138,11 +138,13 @@
 
     The peer dependency range is widened to `^0.14.0 || ^0.15.0`.
 
-    `class-validator` v0.15 changes the signature of `@IsIBAN()`: it now accepts an options argument, which breaks existing calls that pass an argument, e.g. `@IsIBAN({ forbidUnknownValues: false })`. Check your usage of `@IsIBAN()` before upgrading to v0.15.
+    `class-validator` v0.15 changes the signature of `@IsIBAN()`: it now accepts an options argument, which breaks existing calls that pass an
+    argument, e.g. `@IsIBAN({ forbidUnknownValues: false })`. Check your usage of `@IsIBAN()` before upgrading to v0.15.
 
 - 91131d2: Fix import paths in nested entity resolvers when the nested entity is located in a different directory
 
-    The resolver is written to the parent entity's `generated` directory, but the import paths were calculated relative to the nested entity's `generated` directory.
+    The resolver is written to the parent entity's `generated` directory, but the import paths were calculated relative to the nested entity's
+    `generated` directory.
 
 - Updated dependencies [fa3c71f]
 - Updated dependencies [d32c558]
@@ -162,7 +164,8 @@
 
 - 07bf882: Add `tsconfig-paths` as a dependency
 
-    `dextinity-api-generator` registers `tsconfig-paths/register` at runtime, but the package only worked because `tsconfig-paths` happened to be hoisted from another package's dependencies. Declaring it directly ensures the CLI works when installed standalone.
+    `dextinity-api-generator` registers `tsconfig-paths/register` at runtime, but the package only worked because `tsconfig-paths` happened to be
+    hoisted from another package's dependencies. Declaring it directly ensures the CLI works when installed standalone.
 
 - Updated dependencies [44125b9]
 - Updated dependencies [383e9ed]
@@ -367,7 +370,8 @@
 
 - 18748d1: Stop generating GraphQL selection-set based `populate` handling in generated CRUD list resolvers.
 
-    MikroORM dataloader must now be enabled in API projects (for example with `dataloader: DataloaderType.ALL` in your MikroORM config) to efficiently resolve relation fields.
+    MikroORM dataloader must now be enabled in API projects (for example with `dataloader: DataloaderType.ALL` in your MikroORM config) to efficiently
+    resolve relation fields.
 
 - 10dda8c: Remove `targetDirectory` config from `@CrudGenerator` decorator and always generate files to `${__dirname}/../generated/`
 
@@ -376,18 +380,23 @@
 - 623111e: Support re-using an enum (for filters) in multiple models by using a shared generated filter type
 - 70a77db: Reuse `@RequiredPermission` from entity in resolver permissions
 
-    The `UserPermissionsGuard` now falls back to the entity's `@RequiredPermission` decorator when no permission is explicitly set on the resolver. The entity is resolved from the `@Resolver(() => Entity)` decorator.
+    The `UserPermissionsGuard` now falls back to the entity's `@RequiredPermission` decorator when no permission is explicitly set on the resolver.
+    The entity is resolved from the `@Resolver(() => Entity)` decorator.
 
-    Additionally, the CRUD generator no longer emits `@RequiredPermission` on generated resolvers if the entity already has `@RequiredPermission` set. This avoids redundant permission declarations.
+    Additionally, the CRUD generator no longer emits `@RequiredPermission` on generated resolvers if the entity already has `@RequiredPermission` set.
+    This avoids redundant permission declarations.
 
 - dd51208: Update TypeScript compilation target to ES2023 and lib to ES2023 to match the required Node.js v22
 
 ### Patch Changes
 
-- 8642996: Fix `MODULE_NOT_FOUND` errors caused by extensionless deep imports of `@nestjs/graphql` internals. `@nestjs/graphql` 13.3.0 tightened its `exports` map so that the `"./*": "./*"` pattern no longer maps to `.js` automatically. All deep imports of `@nestjs/graphql` internals now use explicit `.js` extensions.
+- 8642996: Fix `MODULE_NOT_FOUND` errors caused by extensionless deep imports of `@nestjs/graphql` internals. `@nestjs/graphql` 13.3.0 tightened its
+  `exports` map so that the `"./*": "./*"` pattern no longer maps to `.js` automatically. All deep imports of `@nestjs/graphql` internals now use
+  explicit `.js` extensions.
 - 16c0e64: Fix missing import for nested `ManyToOne` resolver target entities
 
-    `@comet/api-generator` now imports nested `ManyToOne` target entities in generated resolvers so generated code compiles without unresolved symbol errors.
+    `@comet/api-generator` now imports nested `ManyToOne` target entities in generated resolvers so generated code compiles without unresolved symbol
+    errors.
 
 - Updated dependencies [f1a473a]
 - Updated dependencies [8954d64]
@@ -441,9 +450,11 @@
 
 - 70a77db: Reuse `@RequiredPermission` from entity in resolver permissions
 
-    The `UserPermissionsGuard` now falls back to the entity's `@RequiredPermission` decorator when no permission is explicitly set on the resolver. The entity is resolved from the `@Resolver(() => Entity)` decorator.
+    The `UserPermissionsGuard` now falls back to the entity's `@RequiredPermission` decorator when no permission is explicitly set on the resolver.
+    The entity is resolved from the `@Resolver(() => Entity)` decorator.
 
-    Additionally, the CRUD generator no longer emits `@RequiredPermission` on generated resolvers if the entity already has `@RequiredPermission` set. This avoids redundant permission declarations.
+    Additionally, the CRUD generator no longer emits `@RequiredPermission` on generated resolvers if the entity already has `@RequiredPermission` set.
+    This avoids redundant permission declarations.
 
 ### Patch Changes
 
@@ -481,7 +492,8 @@
 
 - 16c0e64: Fix missing import for nested `ManyToOne` resolver target entities
 
-    `@comet/api-generator` now imports nested `ManyToOne` target entities in generated resolvers so generated code compiles without unresolved symbol errors.
+    `@comet/api-generator` now imports nested `ManyToOne` target entities in generated resolvers so generated code compiles without unresolved symbol
+    errors.
 
 - Updated dependencies [c6703db]
 - Updated dependencies [127a492]
@@ -498,7 +510,9 @@
 
 ### Patch Changes
 
-- 8642996: Fix `MODULE_NOT_FOUND` errors caused by extensionless deep imports of `@nestjs/graphql` internals. `@nestjs/graphql` 13.3.0 tightened its `exports` map so that the `"./*": "./*"` pattern no longer maps to `.js` automatically. All deep imports of `@nestjs/graphql` internals now use explicit `.js` extensions.
+- 8642996: Fix `MODULE_NOT_FOUND` errors caused by extensionless deep imports of `@nestjs/graphql` internals. `@nestjs/graphql` 13.3.0 tightened its
+  `exports` map so that the `"./*": "./*"` pattern no longer maps to `.js` automatically. All deep imports of `@nestjs/graphql` internals now use
+  explicit `.js` extensions.
 - Updated dependencies [a50793a]
 - Updated dependencies [cac2b3b]
 - Updated dependencies [f6a2932]
@@ -536,7 +550,8 @@
 
 - 18748d1: Stop generating GraphQL selection-set based `populate` handling in generated CRUD list resolvers.
 
-    MikroORM dataloader must now be enabled in API projects (for example with `dataloader: DataloaderType.ALL` in your MikroORM config) to efficiently resolve relation fields.
+    MikroORM dataloader must now be enabled in API projects (for example with `dataloader: DataloaderType.ALL` in your MikroORM config) to efficiently
+    resolve relation fields.
 
 - 10dda8c: Remove `targetDirectory` config from `@CrudGenerator` decorator and always generate files to `${__dirname}/../generated/`
 
@@ -827,10 +842,10 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
-- 8e193a3: Introduce a strongly-typed permission system using the new `Permission` GraphQL enum and `Permission` type, replacing previous string-based permissions.
+- 8e193a3: Introduce a strongly-typed permission system using the new `Permission` GraphQL enum and `Permission` type, replacing previous string-based
+  permissions.
 
     **Breaking changes**
     1. **Mandatory `requiredPermission`**: The `@CrudGenerator` decorator now requires the `requiredPermission` parameter to be explicitly specified
@@ -838,9 +853,9 @@
 
 - 8ef9a56: Use `GraphQLLocalDate` instead of `GraphQLDate` for date-only columns
 
-    The `GraphQLDate` scalar coerces strings (e.g., `2025-06-30`) to `Date` objects when used as an input type.
-    This causes problems when used in combination with MikroORM v6, which treats date-only columns as strings.
-    Since using strings is preferred, the `GraphQLLocalDate` scalar is used instead, which performs no type coercion.
+    The `GraphQLDate` scalar coerces strings (e.g., `2025-06-30`) to `Date` objects when used as an input type. This causes problems when used in
+    combination with MikroORM v6, which treats date-only columns as strings. Since using strings is preferred, the `GraphQLLocalDate` scalar is used
+    instead, which performs no type coercion.
 
     **How to upgrade**
     1. Use `string` instead of `Date` for date-only columns:
@@ -889,8 +904,8 @@
 - 7e89a91: Add input support for custom mikro-orm types, the `@Field` type must also be an `@InputType`
 - 3018f67: Always generate GraphQL input
 
-    Generate the input even if `create` and `update` are both set to `false`.
-    The input is still useful for other operations, e.g., a custom create mutation.
+    Generate the input even if `create` and `update` are both set to `false`. The input is still useful for other operations, e.g., a custom create
+    mutation.
 
 - 74c4fa7: Use the Entity Manager for all MikroORM operations
 - 0328fa3: API Generator: Add support for filtering `ID` fields
@@ -1019,8 +1034,7 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ### Patch Changes
 

@@ -2,7 +2,11 @@
 title: Create fixtures
 ---
 
-To insert some data into the database, we will use fixtures. Fixtures are a way to insert data into the database. The fixtures are defined in the `db/fixtures/generators` directory in the `api` directory. To generate fixtures, it's often useful to generate a lot of data. [@faker-js/faker](https://github.com/faker-js/faker) is often a good choice for generating a lot of random data.
+To insert some data into the database, we will use fixtures. Fixtures are a way to insert data into
+the database. The fixtures are defined in the `db/fixtures/generators` directory in the `api`
+directory. To generate fixtures, it's often useful to generate a lot of data.
+[@faker-js/faker](https://github.com/faker-js/faker) is often a good choice for generating a lot of
+random data.
 
 ## Create Fixtures
 
@@ -38,8 +42,8 @@ export class CustomersFixtureService {
 
 ## Add Fixtures to the FixturesCommand
 
-Additionally, the created fixtures must be executed.
-Open `db/fixtures/fixtures.command.ts` and call the service:
+Additionally, the created fixtures must be executed. Open `db/fixtures/fixtures.command.ts` and call
+the service:
 
 ```typescript
 export class FixturesCommand extends CommandRunner {
@@ -71,6 +75,7 @@ npm run fixtures
 
 ## Verify Fixtures
 
-Now we are ready to execute the Query again in the GraphQL Playground, and one should see that the Query is executed successfully and will return the generated Data.
+Now we are ready to execute the Query again in the GraphQL Playground, and one should see that the
+Query is executed successfully and will return the generated Data.
 
 ![Fixtures](./images/customerQueryInPlaygroundWithFixtureData.png)

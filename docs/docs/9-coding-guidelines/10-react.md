@@ -7,12 +7,14 @@ sidebar_position: -5
 
 - Follow the best practices described in the [official React documentation](https://react.dev/).
 - Prefer Function Components over Class Components.
-- Create one file per "logical component."
-  Multiple Function Components per file are allowed for structuring, styling, etc.
-- Always use JSX (use React's `createElement` only to render a component taken from a prop or variable).
+- Create one file per "logical component." Multiple Function Components per file are allowed for
+  structuring, styling, etc.
+- Always use JSX (use React's `createElement` only to render a component taken from a prop or
+  variable).
 - Use React's `PropsWithChildren` instead of defining children manually.
-- How to structure folders: "Move files around until it feels right."
-  Recommendation: separate by modules instead of by type ([File Structure – React](https://legacy.reactjs.org/docs/faq-structure.html#grouping-by-features-or-routes)).
+- How to structure folders: "Move files around until it feels right." Recommendation: separate by
+  modules instead of by type
+  ([File Structure – React](https://legacy.reactjs.org/docs/faq-structure.html#grouping-by-features-or-routes)).
 
 ## Naming
 
@@ -66,7 +68,8 @@ export const Footer = () => {
 
 ### File names
 
-Prefer meaningful file names over short, generic ones, even when the files are already in a descriptive folder.
+Prefer meaningful file names over short, generic ones, even when the files are already in a
+descriptive folder.
 
 :::warning Bad
 
@@ -129,8 +132,8 @@ type BarProps = {
 
 ## Defining boolean props
 
-Boolean flag props should generally be optional.
-They may have a default value, for instance, to make the default explicit.
+Boolean flag props should generally be optional. They may have a default value, for instance, to
+make the default explicit.
 
 :::warning Bad
 
@@ -172,9 +175,9 @@ const Baz = ({ hidden = false }: BazProps) => {
 
 :::
 
-An exception are boolean props that are the controlled value of a component, for instance, `checked` of a switch or `open` of a controlled dialog.
-They should be required.
-Otherwise, omitting the prop would silently put the component into uncontrolled mode.
+An exception are boolean props that are the controlled value of a component, for instance, `checked`
+of a switch or `open` of a controlled dialog. They should be required. Otherwise, omitting the prop
+would silently put the component into uncontrolled mode.
 
 :::tip Good
 
@@ -209,7 +212,8 @@ To set a prop to true, simply add the prop, without a value.
 
 ## React states
 
-Name the state value in camelCase, and the setter function as the value name prefixed with "set", also in camelCase.
+Name the state value in camelCase, and the setter function as the value name prefixed with "set",
+also in camelCase.
 
 :::warning Bad
 
@@ -229,6 +233,8 @@ const [userName, setUserName] = useState();
 
 ## Recommendations
 
+<!-- prettier-ignore-start -->
+
 - If a component becomes too complex:
     - Move GraphQL and styled components into separate files with `.gql.ts` and `.sc.ts` extensions.  
       :::caution  
@@ -237,11 +243,14 @@ const [userName, setUserName] = useState();
     - Split the component into smaller sub-components.
 - Use `parameter?: type` instead of `parameter: type | undefined`, otherwise `parameter = undefined` must be explicitly set.
 
+<!-- prettier-ignore-end -->
+
 ## Working with SVGs
 
 If possible, use SVGs inline with `<use>`.
 
-It is important that the SVG file contains an `id`, which is then referenced via the hash parameter in the path.
+It is important that the SVG file contains an `id`, which is then referenced via the hash parameter
+in the path.
 
 **You can use it like this:**
 
@@ -256,6 +265,7 @@ It is important that the SVG file contains an `id`, which is then referenced via
 :::
 
 **SVG File:**
+
 :::tip Good
 
 ```tsx
@@ -290,23 +300,27 @@ import Icon from "../assets/icon.svg"
 
 :::
 
-**Background:** SVGs imported as modules end up in the JS bundle, which increases download and compile time.
-Additionally, when used as `<img>` tags, they cannot be manipulated (e.g., changing path color).
+**Background:** SVGs imported as modules end up in the JS bundle, which increases download and
+compile time. Additionally, when used as `<img>` tags, they cannot be manipulated (e.g., changing
+path color).
 
 ## Common Bugs
 
 :::info
+
 These are common pitfalls, not strict rules that must always be followed.
+
 :::
 
 ### Conditional rendering
 
-Don't use the `&&` syntax when rendering, depending on a number.
-The value `0` will be rendered by React.
+Don't use the `&&` syntax when rendering, depending on a number. The value `0` will be rendered by
+React.
 
 Instead, compare the value to 0 or use the ternary operator (`? :`).
 
-See React docs: [Conditional Rendering](https://react.dev/learn/conditional-rendering#logical-and-operator-)
+See React docs:
+[Conditional Rendering](https://react.dev/learn/conditional-rendering#logical-and-operator-)
 
 :::warning Bad
 
@@ -346,6 +360,7 @@ export const PostDetails = ({ post }) => (
 ## Common Anti-Patterns
 
 Components or functions declared as constants inside a component are recreated on every render.
+
 :::warning Bad
 
 ```tsx
@@ -362,8 +377,8 @@ const Foo = (jobs) => {
 
 :::
 
-**Explanation:** They are recreated on every render and can lead to performance issues.
-(See also [Hooks API Reference – React](https://legacy.reactjs.org/docs/hooks-reference.html#usecallback))
+**Explanation:** They are recreated on every render and can lead to performance issues. (See also
+[Hooks API Reference – React](https://legacy.reactjs.org/docs/hooks-reference.html#usecallback))
 
 :::tip Good
 
@@ -383,7 +398,8 @@ const Foo = (jobs) => {
 
 ## GraphQL
 
-Use a fragment to define the required data of a component (see [Colocating Fragments](https://www.apollographql.com/docs/react/data/fragments#colocating-fragments))
+Use a fragment to define the required data of a component (see
+[Colocating Fragments](https://www.apollographql.com/docs/react/data/fragments#colocating-fragments))
 
 :::warning Bad
 
@@ -468,8 +484,9 @@ function UserDetail({ id }: { id: string }) {
 
 :::
 
-**Explanation:** The child component should define for itself which fields of a GraphQL object it needs (and not rely on the parent component’s query!).
-This way, the child component is not directly affected by changes in the parent query, for example if a field is no longer queried.
+**Explanation:** The child component should define for itself which fields of a GraphQL object it
+needs (and not rely on the parent component’s query!). This way, the child component is not directly
+affected by changes in the parent query, for example if a field is no longer queried.
 
 ## Further reading / sources:
 

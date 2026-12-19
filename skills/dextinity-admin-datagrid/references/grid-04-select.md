@@ -66,6 +66,7 @@ function SelectEntitiesGridToolbar() {
 - No actions column, no delete mutation, no edit icon button
 - No `onRowClick` — selection is via checkboxes
 - `keepNonExistentRowsSelected: true` retains selections across pages
-- `disableRowSelectionExcludeModel: true` makes "select all" select the rows explicitly instead of producing an exclude model, so `rowSelectionModel` always lists the selected IDs
+- `disableRowSelectionExcludeModel: true` makes "select all" select the rows explicitly instead of producing an exclude model, so `rowSelectionModel`
+  always lists the selected IDs
 - No `useStackSwitchApi` or `useApolloClient` needed
 - Toolbar has only search/filter, no add button

@@ -2,11 +2,11 @@
 title: How to build a custom client
 ---
 
-We usually use [Next.js](https://nextjs.org/) to build our site client.
-This guide will show you how to build a custom client for your Dextinity and render a typical content page from the page tree.
+We usually use [Next.js](https://nextjs.org/) to build our site client. This guide will show you how
+to build a custom client for your Dextinity and render a typical content page from the page tree.
 
-For this guide, we will assume you use React but not Next.js.
-In this case, you can use the `@dextinity/site-react` package to build your custom client:
+For this guide, we will assume you use React but not Next.js. In this case, you can use the
+`@dextinity/site-react` package to build your custom client:
 
 ```bash
 npm install @dextinity/site-react
@@ -14,8 +14,9 @@ npm install @dextinity/site-react
 
 ## Loading documents (pages)
 
-In Dextinity, content is organized in a hierarchical tree structure called the **page tree**.
-Each page tree node has a **document** attached to it, which can be a page, a link or other content types.
+In Dextinity, content is organized in a hierarchical tree structure called the **page tree**. Each
+page tree node has a **document** attached to it, which can be a page, a link or other content
+types.
 
 A sample page tree list can look like this:
 
@@ -24,9 +25,10 @@ A sample page tree list can look like this:
 ### Page Tree Node List
 
 To load/see all page tree nodes, you need to query the `pageTreeNodeList` field in the `Query` type.
-This field allows you to fetch a list of `PageTreeNode` objects based on specific criteria such as `contentScope` and `category`.
-These values differ from project to project and are defined by the project's requirements.
-There is also another query, `paginatedPageTreeNodes`, which is more performant for large page trees.
+This field allows you to fetch a list of `PageTreeNode` objects based on specific criteria such as
+`contentScope` and `category`. These values differ from project to project and are defined by the
+project's requirements. There is also another query, `paginatedPageTreeNodes`, which is more
+performant for large page trees.
 
 The following query fetches all `PageTreeNode` objects and includes their id, name, path and slug:
 
@@ -62,21 +64,23 @@ With that information in place, we can now query the page content based on the P
 
 ### Documents
 
-In Dextinity, documents are the content entities that can be attached to page tree nodes.
-The documents depend on the project configuration and can vary widely.
-The most common document type is the `Page`, which consists of **blocks** and represents one page of your website.
+In Dextinity, documents are the content entities that can be attached to page tree nodes. The
+documents depend on the project configuration and can vary widely. The most common document type is
+the `Page`, which consists of **blocks** and represents one page of your website.
 
-The following example show a content page that includes a `HeadlineBlock`, `ImageBlock`, `RichTextBlock`, and a `ColumnBlock` containing two `ImageBlock` elements:
+The following example show a content page that includes a `HeadlineBlock`, `ImageBlock`,
+`RichTextBlock`, and a `ColumnBlock` containing two `ImageBlock` elements:
 
 ![Sample Content Page](images/sample-content-page.png)
 
 #### Loading page data
 
-As said before, we are working with page content attached to a page tree node.
-The page tree is a tree structure that contains all the pages in the system.
-Each page tree node has an `id` that can be used to fetch the page data from the API.
+As said before, we are working with page content attached to a page tree node. The page tree is a
+tree structure that contains all the pages in the system. Each page tree node has an `id` that can
+be used to fetch the page data from the API.
 
-> **Note:** Blocks can also be attached to other data (e.g., structured data, news, ...). Loading and rendering will be similar, but also a bit different depending on the use case.
+> **Note:** Blocks can also be attached to other data (e.g., structured data, news, ...). Loading
+> and rendering will be similar, but also a bit different depending on the use case.
 
 To fetch the corresponding data, we will make use of the `pageTreeNode` field in the `Query` type.
 The `pageTreeNode` field returns a PageTreeNode object that contains the necessary page data.
@@ -118,7 +122,8 @@ query Page($id: ID!) {
 }
 ```
 
-In situations where you don't have the id at hand, you can also query the page tree node based on its path using the `pageTreeNodeByPath` query:
+In situations where you don't have the id at hand, you can also query the page tree node based on
+its path using the `pageTreeNodeByPath` query:
 
 ```graphql
 query Page {
@@ -134,7 +139,8 @@ query Page {
 }
 ```
 
-The received `content` is a Dextinity `PageContentBlockData` Scalar and contains a **root block** which is basically a JSONObject that contains the block data.
+The received `content` is a Dextinity `PageContentBlockData` Scalar and contains a **root block**
+which is basically a JSONObject that contains the block data.
 
 <details>
 <summary>Full Sample Response</summary>
@@ -380,14 +386,16 @@ The received `content` is a Dextinity `PageContentBlockData` Scalar and contains
 
 ### Blocks
 
-The data in the `content` field is a so-called **root block**.
-The `Page` document can have multiple root blocks.
-Which root blocks are available depends on the page type and the configuration of the Dextinity project.
+The data in the `content` field is a so-called **root block**. The `Page` document can have multiple
+root blocks. Which root blocks are available depends on the page type and the configuration of the
+Dextinity project.
 
-Another root block, which is not requested in this example, would be the `seo` field.
-This root block will contain all the necessary and available SEO information for the page in a block data structure.
+Another root block, which is not requested in this example, would be the `seo` field. This root
+block will contain all the necessary and available SEO information for the page in a block data
+structure.
 
-The following JSON structure represents a `HeadlineBlock` in the page content. This block is used to display a headline with optional additional text (eyebrow) and a specific headline level:
+The following JSON structure represents a `HeadlineBlock` in the page content. This block is used to
+display a headline with optional additional text (eyebrow) and a specific headline level:
 
 Example:
 
@@ -431,26 +439,30 @@ Example:
     - `level`: The level of the headline, e.g., "header-one"
 - `userGroup`: Specifies the user group that can view the block, e.g., "All"
 
-This block data structure is an example. The block data is very flexible and can look different depending on the block type and implementation in the project.
+This block data structure is an example. The block data is very flexible and can look different
+depending on the block type and implementation in the project.
 
 #### Special block types
 
-There are some special block types, e.g. `BlocksBlock`, `ColumnsBlock`, `ListBlock`, `OneOfBlock`, `OptionalBlock`, `RichTextBlock` and more.
-Since each block can have a different structure, we need to handle each block type individually and implement the rendering logic for each block type.
-More information about these blocks and how to handle them can be found in the [block factories](/docs/core-concepts/blocks/factories) section.
+There are some special block types, e.g. `BlocksBlock`, `ColumnsBlock`, `ListBlock`, `OneOfBlock`,
+`OptionalBlock`, `RichTextBlock` and more. Since each block can have a different structure, we need
+to handle each block type individually and implement the rendering logic for each block type. More
+information about these blocks and how to handle them can be found in the
+[block factories](/docs/core-concepts/blocks/factories) section.
 
 #### Block metadata
 
-The whole GraphQL API is type-safe, but the block data is delivered as an untyped JSON string.
-This is because it is not possible to query recursive structures at an unknown depth in GraphQL.
-Thus, Dextinity offers **block metadata** to provide the necessary information about the block types and their structure.
-This block metadata is stored in the `block-meta.json` file created by the Dextinity API.
-`block-meta.json` is then symlinked to the `admin` and `site` services.
+The whole GraphQL API is type-safe, but the block data is delivered as an untyped JSON string. This
+is because it is not possible to query recursive structures at an unknown depth in GraphQL. Thus,
+Dextinity offers **block metadata** to provide the necessary information about the block types and
+their structure. This block metadata is stored in the `block-meta.json` file created by the
+Dextinity API. `block-meta.json` is then symlinked to the `admin` and `site` services.
 
-If the `api` is developed independently of the `site`, a symlink is not possible.
-In this case, the `block-meta.json` must be provided via a separate API endpoint.
+If the `api` is developed independently of the `site`, a symlink is not possible. In this case, the
+`block-meta.json` must be provided via a separate API endpoint.
 
-`@dextinity/cli` provides a command to generate the available TypeScript types based on a `block-meta.json` file:
+`@dextinity/cli` provides a command to generate the available TypeScript types based on a
+`block-meta.json` file:
 
 ```json title="package.json"
 {
@@ -461,7 +473,8 @@ In this case, the `block-meta.json` must be provided via a separate API endpoint
 }
 ```
 
-With these tools in place, TypeScript files can be generated for the block data, and will be placed in the `./src/blocks.generated.ts` directory:
+With these tools in place, TypeScript files can be generated for the block data, and will be placed
+in the `./src/blocks.generated.ts` directory:
 
 ```typescript title="blocks.generated.ts"
 export interface PageContentBlockData {
@@ -501,9 +514,12 @@ export interface HeadlineBlockData {
 
 ## Rendering blocks
 
-Having the block data in place, we can now render the blocks.
-The rendering logic for each block type is recommended to be implemented in a separate component.
-You can find example implementations [in the demo project in the Dextinity repository](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/common/blocks), e.g. the [HeadlineBlock](https://github.com/vivid-planet/dextinity/blob/a737ccc2f0826b236b49d63129a6a49e7f790993/demo/site/src/blocks/HeadlineBlock.tsx#L36) component.
+Having the block data in place, we can now render the blocks. The rendering logic for each block
+type is recommended to be implemented in a separate component. You can find example implementations
+[in the demo project in the Dextinity repository](https://github.com/vivid-planet/dextinity/tree/main/demo/site/src/common/blocks),
+e.g. the
+[HeadlineBlock](https://github.com/vivid-planet/dextinity/blob/a737ccc2f0826b236b49d63129a6a49e7f790993/demo/site/src/blocks/HeadlineBlock.tsx#L36)
+component.
 
 The `@dextinity/site-react` package provides implementations for some important helper blocks:
 
@@ -512,11 +528,12 @@ The `@dextinity/site-react` package provides implementations for some important 
 - [OneOfBlock](/docs/core-concepts/blocks/factories#site-oneofblock)
 - [OptionalBlock](/docs/core-concepts/blocks/factories#site-optionalblock)
 
-Once you have implemented the block components, you can use them to render the blocks in your page content.
+Once you have implemented the block components, you can use them to render the blocks in your page
+content.
 
-Usually, a `Page` document has a `content` root block that is a `BlocksBlock` containing all the blocks of the page.
-This `BlocksBlock` is a special block that can render other blocks based on their type and data.
-It should be implemented like this:
+Usually, a `Page` document has a `content` root block that is a `BlocksBlock` containing all the
+blocks of the page. This `BlocksBlock` is a special block that can render other blocks based on
+their type and data. It should be implemented like this:
 
 ```typescript
 import { BlocksBlock, PropsWithData, SupportedBlocks } from "@dextinity/site-react";
@@ -533,38 +550,52 @@ export const PageContentBlock = ({ data }: PropsWithData<PageContentBlockData>) 
 
 ### Handling images
 
-In Dextinity, we support pixel images and SVGs.
-These must be handled differently.
-We use a OneOfBlock to achieve this, which allows us to render either a pixel image or an SVG based on the block data.
+In Dextinity, we support pixel images and SVGs. These must be handled differently. We use a
+OneOfBlock to achieve this, which allows us to render either a pixel image or an SVG based on the
+block data.
 
-The SVG block is relatively simple and is provided by the `@dextinity/site-react` package as `SvgImageBlock`.
+The SVG block is relatively simple and is provided by the `@dextinity/site-react` package as
+`SvgImageBlock`.
 
-The PixelImageBlock is a bit more complex because pixel images are automatically optimized by our ImgProxy.
-The API returns a **url template** that can be used to generate the image URL with the desired width and height.
-You must implement the `PixelImageBlock` yourself, but the `@dextinity/site-react` package provides helper methods to generate the image URL based on the block data:
+The PixelImageBlock is a bit more complex because pixel images are automatically optimized by our
+ImgProxy. The API returns a **url template** that can be used to generate the image URL with the
+desired width and height. You must implement the `PixelImageBlock` yourself, but the
+`@dextinity/site-react` package provides helper methods to generate the image URL based on the block
+data:
 
-- `generateImageUrl`: Takes the url template, width and aspect ratio and returns the actual image URL
-- `parseAspectRatio`: Converts an aspect ratio string (e.g., "16:9") or number into a number representing the aspect ratio (e.g., 1.7777777777777777 for "16:9")
-- `calculateInheritAspectRatio`: Takes the width, height and cropping settings of an image and calculates the aspect ratio
-- `getMaxDimensionsFromArea`: Calculates the maximum width and height of the rendered image based on the width, height and aspect ratio
+- `generateImageUrl`: Takes the url template, width and aspect ratio and returns the actual image
+  URL
+- `parseAspectRatio`: Converts an aspect ratio string (e.g., "16:9") or number into a number
+  representing the aspect ratio (e.g., 1.7777777777777777 for "16:9")
+- `calculateInheritAspectRatio`: Takes the width, height and cropping settings of an image and
+  calculates the aspect ratio
+- `getMaxDimensionsFromArea`: Calculates the maximum width and height of the rendered image based on
+  the width, height and aspect ratio
 
-The urlTemplate returned by the API is a relative URL.
-**Rewrite these URLs to the API in your site**, so that the images are served from the site's domain, which is better for SEO.
+The urlTemplate returned by the API is a relative URL. **Rewrite these URLs to the API in your
+site**, so that the images are served from the site's domain, which is better for SEO.
 
-You can use the [implementation of PixelImageBlock for Next.js in the Dextinity Demo](https://github.com/vivid-planet/dextinity/blob/ede41201abfb664191fe286a58c46b0f053ebfd5/packages/site/site-nextjs/src/blocks/PixelImageBlock.tsx) as a reference.
+You can use the
+[implementation of PixelImageBlock for Next.js in the Dextinity Demo](https://github.com/vivid-planet/dextinity/blob/ede41201abfb664191fe286a58c46b0f053ebfd5/packages/site/site-nextjs/src/blocks/PixelImageBlock.tsx)
+as a reference.
 
 ### Handling rich text
 
-Dextinity has two rich text blocks: the [TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx) (`createTipTapRichTextBlock`) and the older Draft.js-based `RichTextBlock` (`createRichTextBlock`).
+Dextinity has two rich text blocks: the
+[TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx)
+(`createTipTapRichTextBlock`) and the older Draft.js-based `RichTextBlock` (`createRichTextBlock`).
 They store their content in different formats, so the site renders them differently.
 
 #### TipTap Rich Text Block
 
-The TipTap Rich Text Block stores its content in the `tipTapContent` field as [TipTap](https://tiptap.dev/) JSON, a nested tree of nodes (e.g., `textBlock`, `bulletList`) with marks (e.g., `bold`, `link`).
+The TipTap Rich Text Block stores its content in the `tipTapContent` field as
+[TipTap](https://tiptap.dev/) JSON, a nested tree of nodes (e.g., `textBlock`, `bulletList`) with
+marks (e.g., `bold`, `link`).
 
-To render this content in the site, use `renderTipTapRichText` from the `@dextinity/site-react` package.
-It renders the standard nodes and marks by default.
-Pass a `nodeMapping` and a `markMapping` to render other nodes and marks, such as `link`, `inlineStyle` or `cmsBlock`, with your own components:
+To render this content in the site, use `renderTipTapRichText` from the `@dextinity/site-react`
+package. It renders the standard nodes and marks by default. Pass a `nodeMapping` and a
+`markMapping` to render other nodes and marks, such as `link`, `inlineStyle` or `cmsBlock`, with
+your own components:
 
 ```tsx
 import {
@@ -585,13 +616,16 @@ export const RichTextBlock = ({ data }: PropsWithData<RichTextBlockData>) => {
 };
 ```
 
-`hasTipTapRichTextContent` returns whether the content contains any text or other content, e.g., to render a placeholder for an empty block.
-See the [site setup of the TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#site) for the default mappings and a complete example.
+`hasTipTapRichTextContent` returns whether the content contains any text or other content, e.g., to
+render a placeholder for an empty block. See the
+[site setup of the TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#site)
+for the default mappings and a complete example.
 
 #### Draft.js-based `RichTextBlock`
 
-The `RichTextBlock` uses the rich text editor [Draft.js](https://draftjs.org/).
-It persists the rich text content in the raw Draft.js object format, which is a JSON object containing blocks and entity map.
+The `RichTextBlock` uses the rich text editor [Draft.js](https://draftjs.org/). It persists the rich
+text content in the raw Draft.js object format, which is a JSON object containing blocks and entity
+map.
 
 <details>
 
@@ -661,9 +695,11 @@ It persists the rich text content in the raw Draft.js object format, which is a 
 
 </details>
 
-To render this rich text content in the site, you can use the [redraft](https://www.npmjs.com/package/redraft) package.
-This package allows you to define renderers for inline styles, blocks and entities within the rich text content.
-You can look at [the implementation in the Dextinity Demo](https://github.com/vivid-planet/dextinity/blob/904ff5f1d68bbfeb233c57f6fcb1dc05cc559c9b/demo/site/src/common/blocks/RichTextBlock.tsx) for an example of how this can be done.
+To render this rich text content in the site, you can use the
+[redraft](https://www.npmjs.com/package/redraft) package. This package allows you to define
+renderers for inline styles, blocks and entities within the rich text content. You can look at
+[the implementation in the Dextinity Demo](https://github.com/vivid-planet/dextinity/blob/904ff5f1d68bbfeb233c57f6fcb1dc05cc559c9b/demo/site/src/common/blocks/RichTextBlock.tsx)
+for an example of how this can be done.
 
 ## Implementing the block preview
 
@@ -673,20 +709,21 @@ The block preview allows you to preview blocks rendered by the site in the admin
 
 ### `/block-preview` route
 
-To implement the block preview, you need to provide a `/block-preview` route in your site.
-This route needs to accept multiple url parameters and could look like this:
+To implement the block preview, you need to provide a `/block-preview` route in your site. This
+route needs to accept multiple url parameters and could look like this:
 
 > `block-preview/:domain/:language/:type`
 
-The `domain` and `language` parameters represent the dimensions of the content scope.
-The content scope depends on the project configuration and can vary widely.
+The `domain` and `language` parameters represent the dimensions of the content scope. The content
+scope depends on the project configuration and can vary widely.
 
-The `type` parameter represents the root block type to render, e.g., `content` or `stage`.
-The available root block types also depend on the project configuration and can vary widely.
+The `type` parameter represents the root block type to render, e.g., `content` or `stage`. The
+available root block types also depend on the project configuration and can vary widely.
 
 ### Block preview page
 
-The page rendered under `/block-preview` must be wrapped in the `IFrameBridgeProvider` and `BlockPreviewProvider`:
+The page rendered under `/block-preview` must be wrapped in the `IFrameBridgeProvider` and
+`BlockPreviewProvider`:
 
 ```tsx
 import { BlockPreviewProvider, IFrameBridgeProvider } from "@dextinity/site-react";
@@ -725,7 +762,8 @@ It also needs to match the `type` parameter to a root content block component to
 
 ### Making the blocks preview-ready
 
-All block implementations in the site should be wrapped in the `withPreview` higher-order component (HOC) from the `@dextinity/site-react` package:
+All block implementations in the site should be wrapped in the `withPreview` higher-order component
+(HOC) from the `@dextinity/site-react` package:
 
 ```tsx
 import { withPreview } from "@dextinity/site-react";
@@ -738,14 +776,17 @@ export const HeadingBlock = withPreview(
 );
 ```
 
-The `withPreview` HOC will ensure that the connection between the block and the admin interface works correctly in the block preview.
-For example, when hovering a block in the admin blocklist, the block preview will scroll to and highlight the corresponding block in the site.
-This also works the other way around: When clicking a block in the site, the admin interface will open the block in the admin interface.
-The `withPreview` HOC is not required for the block preview to work, but it is highly recommended to ensure a smooth user experience.
+The `withPreview` HOC will ensure that the connection between the block and the admin interface
+works correctly in the block preview. For example, when hovering a block in the admin blocklist, the
+block preview will scroll to and highlight the corresponding block in the site. This also works the
+other way around: When clicking a block in the site, the admin interface will open the block in the
+admin interface. The `withPreview` HOC is not required for the block preview to work, but it is
+highly recommended to ensure a smooth user experience.
 
 Note: `withPreview` prevents implementing blocks as React Server Components (RSC)
 
-More information on how to integrate and work with Dextinity's block preview can be found in the [IFrameBridge section](/docs/features-modules/preview/iframebridge/).
+More information on how to integrate and work with Dextinity's block preview can be found in the
+[IFrameBridge section](/docs/features-modules/preview/iframebridge/).
 
 ## Further Reading / Information
 

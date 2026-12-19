@@ -4,8 +4,8 @@ title: Redirects
 
 ## Temporary and permanent redirects
 
-By default, path redirects are temporary (HTTP status code 307).
-Editors can additionally create permanent redirects (HTTP status code 308) once the site respects the `redirectType` of a redirect.
+By default, path redirects are temporary (HTTP status code 307). Editors can additionally create
+permanent redirects (HTTP status code 308) once the site respects the `redirectType` of a redirect.
 
 First, query the `redirectType` and use `permanentRedirect` for permanent redirects in the site:
 
@@ -50,15 +50,16 @@ Then enable the redirect type setting in the admin:
 
 :::warning
 
-Browsers, search engines and CDNs cache permanent redirects for a long time.
-A permanent redirect that was created by mistake can't be undone for visitors who were already redirected.
+Browsers, search engines and CDNs cache permanent redirects for a long time. A permanent redirect
+that was created by mistake can't be undone for visitors who were already redirected.
 
 :::
 
 ## Custom redirect targets
 
-Custom redirect targets (e.g., a news site) are supported via the `customTargets` option in the API, which expects a block for each target.
-In the admin, pass the same targets to `createRedirectsLinkBlock` and the resulting block to `createRedirectsPage`:
+Custom redirect targets (e.g., a news site) are supported via the `customTargets` option in the API,
+which expects a block for each target. In the admin, pass the same targets to
+`createRedirectsLinkBlock` and the resulting block to `createRedirectsPage`:
 
 ```ts title=app.module.ts
 RedirectsModule.register({
@@ -181,7 +182,8 @@ export class MyRedirectTargetUrlService implements RedirectTargetUrlServiceInter
 
 </details>
 
-Register the service in `RedirectsModule` and pass the modules that provide its dependencies in `imports`:
+Register the service in `RedirectsModule` and pass the modules that provide its dependencies in
+`imports`:
 
 ```ts title=app.module.ts
 RedirectsModule.register({

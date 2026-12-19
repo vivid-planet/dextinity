@@ -1,6 +1,7 @@
 # ManyToMany Relation Field
 
-Same reusable `<RelatedEntity>AsyncAutocompleteField` component as ManyToOne, with `multiple` prop — see [form-field-07-many-to-one.md](form-field-07-many-to-one.md) for how to create the component.
+Same reusable `<RelatedEntity>AsyncAutocompleteField` component as ManyToOne, with `multiple` prop — see
+[form-field-07-many-to-one.md](form-field-07-many-to-one.md) for how to create the component.
 
 ## Component
 
@@ -16,7 +17,8 @@ tags: formValues.tags.map((item) => item.id),
 
 ## Custom chip rendering with `renderValue`
 
-When multi-select chips need custom rendering (e.g. showing a color indicator, icon, or extra info), use `renderValue` on the `AsyncAutocompleteField`. **Do NOT use `renderTags` — it is deprecated.**
+When multi-select chips need custom rendering (e.g. showing a color indicator, icon, or extra info), use `renderValue` on the
+`AsyncAutocompleteField`. **Do NOT use `renderTags` — it is deprecated.**
 
 ```tsx
 import { Chip } from "@mui/material";

@@ -1,6 +1,7 @@
 # FileUpload Fields
 
-**Default: Always use `FinalFormFileUploadDownloadable` fragment** for all file upload fields. This enables image previews and download URLs. Only fall back to `FinalFormFileUpload` when explicitly requested or when files are guaranteed to never be images (e.g. CSVs, XML imports).
+**Default: Always use `FinalFormFileUploadDownloadable` fragment** for all file upload fields. This enables image previews and download URLs. Only
+fall back to `FinalFormFileUpload` when explicitly requested or when files are guaranteed to never be images (e.g. CSVs, XML imports).
 
 ## Single file
 
@@ -51,6 +52,7 @@ Both fragments work with single and multiple file uploads — the choice is abou
 
 - Import `FileUploadField` from `@dextinity/cms-admin`
 - Import `GQLFinalFormFileUploadDownloadableFragment` from `@dextinity/cms-admin` for type overrides (default)
-- The form shell needs a local type override for `FormValues` to replace the GQL fragment types with the FileUpload fragment types (see [form-00-shell.md](form-00-shell.md))
+- The form shell needs a local type override for `FormValues` to replace the GQL fragment types with the FileUpload fragment types (see
+  [form-00-shell.md](form-00-shell.md))
 - Only import `finalFormFileUploadDownloadableFragment` when the entity has FileUpload fields
 - Always use the `FinalFormFileUploadDownloadable` fragment unless there is a specific reason not to

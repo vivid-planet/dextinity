@@ -49,8 +49,8 @@
 
 - 35f2b48: Update `globals` to v17
 
-    The browser configs know about newer browser APIs.
-    Audio worklet globals, such as `registerProcessor` and `sampleRate`, are no longer defined in the browser configs.
+    The browser configs know about newer browser APIs. Audio worklet globals, such as `registerProcessor` and `sampleRate`, are no longer defined in
+    the browser configs.
 
 - 2fb3ecf: Move `npm-run-all2` to `devDependencies`
 
@@ -59,10 +59,9 @@
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 - Updated dependencies [75ebfd4]
     - @dextinity/eslint-plugin@10.11.0
@@ -159,7 +158,8 @@
     ```
 
     **Breaking changes**
-    - Rename the plugin namespace from `@comet` to `@dextinity`. Rule overrides and disable comments must be updated, for instance, `@comet/no-other-module-relative-import` -> `@dextinity/no-other-module-relative-import`
+    - Rename the plugin namespace from `@comet` to `@dextinity`. Rule overrides and disable comments must be updated, for instance,
+      `@comet/no-other-module-relative-import` -> `@dextinity/no-other-module-relative-import`
 
 ### Patch Changes
 
@@ -180,7 +180,8 @@
     ```
 
     **Breaking changes**
-    - Rename the plugin namespace from `@comet` to `@dextinity`. Rule overrides and disable comments must be updated, for instance, `@comet/no-other-module-relative-import` -> `@dextinity/no-other-module-relative-import`
+    - Rename the plugin namespace from `@comet` to `@dextinity`. Rule overrides and disable comments must be updated, for instance,
+      `@comet/no-other-module-relative-import` -> `@dextinity/no-other-module-relative-import`
 
 ### Patch Changes
 
@@ -247,12 +248,15 @@
 
 - 23a09c2: Add `curly` ESLint rule to enforce braces for control statements
 
-    This rule requires braces around the body of all control statements (if, else, for, while, etc.) to improve code readability and reduce diff size when adding statements.
+    This rule requires braces around the body of all control statements (if, else, for, while, etc.) to improve code readability and reduce diff size
+    when adding statements.
 
 - 1f903b6: Enable `@typescript-eslint/no-import-type-side-effects` rule
 - f51972c: Enable `@graphql-eslint/naming-convention` in `react.js` and `nextjs.js`
 
-    GraphQL code generation appends the operation kind (`Fragment`, `Query`, `Mutation`, `Subscription`) to the generated TypeScript type name. Naming an operation `FooFragment` / `FooQuery` therefore produces duplicated types like `GQLFooFragmentFragment` / `GQLFooQueryQuery`. The `@graphql-eslint/naming-convention` rule from `@graphql-eslint/eslint-plugin` reports such names inside `gql`/`graphql`-tagged template literals.
+    GraphQL code generation appends the operation kind (`Fragment`, `Query`, `Mutation`, `Subscription`) to the generated TypeScript type name. Naming
+    an operation `FooFragment` / `FooQuery` therefore produces duplicated types like `GQLFooFragmentFragment` / `GQLFooQueryQuery`. The
+    `@graphql-eslint/naming-convention` rule from `@graphql-eslint/eslint-plugin` reports such names inside `gql`/`graphql`-tagged template literals.
 
 - 99140f8: Bump MUI X Data Grid peer dependency to v8
 
@@ -268,13 +272,16 @@
 
 - 77a371e: Prevent importing dev dependencies in the API
 
-    Add `import/no-extraneous-dependencies` rule with `devDependencies` restriction to the NestJS ESLint config, preventing accidental imports of dev-only packages in production source files. Dev dependencies may only be imported in test files.
+    Add `import/no-extraneous-dependencies` rule with `devDependencies` restriction to the NestJS ESLint config, preventing accidental imports of
+    dev-only packages in production source files. Dev dependencies may only be imported in test files.
 
-    Fix `@comet/brevo-api` to correctly declare `@nestjs/graphql`, `graphql`, `graphql-scalars`, `lodash.isequal`, and `uuid` as dependencies/peerDependencies instead of devDependencies, since they are imported in source code.
+    Fix `@comet/brevo-api` to correctly declare `@nestjs/graphql`, `graphql`, `graphql-scalars`, `lodash.isequal`, and `uuid` as
+    dependencies/peerDependencies instead of devDependencies, since they are imported in source code.
 
 - 695a9c9: Promote `future/*` ESLint rules into the main configs
 
-    The rules previously only available via `@comet/eslint-config/future/*` are now part of the main configs and apply by default. The `future/*` subpaths are kept as aliases that re-export the main configs, so existing imports continue to work without changes.
+    The rules previously only available via `@comet/eslint-config/future/*` are now part of the main configs and apply by default. The `future/*`
+    subpaths are kept as aliases that re-export the main configs, so existing imports continue to work without changes.
 
     **Newly active rules in the main configs**
     - `react.js`:
@@ -309,7 +316,9 @@
 
 - f51972c: Enable `@graphql-eslint/naming-convention` in `react.js` and `nextjs.js`
 
-    GraphQL code generation appends the operation kind (`Fragment`, `Query`, `Mutation`, `Subscription`) to the generated TypeScript type name. Naming an operation `FooFragment` / `FooQuery` therefore produces duplicated types like `GQLFooFragmentFragment` / `GQLFooQueryQuery`. The `@graphql-eslint/naming-convention` rule from `@graphql-eslint/eslint-plugin` reports such names inside `gql`/`graphql`-tagged template literals.
+    GraphQL code generation appends the operation kind (`Fragment`, `Query`, `Mutation`, `Subscription`) to the generated TypeScript type name. Naming
+    an operation `FooFragment` / `FooQuery` therefore produces duplicated types like `GQLFooFragmentFragment` / `GQLFooQueryQuery`. The
+    `@graphql-eslint/naming-convention` rule from `@graphql-eslint/eslint-plugin` reports such names inside `gql`/`graphql`-tagged template literals.
 
 ### Patch Changes
 
@@ -321,7 +330,8 @@
 
 - 695a9c9: Promote `future/*` ESLint rules into the main configs
 
-    The rules previously only available via `@comet/eslint-config/future/*` are now part of the main configs and apply by default. The `future/*` subpaths are kept as aliases that re-export the main configs, so existing imports continue to work without changes.
+    The rules previously only available via `@comet/eslint-config/future/*` are now part of the main configs and apply by default. The `future/*`
+    subpaths are kept as aliases that re-export the main configs, so existing imports continue to work without changes.
 
     **Newly active rules in the main configs**
     - `react.js`:
@@ -343,14 +353,17 @@
 
 - 23a09c2: Add `curly` ESLint rule to enforce braces for control statements
 
-    This rule requires braces around the body of all control statements (if, else, for, while, etc.) to improve code readability and reduce diff size when adding statements.
+    This rule requires braces around the body of all control statements (if, else, for, while, etc.) to improve code readability and reduce diff size
+    when adding statements.
 
 - 1f903b6: Enable `@typescript-eslint/no-import-type-side-effects` rule
 - 77a371e: Prevent importing dev dependencies in the API
 
-    Add `import/no-extraneous-dependencies` rule with `devDependencies` restriction to the NestJS ESLint config, preventing accidental imports of dev-only packages in production source files. Dev dependencies may only be imported in test files.
+    Add `import/no-extraneous-dependencies` rule with `devDependencies` restriction to the NestJS ESLint config, preventing accidental imports of
+    dev-only packages in production source files. Dev dependencies may only be imported in test files.
 
-    Fix `@comet/brevo-api` to correctly declare `@nestjs/graphql`, `graphql`, `graphql-scalars`, `lodash.isequal`, and `uuid` as dependencies/peerDependencies instead of devDependencies, since they are imported in source code.
+    Fix `@comet/brevo-api` to correctly declare `@nestjs/graphql`, `graphql`, `graphql-scalars`, `lodash.isequal`, and `uuid` as
+    dependencies/peerDependencies instead of devDependencies, since they are imported in source code.
 
 ### Patch Changes
 
@@ -390,7 +403,8 @@
 
 - 740dba8: Bump Next.js peer dependency to v16
 
-    Follow the official migration guides ([v15](https://nextjs.org/docs/app/guides/upgrading/version-15), [v16](https://nextjs.org/docs/app/guides/upgrading/version-16)) to upgrade.
+    Follow the official migration guides ([v15](https://nextjs.org/docs/app/guides/upgrading/version-15),
+    [v16](https://nextjs.org/docs/app/guides/upgrading/version-16)) to upgrade.
 
 ### Patch Changes
 
@@ -478,7 +492,8 @@
 
 - e5427a0: Future: Ban `node-cache` because it's unmaintained
 
-    Introduce a new rule in `future/nestjs` and `future/nextjs` that bans importing `node-cache` and recommends `cache-manager` / `@cacheable/node-cache` / `@nestjs/cache-manager` instead.
+    Introduce a new rule in `future/nestjs` and `future/nextjs` that bans importing `node-cache` and recommends `cache-manager` /
+    `@cacheable/node-cache` / `@nestjs/cache-manager` instead.
 
     This rule is now in the future configs and will be enforced generally in v9.
 
@@ -506,7 +521,8 @@
 
 - f8bf3f5: Detect React version in `@comet/eslint-config/react.js` and `@comet/eslint-config/nextjs.js`
 
-    Removes the `React version not specified in eslint-plugin-react settings. See https://github.com/jsx-eslint/eslint-plugin-react#configuration.` warning.
+    Removes the `React version not specified in eslint-plugin-react settings. See https://github.com/jsx-eslint/eslint-plugin-react#configuration.`
+    warning.
 
 ### Patch Changes
 
@@ -605,19 +621,16 @@
 
 - 6d3c196: Add import restriction for MUI's `Button`
 
-    Buttons used in Comet DXP applications should match the Comet CI.
-    Use `Button` from `@comet/admin` instead.
+    Buttons used in Comet DXP applications should match the Comet CI. Use `Button` from `@comet/admin` instead.
 
 - ceaf99d: Bump ESLint peer dependency to v9
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - 4d0d820: Prevent `@mui/material` tooltip imports
 
-    Tooltips used in Comet DXP applications should match the Comet CI.
-    Use tooltips from `@comet/admin` instead.
+    Tooltips used in Comet DXP applications should match the Comet CI. Use tooltips from `@comet/admin` instead.
 
 - c6d87a2: Bump Prettier peer dependency to v3
 - 9509f97: Enable rule to restrict barrel React imports
@@ -648,8 +661,7 @@
 
 - 6d3c196: Add import restriction for MUI's `Button`
 
-    Buttons used in Comet DXP applications should match the Comet CI.
-    Use `Button` from `@comet/admin` instead.
+    Buttons used in Comet DXP applications should match the Comet CI. Use `Button` from `@comet/admin` instead.
 
 ### Patch Changes
 
@@ -674,8 +686,7 @@
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ### Patch Changes
 
@@ -696,8 +707,7 @@
 - ceaf99d: Bump ESLint peer dependency to v9
 - 4d0d820: Prevent `@mui/material` tooltip imports
 
-    Tooltips used in Comet DXP applications should match the Comet CI.
-    Use tooltips from `@comet/admin` instead.
+    Tooltips used in Comet DXP applications should match the Comet CI. Use tooltips from `@comet/admin` instead.
 
 - c6d87a2: Bump Prettier peer dependency to v3
 - 9509f97: Enable rule to restrict barrel React imports
@@ -939,8 +949,7 @@
 - af37ac9d1: nextjs: Enable `react/jsx-curly-brace-presence` rule
 - 7a473ab8d: Prevent `@mui/icons-material` icon imports
 
-    Icons used in Comet DXP applications should match the Comet CI.
-    Use icons from `@comet/admin-icons` instead.
+    Icons used in Comet DXP applications should match the Comet CI. Use icons from `@comet/admin-icons` instead.
 
 - 2e20a8684: nextjs/react: Enable `react/jsx-no-useless-fragment` rule
 
@@ -948,8 +957,8 @@
 
 - 769bd72f0: Use the Next.js Preview Mode for the site preview
 
-    The preview is entered by navigating to an API Route in the site, which has to be executed in a secured environment.
-    In the API Route the current scope is checked (and possibly stored), then the client is redirected to the preview.
+    The preview is entered by navigating to an API Route in the site, which has to be executed in a secured environment. In the API Route the current
+    scope is checked (and possibly stored), then the client is redirected to the preview.
 
 ### Patch Changes
 
@@ -983,8 +992,7 @@
 
 - 7a473ab8d: Prevent `@mui/icons-material` icon imports
 
-    Icons used in Comet DXP applications should match the Comet CI.
-    Use icons from `@comet/admin-icons` instead.
+    Icons used in Comet DXP applications should match the Comet CI. Use icons from `@comet/admin-icons` instead.
 
 ### Patch Changes
 
@@ -1008,8 +1016,8 @@
 
 - 45585f4cc: Enforce PascalCase for enums
 
-    Changing the casing of an existing enum can be problematic, e.g., if the enum values are persisted in the database.
-    In such cases, the rule can be disabled like so
+    Changing the casing of an existing enum can be problematic, e.g., if the enum values are persisted in the database. In such cases, the rule can be
+    disabled like so
 
     ```diff
     + /* eslint-disable @typescript-eslint/naming-convention */
@@ -1043,8 +1051,8 @@
 
 - 769bd72f0: Uses the Next.JS Preview mode for the site preview
 
-    The preview is entered by navigating to an API-Route in the site, which has to be executed in a secured environment.
-    In the API-Routes the current scope is checked (and possibly stored), then the client is redirected to the Preview.
+    The preview is entered by navigating to an API-Route in the site, which has to be executed in a secured environment. In the API-Routes the current
+    scope is checked (and possibly stored), then the client is redirected to the Preview.
 
     // TODO Move the following introduction to the migration guide before releasing
 
@@ -1265,7 +1273,8 @@
 
 - b6f8cc0a: Add a new eslint rule that bans private sibling imports
 
-    A sibling file is, for example, a `Foo.gql.ts` file next to a `Foo.ts` file. `Foo.gql.ts` is considered a private sibling of `Foo.ts` and must not be used (imported) by any other file.
+    A sibling file is, for example, a `Foo.gql.ts` file next to a `Foo.ts` file. `Foo.gql.ts` is considered a private sibling of `Foo.ts` and must not
+    be used (imported) by any other file.
 
 ### Patch Changes
 

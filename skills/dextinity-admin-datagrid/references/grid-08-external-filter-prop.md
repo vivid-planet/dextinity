@@ -1,6 +1,7 @@
 # Grid Feature: External Filter Prop
 
-Grids can accept an external `filter` prop to scope results by parent context (e.g. filter by category). The external filter is combined with the grid's own filter using `{ and: [...] }`.
+Grids can accept an external `filter` prop to scope results by parent context (e.g. filter by category). The external filter is combined with the
+grid's own filter using `{ and: [...] }`.
 
 ## Template
 

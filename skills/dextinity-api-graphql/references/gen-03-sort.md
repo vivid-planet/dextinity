@@ -4,7 +4,8 @@
 
 ## Sort Field Rules
 
-**CRITICAL: The sort enum MUST include EVERY sortable field from the entity. Do not skip any.** Walk through every property in the entity and add it to the enum unless it falls into the exclude list below.
+**CRITICAL: The sort enum MUST include EVERY sortable field from the entity. Do not skip any.** Walk through every property in the entity and add it
+to the enum unless it falls into the exclude list below.
 
 - **Include**: ALL scalar `@Property` fields (string, number, boolean, date, float, int), `position`, `id`, `createdAt`, `updatedAt`.
 - **Include enums**: All `@Enum()` fields.

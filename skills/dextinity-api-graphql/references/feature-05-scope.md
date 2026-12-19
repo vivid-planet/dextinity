@@ -10,23 +10,29 @@
 
 ## Choosing a scope pattern
 
-**Embedded scope field** is typical when the entity's content exists independently per scope — for example, a news article that exists separately for each domain and language. The API exposes a `scope` argument to select which version to read or write.
+**Embedded scope field** is typical when the entity's content exists independently per scope — for example, a news article that exists separately for
+each domain and language. The API exposes a `scope` argument to select which version to read or write.
 
 **Flat scope fields** appears on entities that carry `domain` and `language` as direct properties rather than a grouped `scope` object.
 
-**Async via relation — FK only** fits entities that belong to a specific business entity acting as the scope anchor (e.g. a product belonging to a dealer). The entity is not duplicated per scope — it simply lives under one scope anchor. The API does not use a `scope` argument; the relation ID is passed directly instead.
+**Async via relation — FK only** fits entities that belong to a specific business entity acting as the scope anchor (e.g. a product belonging to a
+dealer). The entity is not duplicated per scope — it simply lives under one scope anchor. The API does not use a `scope` argument; the relation ID is
+passed directly instead.
 
-**Async via relation — loadOrFail** fits sub-entities that do not carry scope themselves and need to derive it by loading their parent (e.g. a comment on a news article that itself has an embedded scope).
+**Async via relation — loadOrFail** fits sub-entities that do not carry scope themselves and need to derive it by loading their parent (e.g. a comment
+on a news article that itself has an embedded scope).
 
 **No scope** is for entities that are truly global and not tied to any scope dimension.
 
-> **Never use `getEntity()`** in a `@ScopedEntity` callback on a `Ref<T>` — it only works when already loaded in the identity map, which is not guaranteed. Use `loadOrFail()` instead.
+> **Never use `getEntity()`** in a `@ScopedEntity` callback on a `Ref<T>` — it only works when already loaded in the identity map, which is not
+> guaranteed. Use `loadOrFail()` instead.
 
 ---
 
 ## Embedded scope field
 
-Entity owns its scope as a grouped `@Embeddable()` object stored in a field named `scope`. The `@Embeddable()` class serves as both GraphQL ObjectType and InputType — **no separate scope input DTO file is needed**.
+Entity owns its scope as a grouped `@Embeddable()` object stored in a field named `scope`. The `@Embeddable()` class serves as both GraphQL ObjectType
+and InputType — **no separate scope input DTO file is needed**.
 
 > Check `app.module.ts` for the project's `ContentScope` shape to match the fields of the embeddable.
 
@@ -60,7 +66,8 @@ export class News extends BaseEntity {
 }
 ```
 
-> If the embedded type doesn't match `ContentScope` exactly, extract explicitly: `(entity) => ({ domain: entity.scope.domain, language: entity.scope.language })`.
+> If the embedded type doesn't match `ContentScope` exactly, extract explicitly:
+> `(entity) => ({ domain: entity.scope.domain, language: entity.scope.language })`.
 
 ### @RequiredPermission — NO skipScopeCheck
 
@@ -84,14 +91,17 @@ export class NewsListArgs extends OffsetBasedPaginationArgs {
 ### Resolver deltas
 
 - List query: `where.scope = scope` — assign as object, **do NOT spread**
-- `createNews` mutation takes `@Args("scope", { type: () => NewsContentScope }) scope: NewsContentScope` as first arg and passes `scope` as a named field in `entityManager.create()`, **do NOT spread**
-- `newsBySlug` query (if applicable) takes `@Args("scope", { type: () => NewsContentScope }) scope: NewsContentScope` and queries `{ slug, scope }` — no spread
+- `createNews` mutation takes `@Args("scope", { type: () => NewsContentScope }) scope: NewsContentScope` as first arg and passes `scope` as a named
+  field in `entityManager.create()`, **do NOT spread**
+- `newsBySlug` query (if applicable) takes `@Args("scope", { type: () => NewsContentScope }) scope: NewsContentScope` and queries `{ slug, scope }` —
+  no spread
 
 ---
 
 ## Flat scope fields
 
-Entity owns its scope as plain `@Property` fields directly on the entity. A separate scope input DTO is needed because the fields are not an `@Embeddable()`.
+Entity owns its scope as plain `@Property` fields directly on the entity. A separate scope input DTO is needed because the fields are not an
+`@Embeddable()`.
 
 > Check `app.module.ts` for the project's `ContentScope` shape to match the fields.
 
@@ -159,14 +169,17 @@ export class NewsListArgs extends OffsetBasedPaginationArgs {
 ### Resolver deltas
 
 - List query: `Object.assign(where, scope)` — spread flat scope fields into `where`
-- `createNews` mutation takes `@Args("scope", { type: () => NewsScope }) scope: NewsScope` as first arg and spreads `...scope` into `entityManager.create()`
-- `newsBySlug` query (if applicable) takes `@Args("scope", { type: () => NewsScope }) scope: NewsScope` and queries `{ slug, ...scope }` — spread scope fields
+- `createNews` mutation takes `@Args("scope", { type: () => NewsScope }) scope: NewsScope` as first arg and spreads `...scope` into
+  `entityManager.create()`
+- `newsBySlug` query (if applicable) takes `@Args("scope", { type: () => NewsScope }) scope: NewsScope` and queries `{ slug, ...scope }` — spread
+  scope fields
 
 ---
 
 ## Async via relation
 
-Entity derives its scope from a related entity. There is **no `scope` arg** in the API — the related entity's ID is passed as a dedicated arg (see [feature-03-dedicated-arg.md](feature-03-dedicated-arg.md)).
+Entity derives its scope from a related entity. There is **no `scope` arg** in the API — the related entity's ID is passed as a dedicated arg (see
+[feature-03-dedicated-arg.md](feature-03-dedicated-arg.md)).
 
 ### Sub-case: FK only — scope = the relation's ID
 

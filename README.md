@@ -35,7 +35,8 @@ _It is recommended to run `install.sh` every time you switch to the `main` branc
 
 ### MUI X Data Grid Pro License
 
-If you want to use features from `@mui/x-data-grid-pro`, you need to configure your MUI license key. Create a `.env.local` file in your project root and add your license key:
+If you want to use features from `@mui/x-data-grid-pro`, you need to configure your MUI license key. Create a `.env.local` file in your project root
+and add your license key:
 
 `.env.local`:
 
@@ -55,9 +56,8 @@ _It is recommended to build all packages every time you switch to the `main` bra
 
 ### Start development processes
 
-[dev-process-manager](https://dev-process-manager.com/) is used for local development.
-We recommend only running the development process you will need.
-Typically, you will need a subset of the available development processes.
+[dev-process-manager](https://dev-process-manager.com/) is used for local development. We recommend only running the development process you will
+need. Typically, you will need a subset of the available development processes.
 
 Here are a few examples:
 
@@ -136,7 +136,9 @@ pnpm run assign-ports
 pnpm exec dev-pm start @demo
 ```
 
-`assign-ports.mts` reads every `*_PORT` entry from `.env`, finds an offset (+100, …, +900) at which all ports are free, and writes the offset ports to `.env.local`. If the base ports are free, no overrides are written. Afterwards, the site configs are regenerated so that they use the assigned site port.
+`assign-ports.mts` reads every `*_PORT` entry from `.env`, finds an offset (+100, …, +900) at which all ports are free, and writes the offset ports to
+`.env.local`. If the base ports are free, no overrides are written. Afterwards, the site configs are regenerated so that they use the assigned site
+port.
 
 #### Start Storybook
 
@@ -163,8 +165,7 @@ pnpm exec dev-pm shutdown
 
 ### Dev scripts
 
-We provide `dev:*` scripts for the most common use cases.
-For example, to start the Demo, you can also run:
+We provide `dev:*` scripts for the most common use cases. For example, to start the Demo, you can also run:
 
 ```bash
 pnpm run dev:demo

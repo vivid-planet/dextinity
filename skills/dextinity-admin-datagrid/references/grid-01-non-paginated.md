@@ -1,6 +1,7 @@
 # Grid Variant: Non-Paginated
 
-Used when the GraphQL query returns a flat list (`[Entity!]!`) instead of a paginated wrapper (`{ nodes, totalCount }`). Common for simple lookup entities or fixed-size lists.
+Used when the GraphQL query returns a flat list (`[Entity!]!`) instead of a paginated wrapper (`{ nodes, totalCount }`). Common for simple lookup
+entities or fixed-size lists.
 
 ## Template
 

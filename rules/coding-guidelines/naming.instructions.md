@@ -30,8 +30,8 @@ alwaysApply: false
 ## Git
 
 - Standard long-lived branches: `main`, `staging`, optionally `test`.
-- `feature/…` is only for long-lived branches that collect several PRs for one feature.
-  Never use the prefix for any other branch, see [git.instructions.md](git.instructions.md#branches).
+- `feature/…` is only for long-lived branches that collect several PRs for one feature. Never use the prefix for any other branch, see
+  [git.instructions.md](git.instructions.md#branches).
 
 ## Consistency with other rules
 

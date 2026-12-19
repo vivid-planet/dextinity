@@ -1,6 +1,7 @@
 # Relation Filter Patterns
 
-ManyToOne relation columns need a custom filter component that provides an Autocomplete dropdown backed by a server-side search query. The filter exports a `FilterOperators` array that gets passed to the column's `filterOperators` prop.
+ManyToOne relation columns need a custom filter component that provides an Autocomplete dropdown backed by a server-side search query. The filter
+exports a `FilterOperators` array that gets passed to the column's `filterOperators` prop.
 
 ## GQL Query
 

@@ -1,13 +1,15 @@
 # ManyToMany Selection Tab
 
-Used when an entity has a ManyToMany relation managed via a dedicated tab (e.g., "Products" tab on a Collection). The tab shows a read-only grid of currently associated items with a toolbar button to open a selection dialog.
+Used when an entity has a ManyToMany relation managed via a dedicated tab (e.g., "Products" tab on a Collection). The tab shows a read-only grid of
+currently associated items with a toolbar button to open a selection dialog.
 
 ## Structure
 
 The pattern has two parts:
 
 1. **Selected Items Grid** — non-paginated DataGrid showing currently associated items. Toolbar has search + a "Select" button that opens the dialog.
-2. **Selection Dialog** — modal with a paginated, searchable checkbox DataGrid of all available items. Pre-selected items are checked. Confirming persists the selection.
+2. **Selection Dialog** — modal with a paginated, searchable checkbox DataGrid of all available items. Pre-selected items are checked. Confirming
+   persists the selection.
 
 ## Template
 
@@ -242,14 +244,18 @@ export function MyEntityItemsGrid({ entityId }: { entityId: string }) {
 
 - **Use Dextinity `Dialog`** (from `@dextinity/admin`) with the `title` prop — never use MUI `DialogTitle` as a child.
 - **Never two primary buttons** in a dialog. Cancel and Save should both use the default Button variant. The page-level save is the primary action.
-- **No `DialogContent` wrapper** when the dialog contains a DataGrid — place the `DataGridPro` directly inside the `Dialog` to avoid unwanted padding/margin. Set `sx={{ height: "70vh" }}` on the DataGrid itself.
+- **No `DialogContent` wrapper** when the dialog contains a DataGrid — place the `DataGridPro` directly inside the `Dialog` to avoid unwanted
+  padding/margin. Set `sx={{ height: "70vh" }}` on the DataGrid itself.
 - **`keepNonExistentRowsSelected: true`** — preserves checkbox selections across pages.
-- **Selection model is `{ type, ids: Set }`** (MUI X v8). Set `disableRowSelectionExcludeModel` so "select all" keeps listing the selected IDs instead of switching to an `exclude` model, and read the IDs with `Array.from(selectionModel.ids)`.
+- **Selection model is `{ type, ids: Set }`** (MUI X v8). Set `disableRowSelectionExcludeModel` so "select all" keeps listing the selected IDs instead
+  of switching to an `exclude` model, and read the IDs with `Array.from(selectionModel.ids)`.
 - **`showToolbar`** on every grid with a toolbar slot — MUI X v8 renders the toolbar only when it's set.
 - **Pass toolbar props via `slotProps.toolbar`** — never define the toolbar component inline in `slots`, it would remount on every render.
 - **`skip: !open`** on the dialog query — don't fetch until the dialog opens.
 - **Reset selection on open** — `useEffect` resets `selectionModel` to `initialSelection` when `open` changes.
-- **Cross-entity navigation** — use `RouterLink` from `react-router-dom` with `contentScopeMatch.url` prefix, NOT `StackLink` (which only works within the same stack).
-- **Remove, not delete** — unlinking an item from a ManyToMany relation uses `RemoveIcon` and filters the ID out of the array. The item itself is not deleted.
+- **Cross-entity navigation** — use `RouterLink` from `react-router-dom` with `contentScopeMatch.url` prefix, NOT `StackLink` (which only works within
+  the same stack).
+- **Remove, not delete** — unlinking an item from a ManyToMany relation uses `RemoveIcon` and filters the ID out of the array. The item itself is not
+  deleted.
 - **Select icon** — the toolbar button uses `SelectIcon` from `@dextinity/admin-icons`.
 - **Separate GQL file** — put the queries/mutations in a co-located `.gql.ts` file (e.g., `MyEntityItemsGrid.gql.ts`).

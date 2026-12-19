@@ -1,10 +1,12 @@
 # Column: Enum
 
-**Default: Always render enum columns as chips with filterable select** unless the user explicitly requests a different rendering (e.g. static select, plain text).
+**Default: Always render enum columns as chips with filterable select** unless the user explicitly requests a different rendering (e.g. static select,
+plain text).
 
 ## With Chip Component + Filter (default)
 
-Enum columns should always be filterable via a select dropdown. Use `type: "singleSelect"` with `valueOptions` derived from the translatable enum's `messageDescriptorMap` using the `messageDescriptorMapToValueOptions` helper, and render a chip component in the cell.
+Enum columns should always be filterable via a select dropdown. Use `type: "singleSelect"` with `valueOptions` derived from the translatable enum's
+`messageDescriptorMap` using the `messageDescriptorMapToValueOptions` helper, and render a chip component in the cell.
 
 ```tsx
 import { messageDescriptorMapToValueOptions } from "@src/common/components/enums/messageDescriptorMapToValueOptions/messageDescriptorMapToValueOptions";
@@ -25,7 +27,8 @@ import { ProductStatusChip } from "./components/productStatusChip/ProductStatusC
 
 Located at `@src/common/components/enums/messageDescriptorMapToValueOptions/messageDescriptorMapToValueOptions.ts`.
 
-Converts a translatable enum's `messageDescriptorMap` (from `createTranslatableEnum`) into `{ value, label }[]` with string labels suitable for DataGrid `valueOptions`. Takes `(map, intl)` as arguments.
+Converts a translatable enum's `messageDescriptorMap` (from `createTranslatableEnum`) into `{ value, label }[]` with string labels suitable for
+DataGrid `valueOptions`. Takes `(map, intl)` as arguments.
 
 If this helper does not exist in the project yet, create it:
 
@@ -47,7 +50,8 @@ export function messageDescriptorMapToValueOptions<T extends string>(map: Record
 
 ## With Editable Chip (inline status change)
 
-Use an editable chip component when the user wants to change the enum value directly in the grid without opening the edit form. The editable chip handles its own Apollo mutation. Wrap it in a `Box` with `stopPropagation` to prevent row click from triggering navigation.
+Use an editable chip component when the user wants to change the enum value directly in the grid without opening the edit form. The editable chip
+handles its own Apollo mutation. Wrap it in a `Box` with `stopPropagation` to prevent row click from triggering navigation.
 
 ```tsx
 import { Box } from "@mui/material";
@@ -68,7 +72,8 @@ import { cuisineMessageDescriptorMap } from "./components/cuisine/Cuisine";
 }
 ```
 
-- The `Box` wrapper with `stopPropagation` on both `onClick` and `onMouseDown` is **required** to prevent the chip click from triggering `onRowClick` navigation
+- The `Box` wrapper with `stopPropagation` on both `onClick` and `onMouseDown` is **required** to prevent the chip click from triggering `onRowClick`
+  navigation
 - Use the `dextinity-admin-enum` skill to create the editable chip component if it doesn't exist
 - Keep `type: "singleSelect"` and `valueOptions` so the column remains filterable
 
@@ -111,9 +116,12 @@ Use `renderStaticSelectCell` only when the user specifically asks for inline lab
 
 ## Rules
 
-- **Enum columns always render as chips with a filterable select by default.** For every enum field, create a chip component using the `dextinity-admin-enum` skill and use it in the grid. Only fall back to `renderStaticSelectCell` when the user explicitly requests it.
+- **Enum columns always render as chips with a filterable select by default.** For every enum field, create a chip component using the
+  `dextinity-admin-enum` skill and use it in the grid. Only fall back to `renderStaticSelectCell` when the user explicitly requests it.
 - **Always add `type: "singleSelect"` and `valueOptions`** to enum columns so they are filterable via a select dropdown.
-- **Use `messageDescriptorMapToValueOptions`** to convert the translatable enum's `messageDescriptorMap` to `valueOptions`. Import the `messageDescriptorMap` from the translatable enum file (e.g. `productStatusMessageDescriptorMap`). If the helper does not exist in the project, create it first.
+- **Use `messageDescriptorMapToValueOptions`** to convert the translatable enum's `messageDescriptorMap` to `valueOptions`. Import the
+  `messageDescriptorMap` from the translatable enum file (e.g. `productStatusMessageDescriptorMap`). If the helper does not exist in the project,
+  create it first.
 - Search for an existing chip component (glob `**/<EnumName>Chip.tsx`) before generating a new one.
 - If no chip component exists, use the `dextinity-admin-enum` skill to create one first.
 - `valueOptions` can include `cellContent` with `GridCellContent` for rich rendering (icon, secondary text) when using `renderStaticSelectCell`.

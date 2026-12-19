@@ -6,7 +6,9 @@ Detailed rules for choosing and using the correct image block in Dextinity. Load
 
 ## Overview
 
-Dextinity provides three built-in image blocks (`DamImageBlock`, `PixelImageBlock`, `SvgImageBlock`) and a project-specific `MediaBlock` pattern. Each block accepts different file types and has different capabilities. Selecting the wrong block leads to editors being unable to upload the file type they need, or missing features like cropping and optimization.
+Dextinity provides three built-in image blocks (`DamImageBlock`, `PixelImageBlock`, `SvgImageBlock`) and a project-specific `MediaBlock` pattern. Each
+block accepts different file types and has different capabilities. Selecting the wrong block leads to editors being unable to upload the file type
+they need, or missing features like cropping and optimization.
 
 ---
 
@@ -37,11 +39,13 @@ Work through these questions in order. Stop at the first "Yes".
 
 ## DamImageBlock
 
-A **one-of block** that wraps both `PixelImageBlock` and `SvgImageBlock`. It automatically detects the uploaded file type and delegates to the appropriate sub-block.
+A **one-of block** that wraps both `PixelImageBlock` and `SvgImageBlock`. It automatically detects the uploaded file type and delegates to the
+appropriate sub-block.
 
 **Accepted file types:** All image types -- pixel images (JPEG, PNG, WebP, GIF, etc.) and SVG.
 
-**When to use:** Default choice for most image fields. Use when editors should be able to upload any image type without restriction. Appropriate for general-purpose fields like "teaser image", "hero image", or "content image".
+**When to use:** Default choice for most image fields. Use when editors should be able to upload any image type without restriction. Appropriate for
+general-purpose fields like "teaser image", "hero image", or "content image".
 
 ### Imports
 
@@ -53,7 +57,8 @@ A **one-of block** that wraps both `PixelImageBlock` and `SvgImageBlock`. It aut
 
 ### Site Implementation
 
-Because `DamImageBlock` is a one-of block, the site component must handle both pixel and SVG sub-types. Check whether the project already has a `DamImageBlock` in `site/src/common/blocks/` before creating one.
+Because `DamImageBlock` is a one-of block, the site component must handle both pixel and SVG sub-types. Check whether the project already has a
+`DamImageBlock` in `site/src/common/blocks/` before creating one.
 
 Typical pattern:
 
@@ -135,11 +140,14 @@ image: {
 
 ## PixelImageBlock
 
-Handles **raster/pixel-based images only**. Supports image optimization via ImgProxy, focal-point-aware cropping, dominant color placeholders, and responsive image generation.
+Handles **raster/pixel-based images only**. Supports image optimization via ImgProxy, focal-point-aware cropping, dominant color placeholders, and
+responsive image generation.
 
 **Accepted file types:** All `image/*` MIME types **except** `image/svg+xml` (JPEG, PNG, WebP, GIF, BMP, TIFF, etc.).
 
-**When to use:** When the image field must exclude SVGs and only accept raster images. Common for fields where cropping and optimization are essential, such as hero backgrounds, card thumbnails, or profile photos. In practice, most projects prefer `DamImageBlock` over using `PixelImageBlock` directly, since `DamImageBlock` includes pixel support and also handles SVGs.
+**When to use:** When the image field must exclude SVGs and only accept raster images. Common for fields where cropping and optimization are
+essential, such as hero backgrounds, card thumbnails, or profile photos. In practice, most projects prefer `DamImageBlock` over using
+`PixelImageBlock` directly, since `DamImageBlock` includes pixel support and also handles SVGs.
 
 ### Imports
 
@@ -190,7 +198,8 @@ Handles **SVG images only**. Renders the SVG directly via an `<img>` tag without
 
 **Accepted file types:** `image/svg+xml` only.
 
-**When to use:** When the field should only accept SVG files. Ideal for icons, logos, decorative graphics, and other vector content where raster images are not appropriate. Common in blocks like key-facts items where each entry has a small icon.
+**When to use:** When the field should only accept SVG files. Ideal for icons, logos, decorative graphics, and other vector content where raster
+images are not appropriate. Common in blocks like key-facts items where each entry has a small icon.
 
 ### Imports
 
@@ -238,11 +247,13 @@ icon: {
 
 ## MediaBlock (Project-Specific)
 
-A **one-of block** that typically combines `DamImageBlock` with one or more video blocks (`DamVideoBlock`, `YouTubeVideoBlock`, `VimeoVideoBlock`). **Not part of Dextinity core** -- each project defines its own `MediaBlock`.
+A **one-of block** that typically combines `DamImageBlock` with one or more video blocks (`DamVideoBlock`, `YouTubeVideoBlock`, `VimeoVideoBlock`).
+**Not part of Dextinity core** -- each project defines its own `MediaBlock`.
 
 **Accepted file types:** Depends on the wrapped blocks. Typically includes all image types (via `DamImageBlock`) plus video.
 
-**When to use:** When the content field should accept **both images and video**. Common for hero/stage areas, teaser media, and any visual content area where editors should choose between an image or a video.
+**When to use:** When the content field should accept **both images and video**. Common for hero/stage areas, teaser media, and any visual content
+area where editors should choose between an image or a video.
 
 ### Discovery
 
@@ -320,12 +331,18 @@ media: {
 
 ## Common Pitfalls
 
-1. **Using `PixelImageBlock` when `DamImageBlock` would be better** -- Unless there is a specific reason to exclude SVGs, prefer `DamImageBlock`. It gives editors more flexibility.
-2. **Forgetting the site-side `DamImageBlock` wrapper** -- Unlike `PixelImageBlock` and `SvgImageBlock`, `DamImageBlock` is not exported from `@dextinity/site-nextjs`. Check whether the project already has a wrapper in `site/src/common/blocks/DamImageBlock.tsx` before creating one.
-3. **Not checking for an existing `MediaBlock`** -- When the user asks for "image" support but the context suggests video might also be needed (stage blocks, hero blocks, teaser media), check if the project has a `MediaBlock` and suggest using it.
-4. **Missing `aspectRatio` on `PixelImageBlock` in the site** -- `PixelImageBlock` requires an `aspectRatio` prop in the site layer. Omitting it causes layout issues.
-5. **Not handling the empty state for `SvgImageBlock`** -- Always check `damFile` before rendering `SvgImageBlock` in the site to avoid broken image placeholders.
-6. **Using `DamImageBlock` for icon-only fields** -- When the field is specifically for icons or logos (always SVG), use `SvgImageBlock` to prevent editors from uploading raster images that would not scale properly.
+1. **Using `PixelImageBlock` when `DamImageBlock` would be better** -- Unless there is a specific reason to exclude SVGs, prefer `DamImageBlock`. It
+   gives editors more flexibility.
+2. **Forgetting the site-side `DamImageBlock` wrapper** -- Unlike `PixelImageBlock` and `SvgImageBlock`, `DamImageBlock` is not exported from
+   `@dextinity/site-nextjs`. Check whether the project already has a wrapper in `site/src/common/blocks/DamImageBlock.tsx` before creating one.
+3. **Not checking for an existing `MediaBlock`** -- When the user asks for "image" support but the context suggests video might also be needed (stage
+   blocks, hero blocks, teaser media), check if the project has a `MediaBlock` and suggest using it.
+4. **Missing `aspectRatio` on `PixelImageBlock` in the site** -- `PixelImageBlock` requires an `aspectRatio` prop in the site layer. Omitting it
+   causes layout issues.
+5. **Not handling the empty state for `SvgImageBlock`** -- Always check `damFile` before rendering `SvgImageBlock` in the site to avoid broken image
+   placeholders.
+6. **Using `DamImageBlock` for icon-only fields** -- When the field is specifically for icons or logos (always SVG), use `SvgImageBlock` to prevent
+   editors from uploading raster images that would not scale properly.
 
 ---
 

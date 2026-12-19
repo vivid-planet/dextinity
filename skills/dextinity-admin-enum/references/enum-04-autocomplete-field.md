@@ -2,12 +2,14 @@
 
 Enum selection with search/filter support. The form value is the enum value (an array of enum values with `multiple`), like in the other enum fields.
 
-`AutocompleteField` itself stores the selected option object, so the component converts between enum value and option with `format` and `parse`. Without them, the mutation receives `{ value, label }` instead of the enum value.
+`AutocompleteField` itself stores the selected option object, so the component converts between enum value and option with `format` and `parse`.
+Without them, the mutation receives `{ value, label }` instead of the enum value.
 
 ## Prerequisites
 
 1. **Translatable enum** must exist — create using [enum-00-translatable.md](enum-00-translatable.md) if missing
-2. **`useAutocompleteOptions` hook** must exist — create using [enum-helper-use-autocomplete-options.md](enum-helper-use-autocomplete-options.md) if missing
+2. **`useAutocompleteOptions` hook** must exist — create using [enum-helper-use-autocomplete-options.md](enum-helper-use-autocomplete-options.md) if
+   missing
 
 ## File Location
 

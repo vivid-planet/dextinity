@@ -1,6 +1,7 @@
 # Field Type: Relations
 
-> **Note**: Create/update handling for relations lives inline in the **resolver's mutations** (see [gen-00-resolver.md](gen-00-resolver.md)), alongside a `@ResolveField` method for every relation.
+> **Note**: Create/update handling for relations lives inline in the **resolver's mutations** (see [gen-00-resolver.md](gen-00-resolver.md)),
+> alongside a `@ResolveField` method for every relation.
 
 ## ManyToOne
 
@@ -45,8 +46,7 @@ category?: ManyToOneFilter;
 
 ### Sort
 
-Include relation name in sort enum: `category = "category"`.
-Nested sort: `category_title = "category_title"` (one level deep).
+Include relation name in sort enum: `category = "category"`. Nested sort: `category_title = "category_title"` (one level deep).
 
 ### Resolver — create mutation (required)
 
@@ -145,11 +145,13 @@ async products(@Parent() entity: Entity): Promise<Product[]> {
 
 ### Child has own CRUD (separate entity) — excluded from parent input
 
-The OneToMany is **not in the parent's input DTO**. Parent only gets a `@ResolveField`. The child entity has its own full CRUD resolver/service, and its ManyToOne back to the parent uses the **dedicated resolver arg** pattern (see [feature-03-dedicated-arg.md](feature-03-dedicated-arg.md)).
+The OneToMany is **not in the parent's input DTO**. Parent only gets a `@ResolveField`. The child entity has its own full CRUD resolver/service, and
+its ManyToOne back to the parent uses the **dedicated resolver arg** pattern (see [feature-03-dedicated-arg.md](feature-03-dedicated-arg.md)).
 
 ### Child is nested (no own CRUD) — uses nested input
 
-The child is only edited through the parent. Uses `orphanRemoval: true` on the OneToMany. See [gen-06-nested-input.md](gen-06-nested-input.md) for the nested input pattern.
+The child is only edited through the parent. Uses `orphanRemoval: true` on the OneToMany. See [gen-06-nested-input.md](gen-06-nested-input.md) for the
+nested input pattern.
 
 ### Filter
 
@@ -206,4 +208,6 @@ async related(@Parent() entity: Entity): Promise<RelatedEntity> {
 
 ## Loading in the list query
 
-Do **not** populate relations in the list query — relations are loaded lazily through their `@ResolveField` methods (`loadOrFail()` / `loadItems()`) only when the client requests them. The list query stays a plain `findAndCount` without a `populate` option (see [gen-00-resolver.md](gen-00-resolver.md)).
+Do **not** populate relations in the list query — relations are loaded lazily through their `@ResolveField` methods (`loadOrFail()` / `loadItems()`)
+only when the client requests them. The list query stays a plain `findAndCount` without a `populate` option (see
+[gen-00-resolver.md](gen-00-resolver.md)).

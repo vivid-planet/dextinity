@@ -32,17 +32,17 @@ No changes in this release.
 
 ### Minor Changes
 
-- 43ee19a: Add `RowInsertAbove`, `RowInsertBelow`, `RowMoveUp`, `RowMoveDown`, `ColumnInsertLeft`, `ColumnInsertRight`, `ColumnMoveLeft` and `ColumnMoveRight` icons
+- 43ee19a: Add `RowInsertAbove`, `RowInsertBelow`, `RowMoveUp`, `RowMoveDown`, `ColumnInsertLeft`, `ColumnInsertRight`, `ColumnMoveLeft` and
+  `ColumnMoveRight` icons
 
 ### Patch Changes
 
 - 75ebfd4: Require Node.js 22.12.0 or later
 
     `@dextinity/cms-api` is a CommonJS package that loads dependencies which are only available as ES modules, for instance `content-disposition`.
-    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0.
-    On older versions, the API fails at startup with `ERR_REQUIRE_ESM`.
-    The other packages require the same version, so that all packages have the same Node.js minimum.
-    For `@dextinity/site-react` and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
+    Node.js supports loading ES modules with `require()` without a flag only from version 22.12.0. On older versions, the API fails at startup with
+    `ERR_REQUIRE_ESM`. The other packages require the same version, so that all packages have the same Node.js minimum. For `@dextinity/site-react`
+    and `@dextinity/site-nextjs`, this drops support for Node.js 18 and 20, which no longer receive security updates.
 
 ## 10.10.0
 
@@ -244,8 +244,7 @@ No changes in this release.
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 - 04e308a: Upgrade from MUI v5 to v7
 
@@ -293,8 +292,7 @@ No changes in this release.
 
 - f904b71: Require Node v22
 
-    The minimum required Node version is now v22.0.0.
-    See the migration guide for instructions on how to upgrade your project.
+    The minimum required Node version is now v22.0.0. See the migration guide for instructions on how to upgrade your project.
 
 ## 8.0.0-beta.1
 
@@ -495,7 +493,8 @@ No changes in this release.
 
 ### Major Changes
 
-- a525766c: Remove deprecated icons `Betrieb`, `Logische Filter`, `Pool`, `Pool 2`, `State Green`, `State Green Ring`, `State Orange`, `State Orange Ring`, `State Red`, `State Red Ring`, `Vignette 1` and `Vignette 2`.
+- a525766c: Remove deprecated icons `Betrieb`, `Logische Filter`, `Pool`, `Pool 2`, `State Green`, `State Green Ring`, `State Orange`,
+  `State Orange Ring`, `State Red`, `State Red Ring`, `Vignette 1` and `Vignette 2`.
 
 ### Patch Changes
 
@@ -523,7 +522,8 @@ No changes in this release.
 
 ### Minor Changes
 
-- 9fc7d474: Add new icons from the Comet UX library. Replace existing icons with new versions. Mark icons Pool, Pool2, Vignette1, Vignette2, Betrieb, LogischeFilter as deprecated.
+- 9fc7d474: Add new icons from the Comet UX library. Replace existing icons with new versions. Mark icons Pool, Pool2, Vignette1, Vignette2, Betrieb,
+  LogischeFilter as deprecated.
 
 ## 5.1.0
 

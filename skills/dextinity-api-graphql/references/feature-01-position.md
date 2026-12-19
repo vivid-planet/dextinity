@@ -1,8 +1,10 @@
 # Feature: Position Ordering
 
-Apply when entity has a `position: number` field. Position can be global (no grouping) or grouped by some fields (e.g. variants ordered within a product, ordered products within scope).
+Apply when entity has a `position: number` field. Position can be global (no grouping) or grouped by some fields (e.g. variants ordered within a
+product, ordered products within scope).
 
-The **position helpers service** holds the increment/decrement/last-position helpers (see [gen-07-service.md](gen-07-service.md)); the **resolver** calls them inline in its create/update/delete mutations.
+The **position helpers service** holds the increment/decrement/last-position helpers (see [gen-07-service.md](gen-07-service.md)); the **resolver**
+calls them inline in its create/update/delete mutations.
 
 ## Service — position helpers only
 
@@ -98,7 +100,8 @@ export class ProductVariantsService {
 
 ## Resolver Changes
 
-The resolver injects the position helpers service alongside `EntityManager` and integrates the position logic inline in create/update/delete (global ordering shown; for grouped ordering pass the group object, e.g. `{ product: productVariant.product.id }`, to every helper call):
+The resolver injects the position helpers service alongside `EntityManager` and integrates the position logic inline in create/update/delete (global
+ordering shown; for grouped ordering pass the group object, e.g. `{ product: productVariant.product.id }`, to every helper call):
 
 ```typescript
 @Resolver(() => ProductCategory)
@@ -179,7 +182,9 @@ export class ProductCategoryResolver {
 }
 ```
 
-Wrap each mutation in `this.entityManager.transactional()`: the position helpers update sibling rows with `nativeUpdate` right away, so without a transaction a failing `flush()` (e.g. a unique slug violation) would leave the siblings shifted. Calls to the injected `EntityManager` inside the callback, including those in the position helpers service, run in the same transaction.
+Wrap each mutation in `this.entityManager.transactional()`: the position helpers update sibling rows with `nativeUpdate` right away, so without a
+transaction a failing `flush()` (e.g. a unique slug violation) would leave the siblings shifted. Calls to the injected `EntityManager` inside the
+callback, including those in the position helpers service, run in the same transaction.
 
 ## Input changes
 
@@ -193,7 +198,8 @@ Position is optional in input with `@Min(1)`:
 position?: number;
 ```
 
-If the entity's `position` property has an initializer (e.g. `position: number = 1`), pass it as `defaultValue` (`@Field(() => Int, { nullable: true, defaultValue: 1 })`); an initializer of `null` or `undefined` becomes `defaultValue: null`.
+If the entity's `position` property has an initializer (e.g. `position: number = 1`), pass it as `defaultValue`
+(`@Field(() => Int, { nullable: true, defaultValue: 1 })`); an initializer of `null` or `undefined` becomes `defaultValue: null`.
 
 ## Default sort
 

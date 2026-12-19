@@ -4,14 +4,17 @@ sidebar_position: -3
 ---
 
 :::caution
+
 Make sure that your project uses COMET v7.10.0 or later.
+
 :::
 
 ## API
 
 ### Create `EmailCampaign` and `TargetGroup` entities
 
-Use `createEmailCampaignEntity` for creating the `EmailCampaign` entity. Pass `EmailCampaignContentBlock`, `Scope` and `TargetGroup`:
+Use `createEmailCampaignEntity` for creating the `EmailCampaign` entity. Pass
+`EmailCampaignContentBlock`, `Scope` and `TargetGroup`:
 
 ```ts
 export const EmailCampaign = createEmailCampaignEntity({
@@ -21,7 +24,8 @@ export const EmailCampaign = createEmailCampaignEntity({
 });
 ```
 
-Use `createTargetGroupEntity` for creating the `TargetGroup` entity. Pass `Scope` and optionally `BrevoFilterAttributes`:
+Use `createTargetGroupEntity` for creating the `TargetGroup` entity. Pass `Scope` and optionally
+`BrevoFilterAttributes`:
 
 ```ts
 export const TargetGroup = createTargetGroupEntity({
@@ -45,7 +49,8 @@ Pass both to the `AppModule`:
 
 ### Import `FileUploadsModule` in the project's `AppModule`
 
-It is now required to import the `FileUploadsModule` in the project's `AppModule` and configure it to accept CSV files.
+It is now required to import the `FileUploadsModule` in the project's `AppModule` and configure it
+to accept CSV files.
 
 ```ts
 FileUploadsModule.register({
@@ -55,12 +60,15 @@ FileUploadsModule.register({
 }),
 ```
 
-The files for the Brevo contact import now get temporarily stored in the file uploads until the import is concluded.
-This change prepares for future imports to be handled in a separate job, allowing more than 100 contacts to be imported without exhausting API resources or blocking the event loop.
+The files for the Brevo contact import now get temporarily stored in the file uploads until the
+import is concluded. This change prepares for future imports to be handled in a separate job,
+allowing more than 100 contacts to be imported without exhausting API resources or blocking the
+event loop.
 
 ### Remove Brevo configuration variables from environment variables
 
-Environment variables containing Brevo configuration information can be removed and are set on the `BrevoConfigPage` in the admin interface from now on.
+Environment variables containing Brevo configuration information can be removed and are set on the
+`BrevoConfigPage` in the admin interface from now on.
 
 - BREVO_SENDER_NAME
 - BREVO_SENDER_EMAIL
@@ -69,7 +77,8 @@ Environment variables containing Brevo configuration information can be removed 
 
 ### Add `scope` to `BrevoConfig`
 
-A custom database migration must be created in the project to add individual `scope` columns to `BrevoConfig`.
+A custom database migration must be created in the project to add individual `scope` columns to
+`BrevoConfig`.
 
 ```ts
 //...
@@ -97,13 +106,15 @@ BrevoModule.register({
 
 ### Add Brevo configuration page to admin interface
 
-Import `BrevoConfigPage` from `@comet/brevo-admin` and add it to your project's `MasterMenu`. All necessary Brevo configuration (for each scope) must be configured within this page for email campaigns to be sent.
+Import `BrevoConfigPage` from `@comet/brevo-admin` and add it to your project's `MasterMenu`. All
+necessary Brevo configuration (for each scope) must be configured within this page for email
+campaigns to be sent.
 
 ### Define `scopeParts` in `BrevoConfig`
 
-Previously, the `scopeParts` were passed to `createBrevoContactsPage`, `createTargetGroupsPage`, and `createEmailCampaignsPage`.
-Remove `scopeParts` from those functions.
-Instead define them in the `BrevoConfigProvider` once:
+Previously, the `scopeParts` were passed to `createBrevoContactsPage`, `createTargetGroupsPage`, and
+`createEmailCampaignsPage`. Remove `scopeParts` from those functions. Instead define them in the
+`BrevoConfigProvider` once:
 
 ```tsx
 <BrevoConfigProvider
@@ -118,7 +129,8 @@ Instead define them in the `BrevoConfigProvider` once:
 
 ### Add Brevo test contacts page to admin interface
 
-Create `BrevoTestContactsPage` with `createBrevoTestContactsPage` from `@comet/brevo-admin` and add it to your project's `MasterMenu`:
+Create `BrevoTestContactsPage` with `createBrevoTestContactsPage` from `@comet/brevo-admin` and add
+it to your project's `MasterMenu`:
 
 ```tsx
 const BrevoTestContactsPage = createBrevoTestContactsPage({
@@ -145,6 +157,6 @@ const BrevoTestContactsPage = createBrevoTestContactsPage({
 
 ### Optional: use new `@comet/brevo-mail-rendering` package
 
-Install `@comet/brevo-mail-rendering` in your project's site.
-This package offers reuseable components for rendering emails.
-You can use the `NewsletterImageBlock` for rendering images in your newsletter campaigns.
+Install `@comet/brevo-mail-rendering` in your project's site. This package offers reuseable
+components for rendering emails. You can use the `NewsletterImageBlock` for rendering images in your
+newsletter campaigns.

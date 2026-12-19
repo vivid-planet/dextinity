@@ -22,6 +22,10 @@ import { BlockCategory, blockCategoryLabels, type BlockInterface, type CustomBlo
 
 type BlockType = string;
 
+const maxRecentlyUsedBlocks = 5;
+// More types are stored than shown, so a blocks block that allows only a few types still shows enough of them
+const maxStoredRecentlyUsedBlockTypes = 20;
+
 interface Category {
     id: string;
     label: ReactNode;
@@ -39,6 +43,7 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
     const intl = useIntl();
     const [searchValue, setSearchValue] = useState("");
     const [addAndEdit, setAddAndEdit] = useStoredState<boolean>("addAndEdit", true);
+    const [recentlyUsedBlockTypes, setRecentlyUsedBlockTypes] = useStoredState<BlockType[]>("recentlyUsedBlockTypes", []);
 
     const categories = useMemo(() => {
         const categories: Category[] = [];
@@ -123,7 +128,41 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
         return categories;
     }, [intl, blocks, searchValue]);
 
+    const recentlyUsedCategory = useMemo((): Category | undefined => {
+        if (searchValue !== "") {
+            return undefined;
+        }
+
+        const recentlyUsedBlocks = recentlyUsedBlockTypes
+            .filter((type) => type in blocks)
+            .slice(0, maxRecentlyUsedBlocks)
+            .map((type): [BlockType, BlockInterface] => [type, blocks[type]]);
+
+        if (recentlyUsedBlocks.length === 0) {
+            return undefined;
+        }
+
+        return {
+            id: "recentlyUsed",
+            label: <FormattedMessage id="dextinity.blocks.drawer.recentlyUsed" defaultMessage="Recently used" />,
+            blocks: recentlyUsedBlocks,
+        };
+    }, [recentlyUsedBlockTypes, blocks, searchValue]);
+
+    const categoryLabelsByBlockType = useMemo(() => {
+        const labels: Record<BlockType, ReactNode> = {};
+        for (const category of categories) {
+            for (const [type] of category.blocks) {
+                labels[type] = category.label;
+            }
+        }
+        return labels;
+    }, [categories]);
+
     const handleListItemClick = (type: string) => {
+        setRecentlyUsedBlockTypes((previousTypes) =>
+            [type, ...previousTypes.filter((previousType) => previousType !== type)].slice(0, maxStoredRecentlyUsedBlockTypes),
+        );
         onAddNewBlock(type, addAndEdit);
         onClose();
     };
@@ -133,10 +172,11 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
     };
 
     const handleSearchFieldKeyDown: KeyboardEventHandler<HTMLInputElement> = (event) => {
-        const hasSearchResults = categories.length > 0 && categories[0].blocks.length > 0;
+        const firstCategory = recentlyUsedCategory ?? categories[0];
+        const hasSearchResults = firstCategory !== undefined && firstCategory.blocks.length > 0;
 
         if (event.key === "Enter" && hasSearchResults) {
-            const firstBlockInList = categories[0].blocks[0];
+            const firstBlockInList = firstCategory.blocks[0];
             const [blockType] = firstBlockInList;
             handleListItemClick(blockType);
         }
@@ -184,30 +224,51 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
                         />
                     </InputItem>
                 </ContentItem>
-                {categories.map((category) => {
-                    if (category.blocks.length === 0) {
-                        return null;
-                    }
-
-                    return (
-                        <ContentItem key={category.id}>
-                            <Typography variant="h4" gutterBottom>
-                                {category.label}
-                            </Typography>
-                            <Paper elevation={0}>
-                                <List disablePadding>
-                                    {category.blocks.map(([type, block]) => (
-                                        <ListItemButton key={type} divider onClick={() => handleListItemClick(type)}>
-                                            {block.displayName}
-                                        </ListItemButton>
-                                    ))}
-                                </List>
-                            </Paper>
-                        </ContentItem>
-                    );
-                })}
+                {recentlyUsedCategory && (
+                    <BlockCategoryList category={recentlyUsedCategory} onClick={handleListItemClick} categoryLabels={categoryLabelsByBlockType} />
+                )}
+                {categories.map((category) => (
+                    <BlockCategoryList key={category.id} category={category} onClick={handleListItemClick} />
+                ))}
             </Content>
         </Drawer>
+    );
+}
+
+interface BlockCategoryListProps {
+    category: Category;
+    onClick: (type: BlockType) => void;
+    /**
+     * Shown next to each block, for categories that contain blocks of several categories.
+     */
+    categoryLabels?: Record<BlockType, ReactNode>;
+}
+
+function BlockCategoryList({ category, onClick, categoryLabels }: BlockCategoryListProps) {
+    if (category.blocks.length === 0) {
+        return null;
+    }
+
+    return (
+        <ContentItem>
+            <Typography variant="h4" gutterBottom>
+                {category.label}
+            </Typography>
+            <Paper elevation={0}>
+                <List disablePadding>
+                    {category.blocks.map(([type, block]) => (
+                        <ListItemButton key={type} divider onClick={() => onClick(type)}>
+                            {block.displayName}
+                            {categoryLabels?.[type] && (
+                                <Typography variant="caption" color="text.secondary" sx={{ marginLeft: "auto", paddingLeft: 2 }}>
+                                    {categoryLabels[type]}
+                                </Typography>
+                            )}
+                        </ListItemButton>
+                    ))}
+                </List>
+            </Paper>
+        </ContentItem>
     );
 }
 

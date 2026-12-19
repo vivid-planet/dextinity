@@ -142,7 +142,8 @@ export const FeatureListBlock = withPreview(
 
 ## OneOfBlock and OptionalBlock
 
-See [block-types.md](block-types.md) for full usage. Quick reference:
+For the code, see [OneOfBlock](https://cms-docs.dextinity.com/docs/core-concepts/blocks/factories/#site-oneofblock) and [OptionalBlock](https://cms-docs.dextinity.com/docs/core-concepts/blocks/factories/#site-optionalblock) in the docs.
+Quick reference:
 
 - `OneOfBlock` — renders the selected block from a mutually exclusive set. Returns `null` when nothing is selected.
 - `OptionalBlock` — renders a block with a visibility toggle. Returns `null` when `visible` is `false`.

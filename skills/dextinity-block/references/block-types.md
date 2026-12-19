@@ -147,53 +147,15 @@ A one-of block lets the editor **choose exactly one block type** from a set of o
 
 **Difference from blocks block:** A blocks block allows adding many items of different types in a list. A one-of block allows picking **one** active type.
 
-**API:**
+For the API, Admin and Site code, see [OneOfBlock](https://cms-docs.dextinity.com/docs/core-concepts/blocks/factories/#oneofblock) in the docs.
+For a one-of block with images and videos, see [MediaBlock](image.md#mediablock-project-specific).
 
-```ts
-export const MediaBlock = createOneOfBlock(
-    {
-        supportedBlocks: {
-            image: DamImageBlock,
-            damVideo: DamVideoBlock,
-            youTubeVideo: YouTubeVideoBlock,
-        },
-    },
-    "Media",
-);
-```
-
-**Admin:** Use `createOneOfBlock` with UI configuration. The `variant` option controls presentation:
+Set `allowEmpty: false` in the API and the Admin to require a selection (no "None" option).
+In the Admin, the `variant` option controls the presentation:
 
 - `"select"` (default) -- dropdown select field
 - `"radio"` -- radio button group
 - `"toggle"` -- toggle button group (best for 2--4 options)
-
-Set `allowEmpty: false` to require a selection (no "None" option).
-
-```tsx
-export const MediaBlock = createOneOfBlock({
-    supportedBlocks: { image: DamImageBlock, damVideo: DamVideoBlock, youTubeVideo: YouTubeVideoBlock },
-    name: "Media",
-    displayName: <FormattedMessage id="mediaBlock.displayName" defaultMessage="Media" />,
-    allowEmpty: false,
-    variant: "toggle",
-    category: BlockCategory.Media,
-});
-```
-
-**Site:** Use the `OneOfBlock` component with a module-level `SupportedBlocks` map.
-
-```tsx
-const supportedBlocks: SupportedBlocks = {
-    image: (data) => <DamImageBlock data={data} />,
-    damVideo: (data) => <DamVideoBlock data={data} />,
-    youTubeVideo: (data) => <YouTubeVideoBlock data={data} />,
-};
-
-export const MediaBlock = withPreview(({ data }: PropsWithData<MediaBlockData>) => <OneOfBlock data={data} supportedBlocks={supportedBlocks} />, {
-    label: "Media",
-});
-```
 
 ---
 

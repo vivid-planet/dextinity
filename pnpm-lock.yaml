@@ -2126,8 +2126,8 @@ importers:
         specifier: workspace:*
         version: link:../cms-api
       '@fast-csv/parse':
-        specifier: ^5.0.8
-        version: 5.0.8
+        specifier: ^5.0.9
+        version: 5.0.9
       '@getbrevo/brevo':
         specifier: ^5.0.4
         version: 5.0.4
@@ -2250,8 +2250,8 @@ importers:
         specifier: ^12.34.0
         version: 12.34.0(supports-color@8.1.1)
       '@fast-csv/parse':
-        specifier: ^5.0.8
-        version: 5.0.8
+        specifier: ^5.0.9
+        version: 5.0.9
       '@golevelup/nestjs-discovery':
         specifier: ^5.0.1
         version: 5.0.1(@nestjs/common@11.2.12(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12)
@@ -5423,6 +5423,9 @@ packages:
 
   '@fast-csv/parse@5.0.8':
     resolution: {integrity: sha512-i2R1TWa2tgRn9YEsNplzdCv0z8J1O85nUIqPdAQtQOheZ+Pw/3AhekI27Yp095r7qSJK0l8KwphK8WzB3aCtog==}
+
+  '@fast-csv/parse@5.0.9':
+    resolution: {integrity: sha512-31WhrrGwG/IDT2sZ9pizv6Ay7qQ4jpWAQ5z60BMlUSRsprOk/ofE+BjjJmaO9hXLP6XiGrfUR+cj7d0ymILptw==}
 
   '@fastify/busboy@3.2.7':
     resolution: {integrity: sha512-IVR+ecpSAJX1VOn0VsDccT8dIqgekrpzxgDrZxdZoz+DCYh3OyYyaBS52zsz+qu6ruPeMrFo2fjZoMvp8SLYnQ==}
@@ -22612,6 +22615,8 @@ snapshots:
       lodash.uniq: 4.5.0
 
   '@fast-csv/parse@5.0.8': {}
+
+  '@fast-csv/parse@5.0.9': {}
 
   '@fastify/busboy@3.2.7': {}
 

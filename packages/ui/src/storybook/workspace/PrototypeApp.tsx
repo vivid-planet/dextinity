@@ -29,8 +29,7 @@ function PageNotInPrototype({ getPageLabel, designedPageIds, pageId }: { getPage
 
 interface PrototypeAppProps {
     prototype: WorkspacePrototype;
-    /** The prototype's navigation; without it, the sample navigation of `PageTypeShell`. */
-    navGroups?: SideNavGroup[];
+    navGroups: SideNavGroup[];
     /** The page for an id the prototype knows, e.g. `news` or `news/spring-campaign`; `undefined` for an entry without a design. */
     renderPage: (pageId: string) => ReactNode;
     /** The label of a page, for pages that change while the prototype runs, e.g. pages added in it; without it, the prototype's. */

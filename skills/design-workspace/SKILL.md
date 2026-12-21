@@ -30,6 +30,16 @@ A prototype is one story whose pages are the live examples of the page types, so
 
 To add a page, add it to `renderPage` and to `designedPageIds` in `prototypes.ts` — the workspace lists exactly those under the prototype. To add a prototype, add a story to `Workbench/Prototypes` and its `WorkspacePrototype` to `workspacePrototypes`; its `storyId` is the id in the story index (`workspace-prototypes--<story-name-in-kebab-case>`; the stories keep the ids from before the rename to Workbench).
 
+### From prototype to library
+
+The prototypes are where the library's design is worked out, so an improvement in a prototype doesn't end there. Once the designer has agreed to it, bring it into the library in its own branch:
+
+- A behavior or prop of a component goes into the component in `src/components/`.
+- A page goes into its page type: the layout component and its story under `Page types`.
+- A rule that applies to several page types goes into its story under `Patterns`.
+
+Then switch the prototype to the library version and delete what the prototype built itself, such as styles that target a component's internal classes. Only what belongs to the prototype's own domain stays in the prototype, such as its sample data or the slugs and redirects of the CMS page tree.
+
 ## The link
 
 A designer without a local checkout sees the workspace as an Artifact: `launcher.html` from this skill as the page, with the static Storybook as its files. It is the user's own Artifact, so ask for its link, or create one when there is none.

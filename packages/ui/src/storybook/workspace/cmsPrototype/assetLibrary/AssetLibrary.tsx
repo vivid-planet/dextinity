@@ -873,6 +873,17 @@ export function AssetLibrary() {
                                     count={selectedIds.length}
                                     onClear={selection.clear}
                                     actions={[
+                                        ...(scope?.assetActions ?? []).map((action) => {
+                                            const selectedAssets = selectedItems.flatMap((item) => (item.type === "file" ? [item.asset] : []));
+                                            const hasFolders = selectedAssets.length < selectedItems.length;
+                                            return {
+                                                label: action.label,
+                                                icon: <Icon name={action.icon} />,
+                                                disabled: action.disabled === true || hasFolders,
+                                                disabledReason: hasFolders ? "Select only files to copy them" : action.disabledReason,
+                                                onClick: () => action.onClick(selectedAssets),
+                                            };
+                                        }),
                                         {
                                             label: "Move",
                                             icon: <Icon name="move" />,

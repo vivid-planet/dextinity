@@ -192,7 +192,7 @@ export function ContentLibraryPageView({ page, trail }: { page: SitePage; trail:
     const isLibrary = scopeId === libraryScopeId;
     const canEdit = !isLibrary || settings.role === "libraryEditor";
     const pageLabel = (id: string) => findPageInTree(scopeContent.pages, id)?.label;
-    const copyPage = () => copyFlow.openCopyDialog({ kind: "page", page });
+    const copyPage = () => copyFlow.openCopyDialog({ kind: "pages", pages: [page] });
 
     return (
         <PageTypeShell currentId="page-tree">

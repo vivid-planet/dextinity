@@ -20,6 +20,7 @@ import { MenuItem } from "../../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { MenuSubmenu } from "../../../../components/menu/MenuSubmenu";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
+import { useCmsScope } from "../CmsScopeContext";
 import styles from "./assetLibrary.module.scss";
 import { describeAsset, formatDuration, type LibraryAsset, type LibraryFolder } from "./assetLibraryData";
 import type { LibraryItem } from "./libraryView";
@@ -81,6 +82,7 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
     const single = targets.length === 1;
     const onlyFiles = targets.every((target) => target.type === "file");
     const allArchived = onlyFiles && targets.every((target) => target.type === "file" && target.asset.archived);
+    const scopeActions = useCmsScope()?.assetActions ?? [];
 
     return (
         <Menu
@@ -133,6 +135,17 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                     />
                 </MenuSubmenu>
                 {onlyFiles && <MenuItem label="Download" icon={<Icon name="download" />} onClick={() => menuActions.download(targets)} />}
+                {onlyFiles &&
+                    scopeActions.map((action) => (
+                        <MenuItem
+                            key={action.label}
+                            label={action.label}
+                            icon={<Icon name={action.icon} />}
+                            disabled={action.disabled}
+                            disabledReason={action.disabledReason}
+                            onClick={() => action.onClick(targets.flatMap((target) => (target.type === "file" ? [target.asset] : [])))}
+                        />
+                    ))}
             </MenuGroup>
             {onlyFiles && (
                 <>

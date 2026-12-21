@@ -21,6 +21,7 @@ import { Textarea } from "../../../../components/textarea/Textarea";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
+import { useCmsScope } from "../CmsScopeContext";
 import styles from "./assetDetail.module.scss";
 import { useAssetLibrary } from "./AssetLibraryContext";
 import {
@@ -391,6 +392,7 @@ function DuplicatesTab({ duplicates }: { duplicates: LibraryAsset[] }) {
 export function AssetDetail({ assetId }: { assetId: string }) {
     const { assets, folders, updateAsset, addToast, undoToast, setLocation } = useAssetLibrary();
     const actions = useLibraryActions();
+    const scope = useCmsScope();
 
     // The path leads to that folder in the library; leaving with unsaved changes still asks first
     function openInLibrary(folderId: string | null) {
@@ -510,6 +512,12 @@ export function AssetDetail({ assetId }: { assetId: string }) {
                     subtitle={meta.join(" · ")}
                     actionStatus={<SaveState state={dirty ? "dirty" : saveState} />}
                     secondaryActions={[
+                        ...(scope?.assetActions ?? []).map((action) => ({
+                            label: action.label,
+                            icon: <Icon name={action.icon} />,
+                            disabled: action.disabled,
+                            onClick: () => action.onClick([asset]),
+                        })),
                         { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download([item]) },
                         {
                             label: "Replace file …",

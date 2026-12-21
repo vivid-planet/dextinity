@@ -41,6 +41,22 @@ export function CopyFlowProvider({ children }: PropsWithChildren) {
                     onOpenChange={(open) => setDialog((current) => current && { ...current, open })}
                     subject={dialog.subject}
                     onCopied={(targetScopeId, result) => {
+                        if (result.assetIds != null) {
+                            const { assetIds } = result;
+                            addToast({
+                                message: assetIds.length > 1 ? `${assetIds.length} assets copied successfully.` : "Asset copied successfully.",
+                                color: "success",
+                                duration: 8000,
+                                action: {
+                                    label: assetIds.length > 1 ? "View assets" : "View asset",
+                                    onClick: () => {
+                                        setScopeId(targetScopeId, { assetFolderId: result.folderId });
+                                        window.location.hash = assetIds.length > 1 ? "assets" : `assets/${assetIds[0]}`;
+                                    },
+                                },
+                            });
+                            return;
+                        }
                         const isBlock = result.blockId != null;
                         addToast({
                             message: isBlock
@@ -55,7 +71,7 @@ export function CopyFlowProvider({ children }: PropsWithChildren) {
                                 onClick: () => {
                                     setScopeId(targetScopeId);
                                     setHighlightedBlockId(result.blockId ?? null);
-                                    window.location.hash = `page-tree/${result.pageId}`;
+                                    window.location.hash = `page-tree/${result.pageId ?? ""}`;
                                 },
                             },
                         });

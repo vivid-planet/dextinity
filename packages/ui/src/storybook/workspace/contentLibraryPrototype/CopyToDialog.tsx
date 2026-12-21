@@ -9,6 +9,7 @@ import { Icon } from "../../../components/icon/Icon";
 import { Select } from "../../../components/select/Select";
 import { type TreeNode, TreeView } from "../../../components/treeView/TreeView";
 import { Typography } from "../../../components/typography/Typography";
+import type { LibraryAsset } from "../cmsPrototype/assetLibrary/assetLibraryData";
 import type { SitePage } from "../cmsPrototype/cmsData";
 import { useContentLibrary } from "./ContentLibraryContext";
 import { blockName, type ContentBlock, findScope, flattenPages, libraryScopeId } from "./contentLibraryData";
@@ -16,19 +17,21 @@ import styles from "./contentLibraryPrototype.module.scss";
 import {
     checkAssets,
     collectAssetIds,
+    copyAssetsToScope,
     copyBlock,
-    copyPage,
+    copyPages,
     type CopyResult,
-    countSubpages,
     countUnresolvedLinks,
     getAssetFolderName,
     getBlockDestinations,
+    getCopiedTrees,
+    getFolderPath,
+    getPagesName,
     libraryFolderName,
-    pagesInCopy,
     todayDate,
 } from "./copyContent";
 
-export type CopySubject = { kind: "page"; page: SitePage } | { kind: "block"; block: ContentBlock };
+export type CopySubject = { kind: "pages"; pages: SitePage[] } | { kind: "block"; block: ContentBlock } | { kind: "assets"; assets: LibraryAsset[] };
 
 /** How long the prototype takes to copy, to show the loading state. */
 const copyDuration = 1200;
@@ -106,6 +109,18 @@ function AssetSection({
     );
 }
 
+/** The name of the assets' new folder: their folder, when they share one, else the first asset. */
+function getAssetsName(assets: LibraryAsset[], folders: { id: string; name: string }[]) {
+    const folderIds = new Set(assets.map((asset) => asset.folderId));
+    if (assets.length > 1 && folderIds.size === 1) {
+        return folders.find((folder) => folder.id === assets[0].folderId)?.name ?? "Assets";
+    }
+    const name = assets[0]?.name.replace(/\.\w+$/, "") ?? "Assets";
+    return assets.length > 1 ? `${name} and ${assets.length - 1} more` : name;
+}
+
+const newFolderValue = "new";
+
 export interface CopyToDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -127,6 +142,7 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
     const [parentBlockId, setParentBlockId] = useState<string | null>(null);
     const [includeSubpages, setIncludeSubpages] = useState(false);
     const [copyMissingAssets, setCopyMissingAssets] = useState(true);
+    const [targetFolderId, setTargetFolderId] = useState(newFolderValue);
     const [copying, setCopying] = useState(false);
     const [expandedIds, setExpandedIds] = useState(() => (targetScopeId != null ? content[targetScopeId].pages.map((page) => page.id) : []));
     const date = useRef(todayDate()).current;
@@ -135,35 +151,51 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
     const target = targetScopeId != null ? content[targetScopeId] : undefined;
     const targetPages = target?.pages ?? [];
     const targetPage = targetPageId != null ? flattenPages(targetPages).find((page) => page.id === targetPageId) : undefined;
-    const isPage = subject.kind === "page";
+    const isPage = subject.kind === "pages";
+    const isAssets = subject.kind === "assets";
 
-    const copiedPages = subject.kind === "page" ? pagesInCopy(subject.page, includeSubpages) : [];
-    const copiedBlocks = subject.kind === "page" ? copiedPages.flatMap((page) => source.blocks[page.id] ?? []) : [subject.block];
-    const subpageCount = subject.kind === "page" ? countSubpages(subject.page) : 0;
-    const assetCheck = target != null ? checkAssets(collectAssetIds(copiedBlocks), source, target) : undefined;
+    const trees = subject.kind === "pages" ? getCopiedTrees(subject.pages, includeSubpages) : [];
+    const copiedPages = flattenPages(trees);
+    const copiedBlocks =
+        subject.kind === "pages" ? copiedPages.flatMap((page) => source.blocks[page.id] ?? []) : subject.kind === "block" ? [subject.block] : [];
+    const subpageCount =
+        subject.kind === "pages"
+            ? flattenPages(getCopiedTrees(subject.pages, true)).length - flattenPages(getCopiedTrees(subject.pages, false)).length
+            : 0;
+    const assetIds = subject.kind === "assets" ? subject.assets.map((asset) => asset.id) : collectAssetIds(copiedBlocks);
+    const assetCheck = target != null ? checkAssets(assetIds, source, target) : undefined;
     const unresolvedLinks = countUnresolvedLinks(
         copiedBlocks,
         copiedPages.map((page) => page.id),
     );
-    const contentName = subject.kind === "page" ? subject.page.label : blockName(subject.block);
-    const folderPath = `${libraryFolderName} / ${getAssetFolderName(target?.folders ?? [], contentName, date)}`;
+    const contentName =
+        subject.kind === "pages"
+            ? getPagesName(trees)
+            : subject.kind === "block"
+              ? blockName(subject.block)
+              : getAssetsName(subject.assets, source.folders);
+    const newFolderName = getAssetFolderName(target?.folders ?? [], contentName, date);
+    const folderPath = `${libraryFolderName} / ${newFolderName}`;
 
     const destinations =
         subject.kind === "block"
             ? getBlockDestinations(targetPage != null ? (target?.blocks[targetPage.id] ?? []) : undefined, subject.block.type)
             : [];
     const parentBlock = destinations.find((destination) => destination.blockId === parentBlockId) ?? destinations[0];
-    const canCopy = targetScopeId != null && targetPage != null && (isPage || parentBlock != null);
+    const canCopy = isAssets
+        ? targetScopeId != null && assetCheck != null && assetCheck.missing.length > 0
+        : targetScopeId != null && targetPage != null && (isPage || parentBlock != null);
 
     function changeScope(scopeId: string | null) {
         setTargetScopeId(scopeId);
         setTargetPageId(null);
         setParentBlockId(null);
+        setTargetFolderId(newFolderValue);
         setExpandedIds(scopeId != null ? (content[scopeId]?.pages ?? []).map((page) => page.id) : []);
     }
 
     function copy() {
-        if (!canCopy || target == null || targetScopeId == null || targetPage == null) {
+        if (!canCopy || target == null || targetScopeId == null) {
             return;
         }
         setCopying(true);
@@ -175,22 +207,47 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                 return;
             }
             const result =
-                subject.kind === "page"
-                    ? copyPage(source, target, { page: subject.page, parentId: targetPage.id, includeSubpages, copyMissingAssets, date })
-                    : copyBlock(source, target, {
-                          block: subject.block,
-                          targetPageId: targetPage.id,
-                          parentBlockId: parentBlock?.blockId ?? null,
-                          copyMissingAssets,
+                subject.kind === "assets"
+                    ? copyAssetsToScope(source, target, {
+                          assets: subject.assets,
+                          destination: targetFolderId === newFolderValue ? { newFolderName } : { folderId: targetFolderId },
                           date,
-                      });
+                      })
+                    : targetPage == null
+                      ? undefined
+                      : subject.kind === "pages"
+                        ? copyPages(source, target, { trees, parentId: targetPage.id, copyMissingAssets, date })
+                        : copyBlock(source, target, {
+                              block: subject.block,
+                              targetPageId: targetPage.id,
+                              parentBlockId: parentBlock?.blockId ?? null,
+                              copyMissingAssets,
+                              date,
+                          });
+            if (result == null) {
+                return;
+            }
             setScopeContent(targetScopeId, result.target);
             onCopied(targetScopeId, result);
         }, copyDuration);
     }
 
     const pageCount = copiedPages.length;
-    const copyLabel = isPage ? (pageCount > 1 ? `Copy ${pageCount} pages` : "Copy page") : "Copy block";
+    const assetCount = assetCheck?.missing.length ?? (subject.kind === "assets" ? subject.assets.length : 0);
+    const copyLabel = isPage
+        ? pageCount > 1
+            ? `Copy ${pageCount} pages`
+            : "Copy page"
+        : isAssets
+          ? assetCount > 1
+              ? `Copy ${assetCount} assets`
+              : "Copy asset"
+          : "Copy block";
+    const noun = isPage ? (trees.length > 1 ? "pages" : "page") : isAssets ? (assetIds.length > 1 ? "assets" : "asset") : "block";
+    const folderOptions = [
+        { value: newFolderValue, label: `New folder: ${folderPath}` },
+        ...(target?.folders ?? []).map((folder) => ({ value: folder.id, label: getFolderPath(target?.folders ?? [], folder.id) })),
+    ];
     const scopeOptions = writableScopeIds.map((id) => ({ value: id, label: findScope(id).label }));
 
     return (
@@ -202,8 +259,8 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                 }
             }}
             dismissible={!copying}
-            title={isPage ? "Copy page to…" : "Copy block to…"}
-            description={`Create an independent copy of this ${isPage ? "page" : "block"} in another scope.`}
+            title={`Copy ${noun} to…`}
+            description={`Create an independent copy of ${noun === "pages" || noun === "assets" ? "these" : "this"} ${noun} in another scope.`}
             footer={
                 <>
                     <Button variant="outlined" color="secondary" disabled={copying} onClick={() => onOpenChange(false)}>
@@ -226,28 +283,53 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                         placeholder="Choose a scope"
                     />
                 </Field>
-                <div className={styles.fieldGroup}>
-                    <Typography variant="label">{isPage ? "Parent page" : "Page"}</Typography>
-                    <div className={styles.targetTree}>
-                        <TreeView
-                            key={targetScopeId}
-                            aria-label={isPage ? "Parent page" : "Page"}
-                            nodes={withoutStatus(targetPages)}
-                            expandedIds={expandedIds}
-                            onExpandedChange={setExpandedIds}
-                            selectedId={targetPageId ?? undefined}
-                            onSelect={(id) => {
-                                setTargetPageId(id);
-                                setParentBlockId(null);
-                            }}
-                        />
+                {isAssets && targetScopeId != null && assetCheck != null && (
+                    <>
+                        {assetCheck.missing.length > 0 && (
+                            <Field label="Folder" description="New folders are created in “Content Library”.">
+                                <Select
+                                    name="folder"
+                                    options={folderOptions}
+                                    value={targetFolderId}
+                                    onChange={(value) => setTargetFolderId(value ?? newFolderValue)}
+                                />
+                            </Field>
+                        )}
+                        {assetCheck.reused.length > 0 && (
+                            <Banner color="info">
+                                {assetCheck.missing.length === 0
+                                    ? `${assetCheck.reused.length === 1 ? "The asset is" : `All ${assetCheck.reused.length} assets are`} already in ${findScope(targetScopeId).label}, in the same version. There’s nothing to copy.`
+                                    : `${plural(assetCheck.reused.length, "asset")} ${assetCheck.reused.length === 1 ? "is" : "are"} already in ${findScope(targetScopeId).label} and won’t be copied again.`}
+                            </Banner>
+                        )}
+                    </>
+                )}
+                {!isAssets && (
+                    <div className={styles.fieldGroup}>
+                        <Typography variant="label">{isPage ? "Parent page" : "Page"}</Typography>
+                        <div className={styles.targetTree}>
+                            <TreeView
+                                key={targetScopeId}
+                                aria-label={isPage ? "Parent page" : "Page"}
+                                nodes={withoutStatus(targetPages)}
+                                expandedIds={expandedIds}
+                                onExpandedChange={setExpandedIds}
+                                selectedId={targetPageId ?? undefined}
+                                onSelect={(id) => {
+                                    setTargetPageId(id);
+                                    setParentBlockId(null);
+                                }}
+                            />
+                        </div>
+                        {isPage && targetPage != null && (
+                            <Typography variant="small" aria-live="polite" className={styles.optionDescription}>
+                                {trees.length > 1
+                                    ? `Become the last subpages of “${targetPage.label}”, as drafts.`
+                                    : `Becomes the last subpage of “${targetPage.label}”, as a draft.`}
+                            </Typography>
+                        )}
                     </div>
-                    {isPage && targetPage != null && (
-                        <Typography variant="small" aria-live="polite" className={styles.optionDescription}>
-                            {`Becomes the last subpage of “${targetPage.label}”, as a draft.`}
-                        </Typography>
-                    )}
-                </div>
+                )}
                 {subject.kind === "block" && targetPage != null && (
                     <Field
                         label="Parent block"
@@ -265,7 +347,7 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                         )}
                     </Field>
                 )}
-                {subject.kind === "page" && subpageCount > 0 && (
+                {subject.kind === "pages" && subpageCount > 0 && (
                     <div className={styles.option}>
                         <Checkbox checked={includeSubpages} onChange={setIncludeSubpages}>
                             {`Include subpages (${subpageCount})`}
@@ -275,7 +357,7 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                         </Typography>
                     </div>
                 )}
-                {assetCheck != null && (
+                {assetCheck != null && !isAssets && (
                     <AssetSection
                         referencedCount={assetCheck.referenced.length}
                         reusedCount={assetCheck.reused.length}

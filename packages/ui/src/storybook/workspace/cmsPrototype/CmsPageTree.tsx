@@ -130,7 +130,7 @@ function ScopePageActionItems({ page, scopeActions }: { page: SitePage; scopeAct
             icon={<Icon name={action.icon} />}
             disabled={action.disabled}
             disabledReason={action.disabledReason}
-            onClick={() => action.onClick(page)}
+            onClick={() => action.onClick([page])}
         />
     ));
 }
@@ -281,7 +281,7 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                             color={readOnly ? undefined : "secondary"}
                             startIcon={<Icon name={action.icon} />}
                             disabled={action.disabled}
-                            onClick={() => action.onClick(page)}
+                            onClick={() => action.onClick([page])}
                         >
                             {action.label}
                         </Button>
@@ -326,7 +326,7 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                 )}
                 <KeyValueList
                     items={[
-                        { key: "Status", value: <StatusIndicator status={status} /> },
+                        ...(scope?.onlyPublished ? [] : [{ key: "Status", value: <StatusIndicator status={status} /> }]),
                         { key: "Template", value: isLink ? "External link" : (page.template ?? "Content page") },
                         {
                             key: "Changed",
@@ -365,6 +365,7 @@ function SelectionDetail({
     onRemove: (id: string) => void;
     onClear: () => void;
 }) {
+    const scope = useCmsScope();
     const countOf = (status: ContentStatus) => selected.filter((page) => statusOf(page) === status).length;
     const subpages =
         withDescendantIds(
@@ -383,11 +384,11 @@ function SelectionDetail({
             <div className={styles.detail}>
                 <KeyValueList
                     items={[
-                        ...contentStatuses.map((status) => ({
+                        ...(scope?.onlyPublished ? [] : contentStatuses).map((status) => ({
                             key: statusLabels[status],
                             value: <StatusIndicator status={status}>{String(countOf(status))}</StatusIndicator>,
                         })),
-                        { key: "Hidden in menu", value: selected.filter((page) => page.hiddenInMenu === true).length },
+                        ...(scope?.readOnly ? [] : [{ key: "Hidden in menu", value: selected.filter((page) => page.hiddenInMenu === true).length }]),
                         { key: "Subpages below", value: subpages },
                     ]}
                 />
@@ -411,7 +412,8 @@ function SelectionDetail({
                     ))}
                 </ul>
                 <Typography variant="small">
-                    The bar below acts on all of them.{subpages > 0 ? ` Delete also removes the ${describePages(subpages, "subpage")} below.` : ""}
+                    The bar below acts on all of them.
+                    {subpages > 0 && scope?.readOnly !== true ? ` Delete also removes the ${describePages(subpages, "subpage")} below.` : ""}
                 </Typography>
             </div>
         </Panel>
@@ -445,15 +447,24 @@ function withCounts(nodes: SitePage[]): TreeNode[] {
     }));
 }
 
+/** The pages the website shows: a page that isn't published leaves out its subpages too. */
+function publishedPages(pages: SitePage[]): SitePage[] {
+    return pages
+        .filter((page) => statusOf(page) === "published")
+        .map((page) => ({ ...page, children: page.children && publishedPages(page.children) }));
+}
+
 export function CmsPageTree() {
     const scenario = useScenario();
     return <PageTreeEditor key={scenario} scenario={scenario} />;
 }
 
 function PageTreeEditor({ scenario }: { scenario: Scenario }) {
-    const { pages, setPages, redirects, setRedirects } = useCmsSite();
+    const { pages: sitePages, setPages, redirects, setRedirects } = useCmsSite();
     const scope = useCmsScope();
     const readOnly = scope?.readOnly === true;
+    const onlyPublished = scope?.onlyPublished === true;
+    const pages = onlyPublished ? publishedPages(sitePages) : sitePages;
     const [moveDialog, setMoveDialog] = useState<{ key: number; open: boolean; ids: string[] }>({ key: 0, open: false, ids: [] });
     const [settingsDialog, setSettingsDialog] = useState<{ key: number; open: boolean; id: string | null }>({ key: 0, open: false, id: null });
     const [search, setSearch] = useState("");
@@ -704,8 +715,15 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         );
     }
 
+    const scopeBulkActions: BulkActionBarAction[] = (scope?.pageActions ?? []).map((action) => ({
+        label: action.label,
+        icon: <Icon name={action.icon} />,
+        disabled: action.disabled,
+        disabledReason: action.disabledReason,
+        onClick: () => action.onClick(checkedPages),
+    }));
     // Related actions share a menu, so the bar stays one short row
-    const bulkActions: BulkActionBarAction[] = [
+    const editBulkActions: BulkActionBarAction[] = [
         {
             label: "Status",
             icon: <Icon name="check-circle" />,
@@ -769,18 +787,20 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             change(nextPages, `${describePages(copyIds.length)} duplicated, unpublished`, () => setCheckedIds(copyIds));
                         }}
                     />
-                    <MenuSubmenu label="Copy to scope" icon={<Icon name="globe" />} open={isCopyToScopeOpen} onOpenChange={setIsCopyToScopeOpen}>
-                        {otherScopes.map((scope) => (
-                            <MenuItem
-                                key={scope}
-                                label={scope}
-                                onClick={() => {
-                                    addToast({ message: `${nameOrCount(checkedPages)} copied to ${scope}, unpublished` });
-                                    setCheckedIds([]);
-                                }}
-                            />
-                        ))}
-                    </MenuSubmenu>
+                    {scope?.pageActions == null && (
+                        <MenuSubmenu label="Copy to scope" icon={<Icon name="globe" />} open={isCopyToScopeOpen} onOpenChange={setIsCopyToScopeOpen}>
+                            {otherScopes.map((otherScope) => (
+                                <MenuItem
+                                    key={otherScope}
+                                    label={otherScope}
+                                    onClick={() => {
+                                        addToast({ message: `${nameOrCount(checkedPages)} copied to ${otherScope}, unpublished` });
+                                        setCheckedIds([]);
+                                    }}
+                                />
+                            ))}
+                        </MenuSubmenu>
+                    )}
                 </>
             ),
         },
@@ -800,6 +820,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             onClick: () => deletePages(checkedIds),
         },
     ];
+    const bulkActions = readOnly ? scopeBulkActions : [...scopeBulkActions, ...editBulkActions];
 
     const emptyTitle =
         search.trim() !== "" && statusFilter !== "all"
@@ -813,7 +834,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             <TreeDetailLayout
                 header={
                     <PageHeader
-                        eyebrow={`${scope?.label ?? "Austria · German"} · ${allPages.length} pages`}
+                        eyebrow={`${scope?.label ?? "Austria · German"} · ${allPages.length} ${onlyPublished ? "published pages" : "pages"}`}
                         title={scope?.pageTreeTitle ?? "Page tree"}
                         subtitle={
                             scope?.pageTreeSubtitle ??
@@ -832,19 +853,17 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         onSearchChange={setSearch}
                         labels={{ search: "Filter pages", searchPlaceholder: "Filter pages" }}
                         start={
-                            !readOnly && (
-                                <Checkbox
-                                    aria-label="Select all visible pages"
-                                    checked={visibleIds.length > 0 && checkedVisibleCount === visibleIds.length}
-                                    indeterminate={checkedVisibleCount > 0 && checkedVisibleCount < visibleIds.length}
-                                    disabled={visibleIds.length === 0}
-                                    onChange={(checked) =>
-                                        setCheckedIds((current) =>
-                                            checked ? [...new Set([...current, ...visibleIds])] : current.filter((id) => !visibleIds.includes(id)),
-                                        )
-                                    }
-                                />
-                            )
+                            <Checkbox
+                                aria-label="Select all visible pages"
+                                checked={visibleIds.length > 0 && checkedVisibleCount === visibleIds.length}
+                                indeterminate={checkedVisibleCount > 0 && checkedVisibleCount < visibleIds.length}
+                                disabled={visibleIds.length === 0}
+                                onChange={(checked) =>
+                                    setCheckedIds((current) =>
+                                        checked ? [...new Set([...current, ...visibleIds])] : current.filter((id) => !visibleIds.includes(id)),
+                                    )
+                                }
+                            />
                         }
                         actions={
                             <TreeViewExpandButtons
@@ -855,17 +874,18 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             />
                         }
                     >
-                        {statusFilters.map((filter) => (
-                            <FilterChip
-                                key={filter.value}
-                                selected={statusFilter === filter.value}
-                                onClick={() => setStatusFilter(filter.value)}
-                                count={countFor(filter.value)}
-                                startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
-                            >
-                                {filter.label}
-                            </FilterChip>
-                        ))}
+                        {!onlyPublished &&
+                            statusFilters.map((filter) => (
+                                <FilterChip
+                                    key={filter.value}
+                                    selected={statusFilter === filter.value}
+                                    onClick={() => setStatusFilter(filter.value)}
+                                    count={countFor(filter.value)}
+                                    startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
+                                >
+                                    {filter.label}
+                                </FilterChip>
+                            ))}
                     </FilterBar>
                 }
                 detail={
@@ -884,7 +904,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 detailOpen={detailOpen}
                 onDetailOpenChange={setDetailOpen}
             >
-                {scope?.pageTreeNotice}
+                {scope?.pageTreeNotice != null && <div className={styles.pageTreeNotice}>{scope.pageTreeNotice}</div>}
                 <ScenarioContent scenario={scenario}>
                     {pages.length === 0 ? (
                         <EmptyState
@@ -926,7 +946,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             onOpen={(id) => {
                                 window.location.hash = `page-tree/${id}`;
                             }}
-                            checkable={!readOnly}
+                            checkable
                             checkedIds={checkedIds}
                             onCheckedChange={setCheckedIds}
                             draggable={!readOnly}
@@ -954,7 +974,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                 }
                                 return (
                                     <>
-                                        {readOnly ? (
+                                        {onlyPublished ? null : readOnly ? (
                                             <StatusIndicator status={statusOf(page)} dotOnly />
                                         ) : (
                                             <PageStatusMenu
@@ -972,7 +992,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                                     color="secondary"
                                                     size="small"
                                                     disabled={action.disabled}
-                                                    onClick={() => action.onClick(page)}
+                                                    onClick={() => action.onClick([page])}
                                                 >
                                                     <Icon name={action.icon} />
                                                 </IconButton>

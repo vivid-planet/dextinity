@@ -608,6 +608,10 @@
 }
 
 // The page status stays in view in every row: it is the row's information, not an action that appears on hover
+.pageTreeNotice {
+    margin-block-end: var(--dextinity-space-4);
+}
+
 .pageTree :global(.dextinityTreeView__actions) {
     opacity: 1;
 }

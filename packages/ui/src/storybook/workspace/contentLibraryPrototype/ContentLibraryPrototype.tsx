@@ -63,12 +63,22 @@ function useCmsScopeOfLibrary(): CmsScope {
             </Banner>
         ) : undefined,
         readOnly,
+        onlyPublished: readOnly,
         assetsInScope: true,
         pageActions: [
             {
                 label: "Copy to…",
                 icon: "copy",
-                onClick: (page) => copyFlow.openCopyDialog({ kind: "page", page }),
+                onClick: (pages) => copyFlow.openCopyDialog({ kind: "pages", pages }),
+                disabled: !copyFlow.canCopy,
+                disabledReason: noWritableScopeReason,
+            },
+        ],
+        assetActions: [
+            {
+                label: "Copy to…",
+                icon: "copy",
+                onClick: (assets) => copyFlow.openCopyDialog({ kind: "assets", assets }),
                 disabled: !copyFlow.canCopy,
                 disabledReason: noWritableScopeReason,
             },
@@ -110,7 +120,7 @@ function ContentLibraryApp() {
 // The CMS's page tree and asset library keep their state per scope here, so they start anew in another scope
 function ScopeProviders() {
     const scenario = useScenario();
-    const { scopeId, content, updateCurrentScope } = useContentLibrary();
+    const { scopeId, content, updateCurrentScope, assetFolderId } = useContentLibrary();
     const scopeContent = content[scopeId];
     return (
         <CmsSiteProvider
@@ -121,6 +131,7 @@ function ScopeProviders() {
             <AssetLibraryProvider
                 key={`${scenario}-${scopeId}`}
                 scenario={scenario}
+                initial={assetFolderId != null ? { folderId: assetFolderId } : undefined}
                 scopeAssets={{
                     assets: scopeContent.assets,
                     setAssets: (action) => updateCurrentScope("assets", action),

@@ -12,8 +12,10 @@ interface ContentLibrarySettings {
 
 interface ContentLibraryState {
     scopeId: string;
-    /** Opens another scope, as the scope switcher does. */
-    setScopeId: (scopeId: string) => void;
+    /** Opens another scope, as the scope switcher does; its asset library opens in the folder given, e.g. of assets just copied. */
+    setScopeId: (scopeId: string, options?: { assetFolderId?: string | null }) => void;
+    /** The folder the current scope's asset library opens in. */
+    assetFolderId: string | null;
     /** The regular scope the user came from, preselected as the destination of a copy. */
     lastRegularScopeId: string;
     recentScopeIds: string[];
@@ -43,9 +45,11 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
     const writableScopes = writableScopesSetting.useValue();
     const failCopies = copyResultSetting.useValue() === "error";
     const [highlightedBlockId, setHighlightedBlockId] = useState<string | null>(null);
+    const [assetFolderId, setAssetFolderId] = useState<string | null>(null);
 
-    function setScopeId(nextScopeId: string) {
+    function setScopeId(nextScopeId: string, { assetFolderId: nextAssetFolderId = null }: { assetFolderId?: string | null } = {}) {
         setScopeIdState(nextScopeId);
+        setAssetFolderId(nextAssetFolderId);
         if (nextScopeId !== libraryScopeId) {
             setLastRegularScopeId(nextScopeId);
         }
@@ -57,6 +61,7 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
             value={{
                 scopeId,
                 setScopeId,
+                assetFolderId,
                 lastRegularScopeId,
                 recentScopeIds,
                 content,

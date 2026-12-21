@@ -287,6 +287,8 @@ export { StatusIndicator, type StatusIndicatorOwnerState, type StatusIndicatorPr
 export { defaultStatusIndicatorLabels, type StatusIndicatorStatus } from "./components/statusIndicator/StatusIndicator";
 export { type StatusIndicatorLabels } from "./components/statusIndicator/StatusIndicator";
 export { type StatusIndicatorSlotProps, type StatusIndicatorSlots } from "./components/statusIndicator/StatusIndicator";
+export { defaultStatusMenuLabels, StatusMenu, type StatusMenuLabels, type StatusMenuOption } from "./components/statusMenu/StatusMenu";
+export { type StatusMenuOwnerState, type StatusMenuProps, type StatusMenuSlotProps } from "./components/statusMenu/StatusMenu";
 export { Switch, type SwitchOwnerState, type SwitchProps, type SwitchSlotProps } from "./components/switch/Switch";
 export { TableActionsCell, type TableActionsCellOwnerState, type TableActionsCellProps } from "./components/table/TableActionsCell";
 export { type TableActionsCellSlotProps } from "./components/table/TableActionsCell";

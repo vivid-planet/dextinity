@@ -19,18 +19,17 @@ import { Menu } from "../../../components/menu/Menu";
 import { MenuGroup } from "../../../components/menu/MenuGroup";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuLinkItem } from "../../../components/menu/MenuLinkItem";
-import { MenuRadioGroup } from "../../../components/menu/MenuRadioGroup";
-import { MenuRadioItem } from "../../../components/menu/MenuRadioItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { MenuSubmenu } from "../../../components/menu/MenuSubmenu";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
+import { StatusMenu } from "../../../components/statusMenu/StatusMenu";
 import { Switch } from "../../../components/switch/Switch";
 import { ToastViewport } from "../../../components/toast/ToastViewport";
 import { useToasts } from "../../../components/toast/useToasts";
 import { TreeDetailLayout } from "../../../components/treeDetailLayout/TreeDetailLayout";
-import { getExpandableTreeNodeIds, type TreeNode, TreeView, type TreeViewMove } from "../../../components/treeView/TreeView";
+import { getExpandableTreeNodeIds, getVisibleTreeNodeIds, type TreeNode, TreeView, type TreeViewMove } from "../../../components/treeView/TreeView";
 import { TreeViewExpandButtons } from "../../../components/treeViewExpandButtons/TreeViewExpandButtons";
 import { Typography } from "../../../components/typography/Typography";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
@@ -194,37 +193,25 @@ function PageActionsMenu({ page, actions, trigger, onShowDetail }: PageActionsMe
 function PageStatusMenu({ page, isHomePage, onChange }: { page: SitePage; isHomePage: boolean; onChange: (status: ContentStatus) => void }) {
     const [open, setOpen] = useState(false);
     const status = statusOf(page);
-    const statuses = contentStatuses.filter((value) => !isHomePage || value !== "archived" || status === "archived");
     return (
-        <Menu
+        <StatusMenu
+            value={status}
+            onChange={(value) => {
+                if (isContentStatus(value)) {
+                    onChange(value);
+                }
+            }}
+            // The home page stays at the top of the site, so it can't be archived
+            options={contentStatuses.map((value) => ({
+                value,
+                label: statusLabels[value],
+                disabled: isHomePage && value === "archived" && status !== "archived",
+            }))}
             open={open}
             onOpenChange={setOpen}
             placement="bottom-end"
-            trigger={
-                <button type="button" className={styles.statusTrigger} aria-label={`Status of “${page.label}”: ${statusLabels[status]}`}>
-                    <StatusIndicator status={status} decorative />
-                    <span className={styles.statusText}>{statusLabels[status]}</span>
-                    <span className={styles.statusChevron}>
-                        <Icon name="chevron-down" />
-                    </span>
-                </button>
-            }
-        >
-            <MenuGroup label="Status">
-                <MenuRadioGroup
-                    value={status}
-                    onChange={(value) => {
-                        if (isContentStatus(value)) {
-                            onChange(value);
-                        }
-                    }}
-                >
-                    {statuses.map((value) => (
-                        <MenuRadioItem key={value} value={value} label={statusLabels[value]} icon={<StatusIndicator status={value} decorative />} />
-                    ))}
-                </MenuRadioGroup>
-            </MenuGroup>
-        </Menu>
+            labels={{ trigger: (text) => `Status of “${page.label}”: ${text}` }}
+        />
     );
 }
 
@@ -420,28 +407,9 @@ function SelectionDetail({
     );
 }
 
-/** The rows a person sees: all pages of expanded parents, or, while filtering, the pages that match. */
-function hasMatch(page: SitePage, matches: (page: SitePage) => boolean): boolean {
-    return matches(page) || (page.children ?? []).some((child) => hasMatch(child, matches));
-}
-
-/** The pages the tree shows, by its rules: while filtering, a matching page shows its children only when it's expanded. */
-function collectVisibleIds(pages: SitePage[], expandedIds: string[], matches: ((page: SitePage) => boolean) | undefined): string[] {
-    return pages.flatMap((page) => {
-        if (matches != null && !hasMatch(page, matches)) {
-            return [];
-        }
-        const isMatch = matches == null || matches(page);
-        const isExpanded = expandedIds.includes(page.id) || !isMatch;
-        return [...(isMatch ? [page.id] : []), ...(isExpanded ? collectVisibleIds(page.children ?? [], expandedIds, matches) : [])];
-    });
-}
-
 function withCounts(nodes: SitePage[]): TreeNode[] {
-    // The status shows as text with its menu at the end of the row instead of the tree's dot
     return nodes.map((page) => ({
         ...page,
-        status: undefined,
         count: page.children != null && page.children.length > 0 ? countDescendants(page) : undefined,
         children: page.children && withCounts(page.children),
     }));
@@ -507,14 +475,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const matchesStatus = (page: TreeNode, value: ContentStatus | "all") => value === "all" || statusOf(page) === value;
     const countFor = (value: ContentStatus | "all") => allPages.filter((page) => matchesSearch(page) && matchesStatus(page, value)).length;
     const filtered = search.trim() !== "" || statusFilter !== "all";
-    // Looks the page up, since the tree's nodes leave out the status, which the rows show themselves
-    const matchesFilter = filtered
-        ? (node: TreeNode) => {
-              const page = allPages.find((candidate) => candidate.id === node.id);
-              return page != null && matchesSearch(page) && matchesStatus(page, statusFilter);
-          }
-        : undefined;
-    const visibleIds = collectVisibleIds(pages, expandedIds, matchesFilter);
+    const matchesFilter = filtered ? (node: TreeNode) => matchesSearch(node) && matchesStatus(node, statusFilter) : undefined;
+    const visibleIds = getVisibleTreeNodeIds(pages, expandedIds, matchesFilter);
     const checkedVisibleCount = visibleIds.filter((id) => checkedIds.includes(id)).length;
 
     /**
@@ -937,7 +899,6 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     ) : (
                         <TreeView
                             aria-label="Pages"
-                            className={styles.pageTree}
                             nodes={withCounts(pages)}
                             expandedIds={expandedIds}
                             onExpandedChange={setExpandedIds}
@@ -954,6 +915,10 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             onMove={(move) => moveTo(movingIdsFor(move.id), move.targetId, move.position)}
                             filter={matchesFilter}
                             onKeyDown={(event) => {
+                                // The tree pastes a page that was cut itself
+                                if (event.defaultPrevented) {
+                                    return;
+                                }
                                 const id = event.target instanceof HTMLElement ? event.target.dataset.id : undefined;
                                 const page = id != null ? findInTree(pages, id) : undefined;
                                 if (page == null) {
@@ -967,6 +932,24 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                     paste(page);
                                 }
                             }}
+                            // People who may only view see the status as the tree's dot; the published site shows no status at all
+                            showStatus={!onlyPublished}
+                            renderStatus={
+                                onlyPublished || readOnly
+                                    ? undefined
+                                    : (node) => {
+                                          const page = allPages.find((candidate) => candidate.id === node.id);
+                                          return (
+                                              page != null && (
+                                                  <PageStatusMenu
+                                                      page={page}
+                                                      isHomePage={page.id === pageActions.homePageId}
+                                                      onChange={(status) => changeStatus(page, status)}
+                                                  />
+                                              )
+                                          );
+                                      }
+                            }
                             renderActions={(node) => {
                                 const page = allPages.find((candidate) => candidate.id === node.id);
                                 if (page == null) {
@@ -974,52 +957,40 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                 }
                                 return (
                                     <>
-                                        {onlyPublished ? null : readOnly ? (
-                                            <StatusIndicator status={statusOf(page)} dotOnly />
-                                        ) : (
-                                            <PageStatusMenu
-                                                page={page}
-                                                isHomePage={page.id === pageActions.homePageId}
-                                                onChange={(status) => changeStatus(page, status)}
-                                            />
+                                        {scope?.pageActions?.map((action) => (
+                                            <IconButton
+                                                key={action.label}
+                                                aria-label={`${action.label.replace(/…$/, "")} “${page.label}”…`}
+                                                variant="text"
+                                                color="secondary"
+                                                size="small"
+                                                disabled={action.disabled}
+                                                onClick={() => action.onClick([page])}
+                                            >
+                                                <Icon name={action.icon} />
+                                            </IconButton>
+                                        ))}
+                                        {!readOnly && (
+                                            <IconButton
+                                                aria-label="Add subpage"
+                                                variant="text"
+                                                color="secondary"
+                                                size="small"
+                                                onClick={() => pageActions.onAddSubpage(page)}
+                                            >
+                                                <Icon name="plus" />
+                                            </IconButton>
                                         )}
-                                        <span className={styles.rowButtons}>
-                                            {scope?.pageActions?.map((action) => (
-                                                <IconButton
-                                                    key={action.label}
-                                                    aria-label={`${action.label.replace(/…$/, "")} “${page.label}”…`}
-                                                    variant="text"
-                                                    color="secondary"
-                                                    size="small"
-                                                    disabled={action.disabled}
-                                                    onClick={() => action.onClick([page])}
-                                                >
-                                                    <Icon name={action.icon} />
+                                        <PageActionsMenu
+                                            page={page}
+                                            actions={pageActions}
+                                            onShowDetail={(page) => showPageDetail(page.id)}
+                                            trigger={
+                                                <IconButton aria-label="Actions" variant="text" color="secondary" size="small">
+                                                    <Icon name="more-horizontal" />
                                                 </IconButton>
-                                            ))}
-                                            {!readOnly && (
-                                                <IconButton
-                                                    aria-label="Add subpage"
-                                                    variant="text"
-                                                    color="secondary"
-                                                    size="small"
-                                                    className={styles.addSubpage}
-                                                    onClick={() => pageActions.onAddSubpage(page)}
-                                                >
-                                                    <Icon name="plus" />
-                                                </IconButton>
-                                            )}
-                                            <PageActionsMenu
-                                                page={page}
-                                                actions={pageActions}
-                                                onShowDetail={(page) => showPageDetail(page.id)}
-                                                trigger={
-                                                    <IconButton aria-label="Actions" variant="text" color="secondary" size="small">
-                                                        <Icon name="more-horizontal" />
-                                                    </IconButton>
-                                                }
-                                            />
-                                        </span>
+                                            }
+                                        />
                                     </>
                                 );
                             }}

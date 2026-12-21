@@ -11,10 +11,6 @@ import { flattenPages, type SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { findTrail, localParentPath, removePages } from "./pageTreeState";
 
-function withoutStatus(pages: SitePage[]): TreeNode[] {
-    return pages.map((page) => ({ ...page, status: undefined, children: page.children && withoutStatus(page.children) }));
-}
-
 /**
  * Moves pages without dragging: choose the new parent in the tree, the pages become its last subpages. Remounted for each opening, so it
  * starts without a choice.
@@ -96,7 +92,8 @@ export function MovePageDialog({
                     {hasMatch ? (
                         <TreeView
                             aria-label="New parent page"
-                            nodes={withoutStatus(targetPages)}
+                            nodes={targetPages}
+                            showStatus={false}
                             expandedIds={expandedIds}
                             onExpandedChange={setExpandedIds}
                             selectedId={target?.id}

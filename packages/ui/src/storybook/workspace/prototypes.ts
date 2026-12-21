@@ -1,5 +1,6 @@
 import type { SideNavGroup, SideNavItem } from "../../components/sideNav/SideNav";
 import { cmsNavGroups, getCmsAssetFolderTrail, getCmsPageLabel } from "./cmsPrototype/cmsData";
+import { contentLibraryNavGroups, getContentLibraryPageLabel } from "./contentLibraryPrototype/contentLibraryData";
 
 /** A step above a page, as the app's menu and breadcrumbs show it; a step that isn't a page, e.g. a menu group or an asset folder, has no `pageId`. */
 export interface PageAncestor {
@@ -117,6 +118,15 @@ export const cmsPrototype: WorkspacePrototype = {
     getPageAncestors: createGetPageAncestors(cmsNavGroups, getCmsPageLabel, getCmsAssetFolderTrail),
 };
 
+export const contentLibraryPrototype: WorkspacePrototype = {
+    storyId: "workspace-prototypes--content-library",
+    appName: "Content Library",
+    startPageId: "page-tree",
+    designedPageIds: ["page-tree", "page-tree/about", "page-tree/locations", "page-tree/sustainability", "assets"],
+    getPageLabel: getContentLibraryPageLabel,
+    getPageAncestors: createGetPageAncestors(contentLibraryNavGroups, getContentLibraryPageLabel),
+};
+
 /** The prototypes by their story's id, for the workspace to list their pages. */
 /** The CMS with the second version of the page editor, to compare it with the first. */
 export const cmsEditorV2Prototype: WorkspacePrototype = {
@@ -126,4 +136,6 @@ export const cmsEditorV2Prototype: WorkspacePrototype = {
     startPageId: "page-tree/home",
 };
 
-export const workspacePrototypes = new Map([cmsPrototype, cmsEditorV2Prototype].map((prototype) => [prototype.storyId, prototype]));
+export const workspacePrototypes = new Map(
+    [cmsPrototype, cmsEditorV2Prototype, contentLibraryPrototype].map((prototype) => [prototype.storyId, prototype]),
+);

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { CmsPrototype } from "../cmsPrototype/CmsPrototype";
+import { ContentLibraryPrototype } from "../contentLibraryPrototype/ContentLibraryPrototype";
 
 /**
  * Clickable prototypes of whole apps, to get a feel for the user experience: the navigation opens the pages, which are the live
@@ -34,4 +35,13 @@ export const Cms: Story = {
 export const CmsEditorV2: Story = {
     name: "CMS · Editor v2",
     render: () => <CmsPrototype editorVersion="v2" />,
+};
+
+/**
+ * The Content Library: a scope of centrally provided pages and blocks. Editors browse it with the scope switcher and copy a page, a page
+ * with its subpages, or a single block into a scope they can edit, with the assets the copy needs. The prototype settings above the page
+ * tree switch the role, the number of scopes the user can edit, and whether copying fails.
+ */
+export const ContentLibrary: Story = {
+    render: () => <ContentLibraryPrototype />,
 };

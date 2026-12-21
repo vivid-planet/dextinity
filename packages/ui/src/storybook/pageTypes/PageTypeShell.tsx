@@ -70,11 +70,13 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                     <TopBar
                         onSearchClick={() => setCommandPaletteOpen(true)}
                         scope={
-                            <StoryScopeSwitcher
-                                key={`scope-${session?.userName}`}
-                                dimensions={session?.scope?.dimensions}
-                                initialValue={session?.scope?.initialValue}
-                            />
+                            prototype?.scopeSwitcher ?? (
+                                <StoryScopeSwitcher
+                                    key={`scope-${session?.userName}`}
+                                    dimensions={session?.scope?.dimensions}
+                                    initialValue={session?.scope?.initialValue}
+                                />
+                            )
                         }
                         assistantSwitch={<AiAssistantSwitch />}
                         infoMenu={<StoryInfoMenu />}

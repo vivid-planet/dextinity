@@ -1,0 +1,86 @@
+import { createContext, type PropsWithChildren, useContext, useState } from "react";
+
+import {
+    getInitialContent,
+    getWritableScopeIds,
+    libraryScopeId,
+    type Role,
+    type ScopeContent,
+    type WritableScopesSetting,
+} from "./contentLibraryData";
+
+/** The prototype's settings, to try the cases of the concept: the role, and how many scopes the editor may write to. */
+export interface ContentLibrarySettings {
+    role: Role;
+    writableScopes: WritableScopesSetting;
+    /** The next copy fails, to show the error. */
+    failCopies: boolean;
+}
+
+interface ContentLibraryState {
+    scopeId: string;
+    /** Opens another scope, as the scope switcher does. */
+    setScopeId: (scopeId: string) => void;
+    /** The regular scope the user came from, preselected as the destination of a copy. */
+    lastRegularScopeId: string;
+    recentScopeIds: string[];
+    content: Record<string, ScopeContent>;
+    setScopeContent: (scopeId: string, content: ScopeContent) => void;
+    settings: ContentLibrarySettings;
+    setSettings: (settings: ContentLibrarySettings) => void;
+    writableScopeIds: string[];
+    /** The block to show selected when its page opens, e.g. one just copied. */
+    highlightedBlockId: string | null;
+    setHighlightedBlockId: (blockId: string | null) => void;
+}
+
+const ContentLibraryContext = createContext<ContentLibraryState | null>(null);
+
+/**
+ * Keeps the content of every scope while the prototype runs, so that a page copied from the library is in the destination's page tree,
+ * and its assets in the destination's asset folders.
+ */
+export function ContentLibraryProvider({ children }: PropsWithChildren) {
+    const [scopeId, setScopeIdState] = useState(libraryScopeId);
+    const [lastRegularScopeId, setLastRegularScopeId] = useState("at-de");
+    const [recentScopeIds, setRecentScopeIds] = useState(["at-de", libraryScopeId]);
+    const [content, setContent] = useState(getInitialContent);
+    const [settings, setSettings] = useState<ContentLibrarySettings>({ role: "editor", writableScopes: "several", failCopies: false });
+    const [highlightedBlockId, setHighlightedBlockId] = useState<string | null>(null);
+
+    function setScopeId(nextScopeId: string) {
+        setScopeIdState(nextScopeId);
+        if (nextScopeId !== libraryScopeId) {
+            setLastRegularScopeId(nextScopeId);
+        }
+        setRecentScopeIds((ids) => [nextScopeId, ...ids.filter((id) => id !== nextScopeId)].slice(0, 4));
+    }
+
+    return (
+        <ContentLibraryContext.Provider
+            value={{
+                scopeId,
+                setScopeId,
+                lastRegularScopeId,
+                recentScopeIds,
+                content,
+                setScopeContent: (changedScopeId, scopeContent) => setContent((current) => ({ ...current, [changedScopeId]: scopeContent })),
+                settings,
+                setSettings,
+                writableScopeIds: getWritableScopeIds(settings.writableScopes),
+                highlightedBlockId,
+                setHighlightedBlockId,
+            }}
+        >
+            {children}
+        </ContentLibraryContext.Provider>
+    );
+}
+
+export function useContentLibrary() {
+    const state = useContext(ContentLibraryContext);
+    if (state == null) {
+        throw new Error("useContentLibrary needs a ContentLibraryProvider around it.");
+    }
+    return state;
+}

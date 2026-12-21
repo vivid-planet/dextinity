@@ -35,6 +35,8 @@ interface PrototypeAppProps {
     renderPage: (pageId: string) => ReactNode;
     /** The label of a page, for pages that change while the prototype runs, e.g. pages added in it; without it, the prototype's. */
     getPageLabel?: PageLabelGetter;
+    /** The scope switcher of the top bar, for a prototype whose scope changes the content; without it, the sample one. */
+    scopeSwitcher?: ReactNode;
 }
 
 type PageLabelGetter = (pageId: string) => string | undefined;
@@ -51,7 +53,7 @@ function readPageId({ startPageId }: WorkspacePrototype, getPageLabel: PageLabel
 /**
  * A clickable prototype of an app: its navigation and links open the pages, which are kept in the location's hash.
  */
-export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel }: PrototypeAppProps) {
+export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel, scopeSwitcher }: PrototypeAppProps) {
     const [pageId, setPageId] = useState(() => readPageId(prototype, getPageLabel));
     const getPageLabelRef = useRef(getPageLabel);
     getPageLabelRef.current = getPageLabel;
@@ -197,6 +199,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
                 assistantOpen,
                 onAssistantOpenChange: setAssistantOpen,
                 navGroups,
+                scopeSwitcher,
                 setLeaveGuard: (guard) => {
                     leaveGuardRef.current = guard;
                 },

@@ -41,6 +41,11 @@
         --_areas: "preview editor";
     }
 
+    &[data-variant="media"] {
+        --_columns: minmax(0, 1fr) var(--dextinity-edit-layout-panel-width);
+        --_areas: "preview editor";
+    }
+
     &[data-variant="form"][data-aside] {
         --_columns: minmax(0, 1fr) var(--dextinity-edit-layout-aside-width);
         --_areas: "editor aside";
@@ -135,6 +140,27 @@
     grid-area: aside;
 }
 
+// The file at its own height, followed by more panels; the file reads its tallest height from the variable
+.root[data-variant="media"] .preview {
+    --dextinity-edit-layout-media-max-height: max(
+        var(--dextinity-edit-layout-media-min-height),
+        calc(100dvh - var(--_pane-sticky-offset) - var(--dextinity-edit-layout-preview-spacing))
+    );
+
+    position: static;
+    gap: var(--dextinity-edit-layout-panel-gap);
+    block-size: auto;
+    min-block-size: 0;
+
+    > * {
+        flex: none;
+    }
+
+    .previewPlaceholder {
+        block-size: var(--dextinity-edit-layout-media-max-height);
+    }
+}
+
 .previewPlaceholder {
     display: flex;
     flex-direction: column;
@@ -201,8 +227,9 @@
         block-size: auto;
     }
 
-    .root[data-preview][data-pane="editor"] .preview,
-    .root[data-preview][data-pane="preview"] .editor {
+    // A file and its settings both show, one above the other
+    .root[data-preview]:not([data-variant="media"])[data-pane="editor"] .preview,
+    .root[data-preview]:not([data-variant="media"])[data-pane="preview"] .editor {
         display: none;
     }
 }

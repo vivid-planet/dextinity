@@ -29,4 +29,6 @@
     --dextinity-edit-layout-preview-spacing: 18px;
     // Smallest height of the preview on short viewports
     --dextinity-edit-layout-preview-min-height: 420px;
+    // Smallest value of --dextinity-edit-layout-media-max-height, the tallest a file of the media variant gets, on short viewports
+    --dextinity-edit-layout-media-min-height: 280px;
 }

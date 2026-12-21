@@ -63,7 +63,9 @@ class UserService implements UserPermissionsUserServiceInterface {
 
 When an auth service authenticates a request by the user ID only, the user is loaded with `findUserForLoginOrThrow`, falling back to `findUserOrThrow`. Implement the login-specific methods only if loading the user for the login needs a different code path.
 
-The JWT auth service created with `createJwtAuthService` builds the user from the JWT itself (`sub`, `name` and `email`) by default. Use its `convertJwtToUser` option to convert the JWT yourself, or `shouldInvokeUserService` to load the user from the User Service instead.
+The JWT auth service created with `createJwtAuthService` builds the user from the JWT itself (`sub`, `name`, `email` and `email_verified`) by default. Use its `convertJwtToUser` option to convert the JWT yourself, or `shouldInvokeUserService` to load the user from the User Service instead.
+
+Requests of a user whose `emailVerified` is `false` are rejected, so a user can't gain permissions granted by email by entering an address they don't own. Set `emailVerified` wherever you create the user: in the User Service, and in `convertJwtToUser` from the JWT's `email_verified` claim. A user without `emailVerified` is accepted.
 
 :::info
 There may exist ready-to-use UserService-libraries that support the identity provider of your choice.

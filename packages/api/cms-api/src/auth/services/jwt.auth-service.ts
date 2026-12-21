@@ -22,11 +22,11 @@ export interface JwtAuthServiceOptions {
     verifyOptions?: JwtVerifyOptions;
     tokenHeaderName?: string;
     /**
-     * By default the JwtAuthService tries to create the User object solely based on the content of the JWT (using `sub` as id, `name` and `email`). Setting this option allows you to provide a custom function or service that converts the JWT into a User object. This is useful if the JWT does not contain all necessary information to create the User object or if you want to include additional logic during the conversion.
+     * By default the JwtAuthService tries to create the User object solely based on the content of the JWT (using `sub` as id, `name`, `email` and `email_verified`). Setting this option allows you to provide a custom function or service that converts the JWT into a User object. This is useful if the JWT does not contain all necessary information to create the User object or if you want to include additional logic during the conversion.
      */
     convertJwtToUser?: ConvertJwtToUser | Type<JwtToUserServiceInterface>;
     /**
-     * By default the JwtAuthService tries to create the User object solely based on the content of the JWT (using `sub` as id, `name` and `email`). Setting this flag to true will change this behavior and instead only extract the userId from the JWT and then invoke the UserService to fetch the full User object. This is useful if the UserService contains additional logic or data that should be included in the User object.
+     * By default the JwtAuthService tries to create the User object solely based on the content of the JWT (using `sub` as id, `name`, `email` and `email_verified`). Setting this flag to true will change this behavior and instead only extract the userId from the JWT and then invoke the UserService to fetch the full User object. This is useful if the UserService contains additional logic or data that should be included in the User object.
      */
     shouldInvokeUserService?: boolean;
 }
@@ -92,7 +92,11 @@ export function createJwtAuthService({ jwksOptions, verifyOptions, ...options }:
             }
 
             if (typeof jwt.name === "string" && typeof jwt.email === "string") {
-                return { user: { id: jwt.sub, name: jwt.name, email: jwt.email } };
+                const user: User = { id: jwt.sub, name: jwt.name, email: jwt.email };
+                if (typeof jwt.email_verified === "boolean") {
+                    user.emailVerified = jwt.email_verified;
+                }
+                return { user };
             }
 
             return { userId: jwt.sub };

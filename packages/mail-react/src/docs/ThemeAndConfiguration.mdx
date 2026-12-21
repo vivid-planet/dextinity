@@ -249,6 +249,11 @@ declare module "@dextinity/mail-react" {
 
 A custom key has no default, so `createTheme()` requires it.
 
+An augmentation applies to every theme in the program.
+So a package that uses `@dextinity/mail-react` declares its custom keys optional and uses its own defaults when a key is not set.
+This also applies to the keys that the package adds to [`Config`](#configuration).
+Otherwise each app that installs the package must set these keys in every theme and config, also in mails that never render the package's components.
+
 ## Scoped Theming
 
 `ThemeProvider` applies a different theme to a subtree. A common use is a section with a dark background.

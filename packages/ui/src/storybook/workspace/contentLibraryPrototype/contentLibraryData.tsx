@@ -26,7 +26,7 @@ export const contentLibraryNavGroups: SideNavGroup[] = [
 
 export const libraryScopeId = "library";
 
-export interface Scope {
+interface Scope {
     id: string;
     /** The values of the scope switcher's dimensions: site and language. */
     site: string;
@@ -48,7 +48,7 @@ export const languages = [
 ];
 
 /** The library has one language; the regular scopes are a site in a language. */
-export const scopes: Scope[] = [
+const scopes: Scope[] = [
     { id: libraryScopeId, site: libraryScopeId, language: "en", label: "Content Library" },
     { id: "at-de", site: "at", language: "de", label: "Austria · German" },
     { id: "at-en", site: "at", language: "en", label: "Austria · English" },
@@ -86,7 +86,7 @@ export const roleLabels: Record<Role, string> = { editor: "Editor", libraryEdito
 
 // Assets
 
-export type AssetKind = "image" | "video" | "document";
+type AssetKind = "image" | "video" | "document";
 
 export interface AssetFolder {
     id: string;
@@ -136,7 +136,7 @@ const libraryAssets: ScopeAsset[] = [
     libraryAsset("product-datasheet", "datasheet.pdf", "document", documentImage, "lib-documents"),
 ];
 
-export function findLibraryAsset(id: string) {
+function findLibraryAsset(id: string) {
     return libraryAssets.find((asset) => asset.id === id);
 }
 

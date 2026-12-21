@@ -41,7 +41,7 @@ function plural(count: number, noun: string) {
 }
 
 /** The destination preselected: the regular scope the user came from, when they may write to it, otherwise the first they may. */
-export function getDefaultTargetScopeId(writableScopeIds: string[], lastRegularScopeId: string) {
+function getDefaultTargetScopeId(writableScopeIds: string[], lastRegularScopeId: string) {
     return writableScopeIds.includes(lastRegularScopeId) ? lastRegularScopeId : (writableScopeIds[0] ?? null);
 }
 

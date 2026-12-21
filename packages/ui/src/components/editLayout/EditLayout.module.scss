@@ -27,7 +27,19 @@
     }
 
     &[data-variant="page"] {
-        --_columns: minmax(0, 1fr) var(--dextinity-edit-layout-panel-width);
+        // With a width set through the resize handle, `--_panel-width` is set. The panel stays within its smallest and largest width, and
+        // gets narrower when the preview would get narrower than its smallest width. Without it, `--_resized-columns` is invalid and the
+        // token's width applies.
+        --_resized-columns: minmax(0, 1fr)
+            clamp(
+                var(--dextinity-edit-layout-panel-min-width),
+                min(
+                    100% - var(--dextinity-edit-layout-preview-min-width) - var(--dextinity-edit-layout-gap),
+                    var(--dextinity-edit-layout-panel-max-width)
+                ),
+                var(--_panel-width)
+            );
+        --_columns: var(--_resized-columns, minmax(0, 1fr) var(--dextinity-edit-layout-panel-width));
         --_areas: "preview editor";
     }
 
@@ -135,6 +147,50 @@
     grid-area: aside;
 }
 
+// On the editor's inline-start edge, centered in the gap to the preview
+.resizeHandle {
+    position: relative;
+    z-index: 1;
+    grid-area: editor;
+    align-self: stretch;
+    justify-self: start;
+    inline-size: var(--dextinity-edit-layout-resize-handle-width);
+    margin-inline-start: calc(-1 * (var(--dextinity-edit-layout-gap) + var(--dextinity-edit-layout-resize-handle-width)) / 2);
+    border-radius: var(--dextinity-edit-layout-resize-handle-radius);
+    cursor: col-resize;
+    touch-action: none;
+
+    &::after {
+        content: "";
+        // Stays in the middle of the sticky preview's height while the editor scrolls
+        position: sticky;
+        inset-block-start: calc((100dvh + var(--_pane-sticky-offset) - var(--dextinity-edit-layout-resize-grip-height)) / 2);
+        display: block;
+        inline-size: var(--dextinity-edit-layout-resize-grip-width);
+        block-size: var(--dextinity-edit-layout-resize-grip-height);
+        margin-inline: auto;
+        border-radius: var(--dextinity-edit-layout-resize-handle-radius);
+        background: var(--dextinity-edit-layout-resize-grip-color);
+        transition: background var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+        @include forced-colors.fill;
+    }
+
+    &:hover::after,
+    &:focus-visible::after {
+        background: var(--dextinity-edit-layout-resize-grip-color-active);
+
+        @include forced-colors.fill(Highlight);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+
+        @include forced-colors.focus-ring(0px);
+    }
+}
+
 .previewPlaceholder {
     display: flex;
     flex-direction: column;
@@ -199,6 +255,10 @@
 
     .preview {
         block-size: auto;
+    }
+
+    .resizeHandle {
+        display: none;
     }
 
     .root[data-preview][data-pane="editor"] .preview,

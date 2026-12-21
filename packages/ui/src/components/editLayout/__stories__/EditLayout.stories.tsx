@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PageTypeShell } from "../../../storybook/pageTypes/PageTypeShell";
 import { PatternLegend, PatternPage, PatternRules, PatternSection, PatternUses } from "../../../storybook/patterns/PatternPage";
@@ -12,23 +12,46 @@ import { DevicePreview, type DevicePreviewDevice } from "../../devicePreview/Dev
 import { Field } from "../../field/Field";
 import { Icon } from "../../icon/Icon";
 import { Input } from "../../input/Input";
+import { useKeyboardShortcut } from "../../keyboardShortcut/useKeyboardShortcut";
 import { KeyValueList } from "../../keyValueList/KeyValueList";
 import { PageHeader, type PageHeaderAction } from "../../pageHeader/PageHeader";
 import { Panel } from "../../panel/Panel";
-import { SaveState } from "../../saveState/SaveState";
+import { SaveState, type SaveStateValue } from "../../saveState/SaveState";
 import { SegmentedControl } from "../../segmentedControl/SegmentedControl";
 import { Select } from "../../select/Select";
 import { StatusIndicator } from "../../statusIndicator/StatusIndicator";
 import { Switch } from "../../switch/Switch";
 import { Tabs } from "../../tabs/Tabs";
 import { Textarea } from "../../textarea/Textarea";
+import { ToastViewport } from "../../toast/ToastViewport";
+import { useToasts } from "../../toast/useToasts";
+import { useUndoToast } from "../../undoToast/useUndoToast";
 import { EditLayout, type EditLayoutProps } from "../EditLayout";
 import styles from "./EditLayout.stories.module.scss";
+import pageStyles from "./pageDetail.module.scss";
+import {
+    AddBlockDrawer,
+    type BlockEditorActions,
+    blockError,
+    BlockFields,
+    BlockLevelList,
+    BlockNavigation,
+    createBlock,
+    duplicateBlocks,
+    findPath,
+    flattenBlocks,
+    initialPageBlocks,
+    moveBlock,
+    PagePreview,
+    type SampleBlock,
+    updateBlocks,
+    updateList,
+} from "./pageDetailStoryParts";
 
 type Variant = NonNullable<EditLayoutProps["variant"]>;
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
-function SampleSite({ kind }: { kind: "page" | "jobAd" }) {
+function SampleSite() {
     return (
         <div className={styles.site}>
             <header className={styles.siteHeader}>
@@ -41,48 +64,22 @@ function SampleSite({ kind }: { kind: "page" | "jobAd" }) {
             </header>
             <div className={styles.siteStage} />
             <main className={styles.siteMain}>
-                {kind === "page" ? (
-                    <>
-                        <h1>Work on software that lasts.</h1>
-                        <p>We build digital products that stay in use for many years. We're looking for people who think things through.</p>
-                        {["Senior UX Designer", "Frontend Developer", "Product Owner CMS"].map((job) => (
-                            <div key={job} className={styles.siteJob}>
-                                <span>{job}</span>
-                                <span>Vienna · Full-time</span>
-                            </div>
-                        ))}
-                    </>
-                ) : (
-                    <>
-                        <h1>Senior UX Designer</h1>
-                        <p>Vienna · Full-time · from € 58,000 gross per year</p>
-                        <p>You shape the interfaces of our products, from the first sketch to the finished component in the design system.</p>
-                    </>
-                )}
+                <h1>Senior UX Designer</h1>
+                <p>Vienna · Full-time · from € 58,000 gross per year</p>
+                <p>You shape the interfaces of our products, from the first sketch to the finished component in the design system.</p>
             </main>
         </div>
     );
 }
 
-function Preview({ kind }: { kind: "page" | "jobAd" }) {
+function Preview() {
     const [device, setDevice] = useState<DevicePreviewDevice>("desktop");
     return (
-        <DevicePreview
-            url={kind === "page" ? "example.com/careers" : "example.com/careers/senior-ux-designer"}
-            device={device}
-            onDeviceChange={setDevice}
-        >
-            <SampleSite kind={kind} />
+        <DevicePreview url="example.com/careers/senior-ux-designer" device={device} onDeviceChange={setDevice}>
+            <SampleSite />
         </DevicePreview>
     );
 }
-
-const pageBlocks = [
-    { id: "stage", title: "Stage", summary: "Image + heading", icon: <Icon name="image" /> },
-    { id: "text", title: "Text", summary: "Body text", icon: <Icon name="heading" /> },
-    { id: "jobs", title: "Job list", summary: "Linked content · 12 entries", icon: <Icon name="blocks" /> },
-    { id: "cta", title: "Call to action", summary: "Button", icon: <Icon name="arrow-right" /> },
-];
 
 const jobAdBlocks = [
     { id: "tasks", title: "Tasks", summary: "List · 4 items", icon: <Icon name="list" /> },
@@ -90,7 +87,7 @@ const jobAdBlocks = [
     { id: "contact", title: "Contact", summary: "Contact person", icon: <Icon name="user" /> },
 ];
 
-function Blocks({ blocks, label }: { blocks: typeof pageBlocks; label: string }) {
+function Blocks({ blocks, label }: { blocks: typeof jobAdBlocks; label: string }) {
     const [order, setOrder] = useState(blocks);
     const [selectedId, setSelectedId] = useState(blocks[0].id);
     const [hiddenIds, setHiddenIds] = useState<string[]>([]);
@@ -168,30 +165,346 @@ function JobAdFields() {
     );
 }
 
-function PageEditor() {
+interface SeoForm {
+    metaTitle: string;
+    metaDescription: string;
+}
+
+interface SettingsForm {
+    name: string;
+    path: string;
+    template: string | null;
+    isInMenu: boolean;
+}
+
+const initialSeoForm: SeoForm = {
+    metaTitle: "Careers · Example Inc.",
+    metaDescription: "Work on software that lasts: open positions in Vienna and remote.",
+};
+
+const initialSettingsForm: SettingsForm = { name: "Careers", path: "careers", template: "content", isInMenu: true };
+
+/** The blocks with undo and redo. Typing into one field is one step, not one per key. */
+function useBlockHistory() {
+    const [history, setHistory] = useState({ blocks: initialPageBlocks, past: [] as SampleBlock[][], future: [] as SampleBlock[][], lastKey: "" });
+    return {
+        blocks: history.blocks,
+        canUndo: history.past.length > 0,
+        canRedo: history.future.length > 0,
+        change: (update: (blocks: SampleBlock[]) => SampleBlock[], key = "") =>
+            setHistory((current) => ({
+                blocks: update(current.blocks),
+                past: key !== "" && key === current.lastKey ? current.past : [...current.past, current.blocks],
+                future: [],
+                lastKey: key,
+            })),
+        undo: () =>
+            setHistory((current) =>
+                current.past.length === 0
+                    ? current
+                    : {
+                          blocks: current.past[current.past.length - 1],
+                          past: current.past.slice(0, -1),
+                          future: [current.blocks, ...current.future],
+                          lastKey: "",
+                      },
+            ),
+        redo: () =>
+            setHistory((current) =>
+                current.future.length === 0
+                    ? current
+                    : { blocks: current.future[0], past: [...current.past, current.blocks], future: current.future.slice(1), lastKey: "" },
+            ),
+    };
+}
+
+/**
+ * The page detail: the blocks, SEO and settings of a page in one editor with one save state, next to a preview that follows every change.
+ */
+function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading?: boolean; stickyHeader?: boolean; initialPane?: Pane }) {
+    const [pane, setPane] = useState<Pane>(initialPane);
     const [tab, setTab] = useState("blocks");
+    const [panelWidth, setPanelWidth] = useState<number>();
+    const history = useBlockHistory();
+    const { blocks } = history;
+    const [savedBlocks, setSavedBlocks] = useState(blocks);
+    const [seoForm, setSeoForm] = useState(initialSeoForm);
+    const [savedSeoForm, setSavedSeoForm] = useState(seoForm);
+    const [settingsForm, setSettingsForm] = useState(initialSettingsForm);
+    const [savedSettingsForm, setSavedSettingsForm] = useState(settingsForm);
+    const [isSaving, setIsSaving] = useState(false);
+    const [showErrors, setShowErrors] = useState(false);
+    const [openId, setOpenId] = useState<string | null>(null);
+    const [hoveredId, setHoveredId] = useState<string | null>(null);
+    const [addTarget, setAddTarget] = useState<{ parentId: string | null; index: number } | null>(null);
+    const { toasts, add: addToast, dismiss } = useToasts();
+    const undoToast = useUndoToast({ addToast });
+    const isDirty = blocks !== savedBlocks || seoForm !== savedSeoForm || settingsForm !== savedSettingsForm;
+    const saveState: SaveStateValue = isSaving ? "saving" : isDirty ? "dirty" : "saved";
+    const openPath = openId != null ? (findPath(blocks, openId) ?? []) : [];
+    const openBlock = openPath.at(-1);
+    const hoveredIds = hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [];
+
+    function open(id: string | null) {
+        setOpenId(id);
+        setTab("blocks");
+    }
+
+    function save() {
+        const invalid = flattenBlocks(blocks).filter((block) => blockError(block) != null);
+        if (invalid.length > 0) {
+            setShowErrors(true);
+            open(invalid[0].id);
+            setPane("editor");
+            undoToast.block(
+                invalid.length === 1 ? "A block contains errors · nothing saved" : `${invalid.length} blocks contain errors · nothing saved`,
+            );
+            return;
+        }
+        setSavedBlocks(blocks);
+        setSavedSeoForm(seoForm);
+        setSavedSettingsForm(settingsForm);
+        setIsSaving(true);
+        window.setTimeout(() => setIsSaving(false), 800);
+        addToast({ message: "Saved · the changes are live", icon: <Icon name="check" /> });
+    }
+
+    useKeyboardShortcut("mod+s", () => {
+        if (isDirty) {
+            save();
+        }
+    });
+
+    const actions: BlockEditorActions = {
+        open,
+        add: (parentId, index) => setAddTarget({ parentId, index }),
+        move: (parentId, fromIndex, toIndex) =>
+            history.change((current) => updateList(current, parentId, (list) => moveBlock(list, fromIndex, toIndex))),
+        duplicate: (parentId, ids) =>
+            undoToast.perform({
+                run: () => history.change((current) => updateList(current, parentId, (list) => duplicateBlocks(list, ids))),
+                undo: history.undo,
+                message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`,
+                icon: <Icon name="duplicate" />,
+            }),
+        remove: (parentId, ids) =>
+            undoToast.perform({
+                run: () => history.change((current) => updateList(current, parentId, (list) => list.filter((block) => !ids.includes(block.id)))),
+                undo: history.undo,
+                message: ids.length === 1 ? "Block deleted" : `${ids.length} blocks deleted`,
+                undoneMessage: ids.length === 1 ? "Block restored" : `${ids.length} blocks restored`,
+                icon: <Icon name="trash" />,
+            }),
+        setVisible: (ids, visible) => history.change((current) => updateBlocks(current, ids, (block) => ({ ...block, visible }))),
+        changeField: (id, key, value) =>
+            history.change(
+                (current) => updateBlocks(current, [id], (block) => ({ ...block, fields: { ...block.fields, [key]: value } })),
+                `${id}:${key}`,
+            ),
+        hover: setHoveredId,
+    };
+
+    const layout = (
+        <EditLayout
+            variant="page"
+            loading={loading}
+            stickyHeader={stickyHeader}
+            panelWidth={panelWidth}
+            onPanelWidthChange={setPanelWidth}
+            header={
+                <PageHeader
+                    variant="compact"
+                    back={{ label: "Back to the page tree", href: "#page-tree" }}
+                    eyebrow="Page · Austria · German"
+                    title={settingsForm.name}
+                    status={<StatusIndicator status="published" />}
+                    subtitle={
+                        <span className={styles.metaLine}>
+                            <span>/{settingsForm.path}</span>
+                            <span>Last saved by Anna Klein</span>
+                        </span>
+                    }
+                    actionStatus={<SaveState state={saveState} />}
+                    secondaryActions={[
+                        { label: "Preview on the website", icon: <Icon name="external-link" /> },
+                        { label: "Duplicate", icon: <Icon name="copy" /> },
+                        { label: "Move …", icon: <Icon name="folder" /> },
+                        { label: "Delete …", icon: <Icon name="trash" />, color: "error", separatorBefore: true },
+                    ]}
+                    primaryAction={{
+                        label: "Save",
+                        icon: <Icon name="check" />,
+                        onClick: save,
+                        disabled: !isDirty,
+                        keyboardShortcut: "mod+s",
+                        tooltip: "Save and put the changes live",
+                    }}
+                />
+            }
+            preview={
+                <PagePreview
+                    blocks={blocks}
+                    url={`example.com/${settingsForm.path}`}
+                    openPathIds={openPath.map((block) => block.id)}
+                    hoveredId={hoveredId}
+                    onSelect={(id) => {
+                        open(id);
+                        setPane("editor");
+                    }}
+                    onHover={setHoveredId}
+                />
+            }
+            pane={pane}
+            paneSwitch={
+                <SegmentedControl
+                    aria-label="View"
+                    value={pane}
+                    onChange={setPane}
+                    options={[
+                        { value: "preview", label: "Preview", icon: <Icon name="eye" /> },
+                        { value: "editor", label: "Edit", icon: <Icon name="edit" /> },
+                    ]}
+                />
+            }
+        >
+            <Panel>
+                <Tabs
+                    aria-label="Editor"
+                    value={tab}
+                    onChange={setTab}
+                    items={[
+                        {
+                            value: "blocks",
+                            label: "Blocks",
+                            count: blocks.length,
+                            panel: (
+                                <div className={pageStyles.blockLevel}>
+                                    <BlockNavigation
+                                        openPath={openPath}
+                                        onOpen={open}
+                                        canUndo={history.canUndo}
+                                        canRedo={history.canRedo}
+                                        onUndo={history.undo}
+                                        onRedo={history.redo}
+                                    />
+                                    {openBlock == null ? (
+                                        <BlockLevelList
+                                            parentId={null}
+                                            blocks={blocks}
+                                            label="Blocks"
+                                            noun="block"
+                                            hoveredIds={hoveredIds}
+                                            showErrors={showErrors}
+                                            actions={actions}
+                                        />
+                                    ) : (
+                                        <BlockFields
+                                            key={openBlock.id}
+                                            block={openBlock}
+                                            hoveredIds={hoveredIds}
+                                            showErrors={showErrors}
+                                            actions={actions}
+                                        />
+                                    )}
+                                </div>
+                            ),
+                        },
+                        {
+                            value: "seo",
+                            label: "SEO",
+                            panel: (
+                                <div className={pageStyles.tabFields}>
+                                    <Field label="Meta title" description="Shown as the title in search results.">
+                                        <Input
+                                            name="metaTitle"
+                                            value={seoForm.metaTitle}
+                                            onChange={(event) => setSeoForm({ ...seoForm, metaTitle: event.target.value })}
+                                        />
+                                    </Field>
+                                    <Field label="Meta description">
+                                        <Textarea
+                                            name="metaDescription"
+                                            rows={3}
+                                            value={seoForm.metaDescription}
+                                            onChange={(event) => setSeoForm({ ...seoForm, metaDescription: event.target.value })}
+                                            showCount
+                                            maxLength={160}
+                                        />
+                                    </Field>
+                                    <div className={pageStyles.searchResult} aria-label="Search result preview">
+                                        <span className={pageStyles.searchResultUrl}>example.com/{settingsForm.path}</span>
+                                        <span className={pageStyles.searchResultTitle}>{seoForm.metaTitle}</span>
+                                        <span>{seoForm.metaDescription}</span>
+                                    </div>
+                                </div>
+                            ),
+                        },
+                        {
+                            value: "settings",
+                            label: "Settings",
+                            panel: (
+                                <div className={pageStyles.tabFields}>
+                                    <Field label="Name" required description="The title in the page tree and in the navigation.">
+                                        <Input
+                                            name="name"
+                                            value={settingsForm.name}
+                                            onChange={(event) => setSettingsForm({ ...settingsForm, name: event.target.value })}
+                                        />
+                                    </Field>
+                                    <Field label="URL path" prefix="example.com/" description="Changing it adds a redirect from the old path.">
+                                        <Input
+                                            name="path"
+                                            value={settingsForm.path}
+                                            onChange={(event) => setSettingsForm({ ...settingsForm, path: event.target.value })}
+                                        />
+                                    </Field>
+                                    <Field label="Template">
+                                        <Select
+                                            name="template"
+                                            value={settingsForm.template}
+                                            onChange={(template) => setSettingsForm({ ...settingsForm, template })}
+                                            options={[
+                                                { value: "content", label: "Content page" },
+                                                { value: "overview", label: "Overview" },
+                                                { value: "form", label: "Form" },
+                                            ]}
+                                        />
+                                    </Field>
+                                    <Switch checked={settingsForm.isInMenu} onChange={(isInMenu) => setSettingsForm({ ...settingsForm, isInMenu })}>
+                                        Show in the main navigation
+                                    </Switch>
+                                </div>
+                            ),
+                        },
+                    ]}
+                />
+            </Panel>
+        </EditLayout>
+    );
     return (
-        <Panel>
-            <div className={styles.editorStatus}>
-                <StatusIndicator status="published" />
-                <span className={styles.muted}>Last saved by Anna Klein</span>
-            </div>
-            <Tabs
-                aria-label="Editor"
-                value={tab}
-                onChange={setTab}
-                items={[
-                    { value: "blocks", label: "Blocks", panel: <Blocks blocks={pageBlocks} label="Blocks" /> },
-                    {
-                        value: "seo",
-                        label: "SEO",
-                        count: 1,
-                        panel: <p className={styles.muted}>Meta title, description, and the search result preview.</p>,
-                    },
-                    { value: "settings", label: "Settings", panel: <p className={styles.muted}>Template, visibility, and the URL path.</p> },
-                ]}
+        <PageTypeShell currentId="page-tree">
+            {layout}
+            <AddBlockDrawer
+                target={addTarget}
+                blocks={blocks}
+                onClose={() => setAddTarget(null)}
+                onSelect={(type) => {
+                    if (addTarget != null) {
+                        const block = createBlock(type);
+                        history.change((current) =>
+                            updateList(current, addTarget.parentId, (list) => [
+                                ...list.slice(0, addTarget.index),
+                                block,
+                                ...list.slice(addTarget.index),
+                            ]),
+                        );
+                        open(block.id);
+                    }
+                    setAddTarget(null);
+                }}
             />
-        </Panel>
+            <ToastViewport toasts={toasts} onDismiss={dismiss} />
+        </PageTypeShell>
     );
 }
 
@@ -270,18 +583,17 @@ const editSecondaryActions: PageHeaderAction[] = [
     { label: "Delete …", icon: <Icon name="trash" />, color: "error", separatorBefore: true },
 ];
 
-function EditHeader({ kind, compact }: { kind: "page" | "jobAd"; compact: boolean }) {
-    const isPage = kind === "page";
+function EditHeader({ compact }: { compact: boolean }) {
     return (
         <PageHeader
             variant={compact ? "compact" : "default"}
-            back={isPage ? { label: "Back to the page tree", href: "#page-tree" } : { label: "Back to job ads", href: "#job-ads" }}
-            eyebrow={isPage ? "Page · Austria · German" : "Job ad · Austria · German"}
-            title={isPage ? "Careers" : "Senior UX Designer"}
+            back={{ label: "Back to job ads", href: "#job-ads" }}
+            eyebrow="Job ad · Austria · German"
+            title="Senior UX Designer"
             status={<StatusIndicator status="published" />}
             subtitle={
                 <span className={styles.metaLine}>
-                    <span>{isPage ? "/careers" : "JOB-041"}</span>
+                    <span>JOB-041</span>
                     <span>Last saved by Anna Klein</span>
                 </span>
             }
@@ -295,23 +607,23 @@ function EditHeader({ kind, compact }: { kind: "page" | "jobAd"; compact: boolea
 function EditPage({
     variant,
     pane: initialPane,
-    inShell = true,
     loading = false,
     stickyHeader,
 }: {
     variant: Variant;
     pane?: Pane;
-    inShell?: boolean;
     loading?: boolean;
     stickyHeader?: boolean;
 }) {
     const [pane, setPane] = useState<Pane>(initialPane ?? "editor");
-    const kind = variant === "page" ? "page" : "jobAd";
+    if (variant === "page") {
+        return <PageDetail initialPane={initialPane} loading={loading} stickyHeader={stickyHeader} />;
+    }
     const layout = (
         <EditLayout
             variant={variant}
-            header={<EditHeader kind={kind} compact={variant !== "form"} />}
-            preview={<Preview kind={kind} />}
+            header={<EditHeader compact={variant !== "form"} />}
+            preview={<Preview />}
             aside={<StatusAside />}
             asideLabel="Status"
             pane={pane}
@@ -329,13 +641,10 @@ function EditPage({
                 />
             }
         >
-            {variant === "page" ? <PageEditor /> : <FormEditor withBlocks={variant === "formWithBlocks"} />}
+            <FormEditor withBlocks={variant === "formWithBlocks"} />
         </EditLayout>
     );
-    if (!inShell) {
-        return layout;
-    }
-    return <PageTypeShell currentId={kind === "page" ? "page-tree" : "job-ads"}>{layout}</PageTypeShell>;
+    return <PageTypeShell currentId="job-ads">{layout}</PageTypeShell>;
 }
 
 function Wireframe({ label, variant, regions }: { label: string; variant: Variant; regions: [string, string, string][] }) {
@@ -356,14 +665,14 @@ function Wireframe({ label, variant, regions }: { label: string; variant: Varian
 
 const meta = {
     component: EditLayout,
-    title: "Page types/Edit",
+    title: "Page types/Page detail",
     decorators: [themeDecorator],
     parameters: {
         layout: "fullscreen",
         docs: {
             description: {
                 component:
-                    "A page with preview and blocks, and structured content in three form variants. Pages always have the preview on the left and the blocks on the right; each content type picks one of the form variants. The page header leads back before the title and holds the save state and “Save”; the top bar stays the same as on every page.",
+                    "The detail of a page: the preview on the left, the editor with the tabs Blocks, SEO, and Settings on the right, and one save state for all three. The page header leads back to the page tree and holds the save state and “Save”; the top bar stays the same as on every page. `EditLayout` also lays out structured content, such as a job ad, in one of three form variants, shown at the end.",
             },
             story: { inline: false, height: "960px" },
         },
@@ -383,6 +692,9 @@ const meta = {
         preview: { control: false },
         aside: { control: false },
         paneSwitch: { control: false },
+        panelWidth: { control: false },
+        onPanelWidthChange: { control: false },
+        labels: { control: false },
         className: { control: false },
         slotProps: { control: false },
     },
@@ -394,21 +706,75 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * A page: the preview on the left, the panel with the tabs Blocks, SEO, and Settings on the right. A click in the preview selects the
- * block.
+ * The editor shows one level of blocks at a time: the page's blocks, or the fields of the open block with its nested blocks below them.
+ * A click on a block in the list or in the preview opens it; the breadcrumbs and "Up one level" lead back. Pointing at a block marks it in
+ * both places. Saving checks the blocks first: with an error, nothing is saved, and the first block with an error opens.
  *
  * **Rules**
  *
- * - Do: saving is the only primary action; panel and preview stay in sync.
- * - Don't: put the preview on the right of a page; show more than eight fields without sections.
+ * - Do: saving is the only primary action, for the blocks, SEO, and settings together; panel and preview stay in sync.
+ * - Don't: put the preview on the right of a page; save part of a page on its own.
  */
 export const Default: Story = {
     args: { variant: "page" },
     play: async ({ canvas }) => {
-        await userEvent.click(canvas.getByRole("tab", { name: /SEO/ }));
-        await expect(canvas.getByRole("tab", { name: /SEO/ })).toHaveAttribute("aria-selected", "true");
-        await userEvent.click(canvas.getByRole("tab", { name: /Blocks/ }));
+        const save = canvas.getByRole("button", { name: "Save" });
+        await expect(save).toBeDisabled();
+
+        await userEvent.click(canvas.getByRole("heading", { name: "Why us" }));
+        const heading = canvas.getByRole("textbox", { name: "Heading" });
+        await expect(heading).toHaveValue("Why us");
+        await userEvent.type(heading, " – and why now");
+        await expect(save).toBeEnabled();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Up one level" }));
         await expect(canvas.getByRole("list", { name: "Blocks" })).toBeVisible();
+
+        await userEvent.click(save);
+        const link = await canvas.findByRole("textbox", { name: "Link" });
+        await expect(link).toHaveAttribute("aria-invalid", "true");
+        await userEvent.type(link, "/apply");
+        await userEvent.click(save);
+        await waitFor(() => expect(save).toBeDisabled());
+    },
+};
+
+/**
+ * A block with nested blocks, such as a teaser list, shows its fields and then its nested blocks; the breadcrumbs name each level.
+ * Checked blocks get the bulk actions at the bottom of the window. Deleting shows "Undo" instead of asking first.
+ */
+export const NestedBlocksAndBulkActions: Story = {
+    args: { variant: "page" },
+    play: async ({ canvas, canvasElement }) => {
+        await userEvent.click(canvas.getByRole("button", { name: /^What we offer/ }));
+        await expect(canvas.getByRole("navigation", { name: "Open block" })).toHaveTextContent("What we offer");
+        const teasers = canvas.getByRole("list", { name: "What we offer: Teasers" });
+        await expect(teasers).toBeVisible();
+
+        await userEvent.click(canvas.getByRole("checkbox", { name: "Select all teasers" }));
+        const bulkActions = within(canvasElement.ownerDocument.body).getByRole("toolbar", { name: "Bulk actions" });
+        await expect(bulkActions).toHaveTextContent("3 teasers selected");
+        await userEvent.click(within(bulkActions).getByRole("button", { name: "Hide" }));
+        await expect(canvas.getByRole("switch", { name: /Live view · 3 hidden/ })).toBeVisible();
+    },
+};
+
+/**
+ * The handle between the preview and the editor gives the editor more or less room: drag it, or focus it and use the arrow keys. A double
+ * click restores the default width. The preview keeps its smallest width, and in narrow layouts, where the pane switch shows one pane, the
+ * handle is hidden.
+ */
+export const ResizeEditor: Story = {
+    args: { variant: "page" },
+    play: async ({ canvas }) => {
+        const handle = canvas.getByRole("separator", { name: "Width of the editor" });
+        await waitFor(() => expect(handle).toHaveAttribute("aria-valuenow"));
+        const width = Number(handle.getAttribute("aria-valuenow"));
+        handle.focus();
+        await userEvent.keyboard("{ArrowLeft}");
+        await waitFor(() => expect(Number(handle.getAttribute("aria-valuenow"))).toBeGreaterThan(width));
+        await userEvent.dblClick(handle);
+        await waitFor(() => expect(Number(handle.getAttribute("aria-valuenow"))).toBe(width));
     },
 };
 
@@ -499,7 +865,7 @@ export const NarrowPaneSwitch: Story = {
     parameters: { layout: "padded", docs: { story: { inline: true } } },
     render: () => (
         <div className={styles.narrow}>
-            <EditPage variant="page" inShell={false} />
+            <EditPage variant="page" />
         </div>
     ),
     play: async ({ canvas }) => {
@@ -511,7 +877,7 @@ export const NarrowPaneSwitch: Story = {
 };
 
 /**
- * The four variants, the regions of the edit page, and the draft's rules.
+ * The four variants, the regions of the page detail, and the draft's rules.
  */
 export const Structure: Story = {
     parameters: { layout: "padded", docs: { story: { inline: true } } },
@@ -528,7 +894,7 @@ export const Structure: Story = {
                         regions={[
                             ["header", "1", "Header · title · status"],
                             ["preview", "2", "Preview"],
-                            ["panel", "3", "Blocks · SEO · settings"],
+                            ["panel", "4", "Blocks · SEO · settings"],
                         ]}
                     />
                     <Wireframe
@@ -536,7 +902,7 @@ export const Structure: Story = {
                         variant="form"
                         regions={[
                             ["header", "1", "Header"],
-                            ["panel", "4", "Fields in sections"],
+                            ["panel", "5", "Fields in sections"],
                         ]}
                     />
                     <Wireframe
@@ -544,7 +910,7 @@ export const Structure: Story = {
                         variant="formWithPreview"
                         regions={[
                             ["header", "1", "Header"],
-                            ["panel", "4", "Fields"],
+                            ["panel", "5", "Fields"],
                             ["preview", "2", "Preview"],
                         ]}
                     />
@@ -554,7 +920,7 @@ export const Structure: Story = {
                         regions={[
                             ["header", "1", "Header"],
                             ["preview", "2", "Preview"],
-                            ["panel", "3", "Fields + blocks"],
+                            ["panel", "4", "Fields + blocks"],
                         ]}
                     />
                 </div>
@@ -563,15 +929,28 @@ export const Structure: Story = {
                 <PatternLegend
                     items={[
                         { title: "Header", description: "Back, title, kind · scope, status; save state and Save at the end." },
-                        { title: "Preview", description: "Device switch; a click selects the block." },
-                        { title: "Panel", description: "Tabs Blocks, SEO, Settings. Breadcrumbs when blocks are nested." },
+                        {
+                            title: "Preview",
+                            description:
+                                "Device switch, live view without the hidden blocks; a click opens the block, the pointer marks it in the panel too.",
+                        },
+                        { title: "Resize handle", description: "Between preview and panel; drag or arrow keys, double click resets." },
+                        {
+                            title: "Panel",
+                            description:
+                                "Tabs Blocks, SEO, Settings. One level of blocks at a time: up one level and breadcrumbs, undo and redo. Checked blocks get the bulk actions.",
+                        },
                         { title: "Form", description: "Fields in sections, with translate at the label." },
                     ]}
                 />
             </PatternSection>
-            <PatternUses pages={["Blocks & preview", "Form fields", "Loading & save state"]} />
+            <PatternUses pages={["Blocks & preview", "Form fields", "Loading & save state", "Menus & messages", "Modals & overlays"]} />
             <PatternRules
-                dos={["Saving is the only primary action.", "Panel and preview stay in sync."]}
+                dos={[
+                    "Saving is the only primary action, for blocks, SEO, and settings together.",
+                    "Panel and preview stay in sync.",
+                    "Saving with errors saves nothing and opens the first block with an error.",
+                ]}
                 donts={["Preview on the right of a page.", "More than eight fields without sections."]}
             />
         </PatternPage>

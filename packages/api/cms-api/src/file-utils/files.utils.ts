@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "crypto";
 import type createDOMPurify from "dompurify";
 import fs from "fs";
-import { unlink } from "fs/promises";
+import { rm, unlink } from "fs/promises";
 import mime from "mime";
 import mimedb from "mime-db";
 import os from "os";
@@ -144,6 +144,7 @@ export async function createFileUploadInputFromUrl(url: string): Promise<FileUpl
     const mimetype = fileType?.mime ?? mime.getType(urlExtension);
 
     if (!extension || !mimetype) {
+        await rm(tempDir, { recursive: true, force: true });
         throw new Error(`Failed to detect the file type of ${url}`);
     }
 

@@ -384,6 +384,15 @@ function PageTreePage({ surface, initialPages = pageTree }: PageTreePageProps) {
     const [selectedId, setSelectedId] = useState("jobs");
     const [detailOpen, setDetailOpen] = useState(false);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
+    // The checks belong to the pages that were in view: a new search or filter starts over, so a bulk action can't reach pages the editor no longer sees.
+    const changeSearch = (value: string) => {
+        setSearch(value);
+        setCheckedIds([]);
+    };
+    const changeStatusFilter = (value: PageStatus | "all") => {
+        setStatusFilter(value);
+        setCheckedIds([]);
+    };
     // The checks at the time a row's Details action asked for one page; any change of the checks shows their summary again
     const [pageDetailCheckedIds, setPageDetailCheckedIds] = useState<string[]>();
     const [copiedIds, setCopiedIds] = useState<string[]>([]);
@@ -687,8 +696,8 @@ function PageTreePage({ surface, initialPages = pageTree }: PageTreePageProps) {
                         variant="outlined"
                         color="secondary"
                         onClick={() => {
-                            setSearch("");
-                            setStatusFilter("all");
+                            changeSearch("");
+                            changeStatusFilter("all");
                         }}
                     >
                         Clear filter
@@ -791,7 +800,7 @@ function PageTreePage({ surface, initialPages = pageTree }: PageTreePageProps) {
                 toolbar={
                     <FilterBar
                         searchValue={search}
-                        onSearchChange={setSearch}
+                        onSearchChange={changeSearch}
                         labels={{ search: "Filter pages", searchPlaceholder: "Filter pages" }}
                         start={
                             <Checkbox
@@ -819,7 +828,7 @@ function PageTreePage({ surface, initialPages = pageTree }: PageTreePageProps) {
                             <FilterChip
                                 key={statusFilterOption.value}
                                 selected={statusFilter === statusFilterOption.value}
-                                onClick={() => setStatusFilter(statusFilterOption.value)}
+                                onClick={() => changeStatusFilter(statusFilterOption.value)}
                                 count={countFor(statusFilterOption.value)}
                                 startAdornment={
                                     statusFilterOption.value === "all" ? undefined : <StatusIndicator status={statusFilterOption.value} decorative />
@@ -961,6 +970,19 @@ export const SeveralPagesChecked: Story = {
 
         await userEvent.click(within(summary).getByRole("button", { name: "Remove “Home” from the selection" }));
         await waitFor(() => expect(canvas.getByRole("complementary", { name: "Careers" })).toBeVisible());
+    },
+};
+
+/**
+ * A new search or status filter clears the checks, so that a bulk action only reaches pages the editor sees.
+ */
+export const FilterClearsChecks: Story = {
+    render: Default.render,
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("checkbox", { name: "Select all visible pages" }));
+        await waitFor(() => expect(canvas.getByRole("button", { name: /Move…/ })).toBeVisible());
+        await userEvent.type(canvas.getByRole("searchbox", { name: "Filter pages" }), "Careers");
+        await waitFor(() => expect(canvas.queryByRole("button", { name: /Move…/ })).toBeNull());
     },
 };
 

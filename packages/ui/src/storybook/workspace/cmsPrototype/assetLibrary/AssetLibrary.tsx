@@ -13,7 +13,7 @@ import {
 
 import { useMediaQuery } from "../../../../components/appShell/useMediaQuery";
 import { Breadcrumbs, type BreadcrumbsItem } from "../../../../components/breadcrumbs/Breadcrumbs";
-import { BulkActionBar } from "../../../../components/bulkActionBar/BulkActionBar";
+import { BulkActionBar, type BulkActionBarAction } from "../../../../components/bulkActionBar/BulkActionBar";
 import { Button } from "../../../../components/button/Button";
 import { EmptyState } from "../../../../components/emptyState/EmptyState";
 import { FilterBar } from "../../../../components/filterBar/FilterBar";
@@ -176,7 +176,8 @@ export function AssetLibrary() {
     const currentFolderName = currentFolder?.name ?? "Assets";
     // Files always live in a folder, so uploads at the top level go into Imagery
     const uploadFolderId = location.folderId ?? "imagery";
-    const acceptsUploads = mode === "folder" || mode === "flat";
+    const readOnly = scope?.assetsReadOnly === true;
+    const acceptsUploads = !readOnly && (mode === "folder" || mode === "flat");
 
     const activeAssets = assets.filter((asset) => !asset.archived);
     const archivedCount = assets.length - activeAssets.length;
@@ -306,11 +307,15 @@ export function AssetLibrary() {
                 selection.toggle(item.id);
             } else if (event.key === "Enter") {
                 event.preventDefault();
-                setRenamingId(item.id);
+                if (readOnly) {
+                    actions.open(item);
+                } else {
+                    setRenamingId(item.id);
+                }
             } else if (mod && event.key.toLowerCase() === "o") {
                 event.preventDefault();
                 actions.open(item);
-            } else if (mod && event.key === "Backspace") {
+            } else if (mod && event.key === "Backspace" && !readOnly) {
                 event.preventDefault();
                 actions.remove(handlers.getMenuTargets(item));
             }
@@ -341,6 +346,7 @@ export function AssetLibrary() {
             },
         },
         folders,
+        readOnly,
         renamingId,
         onRenameEnd: (item, name) => {
             if (name != null) {
@@ -451,7 +457,13 @@ export function AssetLibrary() {
         if (location.kind != null) {
             return <EmptyState icon={<Icon name="folder" />} title={`No ${kindLabel} in here`} />;
         }
-        return <EmptyState icon={<Icon name="folder" />} title="This folder is empty" description="Drag files here or upload them." />;
+        return (
+            <EmptyState
+                icon={<Icon name="folder" />}
+                title="This folder is empty"
+                description={readOnly ? undefined : "Drag files here or upload them."}
+            />
+        );
     }
 
     function renderFlatGroups() {
@@ -542,8 +554,10 @@ export function AssetLibrary() {
                     }
                     title="Assets"
                     subtitle={`${activeAssets.length} files in ${folders.length} folders, ${archivedCount} archived`}
-                    secondaryActions={[{ label: "New folder", icon: <Icon name="folder-add" />, onClick: createFolder }]}
-                    primaryAction={{ label: "Upload", icon: <Icon name="cloud-upload" />, onClick: () => uploadInputRef.current?.click() }}
+                    secondaryActions={readOnly ? undefined : [{ label: "New folder", icon: <Icon name="folder-add" />, onClick: createFolder }]}
+                    primaryAction={
+                        readOnly ? undefined : { label: "Upload", icon: <Icon name="cloud-upload" />, onClick: () => uploadInputRef.current?.click() }
+                    }
                 />
                 <input
                     ref={uploadInputRef}
@@ -884,37 +898,43 @@ export function AssetLibrary() {
                                                 onClick: () => action.onClick(selectedAssets),
                                             };
                                         }),
-                                        {
-                                            label: "Move",
-                                            icon: <Icon name="move" />,
-                                            open: bulkMoveOpen,
-                                            onOpenChange: setBulkMoveOpen,
-                                            menu: (
-                                                <MoveToFolderMenu
-                                                    folders={folders}
-                                                    isDisabled={(folderId) => !actions.canMove(selectedItems, folderId)}
-                                                    onMove={(folderId, folderName) => handlers.menuActions.move(selectedItems, folderId, folderName)}
-                                                />
-                                            ),
-                                        },
                                         { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download(selectedItems) },
-                                        location.smartFilter === "archived"
-                                            ? {
-                                                  label: "Restore",
-                                                  icon: <Icon name="restore" />,
-                                                  onClick: () => handlers.menuActions.setArchived(selectedItems, false),
-                                              }
-                                            : {
-                                                  label: "Archive",
-                                                  icon: <Icon name="archive" />,
-                                                  onClick: () => handlers.menuActions.setArchived(selectedItems, true),
-                                              },
-                                        {
-                                            label: "Delete",
-                                            icon: <Icon name="trash" />,
-                                            color: "error",
-                                            onClick: () => handlers.menuActions.remove(selectedItems),
-                                        },
+                                        ...(readOnly
+                                            ? []
+                                            : ([
+                                                  {
+                                                      label: "Move",
+                                                      icon: <Icon name="move" />,
+                                                      open: bulkMoveOpen,
+                                                      onOpenChange: setBulkMoveOpen,
+                                                      menu: (
+                                                          <MoveToFolderMenu
+                                                              folders={folders}
+                                                              isDisabled={(folderId) => !actions.canMove(selectedItems, folderId)}
+                                                              onMove={(folderId, folderName) =>
+                                                                  handlers.menuActions.move(selectedItems, folderId, folderName)
+                                                              }
+                                                          />
+                                                      ),
+                                                  },
+                                                  location.smartFilter === "archived"
+                                                      ? {
+                                                            label: "Restore",
+                                                            icon: <Icon name="restore" />,
+                                                            onClick: () => handlers.menuActions.setArchived(selectedItems, false),
+                                                        }
+                                                      : {
+                                                            label: "Archive",
+                                                            icon: <Icon name="archive" />,
+                                                            onClick: () => handlers.menuActions.setArchived(selectedItems, true),
+                                                        },
+                                                  {
+                                                      label: "Delete",
+                                                      icon: <Icon name="trash" />,
+                                                      color: "error",
+                                                      onClick: () => handlers.menuActions.remove(selectedItems),
+                                                  },
+                                              ] satisfies BulkActionBarAction[])),
                                     ]}
                                 />
                             )}

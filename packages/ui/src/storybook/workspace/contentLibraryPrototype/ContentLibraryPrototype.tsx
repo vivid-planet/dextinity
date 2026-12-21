@@ -64,6 +64,7 @@ function useCmsScopeOfLibrary(): CmsScope {
         ) : undefined,
         readOnly,
         onlyPublished: readOnly,
+        assetsReadOnly: readOnly,
         assetsInScope: true,
         pageActions: [
             {

@@ -37,6 +37,8 @@ export interface LibraryItemHandlers {
     onMenuOpen: (item: LibraryItem) => void;
     menuActions: MenuActions;
     folders: LibraryFolder[];
+    /** Items can be opened, selected and downloaded, but not changed. */
+    readOnly: boolean;
     renamingId: string | null;
     onRenameEnd: (item: LibraryItem, name: string | null) => void;
     draggingIds: string[];
@@ -75,7 +77,7 @@ export function itemName(item: LibraryItem) {
  * The context menu of an item, or of the selection it is part of. Shows only what applies, e.g. no "Rename" for several items.
  */
 export function ItemMenu({ item, className }: { item: LibraryItem; className?: string }) {
-    const { getMenuTargets, onMenuOpen, menuActions, folders } = useItemHandlers();
+    const { getMenuTargets, onMenuOpen, menuActions, folders, readOnly } = useItemHandlers();
     const [open, setOpen] = useState(false);
     const [moveOpen, setMoveOpen] = useState(false);
     const targets = open ? getMenuTargets(item) : [item];
@@ -111,7 +113,7 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                 {single && (
                     <MenuItem label="Open" icon={<Icon name="arrow-right" />} keyboardShortcut="mod+o" onClick={() => menuActions.open(targets[0])} />
                 )}
-                {single && (
+                {single && !readOnly && (
                     <MenuItem
                         label="Rename"
                         icon={<Icon name="pencil-line" />}
@@ -119,7 +121,7 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                         onClick={() => menuActions.rename(targets[0])}
                     />
                 )}
-                {onlyFiles && (
+                {onlyFiles && !readOnly && (
                     <MenuItem
                         label="Duplicate"
                         icon={<Icon name="duplicate" />}
@@ -127,13 +129,15 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                         onClick={() => menuActions.duplicate(targets)}
                     />
                 )}
-                <MenuSubmenu label="Move to …" icon={<Icon name="folder" />} open={moveOpen} onOpenChange={setMoveOpen}>
-                    <MoveToFolderMenu
-                        folders={folders}
-                        isDisabled={(folderId) => !menuActions.canMove(targets, folderId)}
-                        onMove={(folderId, folderName) => menuActions.move(targets, folderId, folderName)}
-                    />
-                </MenuSubmenu>
+                {!readOnly && (
+                    <MenuSubmenu label="Move to …" icon={<Icon name="folder" />} open={moveOpen} onOpenChange={setMoveOpen}>
+                        <MoveToFolderMenu
+                            folders={folders}
+                            isDisabled={(folderId) => !menuActions.canMove(targets, folderId)}
+                            onMove={(folderId, folderName) => menuActions.move(targets, folderId, folderName)}
+                        />
+                    </MenuSubmenu>
+                )}
                 {onlyFiles && <MenuItem label="Download" icon={<Icon name="download" />} onClick={() => menuActions.download(targets)} />}
                 {onlyFiles &&
                     scopeActions.map((action) => (
@@ -147,7 +151,7 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                         />
                     ))}
             </MenuGroup>
-            {onlyFiles && (
+            {onlyFiles && !readOnly && (
                 <>
                     <MenuSeparator />
                     {allArchived ? (
@@ -157,14 +161,18 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                     )}
                 </>
             )}
-            {!onlyFiles && <MenuSeparator />}
-            <MenuItem
-                label="Delete"
-                icon={<Icon name="trash" />}
-                color="error"
-                keyboardShortcut="mod+backspace"
-                onClick={() => menuActions.remove(targets)}
-            />
+            {!readOnly && (
+                <>
+                    {!onlyFiles && <MenuSeparator />}
+                    <MenuItem
+                        label="Delete"
+                        icon={<Icon name="trash" />}
+                        color="error"
+                        keyboardShortcut="mod+backspace"
+                        onClick={() => menuActions.remove(targets)}
+                    />
+                </>
+            )}
         </Menu>
     );
 }
@@ -215,7 +223,7 @@ export function ItemName({ item, className }: { item: LibraryItem; className?: s
 }
 
 function useItemProps(item: LibraryItem) {
-    const { isSelected, onItemClick, onItemKeyDown, draggingIds, onDragStart, onDragEnd, renamingId } = useItemHandlers();
+    const { isSelected, onItemClick, onItemKeyDown, draggingIds, onDragStart, onDragEnd, renamingId, readOnly } = useItemHandlers();
     const selected = isSelected(item.id);
     return {
         selected,
@@ -224,7 +232,7 @@ function useItemProps(item: LibraryItem) {
             "aria-selected": selected,
             "aria-label": itemName(item),
             tabIndex: 0,
-            draggable: renamingId !== item.id,
+            draggable: !readOnly && renamingId !== item.id,
             "data-selected": selected ? "" : undefined,
             "data-dragging": draggingIds.includes(item.id) ? "" : undefined,
             onClick: (event: MouseEvent) => onItemClick(item, event),

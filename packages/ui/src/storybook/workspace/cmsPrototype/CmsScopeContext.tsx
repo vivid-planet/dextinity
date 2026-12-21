@@ -38,6 +38,8 @@ export interface CmsScope {
     assetActions?: CmsScopeAction<LibraryAsset>[];
     /** The asset library belongs to the scope, instead of being global. */
     assetsInScope?: boolean;
+    /** The user can view and download the assets, but not upload, change, move, or delete them. */
+    assetsReadOnly?: boolean;
 }
 
 export const CmsScopeContext = createContext<CmsScope | null>(null);

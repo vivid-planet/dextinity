@@ -714,50 +714,6 @@
     border-block-end: 1px solid var(--dextinity-color-line);
 }
 
-.editorColumn {
-    position: relative;
-}
-
-.resizeHandle {
-    position: absolute;
-    z-index: 1;
-    inset-block: 0;
-    inset-inline-start: calc(-1 * var(--dextinity-edit-layout-gap) / 2 - 6px);
-    inline-size: 12px;
-    border-radius: 6px;
-    cursor: col-resize;
-    touch-action: none;
-
-    &::after {
-        content: "";
-        position: absolute;
-        inset-block: 50% auto;
-        inset-inline-start: 4px;
-        inline-size: 4px;
-        block-size: 48px;
-        border-radius: 2px;
-        background: var(--dextinity-color-line);
-        transform: translateY(-50%);
-        transition: background var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
-    }
-
-    &:hover::after,
-    &:focus-visible::after {
-        background: var(--dextinity-color-accent);
-    }
-
-    &:focus-visible {
-        outline: none;
-        box-shadow: var(--dextinity-focus-ring);
-    }
-}
-
-@container (max-width: 980px) {
-    .resizeHandle {
-        display: none;
-    }
-}
-
 .liveViewSwitch {
     white-space: nowrap;
 }

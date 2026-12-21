@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Banner } from "../../../components/banner/Banner";
 import { Breadcrumbs } from "../../../components/breadcrumbs/Breadcrumbs";
@@ -109,9 +109,6 @@ interface PickerTarget {
     list: BlockListDefinition;
 }
 
-/** The editor panel's width in px; the preview keeps at least `previewMin` beside it. */
-const panelWidth = { min: 320, initial: 404, max: 760, step: 24, previewMin: 360 };
-
 function isEqual(first: unknown, second: unknown) {
     return JSON.stringify(first) === JSON.stringify(second);
 }
@@ -161,59 +158,6 @@ function siblingIds(blocks: PageBlock[], address: ListAddress, index: number) {
 
 function toPreviewDevice(device: DevicePreviewDevice): PreviewDevice {
     return device === "responsive" ? "desktop" : device;
-}
-
-/**
- * The handle between the preview and the editor: drag it, or focus it and use the arrow keys, to give the editor more or less room.
- * A double click restores the default width.
- */
-function PanelResizeHandle({ width, maxWidth, onWidthChange }: { width: number; maxWidth: () => number; onWidthChange: (width: number) => void }) {
-    const drag = useRef<{ startX: number; startWidth: number; max: number } | null>(null);
-    const clamp = (next: number, max = maxWidth()) => Math.round(Math.min(max, Math.max(panelWidth.min, next)));
-
-    function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { startX: event.clientX, startWidth: width, max: maxWidth() };
-    }
-
-    function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-        if (drag.current != null) {
-            const { startX, startWidth, max } = drag.current;
-            onWidthChange(clamp(startWidth - (event.clientX - startX), max));
-        }
-    }
-
-    function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-        const changes: Record<string, number> = {
-            ArrowLeft: width + panelWidth.step,
-            ArrowRight: width - panelWidth.step,
-            Home: panelWidth.max,
-            End: panelWidth.min,
-        };
-        if (event.key in changes) {
-            event.preventDefault();
-            onWidthChange(clamp(changes[event.key]));
-        }
-    }
-
-    return (
-        <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Width of the editor"
-            aria-valuemin={panelWidth.min}
-            aria-valuemax={panelWidth.max}
-            aria-valuenow={width}
-            tabIndex={0}
-            title="Drag to resize, double-click to reset"
-            className={styles.resizeHandle}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={() => (drag.current = null)}
-            onDoubleClick={() => onWidthChange(panelWidth.initial)}
-            onKeyDown={onKeyDown}
-        />
-    );
 }
 
 function SeoFields({ page, form, onChange }: { page: SitePage; form: SeoForm; onChange: (form: SeoForm) => void }) {
@@ -313,7 +257,8 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
     const [isLiveView, setIsLiveView] = useState(false);
     const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
     const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
-    const [editorWidth, setEditorWidth] = useState(panelWidth.initial);
+    // Unset, the editor has the layout's default width
+    const [editorWidth, setEditorWidth] = useState<number>();
     const [leave, setLeave] = useState<(() => void) | null>(null);
     const [seoForm, setSeoForm] = useState<SeoForm>(() => ({
         metaTitle: `${page.label} · Example Inc.`,
@@ -323,7 +268,6 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
     const [isSaving, setIsSaving] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast });
-    const layoutRef = useRef<HTMLDivElement>(null);
     const rowElements = useRef(new Map<string, HTMLElement>());
     const previewElements = useRef(new Map<string, HTMLElement>());
     const leftBlockId = useRef<string | null>(null);
@@ -427,11 +371,6 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
 
     function goUp() {
         open(openPath.at(-2)?.id ?? null);
-    }
-
-    function maxEditorWidth() {
-        const layoutWidth = layoutRef.current?.offsetWidth ?? Infinity;
-        return Math.max(panelWidth.min, Math.min(panelWidth.max, layoutWidth - panelWidth.previewMin - 24));
     }
 
     function insertBlock(type: PageBlockType, { address, index }: PickerTarget) {
@@ -735,13 +674,9 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
     return (
         <PageTypeShell currentId="page-tree">
             <EditLayout
-                ref={layoutRef}
                 variant="page"
-                style={
-                    {
-                        "--dextinity-edit-layout-panel-width": `clamp(${panelWidth.min}px, 100% - ${panelWidth.previewMin + 24}px, ${editorWidth}px)`,
-                    } as CSSProperties
-                }
+                panelWidth={editorWidth}
+                onPanelWidthChange={setEditorWidth}
                 header={
                     <PageHeader
                         variant="compact"
@@ -812,215 +747,212 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                     />
                 }
             >
-                <div className={styles.editorColumn}>
-                    <PanelResizeHandle width={editorWidth} maxWidth={maxEditorWidth} onWidthChange={setEditorWidth} />
-                    <Panel>
-                        <Tabs
-                            aria-label="Editor"
-                            value={tab}
-                            onChange={setTab}
-                            items={[
-                                {
-                                    value: "blocks",
-                                    label: "Blocks",
-                                    count: blocks.length,
-                                    panel: (
-                                        <BlockEditorContext.Provider
-                                            value={{
-                                                actions,
-                                                clipboard,
-                                                hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
-                                                device: previewDevice,
-                                                showErrors: isBlocksSubmitted,
-                                                changedIds,
-                                                showHiddenInside: isV2,
-                                                rowRef: trackElement(rowElements.current),
-                                            }}
-                                        >
-                                            <div className={styles.blockLevel}>
-                                                {isV2 ? (
-                                                    <BlockNavigator
+                <Panel>
+                    <Tabs
+                        aria-label="Editor"
+                        value={tab}
+                        onChange={setTab}
+                        items={[
+                            {
+                                value: "blocks",
+                                label: "Blocks",
+                                count: blocks.length,
+                                panel: (
+                                    <BlockEditorContext.Provider
+                                        value={{
+                                            actions,
+                                            clipboard,
+                                            hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
+                                            device: previewDevice,
+                                            showErrors: isBlocksSubmitted,
+                                            changedIds,
+                                            showHiddenInside: isV2,
+                                            rowRef: trackElement(rowElements.current),
+                                        }}
+                                    >
+                                        <div className={styles.blockLevel}>
+                                            {isV2 ? (
+                                                <BlockNavigator
+                                                    entries={outlineEntries}
+                                                    changedIds={changedIds}
+                                                    showErrors={isBlocksSubmitted}
+                                                    openPath={openPath}
+                                                    onOpen={open}
+                                                    onHover={setHoveredId}
+                                                    isOpen={isFinderOpen}
+                                                    onOpenChange={setIsFinderOpen}
+                                                />
+                                            ) : (
+                                                <>
+                                                    <BlockFinder
                                                         entries={outlineEntries}
                                                         changedIds={changedIds}
-                                                        showErrors={isBlocksSubmitted}
-                                                        openPath={openPath}
-                                                        onOpen={open}
+                                                        query={findQuery}
+                                                        onQueryChange={setFindQuery}
+                                                        filter={findFilter}
+                                                        onFilterChange={setFindFilter}
+                                                        hoveredId={hoveredId}
                                                         onHover={setHoveredId}
-                                                        isOpen={isFinderOpen}
-                                                        onOpenChange={setIsFinderOpen}
+                                                        onOpen={(id) => {
+                                                            setFindQuery("");
+                                                            setFindFilter(null);
+                                                            open(id);
+                                                        }}
                                                     />
-                                                ) : (
-                                                    <>
-                                                        <BlockFinder
-                                                            entries={outlineEntries}
-                                                            changedIds={changedIds}
-                                                            query={findQuery}
-                                                            onQueryChange={setFindQuery}
-                                                            filter={findFilter}
-                                                            onFilterChange={setFindFilter}
-                                                            hoveredId={hoveredId}
-                                                            onHover={setHoveredId}
-                                                            onOpen={(id) => {
-                                                                setFindQuery("");
-                                                                setFindFilter(null);
-                                                                open(id);
-                                                            }}
+                                                    <div className={styles.blockNavigation} hidden={isFindingBlocks}>
+                                                        <Tooltip content="Up one level">
+                                                            <IconButton
+                                                                variant="text"
+                                                                color="secondary"
+                                                                size="small"
+                                                                aria-label="Up one level"
+                                                                disabled={openBlock == null}
+                                                                onClick={goUp}
+                                                            >
+                                                                <Icon name="arrow-up" />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                        <Breadcrumbs
+                                                            separator="›"
+                                                            maxItems={4}
+                                                            labels={{ breadcrumbs: "Open block" }}
+                                                            items={[
+                                                                { label: "Page", onClick: () => open(null) },
+                                                                ...openPath.map((block) => ({
+                                                                    label: blockLabel(block),
+                                                                    onClick: () => open(block.id),
+                                                                })),
+                                                            ]}
                                                         />
-                                                        <div className={styles.blockNavigation} hidden={isFindingBlocks}>
-                                                            <Tooltip content="Up one level">
+                                                        <span className={styles.historyActions}>
+                                                            <Tooltip content="Undo · ⌘Z">
                                                                 <IconButton
                                                                     variant="text"
                                                                     color="secondary"
                                                                     size="small"
-                                                                    aria-label="Up one level"
-                                                                    disabled={openBlock == null}
-                                                                    onClick={goUp}
+                                                                    aria-label="Undo the last change"
+                                                                    disabled={history.undoCount === 0}
+                                                                    onClick={history.undo}
                                                                 >
-                                                                    <Icon name="arrow-up" />
+                                                                    <Icon name="undo" />
                                                                 </IconButton>
                                                             </Tooltip>
-                                                            <Breadcrumbs
-                                                                separator="›"
-                                                                maxItems={4}
-                                                                labels={{ breadcrumbs: "Open block" }}
-                                                                items={[
-                                                                    { label: "Page", onClick: () => open(null) },
-                                                                    ...openPath.map((block) => ({
-                                                                        label: blockLabel(block),
-                                                                        onClick: () => open(block.id),
-                                                                    })),
-                                                                ]}
-                                                            />
-                                                            <span className={styles.historyActions}>
-                                                                <Tooltip content="Undo · ⌘Z">
-                                                                    <IconButton
-                                                                        variant="text"
-                                                                        color="secondary"
-                                                                        size="small"
-                                                                        aria-label="Undo the last change"
-                                                                        disabled={history.undoCount === 0}
-                                                                        onClick={history.undo}
-                                                                    >
-                                                                        <Icon name="undo" />
-                                                                    </IconButton>
-                                                                </Tooltip>
-                                                                <Tooltip content="Redo · ⇧⌘Z">
-                                                                    <IconButton
-                                                                        variant="text"
-                                                                        color="secondary"
-                                                                        size="small"
-                                                                        aria-label="Redo the change"
-                                                                        disabled={history.redoCount === 0}
-                                                                        onClick={history.redo}
-                                                                    >
-                                                                        <Icon name="redo" />
-                                                                    </IconButton>
-                                                                </Tooltip>
-                                                                <Menu
-                                                                    open={isSettingsMenuOpen}
-                                                                    onOpenChange={setIsSettingsMenuOpen}
-                                                                    placement="bottom-end"
-                                                                    trigger={
-                                                                        <IconButton
-                                                                            variant="text"
-                                                                            color="secondary"
-                                                                            size="small"
-                                                                            aria-label="Editor settings"
-                                                                        >
-                                                                            <Icon name="settings" />
-                                                                        </IconButton>
-                                                                    }
+                                                            <Tooltip content="Redo · ⇧⌘Z">
+                                                                <IconButton
+                                                                    variant="text"
+                                                                    color="secondary"
+                                                                    size="small"
+                                                                    aria-label="Redo the change"
+                                                                    disabled={history.redoCount === 0}
+                                                                    onClick={history.redo}
                                                                 >
-                                                                    <MenuCheckboxItem
-                                                                        label="Edit after adding"
-                                                                        checked={preferences.shouldEditAfterAdding}
-                                                                        onChange={(checked) => updatePreferences({ shouldEditAfterAdding: checked })}
-                                                                    />
-                                                                    <MenuCheckboxItem
-                                                                        label="Mark changes since saving"
-                                                                        checked={preferences.showChanges}
-                                                                        onChange={(checked) => updatePreferences({ showChanges: checked })}
-                                                                    />
-                                                                    <MenuCheckboxItem
-                                                                        label="Focus mode in the preview"
-                                                                        checked={preferences.isFocusMode}
-                                                                        onChange={(checked) => updatePreferences({ isFocusMode: checked })}
-                                                                    />
-                                                                </Menu>
-                                                            </span>
-                                                        </div>
-                                                    </>
-                                                )}
-                                                <div
-                                                    key={openId ?? "page"}
-                                                    className={styles.blockLevelContent}
-                                                    data-direction={direction ?? undefined}
-                                                    hidden={!isV2 && isFindingBlocks}
-                                                >
-                                                    {openBlock == null || openLocation == null ? (
-                                                        <>
-                                                            <BlockListEditor
-                                                                address={pageListAddress}
-                                                                list={pageListDefinition}
-                                                                blocks={blocks}
-                                                                headerActions={
-                                                                    isV2 ? (
-                                                                        <BlockNavigatorTools
-                                                                            entries={outlineEntries}
-                                                                            changedIds={changedIds}
-                                                                            showErrors={isBlocksSubmitted}
-                                                                            onOpenFinder={() => setIsFinderOpen(true)}
-                                                                            menu={optionsMenu}
-                                                                        />
-                                                                    ) : undefined
+                                                                    <Icon name="redo" />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                            <Menu
+                                                                open={isSettingsMenuOpen}
+                                                                onOpenChange={setIsSettingsMenuOpen}
+                                                                placement="bottom-end"
+                                                                trigger={
+                                                                    <IconButton
+                                                                        variant="text"
+                                                                        color="secondary"
+                                                                        size="small"
+                                                                        aria-label="Editor settings"
+                                                                    >
+                                                                        <Icon name="settings" />
+                                                                    </IconButton>
                                                                 }
-                                                            />
-                                                            {!isV2 && (
-                                                                <p className={styles.insertionHint}>
-                                                                    Hidden blocks stay saved but aren’t live, even on a published page – so content
-                                                                    can be prepared ahead.
-                                                                </p>
-                                                            )}
-                                                        </>
-                                                    ) : (
-                                                        <PageBlockFields
-                                                            block={openBlock}
-                                                            isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
-                                                            place={{
-                                                                address: openLocation.address,
-                                                                list: listDefinition(openLocation.address, blocks),
-                                                                index: openLocation.index,
-                                                                count: listBlocks(blocks, openLocation.address).length,
-                                                                ...siblingIds(blocks, openLocation.address, openLocation.index),
-                                                            }}
+                                                            >
+                                                                <MenuCheckboxItem
+                                                                    label="Edit after adding"
+                                                                    checked={preferences.shouldEditAfterAdding}
+                                                                    onChange={(checked) => updatePreferences({ shouldEditAfterAdding: checked })}
+                                                                />
+                                                                <MenuCheckboxItem
+                                                                    label="Mark changes since saving"
+                                                                    checked={preferences.showChanges}
+                                                                    onChange={(checked) => updatePreferences({ showChanges: checked })}
+                                                                />
+                                                                <MenuCheckboxItem
+                                                                    label="Focus mode in the preview"
+                                                                    checked={preferences.isFocusMode}
+                                                                    onChange={(checked) => updatePreferences({ isFocusMode: checked })}
+                                                                />
+                                                            </Menu>
+                                                        </span>
+                                                    </div>
+                                                </>
+                                            )}
+                                            <div
+                                                key={openId ?? "page"}
+                                                className={styles.blockLevelContent}
+                                                data-direction={direction ?? undefined}
+                                                hidden={!isV2 && isFindingBlocks}
+                                            >
+                                                {openBlock == null || openLocation == null ? (
+                                                    <>
+                                                        <BlockListEditor
+                                                            address={pageListAddress}
+                                                            list={pageListDefinition}
+                                                            blocks={blocks}
+                                                            headerActions={
+                                                                isV2 ? (
+                                                                    <BlockNavigatorTools
+                                                                        entries={outlineEntries}
+                                                                        changedIds={changedIds}
+                                                                        showErrors={isBlocksSubmitted}
+                                                                        onOpenFinder={() => setIsFinderOpen(true)}
+                                                                        menu={optionsMenu}
+                                                                    />
+                                                                ) : undefined
+                                                            }
                                                         />
-                                                    )}
-                                                </div>
+                                                        {!isV2 && (
+                                                            <p className={styles.insertionHint}>
+                                                                Hidden blocks stay saved but aren’t live, even on a published page – so content can be
+                                                                prepared ahead.
+                                                            </p>
+                                                        )}
+                                                    </>
+                                                ) : (
+                                                    <PageBlockFields
+                                                        block={openBlock}
+                                                        isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
+                                                        place={{
+                                                            address: openLocation.address,
+                                                            list: listDefinition(openLocation.address, blocks),
+                                                            index: openLocation.index,
+                                                            count: listBlocks(blocks, openLocation.address).length,
+                                                            ...siblingIds(blocks, openLocation.address, openLocation.index),
+                                                        }}
+                                                    />
+                                                )}
                                             </div>
-                                        </BlockEditorContext.Provider>
-                                    ),
-                                },
-                                { value: "seo", label: "SEO", panel: <SeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
-                                {
-                                    value: "settings",
-                                    label: "Settings",
-                                    panel: (
-                                        <SettingsFields
-                                            page={page}
-                                            parentPath={localParentPath(findTrail(pages, page.id) ?? trail)}
-                                            form={settingsForm}
-                                            onChange={setSettingsForm}
-                                            errors={settingsErrors}
-                                            pathChanges={settingsChange.pathChanges}
-                                            pages={settingsChange.pages}
-                                            isInPageTree={isInPageTree}
-                                        />
-                                    ),
-                                },
-                            ]}
-                        />
-                    </Panel>
-                </div>
+                                        </div>
+                                    </BlockEditorContext.Provider>
+                                ),
+                            },
+                            { value: "seo", label: "SEO", panel: <SeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
+                            {
+                                value: "settings",
+                                label: "Settings",
+                                panel: (
+                                    <SettingsFields
+                                        page={page}
+                                        parentPath={localParentPath(findTrail(pages, page.id) ?? trail)}
+                                        form={settingsForm}
+                                        onChange={setSettingsForm}
+                                        errors={settingsErrors}
+                                        pathChanges={settingsChange.pathChanges}
+                                        pages={settingsChange.pages}
+                                        isInPageTree={isInPageTree}
+                                    />
+                                ),
+                            },
+                        ]}
+                    />
+                </Panel>
             </EditLayout>
             <Drawer
                 open={pickerTarget != null}

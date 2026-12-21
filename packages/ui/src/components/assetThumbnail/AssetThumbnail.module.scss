@@ -16,8 +16,8 @@
             cursor: not-allowed;
         }
 
-        // A selected asset or a drop target keeps its ring while the pointer is over it
-        &:not(:disabled, [aria-disabled="true"], [data-disabled], [data-selected], [data-droptarget]):hover .preview {
+        // A selected asset, a drop target, and a focused asset keep their ring while the pointer is over them
+        &:not(:disabled, [aria-disabled="true"], [data-disabled], [data-selected], [data-droptarget], :focus-visible):hover .preview {
             box-shadow: var(--dextinity-asset-thumbnail-shadow-hover);
             transform: translateY(var(--dextinity-asset-thumbnail-hover-lift));
         }

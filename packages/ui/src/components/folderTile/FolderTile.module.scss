@@ -25,7 +25,8 @@
     &:is(button, a, [tabindex], [role="option"]) {
         cursor: pointer;
 
-        &:not(:disabled, [aria-disabled="true"], [data-disabled]):hover {
+        // A selected folder, a drop target, and a focused folder keep their ring while the pointer is over them
+        &:not(:disabled, [aria-disabled="true"], [data-disabled], [data-selected], [data-droptarget], :focus-visible):hover {
             box-shadow: var(--dextinity-folder-tile-shadow-hover);
         }
     }

@@ -23,9 +23,9 @@ import { BlockCategory, blockCategoryLabels, type BlockInterface, type CustomBlo
 type BlockType = string;
 
 const maxRecentlyUsedBlocks = 5;
-// Stores more types than it shows: each blocks block shows only the types it supports, so a block with few supported types still finds some
-const maxStoredRecentlyUsedBlockTypes = 20;
-const recentlyUsedBlockTypesStorageKey = "recentlyUsedBlockTypes";
+// Stores more blocks than it shows: each blocks block shows only the blocks it supports, so a block with few supported blocks still finds some
+const maxStoredRecentlyUsedBlocks = 20;
+const recentlyUsedBlocksStorageKey = "recentlyUsedBlocks";
 
 interface Category {
     id: string;
@@ -44,8 +44,8 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
     const intl = useIntl();
     const [searchValue, setSearchValue] = useState("");
     const [addAndEdit, setAddAndEdit] = useStoredState<boolean>("addAndEdit", true);
-    // Read on every opening, because another blocks block may have added a type in the meantime
-    const recentlyUsedBlockTypes = useMemo(() => (open ? readRecentlyUsedBlockTypes() : []), [open]);
+    // Read on every opening, because another blocks block may have added a block in the meantime
+    const recentlyUsedBlockNames = useMemo(() => (open ? readRecentlyUsedBlockNames() : []), [open]);
 
     const categories = useMemo(() => {
         const categories: Category[] = [];
@@ -135,10 +135,18 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
             return undefined;
         }
 
-        const recentlyUsedBlocks = recentlyUsedBlockTypes
-            .filter((type) => type in blocks)
-            .slice(0, maxRecentlyUsedBlocks)
-            .map((type): [BlockType, BlockInterface] => [type, blocks[type]]);
+        // Matched by name, not by type: blocks blocks can use the same type for different blocks, e.g. "heading" for a page and a mail heading
+        const supportedBlocksByName = new Map<string, [BlockType, BlockInterface]>();
+        for (const [type, block] of Object.entries(blocks)) {
+            if (!supportedBlocksByName.has(block.name)) {
+                supportedBlocksByName.set(block.name, [type, block]);
+            }
+        }
+
+        const recentlyUsedBlocks = recentlyUsedBlockNames
+            .map((name) => supportedBlocksByName.get(name))
+            .filter((supportedBlock) => supportedBlock !== undefined)
+            .slice(0, maxRecentlyUsedBlocks);
 
         if (recentlyUsedBlocks.length === 0) {
             return undefined;
@@ -149,7 +157,7 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
             label: <FormattedMessage id="dextinity.blocks.drawer.recentlyUsed" defaultMessage="Recently used" />,
             blocks: recentlyUsedBlocks,
         };
-    }, [recentlyUsedBlockTypes, blocks, searchValue]);
+    }, [recentlyUsedBlockNames, blocks, searchValue]);
 
     const categoryLabelsByBlockType = useMemo(() => {
         const labels: Record<BlockType, ReactNode> = {};
@@ -162,7 +170,7 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
     }, [categories]);
 
     const handleListItemClick = (type: string) => {
-        addRecentlyUsedBlockType(type);
+        addRecentlyUsedBlock(blocks[type].name);
         onAddNewBlock(type, addAndEdit);
         onClose();
     };
@@ -272,20 +280,20 @@ function BlockCategoryList({ category, onClick, categoryLabels }: BlockCategoryL
     );
 }
 
-function readRecentlyUsedBlockTypes(): BlockType[] {
+function readRecentlyUsedBlockNames(): string[] {
     try {
-        const storedValue: unknown = JSON.parse(window.localStorage.getItem(recentlyUsedBlockTypesStorageKey) ?? "[]");
-        return Array.isArray(storedValue) ? storedValue.filter((type): type is BlockType => typeof type === "string") : [];
+        const storedValue: unknown = JSON.parse(window.localStorage.getItem(recentlyUsedBlocksStorageKey) ?? "[]");
+        return Array.isArray(storedValue) ? storedValue.filter((name): name is string => typeof name === "string") : [];
     } catch {
         return [];
     }
 }
 
 // Writes synchronously instead of through state: adding a block with "add + edit" unmounts the drawer before an effect could run
-function addRecentlyUsedBlockType(type: BlockType) {
-    const types = [type, ...readRecentlyUsedBlockTypes().filter((storedType) => storedType !== type)].slice(0, maxStoredRecentlyUsedBlockTypes);
+function addRecentlyUsedBlock(name: string) {
+    const names = [name, ...readRecentlyUsedBlockNames().filter((storedName) => storedName !== name)].slice(0, maxStoredRecentlyUsedBlocks);
     try {
-        window.localStorage.setItem(recentlyUsedBlockTypesStorageKey, JSON.stringify(types));
+        window.localStorage.setItem(recentlyUsedBlocksStorageKey, JSON.stringify(names));
     } catch {
         // Storage is unavailable or full: the drawer works without the list
     }

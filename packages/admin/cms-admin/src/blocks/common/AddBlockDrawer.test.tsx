@@ -5,14 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BlockCategory, type BlockInterface } from "../types";
 import { AddBlockDrawer } from "./AddBlockDrawer";
 
-function createBlock(displayName: string, category: BlockCategory): BlockInterface {
-    return { displayName, category } as BlockInterface;
+function createBlock(name: string, displayName: string, category: BlockCategory): BlockInterface {
+    return { name, displayName, category } as BlockInterface;
 }
 
 const blocks: Record<string, BlockInterface> = {
-    space: createBlock("Space", BlockCategory.Layout),
-    richText: createBlock("Rich Text", BlockCategory.TextAndContent),
-    image: createBlock("Image", BlockCategory.Media),
+    space: createBlock("Space", "Space", BlockCategory.Layout),
+    richText: createBlock("RichText", "Rich Text", BlockCategory.TextAndContent),
+    image: createBlock("Image", "Image", BlockCategory.Media),
 };
 
 function renderDrawer({ allowedBlocks = blocks, onAddNewBlock = vi.fn() } = {}) {
@@ -74,6 +74,26 @@ describe("AddBlockDrawer", () => {
         unmount();
 
         renderDrawer({ allowedBlocks: { space: blocks.space, richText: blocks.richText } });
+
+        expect(getRecentlyUsedBlockNames()).toEqual(["Space"]);
+    });
+
+    it("doesn't show a different block that another blocks block supports under the same type", () => {
+        const { unmount } = renderDrawer();
+        fireEvent.click(screen.getByRole("button", { name: "Image" }));
+        unmount();
+
+        renderDrawer({ allowedBlocks: { image: createBlock("MailImage", "Mail Image", BlockCategory.Media) } });
+
+        expect(getRecentlyUsedBlockNames()).toEqual([]);
+    });
+
+    it("shows a block that another blocks block supports under a different type", () => {
+        const { unmount } = renderDrawer();
+        fireEvent.click(screen.getByRole("button", { name: "Space" }));
+        unmount();
+
+        renderDrawer({ allowedBlocks: { spacer: blocks.space } });
 
         expect(getRecentlyUsedBlockNames()).toEqual(["Space"]);
     });

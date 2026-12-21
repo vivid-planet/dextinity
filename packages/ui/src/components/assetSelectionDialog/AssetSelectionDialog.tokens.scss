@@ -1,0 +1,16 @@
+@mixin tokens {
+    // Height of the dialog, so it keeps its size while the user opens folders and searches; a short window makes it lower
+    --dextinity-asset-selection-dialog-height: 720px;
+    // Gap between the toolbar, the path bar, and the content
+    --dextinity-asset-selection-dialog-gap: var(--dextinity-space-2);
+    // Lowest height of the path bar, so it doesn't change height with or without the button to go up
+    --dextinity-asset-selection-dialog-path-bar-min-height: 36px;
+    // Line between the path bar and the content
+    --dextinity-asset-selection-dialog-divider: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    // Space between the line above the content and the folders and files
+    --dextinity-asset-selection-dialog-content-padding-top: var(--dextinity-space-3);
+    // Gap between the parts of the content, e.g. the folders and the files
+    --dextinity-asset-selection-dialog-content-gap: var(--dextinity-space-6);
+    // Text color of the status at the start of the footer
+    --dextinity-asset-selection-dialog-status-color: var(--dextinity-color-text-subtle);
+}

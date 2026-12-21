@@ -8,6 +8,13 @@ export {
     type AssetLibraryLayoutProps,
     type AssetLibraryLayoutSlotProps,
 } from "./components/assetLibraryLayout/AssetLibraryLayout";
+export {
+    AssetSelectionDialog,
+    type AssetSelectionDialogLabels,
+    type AssetSelectionDialogOwnerState,
+    type AssetSelectionDialogProps,
+    type AssetSelectionDialogSlotProps,
+} from "./components/assetSelectionDialog/AssetSelectionDialog";
 export type { AssetThumbnailBadge, AssetThumbnailLabels, AssetThumbnailRatio } from "./components/assetThumbnail/AssetThumbnail";
 export type { AssetThumbnailType, FocalPoint } from "./components/assetThumbnail/AssetThumbnail";
 export {

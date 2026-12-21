@@ -111,7 +111,16 @@ function MultiSelectPage() {
             <PatternSteps
                 steps={[
                     { title: "Select", description: `Checkbox in each row, ⇧ selects ranges, ${selectAllKeys} all visible items.` },
-                    { title: "Action bar", description: "Appears at the bottom with the count and the actions for all of them." },
+                    {
+                        title: "Action bar",
+                        description:
+                            "Appears at the bottom with the count and the actions for all of them. Related actions share a menu, so the bar stays one row.",
+                    },
+                    {
+                        title: "Summary",
+                        description:
+                            "Where the page has a detail, it shows a summary of the selected items while more than one is selected: counts, the list with a remove button for each, and what the actions also affect.",
+                    },
                     {
                         title: "Run",
                         description: "Result in a toast, with Undo. Skipped items are named (“1 archived skipped”).",
@@ -123,7 +132,7 @@ function MultiSelectPage() {
                 title="Where"
                 links={[
                     { label: "Job ads", docsId: "page-types-list--docs" },
-                    { label: "Page tree", docsId: "building-blocks-tree-treeview--docs" },
+                    { label: "Page tree", docsId: "page-types-page-tree--docs" },
                     { label: `Assets (${mod}/⇧ as in the Finder)`, docsId: "page-types-finder--docs" },
                 ]}
             />
@@ -136,7 +145,12 @@ function MultiSelectPage() {
             />
             <PatternUses pages={["Selection & toggles", "Tables & paging", "Tree", "Menus & messages"]} />
             <PatternRules
-                dos={["Clear the selection when the search or a filter changes.", "Clicking the row opens the item, the checkbox selects it."]}
+                dos={[
+                    "Clear the selection when the search or a filter changes.",
+                    "Clicking the row opens the item, the checkbox selects it.",
+                    "While more than one item is selected, show a summary of them in the detail instead of the active item.",
+                    "Say why an action doesn't apply to the selection (`disabledReason`).",
+                ]}
                 donts={["Bulk actions without a result message.", "Delete as the first action in the bar."]}
             />
         </PatternPage>
@@ -163,7 +177,8 @@ type Story = StoryObj<typeof meta>;
 /**
  * **Rules**
  *
- * - Do: clear the selection when the search or a filter changes; open the item on a row click, select it with the checkbox.
+ * - Do: clear the selection when the search or a filter changes; open the item on a row click, select it with the checkbox; while more
+ *   than one item is selected, show a summary of them in the detail instead of the active item; say why an action doesn't apply.
  * - Don't: run bulk actions without a result message; put Delete first in the bar.
  */
 export const Default: Story = {

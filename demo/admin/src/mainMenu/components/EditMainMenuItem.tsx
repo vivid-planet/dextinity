@@ -2,6 +2,7 @@ import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
 import {
     Button,
+    CrudMoreActionsMenu,
     FillSpace,
     MainContent,
     messages,
@@ -15,6 +16,7 @@ import {
 } from "@dextinity/admin";
 import { Add, Delete, Preview } from "@dextinity/admin-icons";
 import {
+    ActionLogMenuItem,
     BlockAdminComponentRoot,
     type BlockOutputApi,
     type BlockState,
@@ -151,6 +153,11 @@ const EditMainMenuItem = ({ item }: EditMainMenuItemProps) => {
                     >
                         <FormattedMessage id="pages.pages.page.edit.preview" defaultMessage="Site preview" />
                     </Button>
+                    <CrudMoreActionsMenu
+                        overallActions={[
+                            <ActionLogMenuItem key="actionLog" openIn="dialog" entity="MainMenuItem" entityId={item.id} name={item.node.name} />,
+                        ]}
+                    />
                     <SaveButton disabled={!hasChanges} loading={saving} hasErrors={saveError != null} onClick={handleSaveClick} />
                 </ToolbarActions>
             </Toolbar>

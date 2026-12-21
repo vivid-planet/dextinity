@@ -3,6 +3,7 @@ import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
     Button,
     CrudContextMenu,
+    CrudMoreActionsMenu,
     DataGridToolbar,
     FillSpace,
     type GridColDef,
@@ -14,8 +15,10 @@ import {
     useBufferedRowCount,
     useDataGridRemote,
     usePersistentColumnState,
+    useStackSwitchApi,
 } from "@dextinity/admin";
 import { Add as AddIcon, Edit as EditIcon } from "@dextinity/admin-icons";
+import { ActionLogMenuItem, useAiModeDataGridToolset } from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { DataGridPro, type GridSlotsComponent } from "@mui/x-data-grid-pro";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -57,6 +60,7 @@ function ProductTagsGridToolbar() {
             <GridToolbarQuickFilter />
             <GridFilterButton />
             <FillSpace />
+            <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
             <Button responsive startIcon={<AddIcon />} component={StackLink} pageName="add" payload="add">
                 <FormattedMessage id="productTag.productTagsGrid.newEntry" defaultMessage="New Product Tag" />
             </Button>
@@ -113,6 +117,18 @@ export function ProductTagsGrid() {
             sort: muiGridSortToGql(dataGridProps.sortModel, columns),
         },
         notifyOnNetworkStatusChange: false,
+    });
+    const stackSwitchApi = useStackSwitchApi();
+    useAiModeDataGridToolset({
+        entityName: "product_tag",
+        entityLabel: "product tags",
+        columns,
+        dataGridProps,
+        rows: data?.productTags.nodes ?? [],
+        totalCount: data?.productTags.totalCount,
+        isLoading: loading,
+        openEditForm: (id) => stackSwitchApi.activatePage("edit", id),
+        openAddForm: () => stackSwitchApi.activatePage("add", "add"),
     });
     const rowCount = useBufferedRowCount(data?.productTags.totalCount);
     if (error) {

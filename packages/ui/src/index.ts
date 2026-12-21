@@ -76,6 +76,8 @@ export { type DateRange, DateRangePicker, type DateRangePickerLabels } from "./c
 export { type DateRangePickerOwnerState, type DateRangePickerProps } from "./components/datePicker/DateRangePicker";
 export { DateTimePicker, type DateTimePickerLabels, type DateTimePickerOwnerState } from "./components/datePicker/DateTimePicker";
 export { type DateTimePickerProps } from "./components/datePicker/DateTimePicker";
+export { type DateTimeRange, DateTimeRangePicker, type DateTimeRangePickerLabels } from "./components/datePicker/DateTimeRangePicker";
+export { type DateTimeRangePickerOwnerState, type DateTimeRangePickerProps } from "./components/datePicker/DateTimeRangePicker";
 export { type DateInputErrorLabels } from "./components/datePicker/typedDay";
 export type { DevicePreviewDevice, DevicePreviewLabels } from "./components/devicePreview/DevicePreview";
 export {
@@ -139,6 +141,7 @@ export { Grid, type GridOwnerState, type GridProps } from "./components/grid/Gri
 export {
     HoverActions,
     type HoverActionsOwnerState,
+    type HoverActionsPlacement,
     type HoverActionsProps,
     type HoverActionsSlotProps,
 } from "./components/hoverActions/HoverActions";

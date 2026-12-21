@@ -71,14 +71,14 @@
         "immutable": "^3.8.4",
         "npm-run-all2": "^9.1.0",
         "playwright": "^1.66.0",
-        "prettier": "^3.10.2",
+        "prettier": "^3.10.3",
         "react-dnd": "^16.0.1",
         "react-router": "^8.5.1",
         "remark-gfm": "^4.0.1",
         "storybook": "^11.0.2",
         "storybook-addon-tag-badges": "^4.1.2",
         "typescript": "^6.0.3",
-        "vite": "^8.4.2",
+        "vite": "^8.4.3",
         "vitest": "^5.1.2"
     }
 }

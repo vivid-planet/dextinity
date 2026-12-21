@@ -3,7 +3,9 @@ title: Internationalization (i18n)
 sidebar_position: 6
 ---
 
-The following page describes core translation concepts. We use [FormatJS](https://formatjs.io/) for translations. These design principles were considered:
+The following page describes core translation concepts.
+We use [FormatJS](https://formatjs.io/) for translations.
+These design principles were considered:
 
 - Translations should be updatable without any changes to the codebase
 - [Application workflow](https://formatjs.io/docs/getting-started/application-workflow) from FormatJS
@@ -11,13 +13,17 @@ The following page describes core translation concepts. We use [FormatJS](https:
 
 ## Masking strings
 
-All strings that should be translated must be masked using [`<FormattedMessage />`](https://formatjs.io/docs/react-intl/components#formattedmessage) or, if not possible, [`intl.formatMessage()`](https://formatjs.io/docs/react-intl/api#formatmessage). To ensure that all strings are translated we use the [`react/jsx-no-literals`](https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-literals.md) ESLint rule.
+All strings that should be translated must be masked using [`<FormattedMessage />`](https://formatjs.io/docs/react-intl/components#formattedmessage) or, if not possible, [`intl.formatMessage()`](https://formatjs.io/docs/react-intl/api#formatmessage).
+To ensure that all strings are translated we use the [`react/jsx-no-literals`](https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-literals.md) ESLint rule.
 
-A stable and unique ID must be used to identify the string. IDs must be named camelCase with dots representing hierarchy. Dextinity's own messages are prefixed with `dextinity.`, so don't use that prefix in your application to prevent clashes.
+A stable and unique ID must be used to identify the string.
+IDs must be named camelCase with dots representing hierarchy.
+Dextinity's own messages are prefixed with `dextinity.`, so don't use that prefix in your application to prevent clashes.
 
 :::caution
 
-Translations are lost when an ID changes. Changing an existing ID should be well considered.
+Translations are lost when an ID changes.
+Changing an existing ID should be well considered.
 
 :::
 
@@ -30,11 +36,16 @@ Examples:
 
 ## Extracting strings
 
-All masked strings are extracted using `intl:extract` and pushed to a translation repository. This repository is used to work with the translation vendor. The CI/CD should ensure that changes to the extracted messages are pushed to the translation repository. Subsequently, the messages are pushed from the translation repository to the translation vendor. Updated translations should be synced from the translation vendor back to the translation repository (e.g., by using a repository integration).
+All masked strings are extracted using `intl:extract` and pushed to a translation repository.
+This repository is used to work with the translation vendor.
+The CI/CD should ensure that changes to the extracted messages are pushed to the translation repository.
+Subsequently, the messages are pushed from the translation repository to the translation vendor.
+Updated translations should be synced from the translation vendor back to the translation repository (e.g., by using a repository integration).
 
 ## Including translations
 
-All strings in all languages should be pulled from the translation repository to the application codebase. Use `intl:update` for this.
+All strings in all languages should be pulled from the translation repository to the application codebase.
+Use `intl:update` for this.
 
 ## Compiling translations
 
@@ -90,7 +101,8 @@ const { messages } = useMemo(() => getLanguageConfig(language), [language]);
 
 ## Common Messages
 
-Dextinity provides a set of commonly used messages exported from `@dextinity/admin`. They are already translated and can be used inside applications.
+Dextinity provides a set of commonly used messages exported from `@dextinity/admin`.
+They are already translated and can be used inside applications.
 
 ```ts
 import { messages } from "@dextinity/admin";

@@ -1534,6 +1534,7 @@ type PaginatedWarnings {
 
 enum Permission {
   actionLog
+  aiMode
   blockPreview
   brevoNewsletter
   brevoNewsletterConfig

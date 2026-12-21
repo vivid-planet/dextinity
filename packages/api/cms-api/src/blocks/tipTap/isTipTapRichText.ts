@@ -1,13 +1,15 @@
 import { type Extensions, getSchema } from "@tiptap/core";
 import { type ClassConstructor, plainToInstance } from "class-transformer";
-import { registerDecorator, validate, type ValidationOptions } from "class-validator";
+import { validate, type ValidationOptions } from "class-validator";
 
 import {
     buildExtensions,
-    createTipTapContentValidator,
     type CreateTipTapRichTextBlockOptions,
+    describeValidationErrors,
+    IsTipTapContent,
     resolveTipTapOptions,
 } from "./createTipTapRichTextBlock.js";
+import { buildEmptyTipTapDoc } from "./migrations/convertDraftJsToTipTap.js";
 
 export type { JSONContent as TipTapRichTextContent } from "@tiptap/core";
 
@@ -61,32 +63,26 @@ export function IsTipTapRichText(options: IsTipTapRichTextOptions = {}, validati
         }),
     );
 
-    const isValidTipTapContent = createTipTapContentValidator(schema, {
-        inlineStyles,
-        isValidLinkData: LinkData
-            ? async (data) => {
-                  const validationErrors = await validate(plainToInstance(LinkData, data), { forbidNonWhitelisted: true, whitelist: true });
-                  return validationErrors.length === 0;
-              }
-            : undefined,
-        maxTextBlocks,
-        allowedPlaceholderNames: placeholders.length > 0 ? placeholders.map((placeholder) => placeholder.name) : undefined,
-        listLevelMax,
-        textBlocks: resolvedOptions.textBlocks,
-        defaultTextBlock: resolvedOptions.defaultTextBlock,
-        orderedList: resolvedOptions.orderedList,
-        unorderedList: resolvedOptions.unorderedList,
-        textAlign: resolvedOptions.textAlign,
-    });
-
-    // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
-    return function (object: Object, propertyName: string) {
-        registerDecorator({
-            name: "isTipTapRichText",
-            target: object.constructor,
-            propertyName,
-            options: { message: "$property must be valid TipTap JSON content", ...validationOptions },
-            validator: { validate: isValidTipTapContent },
-        });
-    };
+    return IsTipTapContent(
+        schema,
+        {
+            inlineStyles,
+            findLinkDataError: LinkData
+                ? async (data) => {
+                      const validationErrors = await validate(plainToInstance(LinkData, data), { forbidNonWhitelisted: true, whitelist: true });
+                      return validationErrors.length > 0 ? `no valid link data: ${describeValidationErrors(validationErrors)}` : undefined;
+                  }
+                : undefined,
+            maxTextBlocks,
+            allowedPlaceholderNames: placeholders.length > 0 ? placeholders.map((placeholder) => placeholder.name) : undefined,
+            listLevelMax,
+            textBlocks: resolvedOptions.textBlocks,
+            defaultTextBlock: resolvedOptions.defaultTextBlock,
+            orderedList: resolvedOptions.orderedList,
+            unorderedList: resolvedOptions.unorderedList,
+            textAlign: resolvedOptions.textAlign,
+            emptyContent: buildEmptyTipTapDoc(resolvedOptions),
+        },
+        { decoratorName: "isTipTapRichText", ...validationOptions },
+    );
 }

@@ -5,6 +5,7 @@ import { isFuture, isPast } from "date-fns";
 import type { Request } from "express";
 
 import { AbstractAccessControlService } from "./access-control.service.js";
+import { contentScopeWildcard } from "./content-scope-rules.js";
 import {
     DisablePermissionCheck,
     REQUIRED_PERMISSION_METADATA_KEY,
@@ -261,7 +262,7 @@ export class UserPermissionsService {
                 // being expanded to concrete scopes. Non-enumerable dimensions are covered because the wildcard spans
                 // all declared dimensions, not just the ones present in the available content scopes.
                 const dimensions = await this.getAvailableContentScopeDimensions();
-                contentScopes.push(Object.fromEntries(dimensions.map((dimension) => [dimension.name, "*"])));
+                contentScopes.push(Object.fromEntries(dimensions.map((dimension) => [dimension.name, contentScopeWildcard])));
             } else {
                 contentScopes.push(...userContentScopes);
             }

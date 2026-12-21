@@ -36,7 +36,9 @@ describe("IsTipTapRichText", () => {
             type: "doc",
             content: [{ type: "textBlock", attrs: { textBlock: "heading-1" }, content: [{ type: "text", text: "Hello" }] }],
         });
-        expect(errors[0]?.constraints).toEqual({ isTipTapRichText: "description must be valid TipTap JSON content" });
+        expect(errors[0]?.constraints?.isTipTapRichText).toMatch(
+            /^description must be valid TipTap JSON content, but a text block has a "textBlock"/,
+        );
     });
 
     it("should reject more text blocks than maxTextBlocks", async () => {
@@ -57,7 +59,9 @@ describe("IsTipTapRichText", () => {
             type: "doc",
             content: [paragraph("Link", [{ type: "link", attrs: { data: { url: "not a url" } } }])],
         });
-        expect(errors).toHaveLength(1);
+        expect(errors[0]?.constraints?.isTipTapRichText).toBe(
+            'description must be valid TipTap JSON content, but the "data" of a link mark is no valid link data: url must be a URL address',
+        );
     });
 
     it("should reject a link with data the link class doesn't know", async () => {

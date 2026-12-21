@@ -20,7 +20,6 @@ import { useContentLibrary } from "./ContentLibraryContext";
 import { type ContentPage, findScope, flattenBlocks, flattenPages, libraryScopeId } from "./contentLibraryData";
 import styles from "./contentLibraryPrototype.module.scss";
 import { collectAssetIds, countSubpages } from "./copyContent";
-import { PrototypeSettings } from "./PrototypeSettings";
 import { noWritableScopeReason, useCopyFlow } from "./useCopyFlow";
 
 function removePage(pages: ContentPage[], id: string): ContentPage[] {
@@ -153,15 +152,10 @@ export function ContentLibraryPageTree() {
                     />
                 }
                 toolbar={
-                    isLibrary ? (
-                        <div className={styles.libraryToolbar}>
-                            {settings.role === "editor" && (
-                                <Banner color="info" icon={<Icon name="lock" />}>
-                                    You can view and copy the library’s content. Only library editors can change it.
-                                </Banner>
-                            )}
-                            <PrototypeSettings />
-                        </div>
+                    isLibrary && settings.role === "editor" ? (
+                        <Banner color="info" icon={<Icon name="lock" />}>
+                            You can view and copy the library’s content. Only library editors can change it.
+                        </Banner>
                     ) : undefined
                 }
                 detail={selected != null && <PageDetail page={selected} assetCount={collectAssetIds(selected.blocks).length} actions={actions} />}

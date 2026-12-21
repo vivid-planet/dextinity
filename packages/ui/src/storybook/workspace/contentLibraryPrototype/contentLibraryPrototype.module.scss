@@ -1,21 +1,5 @@
 // Page tree
 
-.libraryToolbar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dextinity-space-3);
-}
-
-.prototypeSettings {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dextinity-space-2) var(--dextinity-space-3);
-    align-items: center;
-    padding: var(--dextinity-space-2) var(--dextinity-space-3);
-    border: var(--dextinity-line-width) dashed var(--dextinity-color-line);
-    border-radius: var(--dextinity-radius-item);
-}
-
 .pageTree :global(.dextinityTreeView__actions) {
     opacity: 1;
 }

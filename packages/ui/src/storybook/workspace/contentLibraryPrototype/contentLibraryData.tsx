@@ -82,8 +82,6 @@ export function getWritableScopeIds(setting: WritableScopesSetting) {
 
 export type Role = "editor" | "libraryEditor";
 
-export const roleLabels: Record<Role, string> = { editor: "Editor", libraryEditor: "Library editor" };
-
 // Assets
 
 type AssetKind = "image" | "video" | "document";

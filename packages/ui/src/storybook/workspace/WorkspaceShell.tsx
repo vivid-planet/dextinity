@@ -36,6 +36,7 @@ import { getLabelOffset } from "./frameElements";
 import type { NoteFocusRequest, NotePage } from "./FrameNotes";
 import { type FrameTool, FrameTools } from "./FrameTools";
 import { hotspotList } from "./hotspots";
+import { OptionsMenu } from "./OptionsMenu";
 import { customPageList, customPagePrefix, type PageTemplate, pageTemplates } from "./pageTemplates";
 import { buildPageTree, getPrototypePageNodeId } from "./prototypePageTree";
 import { humanizePageId, noPageAncestors, workspacePrototypes } from "./prototypes";
@@ -841,6 +842,9 @@ export function WorkspaceShell() {
                         />
 
                         <div className={styles.settings}>
+                            {isPrototypeMode && currentWorkspacePrototype?.options != null && (
+                                <OptionsMenu key={currentWorkspacePrototype.storyId} options={currentWorkspacePrototype.options} />
+                            )}
                             {isPrototypeMode && <ViewMenu />}
                             {isPrototypeMode && (
                                 <IconButton variant="text" color="secondary" aria-label="Present the prototype" onClick={startPresenting}>

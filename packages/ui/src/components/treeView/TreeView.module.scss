@@ -351,13 +351,13 @@
 
 // A narrow tree gives the names the room: the actions show only on the active and the focused row, the status only as its dot
 @container dextinity-tree-view (width < 480px) {
-    // Only keyboard focus inside the row shows the actions: when a click on the status put them in, the status would move away from
-    // under the pointer, and the click would select the row
+    // Focus in the status shows the actions only when it came from the keyboard: when a click on the status put them in, the status
+    // would move away from under the pointer, and the click would select the row
     .actions {
         display: none;
 
         .row[data-selected] > &,
-        .row:has(:focus-visible) > &,
+        .row:focus-within:not(:has(.statusContent :focus:not(:focus-visible))) > &,
         .item:focus-visible > .row > &,
         &:has([aria-expanded="true"]) {
             display: inline-flex;

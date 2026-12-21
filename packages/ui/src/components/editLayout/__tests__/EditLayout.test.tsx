@@ -36,6 +36,21 @@ describe("EditLayout", () => {
         expect(preview.nextElementSibling).toBe(screen.getByText("Blocks"));
     });
 
+    it("renders the file before the editor for media, without the pane switch", () => {
+        const { container } = render(
+            <EditLayout variant="media" header="Header" preview="File" paneSwitch="Switch">
+                Settings
+            </EditLayout>,
+        );
+
+        const root = rootOf(container);
+        expect([root.dataset.variant, root.dataset.preview]).toStrictEqual(["media", ""]);
+        expect(screen.queryByText("Switch")).toBeNull();
+        const preview = screen.getByText("File");
+        expect(preview.className).toContain("dextinityEditLayout__preview");
+        expect(preview.nextElementSibling).toBe(screen.getByText("Settings"));
+    });
+
     it("shows the side column only for a form, and the preview only for the other variants", () => {
         const { container, rerender } = render(
             <EditLayout header="Header" preview="Preview" aside="Status" asideLabel="Status">

@@ -21,7 +21,7 @@ import { Skeleton } from "../skeleton/Skeleton";
 import styles from "./EditLayout.module.scss";
 
 /** How the editor and the preview share an edit page. */
-export type EditLayoutVariant = "page" | "form" | "formWithPreview" | "formWithBlocks";
+export type EditLayoutVariant = "page" | "form" | "formWithPreview" | "formWithBlocks" | "media";
 /** The pane of an edit page shown in narrow layouts. */
 export type EditLayoutPane = "editor" | "preview";
 
@@ -81,6 +81,8 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
      * - `form`: structured content — the fields in sections, optionally with a side column.
      * - `formWithPreview`: the fields on the left, the preview on the right.
      * - `formWithBlocks`: the preview on the left, the fields and blocks on the right.
+     * - `media`: a file such as an image, a video, or a document — the file on the left at its own height, the panel with its settings on
+     *   the right.
      *
      * @defaultValue `"form"`
      */
@@ -90,16 +92,26 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
      * primary action.
      */
     header: ReactNode;
-    /** The preview, e.g. a `DevicePreview`. Shown in all variants but `form`; it fills the viewport's height and stays in view. */
+    /**
+     * The preview, e.g. a `DevicePreview`. Shown in all variants but `form`; it fills the viewport's height and stays in view, except in
+     * `media`.
+     *
+     * In `media`, the preview is the file, e.g. a `FocalPointPicker`, followed by more panels, stacked with a gap. It keeps its own height
+     * and scrolls with the page. To keep the whole file in view, limit its height to `--dextinity-edit-layout-media-max-height`, the room
+     * between the header and the bottom of the viewport.
+     */
     preview?: ReactNode;
     /** The side column of a `form`, e.g. status and the danger zone, as panels stacked with a gap. Stays in view while the form scrolls. */
     aside?: ReactNode;
     /** The accessible name of the side column. */
     asideLabel?: string;
-    /** Switches between the editor and the preview in narrow layouts, e.g. a `SegmentedControl` bound to `pane`; hidden otherwise. */
+    /**
+     * Switches between the editor and the preview in narrow layouts, e.g. a `SegmentedControl` bound to `pane`; hidden otherwise. In
+     * `media`, narrow layouts show the file above the panel, without a switch.
+     */
     paneSwitch?: ReactNode;
     /**
-     * The pane shown in narrow layouts, where only one of editor and preview fits.
+     * The pane shown in narrow layouts, where only one of editor and preview fits. Not used in `media`.
      *
      * @defaultValue `"editor"`
      */
@@ -141,7 +153,7 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 
 /**
  * The layout of an edit page: the header, then the editor next to a preview of the result. Pages always have the preview on the left and
- * the blocks on the right; structured content uses one of the three form variants.
+ * the blocks on the right; structured content uses one of the three form variants, and a file such as an image uses `media`.
  */
 export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function EditLayout(
     {
@@ -235,7 +247,7 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
             <div {...headerProps} ref={setHeaderRef} data-stuck={headerStuck ? "" : undefined}>
                 <StuckHeaderContext.Provider value={headerStuck}>{header}</StuckHeaderContext.Provider>
             </div>
-            {showsPreview && paneSwitch != null && <div {...paneSwitchProps}>{paneSwitch}</div>}
+            {showsPreview && variant !== "media" && paneSwitch != null && <div {...paneSwitchProps}>{paneSwitch}</div>}
             <div {...bodyProps}>
                 {showsPreview && variant !== "formWithPreview" && <div {...previewProps}>{loading ? <PreviewPlaceholder /> : preview}</div>}
                 {resizable && (

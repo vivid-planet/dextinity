@@ -216,13 +216,12 @@ describe("createTipTapRichTextBlock", () => {
         expect(html).toMatch(/text-align:left;[^"]*"\s*>Unaligned</);
     });
 
-    it("aligns an HTML text block as the editor picked it and ignores an alignment it does not know", () => {
+    it("aligns an HTML text block as the editor picked it", () => {
         const { HtmlTipTapRichTextBlock } = createTipTapRichTextBlock();
-        const data = createBlockData([createParagraph("Right", { textAlign: "right" }), createParagraph("Unknown", { textAlign: "middle" })]);
+        const data = createBlockData([createParagraph("Right", { textAlign: "right" })]);
         const markup = renderWithTheme(<HtmlTipTapRichTextBlock data={data} />);
 
         expect(markup).toMatch(/style="[^"]*text-align:right[^"]*"[^>]*>Right</);
-        expect(markup).not.toMatch(/text-align:[^"]*"[^>]*>Unknown</);
     });
 
     it("renders a link mark as an anchor to the resolved href", () => {

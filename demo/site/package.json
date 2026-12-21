@@ -39,7 +39,7 @@
     },
     "dependencies": {
         "@aws-sdk/client-s3": "^3.1193.0",
-        "@base-ui/react": "^1.9.0",
+        "@base-ui/react": "^1.10.0",
         "@dextinity/mail-react": "workspace:*",
         "@dextinity/site-nextjs": "workspace:*",
         "@formatjs/cli": "^6.23.8",

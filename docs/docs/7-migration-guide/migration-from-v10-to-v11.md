@@ -2134,7 +2134,7 @@ grep -rnE "route: \{|component:|render:|RouteComponentProps" src
 
 #### Update the tests
 
-Navigations are asynchronous now, because the routers are data routers. They are applied in a transition after the click or the `navigate()` call.
+Navigations are asynchronous now, because the routers are data routers. They are applied after the click or the `navigate()` call has returned.
 
 - Render tests inside `<RouterMemoryRouter initialEntries={["/products"]}>` instead of passing a `history` object to `<Router>`. Use `initialEntries` and `initialIndex` to set the starting location.
 - Read the location with a small component that calls `useLocation()`, instead of reading `history.location`.

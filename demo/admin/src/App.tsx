@@ -4,6 +4,7 @@ import { ApolloProvider } from "@apollo/client/react";
 import { ErrorDialogHandler, MuiThemeProvider, RouterBrowserRouter, SnackbarProvider, useStoredState } from "@dextinity/admin";
 import { BrevoConfigProvider } from "@dextinity/brevo-admin";
 import {
+    ActionLogDialogProvider,
     AiModeProvider,
     AzureAiTranslatorProvider,
     type ContentScope,
@@ -198,31 +199,33 @@ export function App() {
                                                     <ContentScopeProvider>
                                                         {() => (
                                                             <AzureAiTranslatorProvider enabled showApplyTranslationDialog>
-                                                                <Routes>
-                                                                    <Route
-                                                                        path="preview/*"
-                                                                        element={
-                                                                            <SitePreview
-                                                                                resolvePath={(path: string, scope) => {
-                                                                                    return `/${scope.language}${path}`;
-                                                                                }}
-                                                                            />
-                                                                        }
-                                                                    />
-                                                                    <Route
-                                                                        path="*"
-                                                                        element={
-                                                                            <AiModeProvider
-                                                                                webComponentScriptSrc={config.aiHubWebComponentScriptSrc}
-                                                                                widgetId={config.aiHubWidgetId}
-                                                                                aiHubProxyUrl={`${config.apiUrl}/ai-hub`}
-                                                                                mcpServerUrl={`${config.apiUrl}/mcp`}
-                                                                            >
-                                                                                <AppMasterLayout />
-                                                                            </AiModeProvider>
-                                                                        }
-                                                                    />
-                                                                </Routes>
+                                                                <ActionLogDialogProvider>
+                                                                    <Routes>
+                                                                        <Route
+                                                                            path="preview/*"
+                                                                            element={
+                                                                                <SitePreview
+                                                                                    resolvePath={(path: string, scope) => {
+                                                                                        return `/${scope.language}${path}`;
+                                                                                    }}
+                                                                                />
+                                                                            }
+                                                                        />
+                                                                        <Route
+                                                                            path="*"
+                                                                            element={
+                                                                                <AiModeProvider
+                                                                                    webComponentScriptSrc={config.aiHubWebComponentScriptSrc}
+                                                                                    widgetId={config.aiHubWidgetId}
+                                                                                    aiHubProxyUrl={`${config.apiUrl}/ai-hub`}
+                                                                                    mcpServerUrl={`${config.apiUrl}/mcp`}
+                                                                                >
+                                                                                    <AppMasterLayout />
+                                                                                </AiModeProvider>
+                                                                            }
+                                                                        />
+                                                                    </Routes>
+                                                                </ActionLogDialogProvider>
                                                             </AzureAiTranslatorProvider>
                                                         )}
                                                     </ContentScopeProvider>

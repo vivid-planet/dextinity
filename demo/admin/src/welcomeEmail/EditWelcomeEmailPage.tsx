@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import {
     Alert,
     Button,
+    CrudMoreActionsMenu,
     FillSpace,
     MainContent,
     messages,
@@ -17,6 +18,7 @@ import {
 } from "@dextinity/admin";
 import { OpenNewTabAlternative, Send } from "@dextinity/admin-icons";
 import {
+    ActionLogMenuItem,
     BlockAdminComponentRoot,
     BlockPreviewWithTabs,
     type BlockState,
@@ -239,6 +241,13 @@ export function EditWelcomeEmailPage(): JSX.Element | null {
                 </ToolbarTitleItem>
                 <FillSpace />
                 <ToolbarActions>
+                    {data?.welcomeEmail && (
+                        <CrudMoreActionsMenu
+                            overallActions={[
+                                <ActionLogMenuItem key="actionLog" openIn="dialog" entity="WelcomeEmail" entityId={data.welcomeEmail.id} />,
+                            ]}
+                        />
+                    )}
                     <Tooltip title={hasChanges ? lastSavedVersionHint : ""}>
                         <Button variant="outlined" startIcon={<OpenNewTabAlternative />} disabled={!hasSavedEmail} onClick={handleOpenInSite}>
                             <FormattedMessage id="welcomeEmail.edit.openInSite" defaultMessage="Open in site" />

@@ -120,7 +120,7 @@ interface AssetSelectionProps {
 function AssetSelection({ open, onOpenChange, title, accept, value, onChoose, assets, onAssetsChange }: AssetSelectionProps) {
     const [location, setLocation] = useState<Location>({ folderId: value?.folderId ?? null, search: "", kind: null });
     const [selectedId, setSelectedId] = useState(value?.id);
-    const [uploads, setUploads] = useState<Array<DropzoneUpload & { progress: number; file: File }>>([]);
+    const [uploads, setUploads] = useState<Array<DropzoneUpload & { progress: number; file: File; folderId: string }>>([]);
     const uploadInputRef = useRef<HTMLInputElement>(null);
     const itemsRef = useRef<HTMLDivElement>(null);
     const focusesItemsRef = useRef(false);
@@ -154,7 +154,7 @@ function AssetSelection({ open, onOpenChange, title, accept, value, onChoose, as
     function upload(newFiles: File[]) {
         setUploads((current) => [
             ...current,
-            ...newFiles.map((file, index) => ({ id: `upload-${Date.now()}-${index}`, name: file.name, progress: 0, file })),
+            ...newFiles.map((file, index) => ({ id: `upload-${Date.now()}-${index}`, name: file.name, progress: 0, file, folderId: uploadFolderId })),
         ]);
     }
 
@@ -170,7 +170,7 @@ function AssetSelection({ open, onOpenChange, title, accept, value, onChoose, as
                     return {
                         id: item.id,
                         name: item.name,
-                        folderId: uploadFolderId,
+                        folderId: item.folderId,
                         type,
                         src: type === "document" ? documentImage : type === "audio" ? undefined : landscapeImage,
                         fileType: item.name.split(".").at(-1)?.toUpperCase() ?? "",
@@ -181,14 +181,14 @@ function AssetSelection({ open, onOpenChange, title, accept, value, onChoose, as
                 onAssetsChange([...assets, ...uploaded]);
                 setSelectedId(uploaded.at(-1)?.id);
                 // Shows the uploaded files, also when they went into Imagery from the top
-                setLocation((current) => ({ ...current, folderId: uploadFolderId }));
+                setLocation((current) => ({ ...current, folderId: uploaded.at(-1)?.folderId ?? current.folderId }));
                 setUploads([]);
             } else {
                 setUploads((current) => current.map((item) => ({ ...item, progress: Math.min(1, item.progress + 0.25) })));
             }
         }, 250);
         return () => window.clearTimeout(timer);
-    }, [uploads, assets, onAssetsChange, uploadFolderId]);
+    }, [uploads, assets, onAssetsChange]);
 
     const crumbs: BreadcrumbsItem[] = [
         searching || location.folderId != null ? { label: "Assets", onClick: () => openFolder(null) } : { label: "Assets" },

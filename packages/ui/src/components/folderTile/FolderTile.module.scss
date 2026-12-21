@@ -1,0 +1,142 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+.root {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--dextinity-folder-tile-icon-box-size) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--dextinity-folder-tile-gap);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: var(--dextinity-folder-tile-padding);
+    border-radius: var(--dextinity-folder-tile-radius);
+    background: var(--dextinity-folder-tile-background);
+    box-shadow: var(--dextinity-folder-tile-shadow);
+    font-family: var(--dextinity-font-family-text);
+    color: var(--dextinity-color-text);
+    outline: none;
+    transition:
+        box-shadow var(--dextinity-motion-duration-short) var(--dextinity-motion-easing),
+        background var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    @include forced-colors.surface;
+    @include forced-colors.edge;
+
+    &:is(button, a, [tabindex], [role="option"]) {
+        cursor: pointer;
+
+        &:not(:disabled, [aria-disabled="true"], [data-disabled]):hover {
+            box-shadow: var(--dextinity-folder-tile-shadow-hover);
+        }
+    }
+
+    &[data-selected],
+    &[data-selected]:hover {
+        box-shadow: var(--dextinity-folder-tile-selected-shadow);
+
+        @include forced-colors.edge(2px, Highlight);
+    }
+
+    &[data-droptarget],
+    &[data-droptarget]:hover {
+        background: var(--dextinity-folder-tile-drop-target-background);
+        box-shadow: var(--dextinity-folder-tile-drop-target-shadow);
+
+        @include forced-colors.edge(3px, Highlight);
+    }
+
+    &:focus-visible,
+    &:focus-visible:hover {
+        box-shadow: var(--dextinity-focus-ring);
+
+        @include forced-colors.focus-ring;
+    }
+}
+
+// The checkbox sits on the icon and replaces it where it shows: while the pointer is over it or it has focus, on a selected folder,
+// and on every folder while the user selects. So a click elsewhere on the tile clearly opens the folder.
+.icon,
+.checkbox {
+    display: grid;
+    grid-area: 1 / 1;
+    place-items: center;
+    inline-size: var(--dextinity-folder-tile-icon-box-size);
+    block-size: var(--dextinity-folder-tile-icon-box-size);
+    transition: opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+}
+
+.icon {
+    border-radius: var(--dextinity-folder-tile-icon-radius);
+    background: var(--dextinity-folder-tile-icon-background);
+    color: var(--dextinity-folder-tile-icon-foreground);
+
+    @include forced-colors.surface;
+}
+
+.checkbox,
+.actions {
+    opacity: var(--dextinity-folder-tile-idle-opacity);
+
+    @media (hover: none), (forced-colors: active) {
+        opacity: 1;
+    }
+}
+
+.checkbox {
+    &:is(:hover, :focus-within),
+    .root:is([data-selected], [data-selecting]) > & {
+        opacity: 1;
+    }
+}
+
+.root:has(> .checkbox:is(:hover, :focus-within)) > .icon,
+.root:is([data-selected], [data-selecting]):has(> .checkbox) > .icon {
+    opacity: 0;
+}
+
+// Where the checkbox always shows, the icon makes room for it
+@media (hover: none), (forced-colors: active) {
+    .root:has(> .checkbox) > .icon {
+        opacity: 0;
+    }
+}
+
+.text {
+    display: flex;
+    grid-column: 2;
+    flex-direction: column;
+    gap: 1px;
+    min-inline-size: 0;
+}
+
+.title,
+.meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.title {
+    font-size: var(--dextinity-folder-tile-title-font-size);
+    font-weight: var(--dextinity-font-weight-medium);
+    line-height: var(--dextinity-typography-section-line-height);
+}
+
+.meta {
+    color: var(--dextinity-folder-tile-meta-foreground);
+    font-size: var(--dextinity-folder-tile-meta-font-size);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+}
+
+.actions {
+    display: flex;
+    grid-column: 3;
+    align-items: center;
+    gap: var(--dextinity-space-0-5);
+
+    .root:is(:hover, :focus-within, [data-selected]) > &,
+    &:has([aria-expanded="true"]) {
+        opacity: 1;
+    }
+}

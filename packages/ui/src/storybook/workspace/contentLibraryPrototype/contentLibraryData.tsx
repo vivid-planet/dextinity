@@ -145,7 +145,7 @@ const libraryAssetList: LibraryAsset[] = [
     libraryAsset("product-datasheet", "datasheet.pdf", "lib-documents", sampleOf("document", 3)),
 ];
 
-export function findLibraryAsset(id: string) {
+function findLibraryAsset(id: string) {
     return libraryAssetList.find((asset) => asset.id === id);
 }
 

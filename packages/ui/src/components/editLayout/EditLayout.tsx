@@ -120,7 +120,8 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
     stickyHeader?: boolean;
     /**
      * The width of the editor panel of a `page` in pixels. Unset, the panel takes the width of `--dextinity-edit-layout-panel-width`.
-     * The preview keeps at least `--dextinity-edit-layout-preview-min-width`, so a narrower window makes the panel narrower.
+     * The panel stays between `--dextinity-edit-layout-panel-min-width` and `--dextinity-edit-layout-panel-max-width`, and the preview
+     * keeps at least `--dextinity-edit-layout-preview-min-width`, so a narrower window makes the panel narrower.
      */
     panelWidth?: number;
     /**
@@ -318,6 +319,10 @@ function PanelResizeHandle({ rootRef, editorRef, width, onWidthChange, label, sl
     }
 
     function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+        // Only the main button drags, so a right click opens the context menu without resizing
+        if (event.button !== 0) {
+            return;
+        }
         event.currentTarget.setPointerCapture(event.pointerId);
         // The panel is at the inline end, so the handle widens it when it moves towards the inline start
         const direction = rootRef.current != null && getComputedStyle(rootRef.current).direction === "rtl" ? 1 : -1;

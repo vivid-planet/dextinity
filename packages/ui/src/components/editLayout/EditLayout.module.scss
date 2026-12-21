@@ -27,12 +27,16 @@
     }
 
     &[data-variant="page"] {
-        // With a width set through the resize handle, `--_panel-width` is set, and the panel gets narrower than that width when the preview
-        // would get narrower than its smallest width. Without it, `--_resized-columns` is invalid and the token's width applies.
+        // With a width set through the resize handle, `--_panel-width` is set. The panel stays within its smallest and largest width, and
+        // gets narrower when the preview would get narrower than its smallest width. Without it, `--_resized-columns` is invalid and the
+        // token's width applies.
         --_resized-columns: minmax(0, 1fr)
             clamp(
                 var(--dextinity-edit-layout-panel-min-width),
-                100% - var(--dextinity-edit-layout-preview-min-width) - var(--dextinity-edit-layout-gap),
+                min(
+                    100% - var(--dextinity-edit-layout-preview-min-width) - var(--dextinity-edit-layout-gap),
+                    var(--dextinity-edit-layout-panel-max-width)
+                ),
                 var(--_panel-width)
             );
         --_columns: var(--_resized-columns, minmax(0, 1fr) var(--dextinity-edit-layout-panel-width));

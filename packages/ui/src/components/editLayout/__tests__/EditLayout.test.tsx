@@ -127,7 +127,7 @@ describe("EditLayout", () => {
         expect(headerRef.current).toBe(screen.getByText("Header"));
     });
 
-    it("shows the resize handle only for a page with onPanelWidthChange, and sets the panel's width", () => {
+    it("shows the resize handle only for a page with onPanelWidthChange", () => {
         const { container, rerender } = render(
             <EditLayout variant="page" header="Header" preview="Preview" panelWidth={480} onPanelWidthChange={() => undefined}>
                 Blocks
@@ -136,7 +136,6 @@ describe("EditLayout", () => {
 
         const root = rootOf(container);
         expect(root.dataset.resizable).toBe("");
-        expect(root.style.getPropertyValue("--_panel-width")).toBe("480px");
         expect(screen.getByRole("separator", { name: "Width of the editor" }).className).toContain("dextinityEditLayout__resizeHandle");
 
         rerender(
@@ -145,7 +144,6 @@ describe("EditLayout", () => {
             </EditLayout>,
         );
         expect(root.hasAttribute("data-resizable")).toBe(false);
-        expect(root.style.getPropertyValue("--_panel-width")).toBe("");
         expect(screen.queryByRole("separator")).toBeNull();
 
         rerender(

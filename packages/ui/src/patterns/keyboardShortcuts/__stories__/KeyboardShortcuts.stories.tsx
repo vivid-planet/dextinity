@@ -29,6 +29,11 @@ const pageTree: KeyboardShortcutListItem[] = [
     { keyboardShortcut: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"], description: "Move, expand and collapse" },
     { keyboardShortcut: "Enter", description: "Edit" },
     { keyboardShortcut: "Space", description: "Select" },
+    { keyboardShortcut: "mod+c", description: "Copy" },
+    { keyboardShortcut: "mod+x", description: "Cut, to move" },
+    { keyboardShortcut: "mod+v", description: "Paste inside the focused page" },
+    { keyboardShortcut: "shift+mod+v", description: "Paste after the focused page" },
+    { keyboardShortcut: "Escape", description: "Cancel the cut" },
 ];
 
 const finder: KeyboardShortcutListItem[] = [

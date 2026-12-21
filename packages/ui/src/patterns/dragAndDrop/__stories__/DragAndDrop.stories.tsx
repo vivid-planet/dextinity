@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { AssetThumbnail } from "../../../components/assetThumbnail/AssetThumbnail";
 import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
 import { Icon } from "../../../components/icon/Icon";
+import { IconButton } from "../../../components/iconButton/IconButton";
 import { formatKeyboardShortcut } from "../../../components/keyboardShortcut/formatKeyboardShortcut";
 import { useKeyboardShortcutPlatform } from "../../../components/keyboardShortcut/keyboardShortcutPlatform";
 import { ToastViewport } from "../../../components/toast/ToastViewport";
@@ -13,6 +14,7 @@ import { useToasts } from "../../../components/toast/useToasts";
 import { type TreeNode, TreeView, type TreeViewMove } from "../../../components/treeView/TreeView";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { storyModKey } from "../../../storybook/keyboardPlatformDecorator";
+import { MovePagesDialog } from "../../../storybook/patterns/MovePagesDialog";
 import {
     PatternExample,
     PatternKeyboardShortcuts,
@@ -111,8 +113,20 @@ function DragAndDropExample() {
     const [expandedIds, setExpandedIds] = useState(["careers"]);
     const [selectedId, setSelectedId] = useState<string>();
     const [blocks, setBlocks] = useState(initialBlocks);
+    const [moveDialog, setMoveDialog] = useState<{ key: number; open: boolean; id?: string }>({ key: 0, open: false });
     const { toasts, add, dismiss } = useToasts();
     const { perform } = useUndoToast({ addToast: add });
+
+    const movePage = (move: TreeViewMove) => {
+        const previous = pages;
+        const target = findLabel(pages, move.targetId);
+        perform({
+            run: () => setPages(applyMove(pages, move)),
+            undo: () => setPages(previous),
+            message: `“${findLabel(pages, move.id)}” moved ${move.position === "inside" ? "into" : move.position} “${target}”`,
+            icon: <Icon name="move" />,
+        });
+    };
 
     return (
         <PatternExample>
@@ -127,15 +141,29 @@ function DragAndDropExample() {
                         selectedId={selectedId}
                         onSelect={setSelectedId}
                         draggable
-                        onMove={(move) => {
-                            const previous = pages;
-                            const target = findLabel(pages, move.targetId);
-                            perform({
-                                run: () => setPages(applyMove(pages, move)),
-                                undo: () => setPages(previous),
-                                message: `“${findLabel(pages, move.id)}” moved ${move.position === "inside" ? "into" : move.position} “${target}”`,
-                                icon: <Icon name="move" />,
-                            });
+                        onMove={movePage}
+                        renderActions={(node) => (
+                            <IconButton
+                                aria-label={`Move “${node.label}”…`}
+                                variant="text"
+                                color="secondary"
+                                size="small"
+                                onClick={() => setMoveDialog((dialog) => ({ key: dialog.key + 1, open: true, id: node.id }))}
+                            >
+                                <Icon name="page-move" />
+                            </IconButton>
+                        )}
+                    />
+                    <MovePagesDialog
+                        key={moveDialog.key}
+                        open={moveDialog.open}
+                        onOpenChange={(open) => setMoveDialog((dialog) => ({ ...dialog, open }))}
+                        nodes={pages}
+                        movingIds={moveDialog.id != null ? [moveDialog.id] : []}
+                        onMove={(targetId) => {
+                            if (moveDialog.id != null) {
+                                movePage({ id: moveDialog.id, targetId, position: "inside" });
+                            }
                         }}
                     />
                 </div>
@@ -177,7 +205,11 @@ function DragAndDropPage() {
             <PatternSection title="Where">
                 <PatternLegend
                     items={[
-                        { title: "Page tree", description: "Move pages; a line shows where they land, a folder target stands out." },
+                        {
+                            title: "Page tree",
+                            description:
+                                "Move pages; a line shows where they land, a folder target stands out. Dragging a checked page moves all checked pages.",
+                        },
                         {
                             title: "Finder",
                             description: `Files and folders onto folders, also in the sidebar and path bar. Several with ${formatKeyboardShortcut("mod+a", apple)[0]}/⇧.`,
@@ -200,17 +232,27 @@ function DragAndDropPage() {
                     </PatternSpec>
                 </PatternSpecs>
             </PatternSection>
+            <PatternSection
+                title="Move… with a tree picker"
+                description="The way without dragging for trees and folders: “Move…” in the item's menu or the bulk action bar opens a dialog that picks the new parent in a tree. The tree leaves out the moving items and the items below them, opens where they are now, and has a filter. A line below the tree says where they will land; “Move” stays disabled until a parent is picked."
+            />
             <PatternKeyboardShortcuts
                 title="Keyboard alternative"
                 description="Everything that can be dragged also works through the “Move to …” menu and the keyboard."
                 keyboardShortcuts={[
                     { keyboardShortcut: ["mod+x", "mod+v"], description: "Cut and paste (page tree)" },
+                    { keys: ["Move…"], description: "Pick the new parent in a tree (page tree, finder)" },
                     { keyboardShortcut: ["ArrowUp", "ArrowDown"], description: "Move a block (on its grip)" },
                     { keys: ["Right-click"], description: "Move to … (finder)" },
                 ]}
             />
             <PatternRules
-                dos={["Invalid targets don't react.", "After dropping, a toast with Undo."]}
+                dos={[
+                    "Invalid targets don't react.",
+                    "After dropping, a toast with Undo.",
+                    "Dragging a checked item moves all checked items.",
+                    "“Move…” with a tree picker next to dragging.",
+                ]}
                 donts={["Dragging as the only way.", "Letting a folder be dropped into itself."]}
             />
         </PatternPage>
@@ -237,7 +279,8 @@ type Story = StoryObj<typeof meta>;
 /**
  * **Rules**
  *
- * - Do: let invalid targets not react; show a toast with Undo after dropping.
+ * - Do: let invalid targets not react; show a toast with Undo after dropping; move all checked items when a checked item is dragged;
+ *   offer “Move…” with a tree picker next to dragging.
  * - Don't: make dragging the only way; let a folder be dropped into itself.
  */
 export const Default: Story = {
@@ -276,5 +319,27 @@ export const MoveBlockWithKeyboard: Story = {
         await userEvent.keyboard("{ArrowDown}");
         await waitFor(() => expect(canvas.getByText("“Hero” moved")).toBeVisible());
         await expect(within(blocks).getAllByRole("listitem")[1]).toHaveTextContent("Hero");
+    },
+};
+
+/**
+ * “Move…” picks the new parent in a tree that leaves out the moving page; the page becomes its last child, and the toast offers Undo.
+ */
+export const MoveWithTreePicker: Story = {
+    render: () => <DragAndDropPage />,
+    play: async ({ canvas }) => {
+        const tree = canvas.getByRole("tree", { name: "Pages" });
+        await userEvent.click(within(tree).getByText("Imprint"));
+        await userEvent.click(canvas.getByRole("button", { name: "Move “Imprint”…" }));
+        const dialog = await screen.findByRole("dialog", { name: "Move “Imprint”" });
+        const picker = within(dialog).getByRole("tree", { name: "New parent page" });
+        await expect(within(picker).queryByText("Imprint")).toBeNull();
+        await expect(within(dialog).getByRole("button", { name: "Move" })).toBeDisabled();
+        await userEvent.click(within(picker).getByText("Careers"));
+        await expect(within(dialog).getByText("“Imprint” becomes the last subpage of “Careers”.")).toBeVisible();
+        await userEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+        await waitFor(() => expect(canvas.getByText("“Imprint” moved into “Careers”")).toBeVisible());
+        const careers = within(tree).getByRole("treeitem", { name: "Careers" });
+        await expect(within(careers).getByRole("treeitem", { name: "Imprint" })).toBeVisible();
     },
 };

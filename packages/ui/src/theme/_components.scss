@@ -83,6 +83,7 @@
 @use "../components/splitButton/SplitButton.tokens" as splitButton;
 @use "../components/statTile/StatTile.tokens" as statTile;
 @use "../components/statusIndicator/StatusIndicator.tokens" as statusIndicator;
+@use "../components/statusMenu/StatusMenu.tokens" as statusMenu;
 @use "../components/switch/Switch.tokens" as switch;
 @use "../components/table/TableRoot.tokens" as tableRoot;
 @use "../components/tabs/Tabs.tokens" as tabs;
@@ -181,6 +182,7 @@
     @include splitButton.tokens;
     @include statTile.tokens;
     @include statusIndicator.tokens;
+    @include statusMenu.tokens;
     @include switch.tokens;
     @include table.tokens;
     @include tableRoot.tokens;

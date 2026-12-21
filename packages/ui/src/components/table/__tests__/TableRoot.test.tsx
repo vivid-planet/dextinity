@@ -120,6 +120,25 @@ describe("TableRoot", () => {
         expect(otherRow).not.toHaveAttribute("data-selected");
     });
 
+    it("emits data-droptarget on a drop target row only", () => {
+        render(
+            <TableRoot aria-label="Files" columnWidths={columnWidths}>
+                <TableBody>
+                    <TableRow dropTarget>
+                        <TableCell>Campaigns</TableCell>
+                    </TableRow>
+                    <TableRow>
+                        <TableCell>hero.jpg</TableCell>
+                    </TableRow>
+                </TableBody>
+            </TableRoot>,
+        );
+
+        const [targetRow, otherRow] = screen.getAllByRole("row");
+        expect(targetRow).toHaveAttribute("data-droptarget", "");
+        expect(otherRow).not.toHaveAttribute("data-droptarget");
+    });
+
     it("passes the table attributes to the table, not to the root", () => {
         const { container } = render(
             <TableRoot aria-label="Job ads" columnWidths={columnWidths} summary="Open job ads">

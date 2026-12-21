@@ -4,6 +4,7 @@ import { Avatar } from "../../../../components/avatar/Avatar";
 import { Breadcrumbs } from "../../../../components/breadcrumbs/Breadcrumbs";
 import { Button } from "../../../../components/button/Button";
 import { ConfirmDialog } from "../../../../components/confirmDialog/ConfirmDialog";
+import { EditLayout } from "../../../../components/editLayout/EditLayout";
 import { EmptyState } from "../../../../components/emptyState/EmptyState";
 import { Field } from "../../../../components/field/Field";
 import { FocalPointPicker } from "../../../../components/focalPointPicker/FocalPointPicker";
@@ -550,57 +551,60 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 
     return (
         <PageTypeShell currentId="assets">
-            <div className={styles.page}>
-                <PageHeader
-                    back={{ label: "Back to the folder", onClick: () => openInLibrary(asset.folderId) }}
-                    breadcrumbs={
-                        <Breadcrumbs
-                            variant="label"
-                            separator="›"
-                            maxItems={4}
-                            items={[
-                                ...[{ id: null, name: "Assets" }, ...getFolderTrail(folders, asset.folderId)].map((segment) => ({
-                                    label: segment.name,
-                                    href: "#assets",
-                                    onClick: () => openInLibrary(segment.id),
-                                })),
-                                { label: draft.name },
-                            ]}
-                        />
-                    }
-                    title={draft.name}
-                    onTitleChange={readOnly ? undefined : (name) => change({ name })}
-                    labels={{ titleInput: "File name" }}
-                    status={
-                        (draft.aiGenerated || asset.archived) && (
-                            <>
-                                {asset.archived && <StatusIndicator status="archived" />}
-                                {draft.aiGenerated && <span className={styles.aiBadge}>AI-generated</span>}
-                            </>
-                        )
-                    }
-                    subtitle={meta.join(" · ")}
-                    actionStatus={readOnly ? undefined : <SaveState state={dirty ? "dirty" : saveState} />}
-                    secondaryActions={[
-                        ...(readOnly ? [] : scopeActions),
-                        { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download([item]) },
-                        ...(readOnly ? [] : editActions),
-                    ]}
-                    primaryAction={
-                        readOnly
-                            ? scopeActions[0]
-                            : {
-                                  label: "Save",
-                                  icon: <Icon name="check" />,
-                                  disabled: !dirty,
-                                  onClick: save,
-                                  tooltip: "Save, applies to all scopes",
-                                  keyboardShortcut: "mod+s",
-                              }
-                    }
-                />
-                <div className={styles.body}>
-                    <div className={styles.mediaColumn}>
+            <EditLayout
+                variant="media"
+                header={
+                    <PageHeader
+                        back={{ label: "Back to the folder", onClick: () => openInLibrary(asset.folderId) }}
+                        breadcrumbs={
+                            <Breadcrumbs
+                                variant="label"
+                                separator="›"
+                                maxItems={4}
+                                items={[
+                                    ...[{ id: null, name: "Assets" }, ...getFolderTrail(folders, asset.folderId)].map((segment) => ({
+                                        label: segment.name,
+                                        href: "#assets",
+                                        onClick: () => openInLibrary(segment.id),
+                                    })),
+                                    { label: draft.name },
+                                ]}
+                            />
+                        }
+                        title={draft.name}
+                        onTitleChange={readOnly ? undefined : (name) => change({ name })}
+                        labels={{ titleInput: "File name" }}
+                        status={
+                            (draft.aiGenerated || asset.archived) && (
+                                <>
+                                    {asset.archived && <StatusIndicator status="archived" />}
+                                    {draft.aiGenerated && <span className={styles.aiBadge}>AI-generated</span>}
+                                </>
+                            )
+                        }
+                        subtitle={meta.join(" · ")}
+                        actionStatus={readOnly ? undefined : <SaveState state={dirty ? "dirty" : saveState} />}
+                        secondaryActions={[
+                            ...(readOnly ? [] : scopeActions),
+                            { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download([item]) },
+                            ...(readOnly ? [] : editActions),
+                        ]}
+                        primaryAction={
+                            readOnly
+                                ? scopeActions[0]
+                                : {
+                                      label: "Save",
+                                      icon: <Icon name="check" />,
+                                      disabled: !dirty,
+                                      onClick: save,
+                                      tooltip: "Save, applies to all scopes",
+                                      keyboardShortcut: "mod+s",
+                                  }
+                        }
+                    />
+                }
+                preview={
+                    <>
                         <Panel className={styles.mediaCard}>
                             <Media
                                 asset={asset}
@@ -613,35 +617,36 @@ export function AssetDetail({ assetId }: { assetId: string }) {
                             />
                         </Panel>
                         {asset.kind === "image" && <CropPreviews asset={asset} draft={draft} />}
-                    </div>
-                    <Panel className={styles.sideCard}>
-                        <Tabs
-                            aria-label="Asset"
-                            value={tab}
-                            onChange={setTab}
-                            items={[
-                                {
-                                    value: "settings",
-                                    label: "Settings",
-                                    panel: readOnly ? (
-                                        <ReadOnlySettings asset={asset} />
-                                    ) : (
-                                        <SettingsTab asset={asset} draft={draft} change={change} onFieldAction={fieldAction} />
-                                    ),
-                                },
-                                { value: "info", label: "Info", panel: <InfoTab asset={asset} /> },
-                                { value: "usages", label: "Usages", count: asset.usages.length || undefined, panel: <UsagesTab asset={asset} /> },
-                                {
-                                    value: "duplicates",
-                                    label: "Duplicates",
-                                    count: duplicates.length || undefined,
-                                    panel: <DuplicatesTab duplicates={duplicates} />,
-                                },
-                            ]}
-                        />
-                    </Panel>
-                </div>
-            </div>
+                    </>
+                }
+            >
+                <Panel className={styles.sideCard}>
+                    <Tabs
+                        aria-label="Asset"
+                        value={tab}
+                        onChange={setTab}
+                        items={[
+                            {
+                                value: "settings",
+                                label: "Settings",
+                                panel: readOnly ? (
+                                    <ReadOnlySettings asset={asset} />
+                                ) : (
+                                    <SettingsTab asset={asset} draft={draft} change={change} onFieldAction={fieldAction} />
+                                ),
+                            },
+                            { value: "info", label: "Info", panel: <InfoTab asset={asset} /> },
+                            { value: "usages", label: "Usages", count: asset.usages.length || undefined, panel: <UsagesTab asset={asset} /> },
+                            {
+                                value: "duplicates",
+                                label: "Duplicates",
+                                count: duplicates.length || undefined,
+                                panel: <DuplicatesTab duplicates={duplicates} />,
+                            },
+                        ]}
+                    />
+                </Panel>
+            </EditLayout>
             <ConfirmDialog
                 open={leave != null}
                 onOpenChange={(open) => {

@@ -205,6 +205,7 @@ Options of `createTipTapRichTextBlock`:
 
 Rendering:
 
+- Text blocks get the alignment the content editor picks, when the CMS block enables `textAlign`. List items stay left-aligned.
 - Each list item renders with the style of its text block. A numbered list keeps counting across items with different styles.
 - **Placeholders render as their literal `{{name}}` text**, for the sending system to substitute in the rendered HTML.
   The value does not pass through React, so **the sending system must HTML-escape each value it substitutes**.

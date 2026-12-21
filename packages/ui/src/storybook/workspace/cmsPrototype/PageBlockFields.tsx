@@ -32,6 +32,7 @@ import {
     blockThumbnail,
     blockTitle,
     blockTypes,
+    countHidden,
     findImage,
     fixedSpaceHeight,
     getOwnErrors,
@@ -72,13 +73,20 @@ interface BlockEditorState {
     showErrors: boolean;
     /** The blocks changed since saving, marked while the user wants to see them. */
     changedIds: Set<string>;
+    /** Whether a block's summary counts the hidden blocks inside it, so they can be found without opening it. */
+    showHiddenInside?: boolean;
     /** Keeps the rows by block ID, to scroll the block selected in the preview into view. */
     rowRef: (id: string) => (element: HTMLElement | null) => void;
 }
 
+function withHiddenInside(block: PageBlock) {
+    const hiddenCount = countHidden(Object.values(block.lists).flat());
+    return [hiddenCount > 0 ? `${hiddenCount} hidden inside` : undefined, blockSummary(block)].filter(Boolean).join(" · ") || undefined;
+}
+
 export const BlockEditorContext = createContext<BlockEditorState | null>(null);
 
-export function useBlockEditor() {
+function useBlockEditor() {
     const editor = useContext(BlockEditorContext);
     if (editor == null) {
         throw new Error("The block editor needs a BlockEditorContext");
@@ -86,7 +94,7 @@ export function useBlockEditor() {
     return editor;
 }
 
-export function pastableBlocks(clipboard: PageBlock[], list: BlockListDefinition) {
+function pastableBlocks(clipboard: PageBlock[], list: BlockListDefinition) {
     return list.isFixed ? [] : clipboard.filter((block) => list.allowedTypes.includes(block.type));
 }
 
@@ -105,7 +113,7 @@ export interface BlockPlace {
     nextId?: string;
 }
 
-export function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPlace; hasEdit?: boolean }) {
+function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPlace; hasEdit?: boolean }) {
     const { actions, clipboard } = useBlockEditor();
     const [open, setOpen] = useState(false);
     const { address, list, index, count } = place;
@@ -173,7 +181,7 @@ export function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: 
     );
 }
 
-export function BlockIcon({ block }: { block: PageBlock }) {
+function BlockIcon({ block }: { block: PageBlock }) {
     const thumbnail = blockThumbnail(block);
     return thumbnail != null ? <img className={styles.blockThumbnail} src={thumbnail} alt="" /> : blockTypes[block.type].icon;
 }
@@ -191,7 +199,7 @@ function isCopyOrPasteTarget(event: KeyboardEvent) {
  * list, ⌘C copies the checked blocks or the focused one, and ⌘V pastes below the focused block.
  */
 export function BlockListEditor({ address, list, blocks }: { address: ListAddress; list: BlockListDefinition; blocks: PageBlock[] }) {
-    const { actions, clipboard, hoveredIds, showErrors, changedIds, rowRef } = useBlockEditor();
+    const { actions, clipboard, hoveredIds, showErrors, changedIds, showHiddenInside, rowRef } = useBlockEditor();
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
     const selectedIds = checkedIds.filter((id) => blockIds.includes(id));
@@ -293,7 +301,7 @@ export function BlockListEditor({ address, list, blocks }: { address: ListAddres
                             onMouseEnter={() => actions.hover(block.id)}
                             onMouseLeave={() => actions.hover(null)}
                             title={blockTitle(block)}
-                            summary={blockSummary(block)}
+                            summary={showHiddenInside ? withHiddenInside(block) : blockSummary(block)}
                             icon={<BlockIcon block={block} />}
                             onSelect={() => actions.open(block.id)}
                             visible={block.visible}
@@ -319,7 +327,7 @@ export function BlockListEditor({ address, list, blocks }: { address: ListAddres
     );
 }
 
-export function BlockFieldControl({
+function BlockFieldControl({
     block,
     field,
     error,
@@ -392,7 +400,7 @@ const largestSpace = spacingScale.at(-1)?.heights.desktop ?? 1;
 /**
  * The fields of a space: a size of the design system's spacing scale, which adapts to the screen, or a fixed height.
  */
-export function SpaceFields({ block }: { block: PageBlock }) {
+function SpaceFields({ block }: { block: PageBlock }) {
     const { actions, device } = useBlockEditor();
     const { fields } = block;
     const isFixed = fields.mode === "fixed";

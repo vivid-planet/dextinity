@@ -7,7 +7,7 @@ import { blockLabel, blockSearchText, blockTitle, blockTypes, getOwnErrors, type
 
 export type BlockFinderFilter = "outline" | "hidden" | "errors" | "changed";
 
-function hasOwnError({ block, ancestors }: OutlineEntry) {
+export function hasOwnError({ block, ancestors }: OutlineEntry) {
     if (!block.visible || ancestors.some((ancestor) => !ancestor.visible)) {
         return false;
     }

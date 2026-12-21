@@ -1,5 +1,5 @@
-import { Fragment, StrictMode } from "react";
-import { Link } from "react-router";
+import { Fragment, StrictMode, Suspense, use } from "react";
+import { Link, useLocation } from "react-router";
 import { cleanup, fireEvent, render, waitFor } from "test-utils";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -46,5 +46,33 @@ test("navigates in StrictMode", async () => {
 
     await waitFor(() => {
         expect(window.location.pathname).toBe("/next");
+    });
+});
+
+test("doesn't run navigations as transitions", async () => {
+    // A transition would keep showing the previous location until the suspended render resolves.
+    // Urgent renders during that time would see the previous location and the transition renders the new one (e.g. alternating DataGrid queries).
+    const pendingPromise = new Promise<never>(() => {});
+    const SuspendOnNext = () => {
+        const location = useLocation();
+        if (location.pathname === "/next") {
+            use(pendingPromise);
+        }
+        return <Link to="/next">next</Link>;
+    };
+
+    const rendered = render(
+        <RouterBrowserRouter>
+            <Suspense fallback="loading">
+                <SuspendOnNext />
+            </Suspense>
+        </RouterBrowserRouter>,
+        { wrapper: Fragment },
+    );
+
+    fireEvent.click(rendered.getByText("next"));
+
+    await waitFor(() => {
+        expect(rendered.getByText("loading")).toBeInTheDocument();
     });
 });

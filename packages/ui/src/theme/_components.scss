@@ -3,6 +3,7 @@
 @use "../components/aiAssistantSwitch/AiAssistantSwitch.tokens" as aiAssistantSwitch;
 @use "../components/appShell/AppShell.tokens" as appShell;
 @use "../components/assetLibraryLayout/AssetLibraryLayout.tokens" as assetLibraryLayout;
+@use "../components/assetSelectionDialog/AssetSelectionDialog.tokens" as assetSelectionDialog;
 @use "../components/assetThumbnail/AssetThumbnail.tokens" as assetThumbnail;
 @use "../components/avatar/Avatar.tokens" as avatar;
 @use "../components/badge/Badge.tokens" as badge;
@@ -103,6 +104,7 @@
     @include aiAssistantSwitch.tokens;
     @include appShell.tokens;
     @include assetLibraryLayout.tokens;
+    @include assetSelectionDialog.tokens;
     @include assetThumbnail.tokens;
     @include avatar.tokens;
     @include badge.tokens;

@@ -1,0 +1,66 @@
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-density-form-gap);
+    max-inline-size: 560px;
+}
+
+.pickerThumbnail {
+    flex: none;
+    inline-size: 24px;
+}
+
+.dropzone {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.items {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--dextinity-space-6);
+}
+
+.folderGrid,
+.fileGrid {
+    display: grid;
+    gap: var(--dextinity-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.folderGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+}
+
+.fileGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+}
+
+.empty {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    padding-block: var(--dextinity-space-8);
+}
+
+.structure {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    align-items: start;
+}
+
+.structureDialog {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+}
+
+.structureContent {
+    min-block-size: 160px;
+}

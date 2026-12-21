@@ -945,7 +945,7 @@ Without an OpenTelemetry SDK, the API does nothing, so projects that don't use t
 {
     "dependencies": {
 +       "@modelcontextprotocol/server": "^2.4.0",
-+       "@nestjs/mcp": "^0.0.4",
++       "@nestjs/mcp": "^1.0.0",
 +       "zod": "^4.6.7",
     }
 }

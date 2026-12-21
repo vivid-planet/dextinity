@@ -570,16 +570,17 @@ export function PagePreview({ blocks, url, openPathIds, hoveredId, onSelect, onH
                 </>
             }
         >
+            {/* Generic elements: in an app, the site renders in a frame, and its landmarks don't mix with the app's */}
             <div className={styles.site} onMouseLeave={() => onHover(null)}>
-                <header className={styles.siteHeader}>
+                <div className={styles.siteHeader}>
                     <span className={styles.siteLogo}>{sampleSite.name}</span>
-                    <nav className={styles.siteNav}>
+                    <div className={styles.siteNav}>
                         {sampleSite.navigation.map((item) => (
                             <span key={item}>{item}</span>
                         ))}
-                    </nav>
-                </header>
-                <main>{blocks.map(renderBlock)}</main>
+                    </div>
+                </div>
+                <div>{blocks.map(renderBlock)}</div>
             </div>
         </DevicePreview>
     );

@@ -1,6 +1,7 @@
 import { createColumnHelper, type OnChangeFn, type SortingState } from "@tanstack/react-table";
 import { createContext, useContext } from "react";
 
+import { Badge } from "../../../../components/badge/Badge";
 import { Checkbox } from "../../../../components/checkbox/Checkbox";
 import { Icon } from "../../../../components/icon/Icon";
 import { TableCell } from "../../../../components/table/TableCell";
@@ -9,7 +10,7 @@ import { Table } from "../../../../table/table/Table";
 import { type DefaultTableFeatures, useTable } from "../../../../table/table/useTable";
 import styles from "./assetLibrary.module.scss";
 import { formatBytes, formatModified, kindLabels, type LibraryFolder } from "./assetLibraryData";
-import { AssetBadges, AssetPreview, ItemMenu, ItemName, itemName, useItemHandlers } from "./LibraryItems";
+import { assetBadges, AssetPreview, ItemMenu, ItemName, itemName, useItemHandlers } from "./LibraryItems";
 import { getRelativePath, type LibraryItem } from "./libraryView";
 
 interface AssetTableProps {
@@ -96,12 +97,13 @@ const nameColumn = columnHelper.accessor(itemName, {
                     <Icon name="folder" />
                 </span>
             ) : (
-                <span className={styles.rowPreview}>
-                    <AssetPreview asset={row.original.asset} />
-                </span>
+                // Too small for the badges and the play mark; the missing alt text shows after the name instead
+                <AssetPreview asset={row.original.asset} badges={[]} duration={undefined} className={styles.rowThumbnail} />
             )}
             <ItemName item={row.original} className={styles.rowName} />
-            {row.original.type === "file" && <AssetBadges asset={row.original.asset} />}
+            {row.original.type === "file" && assetBadges(row.original.asset).includes("missingAlt") && (
+                <Badge variant="warning" tooltip="Alt text missing" />
+            )}
         </span>
     ),
 });
@@ -146,7 +148,7 @@ const otherColumns = [
         ...actionsColumn(),
         cell: ({ row }) => (
             <TableCell align="end">
-                <ItemMenu item={row.original} className={styles.rowMenu} />
+                <ItemMenu item={row.original} />
             </TableCell>
         ),
     }),
@@ -185,6 +187,7 @@ export function AssetTable({ items, sorting, onSortingChange, ...contextValue }:
                 getRowProps={({ original: item }) => ({
                     ...(item.type === "folder" ? handlers.getDropTargetProps(item.folder.id, item.folder.name) : {}),
                     selected: handlers.isSelected(item.id),
+                    dropTarget: item.type === "folder" && handlers.isDropTarget(item.folder.id),
                     className: styles.row,
                     "data-dragging": handlers.draggingIds.includes(item.id) ? "" : undefined,
                     draggable: handlers.renamingId !== item.id,

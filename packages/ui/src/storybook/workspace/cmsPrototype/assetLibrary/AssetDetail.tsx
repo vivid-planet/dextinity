@@ -392,9 +392,7 @@ function DuplicatesTab({ duplicates }: { duplicates: LibraryAsset[] }) {
         <div className={styles.cardList}>
             {duplicates.map((duplicate) => (
                 <div key={duplicate.id} className={styles.duplicate}>
-                    <span className={styles.duplicatePreview}>
-                        <AssetPreview asset={duplicate} />
-                    </span>
+                    <AssetPreview asset={duplicate} badges={[]} duration={undefined} className={styles.duplicatePreview} />
                     <span className={styles.usageText}>
                         <span className={styles.strong}>{duplicate.name}</span>
                         <span className={styles.muted}>Identical content · {describeAsset(duplicate)}</span>

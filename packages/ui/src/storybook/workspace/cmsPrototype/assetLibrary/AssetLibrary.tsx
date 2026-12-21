@@ -1,20 +1,12 @@
 import { functionalUpdate } from "@tanstack/react-table";
-import {
-    type ChangeEvent,
-    type DragEvent,
-    type KeyboardEvent,
-    type MouseEvent,
-    type RefObject,
-    useEffect,
-    useLayoutEffect,
-    useRef,
-    useState,
-} from "react";
+import { type ChangeEvent, type DragEvent, type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 
 import { useMediaQuery } from "../../../../components/appShell/useMediaQuery";
+import { AssetLibraryLayout } from "../../../../components/assetLibraryLayout/AssetLibraryLayout";
 import { Breadcrumbs, type BreadcrumbsItem } from "../../../../components/breadcrumbs/Breadcrumbs";
 import { BulkActionBar, type BulkActionBarAction } from "../../../../components/bulkActionBar/BulkActionBar";
 import { Button } from "../../../../components/button/Button";
+import { Dropzone } from "../../../../components/dropzone/Dropzone";
 import { EmptyState } from "../../../../components/emptyState/EmptyState";
 import { FilterBar } from "../../../../components/filterBar/FilterBar";
 import { FilterChip } from "../../../../components/filterChip/FilterChip";
@@ -27,7 +19,6 @@ import { MenuRadioItem } from "../../../../components/menu/MenuRadioItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../../components/pageHeader/PageHeader";
 import { Pagination } from "../../../../components/pagination/Pagination";
-import { Panel } from "../../../../components/panel/Panel";
 import { ProgressBar } from "../../../../components/progressBar/ProgressBar";
 import { SegmentedControl } from "../../../../components/segmentedControl/SegmentedControl";
 import { useSelection } from "../../../../components/selection/useSelection";
@@ -75,66 +66,8 @@ function kindOfFile(file: File): AssetKind {
     return file.type.startsWith("audio/") ? "audio" : "document";
 }
 
-/** Space kept free below the card, so that its edge stays visible. */
-const cardBottomGap = 24;
-
-/**
- * The height that lets the element end at the bottom of the window, so that the card's footer always stays in view while its
- * content scrolls. Never less than a usable minimum, e.g. in a short window. Off in smaller windows, where the page scrolls.
- */
-function useFillViewportHeight(ref: RefObject<HTMLElement | null>, enabled: boolean) {
-    const [height, setHeight] = useState<number>();
-    useLayoutEffect(() => {
-        if (!enabled) {
-            setHeight(undefined);
-            return;
-        }
-        const measure = () => {
-            const element = ref.current;
-            if (element == null) {
-                return;
-            }
-            const top = element.getBoundingClientRect().top + window.scrollY;
-            setHeight(Math.max(480, window.innerHeight - top - cardBottomGap));
-        };
-        measure();
-        window.addEventListener("resize", measure);
-        const observer = new ResizeObserver(measure);
-        if (ref.current?.parentElement) {
-            observer.observe(ref.current.parentElement);
-        }
-        return () => {
-            window.removeEventListener("resize", measure);
-            observer.disconnect();
-        };
-    }, [ref, enabled]);
-    return height;
-}
-
-function useToolbarHeight(toolbarRef: RefObject<HTMLElement | null>, frameRef: RefObject<HTMLElement | null>) {
-    useLayoutEffect(() => {
-        const toolbar = toolbarRef.current;
-        const frame = frameRef.current;
-        if (toolbar == null || frame == null) {
-            return;
-        }
-        const observer = new ResizeObserver(() => {
-            frame.style.setProperty("--toolbar-height", `${toolbar.getBoundingClientRect().height}px`);
-        });
-        observer.observe(toolbar);
-        return () => {
-            observer.disconnect();
-            frame.style.removeProperty("--toolbar-height");
-        };
-    }, [toolbarRef, frameRef]);
-}
-
 function quoteFolderNames(folders: LibraryFolder[], folderIds: string[]) {
     return [...new Set(folderIds)].map((folderId) => `“${getFolder(folders, folderId)?.name}”`).join(", ");
-}
-
-function isFileDrag(event: DragEvent) {
-    return event.dataTransfer.types.includes("Files");
 }
 
 export function AssetLibrary() {
@@ -146,19 +79,11 @@ export function AssetLibrary() {
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [draggingIds, setDraggingIds] = useState<string[]>([]);
     const [dropTarget, setDropTarget] = useState<string | null>(null);
-    const [fileDragOver, setFileDragOver] = useState(false);
     const [uploads, setUploads] = useState<Upload[]>([]);
     const [sortOpen, setSortOpen] = useState(false);
     const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
     const uploadInputRef = useRef<HTMLInputElement>(null);
-    const cardRef = useRef<HTMLDivElement>(null);
-    const toolbarRef = useRef<HTMLDivElement>(null);
-    // Wide windows keep the card at the window's height and scroll inside it; smaller ones scroll the page, with the toolbar and the
-    // footer sticking to the edges, so that the files get all the room
-    const fillsWindow = useMediaQuery("(width >= 1024px)");
     const isPhone = useMediaQuery("(width < 768px)");
-    const cardHeight = useFillViewportHeight(cardRef, fillsWindow);
-    useToolbarHeight(toolbarRef, cardRef);
     const [filterOpen, setFilterOpen] = useState(false);
     const activeFilterCount = countActiveFilters(location);
     const columnSort = getLibrarySort(location.sorting);
@@ -389,9 +314,10 @@ export function AssetLibrary() {
                     setDraggingIds([]);
                     setDropTarget(null);
                 },
-                "data-drop-target": dropTarget === key ? "" : undefined,
             };
         },
+        isDropTarget: (folderId) => dropTarget === (folderId ?? "root"),
+        selecting: selectedIds.length > 0,
     };
 
     const trail = getFolderTrail(folders, location.folderId);
@@ -409,7 +335,14 @@ export function AssetLibrary() {
         return {
             label: crumb.label,
             onClick: () => openFolder(crumb.folderId ?? null),
-            render: <button type="button" className={styles.crumb} {...dropProps} />,
+            render: (
+                <button
+                    type="button"
+                    className={styles.crumb}
+                    {...dropProps}
+                    data-drop-target={handlers.isDropTarget(crumb.folderId) ? "" : undefined}
+                />
+            ),
         };
     });
 
@@ -537,28 +470,7 @@ export function AssetLibrary() {
 
     return (
         <PageTypeShell currentId="assets">
-            <div className={styles.page}>
-                <PageHeader
-                    eyebrow={
-                        scope?.assetsInScope ? (
-                            scope.label
-                        ) : (
-                            <Tooltip content="Applies to all scopes">
-                                {/* Focusable, so that the tooltip also opens from the keyboard */}
-                                <span className={styles.eyebrow} tabIndex={0}>
-                                    <Icon name="globe" size="small" />
-                                    Global
-                                </span>
-                            </Tooltip>
-                        )
-                    }
-                    title="Assets"
-                    subtitle={`${activeAssets.length} files in ${folders.length} folders, ${archivedCount} archived`}
-                    secondaryActions={readOnly ? undefined : [{ label: "New folder", icon: <Icon name="folder-add" />, onClick: createFolder }]}
-                    primaryAction={
-                        readOnly ? undefined : { label: "Upload", icon: <Icon name="cloud-upload" />, onClick: () => uploadInputRef.current?.click() }
-                    }
-                />
+            <LibraryItemContext.Provider value={handlers}>
                 <input
                     ref={uploadInputRef}
                     type="file"
@@ -569,379 +481,372 @@ export function AssetLibrary() {
                         event.target.value = "";
                     }}
                 />
-                <div ref={cardRef} className={styles.cardFrame} data-layout={fillsWindow ? "fill" : "flow"} style={{ blockSize: cardHeight }}>
-                    <Panel
-                        className={styles.card}
-                        padding="none"
-                        slotProps={{ body: { className: styles.cardBody } }}
-                        onDragEnter={(event) => {
-                            if (acceptsUploads && isFileDrag(event)) {
-                                setFileDragOver(true);
+                <AssetLibraryLayout
+                    header={
+                        <PageHeader
+                            eyebrow={
+                                scope?.assetsInScope ? (
+                                    scope.label
+                                ) : (
+                                    <Tooltip content="Applies to all scopes">
+                                        {/* Focusable, so that the tooltip also opens from the keyboard */}
+                                        <span className={styles.eyebrow} tabIndex={0}>
+                                            <Icon name="globe" size="small" />
+                                            Global
+                                        </span>
+                                    </Tooltip>
+                                )
                             }
-                        }}
-                        onDragOver={(event) => {
-                            if (acceptsUploads && isFileDrag(event)) {
-                                event.preventDefault();
+                            title="Assets"
+                            subtitle={`${activeAssets.length} files in ${folders.length} folders, ${archivedCount} archived`}
+                            secondaryActions={
+                                readOnly ? undefined : [{ label: "New folder", icon: <Icon name="folder-add" />, onClick: createFolder }]
                             }
-                        }}
-                        onDragLeave={(event) => {
-                            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                                setFileDragOver(false);
+                            primaryAction={
+                                readOnly
+                                    ? undefined
+                                    : { label: "Upload", icon: <Icon name="cloud-upload" />, onClick: () => uploadInputRef.current?.click() }
                             }
-                        }}
-                        onDrop={(event) => {
-                            if (acceptsUploads && isFileDrag(event)) {
-                                event.preventDefault();
-                                setFileDragOver(false);
-                                upload(Array.from(event.dataTransfer.files));
-                            }
-                        }}
-                    >
-                        <LibraryItemContext.Provider value={handlers}>
-                            <div ref={toolbarRef} className={styles.toolbar}>
-                                <FilterBar
-                                    className={isPhone ? styles.phoneSearchRow : undefined}
-                                    slotProps={
-                                        isPhone
-                                            ? { search: { className: styles.phoneSearch }, actions: { className: styles.phoneActions } }
-                                            : undefined
-                                    }
-                                    searchValue={location.search}
-                                    onSearchChange={(search) =>
-                                        go({
-                                            search,
-                                            flat: search.trim() === "" ? location.flat : false,
-                                            smartFilter: search.trim() === "" ? location.smartFilter : null,
-                                        })
-                                    }
-                                    labels={{ search: "Search all assets", searchPlaceholder: "Search all assets" }}
-                                    searchKeyboardShortcut={false}
-                                    actions={
-                                        <>
-                                            <SegmentedControl<LibraryView>
-                                                aria-label="View"
-                                                value={location.view}
-                                                onChange={(view) => setLocation((current) => ({ ...current, view }))}
-                                                options={[
-                                                    { value: "tiles", icon: <Icon name="grid" />, "aria-label": "Tiles" },
-                                                    { value: "list", icon: <Icon name="list" />, "aria-label": "List" },
-                                                ]}
-                                            />
-                                            {isPhone ? (
-                                                <span className={styles.filterButton}>
-                                                    <IconButton
+                        />
+                    }
+                    toolbar={
+                        <div className={styles.toolbar}>
+                            <FilterBar
+                                className={isPhone ? styles.phoneSearchRow : undefined}
+                                slotProps={
+                                    isPhone ? { search: { className: styles.phoneSearch }, actions: { className: styles.phoneActions } } : undefined
+                                }
+                                searchValue={location.search}
+                                onSearchChange={(search) =>
+                                    go({
+                                        search,
+                                        flat: search.trim() === "" ? location.flat : false,
+                                        smartFilter: search.trim() === "" ? location.smartFilter : null,
+                                    })
+                                }
+                                labels={{ search: "Search all assets", searchPlaceholder: "Search all assets" }}
+                                searchKeyboardShortcut={false}
+                                actions={
+                                    <>
+                                        <SegmentedControl<LibraryView>
+                                            aria-label="View"
+                                            value={location.view}
+                                            onChange={(view) => setLocation((current) => ({ ...current, view }))}
+                                            options={[
+                                                { value: "tiles", icon: <Icon name="grid" />, "aria-label": "Tiles" },
+                                                { value: "list", icon: <Icon name="list" />, "aria-label": "List" },
+                                            ]}
+                                        />
+                                        {isPhone ? (
+                                            <span className={styles.filterButton}>
+                                                <IconButton
+                                                    variant="outlined"
+                                                    color="secondary"
+                                                    onClick={() => setFilterOpen(true)}
+                                                    aria-label={`Filter and sort${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ""}`}
+                                                >
+                                                    <Icon name="filter" />
+                                                </IconButton>
+                                                {activeFilterCount > 0 && (
+                                                    <span className={styles.filterCount} aria-hidden>
+                                                        {activeFilterCount}
+                                                    </span>
+                                                )}
+                                            </span>
+                                        ) : (
+                                            <Menu
+                                                open={sortOpen}
+                                                onOpenChange={setSortOpen}
+                                                placement="bottom-end"
+                                                trigger={
+                                                    <Button
                                                         variant="outlined"
                                                         color="secondary"
-                                                        onClick={() => setFilterOpen(true)}
-                                                        aria-label={`Filter and sort${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ""}`}
+                                                        startIcon={<Icon name="sort" />}
+                                                        endIcon={<Icon name="chevron-down" />}
+                                                        aria-label={`Sort by ${sortLabels[columnSort.id]}, ${columnSort.desc ? "descending" : "ascending"}`}
                                                     >
-                                                        <Icon name="filter" />
-                                                    </IconButton>
-                                                    {activeFilterCount > 0 && (
-                                                        <span className={styles.filterCount} aria-hidden>
-                                                            {activeFilterCount}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                            ) : (
-                                                <Menu
-                                                    open={sortOpen}
-                                                    onOpenChange={setSortOpen}
-                                                    placement="bottom-end"
-                                                    trigger={
-                                                        <Button
-                                                            variant="outlined"
-                                                            color="secondary"
-                                                            startIcon={<Icon name="sort" />}
-                                                            endIcon={<Icon name="chevron-down" />}
-                                                            aria-label={`Sort by ${sortLabels[columnSort.id]}, ${columnSort.desc ? "descending" : "ascending"}`}
-                                                        >
-                                                            {sortLabels[columnSort.id]}
-                                                        </Button>
-                                                    }
-                                                >
-                                                    <MenuGroup label="Sort by">
-                                                        <MenuRadioGroup
-                                                            value={columnSort.id}
-                                                            onChange={(id) =>
-                                                                isLibrarySortKey(id) && go({ sorting: [{ id, desc: columnSort.desc }] })
-                                                            }
-                                                        >
-                                                            {(Object.keys(sortLabels) as LibrarySortKey[]).map((key) => (
-                                                                <MenuRadioItem key={key} value={key} label={sortLabels[key]} />
-                                                            ))}
-                                                        </MenuRadioGroup>
-                                                    </MenuGroup>
-                                                    <MenuSeparator />
-                                                    <MenuGroup label="Order">
-                                                        <MenuRadioGroup
-                                                            value={columnSort.desc ? "descending" : "ascending"}
-                                                            onChange={(direction) =>
-                                                                go({ sorting: [{ id: columnSort.id, desc: direction === "descending" }] })
-                                                            }
-                                                        >
-                                                            <MenuRadioItem value="ascending" label="Ascending" icon={<Icon name="arrow-up" />} />
-                                                            <MenuRadioItem value="descending" label="Descending" icon={<Icon name="arrow-down" />} />
-                                                        </MenuRadioGroup>
-                                                    </MenuGroup>
-                                                </Menu>
-                                            )}
-                                        </>
-                                    }
-                                />
-                                {isPhone ? (
-                                    activeFilterCount > 0 && (
-                                        <div className={styles.chips} role="group" aria-label="Active filters">
-                                            {location.kind != null && (
-                                                <FilterChip
-                                                    selected
-                                                    onClick={() => go({ kind: null })}
-                                                    endAdornment={<Icon name="close" size="small" />}
-                                                >
-                                                    {kindFilters.find((filter) => filter.value === location.kind)?.label}
-                                                </FilterChip>
-                                            )}
-                                            {location.flat && (
-                                                <FilterChip
-                                                    selected
-                                                    onClick={() => go({ flat: false })}
-                                                    endAdornment={<Icon name="close" size="small" />}
-                                                >
-                                                    Include subfolders
-                                                </FilterChip>
-                                            )}
-                                            {location.smartFilter != null && (
-                                                <FilterChip
-                                                    selected
-                                                    onClick={() => toggleSmartFilter(location.smartFilter ?? "unused")}
-                                                    endAdornment={<Icon name="close" size="small" />}
-                                                >
-                                                    {location.smartFilter === "unused" ? "Unused" : "Archived"}
-                                                </FilterChip>
-                                            )}
-                                        </div>
-                                    )
-                                ) : (
-                                    <div className={styles.chips} role="group" aria-label="Filters">
-                                        {kindFilters.map((filter) => (
-                                            <FilterChip
-                                                key={filter.label}
-                                                selected={location.kind === filter.value}
-                                                onClick={() => go({ kind: filter.value })}
+                                                        {sortLabels[columnSort.id]}
+                                                    </Button>
+                                                }
                                             >
-                                                {filter.label}
+                                                <MenuGroup label="Sort by">
+                                                    <MenuRadioGroup
+                                                        value={columnSort.id}
+                                                        onChange={(id) => isLibrarySortKey(id) && go({ sorting: [{ id, desc: columnSort.desc }] })}
+                                                    >
+                                                        {(Object.keys(sortLabels) as LibrarySortKey[]).map((key) => (
+                                                            <MenuRadioItem key={key} value={key} label={sortLabels[key]} />
+                                                        ))}
+                                                    </MenuRadioGroup>
+                                                </MenuGroup>
+                                                <MenuSeparator />
+                                                <MenuGroup label="Order">
+                                                    <MenuRadioGroup
+                                                        value={columnSort.desc ? "descending" : "ascending"}
+                                                        onChange={(direction) =>
+                                                            go({ sorting: [{ id: columnSort.id, desc: direction === "descending" }] })
+                                                        }
+                                                    >
+                                                        <MenuRadioItem value="ascending" label="Ascending" icon={<Icon name="arrow-up" />} />
+                                                        <MenuRadioItem value="descending" label="Descending" icon={<Icon name="arrow-down" />} />
+                                                    </MenuRadioGroup>
+                                                </MenuGroup>
+                                            </Menu>
+                                        )}
+                                    </>
+                                }
+                            />
+                            {isPhone ? (
+                                activeFilterCount > 0 && (
+                                    <div className={styles.chips} role="group" aria-label="Active filters">
+                                        {location.kind != null && (
+                                            <FilterChip selected onClick={() => go({ kind: null })} endAdornment={<Icon name="close" size="small" />}>
+                                                {kindFilters.find((filter) => filter.value === location.kind)?.label}
                                             </FilterChip>
-                                        ))}
-                                        <Tooltip content="Show the files of all subfolders in one view">
+                                        )}
+                                        {location.flat && (
                                             <FilterChip
-                                                selected={location.flat}
-                                                disabled={mode === "search" || mode === "smartFilter"}
-                                                onClick={() => go({ flat: !location.flat })}
-                                                startAdornment={<Icon name="layers" size="small" />}
+                                                selected
+                                                onClick={() => go({ flat: false })}
+                                                endAdornment={<Icon name="close" size="small" />}
                                             >
                                                 Include subfolders
                                             </FilterChip>
-                                        </Tooltip>
-                                        <span className={styles.chipDivider} aria-hidden />
-                                        <FilterChip
-                                            selected={location.smartFilter === "unused"}
-                                            onClick={() => toggleSmartFilter("unused")}
-                                            startAdornment={<Icon name="eye-off" size="small" />}
-                                        >
-                                            Unused
-                                        </FilterChip>
-                                        <FilterChip
-                                            selected={location.smartFilter === "archived"}
-                                            onClick={() => toggleSmartFilter("archived")}
-                                            startAdornment={<Icon name="archive" size="small" />}
-                                        >
-                                            Archived
-                                        </FilterChip>
-                                    </div>
-                                )}
-                            </div>
-                            <div className={styles.pathBar}>
-                                {location.folderId != null && (mode === "folder" || mode === "flat") && (
-                                    <Tooltip content="Up one level">
-                                        <IconButton
-                                            variant="outlined"
-                                            color="secondary"
-                                            size="small"
-                                            aria-label="Up one level"
-                                            onClick={() => openFolder(currentFolder?.parentId ?? null)}
-                                        >
-                                            <Icon name="arrow-left" />
-                                        </IconButton>
-                                    </Tooltip>
-                                )}
-                                <Breadcrumbs items={breadcrumbItems} />
-                                {mode === "flat" && <span className={styles.flatBadge}>incl. subfolders</span>}
-                            </div>
-                            {pageItems.length > 0 && mode === "folder" && content.deeperMatches > 0 && (
-                                <p className={styles.hint}>
-                                    {content.deeperMatches} more {kindLabel} in subfolders.{" "}
-                                    <button type="button" className={styles.hintLink} onClick={() => go({ flat: true })}>
-                                        Show all
-                                    </button>
-                                </p>
-                            )}
-                            {/* The list's keys: ⌘A selects all on this page, Escape clears the selection */}
-                            <div
-                                className={styles.content}
-                                data-tile-size={isPhone ? (location.tileSize > 168 ? "large" : "small") : undefined}
-                                data-selecting={selectedIds.length > 0 ? "" : undefined}
-                                style={{ "--tile-size": `${location.tileSize}px` }}
-                                onKeyDown={selection.onKeyDown}
-                            >
-                                {scenario === "loading" || scenario === "error" ? (
-                                    <ScenarioContent scenario={scenario} />
-                                ) : pageItems.length === 0 ? (
-                                    <div className={styles.empty}>{renderEmptyState()}</div>
-                                ) : location.view === "tiles" ? (
-                                    renderTiles()
-                                ) : (
-                                    <AssetTable
-                                        items={pageItems}
-                                        folders={folders}
-                                        sorting={location.sorting}
-                                        onSortingChange={(updater) => go({ sorting: functionalUpdate(updater, location.sorting) })}
-                                        allSelected={selection.allSelected}
-                                        someSelected={selection.someSelected}
-                                        onSelectAll={(checked) => (checked ? selection.selectAll() : selection.clear())}
-                                        countItems={(folderId) => countFolderItems(folderId, folders, assets)}
-                                        folderColumnFrom={mode === "flat" ? { folderId: location.folderId, onOpen: openFolder } : undefined}
-                                    />
-                                )}
-                                {fileDragOver && (
-                                    <div className={styles.dropZone}>
-                                        <Icon name="cloud-upload" />
-                                        <strong>Drop files here</strong>
-                                        <span>They go into {quoteFolderNames(folders, [uploadFolderId])}</span>
-                                    </div>
-                                )}
-                            </div>
-                            {isPhone ? (
-                                // Only paging: per page and the tile size are in the filter drawer. With one page there's nothing to page, and
-                                // with a selection the bulk action bar takes the bottom edge
-                                content.items.length > location.pageSize &&
-                                selectedIds.length === 0 && (
-                                    <div className={styles.footer}>
-                                        <IconButton
-                                            variant="text"
-                                            color="secondary"
-                                            aria-label="Previous page"
-                                            disabled={currentPage === 1}
-                                            onClick={() => setLocation((current) => ({ ...current, page: currentPage - 1 }))}
-                                        >
-                                            <Icon name="chevron-left" />
-                                        </IconButton>
-                                        <span className={styles.pageRange} aria-live="polite">
-                                            {(currentPage - 1) * location.pageSize + 1}–
-                                            {Math.min(currentPage * location.pageSize, content.items.length)} of {content.items.length}
-                                        </span>
-                                        <IconButton
-                                            variant="text"
-                                            color="secondary"
-                                            aria-label="Next page"
-                                            disabled={currentPage * location.pageSize >= content.items.length}
-                                            onClick={() => setLocation((current) => ({ ...current, page: currentPage + 1 }))}
-                                        >
-                                            <Icon name="chevron-right" />
-                                        </IconButton>
+                                        )}
+                                        {location.smartFilter != null && (
+                                            <FilterChip
+                                                selected
+                                                onClick={() => toggleSmartFilter(location.smartFilter ?? "unused")}
+                                                endAdornment={<Icon name="close" size="small" />}
+                                            >
+                                                {location.smartFilter === "unused" ? "Unused" : "Archived"}
+                                            </FilterChip>
+                                        )}
                                     </div>
                                 )
                             ) : (
-                                <div className={styles.footer}>
-                                    {content.items.length > 0 ? (
-                                        <Pagination
-                                            page={currentPage}
-                                            pageSize={location.pageSize}
-                                            total={content.items.length}
-                                            pageSizeOptions={pageSizes}
-                                            onPageChange={(page) => {
-                                                setLocation((current) => ({ ...current, page }));
-                                                setSelectedIds([]);
-                                            }}
-                                            onPageSizeChange={(pageSize) => go({ pageSize })}
-                                        />
-                                    ) : (
-                                        <span className={styles.muted}>0 items</span>
-                                    )}
-                                    {location.view === "tiles" && (
-                                        <Slider
-                                            className={styles.sizeSlider}
-                                            aria-label="Tile size"
-                                            min={96}
-                                            max={300}
-                                            step={1}
-                                            value={location.tileSize}
-                                            onChange={(tileSize) => setLocation((current) => ({ ...current, tileSize }))}
-                                            startIcon={<Icon name="image" size="small" />}
-                                            endIcon={<Icon name="image" />}
-                                        />
-                                    )}
+                                <div className={styles.chips} role="group" aria-label="Filters">
+                                    {kindFilters.map((filter) => (
+                                        <FilterChip
+                                            key={filter.label}
+                                            selected={location.kind === filter.value}
+                                            onClick={() => go({ kind: filter.value })}
+                                        >
+                                            {filter.label}
+                                        </FilterChip>
+                                    ))}
+                                    <Tooltip content="Show the files of all subfolders in one view">
+                                        <FilterChip
+                                            selected={location.flat}
+                                            disabled={mode === "search" || mode === "smartFilter"}
+                                            onClick={() => go({ flat: !location.flat })}
+                                            startAdornment={<Icon name="layers" size="small" />}
+                                        >
+                                            Include subfolders
+                                        </FilterChip>
+                                    </Tooltip>
+                                    <span className={styles.chipDivider} aria-hidden />
+                                    <FilterChip
+                                        selected={location.smartFilter === "unused"}
+                                        onClick={() => toggleSmartFilter("unused")}
+                                        startAdornment={<Icon name="eye-off" size="small" />}
+                                    >
+                                        Unused
+                                    </FilterChip>
+                                    <FilterChip
+                                        selected={location.smartFilter === "archived"}
+                                        onClick={() => toggleSmartFilter("archived")}
+                                        startAdornment={<Icon name="archive" size="small" />}
+                                    >
+                                        Archived
+                                    </FilterChip>
                                 </div>
                             )}
-                            {selectedIds.length > 0 && (
-                                <BulkActionBar
-                                    count={selectedIds.length}
-                                    onClear={selection.clear}
-                                    actions={[
-                                        ...(scope?.assetActions ?? []).map((action) => {
-                                            const selectedAssets = selectedItems.flatMap((item) => (item.type === "file" ? [item.asset] : []));
-                                            const hasFolders = selectedAssets.length < selectedItems.length;
-                                            return {
-                                                label: action.label,
-                                                icon: <Icon name={action.icon} />,
-                                                disabled: action.disabled === true || hasFolders,
-                                                disabledReason: hasFolders ? "Select only files to copy them" : action.disabledReason,
-                                                onClick: () => action.onClick(selectedAssets),
-                                            };
-                                        }),
-                                        { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download(selectedItems) },
-                                        ...(readOnly
-                                            ? []
-                                            : ([
-                                                  {
-                                                      label: "Move",
-                                                      icon: <Icon name="move" />,
-                                                      open: bulkMoveOpen,
-                                                      onOpenChange: setBulkMoveOpen,
-                                                      menu: (
-                                                          <MoveToFolderMenu
-                                                              folders={folders}
-                                                              isDisabled={(folderId) => !actions.canMove(selectedItems, folderId)}
-                                                              onMove={(folderId, folderName) =>
-                                                                  handlers.menuActions.move(selectedItems, folderId, folderName)
-                                                              }
-                                                          />
-                                                      ),
-                                                  },
-                                                  location.smartFilter === "archived"
-                                                      ? {
-                                                            label: "Restore",
-                                                            icon: <Icon name="restore" />,
-                                                            onClick: () => handlers.menuActions.setArchived(selectedItems, false),
-                                                        }
-                                                      : {
-                                                            label: "Archive",
-                                                            icon: <Icon name="archive" />,
-                                                            onClick: () => handlers.menuActions.setArchived(selectedItems, true),
-                                                        },
-                                                  {
-                                                      label: "Delete",
-                                                      icon: <Icon name="trash" />,
-                                                      color: "error",
-                                                      onClick: () => handlers.menuActions.remove(selectedItems),
-                                                  },
-                                              ] satisfies BulkActionBarAction[])),
-                                    ]}
+                        </div>
+                    }
+                    pathBar={
+                        <>
+                            {location.folderId != null && (mode === "folder" || mode === "flat") && (
+                                <Tooltip content="Up one level">
+                                    <IconButton
+                                        variant="outlined"
+                                        color="secondary"
+                                        size="small"
+                                        aria-label="Up one level"
+                                        onClick={() => openFolder(currentFolder?.parentId ?? null)}
+                                    >
+                                        <Icon name="arrow-left" />
+                                    </IconButton>
+                                </Tooltip>
+                            )}
+                            <Breadcrumbs items={breadcrumbItems} />
+                            {mode === "flat" && <span className={styles.flatBadge}>incl. subfolders</span>}
+                        </>
+                    }
+                    footer={
+                        isPhone ? (
+                            // Only paging: per page and the tile size are in the filter drawer. With one page there's nothing to page, and
+                            // with a selection the bulk action bar takes the bottom edge
+                            content.items.length > location.pageSize && selectedIds.length === 0 ? (
+                                <>
+                                    <IconButton
+                                        variant="text"
+                                        color="secondary"
+                                        aria-label="Previous page"
+                                        disabled={currentPage === 1}
+                                        onClick={() => setLocation((current) => ({ ...current, page: currentPage - 1 }))}
+                                    >
+                                        <Icon name="chevron-left" />
+                                    </IconButton>
+                                    <span className={styles.pageRange} aria-live="polite">
+                                        {(currentPage - 1) * location.pageSize + 1}–{Math.min(currentPage * location.pageSize, content.items.length)}{" "}
+                                        of {content.items.length}
+                                    </span>
+                                    <IconButton
+                                        variant="text"
+                                        color="secondary"
+                                        aria-label="Next page"
+                                        disabled={currentPage * location.pageSize >= content.items.length}
+                                        onClick={() => setLocation((current) => ({ ...current, page: currentPage + 1 }))}
+                                    >
+                                        <Icon name="chevron-right" />
+                                    </IconButton>
+                                </>
+                            ) : undefined
+                        ) : (
+                            <>
+                                {content.items.length > 0 ? (
+                                    <Pagination
+                                        page={currentPage}
+                                        pageSize={location.pageSize}
+                                        total={content.items.length}
+                                        pageSizeOptions={pageSizes}
+                                        onPageChange={(page) => {
+                                            setLocation((current) => ({ ...current, page }));
+                                            setSelectedIds([]);
+                                        }}
+                                        onPageSizeChange={(pageSize) => go({ pageSize })}
+                                    />
+                                ) : (
+                                    <span className={styles.muted}>0 items</span>
+                                )}
+                                {location.view === "tiles" && (
+                                    <Slider
+                                        className={styles.sizeSlider}
+                                        aria-label="Tile size"
+                                        min={96}
+                                        max={300}
+                                        step={1}
+                                        value={location.tileSize}
+                                        onChange={(tileSize) => setLocation((current) => ({ ...current, tileSize }))}
+                                        startIcon={<Icon name="image" size="small" />}
+                                        endIcon={<Icon name="image" />}
+                                    />
+                                )}
+                            </>
+                        )
+                    }
+                >
+                    {pageItems.length > 0 && mode === "folder" && content.deeperMatches > 0 && (
+                        <p className={styles.hint}>
+                            {content.deeperMatches} more {kindLabel} in subfolders.{" "}
+                            <button type="button" className={styles.hintLink} onClick={() => go({ flat: true })}>
+                                Show all
+                            </button>
+                        </p>
+                    )}
+                    <Dropzone
+                        overlay
+                        disabled={!acceptsUploads}
+                        onFiles={upload}
+                        labels={{ drop: `Drop files to upload them to ${quoteFolderNames(folders, [uploadFolderId])}` }}
+                        className={styles.dropzone}
+                    >
+                        {/* The list's keys: ⌘A selects all on this page, Escape clears the selection */}
+                        <div
+                            className={styles.items}
+                            data-tile-size={isPhone ? (location.tileSize > 168 ? "large" : "small") : undefined}
+                            style={{ "--tile-size": `${location.tileSize}px` }}
+                            onKeyDown={selection.onKeyDown}
+                        >
+                            {scenario === "loading" || scenario === "error" ? (
+                                <ScenarioContent scenario={scenario} />
+                            ) : pageItems.length === 0 ? (
+                                <div className={styles.empty}>{renderEmptyState()}</div>
+                            ) : location.view === "tiles" ? (
+                                renderTiles()
+                            ) : (
+                                <AssetTable
+                                    items={pageItems}
+                                    folders={folders}
+                                    sorting={location.sorting}
+                                    onSortingChange={(updater) => go({ sorting: functionalUpdate(updater, location.sorting) })}
+                                    allSelected={selection.allSelected}
+                                    someSelected={selection.someSelected}
+                                    onSelectAll={(checked) => (checked ? selection.selectAll() : selection.clear())}
+                                    countItems={(folderId) => countFolderItems(folderId, folders, assets)}
+                                    folderColumnFrom={mode === "flat" ? { folderId: location.folderId, onOpen: openFolder } : undefined}
                                 />
                             )}
-                        </LibraryItemContext.Provider>
-                    </Panel>
-                </div>
-            </div>
+                        </div>
+                    </Dropzone>
+                </AssetLibraryLayout>
+                {selectedIds.length > 0 && (
+                    <BulkActionBar
+                        count={selectedIds.length}
+                        onClear={selection.clear}
+                        actions={[
+                            ...(scope?.assetActions ?? []).map((action) => {
+                                const selectedAssets = selectedItems.flatMap((item) => (item.type === "file" ? [item.asset] : []));
+                                const hasFolders = selectedAssets.length < selectedItems.length;
+                                return {
+                                    label: action.label,
+                                    icon: <Icon name={action.icon} />,
+                                    disabled: action.disabled === true || hasFolders,
+                                    disabledReason: hasFolders ? "Select only files to copy them" : action.disabledReason,
+                                    onClick: () => action.onClick(selectedAssets),
+                                };
+                            }),
+                            { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download(selectedItems) },
+                            ...(readOnly
+                                ? []
+                                : ([
+                                      {
+                                          label: "Move",
+                                          icon: <Icon name="move" />,
+                                          open: bulkMoveOpen,
+                                          onOpenChange: setBulkMoveOpen,
+                                          menu: (
+                                              <MoveToFolderMenu
+                                                  folders={folders}
+                                                  isDisabled={(folderId) => !actions.canMove(selectedItems, folderId)}
+                                                  onMove={(folderId, folderName) => handlers.menuActions.move(selectedItems, folderId, folderName)}
+                                              />
+                                          ),
+                                      },
+                                      location.smartFilter === "archived"
+                                          ? {
+                                                label: "Restore",
+                                                icon: <Icon name="restore" />,
+                                                onClick: () => handlers.menuActions.setArchived(selectedItems, false),
+                                            }
+                                          : {
+                                                label: "Archive",
+                                                icon: <Icon name="archive" />,
+                                                onClick: () => handlers.menuActions.setArchived(selectedItems, true),
+                                            },
+                                      {
+                                          label: "Delete",
+                                          icon: <Icon name="trash" />,
+                                          color: "error",
+                                          onClick: () => handlers.menuActions.remove(selectedItems),
+                                      },
+                                  ] satisfies BulkActionBarAction[])),
+                        ]}
+                    />
+                )}
+            </LibraryItemContext.Provider>
             <LibraryFilterDrawer
                 open={filterOpen}
                 onOpenChange={setFilterOpen}

@@ -86,7 +86,7 @@ const config: StorybookConfig = {
                     "App shell",
                 ],
                 "Page types",
-                ["Overview", "List", "Tree + detail", "Edit", "Finder", "List + side panel"],
+                ["Overview", "List", "Tree + detail", "Edit", "Finder", "Asset detail", "List + side panel"],
                 "Workbench",
                 ["Shell", "Canvas"],
             ],

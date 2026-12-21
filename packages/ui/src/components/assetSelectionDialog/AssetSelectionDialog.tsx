@@ -239,14 +239,29 @@ export const AssetSelectionDialog = forwardRef<HTMLDivElement, AssetSelectionDia
             data-toolbar={ownerState.toolbar ? "" : undefined}
             data-pathbar={ownerState.pathBar ? "" : undefined}
             data-choosedisabled={ownerState.chooseDisabled ? "" : undefined}
-            className={clsx(styles.root, className)}
+            className={clsx(styles.root, slotProps?.dialog?.className, className)}
             footer={
                 <>
                     <div {...statusProps}>{status}</div>
-                    <Button variant="text" color="secondary" {...slotProps?.cancelButton} onClick={() => onOpenChange(false)}>
+                    <Button
+                        variant="text"
+                        color="secondary"
+                        {...slotProps?.cancelButton}
+                        onClick={(event) => {
+                            slotProps?.cancelButton?.onClick?.(event);
+                            onOpenChange(false);
+                        }}
+                    >
                         {labels.cancel}
                     </Button>
-                    <Button disabled={ownerState.chooseDisabled} {...slotProps?.chooseButton} onClick={onChoose}>
+                    <Button
+                        disabled={ownerState.chooseDisabled}
+                        {...slotProps?.chooseButton}
+                        onClick={(event) => {
+                            slotProps?.chooseButton?.onClick?.(event);
+                            onChoose();
+                        }}
+                    >
                         {labels.choose}
                     </Button>
                 </>

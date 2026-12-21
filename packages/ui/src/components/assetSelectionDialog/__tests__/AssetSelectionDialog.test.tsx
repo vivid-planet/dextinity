@@ -17,7 +17,8 @@ describe("AssetSelectionDialog", () => {
                 status="Status"
                 onChoose={() => {}}
                 chooseDisabled
-                slotProps={{ content: { className: "consumer-class" } }}
+                className="consumer-root"
+                slotProps={{ dialog: { className: "consumer-dialog" }, content: { className: "consumer-class" } }}
             >
                 Files
             </AssetSelectionDialog>,
@@ -26,6 +27,8 @@ describe("AssetSelectionDialog", () => {
         const dialog = await screen.findByRole("dialog");
         expect(dialog.className).toContain("dextinityDialog");
         expect(dialog.className).toContain("dextinityAssetSelectionDialog");
+        expect(dialog.className).toContain("consumer-root");
+        expect(dialog.className).toContain("consumer-dialog");
         expect(dialog).toHaveAttribute("data-toolbar");
         expect(dialog).toHaveAttribute("data-pathbar");
         expect(dialog).toHaveAttribute("data-choosedisabled");

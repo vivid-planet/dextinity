@@ -198,7 +198,18 @@ function isCopyOrPasteTarget(event: KeyboardEvent) {
  * The blocks of one list. A block opens its fields in place of the list, so each list shows only its own level. With the focus in the
  * list, ⌘C copies the checked blocks or the focused one, and ⌘V pastes below the focused block.
  */
-export function BlockListEditor({ address, list, blocks }: { address: ListAddress; list: BlockListDefinition; blocks: PageBlock[] }) {
+export function BlockListEditor({
+    address,
+    list,
+    blocks,
+    headerActions,
+}: {
+    address: ListAddress;
+    list: BlockListDefinition;
+    blocks: PageBlock[];
+    /** Shown in the list's header while no block is checked, e.g. the editor's tools on the page's level. */
+    headerActions?: ReactNode;
+}) {
     const { actions, clipboard, hoveredIds, showErrors, changedIds, showHiddenInside, rowRef } = useBlockEditor();
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
@@ -279,6 +290,7 @@ export function BlockListEditor({ address, list, blocks }: { address: ListAddres
                         count={blocks.length}
                         selectedCount={selectedIds.length}
                         onSelectAllChange={(selected) => setCheckedIds(selected ? blockIds : [])}
+                        actions={selectedIds.length === 0 ? headerActions : undefined}
                         labels={{
                             selectAll: `Select all ${noun}s`,
                             count: (count) => `${count} ${count === 1 ? noun : `${noun}s`}`,

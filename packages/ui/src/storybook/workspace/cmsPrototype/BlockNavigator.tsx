@@ -16,6 +16,25 @@ const scopes: { value: Scope; label: string; icon: ReactNode }[] = [
     { value: "changed", label: "Changed since saving", icon: <span className={styles.changedDot} /> },
 ];
 
+type ScopeCounts = Record<Scope, number>;
+
+function scopeFilters(changedIds: Set<string>): Record<Scope, (entry: OutlineEntry) => boolean> {
+    return {
+        hidden: ({ block }) => !block.visible,
+        errors: hasOwnError,
+        changed: ({ block }) => changedIds.has(block.id),
+    };
+}
+
+function countScopes({ entries, changedIds, showErrors }: Pick<BlockNavigatorProps, "entries" | "changedIds" | "showErrors">): ScopeCounts {
+    const inScope = scopeFilters(changedIds);
+    return {
+        hidden: entries.filter(inScope.hidden).length,
+        errors: showErrors ? entries.filter(inScope.errors).length : 0,
+        changed: entries.filter(inScope.changed).length,
+    };
+}
+
 type NavigatorOption = { kind: "scope"; scope: Scope; count: number } | { kind: "block"; entry: OutlineEntry; indent: number };
 
 function isEditableTarget(target: EventTarget | null) {
@@ -40,33 +59,25 @@ interface BlockNavigatorProps {
     openPath: PageBlock[];
     onOpen: (id: string | null) => void;
     onHover: (id: string | null) => void;
-    /** The editor's own options, e.g. undo and the personal settings. */
-    menu: ReactNode;
+    /** Whether the finder is open, e.g. from `BlockNavigatorTools`. */
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
 }
 
 /**
- * The bar above the blocks: where the editor is, and one place to find and jump to any block. Opened with its button, `/` or ⌘K, it
- * lists the whole page as an outline, and offers the hidden, invalid, and changed blocks only when there are any. Typing finds blocks on
- * all levels; each result names the blocks it is in, and the arrow keys and Enter open it.
+ * The row above the blocks that tells where the editor is, and the finder that jumps to any block. The finder opens with `/` or from
+ * `BlockNavigatorTools` and lists the whole page as an outline. It offers the hidden, invalid, and changed blocks only when there are
+ * any. Typing finds blocks on all levels; each result names the blocks it is in, and the arrow keys and Enter open it.
  */
-export function BlockNavigator({ entries, changedIds, showErrors, openPath, onOpen, onHover, menu }: BlockNavigatorProps) {
-    const [isOpen, setIsOpen] = useState(false);
+export function BlockNavigator({ entries, changedIds, showErrors, openPath, onOpen, onHover, isOpen, onOpenChange }: BlockNavigatorProps) {
     const [query, setQuery] = useState("");
     const [scope, setScope] = useState<Scope | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
     const listId = useId();
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const inScope: Record<Scope, (entry: OutlineEntry) => boolean> = {
-        hidden: ({ block }) => !block.visible,
-        errors: hasOwnError,
-        changed: ({ block }) => changedIds.has(block.id),
-    };
-    const counts: Record<Scope, number> = {
-        hidden: entries.filter(inScope.hidden).length,
-        errors: showErrors ? entries.filter(inScope.errors).length : 0,
-        changed: entries.filter(inScope.changed).length,
-    };
+    const inScope = scopeFilters(changedIds);
+    const counts = countScopes({ entries, changedIds, showErrors });
     const isBrowsing = words.length === 0 && scope == null;
     const found = entries.filter(
         (entry) => (scope == null || inScope[scope](entry)) && words.every((word) => blockSearchText(entry.block).includes(word)),
@@ -80,16 +91,20 @@ export function BlockNavigator({ entries, changedIds, showErrors, openPath, onOp
     const firstBlockIndex = options.findIndex((option) => option.kind === "block");
     const active = options[Math.min(activeIndex, options.length - 1)];
     const optionId = (index: number) => `${listId}-${index}`;
-    const statusCount = counts.hidden + counts.errors + counts.changed;
 
     function open() {
-        setIsOpen(true);
-        setActiveIndex(0);
-        window.requestAnimationFrame(() => inputRef.current?.focus());
+        onOpenChange(true);
     }
 
+    useEffect(() => {
+        if (isOpen) {
+            setActiveIndex(0);
+            inputRef.current?.focus();
+        }
+    }, [isOpen]);
+
     function close() {
-        setIsOpen(false);
+        onOpenChange(false);
         setQuery("");
         setScope(null);
         onHover(null);
@@ -115,7 +130,7 @@ export function BlockNavigator({ entries, changedIds, showErrors, openPath, onOp
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
-            const isShortcut = (event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !isEditableTarget(event.target));
+            const isShortcut = event.key === "/" && !isEditableTarget(event.target);
             if (isShortcut && document.querySelector("[role='dialog'], [role='menu']") == null) {
                 event.preventDefault();
                 open();
@@ -202,39 +217,6 @@ export function BlockNavigator({ entries, changedIds, showErrors, openPath, onOp
                             ]}
                         />
                     </span>
-                    <Tooltip content="Find a block or jump to it · /">
-                        <IconButton variant="text" color="secondary" size="small" aria-label="Find a block" onClick={open}>
-                            <Icon name="search" />
-                        </IconButton>
-                    </Tooltip>
-                    {statusCount > 0 && (
-                        <Tooltip
-                            content={scopes
-                                .filter(({ value }) => counts[value] > 0)
-                                .map(({ value, label }) => `${label}: ${counts[value]}`)
-                                .join(" · ")}
-                        >
-                            <button
-                                type="button"
-                                className={styles.navigatorStatus}
-                                aria-label={scopes
-                                    .filter(({ value }) => counts[value] > 0)
-                                    .map(({ value, label }) => `${label}: ${counts[value]}`)
-                                    .join(", ")}
-                                onClick={open}
-                            >
-                                {scopes
-                                    .filter(({ value }) => counts[value] > 0)
-                                    .map(({ value, icon }) => (
-                                        <span key={value} className={styles.navigatorStatusItem} data-scope={value}>
-                                            {icon}
-                                            {counts[value]}
-                                        </span>
-                                    ))}
-                            </button>
-                        </Tooltip>
-                    )}
-                    {menu}
                 </>
             )}
             {isOpen && (
@@ -318,11 +300,50 @@ export function BlockNavigator({ entries, changedIds, showErrors, openPath, onOp
                             <kbd>↵</kbd> open
                         </span>
                         <span>
-                            <kbd>/</kbd> or <kbd>⌘K</kbd> anywhere
+                            <kbd>/</kbd> anywhere
                         </span>
                     </p>
                 </div>
             )}
         </div>
+    );
+}
+
+interface BlockNavigatorToolsProps extends Pick<BlockNavigatorProps, "entries" | "changedIds" | "showErrors"> {
+    onOpenFinder: () => void;
+    /** The editor's own options, e.g. undo and the personal settings. */
+    menu: ReactNode;
+}
+
+/** The finder's button, the number of hidden, invalid, and changed blocks when there are any, and the editor's menu. */
+export function BlockNavigatorTools({ entries, changedIds, showErrors, onOpenFinder, menu }: BlockNavigatorToolsProps) {
+    const counts = countScopes({ entries, changedIds, showErrors });
+    const statusScopes = scopes.filter(({ value }) => counts[value] > 0);
+    return (
+        <>
+            <Tooltip content="Find a block or jump to it · /">
+                <IconButton variant="text" color="secondary" size="small" aria-label="Find a block" onClick={onOpenFinder}>
+                    <Icon name="search" />
+                </IconButton>
+            </Tooltip>
+            {statusScopes.length > 0 && (
+                <Tooltip content={statusScopes.map(({ value, label }) => `${label}: ${counts[value]}`).join(" · ")}>
+                    <button
+                        type="button"
+                        className={styles.navigatorStatus}
+                        aria-label={statusScopes.map(({ value, label }) => `${label}: ${counts[value]}`).join(", ")}
+                        onClick={onOpenFinder}
+                    >
+                        {statusScopes.map(({ value, icon }) => (
+                            <span key={value} className={styles.navigatorStatusItem} data-scope={value}>
+                                {icon}
+                                {counts[value]}
+                            </span>
+                        ))}
+                    </button>
+                </Tooltip>
+            )}
+            {menu}
+        </>
     );
 }

@@ -32,7 +32,7 @@ import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { BlockFinder, type BlockFinderFilter, isFinding } from "./BlockFinder";
 import { BlockGallery } from "./BlockGallery";
-import { BlockNavigator } from "./BlockNavigator";
+import { BlockNavigator, BlockNavigatorTools } from "./BlockNavigator";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
@@ -305,6 +305,7 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
     const [dragType, setDragType] = useState<PageBlockType | null>(null);
     const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
     const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
+    const [isFinderOpen, setIsFinderOpen] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
     const [direction, setDirection] = useState<"forward" | "back" | null>(null);
     const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -845,7 +846,8 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                                                         openPath={openPath}
                                                         onOpen={open}
                                                         onHover={setHoveredId}
-                                                        menu={optionsMenu}
+                                                        isOpen={isFinderOpen}
+                                                        onOpenChange={setIsFinderOpen}
                                                     />
                                                 ) : (
                                                     <>
@@ -957,7 +959,22 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                                                 >
                                                     {openBlock == null || openLocation == null ? (
                                                         <>
-                                                            <BlockListEditor address={pageListAddress} list={pageListDefinition} blocks={blocks} />
+                                                            <BlockListEditor
+                                                                address={pageListAddress}
+                                                                list={pageListDefinition}
+                                                                blocks={blocks}
+                                                                headerActions={
+                                                                    isV2 ? (
+                                                                        <BlockNavigatorTools
+                                                                            entries={outlineEntries}
+                                                                            changedIds={changedIds}
+                                                                            showErrors={isBlocksSubmitted}
+                                                                            onOpenFinder={() => setIsFinderOpen(true)}
+                                                                            menu={optionsMenu}
+                                                                        />
+                                                                    ) : undefined
+                                                                }
+                                                            />
                                                             {!isV2 && (
                                                                 <p className={styles.insertionHint}>
                                                                     Hidden blocks stay saved but aren’t live, even on a published page – so content

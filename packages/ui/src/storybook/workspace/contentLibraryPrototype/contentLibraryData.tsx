@@ -2,7 +2,8 @@ import { Icon } from "../../../components/icon/Icon";
 import type { IconName } from "../../../components/icon/iconRegistry";
 import type { SideNavGroup } from "../../../components/sideNav/SideNav";
 import type { TreeNode } from "../../../components/treeView/TreeView";
-import { documentImage, interiorImage, landscapeImage, portraitImage } from "../../sampleImages";
+import { type LibraryAsset, libraryAssets, type LibraryFolder } from "../cmsPrototype/assetLibrary/assetLibraryData";
+import type { SitePage } from "../cmsPrototype/cmsData";
 
 export const contentLibraryNavGroups: SideNavGroup[] = [
     {
@@ -84,58 +85,68 @@ export type Role = "editor" | "libraryEditor";
 
 // Assets
 
-type AssetKind = "image" | "video" | "document";
-
-export interface AssetFolder {
-    id: string;
-    name: string;
-    parentId: string | null;
+export interface ScopeContent {
+    pages: SitePage[];
+    /** The blocks of each page, by the page's id; the CMS's page tree keeps only the pages. */
+    blocks: Record<string, ContentBlock[]>;
+    assets: LibraryAsset[];
+    folders: LibraryFolder[];
+    /** The library asset each asset was copied from, by the asset's id; it stays the same across versions of the original. */
+    origins: Record<string, string>;
 }
 
-export interface ScopeAsset {
-    id: string;
-    name: string;
-    kind: AssetKind;
-    src: string;
-    folderId: string | null;
-    /** The library asset a copy was made from, which stays the same across versions of the original. */
-    originId?: string;
-    /** Identifies the file's content: a new version of the original, or a changed local copy, has another one. */
-    hash: string;
+const libraryDate = "2026-12-01";
+
+function sampleOf(kind: LibraryAsset["kind"], index: number) {
+    const samples = libraryAssets.filter((asset) => asset.kind === kind && !asset.archived);
+    return samples[index % samples.length];
 }
 
-function libraryAsset(id: string, name: string, kind: AssetKind, src: string, folderId: string, hash = `${id}-v1`): ScopeAsset {
-    return { id, name, kind, src, folderId, originId: id, hash };
+/** An asset of the library, drawn like the CMS's sample assets; `version` changes its content, as an update of the original does. */
+function libraryAsset(id: string, name: string, folderId: string, sample: LibraryAsset, version = 1): LibraryAsset {
+    return {
+        ...sample,
+        id,
+        name,
+        folderId,
+        modified: libraryDate,
+        uploadedBy: "Content Library team",
+        usages: [],
+        archived: false,
+        alt: name.replace(/[-_]/g, " ").replace(/\.\w+$/, ""),
+        title: "",
+        contentHash: `${id}-v${version}`,
+    };
 }
 
-const libraryAssetFolders: AssetFolder[] = [
-    { id: "lib-company", name: "Company", parentId: null },
-    { id: "lib-people", name: "People", parentId: null },
-    { id: "lib-documents", name: "Documents", parentId: null },
-    { id: "lib-media", name: "Video", parentId: null },
+const libraryAssetFolders: LibraryFolder[] = [
+    { id: "lib-company", name: "Company", parentId: null, modified: libraryDate },
+    { id: "lib-people", name: "People", parentId: null, modified: libraryDate },
+    { id: "lib-documents", name: "Documents", parentId: null, modified: libraryDate },
+    { id: "lib-video", name: "Video", parentId: null, modified: libraryDate },
 ];
 
-const libraryAssets: ScopeAsset[] = [
-    libraryAsset("team-stage", "team-stage.jpg", "image", landscapeImage, "lib-company"),
+const libraryAssetList: LibraryAsset[] = [
+    libraryAsset("team-stage", "team-stage.jpg", "lib-company", sampleOf("image", 0)),
     // The original was updated after Austria copied it, so Austria's copy has the old version
-    libraryAsset("office-vienna", "office-vienna.jpg", "image", interiorImage, "lib-company", "office-vienna-v2"),
-    libraryAsset("office-graz", "office-graz.jpg", "image", interiorImage, "lib-company"),
-    libraryAsset("history-1998", "history-1998.jpg", "image", landscapeImage, "lib-company"),
-    libraryAsset("portrait-anna", "anna-klein.jpg", "image", portraitImage, "lib-people"),
-    libraryAsset("portrait-max", "max-mustermann.jpg", "image", portraitImage, "lib-people"),
-    libraryAsset("portrait-lena", "lena-berger.jpg", "image", portraitImage, "lib-people"),
-    libraryAsset("careers-stage", "careers-stage.jpg", "image", landscapeImage, "lib-company"),
-    libraryAsset("benefits-pdf", "benefits-overview.pdf", "document", documentImage, "lib-documents"),
-    libraryAsset("application-pdf", "application-guide.pdf", "document", documentImage, "lib-documents"),
-    libraryAsset("sustainability-stage", "sustainability-stage.jpg", "image", landscapeImage, "lib-company"),
-    libraryAsset("sustainability-report", "sustainability-report-2026.pdf", "document", documentImage, "lib-documents"),
-    libraryAsset("sustainability-video", "repair-day.mp4", "video", landscapeImage, "lib-media"),
-    libraryAsset("product-stage", "product-stage.jpg", "image", landscapeImage, "lib-company"),
-    libraryAsset("product-datasheet", "datasheet.pdf", "document", documentImage, "lib-documents"),
+    libraryAsset("office-vienna", "office-vienna.jpg", "lib-company", sampleOf("image", 1), 2),
+    libraryAsset("office-graz", "office-graz.jpg", "lib-company", sampleOf("image", 2)),
+    libraryAsset("history-1998", "history-1998.jpg", "lib-company", sampleOf("image", 3)),
+    libraryAsset("portrait-anna", "anna-klein.jpg", "lib-people", sampleOf("image", 4)),
+    libraryAsset("portrait-max", "max-mustermann.jpg", "lib-people", sampleOf("image", 5)),
+    libraryAsset("portrait-lena", "lena-berger.jpg", "lib-people", sampleOf("image", 6)),
+    libraryAsset("careers-stage", "careers-stage.jpg", "lib-company", sampleOf("image", 7)),
+    libraryAsset("benefits-pdf", "benefits-overview.pdf", "lib-documents", sampleOf("document", 0)),
+    libraryAsset("application-pdf", "application-guide.pdf", "lib-documents", sampleOf("document", 1)),
+    libraryAsset("sustainability-stage", "sustainability-stage.jpg", "lib-company", sampleOf("image", 8)),
+    libraryAsset("sustainability-report", "sustainability-report-2026.pdf", "lib-documents", sampleOf("document", 2)),
+    libraryAsset("sustainability-video", "repair-day.mp4", "lib-video", sampleOf("video", 0)),
+    libraryAsset("product-stage", "product-stage.jpg", "lib-company", sampleOf("image", 9)),
+    libraryAsset("product-datasheet", "datasheet.pdf", "lib-documents", sampleOf("document", 3)),
 ];
 
-function findLibraryAsset(id: string) {
-    return libraryAssets.find((asset) => asset.id === id);
+export function findLibraryAsset(id: string) {
+    return libraryAssetList.find((asset) => asset.id === id);
 }
 
 // Pages and blocks
@@ -175,7 +186,7 @@ export function blockName(block: ContentBlock) {
     return block.name ?? blockTypes[block.type].label;
 }
 
-export interface ContentPage extends TreeNode {
+interface ContentPage extends TreeNode {
     path: string;
     blocks: ContentBlock[];
     edited?: string;
@@ -399,69 +410,44 @@ function regularTree(scopeId: string, home: string, extra: ContentPage[] = []): 
     ];
 }
 
-export interface ScopeContent {
-    pages: ContentPage[];
-    assets: ScopeAsset[];
-    folders: AssetFolder[];
+/** The pages as the CMS's page tree has them, and their blocks by page. */
+function splitPages(pages: ContentPage[]): { pages: SitePage[]; blocks: Record<string, ContentBlock[]> } {
+    const all = flattenPages(pages);
+    const toSitePage = ({ blocks: _blocks, children, ...page }: ContentPage): SitePage => ({ ...page, children: children?.map(toSitePage) });
+    return { pages: pages.map(toSitePage), blocks: Object.fromEntries(all.map((page) => [page.id, page.blocks])) };
 }
 
 /** The content each scope starts with. Austria copied "About us" from the library before, so some of its assets are there already. */
 export function getInitialContent(): Record<string, ScopeContent> {
-    const atFolders: AssetFolder[] = [
-        { id: "at-de-folder-stages", name: "Stages", parentId: null },
-        { id: "at-de-folder-library", name: "Content Library", parentId: null },
-        { id: "at-de-folder-library-about", name: "About us – 2026-09-14", parentId: "at-de-folder-library" },
-    ];
-    const atAssets: ScopeAsset[] = [
-        { id: "at-de-asset-1", name: "home-stage.jpg", kind: "image", src: landscapeImage, folderId: "at-de-folder-stages", hash: "home-stage" },
-        // Copied from the library before: reused
-        {
-            id: "at-de-asset-2",
-            name: "team-stage.jpg",
-            kind: "image",
-            src: landscapeImage,
-            folderId: "at-de-folder-library-about",
-            originId: "team-stage",
-            hash: "team-stage-v1",
+    const copyOf = (id: string, assetId: string, folderId: string, version = 1): LibraryAsset => {
+        const original = findLibraryAsset(assetId) ?? libraryAssetList[0];
+        return { ...original, id, folderId, modified: "2026-09-14", contentHash: `${assetId}-v${version}` };
+    };
+    const austriaGerman: ScopeContent = {
+        ...splitPages(regularTree("at-de", "Startseite")),
+        folders: [
+            { id: "at-de-folder-stages", name: "Stages", parentId: null, modified: "2026-05-02" },
+            { id: "at-de-folder-library", name: "Content Library", parentId: null, modified: "2026-09-14" },
+            { id: "at-de-folder-library-about", name: "About us – 2026-09-14", parentId: "at-de-folder-library", modified: "2026-09-14" },
+        ],
+        assets: [
+            { ...sampleOf("image", 10), id: "at-de-home-stage", name: "home-stage.jpg", folderId: "at-de-folder-stages", usages: [] },
+            // Copied from the library before: reused
+            copyOf("at-de-team-stage", "team-stage", "at-de-folder-library-about"),
+            copyOf("at-de-anna", "portrait-anna", "at-de-folder-library-about"),
+            copyOf("at-de-max", "portrait-max", "at-de-folder-library-about"),
+            // An older version of the original: the new version is copied as an asset of its own
+            copyOf("at-de-office-vienna", "office-vienna", "at-de-folder-library-about", 1),
+            // Same file name, other content, not from the library: not taken for the library's asset
+            { ...sampleOf("image", 11), id: "at-de-careers-stage", name: "careers-stage.jpg", folderId: "at-de-folder-stages", usages: [] },
+        ],
+        origins: {
+            "at-de-team-stage": "team-stage",
+            "at-de-anna": "portrait-anna",
+            "at-de-max": "portrait-max",
+            "at-de-office-vienna": "office-vienna",
         },
-        {
-            id: "at-de-asset-3",
-            name: "anna-klein.jpg",
-            kind: "image",
-            src: portraitImage,
-            folderId: "at-de-folder-library-about",
-            originId: "portrait-anna",
-            hash: "portrait-anna-v1",
-        },
-        {
-            id: "at-de-asset-4",
-            name: "max-mustermann.jpg",
-            kind: "image",
-            src: portraitImage,
-            folderId: "at-de-folder-library-about",
-            originId: "portrait-max",
-            hash: "portrait-max-v1",
-        },
-        // An older version of the original: the new version is copied as an asset of its own
-        {
-            id: "at-de-asset-5",
-            name: "office-vienna.jpg",
-            kind: "image",
-            src: interiorImage,
-            folderId: "at-de-folder-library-about",
-            originId: "office-vienna",
-            hash: "office-vienna-v1",
-        },
-        // Same file name, other content, not from the library: not taken for the library's asset
-        {
-            id: "at-de-asset-6",
-            name: "careers-stage.jpg",
-            kind: "image",
-            src: landscapeImage,
-            folderId: "at-de-folder-stages",
-            hash: "local-careers",
-        },
-    ];
+    };
     // English Austria has every asset of "About us" and its subpages
     const aboutAssetIds = [
         "team-stage",
@@ -475,36 +461,43 @@ export function getInitialContent(): Record<string, ScopeContent> {
         "benefits-pdf",
         "application-pdf",
     ];
-    const atEnAssets = aboutAssetIds.flatMap((assetId, index) => {
-        const original = findLibraryAsset(assetId);
-        return original ? [{ ...original, id: `at-en-asset-${index}`, folderId: "at-en-folder-library-about" }] : [];
-    });
+    const austriaEnglishAssets = aboutAssetIds.map((assetId) => ({
+        ...copyOf(`at-en-${assetId}`, assetId, "at-en-folder-library-about"),
+        contentHash: findLibraryAsset(assetId)?.contentHash ?? assetId,
+    }));
+    const empty = { assets: [], folders: [], origins: {} };
     return {
-        [libraryScopeId]: { pages: libraryPages, assets: libraryAssets, folders: libraryAssetFolders },
-        "at-de": { pages: regularTree("at-de", "Startseite"), assets: atAssets, folders: atFolders },
-        "at-en": {
-            pages: regularTree("at-en", "Home"),
-            assets: atEnAssets,
-            folders: [
-                { id: "at-en-folder-library", name: "Content Library", parentId: null },
-                { id: "at-en-folder-library-about", name: "About us – 2026-10-02", parentId: "at-en-folder-library" },
-            ],
+        [libraryScopeId]: {
+            ...splitPages(libraryPages),
+            assets: libraryAssetList,
+            folders: libraryAssetFolders,
+            origins: Object.fromEntries(libraryAssetList.map((asset) => [asset.id, asset.id])),
         },
-        "de-de": { pages: regularTree("de-de", "Startseite"), assets: [], folders: [] },
-        "ch-fr": { pages: regularTree("ch-fr", "Accueil"), assets: [], folders: [] },
-        "ch-de": { pages: regularTree("ch-de", "Startseite"), assets: [], folders: [] },
+        "at-de": austriaGerman,
+        "at-en": {
+            ...splitPages(regularTree("at-en", "Home")),
+            assets: austriaEnglishAssets,
+            folders: [
+                { id: "at-en-folder-library", name: "Content Library", parentId: null, modified: "2026-10-02" },
+                { id: "at-en-folder-library-about", name: "About us – 2026-10-02", parentId: "at-en-folder-library", modified: "2026-10-02" },
+            ],
+            origins: Object.fromEntries(aboutAssetIds.map((assetId) => [`at-en-${assetId}`, assetId])),
+        },
+        "de-de": { ...splitPages(regularTree("de-de", "Startseite")), ...empty },
+        "ch-fr": { ...splitPages(regularTree("ch-fr", "Accueil")), ...empty },
+        "ch-de": { ...splitPages(regularTree("ch-de", "Startseite")), ...empty },
     };
 }
 
-export function flattenPages(pages: ContentPage[]): ContentPage[] {
+export function flattenPages<Page extends { children?: Page[] }>(pages: Page[]): Page[] {
     return pages.flatMap((page) => [page, ...flattenPages(page.children ?? [])]);
 }
 
-export function findPageInTree(pages: ContentPage[], id: string) {
+export function findPageInTree(pages: SitePage[], id: string) {
     return flattenPages(pages).find((page) => page.id === id);
 }
 
-export function findPageTrail(pages: ContentPage[], id: string): ContentPage[] | undefined {
+export function findPageTrail(pages: SitePage[], id: string): SitePage[] | undefined {
     for (const page of pages) {
         if (page.id === id) {
             return [];

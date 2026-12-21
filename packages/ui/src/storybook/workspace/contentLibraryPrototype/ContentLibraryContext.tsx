@@ -1,4 +1,4 @@
-import { createContext, type PropsWithChildren, useContext, useState } from "react";
+import { createContext, type PropsWithChildren, type SetStateAction, useContext, useState } from "react";
 
 import { getInitialContent, getWritableScopeIds, libraryScopeId, type Role, type ScopeContent } from "./contentLibraryData";
 import { copyResultSetting, roleSetting, writableScopesSetting } from "./contentLibraryOptions";
@@ -19,6 +19,8 @@ interface ContentLibraryState {
     recentScopeIds: string[];
     content: Record<string, ScopeContent>;
     setScopeContent: (scopeId: string, content: ScopeContent) => void;
+    /** Changes a part of the current scope's content, as the CMS's page tree and asset library do with their own state. */
+    updateCurrentScope: <Key extends keyof ScopeContent>(key: Key, action: SetStateAction<ScopeContent[Key]>) => void;
     settings: ContentLibrarySettings;
     writableScopeIds: string[];
     /** The block to show selected when its page opens, e.g. one just copied. */
@@ -59,6 +61,12 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
                 recentScopeIds,
                 content,
                 setScopeContent: (changedScopeId, scopeContent) => setContent((current) => ({ ...current, [changedScopeId]: scopeContent })),
+                updateCurrentScope: (key, action) =>
+                    setContent((current) => {
+                        const scopeContent = current[scopeId];
+                        const value = typeof action === "function" ? action(scopeContent[key]) : action;
+                        return { ...current, [scopeId]: { ...scopeContent, [key]: value } };
+                    }),
                 settings: { role, failCopies },
                 writableScopeIds: getWritableScopeIds(writableScopes),
                 highlightedBlockId,

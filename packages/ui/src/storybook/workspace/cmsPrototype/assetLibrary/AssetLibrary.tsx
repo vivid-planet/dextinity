@@ -36,6 +36,7 @@ import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { landscapeImage } from "../../../sampleImages";
 import { ScenarioContent, useScenario } from "../../../scenario";
+import { useCmsScope } from "../CmsScopeContext";
 import styles from "./assetLibrary.module.scss";
 import {
     getLibrarySort,
@@ -138,6 +139,7 @@ function isFileDrag(event: DragEvent) {
 
 export function AssetLibrary() {
     const { assets, setAssets, folders, location, setLocation, addToast } = useAssetLibrary();
+    const scope = useCmsScope();
     const scenario = useScenario();
     const actions = useLibraryActions();
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -526,13 +528,17 @@ export function AssetLibrary() {
             <div className={styles.page}>
                 <PageHeader
                     eyebrow={
-                        <Tooltip content="Applies to all scopes">
-                            {/* Focusable, so that the tooltip also opens from the keyboard */}
-                            <span className={styles.eyebrow} tabIndex={0}>
-                                <Icon name="globe" size="small" />
-                                Global
-                            </span>
-                        </Tooltip>
+                        scope?.assetsInScope ? (
+                            scope.label
+                        ) : (
+                            <Tooltip content="Applies to all scopes">
+                                {/* Focusable, so that the tooltip also opens from the keyboard */}
+                                <span className={styles.eyebrow} tabIndex={0}>
+                                    <Icon name="globe" size="small" />
+                                    Global
+                                </span>
+                            </Tooltip>
+                        )
                     }
                     title="Assets"
                     subtitle={`${activeAssets.length} files in ${folders.length} folders, ${archivedCount} archived`}

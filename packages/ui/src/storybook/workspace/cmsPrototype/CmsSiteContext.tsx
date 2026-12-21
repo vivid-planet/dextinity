@@ -74,9 +74,19 @@ const CmsSiteContext = createContext<CmsSite | null>(null);
  * Keeps the page tree and its redirects together while moving between the pages of the prototype, so that a page moved in the tree
  * still matches the redirect that moving it created.
  */
-export function CmsSiteProvider({ scenario, children }: PropsWithChildren<{ scenario: Scenario }>) {
-    const [initialPages] = useState(() => scenarioPages(scenario));
-    const [pages, setPages] = useState(initialPages);
+export function CmsSiteProvider({
+    scenario,
+    scopePages,
+    children,
+}: PropsWithChildren<{
+    scenario: Scenario;
+    /** The pages of another scope, which a prototype keeps itself, e.g. one that switches between scopes. */
+    scopePages?: { pages: SitePage[]; setPages: (pages: SitePage[] | ((pages: SitePage[]) => SitePage[])) => void };
+}>) {
+    const [initialPages] = useState(() => scopePages?.pages ?? scenarioPages(scenario));
+    const [ownPages, setOwnPages] = useState(initialPages);
+    const pages = scopePages?.pages ?? ownPages;
+    const setPages = scopePages?.setPages ?? setOwnPages;
     const [redirects, setRedirects] = useState(initialRedirects);
     // Also in the session storage, so copied blocks survive reloading the frame, as with the system clipboard
     const [blockClipboard, setBlockClipboardState] = useState(readBlockClipboard);

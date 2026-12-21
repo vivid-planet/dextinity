@@ -13,10 +13,12 @@ import { Panel } from "../../../components/panel/Panel";
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
+import type { LibraryAsset } from "../cmsPrototype/assetLibrary/assetLibraryData";
+import type { SitePage } from "../cmsPrototype/cmsData";
 import cmsStyles from "../cmsPrototype/cmsPrototype.module.scss";
 import { SampleSite } from "../cmsPrototype/SampleSite";
 import { useContentLibrary } from "./ContentLibraryContext";
-import { blockName, blockTypes, type ContentBlock, type ContentPage, findScope, libraryScopeId, type ScopeAsset } from "./contentLibraryData";
+import { blockName, blockTypes, type ContentBlock, findPageInTree, findScope, libraryScopeId } from "./contentLibraryData";
 import styles from "./contentLibraryPrototype.module.scss";
 import { noWritableScopeReason, useCopyFlow } from "./useCopyFlow";
 
@@ -40,7 +42,7 @@ function BlockActionsMenu({ block, canCopy, onCopy }: { block: ContentBlock; can
     );
 }
 
-function blockFacts(block: ContentBlock, assets: ScopeAsset[], pageLabel: (id: string) => string | undefined): KeyValueListItem[] {
+function blockFacts(block: ContentBlock, assets: LibraryAsset[], pageLabel: (id: string) => string | undefined): KeyValueListItem[] {
     const facts: KeyValueListItem[] = [{ key: block.type === "callToAction" ? "Button label" : "Heading", value: block.title }];
     if (block.text != null) {
         facts.push({ key: "Text", value: block.text });
@@ -61,7 +63,7 @@ function blockFacts(block: ContentBlock, assets: ScopeAsset[], pageLabel: (id: s
 
 interface BlockTreeProps {
     blocks: ContentBlock[];
-    assets: ScopeAsset[];
+    assets: LibraryAsset[];
     pageLabel: (id: string) => string | undefined;
     expandedIds: string[];
     onExpandedIdsChange: (ids: string[]) => void;
@@ -110,7 +112,7 @@ function BlockTree({ blocks, assets, pageLabel, expandedIds, onExpandedIdsChange
     );
 }
 
-function PreviewBlock({ block, assets }: { block: ContentBlock; assets: ScopeAsset[] }): ReactNode {
+function PreviewBlock({ block, assets }: { block: ContentBlock; assets: LibraryAsset[] }): ReactNode {
     const asset = block.assetId != null ? assets.find((candidate) => candidate.id === block.assetId) : undefined;
     const image = asset?.kind === "image" ? <img className={styles.previewImage} src={asset.src} alt="" /> : null;
     switch (block.type) {
@@ -156,7 +158,7 @@ function PreviewBlock({ block, assets }: { block: ContentBlock; assets: ScopeAss
 }
 
 // The sample site shows the stage's image above the content, as the website does
-function stageImage(blocks: ContentBlock[], assets: ScopeAsset[]) {
+function stageImage(blocks: ContentBlock[], assets: LibraryAsset[]) {
     const stage = blocks.find((block) => block.type === "stage");
     return assets.find((asset) => asset.id === stage?.assetId)?.src;
 }
@@ -180,19 +182,16 @@ function containingBlockIds(blocks: ContentBlock[], id: string | null): string[]
 /**
  * A page of the current scope with its blocks. In the library, editors view it and copy single blocks; only library editors edit it.
  */
-export function ContentLibraryPageView({ page, trail }: { page: ContentPage; trail: ContentPage[] }) {
+export function ContentLibraryPageView({ page, trail }: { page: SitePage; trail: SitePage[] }) {
     const { scopeId, content, settings, highlightedBlockId } = useContentLibrary();
     const copyFlow = useCopyFlow();
+    const scopeContent = content[scopeId];
+    const blocks = scopeContent.blocks[page.id] ?? [];
     const [pane, setPane] = useState<Pane>("editor");
-    const [expandedIds, setExpandedIds] = useState(() => containingBlockIds(page.blocks, highlightedBlockId));
+    const [expandedIds, setExpandedIds] = useState(() => containingBlockIds(blocks, highlightedBlockId));
     const isLibrary = scopeId === libraryScopeId;
     const canEdit = !isLibrary || settings.role === "libraryEditor";
-    const scopeContent = content[scopeId];
-    const pageLabel = (id: string) => {
-        const find = (pages: ContentPage[]): ContentPage | undefined =>
-            pages.map((candidate) => (candidate.id === id ? candidate : find(candidate.children ?? []))).find((found) => found != null);
-        return find(scopeContent.pages)?.label;
-    };
+    const pageLabel = (id: string) => findPageInTree(scopeContent.pages, id)?.label;
     const copyPage = () => copyFlow.openCopyDialog({ kind: "page", page });
 
     return (
@@ -230,8 +229,8 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                     />
                 }
                 preview={
-                    <SampleSite url={`example.com${page.path}`} image={stageImage(page.blocks, scopeContent.assets)}>
-                        {page.blocks.map((block) => (
+                    <SampleSite url={`example.com${page.path}`} image={stageImage(blocks, scopeContent.assets)}>
+                        {blocks.map((block) => (
                             <PreviewBlock key={block.id} block={block} assets={scopeContent.assets} />
                         ))}
                     </SampleSite>
@@ -251,7 +250,7 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
             >
                 <Panel title="Blocks" description={isLibrary && !canEdit ? "Copy a single block with its menu." : undefined}>
                     <BlockTree
-                        blocks={page.blocks}
+                        blocks={blocks}
                         assets={scopeContent.assets}
                         pageLabel={pageLabel}
                         expandedIds={expandedIds}
@@ -265,7 +264,6 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                     />
                 </Panel>
             </EditLayout>
-            {copyFlow.element}
         </PageTypeShell>
     );
 }

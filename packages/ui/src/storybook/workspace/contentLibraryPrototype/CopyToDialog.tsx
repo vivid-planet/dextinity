@@ -9,8 +9,9 @@ import { Icon } from "../../../components/icon/Icon";
 import { Select } from "../../../components/select/Select";
 import { type TreeNode, TreeView } from "../../../components/treeView/TreeView";
 import { Typography } from "../../../components/typography/Typography";
+import type { SitePage } from "../cmsPrototype/cmsData";
 import { useContentLibrary } from "./ContentLibraryContext";
-import { blockName, type ContentBlock, type ContentPage, findScope, flattenPages, libraryScopeId } from "./contentLibraryData";
+import { blockName, type ContentBlock, findScope, flattenPages, libraryScopeId } from "./contentLibraryData";
 import styles from "./contentLibraryPrototype.module.scss";
 import {
     checkAssets,
@@ -27,12 +28,12 @@ import {
     todayDate,
 } from "./copyContent";
 
-export type CopySubject = { kind: "page"; page: ContentPage } | { kind: "block"; block: ContentBlock };
+export type CopySubject = { kind: "page"; page: SitePage } | { kind: "block"; block: ContentBlock };
 
 /** How long the prototype takes to copy, to show the loading state. */
 const copyDuration = 1200;
 
-function withoutStatus(pages: ContentPage[]): TreeNode[] {
+function withoutStatus(pages: SitePage[]): TreeNode[] {
     return pages.map((page) => ({ ...page, status: undefined, children: page.children && withoutStatus(page.children) }));
 }
 
@@ -137,9 +138,9 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
     const isPage = subject.kind === "page";
 
     const copiedPages = subject.kind === "page" ? pagesInCopy(subject.page, includeSubpages) : [];
-    const copiedBlocks = subject.kind === "page" ? copiedPages.flatMap((page) => page.blocks) : [subject.block];
+    const copiedBlocks = subject.kind === "page" ? copiedPages.flatMap((page) => source.blocks[page.id] ?? []) : [subject.block];
     const subpageCount = subject.kind === "page" ? countSubpages(subject.page) : 0;
-    const assetCheck = target != null ? checkAssets(collectAssetIds(copiedBlocks), source.assets, target) : undefined;
+    const assetCheck = target != null ? checkAssets(collectAssetIds(copiedBlocks), source, target) : undefined;
     const unresolvedLinks = countUnresolvedLinks(
         copiedBlocks,
         copiedPages.map((page) => page.id),
@@ -147,7 +148,10 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
     const contentName = subject.kind === "page" ? subject.page.label : blockName(subject.block);
     const folderPath = `${libraryFolderName} / ${getAssetFolderName(target?.folders ?? [], contentName, date)}`;
 
-    const destinations = subject.kind === "block" ? getBlockDestinations(targetPage, subject.block.type) : [];
+    const destinations =
+        subject.kind === "block"
+            ? getBlockDestinations(targetPage != null ? (target?.blocks[targetPage.id] ?? []) : undefined, subject.block.type)
+            : [];
     const parentBlock = destinations.find((destination) => destination.blockId === parentBlockId) ?? destinations[0];
     const canCopy = targetScopeId != null && targetPage != null && (isPage || parentBlock != null);
 

@@ -1,13 +1,13 @@
+import type { LibraryAsset, LibraryFolder } from "../cmsPrototype/assetLibrary/assetLibraryData";
+import type { SitePage } from "../cmsPrototype/cmsData";
 import {
-    type AssetFolder,
+    blockName,
     type BlockType,
     blockTypes,
     type ContentBlock,
-    type ContentPage,
     flattenBlocks,
     flattenPages,
     mainContentAccepts,
-    type ScopeAsset,
     type ScopeContent,
 } from "./contentLibraryData";
 
@@ -23,12 +23,12 @@ function nextCopyId(id: string) {
     return `${id}-copy-${copyCounter}`;
 }
 
-export function countSubpages(page: ContentPage): number {
+export function countSubpages(page: SitePage): number {
     return flattenPages(page.children ?? []).length;
 }
 
 /** The pages a copy takes: the page, and its subpages when they come along. */
-export function pagesInCopy(page: ContentPage, includeSubpages: boolean) {
+export function pagesInCopy(page: SitePage, includeSubpages: boolean) {
     return includeSubpages ? flattenPages([page]) : [page];
 }
 
@@ -37,30 +37,30 @@ export function collectAssetIds(blocks: ContentBlock[]) {
     return [...new Set(flattenBlocks(blocks).flatMap((block) => (block.assetId != null ? [block.assetId] : [])))];
 }
 
-export interface AssetCheck {
+interface AssetCheck {
     /** Every asset the copy shows, from the source scope. */
-    referenced: ScopeAsset[];
+    referenced: LibraryAsset[];
     /** The source's assets that the destination has in the same version, with the destination's asset to use. */
-    reused: { source: ScopeAsset; target: ScopeAsset }[];
+    reused: { source: LibraryAsset; target: LibraryAsset }[];
     /** The source's assets that the destination doesn't have, or only in another version. */
-    missing: ScopeAsset[];
+    missing: LibraryAsset[];
 }
 
 /**
  * Matches the assets by where they come from and by their content: the file name alone doesn't tell whether the destination has the
  * asset, and a newer version of the original, or a changed local copy, is another asset.
  */
-export function checkAssets(assetIds: string[], sourceAssets: ScopeAsset[], target: ScopeContent): AssetCheck {
-    const referenced = assetIds.flatMap((id) => sourceAssets.filter((asset) => asset.id === id));
+export function checkAssets(assetIds: string[], source: ScopeContent, target: ScopeContent): AssetCheck {
+    const referenced = assetIds.flatMap((id) => source.assets.filter((asset) => asset.id === id));
     const reused: AssetCheck["reused"] = [];
-    const missing: ScopeAsset[] = [];
-    for (const source of referenced) {
-        const originId = source.originId ?? source.id;
-        const match = target.assets.find((asset) => asset.originId === originId && asset.hash === source.hash);
+    const missing: LibraryAsset[] = [];
+    for (const asset of referenced) {
+        const originId = source.origins[asset.id] ?? asset.id;
+        const match = target.assets.find((candidate) => target.origins[candidate.id] === originId && candidate.contentHash === asset.contentHash);
         if (match) {
-            reused.push({ source, target: match });
+            reused.push({ source: asset, target: match });
         } else {
-            missing.push(source);
+            missing.push(asset);
         }
     }
     return { referenced, reused, missing };
@@ -69,7 +69,7 @@ export function checkAssets(assetIds: string[], sourceAssets: ScopeAsset[], targ
 export const libraryFolderName = "Content Library";
 
 /** `{Content name} – {YYYY-MM-DD}`, numbered when the destination has that folder already. */
-export function getAssetFolderName(folders: AssetFolder[], contentName: string, date: string) {
+export function getAssetFolderName(folders: LibraryFolder[], contentName: string, date: string) {
     const libraryFolder = folders.find((folder) => folder.parentId == null && folder.name === libraryFolderName);
     const siblings = new Set(folders.filter((folder) => libraryFolder != null && folder.parentId === libraryFolder.id).map((folder) => folder.name));
     const base = `${contentName} – ${date}`;
@@ -85,39 +85,45 @@ export function todayDate() {
 }
 
 interface AssetCopy {
-    assets: ScopeAsset[];
-    folders: AssetFolder[];
+    assets: LibraryAsset[];
+    folders: LibraryFolder[];
+    origins: Record<string, string>;
     /** The destination's asset for each source asset; `null` for an asset that wasn't copied. */
     assetIdMap: Map<string, string | null>;
-    /** The new folder, when assets were copied. */
-    folder?: { id: string; path: string };
 }
 
-function copyAssets(target: ScopeContent, check: AssetCheck, { copyMissing, folderName }: { copyMissing: boolean; folderName: string }): AssetCopy {
+function copyAssets(
+    source: ScopeContent,
+    target: ScopeContent,
+    check: AssetCheck,
+    { copyMissing, folderName, date }: { copyMissing: boolean; folderName: string; date: string },
+): AssetCopy {
     const assetIdMap = new Map<string, string | null>();
-    for (const { source, target: match } of check.reused) {
-        assetIdMap.set(source.id, match.id);
+    for (const { source: asset, target: match } of check.reused) {
+        assetIdMap.set(asset.id, match.id);
     }
     if (!copyMissing || check.missing.length === 0) {
-        for (const source of check.missing) {
-            assetIdMap.set(source.id, null);
+        for (const asset of check.missing) {
+            assetIdMap.set(asset.id, null);
         }
-        return { assets: target.assets, folders: target.folders, assetIdMap };
+        return { assets: target.assets, folders: target.folders, origins: target.origins, assetIdMap };
     }
     const folders = [...target.folders];
     let libraryFolder = folders.find((folder) => folder.parentId == null && folder.name === libraryFolderName);
     if (libraryFolder == null) {
-        libraryFolder = { id: nextCopyId("folder-library"), name: libraryFolderName, parentId: null };
+        libraryFolder = { id: nextCopyId("folder-library"), name: libraryFolderName, parentId: null, modified: date };
         folders.push(libraryFolder);
     }
-    const folder: AssetFolder = { id: nextCopyId("folder"), name: folderName, parentId: libraryFolder.id };
+    const folder: LibraryFolder = { id: nextCopyId("folder"), name: folderName, parentId: libraryFolder.id, modified: date };
     folders.push(folder);
-    const copies = check.missing.map((source) => {
-        const copy: ScopeAsset = { ...source, id: nextCopyId(source.id), folderId: folder.id, originId: source.originId ?? source.id };
-        assetIdMap.set(source.id, copy.id);
+    const origins = { ...target.origins };
+    const copies = check.missing.map((asset) => {
+        const copy: LibraryAsset = { ...asset, id: nextCopyId(asset.id), folderId: folder.id, modified: date, usages: [] };
+        assetIdMap.set(asset.id, copy.id);
+        origins[copy.id] = source.origins[asset.id] ?? asset.id;
         return copy;
     });
-    return { assets: [...target.assets, ...copies], folders, assetIdMap, folder: { id: folder.id, path: `${libraryFolderName} / ${folderName}` } };
+    return { assets: [...target.assets, ...copies], folders, origins, assetIdMap };
 }
 
 /** Links to pages outside the copy, which the destination doesn't have, so the copy can't keep them. */
@@ -139,12 +145,12 @@ function joinPath(parentPath: string, segment: string) {
     return `${parentPath === "/" ? "" : parentPath}/${segment}`;
 }
 
-function lastSegment(path: string) {
-    return path.split("/").filter(Boolean).at(-1) ?? "page";
+function lastSegment(path: string | undefined) {
+    return path?.split("/").filter(Boolean).at(-1) ?? "page";
 }
 
 /** The page's address under the new parent; an address the parent's subpages have already gets a number, as when adding a page. */
-function uniquePath(siblings: ContentPage[], parentPath: string, segment: string) {
+function uniquePath(siblings: SitePage[], parentPath: string, segment: string) {
     const taken = new Set(siblings.map((page) => page.path));
     let path = joinPath(parentPath, segment);
     for (let number = 2; taken.has(path); number++) {
@@ -154,28 +160,24 @@ function uniquePath(siblings: ContentPage[], parentPath: string, segment: string
 }
 
 function copyPageTree(
-    page: ContentPage,
+    page: SitePage,
     { path, includeSubpages, pageIdMap }: { path: string; includeSubpages: boolean; pageIdMap: Map<string, string> },
-): ContentPage {
+): SitePage {
     return {
         ...page,
         id: pageIdMap.get(page.id) ?? page.id,
         icon: undefined,
         path,
         status: "unpublished",
+        editor: "Max Mustermann",
         edited: "Just now",
-        blocks: page.blocks,
         children: includeSubpages
             ? page.children?.map((child) => copyPageTree(child, { path: joinPath(path, lastSegment(child.path)), includeSubpages, pageIdMap }))
             : undefined,
     };
 }
 
-function mapBlocksInTree(pages: ContentPage[], map: (blocks: ContentBlock[]) => ContentBlock[]): ContentPage[] {
-    return pages.map((page) => ({ ...page, blocks: map(page.blocks), children: page.children && mapBlocksInTree(page.children, map) }));
-}
-
-function addChildPage(pages: ContentPage[], parentId: string, child: ContentPage): ContentPage[] {
+function addChildPage(pages: SitePage[], parentId: string, child: SitePage): SitePage[] {
     return pages.map((page) =>
         page.id === parentId
             ? { ...page, children: [...(page.children ?? []), child] }
@@ -189,7 +191,6 @@ export interface CopyResult {
     pageId: string;
     blockId?: string;
     pageCount: number;
-    assetFolderPath?: string;
 }
 
 export function copyPage(
@@ -201,40 +202,51 @@ export function copyPage(
         includeSubpages,
         copyMissingAssets,
         date,
-    }: { page: ContentPage; parentId: string; includeSubpages: boolean; copyMissingAssets: boolean; date: string },
+    }: { page: SitePage; parentId: string; includeSubpages: boolean; copyMissingAssets: boolean; date: string },
 ): CopyResult {
     const copiedPages = pagesInCopy(page, includeSubpages);
-    const check = checkAssets(collectAssetIds(copiedPages.flatMap((copied) => copied.blocks)), source.assets, target);
-    const assetCopy = copyAssets(target, check, { copyMissing: copyMissingAssets, folderName: getAssetFolderName(target.folders, page.label, date) });
+    const check = checkAssets(collectAssetIds(copiedPages.flatMap((copied) => source.blocks[copied.id] ?? [])), source, target);
+    const assetCopy = copyAssets(source, target, check, {
+        copyMissing: copyMissingAssets,
+        folderName: getAssetFolderName(target.folders, page.label, date),
+        date,
+    });
     const pageIdMap = new Map(copiedPages.map((copied) => [copied.id, nextCopyId(copied.id)]));
     const parent = flattenPages(target.pages).find((candidate) => candidate.id === parentId);
     const path = uniquePath(parent?.children ?? [], parent?.path ?? "/", lastSegment(page.path));
-    const [copy] = mapBlocksInTree([copyPageTree(page, { path, includeSubpages, pageIdMap })], (blocks) =>
-        copyBlocks(blocks, assetCopy.assetIdMap, pageIdMap),
-    );
+    const copy = copyPageTree(page, { path, includeSubpages, pageIdMap });
+    const blocks = { ...target.blocks };
+    for (const copied of copiedPages) {
+        blocks[pageIdMap.get(copied.id) ?? copied.id] = copyBlocks(source.blocks[copied.id] ?? [], assetCopy.assetIdMap, pageIdMap);
+    }
     return {
-        target: { pages: addChildPage(target.pages, parentId, copy), assets: assetCopy.assets, folders: assetCopy.folders },
+        target: {
+            pages: addChildPage(target.pages, parentId, copy),
+            blocks,
+            assets: assetCopy.assets,
+            folders: assetCopy.folders,
+            origins: assetCopy.origins,
+        },
         pageId: copy.id,
         pageCount: copiedPages.length,
-        assetFolderPath: assetCopy.folder?.path,
     };
 }
 
 /** Where a block can go on a page: the main content, or a block that takes blocks of its type. */
-export interface BlockDestination {
+interface BlockDestination {
     /** `null` for the page's main content. */
     blockId: string | null;
     label: string;
 }
 
-export function getBlockDestinations(page: ContentPage | undefined, type: BlockType): BlockDestination[] {
-    if (page == null) {
+export function getBlockDestinations(blocks: ContentBlock[] | undefined, type: BlockType): BlockDestination[] {
+    if (blocks == null) {
         return [];
     }
     const main: BlockDestination[] = mainContentAccepts.includes(type) ? [{ blockId: null, label: "Main content" }] : [];
-    const containers = flattenBlocks(page.blocks)
+    const containers = flattenBlocks(blocks)
         .filter((block) => blockTypes[block.type].accepts?.includes(type))
-        .map((block) => ({ blockId: block.id, label: `${block.name ?? blockTypes[block.type].label} (${blockTypes[block.type].label})` }));
+        .map((block) => ({ blockId: block.id, label: `${blockName(block)} (${blockTypes[block.type].label})` }));
     return [...main, ...containers];
 }
 
@@ -249,14 +261,6 @@ function appendBlock(blocks: ContentBlock[], parentBlockId: string | null, block
     );
 }
 
-function setPageBlocks(pages: ContentPage[], pageId: string, map: (blocks: ContentBlock[]) => ContentBlock[]): ContentPage[] {
-    return pages.map((page) =>
-        page.id === pageId
-            ? { ...page, blocks: map(page.blocks) }
-            : { ...page, children: page.children && setPageBlocks(page.children, pageId, map) },
-    );
-}
-
 export function copyBlock(
     source: ScopeContent,
     target: ScopeContent,
@@ -268,21 +272,23 @@ export function copyBlock(
         date,
     }: { block: ContentBlock; targetPageId: string; parentBlockId: string | null; copyMissingAssets: boolean; date: string },
 ): CopyResult {
-    const check = checkAssets(collectAssetIds([block]), source.assets, target);
-    const assetCopy = copyAssets(target, check, {
+    const check = checkAssets(collectAssetIds([block]), source, target);
+    const assetCopy = copyAssets(source, target, check, {
         copyMissing: copyMissingAssets,
-        folderName: getAssetFolderName(target.folders, block.name ?? blockTypes[block.type].label, date),
+        folderName: getAssetFolderName(target.folders, blockName(block), date),
+        date,
     });
     const [copy] = copyBlocks([block], assetCopy.assetIdMap, new Map());
     return {
         target: {
-            pages: setPageBlocks(target.pages, targetPageId, (blocks) => appendBlock(blocks, parentBlockId, copy)),
+            pages: target.pages,
+            blocks: { ...target.blocks, [targetPageId]: appendBlock(target.blocks[targetPageId] ?? [], parentBlockId, copy) },
             assets: assetCopy.assets,
             folders: assetCopy.folders,
+            origins: assetCopy.origins,
         },
         pageId: targetPageId,
         blockId: copy.id,
         pageCount: 0,
-        assetFolderPath: assetCopy.folder?.path,
     };
 }

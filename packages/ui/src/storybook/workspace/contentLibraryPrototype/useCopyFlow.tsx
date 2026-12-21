@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { createContext, type PropsWithChildren, useContext, useState } from "react";
 
 import { ToastViewport } from "../../../components/toast/ToastViewport";
 import { useToasts } from "../../../components/toast/useToasts";
-import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { useContentLibrary } from "./ContentLibraryContext";
 import { type CopySubject, CopyToDialog } from "./CopyToDialog";
 
@@ -11,12 +10,18 @@ let dialogKey = 0;
 /** Why "Copy to…" is off when the user can't edit any regular scope. */
 export const noWritableScopeReason = "You can’t edit any scope to copy into. Ask an administrator for write access.";
 
+interface CopyFlow {
+    openCopyDialog: (subject: CopySubject) => void;
+    canCopy: boolean;
+}
+
+const CopyFlowContext = createContext<CopyFlow | null>(null);
+
 /**
- * "Copy to…" of the library's pages and blocks: opens the dialog, and reports the result in a snackbar that opens the copy. The user
- * stays in the library, to copy more.
+ * "Copy to…" of the library's pages and blocks, from the page tree and from a page: opens the dialog, and reports the result in a
+ * snackbar that opens the copy. The user stays in the library, to copy more.
  */
-export function useCopyFlow() {
-    const navigation = usePrototypeNavigation();
+export function CopyFlowProvider({ children }: PropsWithChildren) {
     const { setScopeId, setHighlightedBlockId, writableScopeIds } = useContentLibrary();
     const { toasts, add: addToast, dismiss } = useToasts();
     const [dialog, setDialog] = useState<{ key: number; open: boolean; subject: CopySubject } | null>(null);
@@ -26,8 +31,9 @@ export function useCopyFlow() {
         setDialog({ key: dialogKey, open: true, subject });
     }
 
-    const element = (
-        <>
+    return (
+        <CopyFlowContext.Provider value={{ openCopyDialog, canCopy: writableScopeIds.length > 0 }}>
+            {children}
             {dialog != null && (
                 <CopyToDialog
                     key={dialog.key}
@@ -49,7 +55,7 @@ export function useCopyFlow() {
                                 onClick: () => {
                                     setScopeId(targetScopeId);
                                     setHighlightedBlockId(result.blockId ?? null);
-                                    navigation?.navigate(`page-tree/${result.pageId}`);
+                                    window.location.hash = `page-tree/${result.pageId}`;
                                 },
                             },
                         });
@@ -64,8 +70,14 @@ export function useCopyFlow() {
                 />
             )}
             <ToastViewport toasts={toasts} onDismiss={dismiss} />
-        </>
+        </CopyFlowContext.Provider>
     );
+}
 
-    return { openCopyDialog, canCopy: writableScopeIds.length > 0, element };
+export function useCopyFlow() {
+    const flow = useContext(CopyFlowContext);
+    if (flow == null) {
+        throw new Error("useCopyFlow needs a CopyFlowProvider around it.");
+    }
+    return flow;
 }

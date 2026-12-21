@@ -24,6 +24,18 @@ export const Basic = () => {
     );
 };
 
+export const ManyTabs = () => {
+    return (
+        <Tabs>
+            {Array.from({ length: 30 }, (_, index) => (
+                <Tab key={index} label={`Label ${index + 1}`}>
+                    Content {index + 1}
+                </Tab>
+            ))}
+        </Tabs>
+    );
+};
+
 export const TabsInFormWithForceRender = {
     render: () => {
         return (

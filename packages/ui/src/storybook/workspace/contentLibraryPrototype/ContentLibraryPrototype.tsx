@@ -1,0 +1,62 @@
+import { Fragment } from "react";
+
+import { PrototypeApp } from "../PrototypeApp";
+import { contentLibraryPrototype } from "../prototypes";
+import { ContentLibraryAssets } from "./ContentLibraryAssets";
+import { ContentLibraryProvider, useContentLibrary } from "./ContentLibraryContext";
+import { contentLibraryNavGroups, findPageInTree, findPageTrail, getContentLibraryPageLabel, type ScopeContent } from "./contentLibraryData";
+import { ContentLibraryPageTree } from "./ContentLibraryPageTree";
+import { ContentLibraryPageView } from "./ContentLibraryPageView";
+import { ContentLibraryScopeSwitcher } from "./ContentLibraryScopeSwitcher";
+
+function renderPage(scopeContent: ScopeContent, pageId: string) {
+    const [section, id] = pageId.split("/");
+    if (section === "page-tree" && id != null) {
+        const page = findPageInTree(scopeContent.pages, id);
+        return page != null ? <ContentLibraryPageView page={page} trail={findPageTrail(scopeContent.pages, id) ?? []} /> : undefined;
+    }
+    switch (pageId) {
+        case "page-tree":
+            return <ContentLibraryPageTree />;
+        case "assets":
+            return <ContentLibraryAssets />;
+        default:
+            return undefined;
+    }
+}
+
+// The scope decides the content, so a page opens anew in another scope, and a page copied into a scope opens from that scope's content
+function ContentLibraryApp() {
+    const { scopeId, content } = useContentLibrary();
+    const scopeContent = content[scopeId];
+    return (
+        <PrototypeApp
+            prototype={contentLibraryPrototype}
+            navGroups={contentLibraryNavGroups}
+            scopeSwitcher={<ContentLibraryScopeSwitcher />}
+            renderPage={(pageId) => {
+                const page = renderPage(scopeContent, pageId);
+                return page != null ? <Fragment key={scopeId}>{page}</Fragment> : undefined;
+            }}
+            getPageLabel={(pageId) =>
+                pageId.startsWith("page-tree/")
+                    ? Object.values(content)
+                          .map((candidate) => findPageInTree(candidate.pages, pageId.slice("page-tree/".length))?.label)
+                          .find((label) => label != null)
+                    : getContentLibraryPageLabel(pageId)
+            }
+        />
+    );
+}
+
+/**
+ * The Content Library: a scope of centrally provided pages and blocks that editors copy into their own scopes, where the copies are
+ * independent of the library.
+ */
+export function ContentLibraryPrototype() {
+    return (
+        <ContentLibraryProvider>
+            <ContentLibraryApp />
+        </ContentLibraryProvider>
+    );
+}

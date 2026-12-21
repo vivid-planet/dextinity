@@ -64,7 +64,7 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                 topBar={
                     <TopBar
                         onSearchClick={() => setCommandPaletteOpen(true)}
-                        scope={<StoryScopeSwitcher />}
+                        scope={prototype?.scopeSwitcher ?? <StoryScopeSwitcher />}
                         assistantSwitch={<AiAssistantSwitch />}
                         infoMenu={<StoryInfoMenu />}
                         userMenu={<StoryUserMenu />}

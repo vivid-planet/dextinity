@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 
 import type { SideNavGroup } from "../../components/sideNav/SideNav";
 
@@ -19,6 +19,8 @@ export interface PrototypeNavigation {
     onAssistantOpenChange?: (open: boolean) => void;
     /** The prototype's own navigation; without it, `PageTypeShell` shows the career portal's. */
     navGroups?: SideNavGroup[];
+    /** The prototype's own scope switcher in the top bar, e.g. one whose scope changes the content; without it, the sample one. */
+    scopeSwitcher?: ReactNode;
     /** Sets the guard asked before leaving the current page, `null` to leave freely. Ends with the page. */
     setLeaveGuard?: (guard: LeaveGuard | null) => void;
 }

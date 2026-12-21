@@ -1,0 +1,161 @@
+// Page tree
+
+.libraryToolbar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+.prototypeSettings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2) var(--dextinity-space-3);
+    align-items: center;
+    padding: var(--dextinity-space-2) var(--dextinity-space-3);
+    border: var(--dextinity-line-width) dashed var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-item);
+}
+
+.pageTree :global(.dextinityTreeView__actions) {
+    opacity: 1;
+}
+
+.rowButtons {
+    display: inline-flex;
+    gap: var(--dextinity-space-0-5);
+}
+
+.detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-4);
+}
+
+.detailHeader {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    justify-content: space-between;
+}
+
+.detailActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2);
+}
+
+// Copy dialog
+
+.copyForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-density-form-gap);
+}
+
+.fieldGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1-5);
+}
+
+// A fixed height, so the dialog doesn't jump when the scope changes and the options below stay in view
+.targetTree {
+    block-size: min(240px, 35dvh);
+    overflow-y: auto;
+    padding: var(--dextinity-space-1);
+    border: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-field);
+}
+
+.option {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-0-5);
+}
+
+.optionDescription {
+    color: var(--dextinity-color-text-subtle);
+}
+
+.option .optionDescription {
+    padding-inline-start: 28px;
+}
+
+.assetSection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+.assetDestination {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    padding: var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+}
+
+.folderPath,
+.assetsAvailable {
+    display: inline-flex;
+    gap: var(--dextinity-space-1-5);
+    align-items: center;
+}
+
+.assetsAvailable {
+    margin: 0;
+
+    svg,
+    :global(.dextinityIcon) {
+        color: var(--dextinity-color-success);
+    }
+}
+
+// Page view
+
+.blockBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+.previewBlock {
+    margin-block-end: 16px;
+}
+
+.previewImage {
+    display: block;
+    inline-size: 100%;
+    max-block-size: 220px;
+    margin-block-end: 10px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+// Assets
+
+.assets {
+    display: grid;
+    gap: var(--dextinity-space-4);
+
+    @media (width >= 900px) {
+        grid-template-columns: 260px 1fr;
+        align-items: start;
+    }
+}
+
+.assetFolders {
+    padding: var(--dextinity-space-1);
+    border: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-item);
+}
+
+.assetGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: var(--dextinity-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}

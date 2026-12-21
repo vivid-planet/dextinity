@@ -43,7 +43,7 @@ export const pageTemplates: Array<{ value: PageTemplate; label: string; Page: Co
     { value: "overview", label: "Overview", Page: composeStories(overviewStories).Default },
     { value: "list", label: "List", Page: composeStories(listStories).Default },
     { value: "listDetail", label: "List with detail", Page: composeStories(listDetailStories).Default },
-    { value: "treeDetail", label: "Tree with detail", Page: composeStories(treeDetailStories).Default },
+    { value: "treeDetail", label: "Page tree", Page: composeStories(treeDetailStories).Default },
     { value: "assetLibrary", label: "Asset library", Page: composeStories(assetLibraryStories).Default },
     { value: "editor", label: "Form", Page: composeStories(editStories).Form },
     { value: "empty", label: "Empty page", Page: EmptyPage },

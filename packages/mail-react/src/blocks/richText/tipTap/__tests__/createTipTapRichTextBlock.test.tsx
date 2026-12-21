@@ -199,6 +199,32 @@ describe("createTipTapRichTextBlock", () => {
         expect(html).not.toContain("<mj-text");
     });
 
+    it("aligns each text block in the compiled mail as the editor picked it", () => {
+        const { MjmlTipTapRichTextBlock } = createTipTapRichTextBlock();
+        const data = createBlockData([createParagraph("Centered", { textAlign: "center" }), createParagraph("Unaligned")]);
+        const { html } = renderMailHtml(
+            <MjmlMailRoot>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlTipTapRichTextBlock data={data} />
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>,
+        );
+
+        expect(html).toMatch(/text-align:center;[^"]*"\s*>Centered</);
+        expect(html).toMatch(/text-align:left;[^"]*"\s*>Unaligned</);
+    });
+
+    it("aligns an HTML text block as the editor picked it and ignores an alignment it does not know", () => {
+        const { HtmlTipTapRichTextBlock } = createTipTapRichTextBlock();
+        const data = createBlockData([createParagraph("Right", { textAlign: "right" }), createParagraph("Unknown", { textAlign: "middle" })]);
+        const markup = renderWithTheme(<HtmlTipTapRichTextBlock data={data} />);
+
+        expect(markup).toMatch(/style="[^"]*text-align:right[^"]*"[^>]*>Right</);
+        expect(markup).not.toMatch(/text-align:[^"]*"[^>]*>Unknown</);
+    });
+
     it("renders a link mark as an anchor to the resolved href", () => {
         const { HtmlTipTapRichTextBlock } = createTipTapRichTextBlock();
         const data = createBlockData([

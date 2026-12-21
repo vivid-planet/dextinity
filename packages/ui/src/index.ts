@@ -2,6 +2,12 @@ export { AiAssistantSwitch, type AiAssistantSwitchLabels, type AiAssistantSwitch
 export { type AiAssistantSwitchProps, type AiAssistantSwitchSlotProps } from "./components/aiAssistantSwitch/AiAssistantSwitch";
 export { AppShell, type AppShellLabels, type AppShellOwnerState, type AppShellProps } from "./components/appShell/AppShell";
 export { type AppShellEnvironment, type AppShellSlotProps } from "./components/appShell/AppShell";
+export {
+    AssetLibraryLayout,
+    type AssetLibraryLayoutOwnerState,
+    type AssetLibraryLayoutProps,
+    type AssetLibraryLayoutSlotProps,
+} from "./components/assetLibraryLayout/AssetLibraryLayout";
 export type { AssetThumbnailBadge, AssetThumbnailLabels, AssetThumbnailRatio } from "./components/assetThumbnail/AssetThumbnail";
 export type { AssetThumbnailType, FocalPoint } from "./components/assetThumbnail/AssetThumbnail";
 export {

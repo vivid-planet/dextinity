@@ -1,0 +1,117 @@
+@use "../../theme/forcedColors" as forced-colors;
+@use "../../theme/stickyStack" as sticky-stack;
+
+// Same as `fillViewport`'s description: from this width, the window ends at the bottom of the viewport
+$fill-viewport: "(width >= 1024px)";
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-asset-library-layout-header-spacing);
+    min-inline-size: 0;
+
+    @include sticky-stack.keep-outer;
+}
+
+.header {
+    min-inline-size: 0;
+}
+
+.window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    border-radius: var(--dextinity-asset-library-layout-window-radius);
+    background: var(--dextinity-asset-library-layout-window-background);
+    box-shadow: var(--dextinity-asset-library-layout-window-shadow);
+    color: var(--dextinity-color-text);
+    font-family: var(--dextinity-font-family-text);
+    font-size: var(--dextinity-typography-body-size);
+
+    @include forced-colors.edge;
+}
+
+// The page scrolls: the toolbar and the footer stick to the viewport's edges
+.toolbar {
+    position: sticky;
+    inset-block-start: calc(var(--dextinity-asset-library-layout-sticky-offset) + var(--_outer-sticky-stack));
+    z-index: var(--dextinity-asset-library-layout-sticky-layer);
+    min-inline-size: 0;
+    padding: var(--dextinity-asset-library-layout-toolbar-padding);
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+    background: var(--dextinity-asset-library-layout-window-background);
+}
+
+.pathBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--dextinity-asset-library-layout-path-bar-min-height);
+    padding: var(--dextinity-asset-library-layout-path-bar-padding);
+
+    .root[data-toolbar] & {
+        border-block-start: var(--dextinity-asset-library-layout-divider);
+    }
+}
+
+.content {
+    // Sticky content, e.g. the header row of a table, stops below the sticky toolbar
+    --dextinity-layout-sticky-stack: calc(var(--_outer-sticky-stack) + var(--_toolbar-block-size, 0px));
+
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--dextinity-asset-library-layout-content-gap);
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: var(--dextinity-asset-library-layout-content-padding);
+
+    .root[data-toolbar] &,
+    .root[data-pathbar] & {
+        border-block-start: var(--dextinity-asset-library-layout-divider);
+    }
+}
+
+.footer {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--dextinity-asset-library-layout-sticky-layer);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-3);
+    align-items: center;
+    justify-content: space-between;
+    min-inline-size: 0;
+    padding: var(--dextinity-asset-library-layout-footer-padding);
+    border-block-start: var(--dextinity-asset-library-layout-divider);
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+    background: var(--dextinity-asset-library-layout-window-background);
+}
+
+// The window ends at the bottom of the viewport, measured from its distance to the top of the document, and only the content scrolls
+@media #{$fill-viewport} {
+    .root[data-fillviewport] > .window {
+        block-size: max(
+            var(--dextinity-asset-library-layout-window-min-height),
+            calc(100dvh - var(--_window-top, 0px) - var(--dextinity-asset-library-layout-window-bottom-spacing))
+        );
+        overflow: hidden;
+
+        > .toolbar,
+        > .footer {
+            position: static;
+        }
+
+        > .content {
+            overflow: auto;
+            overscroll-behavior: contain;
+        }
+    }
+}

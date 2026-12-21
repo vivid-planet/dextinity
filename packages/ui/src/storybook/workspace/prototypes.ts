@@ -11,7 +11,7 @@ export interface PageAncestor {
 }
 
 /** A setting the prototype reads, kept in `localStorage`, so that the workspace and the prototype's frame share it, as `createToolbarSetting` makes it. */
-export interface PrototypeOptionSetting {
+interface PrototypeOptionSetting {
     defaultValue: string;
     options: { value: string; title: string }[];
     get: () => string;

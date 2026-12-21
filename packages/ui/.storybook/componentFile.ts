@@ -26,17 +26,6 @@ export function importedFileOf(sourceFile: ts.SourceFile, name: string) {
     return importDeclaration && resolveImport(importDeclaration, sourceFile.fileName);
 }
 
-export function importedModuleOf(sourceFile: ts.SourceFile, name: string) {
-    const specifier = importDeclarationOf(sourceFile, name)?.moduleSpecifier;
-    return specifier && ts.isStringLiteral(specifier) ? specifier.text : undefined;
-}
-
-export function importedNameOf(sourceFile: ts.SourceFile, localName: string) {
-    const namedBindings = importDeclarationOf(sourceFile, localName)?.importClause?.namedBindings;
-    const element = namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements.find((e) => e.name.text === localName) : undefined;
-    return element && (element.propertyName ?? element.name).getText();
-}
-
 function importDeclarationOf(sourceFile: ts.SourceFile, name: string) {
     return sourceFile.statements.filter(ts.isImportDeclaration).find((statement) => importedNamesOf(statement).includes(name));
 }

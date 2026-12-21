@@ -48,7 +48,11 @@ interface InputSlots<InputElement extends InputSlotElement, LoadingSpinner exten
 }
 
 interface InputSlotProps<InputElement extends InputSlotElement, LoadingSpinner extends ElementType> {
-    /** Props for the field around the input, other than `className` and `style`. */
+    /**
+     * Props for the field around the input, other than `className` and `style`.
+     *
+     * @defaultValue `div`
+     */
     root?: SlotPropsValue<InputOwnerState, "div">;
     /** Props for the `input` slot. */
     input?: InputElementProps<InputElement> | ((ownerState: InputOwnerState) => InputElementProps<InputElement>);

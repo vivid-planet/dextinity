@@ -211,8 +211,8 @@ function DragAndDropPage() {
                                 "Move pages; a line shows where they land, a folder target stands out. Dragging a checked page moves all checked pages.",
                         },
                         {
-                            title: "Finder",
-                            description: `Files and folders onto folders, also in the sidebar and path bar. Several with ${formatKeyboardShortcut("mod+a", apple)[0]}/⇧.`,
+                            title: "Asset library",
+                            description: `Files and folders onto folders, also in the path bar. Several with ${formatKeyboardShortcut("mod+a", apple)[0]}/⇧.`,
                         },
                         { title: "Blocks", description: "Order by the grip." },
                         { title: "Upload", description: "Files from the computer onto the list." },
@@ -243,7 +243,7 @@ function DragAndDropPage() {
                     { keyboardShortcut: ["mod+x", "mod+v"], description: "Cut and paste (page tree)" },
                     { keys: ["Move…"], description: "Pick the new parent in a tree (page tree, finder)" },
                     { keyboardShortcut: ["ArrowUp", "ArrowDown"], description: "Move a block (on its grip)" },
-                    { keys: ["Right-click"], description: "Move to … (finder)" },
+                    { keys: ["Right-click"], description: "Move to … (asset library)" },
                 ]}
             />
             <PatternRules
@@ -266,7 +266,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    "Moving in the tree, in the finder, and between blocks. `TreeView` (`draggable`) and `BlockList` handle dragging and its keyboard alternative; `useUndoToast` reports each move with Undo.",
+                    "Moving in the tree, in the asset library, and between blocks. `TreeView` (`draggable`) and `BlockList` handle dragging and its keyboard alternative; `useUndoToast` reports each move with Undo.",
             },
         },
     },

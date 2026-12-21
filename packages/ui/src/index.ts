@@ -2,6 +2,12 @@ export { AiAssistantSwitch, type AiAssistantSwitchLabels, type AiAssistantSwitch
 export { type AiAssistantSwitchProps, type AiAssistantSwitchSlotProps } from "./components/aiAssistantSwitch/AiAssistantSwitch";
 export { AppShell, type AppShellLabels, type AppShellOwnerState, type AppShellProps } from "./components/appShell/AppShell";
 export { type AppShellEnvironment, type AppShellSlotProps } from "./components/appShell/AppShell";
+export {
+    AssetLibraryLayout,
+    type AssetLibraryLayoutOwnerState,
+    type AssetLibraryLayoutProps,
+    type AssetLibraryLayoutSlotProps,
+} from "./components/assetLibraryLayout/AssetLibraryLayout";
 export type { AssetThumbnailBadge, AssetThumbnailLabels, AssetThumbnailRatio } from "./components/assetThumbnail/AssetThumbnail";
 export type { AssetThumbnailType, FocalPoint } from "./components/assetThumbnail/AssetThumbnail";
 export {
@@ -128,8 +134,6 @@ export { FileUpload, type FileUploadOwnerState, type FileUploadProps, type FileU
 export { FilterBar, type FilterBarLabels, type FilterBarOwnerState } from "./components/filterBar/FilterBar";
 export { type FilterBarProps, type FilterBarSlotProps } from "./components/filterBar/FilterBar";
 export { FilterChip, type FilterChipOwnerState, type FilterChipProps, type FilterChipSlotProps } from "./components/filterChip/FilterChip";
-export { FinderLayout, type FinderLayoutOwnerState, type FinderLayoutProps } from "./components/finderLayout/FinderLayout";
-export { type FinderLayoutSlotProps } from "./components/finderLayout/FinderLayout";
 export type { FocalPointPickerLabels } from "./components/focalPointPicker/FocalPointPicker";
 export {
     FocalPointPicker,

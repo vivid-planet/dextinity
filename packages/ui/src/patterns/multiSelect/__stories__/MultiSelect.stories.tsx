@@ -133,7 +133,7 @@ function MultiSelectPage() {
                 links={[
                     { label: "Job ads", docsId: "page-types-list--docs" },
                     { label: "Page tree", docsId: "page-types-page-tree--docs" },
-                    { label: `Assets (${mod}/⇧ as in the Finder)`, docsId: "page-types-finder--docs" },
+                    { label: `Assets (${mod}/⇧)`, docsId: "page-types-asset-library--docs" },
                 ]}
             />
             <PatternKeyboardShortcuts

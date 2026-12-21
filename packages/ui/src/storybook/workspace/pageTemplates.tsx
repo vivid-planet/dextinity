@@ -1,9 +1,9 @@
 import { composeStories } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 
+import * as assetLibraryStories from "../../components/assetLibraryLayout/__stories__/AssetLibraryLayout.stories";
 import * as editStories from "../../components/editLayout/__stories__/EditLayout.stories";
 import { EmptyState } from "../../components/emptyState/EmptyState";
-import * as finderStories from "../../components/finderLayout/__stories__/FinderLayout.stories";
 import { Icon } from "../../components/icon/Icon";
 import * as listDetailStories from "../../components/listDetailLayout/__stories__/ListDetailLayout.stories";
 import * as listStories from "../../components/listLayout/__stories__/ListLayout.stories";
@@ -12,7 +12,7 @@ import * as treeDetailStories from "../../components/treeDetailLayout/__stories_
 import { PageTypeShell } from "../pageTypes/PageTypeShell";
 import { createStoredList } from "./workspaceNotes";
 
-export type PageTemplate = "overview" | "list" | "listDetail" | "treeDetail" | "finder" | "editor" | "empty";
+export type PageTemplate = "overview" | "list" | "listDetail" | "treeDetail" | "assetLibrary" | "editor" | "empty";
 
 /** A page a designer added to a prototype, from one of the page types, to try out a page the prototype doesn't have yet. */
 export interface CustomPage {
@@ -44,7 +44,7 @@ export const pageTemplates: Array<{ value: PageTemplate; label: string; Page: Co
     { value: "list", label: "List", Page: composeStories(listStories).Default },
     { value: "listDetail", label: "List with detail", Page: composeStories(listDetailStories).Default },
     { value: "treeDetail", label: "Tree with detail", Page: composeStories(treeDetailStories).Default },
-    { value: "finder", label: "Finder", Page: composeStories(finderStories).Default },
+    { value: "assetLibrary", label: "Asset library", Page: composeStories(assetLibraryStories).Default },
     { value: "editor", label: "Form", Page: composeStories(editStories).Form },
     { value: "empty", label: "Empty page", Page: EmptyPage },
 ];

@@ -86,7 +86,7 @@ export const SeveralShortcuts: Story = {
     args: {
         keyboardShortcuts: [
             { keyboardShortcut: ["mod+x", "mod+v"], description: "Cut and paste (page tree)" },
-            { keys: ["Right-click"], description: "Move to … (finder)" },
+            { keys: ["Right-click"], description: "Move to … (asset library)" },
         ],
     },
 };

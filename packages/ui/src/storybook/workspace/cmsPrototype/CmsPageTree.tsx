@@ -442,6 +442,15 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     const [selectedId, setSelectedId] = useState(() => (scope != null ? (pages[0]?.id ?? "") : "products"));
     const [detailOpen, setDetailOpen] = useState(false);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
+    // The checks belong to the pages that were in view: a new search or filter starts over, so a bulk action can't reach pages the editor no longer sees.
+    const changeSearch = (value: string) => {
+        setSearch(value);
+        setCheckedIds([]);
+    };
+    const changeStatusFilter = (value: ContentStatus | "all") => {
+        setStatusFilter(value);
+        setCheckedIds([]);
+    };
     // The checks at the time the row's Details action asked for one page; any change of the checks shows their summary again
     const [pageDetailCheckedIds, setPageDetailCheckedIds] = useState<string[]>();
     const showDetail = (id: string) => {
@@ -812,7 +821,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 toolbar={
                     <FilterBar
                         searchValue={search}
-                        onSearchChange={setSearch}
+                        onSearchChange={changeSearch}
                         labels={{ search: "Filter pages", searchPlaceholder: "Filter pages" }}
                         start={
                             <Checkbox
@@ -841,7 +850,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                 <FilterChip
                                     key={filter.value}
                                     selected={statusFilter === filter.value}
-                                    onClick={() => setStatusFilter(filter.value)}
+                                    onClick={() => changeStatusFilter(filter.value)}
                                     count={countFor(filter.value)}
                                     startAdornment={filter.value === "all" ? undefined : <StatusIndicator status={filter.value} decorative />}
                                 >
@@ -888,8 +897,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                                     variant="outlined"
                                     color="secondary"
                                     onClick={() => {
-                                        setSearch("");
-                                        setStatusFilter("all");
+                                        changeSearch("");
+                                        changeStatusFilter("all");
                                     }}
                                 >
                                     Clear filter

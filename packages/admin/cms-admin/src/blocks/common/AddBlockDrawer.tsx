@@ -23,7 +23,7 @@ import { BlockCategory, blockCategoryLabels, type BlockInterface, type CustomBlo
 type BlockType = string;
 
 const maxRecentlyUsedBlocks = 5;
-// More types are stored than shown, so a blocks block that allows only a few types still shows enough of them
+// Stores more types than it shows: each blocks block shows only the types it supports, so a block with few supported types still finds some
 const maxStoredRecentlyUsedBlockTypes = 20;
 
 interface Category {

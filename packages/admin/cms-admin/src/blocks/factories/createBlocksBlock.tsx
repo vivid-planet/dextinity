@@ -20,13 +20,11 @@ import {
     type SetStateAction,
     useCallback,
     useEffect,
-    useMemo,
     useState,
 } from "react";
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { v4 as uuid } from "uuid";
 
-import { useContentScope } from "../../contentScope/Provider";
 import { CannotPasteBlockDialog } from "../clipboard/CannotPasteBlockDialog";
 import { useBlockClipboard } from "../clipboard/useBlockClipboard";
 import { AddBlockDrawer } from "../common/AddBlockDrawer";
@@ -36,7 +34,7 @@ import { BlockAdminComponentButton } from "../common/BlockAdminComponentButton";
 import { BlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { BlockPreviewContent } from "../common/blockRow/BlockPreviewContent";
 import { BlockRow } from "../common/blockRow/BlockRow";
-import { useBlocksConfig } from "../config/BlocksConfigContext";
+import { useBlocksForContentScope } from "../config/useBlocksForContentScope";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { deduplicateBlockDependencies } from "../helpers/deduplicateBlockDependencies";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -484,22 +482,13 @@ export function createBlocksBlock<AdditionalItemFields extends Record<string, un
                 [updateState],
             );
 
-            const { scope } = useContentScope();
-            const { isBlockSupported } = useBlocksConfig();
-
-            const filteredSupportedBlocks = useMemo(() => {
-                if (isBlockSupported) {
-                    return Object.fromEntries(Object.entries(supportedBlocks).filter(([, block]) => isBlockSupported(block, scope)));
-                } else {
-                    return supportedBlocks;
-                }
-            }, [scope, isBlockSupported]);
+            const { supportedBlocks: blocksSupportedInScope, blocksShownInAddList } = useBlocksForContentScope(supportedBlocks);
 
             const {
                 updateClipboardContent,
                 getClipboardContent,
                 progressDialog: clipboardProgressDialog,
-            } = useBlockClipboard({ supports: Object.values(filteredSupportedBlocks) });
+            } = useBlockClipboard({ supports: Object.values(blocksSupportedInScope) });
 
             const pasteBlock = async (insertAt: number) => {
                 const response = await getClipboardContent();
@@ -833,7 +822,7 @@ export function createBlocksBlock<AdditionalItemFields extends Record<string, un
                                             <AddBlockDrawer
                                                 open={showAddBlockDrawer}
                                                 onClose={handleCloseAddBlockDrawer}
-                                                blocks={filteredSupportedBlocks}
+                                                blocks={blocksShownInAddList}
                                                 onAddNewBlock={(type, addAndEdit) => {
                                                     const key = addNewBlock(type, beforeIndex);
 

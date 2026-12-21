@@ -5,10 +5,9 @@ import isEqual from "lodash.isequal";
 import { type Dispatch, type ReactNode, type SetStateAction, useCallback, useMemo } from "react";
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
-import { useContentScope } from "../../contentScope/Provider";
 import { useBlockAdminComponentPaper } from "../common/BlockAdminComponentPaper";
 import { HiddenInSubroute } from "../common/HiddenInSubroute";
-import { useBlocksConfig } from "../config/BlocksConfigContext";
+import { useBlocksForContentScope } from "../config/useBlocksForContentScope";
 import { BlocksFinalForm } from "../form/BlocksFinalForm";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { HoverPreviewComponent } from "../iframebridge/HoverPreviewComponent";
@@ -283,33 +282,22 @@ export const createOneOfBlock = <T extends boolean = boolean>(
         AdminComponent: ({ state, updateState }) => {
             const isInPaper = useBlockAdminComponentPaper();
 
-            const { scope } = useContentScope();
-            const { isBlockSupported } = useBlocksConfig();
+            const { supportedBlocks: blocksSupportedInScope, blocksShownInAddList } = useBlocksForContentScope(supportedBlocks);
 
             const options = useMemo(() => {
-                let filteredSupportedBlocks;
-
-                if (isBlockSupported) {
-                    filteredSupportedBlocks = Object.fromEntries(
-                        Object.entries(supportedBlocks).filter(([, block]) => isBlockSupported(block, scope)),
-                    );
-                } else {
-                    filteredSupportedBlocks = supportedBlocks;
-                }
-
                 const options: Array<{ value: string; label: ReactNode }> = allowEmpty
                     ? [{ value: "none", label: <FormattedMessage id="dextinity.blocks.oneOfBlock.empty" defaultMessage="None" /> }]
                     : [];
 
-                Object.entries(filteredSupportedBlocks).forEach(([blockType, block]) => {
-                    options.push({
-                        value: blockType,
-                        label: block.displayName,
-                    });
-                });
+                for (const [blockType, block] of Object.entries(blocksSupportedInScope)) {
+                    // The active block stays selectable, also when it isn't shown in the add list
+                    if (blockType in blocksShownInAddList || blockType === state.activeType) {
+                        options.push({ value: blockType, label: block.displayName });
+                    }
+                }
 
                 return options;
-            }, [scope, isBlockSupported]);
+            }, [blocksSupportedInScope, blocksShownInAddList, state.activeType]);
 
             const handleBlockSelect = useCallback(
                 (blockType: string) => {

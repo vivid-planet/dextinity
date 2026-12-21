@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router";
+import { cleanup, render, screen } from "test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BlocksConfigProvider } from "../config/BlocksConfigContext";
 import type { BlockContext } from "../context/BlockContext";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { BlockCategory } from "../types";
 import { createOneOfBlock } from "./createOneOfBlock";
+
+vi.mock("../../contentScope/Provider", () => ({ useContentScope: () => ({ scope: { domain: "main" } }) }));
 
 describe("createOneOfBlock", () => {
     const TestBlock = {
@@ -54,5 +59,52 @@ describe("createOneOfBlock", () => {
         const state = { title: "Link title", attachedBlocks: [{ type: "internal", props: {} }], activeType: "internal" };
 
         await expect(block.output2State(block.state2Output(state), {} as BlockContext)).resolves.toEqual(state);
+    });
+
+    describe("isBlockShownInAddList", () => {
+        const TestOneOfBlock = createOneOfBlock({
+            name: "testOneOfBlock",
+            displayName: "Test One Of Block",
+            supportedBlocks: {
+                shown: { ...TestBlock, name: "Shown", displayName: "Shown" },
+                hidden: { ...TestBlock, name: "Hidden", displayName: "Hidden" },
+                unsupported: { ...TestBlock, name: "Unsupported", displayName: "Unsupported" },
+            },
+            variant: "radio",
+        });
+
+        function renderTestOneOfBlock(activeType?: string) {
+            render(
+                <MemoryRouter>
+                    <BlocksConfigProvider
+                        isBlockSupported={(block) => block.name !== "Unsupported"}
+                        isBlockShownInAddList={(block) => block.name !== "Hidden"}
+                    >
+                        <TestOneOfBlock.AdminComponent
+                            state={{ attachedBlocks: activeType ? [{ type: activeType, props: {} }] : [], activeType }}
+                            updateState={() => {}}
+                        />
+                    </BlocksConfigProvider>
+                </MemoryRouter>,
+            );
+        }
+
+        afterEach(() => {
+            cleanup();
+        });
+
+        it("doesn't offer a hidden or unsupported block", () => {
+            renderTestOneOfBlock();
+
+            expect(screen.queryByLabelText("Shown")).not.toBeNull();
+            expect(screen.queryByLabelText("Hidden")).toBeNull();
+            expect(screen.queryByLabelText("Unsupported")).toBeNull();
+        });
+
+        it("offers a hidden block that is active", () => {
+            renderTestOneOfBlock("hidden");
+
+            expect(screen.getByLabelText<HTMLInputElement>("Hidden").checked).toBe(true);
+        });
     });
 });

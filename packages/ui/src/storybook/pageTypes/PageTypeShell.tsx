@@ -29,7 +29,7 @@ function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
                 event.preventDefault();
                 // In a prototype, the page that opens brings its own shell, and a guard may keep the current page open
                 if (prototype) {
-                    prototype.navigate(item.id, "navigation");
+                    prototype.navigate(item.id);
                 } else {
                     setCurrentId(item.id);
                 }
@@ -83,7 +83,7 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                 open={commandPaletteOpen}
                 onOpenChange={setCommandPaletteOpen}
                 navGroups={prototype?.navGroups ?? []}
-                onNavigate={(id) => prototype?.navigate(id, "navigation")}
+                onNavigate={(id) => prototype?.navigate(id)}
                 navCollapsed={navCollapsed}
                 onNavCollapsedChange={setNavCollapsed}
                 onAssistantOpen={() => setAssistantOpen(true)}

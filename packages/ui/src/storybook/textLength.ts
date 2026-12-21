@@ -115,7 +115,7 @@ export function lengthenText(text: string, factor: number) {
 type LengthenedTexts = WeakMap<Text, { original: string; lengthened: string }>;
 
 // The texts as written, of the texts shown lengthened, for the tools that work with the written text, e.g. editing a text. Kept on
-// the window of the document, since the workspace's tools run in another window, with their own copy of this module.
+// the window of the document, since tools around a prototype, e.g. a workbench, may run in another window, with their own copy of this module.
 function getLengthenedTexts(view: Window | null): LengthenedTexts {
     const holder = (view ?? window) as Window & { dextinityLengthenedTexts?: LengthenedTexts };
     holder.dextinityLengthenedTexts ??= new WeakMap();

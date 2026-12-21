@@ -274,16 +274,9 @@ The package has two dev-pm scripts:
 
 The `@dextinity-ui` group starts `dextinity-ui`. Start `storybook-dextinity-ui` on its own, or with the `@storybook` group. The Storybook then runs at `http://localhost:26648`.
 
-### Workbench
+### Prototypes
 
-The Workbench, `Workbench/Shell`, shows clickable prototypes of whole apps (`Workbench/Prototypes`) so that they behave like the app in the browser: by default a prototype fills all the room below the Workbench's toolbar and follows the window's width; a viewport preset or size puts it in a frame on a canvas instead, whose width its media queries see. Open it on its own at `http://localhost:26648/iframe.html?id=workspace-shell--shell&viewMode=story`.
-
-- The Prototypes tab lists the prototypes with their pages and opens a page in one click. The Storybook tab shows Storybook's own UI, unchanged, so the stories, docs, and controls are the same as in the Storybook.
-- The toolbar has one button with a menu each for the viewport, color scheme, brand, and density, and buttons to reload and to open in a new tab. Drag the frame's edges to resize it.
-- The Component tool of Inspect (key `I`) turns the prototype into a picker: it highlights the innermost component with a story under the pointer, or the part of it under the pointer, such as the input of a `FilterBar` (a slot, read from its `dextinity<Component>__<part>` class), and its label lists the components with a story around it and the interactive parts between, such as the item around the label of a `SideNav` item. `ArrowUp` or `[` moves the highlight to the enclosing part or component, `ArrowDown` or `]` back in, also while a field of the page had the focus. A click opens the highlighted component's story in the Storybook tab, for a part the story of its component, and the back button returns to the prototype page it was picked on. The picker blocks the page's pointer handlers, but its CSS hover styles still show.
-- In the Review mode, Designer Notes pins notes to elements of the page, and Edit texts changes the page's texts in place. Each opens a sidebar next to the frame that lists what it collected on all pages and opens a page and its element in one click. The frame keeps at least 480 pixels of width: next to the sidebar, the prototypes panel covers the frame instead of taking room, and in a window too small for that, the sidebar itself covers the frame, starts closed, and opens with the sidebar button next to the tools. The notes copy as Markdown, and each note posts as a comment or goes to Claude when the page around the Workbench provides `window.dextinityWorkbenchHost.comments` (see [`workbenchHost.ts`](src/storybook/workspace/workbenchHost.ts)), else it is copied to the clipboard. The text changes copy as a list, or the ones with "Create code request" on as a request to change the prototypes' code. Notes and text changes are kept in the browser's `localStorage` only: other people and other devices don't see them until they are posted or sent, and clearing the site data removes them.
-
-Work in progress goes into `Workbench/Canvas` ([`src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx`](src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx)). The `design-workspace` skill in [`skills/design-workspace/`](../../skills/design-workspace/SKILL.md) covers adding prototypes and keeping a shareable link to the Workbench up to date.
+`Prototypes` shows clickable prototypes of whole apps, e.g. a website CMS: the navigation and links open the pages, which are the live examples of the page types. The page is kept in the location's hash, so a reload keeps it.
 
 ## Testing
 

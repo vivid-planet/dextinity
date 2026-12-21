@@ -225,7 +225,7 @@ function DragAndDropPage() {
                         <AssetThumbnail type="folder" className={`${styles.thumbnail} ${styles.dragged}`} />
                     </PatternSpec>
                     <PatternSpec label="Target" caption="Accent frame">
-                        <AssetThumbnail type="folder" className={`${styles.thumbnail} ${styles.target}`} />
+                        <AssetThumbnail type="folder" className={styles.thumbnail} dropTarget />
                     </PatternSpec>
                     <PatternSpec label="Several" caption="Counter at the pointer">
                         <span className={styles.counter}>3 items</span>

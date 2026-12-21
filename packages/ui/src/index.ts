@@ -137,6 +137,7 @@ export {
     type FocalPointPickerProps,
     type FocalPointPickerSlotProps,
 } from "./components/focalPointPicker/FocalPointPicker";
+export { FolderTile, type FolderTileOwnerState, type FolderTileProps, type FolderTileSlotProps } from "./components/folderTile/FolderTile";
 export { Grid, type GridOwnerState, type GridProps } from "./components/grid/Grid";
 export {
     HoverActions,

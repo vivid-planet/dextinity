@@ -167,6 +167,7 @@ function ItemMenu({ item }: { item: LibraryItem }) {
 function getItemHandlers(actions: LibraryActions, item: LibraryItem) {
     return {
         tabIndex: 0,
+        "aria-label": getItemName(item),
         draggable: true,
         onClick: (event: MouseEvent) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey) {
@@ -206,7 +207,8 @@ function FolderItem({ item, count }: { item: Extract<LibraryItem, { kind: "folde
     return (
         <FolderTile
             {...getItemHandlers(actions, item)}
-            aria-label={getItemName(item)}
+            role="option"
+            aria-selected={actions.isSelected(item.id)}
             {...actions.getDropTargetProps(item.folder.id)}
             title={item.folder.name}
             meta={count === 1 ? "1 item" : `${count} items`}
@@ -226,7 +228,8 @@ function FileItem({ item }: { item: Extract<LibraryItem, { kind: "file" }> }) {
     return (
         <AssetThumbnail
             {...getItemHandlers(actions, item)}
-            aria-label={getItemName(item)}
+            role="option"
+            aria-selected={actions.isSelected(item.id)}
             type={asset.type}
             src={asset.src}
             fileType={asset.fileType}
@@ -707,28 +710,19 @@ function AssetLibraryPage({ initialView = "tiles", initialLocation, initialAsset
                         ) : (
                             <>
                                 {folderItems.length > 0 && (
-                                    <ul className={styles.folderGrid} aria-label="Folders">
+                                    <div role="listbox" aria-multiselectable aria-label="Folders" className={styles.folderGrid}>
                                         {folderItems.map(
                                             (item) =>
                                                 item.kind === "folder" && (
-                                                    <li key={item.id}>
-                                                        <FolderItem item={item} count={countFolderItems(item.folder.id, assets)} />
-                                                    </li>
+                                                    <FolderItem key={item.id} item={item} count={countFolderItems(item.folder.id, assets)} />
                                                 ),
                                         )}
-                                    </ul>
+                                    </div>
                                 )}
                                 {fileItems.length > 0 && (
-                                    <ul className={styles.fileGrid} aria-label="Files">
-                                        {fileItems.map(
-                                            (item) =>
-                                                item.kind === "file" && (
-                                                    <li key={item.id}>
-                                                        <FileItem item={item} />
-                                                    </li>
-                                                ),
-                                        )}
-                                    </ul>
+                                    <div role="listbox" aria-multiselectable aria-label="Files" className={styles.fileGrid}>
+                                        {fileItems.map((item) => item.kind === "file" && <FileItem key={item.id} item={item} />)}
+                                    </div>
                                 )}
                             </>
                         )}
@@ -822,8 +816,10 @@ export const Default: Story = {
         });
 
         await step("Space selects the focused item and shows the bulk action bar", async () => {
-            canvas.getByLabelText("Careers").focus();
+            const careers = canvas.getByRole("option", { name: "Careers" });
+            careers.focus();
             await userEvent.keyboard(" ");
+            await expect(careers).toHaveAttribute("aria-selected", "true");
             await expect(canvas.getByRole("checkbox", { name: "Select Careers" })).toBeChecked();
             await waitFor(() => expect(screen.getByRole("button", { name: "Archive" })).toBeVisible());
         });

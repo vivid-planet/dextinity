@@ -21,6 +21,7 @@ export const updateTargetGroupMutation = (targetGroupFormFragment?: DocumentNode
         mutation UpdateTargetGroup($id: ID!, $input: TargetGroupUpdateInput!, $lastUpdatedAt: DateTime) {
             updateBrevoTargetGroup(id: $id, input: $input, lastUpdatedAt: $lastUpdatedAt) {
                 id
+                title
                 updatedAt
                 ${targetGroupFormFragment ? "...TargetGroupForm" : ""}
             }

@@ -26,7 +26,7 @@ import { ActionLogsModule } from "@dextinity/cms-api";
 export class AppModule {}
 ```
 
-The `ActionLog` table comes with the migrations of `@dextinity/cms-api`. Redirects and user permissions are logged as soon as the module is registered.
+The `ActionLog` table comes with the migrations of `@dextinity/cms-api`. Redirects and user permissions are logged as soon as the module is registered. In a project with the Brevo module, so are the Brevo config, email campaigns and target groups.
 
 ### Log an entity
 

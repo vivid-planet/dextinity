@@ -1,5 +1,15 @@
-import { Stack, StackPage, StackSwitch, StackToolbar } from "@dextinity/admin";
-import { type BlockInterface, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
+import {
+    CrudMoreActionsMenu,
+    FillSpace,
+    Stack,
+    StackPage,
+    StackSwitch,
+    StackToolbar,
+    ToolbarActions,
+    ToolbarAutomaticTitleItem,
+    ToolbarBackButton,
+} from "@dextinity/admin";
+import { ActionLogMenuItem, ActionLogsGrid, type BlockInterface, ContentScopeIndicator, useContentScope } from "@dextinity/cms-admin";
 import type { JSX } from "react";
 import { useIntl } from "react-intl";
 
@@ -38,8 +48,23 @@ export function createEmailCampaignsPage({ EmailCampaignContentBlock }: CreateEm
                 >
                     <StackSwitch>
                         <StackPage name="grid">
-                            <StackToolbar scopeIndicator={<ContentScopeIndicator scope={scope} />} />
+                            <StackToolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
+                                <FillSpace />
+                                <ToolbarActions>
+                                    <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
+                                </ToolbarActions>
+                            </StackToolbar>
                             <EmailCampaignsGrid scope={scope} EmailCampaignContentBlock={EmailCampaignContentBlock} />
+                        </StackPage>
+                        <StackPage
+                            name="action-log"
+                            title={intl.formatMessage({ id: "dextinity.emailCampaigns.actionLog", defaultMessage: "Action Log" })}
+                        >
+                            <StackToolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
+                                <ToolbarBackButton />
+                                <ToolbarAutomaticTitleItem />
+                            </StackToolbar>
+                            <ActionLogsGrid entity="BrevoEmailCampaign" scope={scope} />
                         </StackPage>
                         <StackPage name="statistics">{(selectedId) => <EmailCampaignStatistics id={selectedId} />}</StackPage>
                         <StackPage name="view">

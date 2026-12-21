@@ -1,6 +1,7 @@
 import { type DocumentNode, gql } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
+    CrudMoreActionsMenu,
     Field,
     FieldSet,
     FinalForm,
@@ -18,7 +19,14 @@ import {
     useStackApi,
 } from "@dextinity/admin";
 import { ArrowLeft } from "@dextinity/admin-icons";
-import { type ContentScope, ContentScopeIndicator, queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
+import {
+    ActionLogMenuItem,
+    type ContentScope,
+    ContentScopeIndicator,
+    queryUpdatedAt,
+    resolveHasSaveConflict,
+    useFormSaveConflict,
+} from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import type { FormApi } from "final-form";
 import { FormattedMessage } from "react-intl";
@@ -143,6 +151,18 @@ export function TargetGroupForm<AdditionalTargetGroupFields extends object>({
                         </ToolbarTitleItem>
                         <ToolbarFillSpace />
                         <ToolbarActions>
+                            <CrudMoreActionsMenu
+                                overallActions={[
+                                    <ActionLogMenuItem
+                                        key="actionLog"
+                                        openIn="dialog"
+                                        entity="BrevoTargetGroup"
+                                        entityId={id}
+                                        name={data?.brevoTargetGroup?.title}
+                                        scope={scope}
+                                    />,
+                                ]}
+                            />
                             <FinalFormSaveButton hasConflict={saveConflict.hasConflict} />
                         </ToolbarActions>
                     </Toolbar>

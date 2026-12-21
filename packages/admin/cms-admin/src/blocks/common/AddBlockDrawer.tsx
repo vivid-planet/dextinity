@@ -25,6 +25,7 @@ type BlockType = string;
 const maxRecentlyUsedBlocks = 5;
 // Stores more types than it shows: each blocks block shows only the types it supports, so a block with few supported types still finds some
 const maxStoredRecentlyUsedBlockTypes = 20;
+const recentlyUsedBlockTypesStorageKey = "recentlyUsedBlockTypes";
 
 interface Category {
     id: string;
@@ -43,7 +44,8 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
     const intl = useIntl();
     const [searchValue, setSearchValue] = useState("");
     const [addAndEdit, setAddAndEdit] = useStoredState<boolean>("addAndEdit", true);
-    const [recentlyUsedBlockTypes, setRecentlyUsedBlockTypes] = useStoredState<BlockType[]>("recentlyUsedBlockTypes", []);
+    // Read on every opening, because another blocks block may have added a type in the meantime
+    const recentlyUsedBlockTypes = useMemo(() => (open ? readRecentlyUsedBlockTypes() : []), [open]);
 
     const categories = useMemo(() => {
         const categories: Category[] = [];
@@ -160,9 +162,7 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
     }, [categories]);
 
     const handleListItemClick = (type: string) => {
-        setRecentlyUsedBlockTypes((previousTypes) =>
-            [type, ...previousTypes.filter((previousType) => previousType !== type)].slice(0, maxStoredRecentlyUsedBlockTypes),
-        );
+        addRecentlyUsedBlockType(type);
         onAddNewBlock(type, addAndEdit);
         onClose();
     };
@@ -270,6 +270,25 @@ function BlockCategoryList({ category, onClick, categoryLabels }: BlockCategoryL
             </Paper>
         </ContentItem>
     );
+}
+
+function readRecentlyUsedBlockTypes(): BlockType[] {
+    try {
+        const storedValue: unknown = JSON.parse(window.localStorage.getItem(recentlyUsedBlockTypesStorageKey) ?? "[]");
+        return Array.isArray(storedValue) ? storedValue.filter((type): type is BlockType => typeof type === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
+// Writes synchronously instead of through state: adding a block with "add + edit" unmounts the drawer before an effect could run
+function addRecentlyUsedBlockType(type: BlockType) {
+    const types = [type, ...readRecentlyUsedBlockTypes().filter((storedType) => storedType !== type)].slice(0, maxStoredRecentlyUsedBlockTypes);
+    try {
+        window.localStorage.setItem(recentlyUsedBlockTypesStorageKey, JSON.stringify(types));
+    } catch {
+        // Storage is unavailable or full: the drawer works without the list
+    }
 }
 
 function isCustomBlockCategory(category: BlockCategory | CustomBlockCategory): category is CustomBlockCategory {

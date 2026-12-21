@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen, within } from "test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -73,6 +74,24 @@ describe("AddBlockDrawer", () => {
         unmount();
 
         renderDrawer({ allowedBlocks: { space: blocks.space, richText: blocks.richText } });
+
+        expect(getRecentlyUsedBlockNames()).toEqual(["Space"]);
+    });
+
+    it("keeps the added block when adding it unmounts the drawer", () => {
+        function BlocksListWithEditPage() {
+            const [isEditPageOpen, setIsEditPageOpen] = useState(false);
+            if (isEditPageOpen) {
+                return null;
+            }
+            return <AddBlockDrawer open onClose={vi.fn()} blocks={blocks} onAddNewBlock={() => setIsEditPageOpen(true)} />;
+        }
+
+        const { unmount } = render(<BlocksListWithEditPage />);
+        fireEvent.click(screen.getByRole("button", { name: "Space" }));
+        unmount();
+
+        renderDrawer();
 
         expect(getRecentlyUsedBlockNames()).toEqual(["Space"]);
     });

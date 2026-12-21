@@ -1,12 +1,29 @@
 import type { SideNavGroup, SideNavItem } from "../../components/sideNav/SideNav";
 import { cmsNavGroups, getCmsAssetFolderTrail, getCmsPageLabel } from "./cmsPrototype/cmsData";
 import { contentLibraryNavGroups, getContentLibraryPageLabel } from "./contentLibraryPrototype/contentLibraryData";
+import { contentLibraryOptions } from "./contentLibraryPrototype/contentLibraryOptions";
 
 /** A step above a page, as the app's menu and breadcrumbs show it; a step that isn't a page, e.g. a menu group or an asset folder, has no `pageId`. */
 export interface PageAncestor {
     id: string;
     label: string;
     pageId?: string;
+}
+
+/** A setting the prototype reads, kept in `localStorage`, so that the workspace and the prototype's frame share it, as `createToolbarSetting` makes it. */
+export interface PrototypeOptionSetting {
+    defaultValue: string;
+    options: { value: string; title: string }[];
+    get: () => string;
+    store: (value: unknown) => void;
+    subscribe: (onChange: () => void) => () => void;
+}
+
+/** A switch between the cases of a prototype's concept, e.g. the user's role, which the workspace shows in its Options menu, not in the design. */
+export interface PrototypeOption {
+    key: string;
+    label: string;
+    setting: PrototypeOptionSetting;
 }
 
 export interface WorkspacePrototype {
@@ -19,6 +36,8 @@ export interface WorkspacePrototype {
     getPageLabel: (pageId: string) => string | undefined;
     /** The steps from the app's menu down to a page, without the page itself. */
     getPageAncestors: (pageId: string) => PageAncestor[];
+    /** The prototype's own options, shown in the workspace's Options menu. */
+    options?: PrototypeOption[];
 }
 
 /** A label for a page the prototype doesn't know, made from the last part of its id, e.g. `Old news` for `news/old-news`. */
@@ -110,6 +129,7 @@ export const contentLibraryPrototype: WorkspacePrototype = {
     designedPageIds: ["page-tree", "page-tree/about", "page-tree/locations", "page-tree/sustainability", "assets"],
     getPageLabel: getContentLibraryPageLabel,
     getPageAncestors: createGetPageAncestors(contentLibraryNavGroups, getContentLibraryPageLabel),
+    options: contentLibraryOptions,
 };
 
 /** The prototypes by their story's id, for the workspace to list their pages. */

@@ -1,18 +1,11 @@
 import { createContext, type PropsWithChildren, useContext, useState } from "react";
 
-import {
-    getInitialContent,
-    getWritableScopeIds,
-    libraryScopeId,
-    type Role,
-    type ScopeContent,
-    type WritableScopesSetting,
-} from "./contentLibraryData";
+import { getInitialContent, getWritableScopeIds, libraryScopeId, type Role, type ScopeContent } from "./contentLibraryData";
+import { copyResultSetting, roleSetting, writableScopesSetting } from "./contentLibraryOptions";
 
-/** The prototype's settings, to try the cases of the concept: the role, and how many scopes the editor may write to. */
+/** The cases of the concept, as the Workbench's Options menu sets them: the role, and how many scopes the editor may write to. */
 export interface ContentLibrarySettings {
     role: Role;
-    writableScopes: WritableScopesSetting;
     /** The next copy fails, to show the error. */
     failCopies: boolean;
 }
@@ -27,7 +20,6 @@ interface ContentLibraryState {
     content: Record<string, ScopeContent>;
     setScopeContent: (scopeId: string, content: ScopeContent) => void;
     settings: ContentLibrarySettings;
-    setSettings: (settings: ContentLibrarySettings) => void;
     writableScopeIds: string[];
     /** The block to show selected when its page opens, e.g. one just copied. */
     highlightedBlockId: string | null;
@@ -45,7 +37,9 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
     const [lastRegularScopeId, setLastRegularScopeId] = useState("at-de");
     const [recentScopeIds, setRecentScopeIds] = useState(["at-de", libraryScopeId]);
     const [content, setContent] = useState(getInitialContent);
-    const [settings, setSettings] = useState<ContentLibrarySettings>({ role: "editor", writableScopes: "several", failCopies: false });
+    const role = roleSetting.useValue();
+    const writableScopes = writableScopesSetting.useValue();
+    const failCopies = copyResultSetting.useValue() === "error";
     const [highlightedBlockId, setHighlightedBlockId] = useState<string | null>(null);
 
     function setScopeId(nextScopeId: string) {
@@ -65,9 +59,8 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
                 recentScopeIds,
                 content,
                 setScopeContent: (changedScopeId, scopeContent) => setContent((current) => ({ ...current, [changedScopeId]: scopeContent })),
-                settings,
-                setSettings,
-                writableScopeIds: getWritableScopeIds(settings.writableScopes),
+                settings: { role, failCopies },
+                writableScopeIds: getWritableScopeIds(writableScopes),
                 highlightedBlockId,
                 setHighlightedBlockId,
             }}

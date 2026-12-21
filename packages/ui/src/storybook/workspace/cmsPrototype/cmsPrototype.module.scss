@@ -204,29 +204,8 @@
 
 .assetChoices {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--dextinity-space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.assetChoice {
-    display: block;
-    inline-size: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: var(--dextinity-radius-item);
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-
-    &:focus-visible {
-        outline: none;
-        box-shadow: var(--dextinity-focus-ring);
-    }
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+    gap: var(--dextinity-space-3);
 }
 
 // News list

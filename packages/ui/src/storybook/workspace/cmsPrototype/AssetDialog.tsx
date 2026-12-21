@@ -1,8 +1,10 @@
 import { useState } from "react";
 
+import { AssetSelectionDialog } from "../../../components/assetSelectionDialog/AssetSelectionDialog";
 import { AssetThumbnail } from "../../../components/assetThumbnail/AssetThumbnail";
-import { Button } from "../../../components/button/Button";
-import { Dialog } from "../../../components/dialog/Dialog";
+import { EmptyState } from "../../../components/emptyState/EmptyState";
+import { FilterBar } from "../../../components/filterBar/FilterBar";
+import { Icon } from "../../../components/icon/Icon";
 import { type Asset, assets } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 
@@ -23,58 +25,64 @@ export function AssetDialog({
     onChange: (asset: Asset) => void;
 }) {
     const [selectedId, setSelectedId] = useState(value?.id);
+    const [search, setSearch] = useState("");
+    const query = search.trim().toLowerCase();
+    const files = imageAssets.filter((asset) => asset.name.toLowerCase().includes(query));
+    const selected = imageAssets.find((asset) => asset.id === selectedId);
+    // The selected file, or else the first, is the list's one tab stop
+    const tabStopId = files.some((asset) => asset.id === selectedId) ? selectedId : files[0]?.id;
+
     return (
-        <Dialog
+        <AssetSelectionDialog
             open={open}
             onOpenChange={onOpenChange}
             title="Choose an image"
-            description="From the assets, shared by all scopes."
-            size="large"
-            footer={
-                <>
-                    <Button variant="outlined" color="secondary" onClick={() => onOpenChange(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        disabled={selectedId == null}
-                        onClick={() => {
-                            const asset = imageAssets.find((candidate) => candidate.id === selectedId);
-                            if (asset) {
-                                onChange(asset);
-                            }
-                            onOpenChange(false);
-                        }}
-                    >
-                        Choose
-                    </Button>
-                </>
+            description="Only images. From the assets, shared by all scopes."
+            toolbar={
+                <FilterBar
+                    searchValue={search}
+                    onSearchChange={setSearch}
+                    searchKeyboardShortcut={false}
+                    labels={{ search: "Search images", searchPlaceholder: "Search images" }}
+                />
             }
+            status={selected != null ? `${selected.name} · ${selected.size}` : "Nothing selected"}
+            chooseDisabled={selected == null}
+            onChoose={() => {
+                if (selected != null) {
+                    onChange(selected);
+                    onOpenChange(false);
+                }
+            }}
         >
-            <ul className={styles.assetChoices}>
-                {imageAssets.map((asset) => (
-                    <li key={asset.id}>
-                        <button
-                            type="button"
-                            className={styles.assetChoice}
-                            aria-pressed={selectedId === asset.id}
+            {files.length === 0 ? (
+                <EmptyState
+                    icon={<Icon name="search" />}
+                    title={`Nothing found for “${search.trim()}”`}
+                    description="Searches the names of all images."
+                />
+            ) : (
+                <div role="listbox" aria-label="Images" className={styles.assetChoices}>
+                    {files.map((asset) => (
+                        <AssetThumbnail
+                            key={asset.id}
+                            role="option"
+                            aria-selected={asset.id === selectedId}
+                            aria-label={asset.name}
+                            tabIndex={asset.id === tabStopId ? 0 : -1}
+                            onFocus={() => setSelectedId(asset.id)}
                             onClick={() => setSelectedId(asset.id)}
-                            onDoubleClick={() => {
-                                onChange(asset);
-                                onOpenChange(false);
-                            }}
-                        >
-                            <AssetThumbnail
-                                type="image"
-                                src={asset.src}
-                                badges={asset.badges}
-                                title={asset.name}
-                                meta={asset.size}
-                                selected={selectedId === asset.id}
-                            />
-                        </button>
-                    </li>
-                ))}
-            </ul>
-        </Dialog>
+                            type="image"
+                            src={asset.src}
+                            badges={asset.badges}
+                            title={asset.name}
+                            meta={asset.size}
+                            selected={asset.id === selectedId}
+                            slotProps={{ badge: { tabIndex: -1 } }}
+                        />
+                    ))}
+                </div>
+            )}
+        </AssetSelectionDialog>
     );
 }

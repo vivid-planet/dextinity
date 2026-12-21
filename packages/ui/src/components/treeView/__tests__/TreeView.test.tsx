@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getExpandableTreeNodeIds, type TreeNode, TreeView } from "../TreeView";
+import { getExpandableTreeNodeIds, getVisibleTreeNodeIds, type TreeNode, TreeView } from "../TreeView";
 
 afterEach(cleanup);
 
@@ -152,5 +152,40 @@ describe("TreeView", () => {
 
         fireEvent.doubleClick(screen.getByText("About"));
         expect(onOpen).toHaveBeenCalledExactlyOnceWith("about");
+    });
+    it("returns the ids of the visible nodes, without the ancestors shown as context while filtering", () => {
+        const tree: TreeNode[] = [
+            { id: "a", label: "A", children: [{ id: "b", label: "B", children: [{ id: "c", label: "C" }] }] },
+            { id: "d", label: "D", children: [{ id: "e", label: "E" }] },
+        ];
+
+        expect(getVisibleTreeNodeIds(tree, ["a"])).toStrictEqual(["a", "b", "d"]);
+        const filter = (node: TreeNode) => node.id !== "a" && node.id !== "b";
+        expect(getVisibleTreeNodeIds(tree, [], filter)).toStrictEqual(["c", "d"]);
+        expect(getVisibleTreeNodeIds(tree, ["d"], filter)).toStrictEqual(["c", "d", "e"]);
+    });
+
+    it("leaves out the status dots when they are turned off", () => {
+        render(<TreeView aria-label="Pages" nodes={nodes} expandedIds={["home"]} onExpandedChange={noop} showStatus={false} />);
+
+        const about = screen.getByRole("treeitem", { name: "About" });
+        expect(about.querySelector(".dextinityTreeView__status")).toBeNull();
+        expect(about.hasAttribute("aria-describedby")).toBe(false);
+    });
+
+    it("shows the content of renderStatus in its contract part in place of the status dot", () => {
+        render(
+            <TreeView
+                aria-label="Pages"
+                nodes={nodes}
+                expandedIds={["home"]}
+                onExpandedChange={noop}
+                renderStatus={(node) => <button type="button">{`Status of ${node.label}: ${node.status ?? "none"}`}</button>}
+            />,
+        );
+
+        const about = screen.getByRole("treeitem", { name: "About" });
+        expect(about.querySelector(".dextinityTreeView__statusContent")?.textContent).toBe("Status of About: published");
+        expect(about.querySelector(".dextinityTreeView__status")).toBeNull();
     });
 });

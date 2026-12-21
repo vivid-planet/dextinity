@@ -31,16 +31,11 @@ const pageTree: KeyboardShortcutListItem[] = [
     { keyboardShortcut: "Space", description: "Select" },
 ];
 
-const finder: KeyboardShortcutListItem[] = [
-    { keyboardShortcut: ["mod+1", "mod+2", "mod+3", "mod+4"], description: "Icons, list, columns, gallery" },
-    { keyboardShortcut: ["mod+[", "mod+]"], description: "Back, forward" },
-    { keyboardShortcut: "mod+ArrowUp", description: "Parent folder" },
-    { keyboardShortcut: ["mod+ArrowDown", "mod+o"], description: "Open" },
+const assetLibrary: KeyboardShortcutListItem[] = [
+    { keyboardShortcut: "Space", description: "Select" },
     { keyboardShortcut: "Enter", description: "Rename" },
-    { keyboardShortcut: "Space", description: "Quick look" },
+    { keyboardShortcut: "mod+o", description: "Open" },
     { keyboardShortcut: "mod+a", description: "Select all" },
-    { keyboardShortcut: "mod+d", description: "Duplicate" },
-    { keyboardShortcut: "shift+mod+n", description: "New folder" },
     { keyboardShortcut: "mod+Backspace", description: "Delete" },
 ];
 
@@ -59,7 +54,7 @@ function KeyboardShortcutsPage() {
             <PatternKeyboardShortcuts title="Everywhere" keyboardShortcuts={everywhere} />
             <PatternKeyboardShortcuts title="Editing" keyboardShortcuts={editing} />
             <PatternKeyboardShortcuts title="Page tree" keyboardShortcuts={pageTree} />
-            <PatternKeyboardShortcuts title="Finder" keyboardShortcuts={finder} />
+            <PatternKeyboardShortcuts title="Asset library" keyboardShortcuts={assetLibrary} />
             <PatternRules {...rules} />
         </PatternPage>
     );

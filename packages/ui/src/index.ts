@@ -134,8 +134,6 @@ export { FileUpload, type FileUploadOwnerState, type FileUploadProps, type FileU
 export { FilterBar, type FilterBarLabels, type FilterBarOwnerState } from "./components/filterBar/FilterBar";
 export { type FilterBarProps, type FilterBarSlotProps } from "./components/filterBar/FilterBar";
 export { FilterChip, type FilterChipOwnerState, type FilterChipProps, type FilterChipSlotProps } from "./components/filterChip/FilterChip";
-export { FinderLayout, type FinderLayoutOwnerState, type FinderLayoutProps } from "./components/finderLayout/FinderLayout";
-export { type FinderLayoutSlotProps } from "./components/finderLayout/FinderLayout";
 export type { FocalPointPickerLabels } from "./components/focalPointPicker/FocalPointPicker";
 export {
     FocalPointPicker,

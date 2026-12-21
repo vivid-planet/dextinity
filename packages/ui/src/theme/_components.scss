@@ -37,7 +37,6 @@
 @use "../components/fileUpload/FileUpload.tokens" as fileUpload;
 @use "../components/filterBar/FilterBar.tokens" as filterBar;
 @use "../components/filterChip/FilterChip.tokens" as filterChip;
-@use "../components/finderLayout/FinderLayout.tokens" as finderLayout;
 @use "../components/focalPointPicker/FocalPointPicker.tokens" as focalPointPicker;
 @use "../components/folderTile/FolderTile.tokens" as folderTile;
 @use "../components/grid/Grid.tokens" as grid;
@@ -137,7 +136,6 @@
     @include fileUpload.tokens;
     @include filterBar.tokens;
     @include filterChip.tokens;
-    @include finderLayout.tokens;
     @include focalPointPicker.tokens;
     @include folderTile.tokens;
     @include grid.tokens;

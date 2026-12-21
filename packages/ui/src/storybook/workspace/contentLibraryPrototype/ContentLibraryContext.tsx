@@ -4,7 +4,7 @@ import { getInitialContent, getWritableScopeIds, libraryScopeId, type Role, type
 import { copyResultSetting, roleSetting, writableScopesSetting } from "./contentLibraryOptions";
 
 /** The cases of the concept, as the Workbench's Options menu sets them: the role, and how many scopes the editor may write to. */
-export interface ContentLibrarySettings {
+interface ContentLibrarySettings {
     role: Role;
     /** The next copy fails, to show the error. */
     failCopies: boolean;

@@ -546,8 +546,8 @@ importers:
         specifier: ^12.0.2
         version: 12.0.3(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))
       '@nestjs/mcp':
-        specifier: ^0.0.4
-        version: 0.0.4(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        specifier: ^1.0.0
+        version: 1.0.0(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/platform-express':
         specifier: ^12.0.4
         version: 12.2.0(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(supports-color@8.1.1)
@@ -2171,8 +2171,8 @@ importers:
         specifier: ^12.0.2
         version: 12.0.3(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))
       '@nestjs/mcp':
-        specifier: ^0.0.4
-        version: 0.0.4(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        specifier: ^1.0.0
+        version: 1.0.0(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/platform-express':
         specifier: ^12.0.4
         version: 12.2.0(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(supports-color@8.1.1)
@@ -7338,8 +7338,8 @@ packages:
       class-validator:
         optional: true
 
-  '@nestjs/mcp@0.0.4':
-    resolution: {integrity: sha512-f3oc2kcZmgy1tOFS/pzhKWrINWUIJqwxAuxGFeAXLqxzqIBSPsbK6XXX3EKErDKq68zGPejp+Jx7l538guSoSw==}
+  '@nestjs/mcp@1.0.0':
+    resolution: {integrity: sha512-TseMM1qFNO3Qx4QkCk97j0VxmU4nXbEgwwwtkkbp2WmFIYe2OJNXUnpV4Af+owfW/3ixhgBNmhmZnwB7nGkzcA==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@modelcontextprotocol/client': ^2.4.0
@@ -25735,7 +25735,7 @@ snapshots:
       class-transformer: 0.5.1
       class-validator: 0.15.1
 
-  '@nestjs/mcp@0.0.4(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@nestjs/mcp@1.0.0(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
       '@modelcontextprotocol/server': 2.5.0
       '@nestjs/common': 12.2.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)

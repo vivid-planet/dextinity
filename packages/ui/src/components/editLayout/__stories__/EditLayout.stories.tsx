@@ -73,7 +73,7 @@ function SampleSite() {
 }
 
 function Preview() {
-    const [device, setDevice] = useState<DevicePreviewDevice>("desktop");
+    const [device, setDevice] = useState<DevicePreviewDevice>("responsive");
     return (
         <DevicePreview url="example.com/careers/senior-ux-designer" device={device} onDeviceChange={setDevice}>
             <SampleSite />
@@ -858,7 +858,8 @@ export const LoadingFormWithBlocks: Story = {
 };
 
 /**
- * In narrow layouts only one pane fits: the pane switch chooses between the preview and the editor.
+ * In narrow layouts only one pane fits: the pane switch chooses between the preview and the editor. A page keeps its preview next to
+ * the editor down to a narrower width than the form variants, as long as the preview still shows a phone.
  */
 export const NarrowPaneSwitch: Story = {
     args: { variant: "page" },

@@ -2869,7 +2869,7 @@ The other skills, the rules under `rules/coding-guidelines/` and the `agent-feat
 
 ## Optional: Replace Draft.js with TipTap
 
-Draft.js is no longer maintained. `@dextinity/admin-rte` and `createRichTextBlock` are based on it, so they are deprecated in v11 and will be removed in v12. They still work in v11. You can do this step in a separate change once the project runs on v11.
+Draft.js is no longer maintained. `@dextinity/admin-rte` and `createRichTextBlock` are based on it, so they are deprecated in v11 and will be removed in a future major version. They still work in v11. You can do this step in a separate change once the project runs on v11.
 
 Find the usages in the API, the admin, the site and the mails:
 

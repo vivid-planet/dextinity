@@ -52,7 +52,7 @@ A complete list of the admin-icons can be found here: [Storybook](https://cms-st
 
 :::warning Deprecated
 
-This package is deprecated and will be removed in v12. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+This package is deprecated and will be removed in a future major version. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
 See the [migration guide](../7-migration-guide/migration-from-v10-to-v11.md#optional-replace-draftjs-with-tiptap) for how to replace it.
 
 :::

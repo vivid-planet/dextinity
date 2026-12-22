@@ -737,7 +737,7 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                     aria-pressed={preferences.showLayoutHighlights}
                     onClick={() => updatePreferences({ showLayoutHighlights: !preferences.showLayoutHighlights })}
                 >
-                    <Icon name="highlight" />
+                    <Icon name={preferences.showLayoutHighlights ? "invisible-item-show" : "invisible-item-hide"} />
                 </IconButton>
             </Tooltip>
             <Tooltip content="Open in a new tab">

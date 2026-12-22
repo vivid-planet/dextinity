@@ -5,6 +5,7 @@ import { Extension, type Extensions } from "@tiptap/core";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { skipTrailingNodeMeta } from "@tiptap/extensions";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 
 import { createDefaultTextBlockStyle } from "./extensions/DefaultTextBlockStyle";
@@ -28,6 +29,26 @@ const createMaxTextBlocksExtension = (maxTextBlocks: number) =>
                 transaction.setMeta(skipTrailingNodeMeta, true);
             }
             next(transaction);
+        },
+        addProseMirrorPlugins() {
+            return [
+                new Plugin({
+                    key: new PluginKey("maxTextBlocks"),
+                    // Pasting, dropping or setting content can add more text blocks than typing allows.
+                    appendTransaction: (transactions, _oldState, newState) => {
+                        const { doc } = newState;
+                        if (!transactions.some((transaction) => transaction.docChanged) || doc.childCount <= maxTextBlocks) {
+                            return null;
+                        }
+                        let endOfAllowedTextBlocks = 0;
+                        for (let index = 0; index < maxTextBlocks; index++) {
+                            endOfAllowedTextBlocks += doc.child(index).nodeSize;
+                        }
+                        // Otherwise TrailingNode would add a text block again after the last one, which is removed again.
+                        return newState.tr.delete(endOfAllowedTextBlocks, doc.content.size).setMeta(skipTrailingNodeMeta, true);
+                    },
+                }),
+            ];
         },
         addKeyboardShortcuts() {
             return {

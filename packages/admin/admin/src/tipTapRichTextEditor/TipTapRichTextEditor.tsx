@@ -180,7 +180,7 @@ export const ResolvedTipTapRichTextEditor = ({
     slotProps,
     ...restProps
 }: ResolvedTipTapRichTextEditorProps) => {
-    const { maxTextBlocks, listLevelMax, minHeight } = resolvedOptions;
+    const { listLevelMax, minHeight } = resolvedOptions;
     const ownerState: OwnerState = { readOnly, disabled, minHeight };
     const editable = !readOnly && !disabled;
 
@@ -214,23 +214,7 @@ export const ResolvedTipTapRichTextEditor = ({
         extensions,
         content: normalizeContent(value, listLevelMax),
         editable,
-        onUpdate: ({ editor }) => {
-            if (maxTextBlocks !== undefined && editor.state.doc.childCount > maxTextBlocks) {
-                // Remove excess text blocks (e.g. from paste)
-                const { tr } = editor.state;
-                const doc = editor.state.doc;
-                // Find the resolved position after the maxTextBlocks-th child
-                let pos = 0;
-                for (let i = 0; i < maxTextBlocks; i++) {
-                    pos += doc.child(i).nodeSize;
-                }
-                tr.delete(pos, doc.content.size);
-                editor.view.dispatch(tr);
-                return;
-            }
-
-            emitContent(editor);
-        },
+        onUpdate: ({ editor }) => emitContent(editor),
         onFocus: () => latestCallbacks.current.onFocus?.(),
         onBlur: () => latestCallbacks.current.onBlur?.(),
     });

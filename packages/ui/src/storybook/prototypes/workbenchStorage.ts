@@ -1,3 +1,4 @@
+import { getOriginalId } from "../scenario";
 import type { Prototype } from "./prototypes";
 
 // The Workbench of `@vivid/dextinity-workbench` shows the prototypes of this Storybook. This package can't depend on it, so the
@@ -96,7 +97,9 @@ export function storePrototypeManifest(manifest: PrototypeManifest) {
 }
 
 /** Records a way through the prototype for the Workbench's flow map, once. */
-export function addFlowEdge(edge: FlowEdge) {
+export function addFlowEdge(foundEdge: FlowEdge) {
+    // An extra entry of the `many` scenario opens its original's page, which is the page on the map
+    const edge = { ...foundEdge, from: getOriginalId(foundEdge.from), to: getOriginalId(foundEdge.to) };
     if (edge.from === edge.to) {
         return;
     }

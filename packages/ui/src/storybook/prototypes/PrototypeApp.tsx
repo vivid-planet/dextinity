@@ -60,7 +60,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
     const prototypeId = useMemo(() => getPrototypeId(window.location), []);
     // How the next page change was asked for, for the Workbench's flow map; a change neither asked for, e.g. the browser's back button,
     // isn't a way through the app
-    const nextViaRef = useRef<FlowEdgeKind | null>(null);
+    const nextViaRef = useRef<{ via: FlowEdgeKind | null } | null>(null);
     const lastClickRef = useRef(-Infinity);
 
     // The Workbench lists the prototype's pages from what it stores
@@ -80,19 +80,23 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
         const handleHashChange = () => {
             const nextPageId = readPageId(prototype, getPageLabelRef.current);
             const leaveGuard = leaveGuardRef.current;
+            const via =
+                nextViaRef.current?.via ??
+                (nextViaRef.current == null && performance.now() - lastClickRef.current < clickToHashChange ? "link" : null);
+            nextViaRef.current = null;
             if (leaveGuard != null && nextPageId !== pageIdRef.current) {
                 // The hash already changed: show the current page again on top, keeping the destination's entry behind it for when
                 // the guard lets the user leave
                 window.history.pushState(null, "", `#${pageIdRef.current}`);
                 leaveGuard(() => {
                     leaveGuardRef.current = null;
+                    // The click that confirms leaving isn't how the page was opened
+                    nextViaRef.current = { via };
                     window.history.back();
                 });
                 return;
             }
             leaveGuardRef.current = null;
-            const via = nextViaRef.current ?? (performance.now() - lastClickRef.current < clickToHashChange ? "link" : null);
-            nextViaRef.current = null;
             if (via != null) {
                 addFlowEdge({ prototypeId, from: pageIdRef.current, to: nextPageId, kind: via });
             }
@@ -141,7 +145,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
             value={{
                 navigate: (id, via = "link") => {
                     if (id !== pageIdRef.current) {
-                        nextViaRef.current = via;
+                        nextViaRef.current = { via };
                     }
                     window.location.hash = id;
                 },

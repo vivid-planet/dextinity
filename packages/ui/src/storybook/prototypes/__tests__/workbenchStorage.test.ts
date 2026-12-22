@@ -52,4 +52,12 @@ describe("addFlowEdge", () => {
         addFlowEdge({ ...edge, to: "dashboard" });
         expect(JSON.parse(localStorage.getItem("dextinity-ui-workspace-flow-edges") ?? "[]")).toEqual([edge]);
     });
+
+    it("records an extra entry of the many scenario as its original's page", () => {
+        addFlowEdge({ prototypeId: "prototypes--cms", from: "news", to: "news/article-1~2", kind: "link" });
+        addFlowEdge({ prototypeId: "prototypes--cms", from: "news", to: "news/article-1", kind: "link" });
+        expect(JSON.parse(localStorage.getItem("dextinity-ui-workspace-flow-edges") ?? "[]")).toEqual([
+            { prototypeId: "prototypes--cms", from: "news", to: "news/article-1", kind: "link" },
+        ]);
+    });
 });

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "../../components/emptyState/EmptyState";
 import { Icon } from "../../components/icon/Icon";
@@ -8,6 +8,7 @@ import { PageTypeShell } from "../pageTypes/PageTypeShell";
 import { type LeaveGuard, PrototypeNavigationContext } from "../pageTypes/prototypeNavigation";
 import { useTextLength } from "../textLength";
 import type { Prototype } from "./prototypes";
+import { addFlowEdge, createPrototypeManifest, type FlowEdgeKind, getPrototypeId, storePrototypeManifest } from "./workbenchStorage";
 
 function PageNotInPrototype({ getPageLabel, designedPageIds, pageId }: { getPageLabel: PageLabelGetter; designedPageIds: string[]; pageId: string }) {
     return (
@@ -33,6 +34,9 @@ interface PrototypeAppProps {
 
 type PageLabelGetter = (pageId: string) => string | undefined;
 
+// A click shortly before the hash changes means the user followed a link on the page
+const clickToHashChange = 1000;
+
 // The page is the location's hash, so a reload keeps it and the browser's back button goes to the page before
 function readPageId({ startPageId }: Prototype, getPageLabel: PageLabelGetter) {
     const id = decodeURIComponent(window.location.hash.slice(1));
@@ -53,6 +57,24 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
     const pageIdRef = useRef(pageId);
     const leaveGuardRef = useRef<LeaveGuard | null>(null);
     pageIdRef.current = pageId;
+    const prototypeId = useMemo(() => getPrototypeId(window.location), []);
+    // How the next page change was asked for, for the Workbench's flow map; a change neither asked for, e.g. the browser's back button,
+    // isn't a way through the app
+    const nextViaRef = useRef<FlowEdgeKind | null>(null);
+    const lastClickRef = useRef(-Infinity);
+
+    // The Workbench lists the prototype's pages from what it stores
+    useEffect(() => {
+        storePrototypeManifest(createPrototypeManifest(prototypeId, prototype));
+    }, [prototypeId, prototype]);
+
+    useEffect(() => {
+        const handleClick = () => {
+            lastClickRef.current = performance.now();
+        };
+        document.addEventListener("click", handleClick, true);
+        return () => document.removeEventListener("click", handleClick, true);
+    }, []);
 
     useEffect(() => {
         const handleHashChange = () => {
@@ -69,11 +91,16 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
                 return;
             }
             leaveGuardRef.current = null;
+            const via = nextViaRef.current ?? (performance.now() - lastClickRef.current < clickToHashChange ? "link" : null);
+            nextViaRef.current = null;
+            if (via != null) {
+                addFlowEdge({ prototypeId, from: pageIdRef.current, to: nextPageId, kind: via });
+            }
             setPageId(nextPageId);
         };
         window.addEventListener("hashchange", handleHashChange);
         return () => window.removeEventListener("hashchange", handleHashChange);
-    }, [prototype]);
+    }, [prototype, prototypeId]);
 
     // Storybook's preview sets `<base target="_parent">`, which would open a page's link in the window around the frame instead of
     // in the prototype. A click listener can't catch every link, as components may stop the click's propagation
@@ -112,7 +139,10 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
     return (
         <PrototypeNavigationContext.Provider
             value={{
-                navigate: (id) => {
+                navigate: (id, via = "link") => {
+                    if (id !== pageIdRef.current) {
+                        nextViaRef.current = via;
+                    }
                     window.location.hash = id;
                 },
                 navCollapsed,

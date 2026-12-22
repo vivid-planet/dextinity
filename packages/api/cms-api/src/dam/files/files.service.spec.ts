@@ -10,7 +10,9 @@ import { DamSettings } from "../settings/entities/dam-settings.entity";
 import type { FileFilterInput } from "./dto/file.args";
 import type { FileInterface } from "./entities/file.entity";
 import type { DamFileImage } from "./entities/file-image.entity";
+import type { FolderInterface } from "./entities/folder.entity";
 import { FilesService } from "./files.service";
+import type { FoldersService } from "./folders.service";
 
 const FOLDER_ID = "11111111-1111-1111-1111-111111111111";
 const FILE_ID_A = "22222222-2222-2222-2222-222222222222";
@@ -292,5 +294,91 @@ describe("FilesService — invalid licenses", () => {
         const { service } = createService({ settings });
 
         await expect(service.findImageToDeliver(imageWithInvalidLicense, {})).resolves.toBeNull();
+    });
+});
+
+describe("FilesService — target folder scope", () => {
+    const OTHER_FOLDER_ID = "55555555-5555-5555-5555-555555555555";
+    const mainScope = { domain: "main" };
+    const secondaryScope = { domain: "secondary" };
+
+    function createFolder(id: string, scope?: object) {
+        return { id, name: "folder", scope } as FolderInterface;
+    }
+
+    function createFile({ folder = null, scope }: { folder?: FolderInterface | null; scope?: object }) {
+        return { id: FILE_ID_A, name: "file.png", folder, scope } as FileInterface;
+    }
+
+    function createService(folders: FolderInterface[]) {
+        const entityManager = { persistAndFlush: vi.fn() };
+        const foldersService = { findOneById: async (id: string) => folders.find((folder) => folder.id === id) ?? null };
+
+        const service = new FilesService(
+            null as never, // filesRepository
+            null as never, // damMediaAlternativesRepository
+            null as never, // blobStorageBackendService
+            foldersService as unknown as FoldersService,
+            null as never, // DAM_CONFIG
+            null as never, // orm
+            entityManager as unknown as EntityManager,
+        );
+
+        return { service, entityManager };
+    }
+
+    it("updateByEntity rejects a folder of another scope and leaves the file unchanged", async () => {
+        const { service, entityManager } = createService([createFolder(FOLDER_ID, secondaryScope)]);
+        const file = createFile({ scope: mainScope });
+
+        await expect(service.updateByEntity(file, { folderId: FOLDER_ID, title: "New title" })).rejects.toThrow(
+            "Target folder scope doesn't match file scope",
+        );
+
+        expect(file).toEqual(createFile({ scope: mainScope }));
+        expect(entityManager.persistAndFlush).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { case: "the same scope", scope: mainScope },
+        { case: "a DAM without scopes", scope: undefined },
+    ])("updateByEntity moves the file into a folder of $case", async ({ scope }) => {
+        const folder = createFolder(FOLDER_ID, scope && { ...scope });
+        const { service } = createService([folder]);
+
+        const file = await service.updateByEntity(createFile({ scope }), { folderId: FOLDER_ID });
+
+        expect(file.folder).toBe(folder);
+    });
+
+    it.each([
+        { case: "null", folderId: null },
+        { case: "the ID of a folder that doesn't exist", folderId: OTHER_FOLDER_ID },
+    ])("updateByEntity moves the file to the root when folderId is $case", async ({ folderId }) => {
+        const folder = createFolder(FOLDER_ID, mainScope);
+        const { service } = createService([folder]);
+
+        const file = await service.updateByEntity(createFile({ folder, scope: mainScope }), { folderId });
+
+        expect(file.folder).toBeNull();
+    });
+
+    it("updateByEntity still updates a file that already is in a folder of another scope", async () => {
+        const folder = createFolder(FOLDER_ID, secondaryScope);
+        const { service } = createService([folder]);
+
+        const file = await service.updateByEntity(createFile({ folder, scope: mainScope }), { folderId: FOLDER_ID, title: "New title" });
+
+        expect(file.title).toBe("New title");
+        expect(file.folder).toBe(folder);
+    });
+
+    it("moveBatch rejects a folder of another scope", async () => {
+        const folder = createFolder(FOLDER_ID, secondaryScope);
+        const { service, entityManager } = createService([folder]);
+
+        await expect(service.moveBatch([createFile({ scope: mainScope })], folder)).rejects.toThrow("Target folder scope doesn't match file scope");
+
+        expect(entityManager.persistAndFlush).not.toHaveBeenCalled();
     });
 });

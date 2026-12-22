@@ -41,7 +41,7 @@
     },
     "dependencies": {
         "date-fns": "^4.4.0",
-        "react-dropzone": "^20.2.2"
+        "react-dropzone": "^20.2.3"
     },
     "devDependencies": {
         "@apollo/client": "^4.3.5",
@@ -61,10 +61,10 @@
         "@graphql-codegen/typescript-operations": "^6.1.10",
         "@mui/material": "^7.3.11",
         "@mui/system": "^7.3.11",
-        "@mui/x-data-grid": "^8.29.3",
-        "@mui/x-data-grid-pro": "^8.29.3",
-        "@mui/x-date-pickers": "^8.29.4",
-        "@types/react": "^19.3.3",
+        "@mui/x-data-grid": "^8.29.7",
+        "@mui/x-data-grid-pro": "^8.29.7",
+        "@mui/x-date-pickers": "^8.29.7",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "chokidar-cli": "^3.0.0",
         "eslint": "^9.39.5",

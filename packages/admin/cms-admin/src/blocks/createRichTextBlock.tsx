@@ -98,6 +98,9 @@ export interface RichTextBlockFactoryOptions {
 export type RichTextBlock = BlockInterface<RichTextBlockData, RichTextBlockState, RichTextBlockInput> &
     ReadOnlyBlockRenderInterface<RichTextBlockState>;
 
+/**
+ * @deprecated Use `createTipTapRichTextBlock` instead.
+ */
 export const createRichTextBlock = (options: RichTextBlockFactoryOptions, override?: (block: RichTextBlock) => RichTextBlock): RichTextBlock => {
     const CmsLinkToolbarButton = createCmsLinkToolbarButton({ link: options.link });
     const defaultRteOptions: IRteOptions = {

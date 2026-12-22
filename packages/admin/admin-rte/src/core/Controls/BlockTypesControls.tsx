@@ -97,6 +97,9 @@ function StyledBlockTypesControls(inProps: Props) {
 }
 
 // If there are no dropdown-features, this must return null not just an empty component, to prevent an empty item from being rendered in Toolbar
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export default (p: IControlProps) => {
     const { editorState, setEditorState, editorRef, options } = p;
     const { supports: supportedThings, blocktypeMap, standardBlockType } = options;

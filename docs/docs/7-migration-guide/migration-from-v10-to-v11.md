@@ -2866,3 +2866,188 @@ rm -rf .agents/skills/dev-pm .claude/skills/dev-pm
 ```
 
 The other skills, the rules under `rules/coding-guidelines/` and the `agent-features.json` format are unchanged.
+
+## Optional: Replace Draft.js with TipTap
+
+Draft.js is no longer maintained. `@dextinity/admin-rte` and `createRichTextBlock` are based on it, so they are deprecated in v11 and will be removed in v12. They still work in v11. You can do this step in a separate change once the project runs on v11.
+
+Find the usages in the API, the admin, the site and the mails:
+
+```sh
+git grep -nE "@dextinity/admin-rte|createRichTextBlock|draft-js|redraft"
+```
+
+Skip this section if there are none.
+
+### Replace `createRichTextBlock`
+
+Replace the block in the API. `migrateFromDraftJs` converts existing content when it is loaded from the database:
+
+```diff title="api/src/common/blocks/rich-text.block.ts"
+- import { createRichTextBlock } from "@dextinity/cms-api";
++ import { createTipTapRichTextBlock } from "@dextinity/cms-api";
+
+- export const RichTextBlock = createRichTextBlock({ link: LinkBlock });
++ export const RichTextBlock = createTipTapRichTextBlock({ link: LinkBlock, migrateFromDraftJs: true });
+```
+
+Replace it in the admin as well:
+
+```diff title="admin/src/common/blocks/RichTextBlock.tsx"
+- import { createRichTextBlock } from "@dextinity/cms-admin";
++ import { createTipTapRichTextBlock } from "@dextinity/cms-admin";
+
+- export const RichTextBlock = createRichTextBlock({ link: LinkBlock });
++ export const RichTextBlock = createTipTapRichTextBlock({ link: LinkBlock });
+```
+
+Then do the following for each block:
+
+1. If the old block sets `rte` options, translate them with the [feature comparison](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#feature-comparison). The options of the API and the admin must match, otherwise the API rejects content the editor produces.
+2. If the old block has custom block types or inline styles, [map them](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#mapping-custom-draftjs-styles) in `migrateFromDraftJs`. The migration loses the styles that aren't mapped.
+3. Regenerate the block types.
+4. In the site, replace `redraft` with `renderTipTapRichText` and `hasRichTextBlockContent` with `hasTipTapRichTextContent`, see the [site setup](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#site).
+5. In mails, replace `createRichTextBlock` from `@dextinity/mail-react` with `createTipTapRichTextBlock`.
+
+Test the migration with a copy of the production content. In production, content that is invalid for the new block falls back to plain text, or to an empty document if that is invalid too.
+
+### Replace the fields of `@dextinity/admin-rte`
+
+Find the fields:
+
+```sh
+grep -rnE "createRteField|createFinalFormRte|makeRteApi" admin/src
+```
+
+The next step depends on the format each field stores. Check the `format` function in its `rteApiOptions` (or in the options of `makeRteApi`):
+
+| `format`                                    | Stored format | Next step                                                                                 |
+| ------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
+| not set, or returns `convertToRaw(…)`       | Draft.js JSON | [Replace fields that store Draft.js JSON](#replace-fields-that-store-draftjs-json)        |
+| returns HTML, e.g. `stateToHTML(…)`         | HTML          | [Replace fields that store HTML or Markdown](#replace-fields-that-store-html-or-markdown) |
+| returns Markdown, e.g. `stateToMarkdown(…)` | Markdown      | [Replace fields that store HTML or Markdown](#replace-fields-that-store-html-or-markdown) |
+
+### Replace fields that store Draft.js JSON
+
+Replace the field with `TipTapRichTextEditorField`, which stores TipTap JSON. These options match the defaults of `createRteField`:
+
+```diff title="admin/src/products/ManufacturerForm.tsx"
+- import { createRteField } from "@dextinity/admin-rte";
++ import { TipTapRichTextEditorField, type TipTapRichTextEditorOptions } from "@dextinity/admin";
++ import { TextField } from "@mui/material";
+
+- const { RteField } = createRteField();
++ const descriptionOptions: TipTapRichTextEditorOptions = {
++     strike: false,
++     textBlocks: [
++         { name: "paragraph", tag: "p", label: <FormattedMessage id="richText.paragraph" defaultMessage="Paragraph" /> },
++         { name: "heading-1", tag: "h1", label: <FormattedMessage id="richText.heading1" defaultMessage="Heading 1" /> },
++         { name: "heading-2", tag: "h2", label: <FormattedMessage id="richText.heading2" defaultMessage="Heading 2" /> },
++         { name: "heading-3", tag: "h3", label: <FormattedMessage id="richText.heading3" defaultMessage="Heading 3" /> },
++     ],
++     listLevelMax: 5,
++     link: {
++         createInitialData: () => ({ url: "" }),
++         Form: ({ data, onChange }) => (
++             <TextField label="URL" value={data.url} onChange={(event) => onChange({ url: event.target.value })} />
++         ),
++     },
++ };
+
+- <RteField name="description" label="Description" />
++ <TipTapRichTextEditorField name="description" label="Description" options={descriptionOptions} />
+```
+
+If the old field sets `rteOptions`, adapt the options:
+
+- Translate `supports`, `blocktypeMap`, `customInlineStyles`, `standardBlockType` and `maxBlocks` with the [feature comparison](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#feature-comparison). Set `underline`, `nonBreakingSpace` and `softHyphen` to `true` if the old field supports them.
+- Increase `listLevelMax` by one. The old option counts how often a list item can be indented, the new one counts the list levels.
+- Set `contentTranslation` to `true` if the project uses the [content translation](../3-features-modules/14-content-translation/index.md) and the old field doesn't set `disableContentTranslation`.
+
+In the API, store the content in a JSON property and validate it with the same options:
+
+```diff title="api/src/products/entities/manufacturer.entity.ts"
+- @Property({ type: "text", nullable: true })
+- @Field({ nullable: true })
+- description?: string = undefined;
++ @Property({ type: "json", nullable: true })
++ @Field(() => GraphQLJSONObject, { nullable: true })
++ description?: TipTapRichTextContent = undefined;
+```
+
+```diff title="api/src/products/dto/manufacturer.input.ts"
++ class UrlLinkData {
++     @IsUrl()
++     url: string;
++ }
+
+  @InputType()
+  export class ManufacturerInput {
+      @IsNullable()
+-     @IsString()
+-     @Field({ nullable: true, defaultValue: null })
+-     description?: string;
++     @IsTipTapRichText({
++         strike: false,
++         textBlocks: [
++             { name: "paragraph", tag: "p" },
++             { name: "heading-1", tag: "h1" },
++             { name: "heading-2", tag: "h2" },
++             { name: "heading-3", tag: "h3" },
++         ],
++         listLevelMax: 5,
++         link: UrlLinkData,
++     })
++     @Field(() => GraphQLJSONObject, { nullable: true, defaultValue: null })
++     description?: TipTapRichTextContent;
+  }
+```
+
+`IsTipTapRichText` and `TipTapRichTextContent` come from `@dextinity/cms-api`, `GraphQLJSONObject` from `graphql-scalars`. Remove the property from the string filter and the search of the entity, since they don't work on JSON.
+
+Convert the stored content in a database migration with `createDraftJsToTipTapRichTextConverter`. Follow [Migrating existing Draft.js content](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#migrating-existing-draftjs-content), which contains a complete migration.
+
+In the site, replace `redraft` with [`renderTipTapRichText`](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#site). Map the `link` mark, whose `attrs.data` holds the link's data, for instance `{ url }`.
+
+### Replace fields that store HTML or Markdown
+
+`TipTapRichTextEditorField` can't store HTML or Markdown. Create an editor with TipTap's own extensions instead, see [Building your own editor](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#building-your-own-editor). The Demo contains [a complete field with a toolbar and a link dialog](https://github.com/vivid-planet/dextinity/tree/v11.0.0/demo/admin/src/common/tipTapRichText) that you can copy. It has no content translation.
+
+Enable only the extensions the old field supports. TipTap drops the formatting it has no extension for when it loads the content.
+
+The API and the database need no change, but TipTap writes the content differently when it is saved the next time:
+
+- **HTML:** strikethrough becomes `<s>` instead of `<del>`, the text of list items is wrapped in `<p>`, and links get `target="_blank"` and `rel` attributes. Check that the site's styles and its HTML sanitizer handle this. Superscript and subscript need `@tiptap/extension-superscript` and `@tiptap/extension-subscript`.
+- **Markdown:** a line break within a paragraph is loaded as a space, inline HTML is dropped, and underlined text that Draft.js stored as `++text++` shows the plus signs.
+
+### Replace `RteReadOnly`
+
+Use `TipTapRichTextEditor` with `readOnly` for content that is stored as TipTap JSON:
+
+```diff
+- <RteReadOnly content={manufacturer.description} />
++ <TipTapRichTextEditor value={manufacturer.description} options={descriptionOptions} readOnly />
+```
+
+`value` must not be `null`, so render the editor only if there is content. There is no replacement for `plainTextOnly`. Collect the `text` of the content's nodes yourself where you need plain text.
+
+### Check features without a replacement
+
+Decide how to handle these features of `@dextinity/admin-rte` if the project uses them:
+
+- `blockquote`: there is no such text block, and existing quotes become paragraphs. For a block or a field that stores TipTap JSON, map them to a [text block](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#text-blocks) of your own with `textBlockMap`.
+- Custom toolbar buttons and entities other than `LINK`: build them with the `extensions` and `toolbarItems` options. The conversion of existing content keeps only the text of these entities.
+- `draftJsProps.placeholder`: the editor shows no text while it is empty. The `placeholders` option is a different feature.
+- `ref.focus()`: the editor can't be focused from outside.
+
+### Remove the Draft.js dependencies
+
+Remove the packages that are no longer used from the admin and the site, for instance:
+
+```sh
+npm uninstall draft-js @types/draft-js draft-js-export-html draft-js-import-html redraft
+```
+
+Keep `@dextinity/admin-rte` in the admin if it uses `@dextinity/cms-admin`, which requires it as a peer dependency in v11.
+
+Then verify that lint passes in every package you changed.

@@ -584,7 +584,7 @@ You can use the [implementation of PixelImageBlock for Next.js in the Dextinity 
 
 ### Handling rich text
 
-Dextinity has two rich text blocks: the [TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx) (`createTipTapRichTextBlock`) and the older Draft.js-based `RichTextBlock` (`createRichTextBlock`).
+Dextinity has two rich text blocks: the [TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx) (`createTipTapRichTextBlock`) and the deprecated Draft.js-based `RichTextBlock` (`createRichTextBlock`).
 They store their content in different formats, so the site renders them differently.
 
 #### TipTap Rich Text Block

@@ -1,7 +1,6 @@
 import type { SideNavGroup, SideNavItem } from "../../components/sideNav/SideNav";
 import { cmsNavGroups, getCmsAssetFolderTrail, getCmsPageLabel } from "./cmsPrototype/cmsData";
 import { contentLibraryNavGroups, getContentLibraryPageLabel } from "./contentLibraryPrototype/contentLibraryData";
-import { contentLibraryOptions } from "./contentLibraryPrototype/contentLibraryOptions";
 
 /** A step above a page, as the app's menu and breadcrumbs show it; a step that isn't a page, e.g. a menu group or an asset folder, has no `pageId`. */
 export interface PageAncestor {
@@ -10,45 +9,16 @@ export interface PageAncestor {
     pageId?: string;
 }
 
-/** A setting the prototype reads, kept in `localStorage`, so that the workspace and the prototype's frame share it, as `createToolbarSetting` makes it. */
-interface PrototypeOptionSetting {
-    defaultValue: string;
-    options: { value: string; title: string }[];
-    get: () => string;
-    store: (value: unknown) => void;
-    subscribe: (onChange: () => void) => () => void;
-}
-
-/** A switch between the cases of a prototype's concept, e.g. the user's role, which the workspace shows in its Options menu, not in the design. */
-export interface PrototypeOption {
-    key: string;
-    label: string;
-    setting: PrototypeOptionSetting;
-}
-
-export interface WorkspacePrototype {
-    storyId: string;
+/** A clickable prototype of an app, which `PrototypeApp` shows. */
+export interface Prototype {
     appName: string;
     startPageId: string;
     /** The pages with a design, in the order of the navigation; the other entries of the navigation show a placeholder. */
     designedPageIds: string[];
     /** The label of a page the prototype knows, `undefined` for any other id. */
     getPageLabel: (pageId: string) => string | undefined;
-    /** The steps from the app's menu down to a page, without the page itself. */
+    /** The steps from the app's menu down to a page, without the page itself, as the Workbench's page list shows them. */
     getPageAncestors: (pageId: string) => PageAncestor[];
-    /** The prototype's own options, shown in the workspace's Options menu. */
-    options?: PrototypeOption[];
-}
-
-/** A label for a page the prototype doesn't know, made from the last part of its id, e.g. `Old news` for `news/old-news`. */
-export function humanizePageId(pageId: string) {
-    const words = (pageId.split("/").at(-1) ?? "").replace(/[-_]+/g, " ").trim();
-    return words === "" ? pageId : `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
-}
-
-/** For a page whose prototype has no menu, e.g. one that isn't a prototype the workspace knows. */
-export function noPageAncestors(): PageAncestor[] {
-    return [];
 }
 
 /** The menu entries above the entry, outermost first, or `undefined` when the menu doesn't have it. */
@@ -89,8 +59,7 @@ function createGetPageAncestors(
     };
 }
 
-export const cmsPrototype: WorkspacePrototype = {
-    storyId: "workspace-prototypes--cms",
+export const cmsPrototype: Prototype = {
     appName: "Website CMS",
     startPageId: "dashboard",
     designedPageIds: [
@@ -137,15 +106,10 @@ export const cmsPrototype: WorkspacePrototype = {
     getPageAncestors: createGetPageAncestors(cmsNavGroups, getCmsPageLabel, getCmsAssetFolderTrail),
 };
 
-export const contentLibraryPrototype: WorkspacePrototype = {
-    storyId: "workspace-prototypes--content-library",
+export const contentLibraryPrototype: Prototype = {
     appName: "Content Library",
     startPageId: "page-tree",
     designedPageIds: ["page-tree", "page-tree/about", "page-tree/locations", "page-tree/sustainability", "assets"],
     getPageLabel: getContentLibraryPageLabel,
     getPageAncestors: createGetPageAncestors(contentLibraryNavGroups, getContentLibraryPageLabel),
-    options: contentLibraryOptions,
 };
-
-/** The prototypes by their story's id, for the workspace to list their pages. */
-export const workspacePrototypes = new Map([cmsPrototype, contentLibraryPrototype].map((prototype) => [prototype.storyId, prototype]));

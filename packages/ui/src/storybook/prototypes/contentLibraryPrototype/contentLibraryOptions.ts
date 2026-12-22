@@ -1,7 +1,6 @@
 import { createToolbarSetting } from "../../toolbarSetting";
-import type { PrototypeOption } from "../prototypes";
 
-/** Not part of the design: the cases of the concept, switched in the Workbench's Options menu. */
+/** Not part of the design: the cases of the concept, which the Workbench switches with the settings of its configuration. */
 export const roleSetting = createToolbarSetting({
     storageKey: "dextinity-ui-content-library-role",
     titles: { editor: "Editor", libraryEditor: "Library editor" },
@@ -19,9 +18,3 @@ export const copyResultSetting = createToolbarSetting({
     titles: { success: "Succeeds", error: "Fails" },
     defaultValue: "success",
 });
-
-export const contentLibraryOptions: PrototypeOption[] = [
-    { key: "role", label: "Role", setting: roleSetting },
-    { key: "writableScopes", label: "Scopes the user can edit", setting: writableScopesSetting },
-    { key: "copyResult", label: "Copying", setting: copyResultSetting },
-];

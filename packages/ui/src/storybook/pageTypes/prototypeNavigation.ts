@@ -1,15 +1,13 @@
 import { createContext, type ReactNode, useContext } from "react";
 
 import type { SideNavGroup } from "../../components/sideNav/SideNav";
-
-/** How the user got from one page to another: a link or control on the page, or the app's navigation. */
-export type FlowEdgeKind = "link" | "navigation";
+import type { FlowEdgeKind } from "../prototypes/workbenchStorage";
 
 /** Asks before the prototype leaves a page, e.g. with unsaved changes; `leave` goes on to the page the user chose. */
 export type LeaveGuard = (leave: () => void) => void;
 
 export interface PrototypeNavigation {
-    /** Opens a page, e.g. `job-ads`; `via` tells a click in the app's navigation from a link on the page, for the flow map. */
+    /** Opens a page, e.g. `job-ads`: from a link on the page, or with `via` `navigation` from the app's navigation. */
     navigate: (id: string, via?: FlowEdgeKind) => void;
     /** The navigation shows only icons; kept across pages, as in the app. */
     navCollapsed: boolean;

@@ -1,19 +1,14 @@
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "../../components/emptyState/EmptyState";
 import { Icon } from "../../components/icon/Icon";
 import type { SideNavGroup } from "../../components/sideNav/SideNav";
 import { densitySetting } from "../density";
 import { PageTypeShell } from "../pageTypes/PageTypeShell";
-import { type FlowEdgeKind, type LeaveGuard, PrototypeNavigationContext } from "../pageTypes/prototypeNavigation";
+import { type LeaveGuard, PrototypeNavigationContext } from "../pageTypes/prototypeNavigation";
 import { useTextLength } from "../textLength";
-import { addFlowEdges } from "./flowEdges";
-import { findElementByPath } from "./frameElements";
-import { usePageTextChanges } from "./FrameNotes";
-import { hotspotList, toolAttribute } from "./hotspots";
-import { customPageList, customPagePrefix, renderCustomPage } from "./pageTemplates";
-import type { WorkspacePrototype } from "./prototypes";
-import { getOverrideCss, tokenOverrideList } from "./tokenPlayground";
+import type { Prototype } from "./prototypes";
+import { addFlowEdge, createPrototypeManifest, type FlowEdgeKind, getPrototypeId, storePrototypeManifest } from "./workbenchStorage";
 
 function PageNotInPrototype({ getPageLabel, designedPageIds, pageId }: { getPageLabel: PageLabelGetter; designedPageIds: string[]; pageId: string }) {
     return (
@@ -28,7 +23,7 @@ function PageNotInPrototype({ getPageLabel, designedPageIds, pageId }: { getPage
 }
 
 interface PrototypeAppProps {
-    prototype: WorkspacePrototype;
+    prototype: Prototype;
     /** The prototype's navigation; without it, the sample navigation of `PageTypeShell`. */
     navGroups?: SideNavGroup[];
     /** The page for an id the prototype knows, e.g. `news` or `news/spring-campaign`; `undefined` for an entry without a design. */
@@ -41,13 +36,13 @@ interface PrototypeAppProps {
 
 type PageLabelGetter = (pageId: string) => string | undefined;
 
+// A click shortly before the hash changes means the user followed a link on the page
 const clickToHashChange = 1000;
 
 // The page is the location's hash, so a reload keeps it and the browser's back button goes to the page before
-// A page the designer added may arrive before the storage event that lists it, so its prefix is enough
-function readPageId({ startPageId }: WorkspacePrototype, getPageLabel: PageLabelGetter) {
+function readPageId({ startPageId }: Prototype, getPageLabel: PageLabelGetter) {
     const id = decodeURIComponent(window.location.hash.slice(1));
-    return getPageLabel(id) != null || id.startsWith(customPagePrefix) ? id : startPageId;
+    return getPageLabel(id) != null ? id : startPageId;
 }
 
 /**
@@ -61,94 +56,60 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
     const [assistantOpen, setAssistantOpen] = useState(false);
     const density = densitySetting.useValue();
     useTextLength();
-    const tokenCss = getOverrideCss(tokenOverrideList.useItems());
-    // In the head, so that the page's elements keep their places, which hotspots, comments, and text changes are anchored to
-    useEffect(() => {
-        if (!tokenCss) {
-            return;
-        }
-        const style = document.createElement("style");
-        style.textContent = tokenCss;
-        document.head.append(style);
-        return () => style.remove();
-    }, [tokenCss]);
     const pageIdRef = useRef(pageId);
     const leaveGuardRef = useRef<LeaveGuard | null>(null);
-    // How the next page change was asked for, and to which page, so that a change to another page isn't taken for it; `via: null`
-    // keeps a change out of the flow map, e.g. one the workspace asked for and a leave guard held back
-    const nextIntentRef = useRef<{ to: string; via: FlowEdgeKind | null } | null>(null);
-    const lastClickRef = useRef(-Infinity);
     pageIdRef.current = pageId;
+    const prototypeId = useMemo(() => getPrototypeId(window.location), []);
+    // How the next page change was asked for, for the Workbench's flow map; a change neither asked for, e.g. the browser's back button,
+    // isn't a way through the app
+    const nextViaRef = useRef<{ via: FlowEdgeKind | null } | null>(null);
+    const lastClickRef = useRef(-Infinity);
+
+    // The Workbench lists the prototype's pages from what it stores
+    useEffect(() => {
+        storePrototypeManifest(createPrototypeManifest(prototypeId, prototype));
+    }, [prototypeId, prototype]);
+
+    useEffect(() => {
+        const handleClick = () => {
+            lastClickRef.current = performance.now();
+        };
+        document.addEventListener("click", handleClick, true);
+        return () => document.removeEventListener("click", handleClick, true);
+    }, []);
 
     useEffect(() => {
         const handleHashChange = () => {
             const nextPageId = readPageId(prototype, getPageLabelRef.current);
-            const intent = nextIntentRef.current?.to === nextPageId ? nextIntentRef.current : null;
-            nextIntentRef.current = null;
-            // A change without a click on the page came from outside, e.g. the workspace's page list, which isn't a way through the app
-            const via = intent ? intent.via : performance.now() - lastClickRef.current < clickToHashChange ? "link" : null;
             const leaveGuard = leaveGuardRef.current;
+            const via =
+                nextViaRef.current?.via ??
+                (nextViaRef.current == null && performance.now() - lastClickRef.current < clickToHashChange ? "link" : null);
+            nextViaRef.current = null;
             if (leaveGuard != null && nextPageId !== pageIdRef.current) {
                 // The hash already changed: show the current page again on top, keeping the destination's entry behind it for when
                 // the guard lets the user leave
                 window.history.pushState(null, "", `#${pageIdRef.current}`);
                 leaveGuard(() => {
                     leaveGuardRef.current = null;
-                    nextIntentRef.current = { to: nextPageId, via };
+                    // The click that confirms leaving isn't how the page was opened
+                    nextViaRef.current = { via };
                     window.history.back();
                 });
                 return;
             }
             leaveGuardRef.current = null;
-            if (via) {
-                addFlowEdges([{ prototypeId: prototype.storyId, from: pageIdRef.current, to: nextPageId, kind: via }]);
+            if (via != null) {
+                addFlowEdge({ prototypeId, from: pageIdRef.current, to: nextPageId, kind: via });
             }
             setPageId(nextPageId);
         };
-        const goTo = (pageId: string, via: FlowEdgeKind) => {
-            if (pageId !== pageIdRef.current) {
-                nextIntentRef.current = { to: pageId, via };
-            }
-            window.location.hash = pageId;
-        };
-        const handleClick = () => {
-            lastClickRef.current = performance.now();
-        };
-        // A hotspot the designer set wins over what the element does itself, unless a workspace tool uses the click; of nested
-        // hotspots, the innermost
-        const handleHotspot = (event: MouseEvent) => {
-            if (document.documentElement.hasAttribute(toolAttribute) || !(event.target instanceof Node)) {
-                return;
-            }
-            const target = event.target;
-            const hotspot = hotspotList
-                .get()
-                .filter(
-                    (candidate) =>
-                        candidate.prototypeId === prototype.storyId &&
-                        candidate.page === pageIdRef.current &&
-                        candidate.path.length > 0 &&
-                        findElementByPath(document, candidate.path)?.contains(target),
-                )
-                .sort((a, b) => b.path.length - a.path.length)[0];
-            if (hotspot) {
-                event.preventDefault();
-                event.stopPropagation();
-                goTo(hotspot.target, "link");
-            }
-        };
         window.addEventListener("hashchange", handleHashChange);
-        document.addEventListener("click", handleClick, true);
-        document.addEventListener("click", handleHotspot, true);
-        return () => {
-            window.removeEventListener("hashchange", handleHashChange);
-            document.removeEventListener("click", handleClick, true);
-            document.removeEventListener("click", handleHotspot, true);
-        };
-    }, [prototype]);
+        return () => window.removeEventListener("hashchange", handleHashChange);
+    }, [prototype, prototypeId]);
 
-    // Storybook's preview sets `<base target="_parent">`, which would open a page's link in the window around the frame, e.g. the
-    // workspace, instead of in the prototype. A click listener can't catch every link, as components may stop the click's propagation
+    // Storybook's preview sets `<base target="_parent">`, which would open a page's link in the window around the frame instead of
+    // in the prototype. A click listener can't catch every link, as components may stop the click's propagation
     useEffect(() => {
         const base = document.querySelector("base");
         if (!base) {
@@ -165,14 +126,12 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
         };
     }, []);
 
-    const customPage = customPageList.useItems().find((candidate) => candidate.prototypeId === prototype.storyId && candidate.id === pageId);
-
-    // The pages don't set the density themselves; in the workspace it sets it, opened on its own the prototype does
+    // The pages don't set the density themselves
     useEffect(() => {
         document.documentElement.dataset.dextinityDensity = density;
     }, [density]);
 
-    const pageLabel = customPage?.title ?? getPageLabel(pageId);
+    const pageLabel = getPageLabel(pageId);
     useEffect(() => {
         document.title = `${pageLabel} · ${prototype.appName}`;
     }, [prototype, pageLabel]);
@@ -181,16 +140,14 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
         window.scrollTo(0, 0);
     }, [pageId]);
 
-    usePageTextChanges(prototype.storyId, pageId);
-
-    const page = customPage ? renderCustomPage(customPage) : renderPage(pageId);
+    const page = renderPage(pageId);
 
     return (
         <PrototypeNavigationContext.Provider
             value={{
-                navigate: (id, via) => {
+                navigate: (id, via = "link") => {
                     if (id !== pageIdRef.current) {
-                        nextIntentRef.current = { to: id, via: via ?? "link" };
+                        nextViaRef.current = { via };
                     }
                     window.location.hash = id;
                 },

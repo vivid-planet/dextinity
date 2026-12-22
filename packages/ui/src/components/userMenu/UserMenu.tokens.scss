@@ -9,4 +9,35 @@
     --dextinity-user-menu-name-color: var(--dextinity-color-text);
     // Color of the user's role or email below the name
     --dextinity-user-menu-role-color: var(--dextinity-color-text-subtle);
+    // Color of the labels above the two people while impersonating
+    --dextinity-user-menu-identity-label-color: var(--dextinity-color-text-subtle);
+    // Ring around the avatar in the top bar while impersonating
+    --dextinity-user-menu-impersonation-ring: 0 0 0 2px var(--dextinity-color-accent);
+    // Diameter of the badge on the avatar while impersonating
+    --dextinity-user-menu-impersonation-badge-size: 16px;
+    // Position of the badge at the corner of the avatar button; negative, so it doesn't cover the initials
+    --dextinity-user-menu-impersonation-badge-offset: -4px;
+    // Size of the icon in the badge
+    --dextinity-user-menu-impersonation-badge-icon-size: 12px;
+    // Fill of the badge
+    --dextinity-user-menu-impersonation-badge-background: var(--dextinity-color-accent);
+    // Color of the icon in the badge
+    --dextinity-user-menu-impersonation-badge-foreground: var(--dextinity-color-accent-foreground);
+    // Fill behind the impersonated person in the menu
+    --dextinity-user-menu-impersonation-background: var(--dextinity-color-accent-soft);
+    // Edge around the impersonated person in the menu
+    --dextinity-user-menu-impersonation-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-accent);
+    // Corner radius of the area with the impersonated person, following the corners of the menu
+    --dextinity-user-menu-impersonation-radius: calc(var(--dextinity-menu-radius) - var(--dextinity-menu-padding));
+    // Fill of the item that ends the impersonation
+    --dextinity-user-menu-stop-impersonation-background: var(--dextinity-color-surface);
+    // Fill of the item that ends the impersonation, highlighted with the keyboard or pointer
+    --dextinity-user-menu-stop-impersonation-background-highlight: color-mix(in oklch, var(--dextinity-color-text) 7%, var(--dextinity-color-surface));
+    // Edge of the item that ends the impersonation
+    --dextinity-user-menu-stop-impersonation-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong);
+}
+
+@mixin dark-tokens {
+    --dextinity-user-menu-stop-impersonation-background: var(--dextinity-color-fill-strong);
+    --dextinity-user-menu-stop-impersonation-background-highlight: color-mix(in oklch, var(--dextinity-color-text) 20%, transparent);
 }

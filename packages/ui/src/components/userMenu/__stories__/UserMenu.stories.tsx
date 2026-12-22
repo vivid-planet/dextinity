@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
@@ -75,6 +75,7 @@ const meta = {
     argTypes: {
         placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end"] },
         children: { control: false },
+        impersonatedUser: { control: "object" },
         labels: { control: false },
         className: { control: false },
     },
@@ -116,5 +117,26 @@ export const WithoutSettings: Story = {
     args: {
         open: true,
         children: undefined,
+    },
+};
+
+/**
+ * While the person acts as someone else, e.g. to reproduce what a colleague sees, the avatar shows the impersonated person with a
+ * badge. The menu names both people and offers the way back.
+ */
+export const Impersonating: Story = {
+    args: {
+        role: "max.mustermann@example.com",
+        impersonatedUser: { name: "Alexis Langworth", role: "alexis.langworth@example.com" },
+        onStopImpersonation: fn(),
+        children: undefined,
+    },
+    play: async ({ args, canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Account: Max Mustermann, Impersonating: Alexis Langworth" }));
+        const impersonation = await screen.findByRole("group", { name: "Impersonating Alexis Langworth" });
+        await waitFor(() => expect(impersonation).toBeVisible());
+        await userEvent.click(within(impersonation).getByRole("menuitem", { name: "Stop impersonation" }));
+        await waitFor(() => expect(args.onStopImpersonation).toHaveBeenCalledOnce());
+        await waitFor(() => expect(args.onOpenChange).toHaveBeenLastCalledWith(false));
     },
 };

@@ -18,7 +18,7 @@ interface SampleSiteProps {
  * The website the CMS edits, in the preview of an editor.
  */
 export function SampleSite({ url, image, hideStage, device: deviceProp, onDeviceChange, actions, children }: PropsWithChildren<SampleSiteProps>) {
-    const [ownDevice, setOwnDevice] = useState<DevicePreviewDevice>("desktop");
+    const [ownDevice, setOwnDevice] = useState<DevicePreviewDevice>("responsive");
     const device = deviceProp ?? ownDevice;
     return (
         <DevicePreview

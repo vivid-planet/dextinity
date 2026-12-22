@@ -843,14 +843,10 @@
     }
 }
 
-@container (max-width: 980px) {
+@container (max-width: 760px) {
     .resizeHandle {
         display: none;
     }
-}
-
-.liveViewSwitch {
-    white-space: nowrap;
 }
 
 .blockRow[data-hovered] {

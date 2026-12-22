@@ -21,7 +21,6 @@ import { SaveState, type SaveStateValue } from "../../../components/saveState/Sa
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../components/select/Select";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
-import { Switch } from "../../../components/switch/Switch";
 import { Tabs } from "../../../components/tabs/Tabs";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { ToastViewport } from "../../../components/toast/ToastViewport";
@@ -309,7 +308,7 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
     const [openId, setOpenId] = useState<string | null>(null);
     const [direction, setDirection] = useState<"forward" | "back" | null>(null);
     const [hoveredId, setHoveredId] = useState<string | null>(null);
-    const [device, setDevice] = useState<DevicePreviewDevice>("desktop");
+    const [device, setDevice] = useState<DevicePreviewDevice>("responsive");
     const [isLiveView, setIsLiveView] = useState(false);
     const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
     const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
@@ -709,15 +708,26 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                     </IconButton>
                 </Tooltip>
             )}
-            {(hiddenCount > 0 || isLiveView) && (
-                <Tooltip
-                    content={isLiveView ? "Hidden blocks are left out, as on the website" : `Shows the page without the ${hiddenCount} hidden blocks`}
+            <Tooltip
+                content={
+                    isLiveView
+                        ? "Show hidden blocks too"
+                        : hiddenCount > 0
+                          ? `Show only visible blocks · ${hiddenCount} hidden`
+                          : "Show only visible blocks"
+                }
+            >
+                <IconButton
+                    variant="text"
+                    color="secondary"
+                    size="small"
+                    aria-label="Show only visible blocks"
+                    aria-pressed={isLiveView}
+                    onClick={() => setIsLiveView(!isLiveView)}
                 >
-                    <Switch size="small" checked={isLiveView} onChange={setIsLiveView} className={styles.liveViewSwitch}>
-                        {isLiveView ? "Live view" : `Live view · ${hiddenCount} hidden`}
-                    </Switch>
-                </Tooltip>
-            )}
+                    <Icon name={isLiveView ? "eye" : "eye-off"} />
+                </IconButton>
+            </Tooltip>
             <Tooltip content="Open in a new tab">
                 <IconButton
                     variant="text"

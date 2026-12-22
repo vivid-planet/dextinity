@@ -119,6 +119,7 @@ This template shows the most common pattern — adding a field. Adapt the `From`
 
 - Only include fields **relevant to this migration** in `From` and `To`. Fields that pass through unchanged do not need to appear — the `...from` spread preserves them. For included fields whose values are not inspected, use `unknown` as the type.
 - **`To extends From`** when adding a field — the new shape is the old shape plus the addition.
+- **Type a new field as `unknown`, not as its default value** (`newField: unknown`, not `newField: "defaultValue"`). Editors can save other values after the migration. A literal type would let the next migration wrongly assume that the field always has the default value.
 - **`type To = From`** when the structural shape does not change — e.g., filtering entries from an inner array or transforming data within existing fields. With all fields typed as `unknown`, the interfaces are structurally identical.
 - **Define `To` independently** (not extending `From`) when removing or renaming fields, because the old and new shapes have different keys.
 - **Never import application types** into `From` or `To`. Use `unknown` for field values and inline type literals for nested structures. Importing block classes, enums, or shared interfaces couples the migration to code that may change later.

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Banner } from "../../../components/banner/Banner";
-import { Breadcrumbs } from "../../../components/breadcrumbs/Breadcrumbs";
 import { ConfirmDialog } from "../../../components/confirmDialog/ConfirmDialog";
 import type { DevicePreviewDevice } from "../../../components/devicePreview/DevicePreview";
 import { Drawer } from "../../../components/drawer/Drawer";
@@ -27,7 +26,6 @@ import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
-import { BlockFinder, type BlockFinderFilter, isFinding } from "./BlockFinder";
 import { BlockGallery } from "./BlockGallery";
 import { BlockNavigator, BlockNavigatorTools } from "./BlockNavigator";
 import type { SitePage } from "./cmsData";
@@ -36,7 +34,6 @@ import { useCmsSite } from "./CmsSiteContext";
 import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
 import { PageBlockPreview, type SpaceChangeSource } from "./PageBlockPreview";
 import {
-    blockLabel,
     type BlockListDefinition,
     blockTitle,
     changedBlockIds,
@@ -93,8 +90,6 @@ import { useBlockHistory } from "./useBlockHistory";
 import { type BlockSnippet, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
-
-export type EditorVersion = "v1" | "v2";
 
 interface PickerTarget {
     address: ListAddress;
@@ -201,10 +196,10 @@ function SettingsFields({
 }
 
 /**
- * The page editor. `v2` replaces the search, filters, and history above the blocks with one bar: where the editor is, a finder for any block, and a menu.
+ * The page editor: above the blocks, one row tells where the editor is, and a finder jumps to any block; the tools beside the checkbox
+ * find blocks, show the hidden and invalid ones, and hold the editor's menu.
  */
-export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage; trail: SitePage[]; version?: EditorVersion }) {
-    const isV2 = version === "v2";
+export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
     const prototype = usePrototypeNavigation();
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
@@ -212,10 +207,7 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
     const { blocks, setBlocks } = history;
     const [savedBlocks, setSavedBlocks] = useState(blocks);
     const [preferences, updatePreferences] = useEditorPreferences();
-    const [findQuery, setFindQuery] = useState("");
-    const [findFilter, setFindFilter] = useState<BlockFinderFilter | null>(null);
     const [dragType, setDragType] = useState<PageBlockType | null>(null);
-    const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
     const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
     const [isFinderOpen, setIsFinderOpen] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
@@ -261,7 +253,6 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
     const previewDevice = toPreviewDevice(device);
     const changedIds = preferences.showChanges ? changedBlockIds(blocks, savedBlocks) : new Set<string>();
     const outlineEntries: OutlineEntry[] = outline(blocks);
-    const isFindingBlocks = isFinding({ query: findQuery, filter: findFilter });
 
     useEffect(() => {
         if (openId != null && findPath(blocks, openId) == null) {
@@ -332,10 +323,6 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
         setDirection(id === openId ? null : isGoingUp ? "back" : "forward");
         setOpenId(id);
         setTab("blocks");
-    }
-
-    function goUp() {
-        open(openPath.at(-2)?.id ?? null);
     }
 
     function insertBlock(type: PageBlockType, { address, index }: PickerTarget) {
@@ -599,20 +586,6 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
 
     const previewActions = (
         <>
-            {!isV2 && (
-                <Tooltip content={preferences.isFocusMode ? "Show all blocks evenly" : "Dim all but the selected block"}>
-                    <IconButton
-                        variant="text"
-                        color="secondary"
-                        size="small"
-                        aria-label="Focus mode"
-                        aria-pressed={preferences.isFocusMode}
-                        onClick={() => updatePreferences({ isFocusMode: !preferences.isFocusMode })}
-                    >
-                        <Icon name="contrast" />
-                    </IconButton>
-                </Tooltip>
-            )}
             <Tooltip
                 content={
                     isLiveView
@@ -755,155 +728,37 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                                             device: previewDevice,
                                             showErrors: isBlocksSubmitted,
                                             changedIds,
-                                            showHiddenInside: isV2,
+                                            showHiddenInside: true,
                                             rowRef: trackElement(rowElements.current),
                                         }}
                                     >
                                         <div className={styles.blockLevel}>
-                                            {isV2 ? (
-                                                <BlockNavigator
-                                                    entries={outlineEntries}
-                                                    changedIds={changedIds}
-                                                    showErrors={isBlocksSubmitted}
-                                                    openPath={openPath}
-                                                    onOpen={open}
-                                                    onHover={setHoveredId}
-                                                    isOpen={isFinderOpen}
-                                                    onOpenChange={setIsFinderOpen}
-                                                />
-                                            ) : (
-                                                <>
-                                                    <BlockFinder
-                                                        entries={outlineEntries}
-                                                        changedIds={changedIds}
-                                                        query={findQuery}
-                                                        onQueryChange={setFindQuery}
-                                                        filter={findFilter}
-                                                        onFilterChange={setFindFilter}
-                                                        hoveredId={hoveredId}
-                                                        onHover={setHoveredId}
-                                                        onOpen={(id) => {
-                                                            setFindQuery("");
-                                                            setFindFilter(null);
-                                                            open(id);
-                                                        }}
-                                                    />
-                                                    <div className={styles.blockNavigation} hidden={isFindingBlocks}>
-                                                        <Tooltip content="Up one level">
-                                                            <IconButton
-                                                                variant="text"
-                                                                color="secondary"
-                                                                size="small"
-                                                                aria-label="Up one level"
-                                                                disabled={openBlock == null}
-                                                                onClick={goUp}
-                                                            >
-                                                                <Icon name="arrow-up" />
-                                                            </IconButton>
-                                                        </Tooltip>
-                                                        <Breadcrumbs
-                                                            separator="›"
-                                                            maxItems={4}
-                                                            labels={{ breadcrumbs: "Open block" }}
-                                                            items={[
-                                                                { label: "Page", onClick: () => open(null) },
-                                                                ...openPath.map((block) => ({
-                                                                    label: blockLabel(block),
-                                                                    onClick: () => open(block.id),
-                                                                })),
-                                                            ]}
-                                                        />
-                                                        <span className={styles.historyActions}>
-                                                            <Tooltip content="Undo · ⌘Z">
-                                                                <IconButton
-                                                                    variant="text"
-                                                                    color="secondary"
-                                                                    size="small"
-                                                                    aria-label="Undo the last change"
-                                                                    disabled={history.undoCount === 0}
-                                                                    onClick={history.undo}
-                                                                >
-                                                                    <Icon name="undo" />
-                                                                </IconButton>
-                                                            </Tooltip>
-                                                            <Tooltip content="Redo · ⇧⌘Z">
-                                                                <IconButton
-                                                                    variant="text"
-                                                                    color="secondary"
-                                                                    size="small"
-                                                                    aria-label="Redo the change"
-                                                                    disabled={history.redoCount === 0}
-                                                                    onClick={history.redo}
-                                                                >
-                                                                    <Icon name="redo" />
-                                                                </IconButton>
-                                                            </Tooltip>
-                                                            <Menu
-                                                                open={isSettingsMenuOpen}
-                                                                onOpenChange={setIsSettingsMenuOpen}
-                                                                placement="bottom-end"
-                                                                trigger={
-                                                                    <IconButton
-                                                                        variant="text"
-                                                                        color="secondary"
-                                                                        size="small"
-                                                                        aria-label="Editor settings"
-                                                                    >
-                                                                        <Icon name="settings" />
-                                                                    </IconButton>
-                                                                }
-                                                            >
-                                                                <MenuCheckboxItem
-                                                                    label="Edit after adding"
-                                                                    checked={preferences.shouldEditAfterAdding}
-                                                                    onChange={(checked) => updatePreferences({ shouldEditAfterAdding: checked })}
-                                                                />
-                                                                <MenuCheckboxItem
-                                                                    label="Mark changes since saving"
-                                                                    checked={preferences.showChanges}
-                                                                    onChange={(checked) => updatePreferences({ showChanges: checked })}
-                                                                />
-                                                                <MenuCheckboxItem
-                                                                    label="Focus mode in the preview"
-                                                                    checked={preferences.isFocusMode}
-                                                                    onChange={(checked) => updatePreferences({ isFocusMode: checked })}
-                                                                />
-                                                            </Menu>
-                                                        </span>
-                                                    </div>
-                                                </>
-                                            )}
-                                            <div
-                                                key={openId ?? "page"}
-                                                className={styles.blockLevelContent}
-                                                data-direction={direction ?? undefined}
-                                                hidden={!isV2 && isFindingBlocks}
-                                            >
+                                            <BlockNavigator
+                                                entries={outlineEntries}
+                                                changedIds={changedIds}
+                                                showErrors={isBlocksSubmitted}
+                                                openPath={openPath}
+                                                onOpen={open}
+                                                onHover={setHoveredId}
+                                                isOpen={isFinderOpen}
+                                                onOpenChange={setIsFinderOpen}
+                                            />
+                                            <div key={openId ?? "page"} className={styles.blockLevelContent} data-direction={direction ?? undefined}>
                                                 {openBlock == null || openLocation == null ? (
-                                                    <>
-                                                        <BlockListEditor
-                                                            address={pageListAddress}
-                                                            list={pageListDefinition}
-                                                            blocks={blocks}
-                                                            headerActions={
-                                                                isV2 ? (
-                                                                    <BlockNavigatorTools
-                                                                        entries={outlineEntries}
-                                                                        changedIds={changedIds}
-                                                                        showErrors={isBlocksSubmitted}
-                                                                        onOpenFinder={() => setIsFinderOpen(true)}
-                                                                        menu={optionsMenu}
-                                                                    />
-                                                                ) : undefined
-                                                            }
-                                                        />
-                                                        {!isV2 && (
-                                                            <p className={styles.insertionHint}>
-                                                                Hidden blocks stay saved but aren’t live, even on a published page – so content can be
-                                                                prepared ahead.
-                                                            </p>
-                                                        )}
-                                                    </>
+                                                    <BlockListEditor
+                                                        address={pageListAddress}
+                                                        list={pageListDefinition}
+                                                        blocks={blocks}
+                                                        headerActions={
+                                                            <BlockNavigatorTools
+                                                                entries={outlineEntries}
+                                                                changedIds={changedIds}
+                                                                showErrors={isBlocksSubmitted}
+                                                                onOpenFinder={() => setIsFinderOpen(true)}
+                                                                menu={optionsMenu}
+                                                            />
+                                                        }
+                                                    />
                                                 ) : (
                                                     <PageBlockFields
                                                         block={openBlock}

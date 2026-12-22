@@ -4,11 +4,19 @@ import { Breadcrumbs } from "../../../components/breadcrumbs/Breadcrumbs";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
-import { hasOwnError } from "./BlockFinder";
 import styles from "./cmsPrototype.module.scss";
-import { blockLabel, blockSearchText, blockTitle, blockTypes, type OutlineEntry, type PageBlock } from "./pageBlocks";
+import { blockLabel, blockSearchText, blockTitle, blockTypes, getOwnErrors, type OutlineEntry, type PageBlock } from "./pageBlocks";
 
 type Scope = "hidden" | "errors" | "changed";
+
+/** Whether a live block has an error in its own fields; the errors of hidden blocks don't keep the page from being saved. */
+function hasOwnError({ block, ancestors }: OutlineEntry) {
+    if (!block.visible || ancestors.some((ancestor) => !ancestor.visible)) {
+        return false;
+    }
+    const { fields, lists } = getOwnErrors(block);
+    return Object.keys(fields).length > 0 || Object.keys(lists).length > 0;
+}
 
 const scopes: { value: Scope; label: string; icon: ReactNode }[] = [
     { value: "hidden", label: "Hidden blocks", icon: <Icon name="eye-off" /> },

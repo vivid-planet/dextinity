@@ -29,15 +29,6 @@ export const Cms: Story = {
 };
 
 /**
- * The CMS with the second version of the page editor: the blocks of all levels in one tree, an inspector for the open block, and actions
- * that show only where and when they apply.
- */
-export const CmsEditorV2: Story = {
-    name: "CMS · Editor v2",
-    render: () => <CmsPrototype editorVersion="v2" />,
-};
-
-/**
  * The Content Library: a scope of centrally provided pages and blocks. Editors browse it with the scope switcher and copy a page, a page
  * with its subpages, or a single block into a scope they can edit, with the assets the copy needs. The workspace's Options menu switches
  * the role, the number of scopes the user can edit, and whether copying fails.

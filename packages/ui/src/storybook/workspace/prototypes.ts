@@ -148,14 +148,4 @@ export const contentLibraryPrototype: WorkspacePrototype = {
 };
 
 /** The prototypes by their story's id, for the workspace to list their pages. */
-/** The CMS with the second version of the page editor, to compare it with the first. */
-export const cmsEditorV2Prototype: WorkspacePrototype = {
-    ...cmsPrototype,
-    storyId: "workspace-prototypes--cms-editor-v-2",
-    appName: "Website CMS · Editor v2",
-    startPageId: "page-tree/home",
-};
-
-export const workspacePrototypes = new Map(
-    [cmsPrototype, cmsEditorV2Prototype, contentLibraryPrototype].map((prototype) => [prototype.storyId, prototype]),
-);
+export const workspacePrototypes = new Map([cmsPrototype, contentLibraryPrototype].map((prototype) => [prototype.storyId, prototype]));

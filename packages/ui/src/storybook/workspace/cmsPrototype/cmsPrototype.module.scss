@@ -785,15 +785,6 @@
     padding-block-start: var(--dextinity-space-3);
 }
 
-.blockNavigation {
-    display: flex;
-    gap: var(--dextinity-space-2);
-    align-items: center;
-    min-inline-size: 0;
-    padding-block-end: var(--dextinity-space-3);
-    border-block-end: 1px solid var(--dextinity-color-line);
-}
-
 .blockRow[data-hovered] {
     border-radius: var(--dextinity-radius-item);
     box-shadow: 0 0 0 1.5px var(--dextinity-color-accent);
@@ -986,7 +977,6 @@
     inline-size: 112px;
 }
 
-.historyActions,
 .siblingNavigation {
     display: flex;
     gap: var(--dextinity-space-0-5);
@@ -994,10 +984,6 @@
     block-size: 20px; // Shorter than the buttons, so the lines only separate the groups
     padding-inline: var(--dextinity-space-1);
     border-inline: 1px solid var(--dextinity-color-line);
-}
-
-.historyActions {
-    margin-inline-start: auto;
 }
 
 .blockRow[data-changed] {
@@ -1008,96 +994,6 @@
     box-shadow:
         inset 3px 0 0 var(--dextinity-color-accent-secondary),
         0 0 0 1.5px var(--dextinity-color-accent);
-}
-
-// Finder: search, filters and the outline over all levels
-.blockFinder {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dextinity-space-2);
-    padding-block-end: var(--dextinity-space-3);
-}
-
-.finderResults {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.finderResult {
-    display: flex;
-    gap: var(--dextinity-space-2);
-    align-items: center;
-    inline-size: 100%;
-    padding-block: var(--dextinity-space-1);
-    padding-inline: calc(var(--dextinity-space-2) + var(--indent, 0) * 16px) var(--dextinity-space-2);
-    border: 0;
-    border-radius: var(--dextinity-radius-item);
-    background: none;
-    color: var(--dextinity-color-text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-
-    &:hover,
-    &[data-hovered] {
-        background: var(--dextinity-color-fill-hover);
-    }
-
-    &:focus-visible {
-        outline: none;
-        box-shadow: var(--dextinity-focus-ring);
-    }
-
-    &[data-hidden] .finderResultText {
-        color: var(--dextinity-color-text-subtle);
-    }
-}
-
-.finderResultIcon {
-    display: flex;
-    flex: none;
-    color: var(--dextinity-color-text-subtle);
-}
-
-.finderResultText {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-inline-size: 0;
-
-    strong,
-    span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    strong {
-        font-weight: 500;
-    }
-
-    span {
-        color: var(--dextinity-color-text-subtle);
-        font-size: var(--dextinity-typography-small-size);
-    }
-}
-
-.finderTag {
-    flex: none;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--dextinity-color-fill-subtle);
-    color: var(--dextinity-color-text-subtle);
-    font-size: var(--dextinity-typography-small-size);
-
-    &[data-tone="error"] {
-        background: var(--dextinity-color-danger-soft);
-        color: var(--dextinity-color-danger-text);
-    }
 }
 
 .changedDot {
@@ -1514,7 +1410,7 @@
     }
 }
 
-// Editor v2: one bar above the blocks, with a finder that jumps to any block
+// One bar above the blocks, with a finder that jumps to any block
 .navigator {
     position: relative;
     display: flex;

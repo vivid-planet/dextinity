@@ -36,4 +36,4 @@ function DescriptionEditor({ markdown, onChange }: { markdown: string; onChange:
 }
 ```
 
-The parts share the theme entry and class names of `TipTapRichTextEditor`, so a theme override of `DextinityAdminTipTapRichTextEditor` styles both.
+Each part has a theme entry of its own, e.g. `DextinityAdminTipTapRichTextEditorToolbar`, which styles it in `TipTapRichTextEditor` as well.

@@ -30,6 +30,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { FormattedMessage } from "react-intl";
 
 import { useErrorDialog } from "../error/errordialog/useErrorDialog";
+import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
 import { useContentTranslationService } from "../translator/useContentTranslationService";
 import { buildTipTapExtensions } from "./buildExtensions";
@@ -43,7 +44,7 @@ import { TipTapRichTextEditorFrame } from "./TipTapRichTextEditorFrame";
 import { TipTapRichTextEditorOptionsToolbar } from "./TipTapRichTextEditorOptionsToolbar";
 import type { TipTapRichTextEditorToolbar, TipTapRichTextEditorToolbarGroup, TipTapRichTextEditorToolbarSelect } from "./TipTapRichTextEditorToolbar";
 
-export type TipTapRichTextEditorClassKey = "root" | "readOnly" | "disabled" | "content" | "toolbar" | "toolbarGroup" | "toolbarSelect";
+export type TipTapRichTextEditorClassKey = "root" | "readOnly" | "disabled";
 
 export interface TipTapRichTextEditorIconMapping {
     undo?: ReactNode;
@@ -72,8 +73,7 @@ export interface TipTapRichTextEditorIconMapping {
 }
 
 export interface TipTapRichTextEditorProps extends ThemedComponentBaseProps<{
-    root: "div";
-    content: "div";
+    root: typeof TipTapRichTextEditorFrame;
     toolbar: typeof TipTapRichTextEditorToolbar;
     toolbarGroup: typeof TipTapRichTextEditorToolbarGroup;
     toolbarSelect: typeof TipTapRichTextEditorToolbarSelect;
@@ -298,7 +298,7 @@ export const ResolvedTipTapRichTextEditor = ({
     return (
         <TextBlockContext.Provider value={textBlockContextValue}>
             <InlineStyleContext.Provider value={resolvedOptions.inlineStyles}>
-                <TipTapRichTextEditorFrame
+                <Root
                     editor={editor}
                     toolbar={
                         <TipTapRichTextEditorOptionsToolbar
@@ -314,7 +314,8 @@ export const ResolvedTipTapRichTextEditor = ({
                     readOnly={readOnly}
                     disabled={disabled}
                     minHeight={minHeight}
-                    slotProps={{ root: slotProps?.root, content: slotProps?.content }}
+                    ownerState={{ readOnly, disabled }}
+                    {...slotProps?.root}
                     {...restProps}
                 />
                 {translationDialogState && (
@@ -335,6 +336,16 @@ export const ResolvedTipTapRichTextEditor = ({
         </TextBlockContext.Provider>
     );
 };
+
+type OwnerState = { readOnly: boolean; disabled: boolean };
+
+const Root = createComponentSlot(TipTapRichTextEditorFrame)<TipTapRichTextEditorClassKey, OwnerState>({
+    componentName: "TipTapRichTextEditor",
+    slotName: "root",
+    classesResolver(ownerState) {
+        return [ownerState.readOnly && "readOnly", ownerState.disabled && "disabled"];
+    },
+})();
 
 declare module "@mui/material/styles" {
     interface ComponentsPropsList {

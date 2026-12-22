@@ -1,11 +1,23 @@
-import { css, FormControl, inputBaseClasses, MenuItem, Select, type SelectChangeEvent, selectClasses } from "@mui/material";
+import {
+    type ComponentsOverrides,
+    css,
+    FormControl,
+    inputBaseClasses,
+    MenuItem,
+    Select,
+    type SelectChangeEvent,
+    selectClasses,
+    type Theme,
+    useThemeProps,
+} from "@mui/material";
 import { grey as muiGreyPalette } from "@mui/material/colors";
 import { type PropsWithChildren, type ReactNode, useContext } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
-import type { TipTapRichTextEditorClassKey } from "./TipTapRichTextEditor";
 import { ToolbarDisabledContext } from "./ToolbarDisabledContext";
+
+export type TipTapRichTextEditorToolbarClassKey = "root" | "disabled";
 
 export interface TipTapRichTextEditorToolbarProps extends PropsWithChildren<ThemedComponentBaseProps<{ root: "div" }>> {
     /**
@@ -17,31 +29,43 @@ export interface TipTapRichTextEditorToolbarProps extends PropsWithChildren<Them
 /**
  * The toolbar of `TipTapRichTextEditor`, to build a toolbar for an editor of your own from
  * `TipTapRichTextEditorToolbarGroup`, `TipTapRichTextEditorToolbarButton` and `TipTapRichTextEditorToolbarSelect`.
- * Styled through the `toolbar` slot of `TipTapRichTextEditor`.
  */
-export function TipTapRichTextEditorToolbar({ disabled = false, children, slotProps, ...restProps }: TipTapRichTextEditorToolbarProps) {
+export function TipTapRichTextEditorToolbar(inProps: TipTapRichTextEditorToolbarProps) {
+    const {
+        disabled = false,
+        children,
+        slotProps,
+        ...restProps
+    } = useThemeProps({ props: inProps, name: "DextinityAdminTipTapRichTextEditorToolbar" });
+    const ownerState: ToolbarOwnerState = { disabled };
+
     return (
         <ToolbarDisabledContext.Provider value={disabled}>
-            <Toolbar {...slotProps?.root} {...restProps}>
+            <Toolbar ownerState={ownerState} {...slotProps?.root} {...restProps}>
                 {children}
             </Toolbar>
         </ToolbarDisabledContext.Provider>
     );
 }
 
+export type TipTapRichTextEditorToolbarGroupClassKey = "root";
+
 export type TipTapRichTextEditorToolbarGroupProps = PropsWithChildren<ThemedComponentBaseProps<{ root: "div" }>>;
 
 /**
- * A group of the toolbar, separated from the next one by a line. Styled through the `toolbarGroup` slot of
- * `TipTapRichTextEditor`.
+ * A group of the toolbar, separated from the next one by a line.
  */
-export function TipTapRichTextEditorToolbarGroup({ children, slotProps, ...restProps }: TipTapRichTextEditorToolbarGroupProps) {
+export function TipTapRichTextEditorToolbarGroup(inProps: TipTapRichTextEditorToolbarGroupProps) {
+    const { children, slotProps, ...restProps } = useThemeProps({ props: inProps, name: "DextinityAdminTipTapRichTextEditorToolbarGroup" });
+
     return (
         <ToolbarGroup {...slotProps?.root} {...restProps}>
             {children}
         </ToolbarGroup>
     );
 }
+
+export type TipTapRichTextEditorToolbarSelectClassKey = "root" | "disabled";
 
 export interface TipTapRichTextEditorToolbarSelectOption {
     value: string;
@@ -57,26 +81,28 @@ export interface TipTapRichTextEditorToolbarSelectProps extends ThemedComponentB
 }
 
 /**
- * A select in the toolbar, e.g. for the type of a text block. Styled through the `toolbarSelect` slot of
- * `TipTapRichTextEditor`.
+ * A select in the toolbar, e.g. for the type of a text block.
  */
-export function TipTapRichTextEditorToolbarSelect({
-    value,
-    options,
-    onChange,
-    ariaLabel,
-    disabled: selectDisabled,
-    slotProps,
-    ...restProps
-}: TipTapRichTextEditorToolbarSelectProps) {
+export function TipTapRichTextEditorToolbarSelect(inProps: TipTapRichTextEditorToolbarSelectProps) {
+    const {
+        value,
+        options,
+        onChange,
+        ariaLabel,
+        disabled: selectDisabled,
+        slotProps,
+        ...restProps
+    } = useThemeProps({ props: inProps, name: "DextinityAdminTipTapRichTextEditorToolbarSelect" });
     const isToolbarDisabled = useContext(ToolbarDisabledContext);
+    const disabled = selectDisabled || isToolbarDisabled;
+    const ownerState: ToolbarSelectOwnerState = { disabled };
 
     return (
-        <ToolbarSelect {...slotProps?.root} {...restProps}>
+        <ToolbarSelect ownerState={ownerState} {...slotProps?.root} {...restProps}>
             <Select
                 value={value}
                 inputProps={{ "aria-label": ariaLabel }}
-                disabled={selectDisabled || isToolbarDisabled}
+                disabled={disabled}
                 onChange={(event: SelectChangeEvent) => onChange(event.target.value)}
                 displayEmpty
                 variant="filled"
@@ -92,9 +118,16 @@ export function TipTapRichTextEditorToolbarSelect({
     );
 }
 
-const Toolbar = createComponentSlot("div")<TipTapRichTextEditorClassKey>({
-    componentName: "TipTapRichTextEditor",
-    slotName: "toolbar",
+type ToolbarOwnerState = { disabled: boolean };
+
+type ToolbarSelectOwnerState = { disabled: boolean };
+
+const Toolbar = createComponentSlot("div")<TipTapRichTextEditorToolbarClassKey, ToolbarOwnerState>({
+    componentName: "TipTapRichTextEditorToolbar",
+    slotName: "root",
+    classesResolver(ownerState) {
+        return [ownerState.disabled && "disabled"];
+    },
 })(
     ({ theme }) => css`
         display: flex;
@@ -108,9 +141,9 @@ const Toolbar = createComponentSlot("div")<TipTapRichTextEditorClassKey>({
     `,
 );
 
-const ToolbarGroup = createComponentSlot("div")<TipTapRichTextEditorClassKey>({
-    componentName: "TipTapRichTextEditor",
-    slotName: "toolbarGroup",
+const ToolbarGroup = createComponentSlot("div")<TipTapRichTextEditorToolbarGroupClassKey>({
+    componentName: "TipTapRichTextEditorToolbarGroup",
+    slotName: "root",
 })(
     ({ theme }) => css`
         display: flex;
@@ -131,9 +164,12 @@ const ToolbarGroup = createComponentSlot("div")<TipTapRichTextEditorClassKey>({
     `,
 );
 
-const ToolbarSelect = createComponentSlot(FormControl)<TipTapRichTextEditorClassKey>({
-    componentName: "TipTapRichTextEditor",
-    slotName: "toolbarSelect",
+const ToolbarSelect = createComponentSlot(FormControl)<TipTapRichTextEditorToolbarSelectClassKey, ToolbarSelectOwnerState>({
+    componentName: "TipTapRichTextEditorToolbarSelect",
+    slotName: "root",
+    classesResolver(ownerState) {
+        return [ownerState.disabled && "disabled"];
+    },
 })(css`
     .${inputBaseClasses.root} {
         background-color: transparent;
@@ -163,3 +199,32 @@ const ToolbarSelect = createComponentSlot(FormControl)<TipTapRichTextEditorClass
         padding: 0;
     }
 `);
+
+declare module "@mui/material/styles" {
+    interface ComponentsPropsList {
+        DextinityAdminTipTapRichTextEditorToolbar: TipTapRichTextEditorToolbarProps;
+        DextinityAdminTipTapRichTextEditorToolbarGroup: TipTapRichTextEditorToolbarGroupProps;
+        DextinityAdminTipTapRichTextEditorToolbarSelect: TipTapRichTextEditorToolbarSelectProps;
+    }
+
+    interface ComponentNameToClassKey {
+        DextinityAdminTipTapRichTextEditorToolbar: TipTapRichTextEditorToolbarClassKey;
+        DextinityAdminTipTapRichTextEditorToolbarGroup: TipTapRichTextEditorToolbarGroupClassKey;
+        DextinityAdminTipTapRichTextEditorToolbarSelect: TipTapRichTextEditorToolbarSelectClassKey;
+    }
+
+    interface Components {
+        DextinityAdminTipTapRichTextEditorToolbar?: {
+            defaultProps?: Partial<ComponentsPropsList["DextinityAdminTipTapRichTextEditorToolbar"]>;
+            styleOverrides?: ComponentsOverrides<Theme>["DextinityAdminTipTapRichTextEditorToolbar"];
+        };
+        DextinityAdminTipTapRichTextEditorToolbarGroup?: {
+            defaultProps?: Partial<ComponentsPropsList["DextinityAdminTipTapRichTextEditorToolbarGroup"]>;
+            styleOverrides?: ComponentsOverrides<Theme>["DextinityAdminTipTapRichTextEditorToolbarGroup"];
+        };
+        DextinityAdminTipTapRichTextEditorToolbarSelect?: {
+            defaultProps?: Partial<ComponentsPropsList["DextinityAdminTipTapRichTextEditorToolbarSelect"]>;
+            styleOverrides?: ComponentsOverrides<Theme>["DextinityAdminTipTapRichTextEditorToolbarSelect"];
+        };
+    }
+}

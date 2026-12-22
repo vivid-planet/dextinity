@@ -1,10 +1,11 @@
-import { css } from "@mui/material";
+import { type ComponentsOverrides, css, type Theme, useThemeProps } from "@mui/material";
 import { type Editor, EditorContent } from "@tiptap/react";
 import type { ReactNode } from "react";
 
 import { createComponentSlot } from "../helpers/createComponentSlot";
 import type { ThemedComponentBaseProps } from "../helpers/ThemedComponentBaseProps";
-import type { TipTapRichTextEditorClassKey } from "./TipTapRichTextEditor";
+
+export type TipTapRichTextEditorFrameClassKey = "root" | "content" | "readOnly" | "disabled";
 
 export interface TipTapRichTextEditorFrameProps extends ThemedComponentBaseProps<{ root: "div"; content: "div" }> {
     editor: Editor;
@@ -34,17 +35,18 @@ type OwnerState = {
 
 /**
  * The frame of `TipTapRichTextEditor` around the content of a TipTap editor, to show an editor of your own the
- * same way. Styled through the `root` and `content` slots of `TipTapRichTextEditor`.
+ * same way.
  */
-export function TipTapRichTextEditorFrame({
-    editor,
-    toolbar,
-    readOnly = false,
-    disabled = false,
-    minHeight = 200,
-    slotProps,
-    ...restProps
-}: TipTapRichTextEditorFrameProps) {
+export function TipTapRichTextEditorFrame(inProps: TipTapRichTextEditorFrameProps) {
+    const {
+        editor,
+        toolbar,
+        readOnly = false,
+        disabled = false,
+        minHeight = 200,
+        slotProps,
+        ...restProps
+    } = useThemeProps({ props: inProps, name: "DextinityAdminTipTapRichTextEditorFrame" });
     const ownerState: OwnerState = { readOnly, disabled, minHeight };
 
     return (
@@ -57,8 +59,8 @@ export function TipTapRichTextEditorFrame({
     );
 }
 
-const Root = createComponentSlot("div")<TipTapRichTextEditorClassKey, OwnerState>({
-    componentName: "TipTapRichTextEditor",
+const Root = createComponentSlot("div")<TipTapRichTextEditorFrameClassKey, OwnerState>({
+    componentName: "TipTapRichTextEditorFrame",
     slotName: "root",
     classesResolver(ownerState) {
         return [ownerState.readOnly && "readOnly", ownerState.disabled && "disabled"];
@@ -86,8 +88,8 @@ const Root = createComponentSlot("div")<TipTapRichTextEditorClassKey, OwnerState
 );
 
 // The admin isn't rendered on the server, so the selectors Emotion warns about for server-side rendering are safe.
-const Content = createComponentSlot("div")<TipTapRichTextEditorClassKey, OwnerState>({
-    componentName: "TipTapRichTextEditor",
+const Content = createComponentSlot("div")<TipTapRichTextEditorFrameClassKey, OwnerState>({
+    componentName: "TipTapRichTextEditorFrame",
     slotName: "content",
 })(({ ownerState }) =>
     ownerState.readOnly
@@ -110,3 +112,20 @@ const Content = createComponentSlot("div")<TipTapRichTextEditorClassKey, OwnerSt
               }
           `,
 );
+
+declare module "@mui/material/styles" {
+    interface ComponentsPropsList {
+        DextinityAdminTipTapRichTextEditorFrame: TipTapRichTextEditorFrameProps;
+    }
+
+    interface ComponentNameToClassKey {
+        DextinityAdminTipTapRichTextEditorFrame: TipTapRichTextEditorFrameClassKey;
+    }
+
+    interface Components {
+        DextinityAdminTipTapRichTextEditorFrame?: {
+            defaultProps?: Partial<ComponentsPropsList["DextinityAdminTipTapRichTextEditorFrame"]>;
+            styleOverrides?: ComponentsOverrides<Theme>["DextinityAdminTipTapRichTextEditorFrame"];
+        };
+    }
+}

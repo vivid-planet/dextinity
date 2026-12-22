@@ -89,7 +89,7 @@ const EditorWrapper = styled(Box)(({ theme }) => ({
     position: "relative",
     boxShadow: theme.shadows[1],
 
-    "& :has(> .DextinityAdminRteToolbar-root, > .DextinityAdminTipTapRichTextEditor-toolbar)": {
+    "& :has(> .DextinityAdminRteToolbar-root, > .DextinityAdminTipTapRichTextEditorToolbar-root)": {
         maxHeight: "60vh",
         overflowY: "auto",
     },

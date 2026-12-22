@@ -99,6 +99,7 @@ describe("TipTapRichTextEditorToolbar", () => {
 
         expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
         expect(screen.getByRole("combobox", { name: "Text type" })).toHaveAttribute("aria-disabled", "true");
-        expect(container.querySelector(".DextinityAdminTipTapRichTextEditor-root")).toHaveClass("Mui-disabled");
+        expect(container.querySelector(".DextinityAdminTipTapRichTextEditorFrame-root")).toHaveClass("Mui-disabled");
+        expect(container.querySelector(".DextinityAdminTipTapRichTextEditorToolbar-root")).toHaveClass("Mui-disabled");
     });
 });

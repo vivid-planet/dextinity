@@ -2467,7 +2467,7 @@ Remove `LatestBuildsDashboardWidget` from the dashboard, and remove every other 
 
 ### Update styles targeting the TipTap rich text toolbar
 
-The editor of `createTipTapRichTextBlock` is now `TipTapRichTextEditor` from `@dextinity/admin`, so its toolbar's class name changes from `DextinityAdminTipTapToolbar-root` to `DextinityAdminTipTapRichTextEditor-toolbar`.
+The editor of `createTipTapRichTextBlock` is now `TipTapRichTextEditor` from `@dextinity/admin`, so its toolbar's class name changes from `DextinityAdminTipTapToolbar-root` to `DextinityAdminTipTapRichTextEditorToolbar-root`.
 
 Find the usages:
 
@@ -2479,10 +2479,10 @@ Replace the class name:
 
 ```diff
 -    .DextinityAdminTipTapToolbar-root {
-+    .DextinityAdminTipTapRichTextEditor-toolbar {
++    .DextinityAdminTipTapRichTextEditorToolbar-root {
 ```
 
-To restyle the toolbar everywhere, prefer `styleOverrides` of `DextinityAdminTipTapRichTextEditor` in the theme over a class name selector.
+To restyle the toolbar everywhere, prefer `styleOverrides` of `DextinityAdminTipTapRichTextEditorToolbar` in the theme over a class name selector.
 
 ### Rename overridden messages of the TipTap rich text editor
 

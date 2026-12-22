@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 
+import { useLabels } from "#labels";
+
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import type { IconName } from "../icon/iconRegistry";
@@ -84,7 +86,7 @@ export const StatTile = forwardRef<HTMLDivElement, StatTileProps>(function StatT
     ref,
 ) {
     const ownerState: StatTileOwnerState = { trend };
-    const labels = { ...defaultLabels, ...labelsProp };
+    const labels = useLabels("StatTile", defaultLabels, labelsProp);
 
     const valueProps = resolveSlotProps<StatTileOwnerState, "div", "div">({
         ownProps: { className: styles.value },

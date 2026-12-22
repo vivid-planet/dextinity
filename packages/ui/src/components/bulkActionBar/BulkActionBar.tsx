@@ -1,3 +1,5 @@
+"use client";
+
 import { Toolbar } from "@base-ui/react/toolbar";
 import { clsx } from "clsx";
 import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type ReactNode, useId, useState } from "react";
@@ -12,6 +14,7 @@ import { Menu } from "../menu/Menu";
 import { Theme, type ThemeProps } from "../theme/Theme";
 import { Tooltip } from "../tooltip/Tooltip";
 import styles from "./BulkActionBar.module.scss";
+import { defaultBulkActionBarLabels } from "./defaultBulkActionBarLabels";
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -86,12 +89,6 @@ export interface BulkActionBarLabels {
     /** The accessible name of the bar. */
     toolbar: string;
 }
-
-export const defaultBulkActionBarLabels: BulkActionBarLabels = {
-    count: (count) => `${count} selected`,
-    clear: "Clear selection",
-    toolbar: "Bulk actions",
-};
 
 export interface BulkActionBarSlotProps {
     /** Props for the `count` slot, the number of selected items. */

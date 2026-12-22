@@ -1,5 +1,7 @@
 import { type ReactNode, useCallback } from "react";
 
+import { useLabels } from "#labels";
+
 import type { NewToast } from "../toast/useToasts";
 
 export interface UndoToastLabels {
@@ -36,7 +38,7 @@ export interface UndoToastOptions {
  * an action could not run, e.g. "“logo.svg” is still in use · nothing deleted". Keep asking only before data is lost for good.
  */
 export function useUndoToast({ addToast, labels: labelsProp }: UndoToastOptions) {
-    const undoLabel = labelsProp?.undo ?? defaultLabels.undo;
+    const undoLabel = useLabels("useUndoToast", defaultLabels, labelsProp).undo;
 
     const perform = useCallback(
         ({ run, undo, message, undoneMessage, icon, undoneIcon }: UndoableAction) => {

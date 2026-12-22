@@ -1,3 +1,5 @@
+"use client";
+
 import { useRender } from "@base-ui/react/use-render";
 import { clsx } from "clsx";
 import { type AnchorHTMLAttributes, forwardRef, type MouseEvent, type ReactNode } from "react";

@@ -753,6 +753,9 @@ importers:
       '@dextinity/site-react':
         specifier: workspace:*
         version: link:../../packages/site/site-react
+      '@dextinity/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@formatjs/cli':
         specifier: ^6.23.4
         version: 6.23.4

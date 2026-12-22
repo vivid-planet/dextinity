@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ariaKeyShortcuts, describeKeyboardShortcut, formatKeyboardShortcut, formatKeyboardShortcutText } from "../formatKeyboardShortcut";
 import { KeyboardShortcutProvider } from "../keyboardShortcutPlatform";
-import { matchesKeyboardShortcut, useKeyboardShortcut } from "../useKeyboardShortcut";
+import { matchesKeyboardShortcut } from "../matchesKeyboardShortcut";
+import { useKeyboardShortcut } from "../useKeyboardShortcut";
 
 afterEach(cleanup);
 

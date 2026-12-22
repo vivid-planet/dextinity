@@ -1,4 +1,4 @@
-import { isApplePlatform } from "./keyboardShortcutPlatform";
+import { isApplePlatform } from "./isApplePlatform";
 
 export interface ParsedKeyboardShortcut {
     key: string;

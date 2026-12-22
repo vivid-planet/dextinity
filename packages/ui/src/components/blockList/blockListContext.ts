@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, type DragEvent, type KeyboardEvent, useContext } from "react";
 
 export interface BlockListItemContextValue {

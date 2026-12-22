@@ -1,3 +1,5 @@
+"use client";
+
 import type { BaseUIEvent } from "@base-ui/react/types";
 import { clsx } from "clsx";
 import { type ChangeEvent, forwardRef, Fragment, type HTMLAttributes, type ReactElement, type ReactNode, useContext, useState } from "react";

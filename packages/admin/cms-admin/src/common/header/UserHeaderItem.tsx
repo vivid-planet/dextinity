@@ -3,7 +3,7 @@ import { Account, ImpersonateUser } from "@dextinity/admin-icons";
 import { Avatar, AvatarGroup, type AvatarProps, Box, Divider, Link, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { css, styled } from "@mui/material/styles";
 import { type PropsWithChildren, type ReactElement, useState } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { version } from "../..";
 import { useCurrentUser } from "../../userPermissions/hooks/currentUser";
@@ -19,6 +19,7 @@ interface UserHeaderItemProps {
 export function UserHeaderItem(props: PropsWithChildren<UserHeaderItemProps>) {
     const { aboutModalLogo, buttonChildren, children } = props;
     const theme = useTheme();
+    const intl = useIntl();
     const isMobile = useMediaQuery(theme.breakpoints.down("md"));
     const user = useCurrentUser();
 
@@ -29,7 +30,11 @@ export function UserHeaderItem(props: PropsWithChildren<UserHeaderItemProps>) {
             <StyledAvatar inactive>
                 <Account />
             </StyledAvatar>
-            <StyledAvatar active>
+            <StyledAvatar
+                active
+                role="img"
+                aria-label={intl.formatMessage({ id: "dextinity.impersonation.avatar.label", defaultMessage: "Impersonating" })}
+            >
                 <ImpersonateUser />
             </StyledAvatar>
         </AvatarGroup>
@@ -105,7 +110,7 @@ interface StyledAvatarProps extends AvatarProps {
     inactive?: boolean;
 }
 
-const StyledAvatar = styled(Avatar)<StyledAvatarProps>`
+const StyledAvatar = styled(Avatar, { shouldForwardProp: (prop) => prop !== "active" && prop !== "inactive" })<StyledAvatarProps>`
     width: 32px;
     height: 32px;
     background-color: ${({ theme }) => theme.palette.grey[900]};
@@ -119,6 +124,8 @@ const StyledAvatar = styled(Avatar)<StyledAvatarProps>`
         css`
             margin-left: -10px;
             z-index: 1;
+            background-color: ${theme.palette.primary.main};
+            color: ${theme.palette.primary.contrastText};
 
             && {
                 border: 2px solid ${theme.palette.primary.main};

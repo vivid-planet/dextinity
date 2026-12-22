@@ -111,7 +111,8 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
      */
     paneSwitch?: ReactNode;
     /**
-     * The pane shown in narrow layouts, where only one of editor and preview fits. Not used in `media`.
+     * The pane shown in narrow layouts, where only one of editor and preview fits. Not used in `media`. A `page` keeps the preview next to
+     * the editor down to a narrower width than the form variants, as long as the preview still shows a phone.
      *
      * @defaultValue `"editor"`
      */

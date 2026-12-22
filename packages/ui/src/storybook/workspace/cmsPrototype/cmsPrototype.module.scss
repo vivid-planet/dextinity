@@ -693,10 +693,6 @@
     border-block-end: 1px solid var(--dextinity-color-line);
 }
 
-.liveViewSwitch {
-    white-space: nowrap;
-}
-
 .blockRow[data-hovered] {
     border-radius: var(--dextinity-radius-item);
     box-shadow: 0 0 0 1.5px var(--dextinity-color-accent);

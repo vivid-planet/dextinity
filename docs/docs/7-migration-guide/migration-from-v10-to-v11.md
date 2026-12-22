@@ -945,7 +945,7 @@ Without an OpenTelemetry SDK, the API does nothing, so projects that don't use t
 {
     "dependencies": {
 +       "@modelcontextprotocol/server": "^2.4.0",
-+       "@nestjs/mcp": "^0.0.4",
++       "@nestjs/mcp": "^1.0.0",
 +       "zod": "^4.6.7",
     }
 }
@@ -1304,6 +1304,18 @@ grep -rn "exif" src
 ```
 
 If the project reads values from `exif`, handle both formats, or upload the affected images again.
+
+### Handle files of unknown type in `createFileUploadInputFromUrl`
+
+`createFileUploadInputFromUrl` takes the file type from the extension in the URL when it can't detect it from the file content, e.g. for SVG files. If neither works, it throws an error. Before, it returned a file named `<name>.undefined` without a MIME type.
+
+Find the calls:
+
+```sh
+grep -rn "createFileUploadInputFromUrl" src
+```
+
+Make sure every file passed to it has a known extension or a detectable file type. If the project can call it with other files, catch the error where it's called.
 
 ### Verify the API still starts
 

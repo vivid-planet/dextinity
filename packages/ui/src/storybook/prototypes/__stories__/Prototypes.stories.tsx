@@ -4,12 +4,10 @@ import { CmsPrototype } from "../cmsPrototype/CmsPrototype";
 
 /**
  * Clickable prototypes of whole apps, to get a feel for the user experience: the navigation opens the pages, which are the live
- * examples of the page types. Open them in the workspace's Prototype tab.
+ * examples of the page types.
  */
 const meta = {
-    title: "Workbench/Prototypes",
-    // The story ids stay as before the rename, so that links and what the browser stored for them keep working
-    id: "workspace-prototypes",
+    title: "Prototypes",
     tags: ["!autodocs", "!manifest"],
     parameters: { layout: "fullscreen" },
 } satisfies Meta;

@@ -21,12 +21,13 @@ export class ScaledImagesService {
 
     /**
      * The imgproxy path of an image variant: the file cropped and resized as the image route's URL describes it, in the given format.
-     * Also the key of the variant in `ScaledImagesCacheService`.
+     * Also the key of the variant in `ScaledImagesCacheService`. `background` fills transparent areas, e.g. for JPEG, which has none.
      */
     createImgproxyPath(
         file: FileInterface,
         { cropArea, resizeWidth, resizeHeight, focalPoint }: Pick<ImageParams, "cropArea" | "resizeWidth" | "resizeHeight" | "focalPoint">,
         format: Extension,
+        { background }: { background?: string } = {},
     ): string {
         if (!file.image) {
             throw new Error(`File ${file.id} is not an image`);
@@ -80,13 +81,16 @@ export class ScaledImagesService {
             cropGravity = Gravity.NORTHWEST;
         }
 
-        return this.imgproxyService
+        const builder = this.imgproxyService
             .builder()
             .crop(cropWidth, cropHeight, cropGravity, cropOffsetX, cropOffsetY)
             .resize(ResizingType.AUTO, resizeWidth)
-            .format(format)
-            .generateUrl(
-                `${this.blobStorageBackendService.getBackendFilePathPrefix()}${this.config.filesDirectory}/${createHashedPath(file.contentHash)}`,
-            );
+            .format(format);
+        if (background) {
+            builder.setOption("background", background);
+        }
+        return builder.generateUrl(
+            `${this.blobStorageBackendService.getBackendFilePathPrefix()}${this.config.filesDirectory}/${createHashedPath(file.contentHash)}`,
+        );
     }
 }

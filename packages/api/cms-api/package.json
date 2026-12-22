@@ -82,7 +82,7 @@
         "@aws-sdk/types": "^3.975.2",
         "@dextinity/eslint-config": "workspace:*",
         "@electric-sql/pglite": "^0.6.3",
-        "@golevelup/ts-vitest": "^4.0.1",
+        "@golevelup/ts-vitest": "^4.0.2",
         "@kubernetes/client-node": "^2.0.3",
         "@mikro-orm/core": "^6.6.21",
         "@mikro-orm/migrations": "^6.6.21",

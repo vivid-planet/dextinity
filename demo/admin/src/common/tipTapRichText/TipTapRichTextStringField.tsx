@@ -24,13 +24,14 @@ interface TipTapRichTextStringEditorOwnProps {
     disabled?: boolean;
 }
 
-function FinalFormTipTapRichTextStringEditor({
+export function FinalFormTipTapRichTextStringEditor({
     input: { value, onChange, onFocus, onBlur },
     contentFormat,
     disabled = false,
 }: FieldRenderProps<string> & TipTapRichTextStringEditorOwnProps) {
-    // The value the editor emitted last, so it isn't set back into the editor, which would move the caret.
-    const emittedValue = useRef(value || "");
+    // The values the editor emitted that the form hasn't passed back yet. They aren't set back into the editor,
+    // which would move the caret and, for an older value, undo the keystrokes after it.
+    const valuesEmittedByEditor = useRef<string[]>([value || ""]);
 
     const editor = useEditor({
         extensions: contentFormat.extensions,
@@ -38,18 +39,27 @@ function FinalFormTipTapRichTextStringEditor({
         contentType: contentFormat.contentType,
         editable: !disabled,
         onUpdate: ({ editor }) => {
-            emittedValue.current = editor.isEmpty ? "" : contentFormat.serialize(editor);
-            onChange(emittedValue.current);
+            const emittedValue = editor.isEmpty ? "" : contentFormat.serialize(editor);
+            valuesEmittedByEditor.current.push(emittedValue);
+            onChange(emittedValue);
         },
         onFocus: () => onFocus(),
         onBlur: () => onBlur(),
     });
 
     useEffect(() => {
-        if (editor && (value || "") !== emittedValue.current) {
-            emittedValue.current = value || "";
-            editor.commands.setContent(value || "", { contentType: contentFormat.contentType, emitUpdate: false });
+        if (!editor) {
+            return;
         }
+
+        const emittedIndex = valuesEmittedByEditor.current.indexOf(value || "");
+        if (emittedIndex >= 0) {
+            valuesEmittedByEditor.current.splice(0, emittedIndex + 1);
+            return;
+        }
+
+        valuesEmittedByEditor.current.length = 0;
+        editor.commands.setContent(value || "", { contentType: contentFormat.contentType, emitUpdate: false });
     }, [editor, value, contentFormat]);
 
     useEffect(() => {

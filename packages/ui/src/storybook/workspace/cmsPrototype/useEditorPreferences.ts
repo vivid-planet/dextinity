@@ -19,6 +19,8 @@ export interface EditorPreferences {
     isFocusMode: boolean;
     /** Marks the blocks changed since saving. */
     showChanges: boolean;
+    /** Shows spaces and anchors in the preview, which are invisible on the website. */
+    showLayoutHighlights: boolean;
     snippets: BlockSnippet[];
 }
 
@@ -29,6 +31,7 @@ const defaultPreferences: EditorPreferences = {
     galleryView: "grid",
     isFocusMode: false,
     showChanges: true,
+    showLayoutHighlights: true,
     snippets: [],
 };
 

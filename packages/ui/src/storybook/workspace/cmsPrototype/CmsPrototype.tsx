@@ -1,6 +1,6 @@
 import { useScenario } from "../../scenario";
 import { PrototypeApp } from "../PrototypeApp";
-import { cmsEditorV2Prototype, cmsPrototype } from "../prototypes";
+import { cmsPrototype } from "../prototypes";
 import { AssetDetail } from "./assetLibrary/AssetDetail";
 import { AssetLibrary } from "./assetLibrary/AssetLibrary";
 import { AssetLibraryProvider } from "./assetLibrary/AssetLibraryContext";
@@ -8,7 +8,7 @@ import { CmsDashboard } from "./CmsDashboard";
 import { cmsNavGroups, findArticle, findPage, getCmsPageLabel, type SitePage, siteTree } from "./cmsData";
 import { CmsNews } from "./CmsNews";
 import { CmsNewsEditor } from "./CmsNewsEditor";
-import { CmsPageEditor, type EditorVersion } from "./CmsPageEditor";
+import { CmsPageEditor } from "./CmsPageEditor";
 import { CmsPageTree } from "./CmsPageTree";
 import { CmsRedirects } from "./CmsRedirects";
 import { CmsSiteProvider, useCmsSite } from "./CmsSiteContext";
@@ -26,15 +26,15 @@ function findOmittedSamplePage(initialPages: SitePage[], pageId: string) {
     return section === "page-tree" && id != null && findInTree(initialPages, id) == null ? findPage(id) : undefined;
 }
 
-function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string, editorVersion: EditorVersion) {
+function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string) {
     const [section, id] = pageId.split("/");
     const treePage = findTreePage(pages, pageId);
     if (treePage) {
-        return <CmsPageEditor page={treePage} trail={findTrail(pages, treePage.id) ?? []} version={editorVersion} />;
+        return <CmsPageEditor page={treePage} trail={findTrail(pages, treePage.id) ?? []} />;
     }
     const samplePage = findOmittedSamplePage(initialPages, pageId);
     if (samplePage) {
-        return <CmsPageEditor page={samplePage} trail={findTrail(siteTree, samplePage.id) ?? []} version={editorVersion} />;
+        return <CmsPageEditor page={samplePage} trail={findTrail(siteTree, samplePage.id) ?? []} />;
     }
     if (section === "assets" && id != null) {
         return <AssetDetail assetId={id} />;
@@ -59,13 +59,13 @@ function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string,
 }
 
 // The page tree changes while the prototype runs, so its pages, e.g. one just added, open from the tree's current state
-function CmsApp({ editorVersion }: { editorVersion: EditorVersion }) {
+function CmsApp() {
     const { pages, initialPages } = useCmsSite();
     return (
         <PrototypeApp
-            prototype={editorVersion === "v2" ? cmsEditorV2Prototype : cmsPrototype}
+            prototype={cmsPrototype}
             navGroups={cmsNavGroups}
-            renderPage={(pageId) => renderPage(pages, initialPages, pageId, editorVersion)}
+            renderPage={(pageId) => renderPage(pages, initialPages, pageId)}
             getPageLabel={(pageId) =>
                 pageId.startsWith("page-tree/")
                     ? (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label
@@ -79,12 +79,12 @@ function CmsApp({ editorVersion }: { editorVersion: EditorVersion }) {
  * A classic website CMS: the overview, the page tree with the page editor, structured data (news) with list and form, and the asset
  * library with the detail page of an asset, and the redirects that moving pages creates.
  */
-export function CmsPrototype({ editorVersion = "v1" }: { editorVersion?: EditorVersion }) {
+export function CmsPrototype() {
     const scenario = useScenario();
     return (
         <CmsSiteProvider key={scenario} scenario={scenario}>
             <AssetLibraryProvider key={scenario} scenario={scenario}>
-                <CmsApp editorVersion={editorVersion} />
+                <CmsApp />
             </AssetLibraryProvider>
         </CmsSiteProvider>
     );

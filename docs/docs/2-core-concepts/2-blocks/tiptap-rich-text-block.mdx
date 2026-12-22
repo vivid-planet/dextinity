@@ -670,10 +670,15 @@ const descriptionOptions: TipTapRichTextEditorOptions = {
 On the API, store the content in a JSON property and validate it in the input with `IsTipTapRichText` from `@dextinity/cms-api`, using the same options. `link` takes a class that validates a link's data:
 
 ```ts title="manufacturer.input.ts (API)"
+class UrlLinkData {
+    @IsUrl()
+    url: string;
+}
+
 @InputType()
 export class ManufacturerInput {
     @IsNullable()
-    @IsTipTapRichText({ textBlocks: [{ name: "paragraph", tag: "p" }] })
+    @IsTipTapRichText({ textBlocks: [{ name: "paragraph", tag: "p" }], link: UrlLinkData })
     @Field(() => GraphQLJSONObject, { nullable: true, defaultValue: null })
     description?: TipTapRichTextContent;
 }

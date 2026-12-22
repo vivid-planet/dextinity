@@ -175,34 +175,47 @@
     --dextinity-skeleton-tile-radius: var(--dextinity-radius-control);
 }
 
-@container (max-width: 980px) {
-    .paneSwitch {
+// Where the editor and the preview stop fitting next to each other. A page keeps its preview longer, since the preview can scale a
+// phone down and the editor panel has a fixed width.
+$-stacked-width: 980px;
+$-page-stacked-width: 760px;
+
+@mixin -stacked($root) {
+    #{$root} .paneSwitch {
         display: flex;
     }
 
     // Declared on the body, so it wins over the columns each variant sets on the root
-    .body {
+    #{$root} .body {
         --_columns: minmax(0, 1fr);
         --_areas: none;
     }
 
-    .editor,
-    .preview,
-    .aside {
+    #{$root} .editor,
+    #{$root} .preview,
+    #{$root} .aside {
         grid-area: auto;
     }
 
-    .preview,
-    .aside {
+    #{$root} .preview,
+    #{$root} .aside {
         position: static;
     }
 
-    .preview {
+    #{$root} .preview {
         block-size: auto;
     }
 
-    .root[data-preview][data-pane="editor"] .preview,
-    .root[data-preview][data-pane="preview"] .editor {
+    #{$root}[data-preview][data-pane="editor"] .preview,
+    #{$root}[data-preview][data-pane="preview"] .editor {
         display: none;
     }
+}
+
+@container (max-width: #{$-stacked-width}) {
+    @include -stacked(".root:not([data-variant='page'])");
+}
+
+@container (max-width: #{$-page-stacked-width}) {
+    @include -stacked(".root[data-variant='page']");
 }

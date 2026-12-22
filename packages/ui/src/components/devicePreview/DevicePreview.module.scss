@@ -5,10 +5,12 @@
     flex-direction: column;
     box-sizing: border-box;
     min-block-size: var(--dextinity-device-preview-min-height);
+    padding: 0 var(--dextinity-device-preview-padding) var(--dextinity-device-preview-padding);
     overflow: hidden;
     border-radius: var(--dextinity-device-preview-radius);
     background: var(--dextinity-device-preview-background);
     box-shadow: var(--dextinity-device-preview-shadow);
+    backdrop-filter: blur(var(--dextinity-device-preview-blur)) saturate(var(--dextinity-material-saturation));
     font-family: var(--dextinity-font-family-text);
     color: var(--dextinity-color-text);
 
@@ -22,18 +24,39 @@
     gap: var(--dextinity-space-2);
     box-sizing: border-box;
     min-block-size: var(--dextinity-device-preview-toolbar-height);
-    padding: var(--dextinity-space-2) var(--dextinity-space-2) var(--dextinity-space-2) var(--dextinity-space-2-5);
+    padding-block: var(--dextinity-space-1-5);
+}
+
+.address {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--dextinity-space-2);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--dextinity-device-preview-address-height);
+    padding-inline: var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-pill);
+    background: var(--dextinity-device-preview-address-background);
+    color: var(--dextinity-device-preview-url-foreground);
+
+    @include forced-colors.edge;
 }
 
 .url {
     flex: 1;
     min-inline-size: 0;
     overflow: hidden;
-    color: var(--dextinity-device-preview-url-foreground);
     font-family: var(--dextinity-font-family-mono);
     font-size: var(--dextinity-typography-mono-size);
-    text-align: center;
     text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.size {
+    flex: none;
+    font-size: var(--dextinity-typography-small-size);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
@@ -41,7 +64,7 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: var(--dextinity-space-1);
+    gap: var(--dextinity-space-0-5);
 }
 
 .viewport {
@@ -49,30 +72,130 @@
     flex: 1;
     min-block-size: 0;
     overflow: hidden;
+    border-radius: var(--dextinity-device-preview-viewport-radius);
+    background: var(--dextinity-device-preview-viewport-background);
+
+    @include forced-colors.edge;
 }
 
 .stage {
     position: absolute;
     inset: var(--dextinity-device-preview-viewport-padding);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    .root[data-fill] & {
+        inset: 0;
+    }
+}
+
+.device {
+    position: relative;
+    display: flex;
+    flex: none;
+    box-sizing: content-box;
+    box-shadow: var(--dextinity-device-preview-device-shadow);
+
+    @include forced-colors.edge;
+
+    .root[data-fill] & {
+        align-self: stretch;
+        flex: 1;
+        box-shadow: none;
+    }
+
+    .root[data-device="desktop"] & {
+        padding: var(--dextinity-device-preview-window-bar-height) var(--dextinity-device-preview-window-edge)
+            var(--dextinity-device-preview-window-edge);
+        border-radius: var(--dextinity-device-preview-window-radius);
+        background: var(--dextinity-device-preview-window-background);
+
+        // The three dots of a browser window's title bar
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block-start: calc(var(--dextinity-device-preview-window-bar-height) / 2 - 4px);
+            inset-inline-start: 12px;
+            inline-size: 8px;
+            block-size: 8px;
+            border-radius: 50%;
+            background: var(--dextinity-device-preview-window-dot);
+            box-shadow:
+                14px 0 0 var(--dextinity-device-preview-window-dot),
+                28px 0 0 var(--dextinity-device-preview-window-dot);
+        }
+    }
+
+    .root[data-device="tablet"] & {
+        padding: var(--dextinity-device-preview-tablet-bezel);
+        border-radius: var(--dextinity-device-preview-tablet-radius);
+        background: var(--dextinity-device-preview-bezel-background);
+    }
+
+    .root[data-device="mobile"] & {
+        padding: var(--dextinity-device-preview-phone-bezel);
+        padding-block-start: calc(var(--dextinity-device-preview-phone-bezel) + var(--dextinity-device-preview-phone-status-bar-height));
+        border-radius: var(--dextinity-device-preview-phone-radius);
+        background: var(--dextinity-device-preview-bezel-background);
+
+        // The status bar above the page, as the page leaves it free on a phone
+        &::before {
+            content: "";
+            position: absolute;
+            inset: var(--dextinity-device-preview-phone-bezel) var(--dextinity-device-preview-phone-bezel) auto;
+            block-size: calc(var(--dextinity-device-preview-phone-status-bar-height) + var(--dextinity-device-preview-phone-radius));
+            border-radius: calc(var(--dextinity-device-preview-phone-radius) - var(--dextinity-device-preview-phone-bezel));
+            background: var(--dextinity-device-preview-frame-background);
+        }
+
+        // The camera cut-out in the status bar
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block-start: calc(var(--dextinity-device-preview-phone-bezel) + var(--dextinity-device-preview-phone-status-bar-height) / 2);
+            inset-inline-start: 50%;
+            inline-size: 64px;
+            block-size: 18px;
+            border-radius: var(--dextinity-radius-pill);
+            background: var(--dextinity-device-preview-bezel-background);
+            transform: translate(-50%, -50%);
+        }
+    }
 }
 
 .frame {
-    position: absolute;
-    inset-block: 0;
-    inset-inline: 0;
-    max-inline-size: 100%;
-    margin-inline: auto;
+    position: relative;
+    flex: none;
     overflow: hidden;
-    border-radius: var(--dextinity-device-preview-frame-radius);
     background: var(--dextinity-device-preview-frame-background);
-    box-shadow: var(--dextinity-device-preview-frame-shadow);
-    transition: inline-size var(--dextinity-motion-duration-long) var(--dextinity-motion-easing);
+    transition:
+        inline-size var(--dextinity-motion-duration-long) var(--dextinity-motion-easing),
+        block-size var(--dextinity-motion-duration-long) var(--dextinity-motion-easing);
 
-    @include forced-colors.edge;
+    .root[data-fill] & {
+        flex: 1;
+    }
+
+    .root[data-device="desktop"] & {
+        border-end-start-radius: calc(var(--dextinity-device-preview-window-radius) - var(--dextinity-device-preview-window-edge));
+        border-end-end-radius: calc(var(--dextinity-device-preview-window-radius) - var(--dextinity-device-preview-window-edge));
+    }
+
+    .root[data-device="tablet"] & {
+        border-radius: calc(var(--dextinity-device-preview-tablet-radius) - var(--dextinity-device-preview-tablet-bezel));
+    }
+
+    .root[data-device="mobile"] & {
+        border-end-start-radius: calc(var(--dextinity-device-preview-phone-radius) - var(--dextinity-device-preview-phone-bezel));
+        border-end-end-radius: calc(var(--dextinity-device-preview-phone-radius) - var(--dextinity-device-preview-phone-bezel));
+    }
 }
 
 .content {
-    position: relative;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     overflow: auto;
     transform-origin: 0 0;
     scrollbar-width: thin;
@@ -103,4 +226,10 @@
     display: grid;
     place-items: center;
     background: var(--dextinity-device-preview-loading-background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .frame {
+        transition: none;
+    }
 }

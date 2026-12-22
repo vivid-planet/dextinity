@@ -108,20 +108,16 @@ export class ChangeEyebrowMigration
         return {
             ...other,
             eyebrow: {
-                draftContent: {
-                    blocks: [
+                tipTapContent: {
+                    type: "doc",
+                    content: [
                         {
-                            key: "12345",
-                            // The "old" eyebrow string
-                            text: eyebrow,
-                            type: "unstyled",
-                            depth: 0,
-                            inlineStyleRanges: [],
-                            entityRanges: [],
-                            data: {},
+                            type: "textBlock",
+                            attrs: { textBlock: "paragraph" },
+                            // The "old" eyebrow string. A text node must not be empty.
+                            content: eyebrow ? [{ type: "text", text: eyebrow }] : [],
                         },
                     ],
-                    entityMap: {},
                 },
             },
         };
@@ -181,19 +177,15 @@ export class ChangeEyebrowMigration
         return {
             ...other,
             eyebrow: {
-                draftContent: {
-                    blocks: [
+                tipTapContent: {
+                    type: "doc",
+                    content: [
                         {
-                            key: "12345",
-                            text: eyebrow,
-                            type: "unstyled",
-                            depth: 0,
-                            inlineStyleRanges: [],
-                            entityRanges: [],
-                            data: {},
+                            type: "textBlock",
+                            attrs: { textBlock: "paragraph" },
+                            content: eyebrow ? [{ type: "text", text: eyebrow }] : [],
                         },
                     ],
-                    entityMap: {},
                 },
             },
         };

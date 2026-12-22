@@ -11,9 +11,12 @@ import { Button } from "../../button/Button";
 import { DevicePreview, type DevicePreviewDevice } from "../../devicePreview/DevicePreview";
 import { Field } from "../../field/Field";
 import { Icon } from "../../icon/Icon";
+import { IconButton } from "../../iconButton/IconButton";
 import { Input } from "../../input/Input";
 import { useKeyboardShortcut } from "../../keyboardShortcut/useKeyboardShortcut";
 import { KeyValueList } from "../../keyValueList/KeyValueList";
+import { Menu } from "../../menu/Menu";
+import { MenuItem } from "../../menu/MenuItem";
 import { PageHeader, type PageHeaderAction } from "../../pageHeader/PageHeader";
 import { Panel } from "../../panel/Panel";
 import { SaveState, type SaveStateValue } from "../../saveState/SaveState";
@@ -29,19 +32,22 @@ import { useUndoToast } from "../../undoToast/useUndoToast";
 import { EditLayout, type EditLayoutProps } from "../EditLayout";
 import styles from "./EditLayout.stories.module.scss";
 import pageStyles from "./pageDetail.module.scss";
+import { BlockNavigator, BlockNavigatorTools } from "./pageDetailNavigator";
+import { initialSeoForm, PageSeoFields } from "./pageDetailSeo";
 import {
     AddBlockDrawer,
     type BlockEditorActions,
     blockError,
     BlockFields,
     BlockLevelList,
-    BlockNavigation,
+    type BlockPlace,
     createBlock,
     duplicateBlocks,
     findPath,
     flattenBlocks,
     initialPageBlocks,
     moveBlock,
+    outline,
     PagePreview,
     type SampleBlock,
     updateBlocks,
@@ -165,22 +171,12 @@ function JobAdFields() {
     );
 }
 
-interface SeoForm {
-    metaTitle: string;
-    metaDescription: string;
-}
-
 interface SettingsForm {
     name: string;
     path: string;
     template: string | null;
     isInMenu: boolean;
 }
-
-const initialSeoForm: SeoForm = {
-    metaTitle: "Careers · Example Inc.",
-    metaDescription: "Work on software that lasts: open positions in Vienna and remote.",
-};
 
 const initialSettingsForm: SettingsForm = { name: "Careers", path: "careers", template: "content", isInMenu: true };
 
@@ -237,12 +233,25 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const [openId, setOpenId] = useState<string | null>(null);
     const [hoveredId, setHoveredId] = useState<string | null>(null);
     const [addTarget, setAddTarget] = useState<{ parentId: string | null; index: number } | null>(null);
+    const [isFinderOpen, setIsFinderOpen] = useState(false);
+    const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast });
     const isDirty = blocks !== savedBlocks || seoForm !== savedSeoForm || settingsForm !== savedSettingsForm;
     const saveState: SaveStateValue = isSaving ? "saving" : isDirty ? "dirty" : "saved";
     const openPath = openId != null ? (findPath(blocks, openId) ?? []) : [];
     const openBlock = openPath.at(-1);
+    const openParent = openPath.at(-2);
+    const openSiblings = openParent != null ? (openParent.children ?? []) : blocks;
+    const openIndex = openBlock != null ? openSiblings.findIndex((block) => block.id === openBlock.id) : -1;
+    const openPlace: BlockPlace = {
+        parentId: openParent?.id ?? null,
+        index: openIndex,
+        count: openSiblings.length,
+        previousId: openSiblings[openIndex - 1]?.id,
+        nextId: openSiblings[openIndex + 1]?.id,
+    };
+    const entries = outline(blocks);
     const hoveredIds = hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [];
 
     function open(id: string | null) {
@@ -274,6 +283,24 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
             save();
         }
     });
+    useKeyboardShortcut("mod+z", history.undo, { enabled: history.canUndo });
+    useKeyboardShortcut("mod+shift+z", history.redo, { enabled: history.canRedo });
+
+    const optionsMenu = (
+        <Menu
+            open={isOptionsMenuOpen}
+            onOpenChange={setIsOptionsMenuOpen}
+            placement="bottom-end"
+            trigger={
+                <IconButton variant="text" color="secondary" size="small" aria-label="Editor options">
+                    <Icon name="more-horizontal" />
+                </IconButton>
+            }
+        >
+            <MenuItem label="Undo" icon={<Icon name="undo" />} keyboardShortcut="mod+z" disabled={!history.canUndo} onClick={history.undo} />
+            <MenuItem label="Redo" icon={<Icon name="redo" />} keyboardShortcut="mod+shift+z" disabled={!history.canRedo} onClick={history.redo} />
+        </Menu>
+    );
 
     const actions: BlockEditorActions = {
         open,
@@ -379,13 +406,14 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                             count: blocks.length,
                             panel: (
                                 <div className={pageStyles.blockLevel}>
-                                    <BlockNavigation
+                                    <BlockNavigator
+                                        entries={entries}
+                                        showErrors={showErrors}
                                         openPath={openPath}
                                         onOpen={open}
-                                        canUndo={history.canUndo}
-                                        canRedo={history.canRedo}
-                                        onUndo={history.undo}
-                                        onRedo={history.redo}
+                                        onHover={setHoveredId}
+                                        isOpen={isFinderOpen}
+                                        onOpenChange={setIsFinderOpen}
                                     />
                                     {openBlock == null ? (
                                         <BlockLevelList
@@ -396,11 +424,21 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                             hoveredIds={hoveredIds}
                                             showErrors={showErrors}
                                             actions={actions}
+                                            tools={
+                                                <BlockNavigatorTools
+                                                    entries={entries}
+                                                    showErrors={showErrors}
+                                                    onOpenFinder={() => setIsFinderOpen(true)}
+                                                    menu={optionsMenu}
+                                                />
+                                            }
                                         />
                                     ) : (
                                         <BlockFields
                                             key={openBlock.id}
                                             block={openBlock}
+                                            place={openPlace}
+                                            isHiddenByParent={openPath.slice(0, -1).some((block) => !block.visible)}
                                             hoveredIds={hoveredIds}
                                             showErrors={showErrors}
                                             actions={actions}
@@ -412,32 +450,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                         {
                             value: "seo",
                             label: "SEO",
-                            panel: (
-                                <div className={pageStyles.tabFields}>
-                                    <Field label="Meta title" description="Shown as the title in search results.">
-                                        <Input
-                                            name="metaTitle"
-                                            value={seoForm.metaTitle}
-                                            onChange={(event) => setSeoForm({ ...seoForm, metaTitle: event.target.value })}
-                                        />
-                                    </Field>
-                                    <Field label="Meta description">
-                                        <Textarea
-                                            name="metaDescription"
-                                            rows={3}
-                                            value={seoForm.metaDescription}
-                                            onChange={(event) => setSeoForm({ ...seoForm, metaDescription: event.target.value })}
-                                            showCount
-                                            maxLength={160}
-                                        />
-                                    </Field>
-                                    <div className={pageStyles.searchResult} aria-label="Search result preview">
-                                        <span className={pageStyles.searchResultUrl}>example.com/{settingsForm.path}</span>
-                                        <span className={pageStyles.searchResultTitle}>{seoForm.metaTitle}</span>
-                                        <span>{seoForm.metaDescription}</span>
-                                    </div>
-                                </div>
-                            ),
+                            panel: <PageSeoFields page={{ name: settingsForm.name, path: settingsForm.path }} form={seoForm} onChange={setSeoForm} />,
                         },
                         {
                             value: "settings",
@@ -706,9 +719,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The editor shows one level of blocks at a time: the page's blocks, or the fields of the open block with its nested blocks below them.
- * A click on a block in the list or in the preview opens it; the breadcrumbs and "Up one level" lead back. Pointing at a block marks it in
- * both places. Saving checks the blocks first: with an error, nothing is saved, and the first block with an error opens.
+ * The editor shows one level of blocks at a time: the page's blocks, or the open block with its nested blocks below its fields. A click
+ * on a block in the list or in the preview opens it; the breadcrumbs and "Up one level" in their own row lead back. The open block's head
+ * names its type and whether it is live, and holds its visibility, the previous and the next block, and its menu. Pointing at a block
+ * marks it in both places. Saving checks the blocks first: with an error, nothing is saved, and the first block with an error opens.
  *
  * **Rules**
  *
@@ -722,8 +736,10 @@ export const Default: Story = {
         await expect(save).toBeDisabled();
 
         await userEvent.click(canvas.getByRole("heading", { name: "Why us" }));
+        await expect(canvas.getByRole("navigation", { name: "Open block" })).toHaveTextContent("Why us");
         const heading = canvas.getByRole("textbox", { name: "Heading" });
         await expect(heading).toHaveValue("Why us");
+        await expect(canvas.getByRole("button", { name: "Previous block" })).toBeEnabled();
         await userEvent.type(heading, " – and why now");
         await expect(save).toBeEnabled();
 
@@ -755,7 +771,86 @@ export const NestedBlocksAndBulkActions: Story = {
         const bulkActions = within(canvasElement.ownerDocument.body).getByRole("toolbar", { name: "Bulk actions" });
         await expect(bulkActions).toHaveTextContent("3 teasers selected");
         await userEvent.click(within(bulkActions).getByRole("button", { name: "Hide" }));
-        await expect(canvas.getByRole("switch", { name: /Live view · 3 hidden/ })).toBeVisible();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Up one level" }));
+        await expect(canvas.getByRole("button", { name: "Hidden blocks: 3" })).toBeVisible();
+        await expect(canvas.getByRole("button", { name: /^What we offer/ })).toHaveTextContent("3 hidden inside");
+    },
+};
+
+/**
+ * The finder jumps to any block on the page: `/` or the search button beside the checkbox opens it. Without a search, it lists the
+ * page as an outline, with the hidden blocks and, after saving was tried, the blocks with errors first. Typing finds blocks on all
+ * levels; Enter opens the chosen one, with the blocks it is in in the breadcrumbs.
+ */
+export const FindABlock: Story = {
+    args: { variant: "page" },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Find a block" }));
+        const finder = canvas.getByRole("combobox", { name: "Find a block" });
+        await expect(finder).toHaveFocus();
+        await expect(canvas.getByRole("listbox", { name: "Blocks on this page" })).toHaveTextContent("Hidden blocks");
+
+        await userEvent.type(finder, "remote");
+        await expect(canvas.getByRole("option", { name: /Remote days/ })).toHaveAttribute("aria-selected", "true");
+        await userEvent.keyboard("{Enter}");
+
+        await expect(canvas.getByRole("navigation", { name: "Open block" })).toHaveTextContent("What we offer");
+        await expect(canvas.getByRole("navigation", { name: "Open block" })).toHaveTextContent("Remote days");
+        await expect(canvas.getByText("Hidden, not live")).toBeVisible();
+        await userEvent.click(canvas.getByRole("button", { name: "Hide" }));
+        await expect(canvas.getByText("Visible")).toBeVisible();
+    },
+};
+
+/**
+ * The preview shows hidden blocks faded, and highlights spaces and anchors, which the website doesn't show. The toggles in the preview's
+ * bar take either out, to judge the page as it looks live.
+ */
+export const PreviewToggles: Story = {
+    args: { variant: "page" },
+    play: async ({ canvas, canvasElement }) => {
+        const hiddenTeaser = () => canvasElement.querySelector("[data-block-type='teaser'][data-hidden]");
+        const anchor = () => canvasElement.querySelector("[data-block-type='anchor']");
+        await expect(hiddenTeaser()).not.toBeNull();
+        await expect(anchor()).not.toBeNull();
+
+        const onlyVisible = canvas.getByRole("button", { name: "Show only visible blocks" });
+        await userEvent.click(onlyVisible);
+        await expect(onlyVisible).toHaveAttribute("aria-pressed", "true");
+        await expect(hiddenTeaser()).toBeNull();
+
+        const highlights = canvas.getByRole("button", { name: "Highlight spaces and anchors" });
+        await expect(highlights).toHaveAttribute("aria-pressed", "true");
+        await userEvent.click(highlights);
+        await expect(highlights).toHaveAttribute("aria-pressed", "false");
+        await expect(anchor()).toBeNull();
+    },
+};
+
+/**
+ * The SEO tab: how the page appears in search results and as a shared link, the sitemap, its addresses, and structured data. An empty
+ * field falls back to another, which its placeholder and the previews show: the shared link takes the search result's title and
+ * description, and the page's first image.
+ */
+export const Seo: Story = {
+    args: { variant: "page" },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("tab", { name: "SEO" }));
+        const sharedLink = canvas.getByLabelText("Shared link preview");
+        await expect(sharedLink).toHaveTextContent("Careers · Example Inc.");
+        await expect(sharedLink).toHaveTextContent("careers-stage.jpg");
+
+        const [metaTitle, socialTitle] = canvas.getAllByRole("textbox", { name: "Title" });
+        await userEvent.clear(metaTitle);
+        await userEvent.type(metaTitle, "Jobs in Vienna");
+        await expect(canvas.getByLabelText("Search result preview")).toHaveTextContent("Jobs in Vienna");
+        await expect(socialTitle).toHaveAttribute("placeholder", "Jobs in Vienna");
+        await expect(sharedLink).toHaveTextContent("Jobs in Vienna");
+
+        await userEvent.type(socialTitle, "Join us");
+        await expect(sharedLink).toHaveTextContent("Join us");
+        await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     },
 };
 
@@ -933,13 +1028,13 @@ export const Structure: Story = {
                         {
                             title: "Preview",
                             description:
-                                "Device switch, live view without the hidden blocks; a click opens the block, the pointer marks it in the panel too.",
+                                "Device frames, responsive by default; toggles for the hidden blocks and for highlighting spaces and anchors. A click opens the block, the pointer marks it in the panel too.",
                         },
                         { title: "Resize handle", description: "Between preview and panel; drag or arrow keys, double click resets." },
                         {
                             title: "Panel",
                             description:
-                                "Tabs Blocks, SEO, Settings. One level of blocks at a time: up one level and breadcrumbs, undo and redo. Checked blocks get the bulk actions.",
+                                "Tabs Blocks, SEO, Settings. One level of blocks at a time, with up one level and breadcrumbs in their own row. Beside the checkbox: find a block (/), the hidden and invalid blocks, undo and redo in the menu. Checked blocks get the bulk actions.",
                         },
                         { title: "Form", description: "Fields in sections, with translate at the label." },
                     ]}

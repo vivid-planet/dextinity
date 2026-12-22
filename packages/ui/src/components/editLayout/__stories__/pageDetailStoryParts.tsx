@@ -1,10 +1,9 @@
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { Block } from "../../blockList/Block";
 import { BlockList } from "../../blockList/BlockList";
 import { BlockListHeader } from "../../blockList/BlockListHeader";
 import { BlockPicker, type BlockPickerItem } from "../../blockPicker/BlockPicker";
-import { Breadcrumbs } from "../../breadcrumbs/Breadcrumbs";
 import { BulkActionBar, type BulkActionBarAction } from "../../bulkActionBar/BulkActionBar";
 import { DevicePreview, type DevicePreviewDevice } from "../../devicePreview/DevicePreview";
 import { Drawer } from "../../drawer/Drawer";
@@ -15,7 +14,6 @@ import { Input } from "../../input/Input";
 import { Menu } from "../../menu/Menu";
 import { MenuItem } from "../../menu/MenuItem";
 import { MenuSeparator } from "../../menu/MenuSeparator";
-import { Switch } from "../../switch/Switch";
 import { Textarea } from "../../textarea/Textarea";
 import { Tooltip } from "../../tooltip/Tooltip";
 import styles from "./pageDetail.module.scss";
@@ -30,13 +28,15 @@ export interface SampleBlock {
     children?: SampleBlock[];
 }
 
-export type SampleBlockType = "stage" | "text" | "teasers" | "teaser" | "jobs" | "cta";
+export type SampleBlockType = "stage" | "text" | "teasers" | "teaser" | "jobs" | "cta" | "space" | "anchor";
 
 interface SampleBlockField {
     key: string;
     label: string;
     multiline?: boolean;
     required?: boolean;
+    /** A unit after the input, e.g. px. */
+    suffix?: string;
 }
 
 interface SampleBlockDefinition {
@@ -75,9 +75,15 @@ const blockTypes: Record<SampleBlockType, SampleBlockDefinition> = {
             { key: "link", label: "Link", required: true },
         ],
     },
+    space: { label: "Space", icon: <Icon name="move-vertical" />, fields: [{ key: "height", label: "Height", required: true, suffix: "px" }] },
+    anchor: {
+        label: "Anchor",
+        icon: <Icon name="link" />,
+        fields: [{ key: "name", label: "Name", required: true }],
+    },
 };
 
-const pageBlockTypes: SampleBlockType[] = ["stage", "text", "teasers", "jobs", "cta"];
+const pageBlockTypes: SampleBlockType[] = ["stage", "text", "teasers", "jobs", "cta", "space", "anchor"];
 
 export const initialPageBlocks: SampleBlock[] = [
     { id: "stage", type: "stage", visible: true, fields: { heading: "Work on software that lasts." } },
@@ -90,6 +96,8 @@ export const initialPageBlocks: SampleBlock[] = [
             text: "We build digital products that stay in use for many years. We're looking for people who think things through.",
         },
     },
+    { id: "space", type: "space", visible: true, fields: { height: "48" } },
+    { id: "anchor", type: "anchor", visible: true, fields: { name: "benefits" } },
     {
         id: "benefits",
         type: "teasers",
@@ -115,12 +123,47 @@ const sampleSite = { name: "Example Inc.", navigation: ["Jobs", "Company", "Cont
 const sampleJobs = ["Senior UX Designer", "Frontend Developer", "Product Owner CMS"];
 
 export function blockTitle(block: SampleBlock) {
+    if (block.type === "space") {
+        return `Space · ${block.fields.height || "?"} px`;
+    }
+    if (block.type === "anchor") {
+        return `#${block.fields.name || "anchor"}`;
+    }
     return block.fields.heading || block.fields.label || blockTypes[block.type].label;
+}
+
+export function blockIcon(block: SampleBlock) {
+    return blockTypes[block.type].icon;
+}
+
+export function blockTypeLabel(block: SampleBlock) {
+    return blockTypes[block.type].label;
+}
+
+/** The text a search finds a block by: its title, its type, and its fields. */
+export function blockSearchText(block: SampleBlock) {
+    return [blockTitle(block), blockTypes[block.type].label, ...Object.values(block.fields)].join(" ").toLowerCase();
+}
+
+/** A block of the page with the blocks it is in, outermost first. */
+export interface OutlineEntry {
+    block: SampleBlock;
+    ancestors: SampleBlock[];
+}
+
+/** Every block of the page in the order of the page, nested blocks after the block they are in. */
+export function outline(blocks: SampleBlock[], ancestors: SampleBlock[] = []): OutlineEntry[] {
+    return blocks.flatMap((block) => [{ block, ancestors }, ...outline(block.children ?? [], [...ancestors, block])]);
 }
 
 function blockSummary(block: SampleBlock) {
     if (block.children != null) {
-        return `${blockTypes[block.type].label} · ${block.children.length} ${block.children.length === 1 ? "teaser" : "teasers"}`;
+        const hiddenCount = block.children.filter((child) => !child.visible).length;
+        return [
+            blockTypes[block.type].label,
+            `${block.children.length} ${block.children.length === 1 ? "teaser" : "teasers"}`,
+            ...(hiddenCount > 0 ? [`${hiddenCount} hidden inside`] : []),
+        ].join(" · ");
     }
     return blockTypes[block.type].label;
 }
@@ -265,6 +308,7 @@ export function BlockLevelList({
     hoveredIds,
     showErrors,
     actions,
+    tools,
 }: {
     parentId: string | null;
     blocks: SampleBlock[];
@@ -273,6 +317,8 @@ export function BlockLevelList({
     hoveredIds: string[];
     showErrors: boolean;
     actions: BlockEditorActions;
+    /** The tools of the list, e.g. to find a block, beside the checkbox while no block is checked. */
+    tools?: ReactNode;
 }) {
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
@@ -303,6 +349,7 @@ export function BlockLevelList({
                         selectedCount={selectedIds.length}
                         onSelectAllChange={(selected) => setCheckedIds(selected ? blockIds : [])}
                         labels={{ selectAll: `Select all ${noun}s`, count: plural }}
+                        actions={selectedIds.length === 0 ? tools : undefined}
                     />
                 }
                 onReorder={(fromIndex, toIndex) => actions.move(parentId, fromIndex, toIndex)}
@@ -321,6 +368,7 @@ export function BlockLevelList({
                             title={blockTitle(block)}
                             summary={blockSummary(block)}
                             icon={blockTypes[block.type].icon}
+                            data-hidden={block.visible ? undefined : ""}
                             onSelect={() => actions.open(block.id)}
                             visible={block.visible}
                             onVisibleChange={(visible) => actions.setVisible([block.id], visible)}
@@ -345,14 +393,105 @@ export function BlockLevelList({
     );
 }
 
-/** The fields of the open block, then its nested blocks, if its type has any. */
+/** Where the open block is in its list: its parent, its index, and its neighbours. */
+export interface BlockPlace {
+    parentId: string | null;
+    index: number;
+    count: number;
+    previousId?: string;
+    nextId?: string;
+}
+
+function visibilityText(block: SampleBlock, isHiddenByParent: boolean) {
+    if (isHiddenByParent) {
+        return "Hidden by a block it is in";
+    }
+    return block.visible ? "Visible" : "Hidden, not live";
+}
+
+/**
+ * The head of the open block: its type and visibility, then icon buttons to show or hide it, to go to the previous or the next block of
+ * its list, and its menu at the end, where it is on the cards.
+ */
+function OpenBlockHead({
+    block,
+    place,
+    isHiddenByParent,
+    actions,
+}: {
+    block: SampleBlock;
+    place: BlockPlace;
+    isHiddenByParent: boolean;
+    actions: BlockEditorActions;
+}) {
+    const previousId = place.previousId;
+    const nextId = place.nextId;
+    return (
+        <div className={styles.openBlockHead}>
+            <span className={styles.openBlockIcon}>{blockTypes[block.type].icon}</span>
+            <span className={styles.openBlockName}>
+                <strong>{blockTypes[block.type].label}</strong>
+                <span className={styles.openBlockState} data-hidden={!block.visible || isHiddenByParent ? "" : undefined}>
+                    {visibilityText(block, isHiddenByParent)}
+                </span>
+            </span>
+            <span className={styles.openBlockActions}>
+                <Tooltip content={block.visible ? "Hide · leave it out of the website" : "Show on the website"}>
+                    <IconButton
+                        variant="text"
+                        color="secondary"
+                        size="small"
+                        aria-label="Hide"
+                        aria-pressed={!block.visible}
+                        onClick={() => actions.setVisible([block.id], !block.visible)}
+                    >
+                        <Icon name={block.visible ? "eye" : "eye-off"} />
+                    </IconButton>
+                </Tooltip>
+                <span className={styles.siblingNavigation}>
+                    <Tooltip content="Previous block">
+                        <IconButton
+                            variant="text"
+                            color="secondary"
+                            size="small"
+                            aria-label="Previous block"
+                            disabled={previousId == null}
+                            onClick={() => previousId != null && actions.open(previousId)}
+                        >
+                            <Icon name="chevron-up" />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip content="Next block">
+                        <IconButton
+                            variant="text"
+                            color="secondary"
+                            size="small"
+                            aria-label="Next block"
+                            disabled={nextId == null}
+                            onClick={() => nextId != null && actions.open(nextId)}
+                        >
+                            <Icon name="chevron-down" />
+                        </IconButton>
+                    </Tooltip>
+                </span>
+                <BlockMenu block={block} parentId={place.parentId} index={place.index} count={place.count} actions={actions} />
+            </span>
+        </div>
+    );
+}
+
+/** The open block: its head, its fields, then its nested blocks, if its type has any. */
 export function BlockFields({
     block,
+    place,
+    isHiddenByParent,
     hoveredIds,
     showErrors,
     actions,
 }: {
     block: SampleBlock;
+    place: BlockPlace;
+    isHiddenByParent: boolean;
     hoveredIds: string[];
     showErrors: boolean;
     actions: BlockEditorActions;
@@ -360,6 +499,7 @@ export function BlockFields({
     const definition = blockTypes[block.type];
     return (
         <div className={styles.blockFields}>
+            <OpenBlockHead block={block} place={place} isHiddenByParent={isHiddenByParent} actions={actions} />
             {definition.fields.map((field) => {
                 const value = block.fields[field.key] ?? "";
                 const isMissing = showErrors && field.required === true && value.trim() === "";
@@ -371,6 +511,7 @@ export function BlockFields({
                         required={field.required}
                         state={isMissing ? "error" : "default"}
                         validationMessage={isMissing ? `${field.label} is required` : undefined}
+                        suffix={field.suffix}
                     >
                         {field.multiline === true ? (
                             <Textarea
@@ -397,61 +538,6 @@ export function BlockFields({
                     actions={actions}
                 />
             )}
-        </div>
-    );
-}
-
-/** Where the editor is: back up one level, the open block and the blocks it is in, and undo and redo. */
-export function BlockNavigation({
-    openPath,
-    onOpen,
-    canUndo,
-    canRedo,
-    onUndo,
-    onRedo,
-}: {
-    openPath: SampleBlock[];
-    onOpen: (id: string | null) => void;
-    canUndo: boolean;
-    canRedo: boolean;
-    onUndo: () => void;
-    onRedo: () => void;
-}) {
-    return (
-        <div className={styles.blockNavigation}>
-            <Tooltip content="Up one level">
-                <IconButton
-                    variant="text"
-                    color="secondary"
-                    size="small"
-                    aria-label="Up one level"
-                    disabled={openPath.length === 0}
-                    onClick={() => onOpen(openPath.at(-2)?.id ?? null)}
-                >
-                    <Icon name="arrow-up" />
-                </IconButton>
-            </Tooltip>
-            <Breadcrumbs
-                separator="›"
-                maxItems={4}
-                labels={{ breadcrumbs: "Open block" }}
-                items={[
-                    { label: "Page", onClick: () => onOpen(null) },
-                    ...openPath.map((block) => ({ label: blockTitle(block), onClick: () => onOpen(block.id) })),
-                ]}
-            />
-            <span className={styles.historyActions}>
-                <Tooltip content="Undo">
-                    <IconButton variant="text" color="secondary" size="small" aria-label="Undo" disabled={!canUndo} onClick={onUndo}>
-                        <Icon name="undo" />
-                    </IconButton>
-                </Tooltip>
-                <Tooltip content="Redo">
-                    <IconButton variant="text" color="secondary" size="small" aria-label="Redo" disabled={!canRedo} onClick={onRedo}>
-                        <Icon name="redo" />
-                    </IconButton>
-                </Tooltip>
-            </span>
         </div>
     );
 }
@@ -516,16 +602,21 @@ interface PagePreviewProps {
 }
 
 /**
- * The page as the website shows it, with the blocks marked: a click selects a block, the pointer highlights it here and in the editor.
- * Hidden blocks show faded until "Live view" leaves them out.
+ * The page as the website shows it, with the editor's marks: a click selects a block, the pointer highlights it here and in the editor.
+ * Hidden blocks show faded, and spaces and anchors, which the website doesn't show, are highlighted. Two toggles take either out, to
+ * judge the page as it looks live.
  */
 export function PagePreview({ blocks, url, openPathIds, hoveredId, onSelect, onHover }: PagePreviewProps) {
-    const [device, setDevice] = useState<DevicePreviewDevice>("desktop");
-    const [isLiveView, setIsLiveView] = useState(false);
+    const [device, setDevice] = useState<DevicePreviewDevice>("responsive");
+    const [showsOnlyVisible, setShowsOnlyVisible] = useState(false);
+    const [showsHighlights, setShowsHighlights] = useState(true);
     const hiddenCount = flattenBlocks(blocks).filter((block) => !block.visible).length;
 
     function renderBlock(block: SampleBlock): ReactNode {
-        if (isLiveView && !block.visible) {
+        if (showsOnlyVisible && !block.visible) {
+            return null;
+        }
+        if (block.type === "anchor" && !showsHighlights) {
             return null;
         }
         return (
@@ -557,11 +648,38 @@ export function PagePreview({ blocks, url, openPathIds, hoveredId, onSelect, onH
             onDeviceChange={setDevice}
             actions={
                 <>
-                    {(hiddenCount > 0 || isLiveView) && (
-                        <Switch size="small" checked={isLiveView} onChange={setIsLiveView} className={styles.liveViewSwitch}>
-                            {isLiveView ? "Live view" : `Live view · ${hiddenCount} hidden`}
-                        </Switch>
-                    )}
+                    <Tooltip
+                        content={
+                            showsOnlyVisible
+                                ? "Show hidden blocks too"
+                                : hiddenCount > 0
+                                  ? `Show only visible blocks · ${hiddenCount} hidden`
+                                  : "Show only visible blocks"
+                        }
+                    >
+                        <IconButton
+                            variant="text"
+                            color="secondary"
+                            size="small"
+                            aria-label="Show only visible blocks"
+                            aria-pressed={showsOnlyVisible}
+                            onClick={() => setShowsOnlyVisible(!showsOnlyVisible)}
+                        >
+                            <Icon name={showsOnlyVisible ? "eye" : "eye-off"} />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip content={showsHighlights ? "Hide spaces and anchors" : "Highlight spaces and anchors"}>
+                        <IconButton
+                            variant="text"
+                            color="secondary"
+                            size="small"
+                            aria-label="Highlight spaces and anchors"
+                            aria-pressed={showsHighlights}
+                            onClick={() => setShowsHighlights(!showsHighlights)}
+                        >
+                            <Icon name={showsHighlights ? "invisible-item-show" : "invisible-item-hide"} />
+                        </IconButton>
+                    </Tooltip>
                     <Tooltip content="Open in a new tab">
                         <IconButton variant="text" color="secondary" size="small" aria-label="Open in a new tab">
                             <Icon name="external-link" />
@@ -571,7 +689,7 @@ export function PagePreview({ blocks, url, openPathIds, hoveredId, onSelect, onH
             }
         >
             {/* Generic elements: in an app, the site renders in a frame, and its landmarks don't mix with the app's */}
-            <div className={styles.site} onMouseLeave={() => onHover(null)}>
+            <div className={styles.site} data-highlights={showsHighlights ? "" : undefined} onMouseLeave={() => onHover(null)}>
                 <div className={styles.siteHeader}>
                     <span className={styles.siteLogo}>{sampleSite.name}</span>
                     <div className={styles.siteNav}>
@@ -634,5 +752,13 @@ function BlockContent({ block, renderBlock }: { block: SampleBlock; renderBlock:
                     <span className={styles.siteButton}>{label || "Button"}</span>
                 </section>
             );
+        case "space":
+            return (
+                <div className={styles.siteSpace} style={{ "--space": `${Number(block.fields.height) || 0}px` } as CSSProperties}>
+                    <span className={styles.siteSpaceValue}>{`${block.fields.height || "?"} px`}</span>
+                </div>
+            );
+        case "anchor":
+            return <span className={styles.siteAnchor}>{`#${block.fields.name}`}</span>;
     }
 }

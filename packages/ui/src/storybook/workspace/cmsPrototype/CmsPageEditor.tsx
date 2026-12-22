@@ -9,7 +9,6 @@ import { EditLayout, type EditLayoutProps } from "../../../components/editLayout
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
-import { Input } from "../../../components/input/Input";
 import { matchesKeyboardShortcut, useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
 import { Menu } from "../../../components/menu/Menu";
 import { MenuCheckboxItem } from "../../../components/menu/MenuCheckboxItem";
@@ -22,7 +21,6 @@ import { SegmentedControl } from "../../../components/segmentedControl/Segmented
 import { Select } from "../../../components/select/Select";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { Tabs } from "../../../components/tabs/Tabs";
-import { Textarea } from "../../../components/textarea/Textarea";
 import { ToastViewport } from "../../../components/toast/ToastViewport";
 import { useToasts } from "../../../components/toast/useToasts";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
@@ -70,6 +68,7 @@ import {
     updateBlock,
     updateList,
 } from "./pageBlocks";
+import { initialSeoForm, PageSeoFields, type SeoForm } from "./PageSeoFields";
 import {
     getInitialPageSettingsForm,
     getPageSettingsErrors,
@@ -96,11 +95,6 @@ import { type BlockSnippet, useEditorPreferences } from "./useEditorPreferences"
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
 export type EditorVersion = "v1" | "v2";
-
-interface SeoForm {
-    metaTitle: string;
-    metaDescription: string;
-}
 
 interface PickerTarget {
     address: ListAddress;
@@ -157,31 +151,6 @@ function siblingIds(blocks: PageBlock[], address: ListAddress, index: number) {
 
 function toPreviewDevice(device: DevicePreviewDevice): PreviewDevice {
     return device === "responsive" ? "desktop" : device;
-}
-
-function SeoFields({ page, form, onChange }: { page: SitePage; form: SeoForm; onChange: (form: SeoForm) => void }) {
-    return (
-        <div className={styles.tabFields}>
-            <Field label="Meta title" description="Shown as the title in search results.">
-                <Input name="metaTitle" value={form.metaTitle} onChange={(event) => onChange({ ...form, metaTitle: event.target.value })} />
-            </Field>
-            <Field label="Meta description">
-                <Textarea
-                    name="metaDescription"
-                    rows={3}
-                    value={form.metaDescription}
-                    onChange={(event) => onChange({ ...form, metaDescription: event.target.value })}
-                    showCount
-                    maxLength={160}
-                />
-            </Field>
-            <div className={styles.searchResult} aria-label="Search result preview">
-                <span className={styles.searchResultUrl}>example.com{page.path}</span>
-                <span className={styles.searchResultTitle}>{form.metaTitle}</span>
-                <span>{form.metaDescription}</span>
-            </div>
-        </div>
-    );
 }
 
 const templates = ["Home", "Overview", "Content page", "News list", "Form"];
@@ -259,10 +228,7 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
     // Unset, the editor has the layout's default width
     const [editorWidth, setEditorWidth] = useState<number>();
     const [leave, setLeave] = useState<(() => void) | null>(null);
-    const [seoForm, setSeoForm] = useState<SeoForm>(() => ({
-        metaTitle: `${page.label} · Example Inc.`,
-        metaDescription: "Software that lasts: content management, commerce, and analytics from Vienna.",
-    }));
+    const [seoForm, setSeoForm] = useState<SeoForm>(() => initialSeoForm(page));
     const [savedSeoForm, setSavedSeoForm] = useState(seoForm);
     const [isSaving, setIsSaving] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
@@ -956,7 +922,7 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                                     </BlockEditorContext.Provider>
                                 ),
                             },
-                            { value: "seo", label: "SEO", panel: <SeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
+                            { value: "seo", label: "SEO", panel: <PageSeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
                             {
                                 value: "settings",
                                 label: "Settings",

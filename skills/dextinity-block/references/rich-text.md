@@ -75,33 +75,12 @@ export const RichTextBlock = {
 
 ## Options
 
-Set these options to the same values in the API and the Admin:
+The options, their defaults and their descriptions are in the types of the installed packages. Read them there before using an option:
 
-| Option                                   | Purpose                                                                                                                    |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `bold`, `italic`, `strike`, `sub`, `sup` | Inline formats. Enabled by default, `false` disables one.                                                                  |
-| `underline`                              | Underlined text. Disabled by default.                                                                                      |
-| `nonBreakingSpace`, `softHyphen`         | Special characters. Enabled by default.                                                                                    |
-| `orderedList`, `unorderedList`           | Lists. Enabled by default. Pass `{ styles }` to offer styles for the list items.                                           |
-| `link`                                   | The link block. Links are disabled without it.                                                                             |
-| `textBlocks`                             | The paragraph and heading types the editor offers. Defaults to `paragraph` and `heading-1` to `heading-6`.                 |
-| `defaultTextBlock`                       | Name of the text block new content starts with. Defaults to the first entry of `textBlocks`.                               |
-| `inlineStyles`                           | Named styles for a text selection.                                                                                         |
-| `textAlign`                              | Text alignment. Disabled by default. Pass an object such as `{ left: true, center: true }` to enable only some alignments. |
-| `maxTextBlocks`                          | Maximum number of top-level nodes (paragraphs, headings, lists). Set to `1` for single-line fields.                        |
-| `listLevelMax`                           | Maximum number of list levels. `1` allows only flat lists.                                                                 |
-| `childBlocks`                            | Blocks that editors can insert into the text, as `{ key: { block, display: "block" \| "inline" } }`.                       |
-| `placeholders`                           | Named placeholders that another system replaces, for example in a mail.                                                    |
+- API: `CreateTipTapRichTextBlockOptions` in `api/node_modules/@dextinity/cms-api/lib/blocks/tipTap/createTipTapRichTextBlock.d.ts`
+- Admin: `TipTapRichTextBlockFactoryOptions` in `admin/node_modules/@dextinity/cms-admin/lib/blocks/tipTap/createTipTapRichTextBlock.d.ts`, which extends `TipTapRichTextEditorOptions` from `@dextinity/admin`
 
-These options exist in only one layer:
-
-| Option               | Layer | Purpose                                                                       |
-| -------------------- | ----- | ----------------------------------------------------------------------------- |
-| `minHeight`          | Admin | Minimum height of the editor in pixels. Set to `0` for single-line fields.    |
-| `undoRedoButtons`    | Admin | Shows the undo and redo buttons. The keyboard shortcuts work without them.    |
-| `contentTranslation` | Admin | Shows the "Translate" button in the toolbar.                                  |
-| `indexSearchText`    | API   | Adds the text to the full-text search index. Enabled by default.              |
-| `migrateFromDraftJs` | API   | Converts content stored by a `createRichTextBlock` block. Not for new blocks. |
+Set every option that exists in both types to the same value in the API and the Admin. An option that exists in only one of them, such as `minHeight` in the Admin, needs no counterpart.
 
 In the Admin, the entries of `textBlocks`, `styles`, `inlineStyles` and `placeholders` additionally need a `label`. A style and an inline style also need an `element`, which renders it in the editor.
 
@@ -364,10 +343,14 @@ import { type LinkBlockData, type RichTextBlockData } from "@src/blocks.generate
 import { Typography, type TypographyVariant } from "../components/Typography";
 import { LinkBlock } from "./LinkBlock";
 
-const typographyPropsByTextBlock: Record<string, { as: "p" | "h1" | "h2"; variant?: TypographyVariant }> = {
+const typographyPropsByTextBlock: Record<string, { as: "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6"; variant?: TypographyVariant }> = {
     paragraph: { as: "p" },
     "heading-1": { as: "h1", variant: "headline600" },
-    "heading-2": { as: "h2", variant: "headline500" },
+    "heading-2": { as: "h2", variant: "headline550" },
+    "heading-3": { as: "h3", variant: "headline500" },
+    "heading-4": { as: "h4", variant: "headline450" },
+    "heading-5": { as: "h5", variant: "headline400" },
+    "heading-6": { as: "h6", variant: "headline350" },
 };
 
 const nodeMapping: Record<string, TipTapNodeHandler> = {
@@ -403,7 +386,7 @@ export const RichTextBlock = withPreview(
 );
 ```
 
-`Typography` and its variants are project-specific.
+`Typography` and its variants are project-specific. Map every text block that is enabled in the API and the Admin, because this handler renders an unmapped one as a paragraph.
 
 `renderTipTapRichText` renders these without a handler: lists, line breaks, special characters, the inline formats, and text blocks named `heading-1` to `heading-6` as `<h1>` to `<h6>`. It renders every other text block as `<p>`. Add handlers for the rest:
 

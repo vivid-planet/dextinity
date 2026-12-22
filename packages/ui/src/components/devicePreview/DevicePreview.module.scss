@@ -105,7 +105,7 @@
         box-shadow: none;
     }
 
-    .root[data-device="desktop"] & {
+    .root[data-device="desktop"]:not([data-fill]) & {
         padding: var(--dextinity-device-preview-window-bar-height) var(--dextinity-device-preview-window-edge)
             var(--dextinity-device-preview-window-edge);
         border-radius: var(--dextinity-device-preview-window-radius);
@@ -127,13 +127,13 @@
         }
     }
 
-    .root[data-device="tablet"] & {
+    .root[data-device="tablet"]:not([data-fill]) & {
         padding: var(--dextinity-device-preview-tablet-bezel);
         border-radius: var(--dextinity-device-preview-tablet-radius);
         background: var(--dextinity-device-preview-bezel-background);
     }
 
-    .root[data-device="mobile"] & {
+    .root[data-device="mobile"]:not([data-fill]) & {
         padding: var(--dextinity-device-preview-phone-bezel);
         padding-block-start: calc(var(--dextinity-device-preview-phone-bezel) + var(--dextinity-device-preview-phone-status-bar-height));
         border-radius: var(--dextinity-device-preview-phone-radius);
@@ -177,16 +177,16 @@
         flex: 1;
     }
 
-    .root[data-device="desktop"] & {
+    .root[data-device="desktop"]:not([data-fill]) & {
         border-end-start-radius: calc(var(--dextinity-device-preview-window-radius) - var(--dextinity-device-preview-window-edge));
         border-end-end-radius: calc(var(--dextinity-device-preview-window-radius) - var(--dextinity-device-preview-window-edge));
     }
 
-    .root[data-device="tablet"] & {
+    .root[data-device="tablet"]:not([data-fill]) & {
         border-radius: calc(var(--dextinity-device-preview-tablet-radius) - var(--dextinity-device-preview-tablet-bezel));
     }
 
-    .root[data-device="mobile"] & {
+    .root[data-device="mobile"]:not([data-fill]) & {
         border-end-start-radius: calc(var(--dextinity-device-preview-phone-radius) - var(--dextinity-device-preview-phone-bezel));
         border-end-end-radius: calc(var(--dextinity-device-preview-phone-radius) - var(--dextinity-device-preview-phone-bezel));
     }

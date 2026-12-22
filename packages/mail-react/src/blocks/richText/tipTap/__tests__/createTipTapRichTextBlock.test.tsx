@@ -199,10 +199,10 @@ describe("createTipTapRichTextBlock", () => {
         expect(html).not.toContain("<mj-text");
     });
 
-    it("aligns each text block in the compiled mail as the editor picked it", () => {
+    it("aligns each text block in the compiled mail as the editor picked it", async () => {
         const { MjmlTipTapRichTextBlock } = createTipTapRichTextBlock();
         const data = createBlockData([createParagraph("Centered", { textAlign: "center" }), createParagraph("Unaligned")]);
-        const { html } = renderMailHtml(
+        const { html } = await renderMailHtml(
             <MjmlMailRoot>
                 <MjmlSection indent>
                     <MjmlColumn>

@@ -186,6 +186,9 @@ export class FoldersService {
         let mpath: string[] = [];
         if (parentId) {
             parent = await this.findOneById(parentId);
+            if (parent && !contentScopesAreEqual(parent.scope, scope)) {
+                throw new Error("Parent folder scope doesn't match folder scope");
+            }
             mpath = (await this.findAncestorsByParentId(parentId)).map((folder) => folder.id);
         }
         const folder = this.foldersRepository.create({ ...data, isInboxFromOtherScope, parent, mpath, scope });
@@ -208,6 +211,10 @@ export class FoldersService {
 
         const parentIsDirty = parentId !== undefined && entity.parent?.id !== parentId;
         const parent = parentId ? await this.findOneById(parentId) : null;
+
+        if (parentIsDirty && parent && !contentScopesAreEqual(parent.scope, entity.scope)) {
+            throw new Error("Parent folder scope doesn't match folder scope");
+        }
 
         const folder = entity.assign({
             ...input,

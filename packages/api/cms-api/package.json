@@ -94,7 +94,7 @@
         "@nestjs/jwt": "^11.0.2",
         "@nestjs/platform-express": "^11.2.14",
         "@nestjs/testing": "^11.2.14",
-        "@sentry/node": "^11.27.0",
+        "@sentry/node": "^11.28.0",
         "@smithy/types": "^4.21.0",
         "@swc/core": "^1.16.31",
         "@types/draft-js": "^0.11.20",

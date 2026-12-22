@@ -914,6 +914,13 @@
     min-inline-size: 0;
 }
 
+.openBlockActions {
+    display: flex;
+    flex: none;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+}
+
 .openBlockState {
     color: var(--dextinity-color-success-text);
     font-size: var(--dextinity-typography-small-size);
@@ -1044,6 +1051,9 @@
     display: flex;
     gap: var(--dextinity-space-0-5);
     align-items: center;
+    block-size: 20px; // Shorter than the buttons, so the lines only separate the groups
+    padding-inline: var(--dextinity-space-1);
+    border-inline: 1px solid var(--dextinity-color-line);
 }
 
 .historyActions {

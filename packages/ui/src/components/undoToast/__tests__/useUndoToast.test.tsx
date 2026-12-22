@@ -1,6 +1,7 @@
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { renderHook } from "../../../intl/__tests__/renderWithIntl";
 import type { NewToast } from "../../toast/useToasts";
 import { useUndoToast } from "../useUndoToast";
 

@@ -1,3 +1,5 @@
+"use client";
+
 import { Progress } from "@base-ui/react/progress";
 import { clsx } from "clsx";
 import { type ChangeEvent, type DragEvent, forwardRef, type HTMLAttributes, type ReactNode, useRef, useState } from "react";

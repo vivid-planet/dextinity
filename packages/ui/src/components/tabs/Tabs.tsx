@@ -1,3 +1,5 @@
+"use client";
+
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import type { BaseUIEvent } from "@base-ui/react/types";
 import { clsx } from "clsx";

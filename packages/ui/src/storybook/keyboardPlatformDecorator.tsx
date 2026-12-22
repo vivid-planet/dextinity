@@ -1,7 +1,8 @@
 import type { Decorator } from "@storybook/react-vite";
 
 import { describeKeyboardShortcut, formatKeyboardShortcutText } from "../components/keyboardShortcut/formatKeyboardShortcut";
-import { isApplePlatform, KeyboardShortcutProvider } from "../components/keyboardShortcut/keyboardShortcutPlatform";
+import { isApplePlatform } from "../components/keyboardShortcut/isApplePlatform";
+import { KeyboardShortcutProvider } from "../components/keyboardShortcut/keyboardShortcutPlatform";
 import { keyboardPlatformSetting } from "./keyboardPlatform";
 
 /**

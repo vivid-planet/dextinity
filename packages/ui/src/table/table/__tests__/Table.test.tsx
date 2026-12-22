@@ -1,9 +1,10 @@
 import { createColumnHelper, type RowSelectionState, type SortingState } from "@tanstack/react-table";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { TableActionsCell } from "../../../components/table/TableActionsCell";
+import { render } from "../../../intl/__tests__/renderWithIntl";
 import { actionsColumn } from "../actionsColumn";
 import { selectionColumn } from "../selectionColumn";
 import { Table, type TableProps } from "../Table";

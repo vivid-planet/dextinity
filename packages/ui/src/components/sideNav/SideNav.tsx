@@ -1,3 +1,5 @@
+"use client";
+
 import { clsx } from "clsx";
 import { type ElementType, forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode, useId, useMemo, useState } from "react";
 
@@ -11,6 +13,7 @@ import { Menu } from "../menu/Menu";
 import { MenuGroup } from "../menu/MenuGroup";
 import { MenuItem } from "../menu/MenuItem";
 import { Tooltip } from "../tooltip/Tooltip";
+import { getSideNavAncestorIds } from "./getSideNavAncestorIds";
 import styles from "./SideNav.module.scss";
 import { SideNavContext } from "./sideNavContext";
 
@@ -112,33 +115,6 @@ export interface SideNavProps extends Omit<HTMLAttributes<HTMLElement>, "classNa
     slots?: SideNavSlots;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
     slotProps?: SideNavSlotProps;
-}
-
-/**
- * Returns the ids of the entries above the one with `id`, outermost first: the entries to open so the current entry is visible.
- */
-export function getSideNavAncestorIds(groups: SideNavGroup[], id: string): string[] {
-    function find(items: SideNavItem[], path: string[]): string[] | undefined {
-        for (const item of items) {
-            if (item.id === id) {
-                return path;
-            }
-            if (item.children != null) {
-                const found = find(item.children, [...path, item.id]);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return undefined;
-    }
-    for (const group of groups) {
-        const found = find(group.items, []);
-        if (found != null) {
-            return found;
-        }
-    }
-    return [];
 }
 
 interface EntryContext {

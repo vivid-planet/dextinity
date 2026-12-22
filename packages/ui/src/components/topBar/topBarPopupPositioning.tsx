@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, type PropsWithChildren, useContext, useLayoutEffect, useState } from "react";
 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";

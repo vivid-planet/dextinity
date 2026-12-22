@@ -1,8 +1,11 @@
+"use client";
+
 import { clsx } from "clsx";
 import { type ElementType, forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode, useCallback, useId, useState } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
-import { defaultInfoButtonLabel, InfoButton } from "../fieldLabel/InfoButton";
+import { InfoButton } from "../fieldLabel/InfoButton";
+import { defaultInfoButtonLabel } from "../fieldLabel/infoButtonLabel";
 import { Icon } from "../icon/Icon";
 import { Spinner } from "../spinner/Spinner";
 import styles from "./Field.module.scss";
@@ -300,6 +303,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
         slotProps: slotProps?.infoButton,
         ownerState,
     });
+    const InfoIconSlot: ElementType = slots?.infoIcon ?? Icon;
     const infoIconProps = resolveSlotProps<FieldOwnerState, typeof Icon, typeof Icon>({
         ownProps: { name: "info" },
         slotProps: slotProps?.infoIcon,
@@ -360,13 +364,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
                                 </label>
                             ))}
                         {hasInfo && (
-                            <InfoButton
-                                info={info}
-                                infoId={infoId}
-                                buttonProps={infoButtonProps}
-                                IconSlot={slots?.infoIcon ?? Icon}
-                                iconProps={infoIconProps}
-                            />
+                            <InfoButton info={info} infoId={infoId} buttonProps={infoButtonProps} icon={<InfoIconSlot {...infoIconProps} />} />
                         )}
                         {counter != null && <span className={styles.counter}>{counter}</span>}
                         {actions != null && <span className={styles.actions}>{actions}</span>}

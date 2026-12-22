@@ -1,3 +1,5 @@
+"use client";
+
 import { Collapsible } from "@base-ui/react/collapsible";
 import { clsx } from "clsx";
 import { type ElementType, forwardRef, type HTMLAttributes, type ReactNode, useId } from "react";

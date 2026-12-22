@@ -1,3 +1,5 @@
+"use client";
+
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { clsx } from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactNode, useId } from "react";

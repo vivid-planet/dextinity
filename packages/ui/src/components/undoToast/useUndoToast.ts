@@ -1,13 +1,13 @@
 import { type ReactNode, useCallback } from "react";
 
+import { useIntl } from "#intl";
+
 import type { NewToast } from "../toast/useToasts";
 
 export interface UndoToastLabels {
     /** The toast's action. */
     undo: string;
 }
-
-const defaultLabels: UndoToastLabels = { undo: "Undo" };
 
 export interface UndoableAction {
     /** Runs the action; called right away, without asking first. */
@@ -27,7 +27,7 @@ export interface UndoableAction {
 export interface UndoToastOptions {
     /** `add` of the `useToasts` that feeds the page's `ToastViewport`. */
     addToast: (toast: NewToast) => string;
-    /** Texts; English defaults. */
+    /** Texts for this instance, instead of the translated ones. */
     labels?: Partial<UndoToastLabels>;
 }
 
@@ -36,7 +36,8 @@ export interface UndoToastOptions {
  * an action could not run, e.g. "“logo.svg” is still in use · nothing deleted". Keep asking only before data is lost for good.
  */
 export function useUndoToast({ addToast, labels: labelsProp }: UndoToastOptions) {
-    const undoLabel = labelsProp?.undo ?? defaultLabels.undo;
+    const intl = useIntl();
+    const undoLabel = labelsProp?.undo ?? intl.formatMessage({ id: "dextinity.ui.undoToast.undo", defaultMessage: "Undo" });
 
     const perform = useCallback(
         ({ run, undo, message, undoneMessage, icon, undoneIcon }: UndoableAction) => {

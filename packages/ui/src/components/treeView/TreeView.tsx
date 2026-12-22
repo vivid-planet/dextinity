@@ -1,3 +1,5 @@
+"use client";
+
 import { clsx } from "clsx";
 import {
     type DragEvent,
@@ -18,9 +20,10 @@ import { useMergedRef } from "../../utils/useMergedRef";
 import { Checkbox } from "../checkbox/Checkbox";
 import { Icon } from "../icon/Icon";
 import { useKeyboardShortcutPlatform } from "../keyboardShortcut/keyboardShortcutPlatform";
-import { matchesKeyboardShortcut } from "../keyboardShortcut/useKeyboardShortcut";
+import { matchesKeyboardShortcut } from "../keyboardShortcut/matchesKeyboardShortcut";
 import { StatusIndicator, type StatusIndicatorStatus } from "../statusIndicator/StatusIndicator";
 import { readTooltipDelay, Tooltip } from "../tooltip/Tooltip";
+import { defaultTreeViewLabels } from "./defaultTreeViewLabels";
 import styles from "./TreeView.module.scss";
 
 /** A node of a `TreeView`. */
@@ -79,11 +82,6 @@ export interface TreeViewLabels {
     /** Describes a node's `count` to screen readers, e.g. "3 items inside". */
     count: (count: number) => string;
 }
-
-export const defaultTreeViewLabels: TreeViewLabels = {
-    hiddenInMenu: "Hidden in menu",
-    count: (count) => (count === 1 ? "1 item inside" : `${count} items inside`),
-};
 
 export interface TreeViewSlotProps {
     /** Props for each `row` slot, the visible line of a node. */
@@ -196,11 +194,6 @@ function isDescendantOrSelf(parents: Map<string, string | undefined>, id: string
         current = parents.get(current);
     }
     return false;
-}
-
-/** Returns the ids of the nodes with children, e.g. to expand all of them. */
-export function getExpandableTreeNodeIds(nodes: TreeNode[]): string[] {
-    return nodes.flatMap((node) => (node.children != null && node.children.length > 0 ? [node.id, ...getExpandableTreeNodeIds(node.children)] : []));
 }
 
 /** Returns the ids of the nodes matching `filter` and of their ancestors. */

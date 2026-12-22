@@ -18,7 +18,10 @@ A component doesn't keep its own value. Give it the value and a handler that set
 
 ## Text
 
-A component shows only the text that you give it in its props. When it needs text of its own, such as "Close", it takes a `labels` prop with English defaults. Set `labels` to translate this text.
+A component shows only the text that you give it in its props.
+When it needs text of its own, such as "Close", it takes it from react-intl, so wrap the application in `IntlProvider` and give it the translated messages.
+In a Server Component, call `setUiServerIntl` from `@dextinity/ui/server` in the layout and in every page instead.
+Set the `labels` prop to replace a text of one component.
 
 ## Styles
 

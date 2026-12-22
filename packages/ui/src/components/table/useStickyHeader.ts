@@ -1,3 +1,5 @@
+"use client";
+
 import { type RefObject, useLayoutEffect } from "react";
 
 // Same breakpoint as `$short-viewport` in `TableRoot.module.scss`

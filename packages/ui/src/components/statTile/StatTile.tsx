@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 
+import { useIntl } from "#intl";
+
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import type { IconName } from "../icon/iconRegistry";
@@ -38,12 +40,6 @@ export interface StatTileLabels {
     /** Announced for a flat trend. */
     trendFlat: string;
 }
-
-const defaultLabels: StatTileLabels = {
-    trendUp: "Rising",
-    trendDown: "Falling",
-    trendFlat: "Steady",
-};
 
 const trendIcon: Record<StatTileTrend, IconName> = {
     up: "trend-up",
@@ -84,7 +80,13 @@ export const StatTile = forwardRef<HTMLDivElement, StatTileProps>(function StatT
     ref,
 ) {
     const ownerState: StatTileOwnerState = { trend };
-    const labels = { ...defaultLabels, ...labelsProp };
+    const intl = useIntl();
+    const labels: StatTileLabels = {
+        trendUp: intl.formatMessage({ id: "dextinity.ui.statTile.trendUp", defaultMessage: "Rising" }),
+        trendDown: intl.formatMessage({ id: "dextinity.ui.statTile.trendDown", defaultMessage: "Falling" }),
+        trendFlat: intl.formatMessage({ id: "dextinity.ui.statTile.trendFlat", defaultMessage: "Steady" }),
+        ...labelsProp,
+    };
 
     const valueProps = resolveSlotProps<StatTileOwnerState, "div", "div">({
         ownProps: { className: styles.value },

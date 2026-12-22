@@ -1,7 +1,7 @@
 import { type ApolloClient, gql } from "@apollo/client";
-import { deepEqual } from "fast-equals";
 
 import type { ReplaceDependencyObject } from "../../blocks/types";
+import { contentScopesAreEqual } from "../../contentScope/utils/contentScopeRules";
 import type { GQLImageCropAreaInput } from "../../graphql.generated";
 import type {
     GQLCopyFilesToScopeMutation,
@@ -70,7 +70,7 @@ export async function copyDamFilesToScope({
         if (!handledFileIds.has(file.id)) {
             handledFileIds.add(file.id);
 
-            if (!deepEqual(file.scope, targetDamScope)) {
+            if (!contentScopesAreEqual(file.scope, targetDamScope)) {
                 // TODO eventually handle multiple files in one request for better performance
                 const { data } = await client.query<GQLFindCopiesOfFileInScopeQuery, GQLFindCopiesOfFileInScopeQueryVariables>({
                     query: findCopiesOfFileInScopeQuery,
@@ -96,7 +96,7 @@ export async function copyDamFilesToScope({
     if (filesToCopy.length > 0) {
         const sourceScopes: Record<string, unknown>[] = [];
         for (const { scope } of filesToCopy) {
-            if (scope && Object.keys(scope).length > 0 && !sourceScopes.some((sourceScope) => deepEqual(sourceScope, scope))) {
+            if (scope && Object.keys(scope).length > 0 && !sourceScopes.some((sourceScope) => contentScopesAreEqual(sourceScope, scope))) {
                 sourceScopes.push(scope);
             }
         }

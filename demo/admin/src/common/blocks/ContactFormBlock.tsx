@@ -8,4 +8,5 @@ export const ContactFormBlock: BlockInterface<ContactFormBlockData, Record<strin
     displayName: <FormattedMessage id="blocks.contactForm" defaultMessage="Contact Form" />,
     defaultValues: () => ({}),
     category: BlockCategory.Form,
+    extractTextContents: () => [],
 };

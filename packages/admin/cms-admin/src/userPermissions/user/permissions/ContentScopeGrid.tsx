@@ -3,11 +3,11 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { Button, DeleteDialog, FieldSet, type GridColDef, Loading } from "@dextinity/admin";
 import { Add, Delete } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
-import { deepEqual } from "fast-equals";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ContentScope } from "../../../contentScope/Provider";
+import { contentScopesAreEqual } from "../../../contentScope/utils/contentScopeRules";
 import { deduplicateContentScopes } from "../../utils/deduplicateContentScopes";
 import { AddContentScopeDialog } from "./AddContentScopeDialog";
 import { ContentScopeDataGrid } from "./ContentScopeDataGrid";
@@ -69,14 +69,14 @@ export const ContentScopeGrid = ({ userId }: { userId: string }) => {
     const hasAllContentScopes =
         data.availableContentScopes.length > 0 &&
         data.availableContentScopes.every((availableContentScope) =>
-            data.assignedContentScopes.byRule.some((scope) => deepEqual(scope, availableContentScope.scope)),
+            data.assignedContentScopes.byRule.some((scope) => contentScopesAreEqual(scope, availableContentScope.scope)),
         );
 
     // The manually assigned scopes as persisted, taken directly from the API (not derived by subtracting the rule-based
     // scopes), so a scope that is both manually assigned and rule-based is preserved and not silently dropped on the next edit.
     // Only manually assigned scopes can be deleted here.
     const manualContentScopes = deduplicateContentScopes(data.assignedContentScopes.manual);
-    const isManualScope = (scope: ContentScope) => manualContentScopes.some((manualScope) => deepEqual(manualScope, scope));
+    const isManualScope = (scope: ContentScope) => manualContentScopes.some((manualScope) => contentScopesAreEqual(manualScope, scope));
 
     // Show manually assigned scopes before purely rule-based ones (sort is stable, so the order within each group is preserved).
     const sortedContentScopes = [...userContentScopes].sort((a, b) => Number(isManualScope(b)) - Number(isManualScope(a)));
@@ -90,13 +90,13 @@ export const ContentScopeGrid = ({ userId }: { userId: string }) => {
     };
 
     const handleAddScope = async (scope: ContentScope) => {
-        if (!manualContentScopes.some((contentScope) => deepEqual(contentScope, scope))) {
+        if (!manualContentScopes.some((contentScope) => contentScopesAreEqual(contentScope, scope))) {
             await setManualContentScopes([...manualContentScopes, scope]);
         }
     };
 
     const handleDeleteScope = async (scope: ContentScope) => {
-        await setManualContentScopes(manualContentScopes.filter((contentScope) => !deepEqual(contentScope, scope)));
+        await setManualContentScopes(manualContentScopes.filter((contentScope) => !contentScopesAreEqual(contentScope, scope)));
     };
 
     const additionalColumns: GridColDef<ContentScope>[] = [

@@ -21,9 +21,11 @@
     // Stacking level of the skip link while it has focus, above the header and the sticky toolbar
     --dextinity-table-root-skip-link-layer: 3;
 
-    // Distance from the top of the window, or of the scroll container around the table, at which the toolbar and header stick, below
-    // the top bar of the `AppShell`. Set it to `0px` in a scroll container without a top bar, e.g. the body of a `Drawer`
+    // Distance from the top of the window at which the toolbar and header stick, below the top bar of the `AppShell`
     --dextinity-table-root-sticky-offset: var(--dextinity-layout-sticky-offset);
+    // Distance from the top edge of a scroll container around the table, e.g. the body of a `Drawer`, at which the toolbar and header
+    // stick, over the container's padding
+    --dextinity-table-root-scroll-container-sticky-offset: 0px;
     // Fill of the sticky toolbar and header while the rows scroll behind them
     --dextinity-table-root-sticky-background: var(--dextinity-material-glass-strong);
     // Blur of the rows behind the sticky toolbar and header

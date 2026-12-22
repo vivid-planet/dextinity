@@ -1,5 +1,63 @@
 # @comet/eslint-plugin
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 74914a3: Convert to an ESM-only package
+
+    The package now has `"type": "module"` and an `exports` map. It can no longer be loaded with `require()`, and private files can no longer be imported via `@dextinity/eslint-plugin/lib/...`.
+
+    If you use the plugin through `@dextinity/eslint-config` or `@dextinity/oxlint-config`, no changes are required.
+
+    If you use the plugin directly, import it as an ES module:
+
+    ```js
+    // eslint.config.mjs
+    import dextinityPlugin from "@dextinity/eslint-plugin";
+
+    export default [
+        {
+            plugins: { "@dextinity": dextinityPlugin },
+            rules: { "@dextinity/no-private-sibling-import": "error" },
+        },
+    ];
+    ```
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+### Minor Changes
+
+- 18b8c64: Add `no-next-public-env` rule
+
+    The rule reports reading `process.env.NEXT_PUBLIC_*` variables. Next.js inlines them at build time, so they can't differ between environments. Use site configs or a custom provider instead.
+
+    The rule works with ESLint and as an oxlint JS plugin. The `nextjs` preset of `@dextinity/oxlint-config` enables it.
+
+### Patch Changes
+
+- 1cbbe7d: Add documentation for all rules
+
+    Each rule now has `meta.docs` with a description and a link to its documentation, so editors show the link next to a reported problem.
+
+- f24d20a: Fall back to the default for each missing option of the `no-other-module-relative-import` rule
+
+    Previously, passing only `sourceRoot` or only `sourceRootAlias` left the other option `undefined` instead of using its default (`./src` / `@src`).
+
+- 838f076: Allow spec and test files to import the private siblings of the file they test in `no-private-sibling-import`
+
+    `X.spec.tsx` and `X.test.tsx` may now import `./X.gql` and `./X.sc`. Importing the private sibling of another file, e.g. `./Y.gql`, is still reported.
+
+## 10.17.0
+
+### Patch Changes
+
+- 838f076: Allow spec and test files to import the private siblings of the file they test in `no-private-sibling-import`
+
+    `X.spec.tsx` and `X.test.tsx` may now import `./X.gql` and `./X.sc`. Importing the private sibling of another file, e.g. `./Y.gql`, is still reported.
+
 ## 10.16.0
 
 No changes in this release.

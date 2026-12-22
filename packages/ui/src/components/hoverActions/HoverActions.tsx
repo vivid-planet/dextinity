@@ -5,7 +5,7 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import styles from "./HoverActions.module.scss";
 
-type HoverActionsPlacement = "end" | "top-end";
+export type HoverActionsPlacement = "end" | "top-end";
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.

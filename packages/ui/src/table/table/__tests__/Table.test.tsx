@@ -53,10 +53,9 @@ function JobAdsTable({
 
 describe("Table", () => {
     it("renders the contract classes", () => {
-        render(<JobAdsTable jobAds={[]} emptyState="No job ads" pageSize={10} />);
+        render(<JobAdsTable jobAds={[{ id: "1", title: "Senior UX Designer", applicants: 12 }]} pageSize={10} />);
 
         expect(screen.getByRole("table").closest(".dextinityTableRoot")).toHaveClass("dextinityTable");
-        expect(screen.getByRole("cell", { name: "No job ads" })).toHaveClass("dextinityTable__emptyState");
         expect(screen.getByText("Actions")).toHaveClass("dextinityTable__hiddenTitle");
         expect(screen.getByRole("navigation")).toHaveClass("dextinityTable__pagination");
     });
@@ -97,10 +96,14 @@ describe("Table", () => {
         expect(within(row).getAllByRole("cell")[2]).toHaveClass("dextinityTableActionsCell");
     });
 
-    it("shows the empty state in one cell across all columns", () => {
-        render(<JobAdsTable jobAds={[]} emptyState="No job ads" />);
+    it("shows only the empty state in one cell across all columns, without the header row and the page controls", () => {
+        render(<JobAdsTable jobAds={[]} emptyState="No job ads" pageSize={10} />);
 
         expect(screen.getByRole("cell", { name: "No job ads" })).toHaveAttribute("colspan", "3");
+        expect(screen.getByRole("cell", { name: "No job ads" })).toHaveClass("dextinityTable__emptyState");
+        expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();
+        expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+        expect(screen.queryByRole("link")).not.toBeInTheDocument();
     });
 
     it("passes the props of getRowProps to the row", () => {

@@ -118,3 +118,15 @@ export const LastPage: Story = {
         await expect(canvas.getByRole("button", { name: "Previous page" })).toBeEnabled();
     },
 };
+
+/**
+ * Without `total`, Pagination shows only the previous and next buttons.
+ */
+export const UnknownTotal: Story = {
+    args: {
+        page: 2,
+        total: undefined,
+        hasNextPage: true,
+        pageEntryCount: 10,
+    },
+};

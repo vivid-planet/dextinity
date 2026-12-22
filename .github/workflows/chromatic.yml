@@ -27,19 +27,19 @@ jobs:
             - run: pnpm --recursive --filter '@dextinity/*admin*' --filter '@dextinity/mail-react' --filter '@dextinity/eslint-plugin' --filter '@dextinity/cli' --filter '@dextinity/site-nextjs...' run build
 
             - name: Publish dextinity-admin to Chromatic
-              uses: chromaui/action@v18
+              uses: chromaui/action@v19
               with:
                   projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN_ADMIN }}
                   workingDir: packages/admin/admin
 
             - name: Publish dextinity-cms-admin to Chromatic
-              uses: chromaui/action@v18
+              uses: chromaui/action@v19
               with:
                   projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN_CMS_ADMIN }}
                   workingDir: packages/admin/cms-admin
 
             - name: Publish dextinity-mail-react to Chromatic
-              uses: chromaui/action@v18
+              uses: chromaui/action@v19
               with:
                   projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN_MAIL_REACT }}
                   workingDir: packages/mail-react
@@ -51,13 +51,13 @@ jobs:
                   workingDir: packages/ui
 
             - name: Publish dextinity-demo-site to Chromatic
-              uses: chromaui/action@v18
+              uses: chromaui/action@v19
               with:
                   projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN_DEMO_SITE }}
                   workingDir: demo/site
 
             - name: Publish dextinity-demo-admin to Chromatic
-              uses: chromaui/action@v18
+              uses: chromaui/action@v19
               with:
                   projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN_DEMO_ADMIN }}
                   workingDir: demo/admin

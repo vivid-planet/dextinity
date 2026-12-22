@@ -1,4 +1,5 @@
 import {
+    CrudMoreActionsMenu,
     FieldSet,
     FillSpace,
     FullHeightContent,
@@ -16,7 +17,7 @@ import {
     ToolbarBackButton,
     useStackSwitch,
 } from "@dextinity/admin";
-import { ContentScopeIndicator } from "@dextinity/cms-admin";
+import { ActionLogMenuItem, ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
 import { useIntl } from "react-intl";
 
 import { ProductForm } from "./ProductForm";
@@ -25,12 +26,13 @@ import { ProductsGrid } from "./ProductsGrid";
 import { ProductVariantForm } from "./ProductVariantForm";
 import { ProductVariantsGrid } from "./ProductVariantsGrid";
 
-const FormToolbar = () => (
+const FormToolbar = ({ id }: { id?: string }) => (
     <StackToolbar>
         <ToolbarBackButton />
         <ToolbarAutomaticTitleItem />
         <FillSpace />
         <ToolbarActions>
+            {id && <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="dialog" entity="Product" entityId={id} />]} />}
             <SaveBoundarySaveButton />
         </ToolbarActions>
     </StackToolbar>
@@ -45,7 +47,9 @@ const ProductsPage = () => {
         <Stack topLevelTitle={intl.formatMessage({ id: "products.products", defaultMessage: "Products" })}>
             <ProductsStackSwitch initialPage="grid">
                 <StackPage name="grid">
-                    <StackToolbar scopeIndicator={<ContentScopeIndicator global />} />
+                    <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
+                        <ToolbarAutomaticTitleItem />
+                    </StackToolbar>
                     <StackMainContent fullHeight>
                         <ProductsGrid />
                     </StackMainContent>
@@ -53,7 +57,7 @@ const ProductsPage = () => {
                 <StackPage name="edit" title={intl.formatMessage({ id: "products.editProduct", defaultMessage: "Edit product" })}>
                     {(selectedProductId) => (
                         <SaveBoundary>
-                            <FormToolbar />
+                            <FormToolbar id={selectedProductId} />
                             <StackMainContent>
                                 <RouterTabs>
                                     <RouterTab
@@ -95,6 +99,16 @@ const ProductsPage = () => {
                                                             <ToolbarAutomaticTitleItem />
                                                             <FillSpace />
                                                             <ToolbarActions>
+                                                                <CrudMoreActionsMenu
+                                                                    overallActions={[
+                                                                        <ActionLogMenuItem
+                                                                            key="actionLog"
+                                                                            openIn="dialog"
+                                                                            entity="ProductVariant"
+                                                                            entityId={selectedProductVariantId}
+                                                                        />,
+                                                                    ]}
+                                                                />
                                                                 <SaveBoundarySaveButton />
                                                             </ToolbarActions>
                                                         </StackToolbar>
@@ -149,6 +163,13 @@ const ProductsPage = () => {
                             </FieldSet>
                         </StackMainContent>
                     </SaveBoundary>
+                </StackPage>
+                <StackPage name="action-log" title={intl.formatMessage({ id: "products.actionLog", defaultMessage: "Action Log" })}>
+                    <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
+                        <ToolbarBackButton />
+                        <ToolbarAutomaticTitleItem />
+                    </StackToolbar>
+                    <ActionLogsGrid entity="Product" />
                 </StackPage>
             </ProductsStackSwitch>
         </Stack>

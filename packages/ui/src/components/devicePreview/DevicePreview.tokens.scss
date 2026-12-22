@@ -1,29 +1,57 @@
 @mixin tokens {
     // Minimum height of the preview
     --dextinity-device-preview-min-height: 420px;
-    // Corner radius of the preview
-    --dextinity-device-preview-radius: calc(var(--dextinity-radius-field) * 1.15);
-    // Fill of the preview behind the device frame
-    --dextinity-device-preview-background: var(--dextinity-color-surface-sunken);
-    // Outline of the preview
-    --dextinity-device-preview-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-line-strong);
-    // Minimum height of the toolbar above the frame
-    --dextinity-device-preview-toolbar-height: 48px;
-    // Color of the page URL in the toolbar
+    // Corner radius of the preview; matches a panel, since it sits next to the editor's panels
+    --dextinity-device-preview-radius: var(--dextinity-radius-panel);
+    // Fill of the preview around the toolbar and the viewport; glass like a panel
+    --dextinity-device-preview-background: var(--dextinity-material-glass);
+    // Blur of the backdrop behind the preview
+    --dextinity-device-preview-blur: var(--dextinity-material-blur);
+    // Edge of the preview
+    --dextinity-device-preview-shadow: var(--dextinity-material-edge-shadow);
+    // Padding around the toolbar and the viewport
+    --dextinity-device-preview-padding: var(--dextinity-space-1-5);
+    // Minimum height of the toolbar above the viewport
+    --dextinity-device-preview-toolbar-height: 44px;
+    // Fill of the address field in the toolbar
+    --dextinity-device-preview-address-background: var(--dextinity-color-fill-subtle);
+    // Height of the address field
+    --dextinity-device-preview-address-height: 30px;
+    // Color of the page URL and the size in the address field
     --dextinity-device-preview-url-foreground: var(--dextinity-color-text-subtle);
-    // Space between the device frame and the edges of the preview
-    --dextinity-device-preview-viewport-padding: var(--dextinity-space-1) 14px var(--dextinity-space-4);
 
-    // Corner radius of the device frame
-    --dextinity-device-preview-frame-radius: 10px;
-    // Fill of the device frame; fixed white, since the page brings its own design
+    // Fill of the viewport the device stands on
+    --dextinity-device-preview-viewport-background: var(--dextinity-color-surface-sunken);
+    // Corner radius of the viewport
+    --dextinity-device-preview-viewport-radius: var(--dextinity-radius-item);
+    // Space between a device and the edges of the viewport; the responsive view fills the viewport
+    --dextinity-device-preview-viewport-padding: var(--dextinity-space-4);
+
+    // Fill of the screen; fixed white, since the page brings its own design
     --dextinity-device-preview-frame-background: oklch(1 0 0);
-    // Outline and drop shadow of the device frame
-    --dextinity-device-preview-frame-shadow: 0 0 0 1px oklch(0 0 0 / 0.08), 0 18px 40px -24px oklch(0 0 0 / 0.45);
-    // Fill that covers the frame while the page loads; white like the frame
+    // Fill that covers the screen while the page loads; white like the screen
     --dextinity-device-preview-loading-background: oklch(1 0 0 / 0.72);
+    // Drop shadow of a device frame
+    --dextinity-device-preview-device-shadow: 0 0 0 1px oklch(0 0 0 / 0.08), 0 24px 48px -28px oklch(0 0 0 / 0.5);
+
+    // The browser window around the desktop view: its title bar, edge, and corner radius
+    --dextinity-device-preview-window-background: var(--dextinity-color-surface-raised);
+    --dextinity-device-preview-window-bar-height: 26px;
+    --dextinity-device-preview-window-edge: 1px;
+    --dextinity-device-preview-window-radius: 10px;
+    // Color of the three dots in the window's title bar
+    --dextinity-device-preview-window-dot: var(--dextinity-color-line-strong);
+
+    // The hardware around the tablet and the phone; fixed dark, like the devices
+    --dextinity-device-preview-bezel-background: oklch(0.22 0.008 260);
+    --dextinity-device-preview-tablet-bezel: 12px;
+    --dextinity-device-preview-tablet-radius: 30px;
+    --dextinity-device-preview-phone-bezel: 9px;
+    --dextinity-device-preview-phone-radius: 44px;
+    // Height of the phone's status bar with the camera, which the page doesn't cover
+    --dextinity-device-preview-phone-status-bar-height: 30px;
 }
 
 @mixin high-contrast-tokens {
-    --dextinity-device-preview-frame-shadow: 0 0 0 1px var(--dextinity-color-text);
+    --dextinity-device-preview-device-shadow: 0 0 0 1px var(--dextinity-color-text);
 }

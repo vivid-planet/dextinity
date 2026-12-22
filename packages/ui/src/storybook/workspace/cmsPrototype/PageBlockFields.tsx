@@ -4,7 +4,6 @@ import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
 import { BlockListHeader } from "../../../components/blockList/BlockListHeader";
 import { BulkActionBar, type BulkActionBarAction } from "../../../components/bulkActionBar/BulkActionBar";
-import { Button } from "../../../components/button/Button";
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
@@ -524,41 +523,46 @@ export function PageBlockFields({ block, place, isHiddenByParent }: { block: Pag
                         {visibilityText(block, isHiddenByParent)}
                     </span>
                 </span>
-                <Button
-                    variant="outlined"
-                    color="secondary"
-                    size="small"
-                    startIcon={<Icon name={block.visible ? "eye-off" : "eye"} />}
-                    onClick={() => actions.setVisible([block.id], !block.visible)}
-                >
-                    {block.visible ? "Hide" : "Show"}
-                </Button>
-                <BlockMenu block={block} place={place} />
-                <span className={styles.siblingNavigation}>
-                    <Tooltip content="Previous block · ⌥↑">
+                <span className={styles.openBlockActions}>
+                    <Tooltip content={block.visible ? "Hide · not shown on the website" : "Show on the website"}>
                         <IconButton
                             variant="text"
                             color="secondary"
                             size="small"
-                            aria-label="Previous block"
-                            disabled={place.previousId == null}
-                            onClick={() => place.previousId != null && actions.open(place.previousId)}
+                            aria-label="Hide"
+                            aria-pressed={!block.visible}
+                            onClick={() => actions.setVisible([block.id], !block.visible)}
                         >
-                            <Icon name="chevron-up" />
+                            <Icon name={block.visible ? "eye" : "eye-off"} />
                         </IconButton>
                     </Tooltip>
-                    <Tooltip content="Next block · ⌥↓">
-                        <IconButton
-                            variant="text"
-                            color="secondary"
-                            size="small"
-                            aria-label="Next block"
-                            disabled={place.nextId == null}
-                            onClick={() => place.nextId != null && actions.open(place.nextId)}
-                        >
-                            <Icon name="chevron-down" />
-                        </IconButton>
-                    </Tooltip>
+                    <span className={styles.siblingNavigation}>
+                        <Tooltip content="Previous block · ⌥↑">
+                            <IconButton
+                                variant="text"
+                                color="secondary"
+                                size="small"
+                                aria-label="Previous block"
+                                disabled={place.previousId == null}
+                                onClick={() => place.previousId != null && actions.open(place.previousId)}
+                            >
+                                <Icon name="chevron-up" />
+                            </IconButton>
+                        </Tooltip>
+                        <Tooltip content="Next block · ⌥↓">
+                            <IconButton
+                                variant="text"
+                                color="secondary"
+                                size="small"
+                                aria-label="Next block"
+                                disabled={place.nextId == null}
+                                onClick={() => place.nextId != null && actions.open(place.nextId)}
+                            >
+                                <Icon name="chevron-down" />
+                            </IconButton>
+                        </Tooltip>
+                    </span>
+                    <BlockMenu block={block} place={place} />
                 </span>
             </div>
             {block.type === "space" && <SpaceFields block={block} />}

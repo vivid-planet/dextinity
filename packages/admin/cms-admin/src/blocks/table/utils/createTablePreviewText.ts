@@ -9,7 +9,8 @@ export function getPlainTexts(previewContents: PreviewContent[]): string[] {
     );
 }
 
-function getCellValuesRowByRow<CellState>({ rows, columns }: TableBlockState<CellState>): CellState[] {
+// The grid does not show a cell value whose column was removed, so users cannot edit it. The API also treats such a cell as invisible.
+export function getCellValuesRowByRow<CellState>({ rows, columns }: TableBlockState<CellState>): CellState[] {
     return rows.flatMap((row) =>
         columns.flatMap((column) => row.cellValues.filter((cellValue) => cellValue.columnId === column.id).map((cellValue) => cellValue.value)),
     );

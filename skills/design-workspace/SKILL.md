@@ -15,7 +15,7 @@ The Workbench is a story of the `@dextinity/ui` Storybook: `Workbench/Shell` (`p
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | A page or component in progress, to look at it | A story in `src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx`; the Storybook lists `Workspace` first                         |
 | A clickable prototype of an app                | A story in `src/storybook/workspace/__stories__/WorkspacePrototypes.stories.tsx`, plus its entry in `src/storybook/workspace/prototypes.ts` |
-| A change to a component the designer asked for | The component itself, in its own pull request, as any other change of the package                                                           |
+| A change to a component the designer agreed to | The component itself, in its own pull request, as any other change of the package                                                           |
 
 Keep each change that is meant for review on its own branch, so it can become its own pull request (see [Pull requests](#pull-requests)). The designer's link shows a branch that merges all of them (see [The link](#the-link)).
 
@@ -32,13 +32,15 @@ To add a page, add it to `renderPage` and to `designedPageIds` in `prototypes.ts
 
 ### From prototype to library
 
-The prototypes are where the library's design is worked out, so an improvement in a prototype doesn't end there. Once the designer has agreed to it, bring it into the library in its own branch:
+The prototypes are where the library's design is worked out, in two steps:
 
-- A behavior or prop of a component goes into the component in `src/components/`.
-- A page goes into its page type: the layout component and its story under `Page types`.
-- A rule that applies to several page types goes into its story under `Patterns`.
+1. **Iterate.** While the designer is still trying out an idea, build it in the prototype, or a single part as a story on the canvas, and update the link so they can try it. Leave the library as it is: ideas change or get dropped in this step, and each one that reached the library would have to be taken out again.
+2. **Bring it into the library.** Ask the designer whether the result can go into the library once you judge it settled: the last rounds only refined details, and nothing open remains that would change its structure. Judge this from the work, not from a number of rounds. With the question, list what would go where: which components, page types and patterns change or are added, and what stays in the prototype. Once the designer agrees, move it into the library in its own branch:
+    - A behavior or prop of a component goes into the component in `src/components/`.
+    - A page goes into its page type: the layout component and its story under `Page types`.
+    - A rule that applies to several page types goes into its story under `Patterns`.
 
-Then switch the prototype to the library version and delete what the prototype built itself, such as styles that target a component's internal classes. Only what belongs to the prototype's own domain stays in the prototype, such as its sample data or the slugs and redirects of the CMS page tree.
+    Then switch the prototype to the library version and delete what the prototype built itself, such as styles that target a component's internal classes. Only what belongs to the prototype's own domain stays in the prototype, such as its sample data or the slugs and redirects of the CMS page tree.
 
 ## The link
 

@@ -2365,8 +2365,8 @@ importers:
         specifier: ^0.6.3
         version: 0.6.3
       '@golevelup/ts-vitest':
-        specifier: ^4.0.1
-        version: 4.0.1(vitest@5.1.2)
+        specifier: ^4.0.2
+        version: 4.0.2(vitest@5.1.2)
       '@kubernetes/client-node':
         specifier: ^2.0.3
         version: 2.0.3(bare-buffer@3.7.4)(supports-color@8.1.1)
@@ -5605,8 +5605,8 @@ packages:
       '@nestjs/common': ^11.1.21
       '@nestjs/core': ^11.1.21
 
-  '@golevelup/ts-vitest@4.0.1':
-    resolution: {integrity: sha512-Goch9LEndGfd6PxRgB3XiE6M3j7xd1uKRTZjjK+PIOZ+4okSiugwl8qlqkIP7jRMKj9rO2wVBIZlcfKLhvyJhQ==}
+  '@golevelup/ts-vitest@4.0.2':
+    resolution: {integrity: sha512-6U5/m4+nsJcNton503DgP2V729ZhymlfvHYoDkUdgVQATad2b62UVj2tOBpVkmivA66qzSb4tofewaXolHmx+Q==}
     peerDependencies:
       vitest: '>=2.0.0'
 
@@ -22794,7 +22794,7 @@ snapshots:
       '@nestjs/common': 11.2.14(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core': 11.2.14(@nestjs/common@11.2.14(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@11.2.14)(reflect-metadata@0.2.2)(rxjs@7.8.2)
 
-  '@golevelup/ts-vitest@4.0.1(vitest@5.1.2)':
+  '@golevelup/ts-vitest@4.0.2(vitest@5.1.2)':
     dependencies:
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@28.1.0(@noble/hashes@1.8.2)(supports-color@8.1.1))(msw@3.0.11(@types/node@24.19.5)(graphql@16.15.0)(supports-color@8.1.1)(typescript@5.9.3)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1))
 

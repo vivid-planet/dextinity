@@ -667,6 +667,18 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                     <Icon name={isLiveView ? "eye" : "eye-off"} />
                 </IconButton>
             </Tooltip>
+            <Tooltip content={preferences.showLayoutHighlights ? "Hide spaces and anchors" : "Highlight spaces and anchors"}>
+                <IconButton
+                    variant="text"
+                    color="secondary"
+                    size="small"
+                    aria-label="Highlight spaces and anchors"
+                    aria-pressed={preferences.showLayoutHighlights}
+                    onClick={() => updatePreferences({ showLayoutHighlights: !preferences.showLayoutHighlights })}
+                >
+                    <Icon name="highlight" />
+                </IconButton>
+            </Tooltip>
             <Tooltip content="Open in a new tab">
                 <IconButton
                     variant="text"
@@ -726,6 +738,7 @@ export function CmsPageEditor({ page, trail, version = "v1" }: { page: SitePage;
                             hoveredId={hoveredId}
                             device={previewDevice}
                             isLiveView={isLiveView}
+                            showLayoutHighlights={preferences.showLayoutHighlights}
                             onSelect={(id) => {
                                 open(id);
                                 setPane("editor");

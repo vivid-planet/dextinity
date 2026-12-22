@@ -49,6 +49,8 @@ interface PreviewProps {
     device: PreviewDevice;
     /** Leaves out hidden blocks and the editor's marks, so the page looks as it does live. */
     isLiveView: boolean;
+    /** Shows spaces as hatched areas and anchors by their name; without, both are left as empty as on the website. */
+    showLayoutHighlights: boolean;
     onSelect: (id: string) => void;
     onHover: (id: string | null) => void;
     onSpaceChange: (id: string, fields: Record<string, string>, source: SpaceChangeSource) => void;
@@ -427,6 +429,7 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
         <div
             className={styles.previewPage}
             data-live={props.isLiveView ? "" : undefined}
+            data-highlights={props.showLayoutHighlights ? "" : undefined}
             data-dragging={props.dragType != null ? "" : undefined}
             onMouseLeave={() => props.onHover(null)}
         >

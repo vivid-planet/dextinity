@@ -418,7 +418,7 @@
         transition: none;
     }
 
-    .previewPage[data-live] & {
+    .previewPage:not([data-highlights]) & {
         background: none;
         box-shadow: none;
     }
@@ -438,7 +438,7 @@
         opacity: 1;
     }
 
-    .previewPage[data-live] & {
+    .previewPage:not([data-highlights]) & {
         display: none;
     }
 }
@@ -553,6 +553,11 @@
 
 .previewAnchor {
     display: inline-block;
+
+    .previewPage:not([data-highlights]) & {
+        display: none;
+    }
+
     padding: 0 4px;
     border: 1px dashed #c9c3b8;
     color: #8a8478;

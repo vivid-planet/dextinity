@@ -1,7 +1,8 @@
 import { createColumnHelper, type TableOptions } from "@tanstack/react-table";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { render } from "../../../intl/__tests__/renderWithIntl";
 import { selectionColumn } from "../selectionColumn";
 import { Table } from "../Table";
 import { TableColumnsButton } from "../TableColumnsButton";

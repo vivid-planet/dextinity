@@ -15,6 +15,9 @@ export default defineConfig({
         lib: {
             entry: {
                 index: "./src/index.ts",
+                server: "./src/server.ts",
+                // The target of `#intl` in `package.json`, which the build doesn't follow, so it would drop the exports
+                "intl/serverIntl": "./src/intl/serverIntl.ts",
                 "table/index": "./src/table/index.ts",
             },
             formats: ["es"],

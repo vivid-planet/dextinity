@@ -3,13 +3,14 @@
 import { clsx } from "clsx";
 import { forwardRef, type HTMLAttributes, useState } from "react";
 
+import { useIntl } from "#intl";
+
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import { IconButton } from "../iconButton/IconButton";
 import { Menu } from "../menu/Menu";
 import { MenuRadioGroup } from "../menu/MenuRadioGroup";
 import { MenuRadioItem } from "../menu/MenuRadioItem";
-import { defaultPaginationLabels } from "./defaultPaginationLabels";
 import styles from "./Pagination.module.scss";
 
 /**
@@ -65,7 +66,7 @@ interface PaginationBaseProps extends Omit<HTMLAttributes<HTMLElement>, "classNa
      * @defaultValue `[10, 25, 50, 100]`
      */
     pageSizeOptions?: number[];
-    /** Texts for translation; missing keys fall back to `defaultPaginationLabels`. */
+    /** Texts for this instance, instead of the translated ones. */
     labels?: Partial<PaginationLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
@@ -138,7 +139,19 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
     },
     ref,
 ) {
-    const labels = { ...defaultPaginationLabels, ...labelsProp };
+    const intl = useIntl();
+    const labels: PaginationLabels = {
+        navigation: intl.formatMessage({ id: "dextinity.ui.pagination.navigation", defaultMessage: "Pagination" }),
+        pageSize: intl.formatMessage({ id: "dextinity.ui.pagination.pageSize", defaultMessage: "Per page" }),
+        range: (from, to, total) =>
+            intl.formatMessage({ id: "dextinity.ui.pagination.range", defaultMessage: "{from}–{to} of {total}" }, { from, to, total }),
+        rangeWithoutTotal: (from, to) =>
+            intl.formatMessage({ id: "dextinity.ui.pagination.rangeWithoutTotal", defaultMessage: "{from}–{to}" }, { from, to }),
+        previous: intl.formatMessage({ id: "dextinity.ui.pagination.previous", defaultMessage: "Previous page" }),
+        next: intl.formatMessage({ id: "dextinity.ui.pagination.next", defaultMessage: "Next page" }),
+        page: (page) => intl.formatMessage({ id: "dextinity.ui.pagination.page", defaultMessage: "Page {page}" }, { page }),
+        ...labelsProp,
+    };
     const pageCount = total != null ? Math.max(1, Math.ceil(total / pageSize)) : undefined;
     const ownerState: PaginationOwnerState = { page, pageCount };
     const [pageSizeMenuOpen, setPageSizeMenuOpen] = useState(false);

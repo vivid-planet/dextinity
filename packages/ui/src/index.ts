@@ -87,7 +87,7 @@ export {
     type DevicePreviewProps,
     type DevicePreviewSlotProps,
 } from "./components/devicePreview/DevicePreview";
-export { Dialog, type DialogOwnerState, type DialogProps, type DialogSlotProps } from "./components/dialog/Dialog";
+export { Dialog, type DialogLabels, type DialogOwnerState, type DialogProps, type DialogSlotProps } from "./components/dialog/Dialog";
 export { DialogFormActions, type DialogFormActionsLabels, type DialogFormActionsOwnerState } from "./components/dialog/DialogFormActions";
 export { type DialogFormActionsProps, type DialogFormActionsSlotProps } from "./components/dialog/DialogFormActions";
 export { Drawer, type DrawerOwnerState, type DrawerProps, type DrawerSlotProps } from "./components/drawer/Drawer";
@@ -225,7 +225,6 @@ export {
     type PageHeaderProps,
     type PageHeaderSlotProps,
 } from "./components/pageHeader/PageHeader";
-export { defaultPaginationLabels } from "./components/pagination/defaultPaginationLabels";
 export { Pagination, type PaginationLabels, type PaginationSlotProps } from "./components/pagination/Pagination";
 export {
     type PaginationKnownTotalProps,

@@ -12,6 +12,7 @@ import { colorSchemeBackgroundDecorator } from "../src/storybook/colorSchemeBack
 import { DocsPage } from "../src/storybook/docs/DocsPage";
 import { closedOnDocsPageDecorator, openAgainAfterDocsPage, popupRoomDecorator } from "../src/storybook/docsPopups";
 import { checkDocsPopups, docsFrameDecorator } from "../src/storybook/docsPopupsCheck";
+import { intlDecorator } from "../src/storybook/intlDecorator";
 import { keyboardPlatformDecorator } from "../src/storybook/keyboardPlatformDecorator";
 import { renderSourceWithArgs } from "../src/storybook/renderSourceWithArgs";
 import { restoreMocksOnFirstRender } from "../src/storybook/restoreMocksOnFirstRender";
@@ -31,6 +32,7 @@ const preview: Preview = {
         closedOnDocsPageDecorator,
         docsFrameDecorator,
         argsUpdatesInTestsDecorator,
+        intlDecorator,
     ],
     afterEach: checkDocsPopups,
     parameters: {

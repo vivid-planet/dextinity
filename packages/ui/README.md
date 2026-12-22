@@ -114,7 +114,11 @@ Controls take no other HTML attributes than their name, description, `id`, `clas
 
 ### Text
 
-Component source contains no literal text (`react/jsx-no-literals`): every visible or accessible string comes from props, so the consuming application translates it. Where a component needs built-in strings (e.g. "Close"), it takes a `labels` prop with English defaults.
+Component source contains no literal text (`react/jsx-no-literals`): every visible or accessible string comes from props or from react-intl.
+Where a component or hook needs built-in strings (e.g. "Close"), it formats them with `useIntl` and an English `defaultMessage`; the message ids start with `dextinity.ui.`.
+Import `useIntl` from `#intl`, not from `react-intl`: in Server Components, which can't read the context of `IntlProvider`, `#intl` resolves to a version that reads the intl of `setUiServerIntl`.
+It also takes a `labels` prop, with which the application replaces a text of a single instance.
+A label that contains a value is a function of it, e.g. `page: (page: number) => string`.
 
 ### Root and primary element props
 

@@ -1,8 +1,9 @@
 import { createColumnHelper, type PaginationState } from "@tanstack/react-table";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { render } from "../../../intl/__tests__/renderWithIntl";
 import { selectionColumn } from "../selectionColumn";
 import { Table } from "../Table";
 import { type DefaultTableFeatures, useTable } from "../useTable";

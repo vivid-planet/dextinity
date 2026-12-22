@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
         ignoreBuildErrors: process.env.NODE_ENV === "production",
     },
     experimental: {
-        optimizePackageImports: ["@dextinity/site-nextjs"],
+        optimizePackageImports: ["@dextinity/site-nextjs", "@dextinity/ui"],
     },
     poweredByHeader: false,
     // Limit stale-while-revalidate for ISR pages: with a revalidate time of 7.5 minutes, Cache-Control becomes "s-maxage=450, stale-while-revalidate=450".

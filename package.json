@@ -34,7 +34,7 @@
         "dev:docs": "dev-pm start @docs",
         "dev:oauth2-proxy": "dotenv -e .env.local -e .env -- ./node_modules/.bin/oauth2-proxy",
         "dev:oidc-provider": "dotenv -e .env.local -e .env -- dev-oidc-provider",
-        "intl:extract": "formatjs extract './packages/admin/**/*.{ts,tsx}' --out-file 'lang/en.json' --ignore '**/*.{test,spec}.{ts,tsx}' --ignore './**.d.ts' --ignore './**.d.ts.map' --format simple --throws",
+        "intl:extract": "formatjs extract './packages/{admin,ui}/**/*.{ts,tsx}' --out-file 'lang/en.json' --ignore '**/*.{test,spec}.{ts,tsx}' --ignore './**.d.ts' --ignore './**.d.ts.map' --format simple --throws",
         "lint": "pnpm lint:root && pnpm --recursive run lint && pnpm lint:knip",
         "lint:ci": "pnpm lint:root && pnpm --recursive run lint:ci && pnpm lint:knip",
         "lint:fix": "pnpm --recursive run lint:fix && pnpm lint:fix:root",

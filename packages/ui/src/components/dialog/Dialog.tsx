@@ -5,6 +5,8 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { clsx } from "clsx";
 import { forwardRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 
+import { useIntl } from "#intl";
+
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { FieldContextReset } from "../field/fieldContext";
@@ -15,9 +17,10 @@ import styles from "./Dialog.module.scss";
 type DialogSize = "small" | "default" | "large";
 type DialogRole = "dialog" | "alertdialog";
 
-const defaultLabels = {
-    close: "Close",
-};
+export interface DialogLabels {
+    /** The accessible name of the close button. */
+    close: string;
+}
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -86,7 +89,7 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
     /** The element focused when the dialog opens. Without it, the first focusable element gets focus. */
     initialFocus?: RefObject<HTMLElement | null>;
     /** Built-in texts, e.g. the close button's accessible name. */
-    labels?: Partial<typeof defaultLabels>;
+    labels?: Partial<DialogLabels>;
     /** The content, e.g. a short form. */
     children?: ReactNode;
     /** Added alongside the component's own classes. */
@@ -120,7 +123,11 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function Dialog(
     ref,
 ) {
     const ownerState: DialogOwnerState = { size, role, dismissible };
-    const labels = { ...defaultLabels, ...labelsProp };
+    const intl = useIntl();
+    const labels: DialogLabels = {
+        close: intl.formatMessage({ id: "dextinity.ui.dialog.close", defaultMessage: "Close" }),
+        ...labelsProp,
+    };
     const { anchorRef, container } = useThemePortalContainer<HTMLSpanElement>();
     const Root = ownerState.role === "alertdialog" ? BaseAlertDialog.Root : BaseDialog.Root;
 

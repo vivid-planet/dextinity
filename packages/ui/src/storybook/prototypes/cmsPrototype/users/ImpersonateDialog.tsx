@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { ConfirmDialog } from "../../../../components/confirmDialog/ConfirmDialog";
 import { Icon } from "../../../../components/icon/Icon";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
@@ -9,13 +11,18 @@ import { type CmsUser, getRoleLabels } from "./usersData";
 export function ImpersonateDialog({ user, onOpenChange }: { user: CmsUser | null; onOpenChange: (open: boolean) => void }) {
     const { startImpersonation } = useCmsUsers();
     const prototype = usePrototypeNavigation();
-    const name = user?.name.split(" ")[0] ?? "";
+    // Keeps the user's name in the dialog while it closes
+    const [shownUser, setShownUser] = useState(user);
+    if (user != null && user !== shownUser) {
+        setShownUser(user);
+    }
+    const name = shownUser?.name.split(" ")[0] ?? "";
     return (
         <ConfirmDialog
             open={user != null}
             onOpenChange={onOpenChange}
-            title={`View the CMS as ${user?.name ?? ""}?`}
-            description={`You see and can do exactly what ${name} can (${user != null ? getRoleLabels(user) : ""}), to reproduce what ${name} reports.`}
+            title={`View the CMS as ${shownUser?.name ?? ""}?`}
+            description={`You see and can do exactly what ${name} can (${shownUser != null ? getRoleLabels(shownUser) : ""}), to reproduce what ${name} reports.`}
             confirmLabel={`View as ${name}`}
             confirmIcon={<Icon name="impersonate" />}
             onConfirm={() => {

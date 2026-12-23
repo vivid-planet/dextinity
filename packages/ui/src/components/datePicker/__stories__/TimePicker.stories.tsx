@@ -107,10 +107,10 @@ export const Typing: Story = {
 };
 
 /**
- * `step` sets the minutes between two times in the list.
+ * `timeStep` sets the minutes between two times in the list.
  */
-export const Step: Story = {
-    args: { locale: "en-GB", step: 30 },
+export const TimeStep: Story = {
+    args: { locale: "en-GB", timeStep: 30 },
     play: async ({ canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Choose time" }));
         const list = await screen.findByRole("listbox");

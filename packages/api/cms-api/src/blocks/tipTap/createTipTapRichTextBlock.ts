@@ -97,7 +97,7 @@ export interface TipTapRichTextBlockInputInterface extends BlockInputInterface<T
     tipTapContent: JSONContent;
 }
 
-interface TipTapInlineStyle {
+export interface TipTapInlineStyle {
     name: string;
     /**
      * Limits the inline style to the named text blocks, `"ordered-list"` and `"unordered-list"`.
@@ -141,7 +141,7 @@ export interface CreateTipTapRichTextBlockOptions {
      *
      * Content using a tag no text block is configured for, or naming a text block that isn't
      * configured for the tag it is stored as, is rejected during validation. Leave the `p` text
-     * block out for a heading-only block (e.g. a headline); that also disables lists, because a
+     * block out for heading-only content (e.g. a headline); that also disables lists, because a
      * list item's content starts with a paragraph.
      *
      * Must match the Admin's `textBlocks`, otherwise the API rejects content the editor produces.
@@ -283,12 +283,14 @@ export function buildExtensions({
     placeholders,
     hasBlockChildBlocks,
     hasInlineChildBlocks,
+    extensions = [],
 }: {
     resolvedOptions: TipTapResolvedOptions;
     inlineStyles: TipTapInlineStyle[];
     placeholders: TipTapPlaceholder[];
     hasBlockChildBlocks: boolean;
     hasInlineChildBlocks: boolean;
+    extensions?: Extensions;
 }): Extensions {
     const hasStyles = hasTextBlockStyles(getStyledNodes(resolvedOptions));
     const hasInlineStyles = inlineStyles.length > 0;
@@ -326,6 +328,7 @@ export function buildExtensions({
         ...(resolvedOptions.link ? [CmsLink] : []),
         ...(hasBlockChildBlocks ? [CmsBlock] : []),
         ...(hasInlineChildBlocks ? [CmsInlineBlock] : []),
+        ...extensions,
     ];
 }
 
@@ -544,11 +547,31 @@ function containsInvalidInlineStyleMarks(
     return false;
 }
 
-function IsTipTapContent(
+export type TipTapContentValidationOptions = {
+    inlineStyles: TipTapInlineStyle[];
+    /**
+     * Returns why the data of a link mark is invalid, e.g. `no valid input of the link block: url must be a URL`,
+     * or `undefined` when it's valid. Without it, links aren't validated beyond the schema.
+     */
+    findLinkDataError?: (data: unknown) => Promise<string | undefined>;
+    childBlocks?: Record<string, Block>;
+    maxTextBlocks?: number;
+    allowedPlaceholderNames?: string[];
+    listLevelMax?: number;
+    textBlocks: TipTapResolvedTextBlock[];
+    defaultTextBlock: TipTapResolvedTextBlock;
+    orderedList: false | TipTapResolvedList;
+    unorderedList: false | TipTapResolvedList;
+    textAlign: TipTapTextAlign[];
+    /** The content of an empty rich text, which the messages show as an example of a valid document. */
+    emptyContent: JSONContent;
+};
+
+export function IsTipTapContent(
     schema: Schema,
     {
         inlineStyles,
-        linkBlock,
+        findLinkDataError,
         childBlocks,
         maxTextBlocks,
         allowedPlaceholderNames,
@@ -559,22 +582,8 @@ function IsTipTapContent(
         unorderedList,
         textAlign,
         emptyContent,
-    }: {
-        inlineStyles: TipTapInlineStyle[];
-        linkBlock?: Block;
-        childBlocks?: Record<string, Block>;
-        maxTextBlocks?: number;
-        allowedPlaceholderNames?: string[];
-        listLevelMax?: number;
-        textBlocks: TipTapResolvedTextBlock[];
-        defaultTextBlock: TipTapResolvedTextBlock;
-        orderedList: false | TipTapResolvedList;
-        unorderedList: false | TipTapResolvedList;
-        textAlign: TipTapTextAlign[];
-        /** The content of an empty rich text, which the messages show as an example of a valid document. */
-        emptyContent: JSONContent;
-    },
-    validationOptions?: ValidationOptions,
+    }: TipTapContentValidationOptions,
+    validationOptions?: ValidationOptions & { decoratorName?: string },
 ) {
     const emptyContentExample = `An empty rich text is ${JSON.stringify(emptyContent)}.`;
     // The message is built after the validation, which only returns whether the value is valid. Keyed by the validated value, so that
@@ -621,12 +630,11 @@ function IsTipTapContent(
             );
         }
 
-        if (linkBlock) {
+        if (findLinkDataError) {
             for (const { data } of collectLinkMarks(content)) {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const validationErrors = await validate(linkBlock.blockInputFactory(data as any), { forbidNonWhitelisted: true, whitelist: true });
-                if (validationErrors.length > 0) {
-                    return `the "data" of a link mark is no valid input of the link block: ${describeValidationErrors(validationErrors)}`;
+                const linkDataError = await findLinkDataError(data);
+                if (linkDataError !== undefined) {
+                    return `the "data" of a link mark is ${linkDataError}`;
                 }
             }
         }
@@ -655,21 +663,23 @@ function IsTipTapContent(
         return undefined;
     }
 
+    const { decoratorName = "isTipTapContent", ...decoratorValidationOptions } = validationOptions ?? {};
+
     // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
     return function (object: Object, propertyName: string) {
         registerDecorator({
-            name: "isTipTapContent",
+            name: decoratorName,
             target: object.constructor,
             propertyName,
             options: {
-                message: ({ value }: ValidationArguments) => {
+                message: ({ value, property }: ValidationArguments) => {
                     const error =
                         typeof value === "object" && value !== null
                             ? errorsByContent.get(value)
                             : `it is ${value === null || value === undefined ? String(value) : `a ${typeof value}`}, not an object`;
-                    return `tipTapContent must be valid TipTap JSON content${error ? `, but ${error}` : ""}`;
+                    return `${property} must be valid TipTap JSON content${error ? `, but ${error}` : ""}`;
                 },
-                ...validationOptions,
+                ...decoratorValidationOptions,
             },
             validator: {
                 async validate(value: unknown) {
@@ -702,7 +712,7 @@ function containsEmptyTextNode(content: JSONContent): boolean {
     );
 }
 
-function describeValidationErrors(errors: ValidationError[]): string {
+export function describeValidationErrors(errors: ValidationError[]): string {
     return collectValidationMessages(errors).join("; ");
 }
 
@@ -892,7 +902,18 @@ export function createTipTapRichTextBlock(
     class TipTapRichTextBlockInput implements TipTapRichTextBlockInputInterface {
         @IsTipTapContent(schema, {
             inlineStyles,
-            linkBlock: LinkBlock,
+            findLinkDataError: LinkBlock
+                ? async (data) => {
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      const validationErrors = await validate(LinkBlock.blockInputFactory(data as any), {
+                          forbidNonWhitelisted: true,
+                          whitelist: true,
+                      });
+                      return validationErrors.length > 0
+                          ? `no valid input of the link block: ${describeValidationErrors(validationErrors)}`
+                          : undefined;
+                  }
+                : undefined,
             childBlocks: hasChildBlocks ? childBlocks : undefined,
             maxTextBlocks,
             allowedPlaceholderNames,

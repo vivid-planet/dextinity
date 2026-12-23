@@ -4,14 +4,6 @@ import { NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 
 import { getMarksAtSelection } from "./getMarksAtSelection";
 
-declare module "@tiptap/core" {
-    interface Commands<ReturnType> {
-        softHyphen: {
-            insertSoftHyphen: () => ReturnType;
-        };
-    }
-}
-
 const SoftHyphenView = () => (
     <NodeViewWrapper as="span">
         <RteSoftHyphen style={{ fontSize: "inherit", color: "currentcolor", opacity: 0.5, paddingTop: "0.2em" }} />

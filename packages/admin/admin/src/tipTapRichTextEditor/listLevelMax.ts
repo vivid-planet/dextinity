@@ -22,8 +22,8 @@ function getMaxListDepth(content: JSONContent, depth = 0): number {
 
 /**
  * The items of a list at the given depth. Items of lists nested deeper than allowed are moved up
- * to follow their parent item, so their text is kept. Content of the parent item that follows such
- * a list continues in an item of its own, so the text keeps its order.
+ * to follow their parent item, so their text is kept. Content after such a list continues in an
+ * item of its own, so the order is kept.
  */
 function limitListItems(list: JSONContent, depth: number, listLevelMax: number): JSONContent[] {
     return (list.content ?? []).flatMap((item) => {

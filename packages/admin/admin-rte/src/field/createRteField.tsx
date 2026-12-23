@@ -13,6 +13,9 @@ const composeValidators =
     (value: any, allValues: object) =>
         validators.reduce((error, validator) => error || validator(value, allValues), undefined);
 
+/**
+ * @deprecated Use `TipTapRichTextEditorField` from `@dextinity/admin` instead.
+ */
 export const createRteField = (config?: IConfig) => {
     const { RteField: RteFieldComponent, RteReadOnly } = createFinalFormRte(config);
 

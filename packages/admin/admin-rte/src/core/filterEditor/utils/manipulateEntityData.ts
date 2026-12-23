@@ -5,6 +5,9 @@ import type { FilterEditorStateFn } from "../../types";
 type UpdateEntityDataFn = (entity: EntityInstance) => Record<string, any> | undefined; // if object is returned the entity data is updated with this object
 
 // inspired by https://github.com/thibaudcolas/draftjs-filters/blob/31d89177090b815b968ac2d8ec95c89d975f1e44/src/lib/filters/entities.js#L179
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 const manipulateEntityData: (updateEntityDataFn: UpdateEntityDataFn) => FilterEditorStateFn = (updateEntityDataFn) => (nextState) => {
     const content = nextState.getCurrentContent();
     const entities: Record<string, EntityInstance> = {};

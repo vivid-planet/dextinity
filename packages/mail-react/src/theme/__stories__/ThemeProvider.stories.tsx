@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MjmlMailRoot } from "../../components/mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../components/section/MjmlSection.js";
 import { MjmlColumn, MjmlText } from "../../index.js";
 import { createBreakpoint } from "../createBreakpoint.js";
@@ -26,18 +27,22 @@ export const Basic: Story = {
     ),
 };
 
-const narrowTheme = createTheme({
-    sizes: { bodyWidth: 400 },
-    breakpoints: { mobile: createBreakpoint(360) },
-});
-
 export const CustomTheme: Story = {
-    parameters: { theme: narrowTheme },
-    render: () => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlText>This email uses a 400px body width and 360px mobile breakpoint.</MjmlText>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
+            sizes: { bodyWidth: 400 },
+            breakpoints: { mobile: createBreakpoint(360) },
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlText>This email uses a 400px body width and 360px mobile breakpoint.</MjmlText>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
+    },
 };

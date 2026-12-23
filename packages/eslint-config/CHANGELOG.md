@@ -1,5 +1,57 @@
 # @comet/eslint-config
 
+## 11.0.0-beta.1
+
+### Patch Changes
+
+- @dextinity/eslint-plugin@11.0.0-beta.1
+
+## 11.0.0-beta.0
+
+### Major Changes
+
+- d9ea10e: Remove the deprecated `@calm/eslint-plugin-react-intl` plugin
+
+    The `@calm/eslint-plugin-react-intl` package is deprecated. Its `missing-formatted-message` rule enforced that user-facing strings are masked with `FormattedMessage`. This is now sufficiently covered by the `react/jsx-no-literals` rule, which is already part of the config.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+### Minor Changes
+
+- 18b8c64: Add a `json` preset that only lints JSON files
+
+    oxlint can't lint JSON files. Projects using `@dextinity/oxlint-config` can keep linting JSON files with ESLint using this preset:
+
+    ```js
+    // eslint.config.mjs
+    import eslintConfigJson from "@dextinity/eslint-config/json.js";
+    import { defineConfig, globalIgnores } from "eslint/config";
+
+    export default defineConfig([globalIgnores(["dist/**"]), ...eslintConfigJson]);
+    ```
+
+    Run ESLint for JSON files only, e.g. `eslint --max-warnings 0 '**/*.json'`.
+
+### Patch Changes
+
+- 1bb3f9e: Update `eslint-plugin-formatjs` to v8
+- Updated dependencies [74914a3]
+- Updated dependencies [18b8c64]
+- Updated dependencies [1cbbe7d]
+- Updated dependencies [f24d20a]
+- Updated dependencies [838f076]
+- Updated dependencies [7c4f8db]
+    - @dextinity/eslint-plugin@11.0.0-beta.0
+
+## 10.17.0
+
+### Patch Changes
+
+- Updated dependencies [838f076]
+    - @dextinity/eslint-plugin@10.17.0
+
 ## 10.16.0
 
 ### Patch Changes

@@ -44,6 +44,9 @@ function defaultFormatContent(v: ContentState): any {
     return JSON.stringify(convertToRaw(v));
 }
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 function makeRteApi<T = any>(o?: IMakeRteApiProps<T>) {
     const { decorators = [LinkDecorator], parse = defaultParseContent, format = defaultFormatContent }: IMakeRteApiProps<T> = o || {};
 

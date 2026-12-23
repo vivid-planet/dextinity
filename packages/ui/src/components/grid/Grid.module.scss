@@ -1,0 +1,35 @@
+@use "../../theme/layoutSpace";
+
+.root {
+    --_min-item-width: var(--dextinity-grid-min-item-width);
+    --_gap: var(--dextinity-layout-space-block);
+
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_min-item-width)), 1fr));
+    gap: var(--_gap);
+    min-inline-size: 0;
+    margin: 0;
+    @include layoutSpace.from-attribute("gap", "--_gap");
+
+    &[data-minitemwidth="small"] {
+        --_min-item-width: var(--dextinity-grid-min-item-width-small);
+    }
+
+    &[data-minitemwidth="large"] {
+        --_min-item-width: var(--dextinity-grid-min-item-width-large);
+    }
+
+    &[data-maxcolumns] {
+        // Each item takes at least its share of the row at the maximum number of columns, so no further column fits
+        grid-template-columns: repeat(
+            auto-fill,
+            minmax(min(100%, max(var(--_min-item-width), (100% - (var(--_max-columns) - 1) * var(--_gap)) / var(--_max-columns))), 1fr)
+        );
+    }
+
+    @each $columns in 2, 3, 4 {
+        &[data-maxcolumns="#{$columns}"] {
+            --_max-columns: #{$columns};
+        }
+    }
+}

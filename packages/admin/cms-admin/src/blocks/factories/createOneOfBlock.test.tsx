@@ -55,4 +55,31 @@ describe("createOneOfBlock", () => {
 
         await expect(block.output2State(block.state2Output(state), {} as BlockContext)).resolves.toEqual(state);
     });
+
+    describe("children", () => {
+        const oneOfBlock = createOneOfBlock({ name: "testOneOfBlock", supportedBlocks: { first: TestBlock, second: TestBlock } });
+        const state = {
+            attachedBlocks: [
+                { type: "first", props: { text: "First" } },
+                { type: "second", props: { text: "Second" } },
+            ],
+            activeType: "first",
+        };
+
+        it("reports its attached variants by type, and has no list", () => {
+            expect(oneOfBlock.children?.get(state)).toEqual([
+                { segment: "first", block: TestBlock, state: { text: "First" } },
+                { segment: "second", block: TestBlock, state: { text: "Second" } },
+            ]);
+            expect(oneOfBlock.list).toBeUndefined();
+        });
+
+        it("replaces the state of a variant, keeping the active type, and refuses a variant it doesn't have", () => {
+            expect(oneOfBlock.children?.replace(state, "second", { text: "Changed" })).toEqual({
+                attachedBlocks: [state.attachedBlocks[0], { type: "second", props: { text: "Changed" } }],
+                activeType: "first",
+            });
+            expect(() => oneOfBlock.children?.replace(state, "third", {})).toThrow('No attached block of the type "third"');
+        });
+    });
 });

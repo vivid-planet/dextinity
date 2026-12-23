@@ -1,4 +1,5 @@
 import {
+    CrudMoreActionsMenu,
     FillSpace,
     MainContent,
     SaveBoundary,
@@ -12,18 +13,23 @@ import {
     ToolbarAutomaticTitleItem,
     ToolbarBackButton,
 } from "@dextinity/admin";
-import { ContentScopeIndicator } from "@dextinity/cms-admin";
+import { ActionLogMenuItem, ActionLogsGrid, ContentScopeIndicator } from "@dextinity/cms-admin";
 import { useIntl } from "react-intl";
 
 import { ProductHighlightForm } from "./ProductHighlightForm";
 import { ProductHighlightsGrid } from "./ProductHighlightsGrid";
 
-const FormToolbar = () => (
+const FormToolbar = ({ id }: { id?: string }) => (
     <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
         <ToolbarBackButton />
         <ToolbarAutomaticTitleItem />
         <FillSpace />
         <ToolbarActions>
+            {id && (
+                <CrudMoreActionsMenu
+                    overallActions={[<ActionLogMenuItem key="actionLog" openIn="dialog" entity="ProductHighlight" entityId={id} />]}
+                />
+            )}
             <SaveBoundarySaveButton />
         </ToolbarActions>
     </StackToolbar>
@@ -35,7 +41,9 @@ export function ProductHighlightsPage() {
         <Stack topLevelTitle={intl.formatMessage({ id: "products.productHighlights", defaultMessage: "Product Highlights" })}>
             <StackSwitch>
                 <StackPage name="grid">
-                    <StackToolbar scopeIndicator={<ContentScopeIndicator global />} />
+                    <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
+                        <ToolbarAutomaticTitleItem />
+                    </StackToolbar>
                     <StackMainContent fullHeight>
                         <ProductHighlightsGrid />
                     </StackMainContent>
@@ -44,7 +52,7 @@ export function ProductHighlightsPage() {
                     {(selectedProductId) => (
                         <SaveBoundary>
                             <>
-                                <FormToolbar />
+                                <FormToolbar id={selectedProductId} />
                                 <MainContent>
                                     <ProductHighlightForm id={selectedProductId} />
                                 </MainContent>
@@ -59,6 +67,13 @@ export function ProductHighlightsPage() {
                             <ProductHighlightForm />
                         </MainContent>
                     </SaveBoundary>
+                </StackPage>
+                <StackPage name="action-log" title={intl.formatMessage({ id: "dextinity.actionLogButton.title", defaultMessage: "Action Log" })}>
+                    <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
+                        <ToolbarBackButton />
+                        <ToolbarAutomaticTitleItem />
+                    </StackToolbar>
+                    <ActionLogsGrid entity="ProductHighlight" />
                 </StackPage>
             </StackSwitch>
         </Stack>

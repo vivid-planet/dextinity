@@ -141,7 +141,8 @@ export const Recent: Story = {
 };
 
 /**
- * A third dimension, e.g. the area of a multi-site installation.
+ * A third dimension, e.g. the area of a multi-site installation. On phones, where the columns don't fit, the picker shows one dimension
+ * after the other and changes the scope after the last. Choose a phone viewport to see it.
  */
 export const ThreeDimensions: Story = {
     args: {

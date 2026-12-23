@@ -17,5 +17,6 @@ export interface RouterBrowserRouterProps {
 export const RouterBrowserRouter = ({ basename, children }: PropsWithChildren<RouterBrowserRouterProps>) => {
     const router = useDataRouter(() => createBrowserRouter(createRouterRoutes(), { basename }));
 
-    return <RouterChildrenProvider value={children}>{router && <RouterProvider router={router} />}</RouterChildrenProvider>;
+    // Without transitions: otherwise urgent renders during a navigation still see the previous location, e.g. useDataGridUrlState would alternate between the previous and the new state
+    return <RouterChildrenProvider value={children}>{router && <RouterProvider router={router} useTransitions={false} />}</RouterChildrenProvider>;
 };

@@ -34,19 +34,26 @@
     // Drop shadow of a device frame
     --dextinity-device-preview-device-shadow: 0 0 0 1px oklch(0 0 0 / 0.08), 0 24px 48px -28px oklch(0 0 0 / 0.5);
 
-    // The browser window around the desktop view: its title bar, edge, and corner radius
+    // Fill of the browser window around the desktop view
     --dextinity-device-preview-window-background: var(--dextinity-color-surface-raised);
+    // Height of the window's title bar
     --dextinity-device-preview-window-bar-height: 26px;
+    // Width of the window's edge around the page
     --dextinity-device-preview-window-edge: 1px;
+    // Corner radius of the window
     --dextinity-device-preview-window-radius: 10px;
     // Color of the three dots in the window's title bar
     --dextinity-device-preview-window-dot: var(--dextinity-color-line-strong);
 
-    // The hardware around the tablet and the phone; fixed dark, like the devices
+    // Fill of the bezel around the tablet and the phone; fixed dark, like the devices
     --dextinity-device-preview-bezel-background: oklch(0.22 0.008 260);
+    // Width of the tablet's bezel
     --dextinity-device-preview-tablet-bezel: 12px;
+    // Outer corner radius of the tablet
     --dextinity-device-preview-tablet-radius: 30px;
+    // Width of the phone's bezel
     --dextinity-device-preview-phone-bezel: 9px;
+    // Outer corner radius of the phone
     --dextinity-device-preview-phone-radius: 44px;
     // Height of the phone's status bar with the camera, which the page doesn't cover
     --dextinity-device-preview-phone-status-bar-height: 30px;

@@ -1,5 +1,232 @@
 # @comet/site-nextjs
 
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 3a6c789: Require the `@dextinity/*` packages they build on as peer dependencies
+
+    The packages no longer install other `@dextinity/*` packages as their own dependencies, so a project always uses a single version of each package. Install the following packages in your project if you use the package that requires them:
+
+    | Package                      | Requires                                                             |
+    | ---------------------------- | -------------------------------------------------------------------- |
+    | `@dextinity/admin`           | `@dextinity/admin-icons`                                             |
+    | `@dextinity/admin-date-time` | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/admin-rte`       | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/cms-admin`       | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/admin-rte` |
+    | `@dextinity/brevo-admin`     | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/cms-admin` |
+    | `@dextinity/brevo-api`       | `@dextinity/cms-api`                                                 |
+    | `@dextinity/site-nextjs`     | `@dextinity/site-react`                                              |
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.
+
+- 2035487: Use `null` for optional block fields
+
+    An optional block field, i.e., a field with `@BlockField({ nullable: true })`, is always present and `null` when it has no value, never `undefined`.
+    The properties of the library blocks are typed as `T | null`, and `generate-block-types` generates `T | null` instead of `?: T` for these fields:
+
+    ```diff
+      export interface AnchorBlockData {
+    -     name?: string;
+    +     name: string | null;
+      }
+    ```
+
+    Block inputs must contain optional fields: `null` is accepted, a missing field fails validation.
+    Validate custom optional fields with `@IsNullable()` instead of `@IsOptional()` or `@IsUndefinable()`, and pass the type to `@BlockField` explicitly, e.g. `@BlockField({ type: "string", nullable: true })`. TypeScript emits `Object` as the design type of a union with `null`, so it can't be inferred.
+
+    Existing block data is migrated once by a core block migration, counted in `$$coreVersion` next to `$$version` and `$$vendorVersion`: missing optional fields are set to `null`. The `migrateBlocks` command persists the migrated data.
+    Adding an optional field to an existing block later on requires a block migration that sets the field to `null`.
+    `BlockDataMigrationVersion` takes an options object, `{ version, vendorVersion, coreVersion }`, instead of positional version numbers.
+
+    In the Admin, use `null` instead of `undefined` as the default value of optional fields. `BlocksFinalForm` submits a cleared field as `null`.
+    See the migration guide for details.
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+- 21b473c: Add `@dextinity/site-nextjs/intl` to translate in server and client components
+
+    `useIntl` and the context-based components of `react-intl` can't be used in server components.
+    `useIntl` and the components from `@dextinity/site-nextjs/intl` resolve to a server implementation based on `react-intl/server` in server components and to `react-intl` in client components, so the same components can translate and format in both.
+
+    Available components: `FormattedMessage`, `FormattedDate`, `FormattedTime`, `FormattedDateTimeRange`, `FormattedNumber`, `FormattedPlural`, `FormattedList`, `FormattedDisplayName` and `FormattedDuration`.
+    They don't support the `children` render function.
+    `FormattedMessage` only supports `id`, `defaultMessage`, `description` and `values`, as the server implementation doesn't support more.
+    `FormattedRelativeTime` and the `Formatted*Parts` components aren't available, use `react-intl` in a client component for them.
+
+    The server implementation stores the intl per request.
+    Set it with `setServerIntl` from `@dextinity/site-nextjs/server` in the layout and in every page rendering translated server components, because Next.js renders layouts and pages concurrently and doesn't render the layout again on client-side navigation.
+
+    `react-intl` v12 is now a peer dependency of `@dextinity/site-nextjs` and `@dextinity/site-react`.
+
+    **Example**
+
+    ```tsx
+    // src/app/[language]/layout.tsx and every page rendering translated server components
+    import { setServerIntl } from "@dextinity/site-nextjs/server";
+
+    setServerIntl(language, await loadMessages(language));
+    ```
+
+    ```tsx
+    // server or client component
+    import { FormattedMessage } from "@dextinity/site-nextjs/intl";
+
+    <FormattedMessage id="productList.title" defaultMessage="Products" />;
+    ```
+
+    Projects using `@dextinity/site-react` without `@dextinity/site-nextjs` import `FormattedMessage` and `useIntl` from `@dextinity/site-react/intl` and `setServerIntl` from `@dextinity/site-react/server` instead.
+    Don't combine imports from both packages: they don't share the per-request intl.
+
+- 4237f9d: Remove `legacyPagesRouterSitePreviewApiHandler`
+
+    If your site still handles the site preview in a Pages Router API route, copy the handler into your project. See the migration guide for details.
+
+- 32a89af: Stop bundling `@dextinity/site-react` into `@dextinity/site-nextjs`
+
+    `@dextinity/site-nextjs` now imports `@dextinity/site-react` at runtime instead of shipping its own copy.
+    This fixes "Module not found" errors for `@dextinity/site-react`'s dependencies (e.g., `scroll-into-view-if-needed`) and prevents duplicate React contexts when a project imports from both packages.
+    The styles of `@dextinity/site-react` are still included in `@dextinity/site-nextjs/css`.
+    `clsx`, `fast-equals`, `scroll-into-view-if-needed` and `usehooks-ts` are no longer dependencies of `@dextinity/site-nextjs`.
+
+    **Breaking change:** Importing from `@dextinity/site-nextjs` in a middleware running in the Edge runtime fails to build with errors like `'useContext' is not exported from 'react'`, also when using `optimizePackageImports`.
+    Run the middleware in the Node.js runtime instead, for instance by using `proxy.ts` in Next.js 16.
+
+### Minor Changes
+
+- 2162b2e: Announce links that open in a new window in `ExternalLinkBlock` and `DamFileDownloadLinkBlock`
+
+    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users know about it (WCAG 2.4.4).
+    Pass a translated text with the new `newWindowHint` prop:
+
+    ```tsx
+    <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
+        {children}
+    </ExternalLinkBlock>
+    ```
+
+- 3fabb42: Allow blocks using `withPreview` to be server components
+
+    `withPreview` no longer requires its block to be a client component.
+    It only renders the client-side `Preview` wrapper when the block data contains `adminMeta`, which is only the case in the admin's block preview.
+    On real pages, the block renders as a server component, so its raw data isn't serialized into the RSC payload and its code isn't shipped to the browser.
+
+    `BlocksBlock`, `ListBlock`, `OneOfBlock` and `OptionalBlock`, as well as the `DamVideoBlock`, `VimeoVideoBlock` and `YouTubeVideoBlock` of `@dextinity/site-nextjs`, can also be rendered from server components now.
+
+    `SvgImageBlock`, `DamFileDownloadLinkBlock` and the `InternalLinkBlock` of `@dextinity/site-nextjs` are no longer client components.
+
+    Remove the `"use client"` directive from blocks that only needed it because of `withPreview`:
+
+    ```diff
+    -"use client";
+     import { type PropsWithData, withPreview } from "@dextinity/site-nextjs";
+
+     export const HeadingBlock = withPreview(
+         ({ data }: PropsWithData<HeadingBlockData>) => {
+             /* ... */
+         },
+         { label: "Heading" },
+     );
+    ```
+
+    Blocks must stay shared components (no hooks, not async), as they are still rendered on the client in the block preview.
+
+- c814c5c: Read the storage options of `dextinity-upload-build-assets` from environment variables
+
+    Each storage option falls back to an environment variable, so the credentials no longer have to be passed as command-line arguments, where tools that print their arguments can write them to build logs:
+
+    | Option                | Environment variable                |
+    | --------------------- | ----------------------------------- |
+    | `--bucket`            | `BUILD_ASSETS_S3_BUCKET`            |
+    | `--region`            | `BUILD_ASSETS_S3_REGION`            |
+    | `--endpoint`          | `BUILD_ASSETS_S3_ENDPOINT`          |
+    | `--access-key-id`     | `BUILD_ASSETS_S3_ACCESS_KEY_ID`     |
+    | `--secret-access-key` | `BUILD_ASSETS_S3_SECRET_ACCESS_KEY` |
+    | `--account-name`      | `BUILD_ASSETS_AZURE_ACCOUNT_NAME`   |
+    | `--account-key`       | `BUILD_ASSETS_AZURE_ACCOUNT_KEY`    |
+    | `--container`         | `BUILD_ASSETS_AZURE_CONTAINER`      |
+
+    An option passed on the command line takes precedence over its environment variable.
+
+    **Example**
+
+    ```bash
+    export BUILD_ASSETS_S3_BUCKET=<bucket> BUILD_ASSETS_S3_ACCESS_KEY_ID=<id> BUILD_ASSETS_S3_SECRET_ACCESS_KEY=<key>
+    npx dextinity-upload-build-assets --driver s3 --storage-key-prefix my-project
+    ```
+
+### Patch Changes
+
+- 40f22f2: Name the play button on the preview image of `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` for screen readers
+
+    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via `previewImageIcon`. The default icon is hidden from assistive technology.
+
+- Updated dependencies [0a218e4]
+- Updated dependencies [d65999b]
+- Updated dependencies [2162b2e]
+- Updated dependencies [15b3b55]
+- Updated dependencies [40f22f2]
+- Updated dependencies [2035487]
+- Updated dependencies [7c4f8db]
+- Updated dependencies [9b2f96d]
+- Updated dependencies [21b473c]
+- Updated dependencies [3fabb42]
+    - @dextinity/site-react@11.0.0-beta.0
+
+## 10.17.0
+
+### Minor Changes
+
+- 2162b2e: Announce links that open in a new window in `ExternalLinkBlock` and `DamFileDownloadLinkBlock`
+
+    When the link opens in a new window or tab, the blocks add the visually hidden text "(opens in new window)" to the link, so screen reader users know about it (WCAG 2.4.4).
+    Pass a translated text with the new `newWindowHint` prop:
+
+    ```tsx
+    <ExternalLinkBlock data={data} newWindowHint={intl.formatMessage({ id: "linkBlock.newWindowHint", defaultMessage: "(opens in new window)" })}>
+        {children}
+    </ExternalLinkBlock>
+    ```
+
+- c814c5c: Read the storage options of `dextinity-upload-build-assets` from environment variables
+
+    Each storage option falls back to an environment variable, so the credentials no longer have to be passed as command-line arguments, where tools that print their arguments can write them to build logs:
+
+    | Option                | Environment variable                |
+    | --------------------- | ----------------------------------- |
+    | `--bucket`            | `BUILD_ASSETS_S3_BUCKET`            |
+    | `--region`            | `BUILD_ASSETS_S3_REGION`            |
+    | `--endpoint`          | `BUILD_ASSETS_S3_ENDPOINT`          |
+    | `--access-key-id`     | `BUILD_ASSETS_S3_ACCESS_KEY_ID`     |
+    | `--secret-access-key` | `BUILD_ASSETS_S3_SECRET_ACCESS_KEY` |
+    | `--account-name`      | `BUILD_ASSETS_AZURE_ACCOUNT_NAME`   |
+    | `--account-key`       | `BUILD_ASSETS_AZURE_ACCOUNT_KEY`    |
+    | `--container`         | `BUILD_ASSETS_AZURE_CONTAINER`      |
+
+    An option passed on the command line takes precedence over its environment variable.
+
+    **Example**
+
+    ```bash
+    export BUILD_ASSETS_S3_BUCKET=<bucket> BUILD_ASSETS_S3_ACCESS_KEY_ID=<id> BUILD_ASSETS_S3_SECRET_ACCESS_KEY=<key>
+    npx dextinity-upload-build-assets --driver s3 --storage-key-prefix my-project
+    ```
+
+### Patch Changes
+
+- 40f22f2: Name the play button on the preview image of `DamVideoBlock`, `YouTubeVideoBlock` and `VimeoVideoBlock` for screen readers
+
+    `playButtonAriaLabel` is now set on the `<button>` instead of on the default icon, so the button also has a name when a custom icon is passed via `previewImageIcon`. The default icon is hidden from assistive technology.
+
+- Updated dependencies [0a218e4]
+- Updated dependencies [d65999b]
+- Updated dependencies [2162b2e]
+- Updated dependencies [15b3b55]
+- Updated dependencies [40f22f2]
+    - @dextinity/site-react@10.17.0
+
 ## 10.16.0
 
 ### Minor Changes

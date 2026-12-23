@@ -1,0 +1,8 @@
+@mixin tokens {
+    // Narrowest width of an item at `minItemWidth="small"`, e.g. a tile with a number or an asset thumbnail
+    --dextinity-grid-min-item-width-small: 200px;
+    // Narrowest width of an item at the default `minItemWidth`, e.g. a card
+    --dextinity-grid-min-item-width: 280px;
+    // Narrowest width of an item at `minItemWidth="large"`, e.g. a card with a chart or a table excerpt
+    --dextinity-grid-min-item-width-large: 360px;
+}

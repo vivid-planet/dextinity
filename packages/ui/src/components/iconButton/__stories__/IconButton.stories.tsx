@@ -162,7 +162,15 @@ export const Loading: Story = {
         loading: true,
     },
     play: async ({ args, canvas }) => {
-        await userEvent.click(canvas.getByRole("button"));
+        const button = canvas.getByRole("button");
+        await expect(button).toHaveAttribute("aria-busy", "true");
+        await userEvent.click(button);
+        await expect(args.onClick).not.toHaveBeenCalled();
+        await userEvent.tab({ shift: true });
+        await userEvent.tab();
+        await expect(button).toHaveFocus();
+        await userEvent.keyboard("{Enter}");
+        await userEvent.keyboard(" ");
         await expect(args.onClick).not.toHaveBeenCalled();
     },
 };

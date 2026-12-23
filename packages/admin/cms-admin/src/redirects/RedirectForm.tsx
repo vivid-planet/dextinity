@@ -2,6 +2,7 @@ import { gql } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
     Alert,
+    CrudMoreActionsMenu,
     Field,
     FillSpace,
     FinalForm,
@@ -16,12 +17,16 @@ import {
     ToolbarTitleItem,
     useStackSwitchApi,
 } from "@dextinity/admin";
+import { Time } from "@dextinity/admin-icons";
 import { Box, MenuItem } from "@mui/material";
 import { isFQDN } from "class-validator";
 import { deepEqual } from "fast-equals";
-import { type JSX, useMemo } from "react";
+import { type JSX, useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ActionLogDialog } from "../actionLog/actionLog/actionLogDialog/ActionLogDialog";
+import { AiModeFormToolset } from "../aiMode/AiModeFormToolset";
+import type { AiModeFormField } from "../aiMode/formTools";
 import { createFinalFormBlock } from "../blocks/form/createFinalFormBlock";
 import type { BlockInterface, BlockState } from "../blocks/types";
 import { ContentScopeIndicator } from "../contentScope/ContentScopeIndicator";
@@ -95,6 +100,7 @@ export const RedirectForm = ({ mode, id, linkBlock, scope }: Props): JSX.Element
     const client = useApolloClient();
     const stackSwitchApi = useStackSwitchApi();
     const { enableRedirectType } = useRedirectsConfig();
+    const [isActionLogOpen, setIsActionLogOpen] = useState(false);
 
     const sourceTypeOptions = [
         {
@@ -131,6 +137,41 @@ export const RedirectForm = ({ mode, id, linkBlock, scope }: Props): JSX.Element
     ];
 
     const [submit] = useSubmitMutation(mode, id, linkBlock, scope);
+
+    const aiModeFields: AiModeFormField[] = [
+        {
+            name: "sourceType",
+            label: intl.formatMessage({ id: "dextinity.pages.redirects.redirect.source.type", defaultMessage: "Source type" }),
+            type: "select",
+            options: sourceTypeOptions,
+        },
+        {
+            name: "source",
+            label: intl.formatMessage({ id: "dextinity.pages.redirects.redirect.source", defaultMessage: "Source" }),
+            description: "A path starting with a slash, e.g. /example-path, or for the source type domain, a domain, e.g. example.com.",
+            type: "text",
+        },
+        {
+            name: "target",
+            label: intl.formatMessage({ id: "dextinity.pages.redirects.redirect.target", defaultMessage: "Target" }),
+            type: "block",
+            block: linkBlock,
+            // The name the API gives the link block of the redirects, also with custom targets.
+            schemaBlockName: "RedirectsLink",
+        },
+        ...(enableRedirectType
+            ? [
+                  {
+                      name: "redirectType",
+                      label: intl.formatMessage({ id: "dextinity.pages.redirects.redirect.redirectType", defaultMessage: "Redirect type" }),
+                      description: "Only for the source type path. Use permanent only if the source will never be used again.",
+                      type: "select",
+                      options: redirectTypeOptions,
+                  } satisfies AiModeFormField,
+              ]
+            : []),
+        { name: "comment", label: intl.formatMessage({ id: "dextinity.pages.redirects.redirect.comment", defaultMessage: "Comment" }), type: "text" },
+    ];
 
     if (mode === "edit" && initialValues === undefined) {
         return <Loading behavior="fillPageHeight" />;
@@ -214,6 +255,7 @@ export const RedirectForm = ({ mode, id, linkBlock, scope }: Props): JSX.Element
         >
             {({ values, pristine, hasValidationErrors, submitting, handleSubmit, validating }) => (
                 <>
+                    <AiModeFormToolset entityName="redirect" entityLabel="redirect" id={id} fields={aiModeFields} />
                     <Toolbar scopeIndicator={<ContentScopeIndicator scope={scope} />}>
                         <ToolbarBackButton />
                         <ToolbarTitleItem>
@@ -225,6 +267,27 @@ export const RedirectForm = ({ mode, id, linkBlock, scope }: Props): JSX.Element
                         </ToolbarTitleItem>
                         <FillSpace />
                         <ToolbarActions>
+                            {mode === "edit" && id && (
+                                <>
+                                    <CrudMoreActionsMenu
+                                        overallActions={[
+                                            {
+                                                label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                                                icon: <Time />,
+                                                onClick: () => setIsActionLogOpen(true),
+                                            },
+                                        ]}
+                                    />
+                                    <ActionLogDialog
+                                        entity="Redirect"
+                                        entityId={id}
+                                        name={values.source}
+                                        scope={scope}
+                                        open={isActionLogOpen}
+                                        onClose={() => setIsActionLogOpen(false)}
+                                    />
+                                </>
+                            )}
                             <FinalFormSaveButton />
                         </ToolbarActions>
                     </Toolbar>

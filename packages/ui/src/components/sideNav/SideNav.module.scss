@@ -44,16 +44,12 @@
     }
 }
 
-
-
-// Half the header's padding from its corner, so that it neither takes room from the logo's row nor widens the collapsed navigation
+// Half the header's padding from its top, so that it doesn't take room from the logo's row
 .environment {
     position: absolute;
     inset-block-start: calc(var(--dextinity-side-nav-header-padding) / 2);
-    inset-inline-end: calc(var(--dextinity-side-nav-header-padding) / 2);
+    inset-inline-end: var(--dextinity-side-nav-environment-inset-inline-end);
 }
-
-
 
 .scroll {
     // Contains the visually hidden group labels of the collapsed rail, which would otherwise extend the window's scroll height

@@ -76,4 +76,5 @@ export const NewsListBlock: BlockInterface<NewsListBlockData, State, NewsListBlo
             </Box>
         );
     },
+    extractTextContents: () => [],
 };

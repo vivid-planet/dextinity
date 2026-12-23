@@ -11,6 +11,7 @@ import type { GQLDamFileDuplicatesQuery, GQLDamFileDuplicatesQueryVariables } fr
 const damFileDuplicatesQuery = gql`
     query DamFileDuplicates($id: ID!) {
         damFile(id: $id) {
+            id
             duplicates {
                 id
                 name

@@ -12,6 +12,7 @@ import {
     DamPage,
     type DocumentInterface,
     type DocumentType,
+    GlobalActionLogPage,
     MasterMenu,
     type MasterMenuData,
     MasterMenuRoutes,
@@ -31,10 +32,9 @@ import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
 import { PredefinedPage } from "@src/documents/predefinedPages/PredefinedPage";
 import { EditFooterPage } from "@src/footer/EditFooterPage";
-import type { GQLPageTreeNodeCategory } from "@src/graphql.generated";
 import MainMenu from "@src/mainMenu/MainMenu";
 import { NewsPage } from "@src/news/NewsPage";
-import { categoryToUrlParam, pageTreeCategories, urlParamToCategory } from "@src/pageTree/pageTreeCategories";
+import { getPageTreeBasePath, pageTreeCategories, urlParamToCategory } from "@src/pageTree/pageTreeCategories";
 import { ProductHighlightsPage } from "@src/products/highlights/ProductHighlightsPage";
 import { ManufacturersPage } from "@src/products/ManufacturersPage";
 import { ProductCategoriesPage } from "@src/products/ProductCategoriesPage";
@@ -66,7 +66,7 @@ function PageTreePage() {
 
     return (
         <PagesPage
-            path={`/pages/pagetree/${categoryParam}`}
+            path={getPageTreeBasePath(category)}
             documentTypes={(category): Record<DocumentType, DocumentInterface> => {
                 if (category === "TopMenu") {
                     return {
@@ -134,7 +134,7 @@ const getMasterMenuData = ({ brevoContactConfig }: { brevoContactConfig: BrevoCo
             items: pageTreeCategories.map((category) => ({
                 type: "route",
                 primary: category.label,
-                to: `/pages/pagetree/${categoryToUrlParam(category.category as GQLPageTreeNodeCategory)}`,
+                to: getPageTreeBasePath(category.category),
             })),
             route: {
                 path: "/pages/pagetree/:category",
@@ -284,6 +284,15 @@ const getMasterMenuData = ({ brevoContactConfig }: { brevoContactConfig: BrevoCo
                     },
                     requiredPermission: "warnings",
                 },
+                {
+                    type: "route",
+                    primary: <FormattedMessage id="menu.actionLog" defaultMessage="Action Log" />,
+                    route: {
+                        path: "/system/action-log",
+                        element: <GlobalActionLogPage />,
+                    },
+                    requiredPermission: "actionLog",
+                },
             ],
         },
         {
@@ -363,18 +372,20 @@ const getMasterMenuData = ({ brevoContactConfig }: { brevoContactConfig: BrevoCo
     ];
 };
 
-export const AppMasterMenu = () => {
+function useAppMasterMenuData() {
     const intl = useIntl();
 
-    const masterMenuData = useMemo(() => getMasterMenuData({ brevoContactConfig: getBrevoContactConfig(intl) }), [intl]);
+    return useMemo(() => getMasterMenuData({ brevoContactConfig: getBrevoContactConfig(intl) }), [intl]);
+}
+
+export const AppMasterMenu = () => {
+    const masterMenuData = useAppMasterMenuData();
 
     return <MasterMenu menu={masterMenuData} />;
 };
 
 export const AppMasterMenuRoutes = () => {
-    const intl = useIntl();
-
-    const masterMenuData = useMemo(() => getMasterMenuData({ brevoContactConfig: getBrevoContactConfig(intl) }), [intl]);
+    const masterMenuData = useAppMasterMenuData();
 
     return <MasterMenuRoutes menu={masterMenuData} />;
 };

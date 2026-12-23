@@ -58,7 +58,7 @@ export interface TimePickerListProps {
      *
      * @defaultValue `15`
      */
-    step?: number;
+    timeStep?: number;
     /**
      * The locale that formats typed times, e.g. `de-AT`. Times use the digits 0–9, and the 24-hour clock where the locale writes AM and
      * PM in a form that can't be typed.
@@ -103,7 +103,7 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
         min: minProp,
         max: maxProp,
         isTimeDisabled,
-        step = 15,
+        timeStep = 15,
         locale,
         clearable,
         placeholder,
@@ -199,7 +199,7 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
                             setOpen(false);
                         }}
                         isTimeDisabled={(timeOfDay) => isTimeDisabled?.(toIsoTime(timeOfDay)) === true}
-                        step={step}
+                        step={timeStep}
                         min={min}
                         max={max}
                         locale={locale}

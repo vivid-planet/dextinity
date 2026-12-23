@@ -366,6 +366,23 @@ export {
     type TipTapRichTextEditorFieldProps,
 } from "./tipTapRichTextEditor/TipTapRichTextEditorField";
 export {
+    TipTapRichTextEditorFrame,
+    type TipTapRichTextEditorFrameClassKey,
+    type TipTapRichTextEditorFrameProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditorFrame";
+export {
+    TipTapRichTextEditorToolbar,
+    type TipTapRichTextEditorToolbarClassKey,
+    TipTapRichTextEditorToolbarGroup,
+    type TipTapRichTextEditorToolbarGroupClassKey,
+    type TipTapRichTextEditorToolbarGroupProps,
+    type TipTapRichTextEditorToolbarProps,
+    TipTapRichTextEditorToolbarSelect,
+    type TipTapRichTextEditorToolbarSelectClassKey,
+    type TipTapRichTextEditorToolbarSelectOption,
+    type TipTapRichTextEditorToolbarSelectProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditorToolbar";
+export {
     TipTapRichTextEditorToolbarButton,
     type TipTapRichTextEditorToolbarButtonClassKey,
     type TipTapRichTextEditorToolbarButtonProps,

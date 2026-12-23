@@ -998,6 +998,8 @@ type Manufacturer {
   addressAsEmbeddable: AddressAsEmbeddable!
   coordinates: Coordinates
   description: JSONObject
+  descriptionAsHtml: String
+  descriptionAsMarkdown: String
   id: ID!
   name: String!
   productType: ProductType
@@ -1040,6 +1042,8 @@ input ManufacturerInput {
   addressAsEmbeddable: AddressAsEmbeddableInput!
   coordinates: CoordinatesInput
   description: JSONObject = null
+  descriptionAsHtml: String = null
+  descriptionAsMarkdown: String = null
   name: String!
   productType: ProductType = null
 }
@@ -1069,6 +1073,8 @@ input ManufacturerUpdateInput {
   addressAsEmbeddable: AddressAsEmbeddableInput
   coordinates: CoordinatesInput
   description: JSONObject
+  descriptionAsHtml: String
+  descriptionAsMarkdown: String
   name: String
   productType: ProductType
 }

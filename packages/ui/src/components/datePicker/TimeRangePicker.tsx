@@ -92,7 +92,7 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
         min: minProp,
         max: maxProp,
         isTimeDisabled,
-        step = 15,
+        timeStep = 15,
         locale,
         clearable,
         placeholder,
@@ -199,7 +199,7 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
                 isTimeDisabled={(time) =>
                     isTimeDisabled?.(toIsoTime(time), position) === true || !isTimeInOrder(time, position, isStart ? end : start)
                 }
-                step={step}
+                step={timeStep}
                 min={min}
                 max={max}
                 locale={locale}

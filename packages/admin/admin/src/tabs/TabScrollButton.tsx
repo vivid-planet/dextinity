@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "@dextinity/admin-icons";
-import { ButtonBase, type ButtonBaseProps, type ComponentsOverrides } from "@mui/material";
+import { ButtonBase, type ButtonBaseProps, type ComponentsOverrides, type TabScrollButtonProps as MuiTabScrollButtonProps } from "@mui/material";
 import { css, type Theme, useThemeProps } from "@mui/material/styles";
 import isMobile from "is-mobile";
 
@@ -37,10 +37,25 @@ const Root = createComponentSlot(ButtonBase)<TabScrollButtonClassKey, OwnerState
 export interface TabScrollButtonProps extends ButtonBaseProps {
     orientation: "horizontal" | "vertical";
     direction: "left" | "right";
+    /**
+     * Passed by MUI's `Tabs` for its own scroll button icons. Not used, as this component renders its own icons.
+     */
+    slots?: MuiTabScrollButtonProps["slots"];
+    /**
+     * Passed by MUI's `Tabs` for its own scroll button icons. Not used, as this component renders its own icons.
+     */
+    slotProps?: MuiTabScrollButtonProps["slotProps"];
 }
 
 export function TabScrollButton(inProps: TabScrollButtonProps) {
-    const { orientation, direction, ...restProps } = useThemeProps({
+    const {
+        orientation,
+        direction,
+        // Not passed on to the root, as `ButtonBase` would forward them to the DOM element
+        slots: _slots,
+        slotProps: _slotProps,
+        ...restProps
+    } = useThemeProps({
         props: inProps,
         name: "DextinityAdminTabScrollButton",
     });

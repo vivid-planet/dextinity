@@ -491,13 +491,42 @@ export interface PageContentBlockData {
 }
 
 export interface HeadlineBlockData {
-    eyebrow?: string;
+    eyebrow: string | null;
     headline: RichTextBlockData;
     level: "header-one" | "header-two" | "header-three" | "header-four" | "header-five" | "header-six";
 }
 
 # and other block data interfaces
 ```
+
+##### Sharing block types between Dextinity 10 and 11
+
+In Dextinity 10, an optional block field without a value is missing from the block data. In Dextinity 11, it is `null`.
+A package shared between sites on Dextinity 10 and 11 has to accept both. Generate its block types with `--allow-null-and-undefined`:
+
+```json title="package.json"
+{
+    "scripts": {
+        "generate-block-types": "dextinity generate-block-types --allow-null-and-undefined"
+    }
+}
+```
+
+Optional fields are then typed as `field?: T | null`:
+
+```typescript title="blocks.generated.ts"
+export interface HeadlineBlockData {
+    eyebrow?: string | null;
+    // …
+}
+```
+
+:::caution
+
+With `--inputs`, the option also applies to the block input types, but the API doesn't accept both forms.
+To send an optional field without a value, omit it for a Dextinity 10 API and set it to `null` for a Dextinity 11 API.
+
+:::
 
 ## Rendering blocks
 

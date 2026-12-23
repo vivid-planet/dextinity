@@ -367,6 +367,12 @@ export class FilesService {
         const folderId = input.folderId !== undefined ? input.folderId : entity.folder?.id;
         const folder = folderId ? await this.foldersService.findOneById(folderId) : null;
 
+        // Files that already are in a folder of another scope must stay editable, and the Admin sends the folderId with every update
+        const folderIsDirty = folder?.id !== entity.folder?.id;
+        if (folder && folderIsDirty && !contentScopesAreEqual(folder.scope, entity.scope)) {
+            throw new Error("Target folder scope doesn't match file scope");
+        }
+
         if (entity.image && image?.cropArea) {
             entity.image.cropArea = image.cropArea;
         }
@@ -389,10 +395,6 @@ export class FilesService {
         const updatedFiles = [];
 
         for (const file of files) {
-            if (targetFolder?.scope !== undefined && !contentScopesAreEqual(file.scope, targetFolder.scope)) {
-                throw new Error("Target folder scope doesn't match file scope");
-            }
-
             updatedFiles.push(await this.updateByEntity(file, { folderId: targetFolder?.id ?? null }));
         }
 

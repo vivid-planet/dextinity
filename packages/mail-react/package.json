@@ -59,7 +59,7 @@
         "@types/csso": "^5.0.5",
         "@types/mjml": "^5.0.0",
         "@types/mjml-browser": "^5.0.0",
-        "@types/react": "^19.3.3",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@vitest/browser": "5.1.2",
         "@vitest/browser-playwright": "5.1.2",
@@ -67,7 +67,7 @@
         "eslint": "^9.39.5",
         "jsdom": "^31.0.0",
         "npm-run-all2": "^9.1.0",
-        "playwright": "^1.66.0",
+        "playwright": "^1.66.1",
         "prettier": "^3.10.3",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -75,7 +75,7 @@
         "rimraf": "^6.1.5",
         "storybook": "^11.0.2",
         "typescript": "^6.0.3",
-        "vite": "^8.4.3",
+        "vite": "^8.4.4",
         "vitest": "^5.1.2"
     },
     "peerDependencies": {

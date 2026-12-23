@@ -945,7 +945,7 @@ Without an OpenTelemetry SDK, the API does nothing, so projects that don't use t
 {
     "dependencies": {
 +       "@modelcontextprotocol/server": "^2.4.0",
-+       "@nestjs/mcp": "^0.0.4",
++       "@nestjs/mcp": "^1.0.0",
 +       "zod": "^4.6.7",
     }
 }
@@ -1304,6 +1304,18 @@ grep -rn "exif" src
 ```
 
 If the project reads values from `exif`, handle both formats, or upload the affected images again.
+
+### Handle files of unknown type in `createFileUploadInputFromUrl`
+
+`createFileUploadInputFromUrl` takes the file type from the extension in the URL when it can't detect it from the file content, e.g. for SVG files. If neither works, it throws an error. Before, it returned a file named `<name>.undefined` without a MIME type.
+
+Find the calls:
+
+```sh
+grep -rn "createFileUploadInputFromUrl" src
+```
+
+Make sure every file passed to it has a known extension or a detectable file type. If the project can call it with other files, catch the error where it's called.
 
 ### Verify the API still starts
 
@@ -2134,7 +2146,7 @@ grep -rnE "route: \{|component:|render:|RouteComponentProps" src
 
 #### Update the tests
 
-Navigations are asynchronous now, because the routers are data routers. They are applied in a transition after the click or the `navigate()` call.
+Navigations are asynchronous now, because the routers are data routers. They are applied after the click or the `navigate()` call has returned.
 
 - Render tests inside `<RouterMemoryRouter initialEntries={["/products"]}>` instead of passing a `history` object to `<Router>`. Use `initialEntries` and `initialIndex` to set the starting location.
 - Read the location with a small component that calls `useLocation()`, instead of reading `history.location`.

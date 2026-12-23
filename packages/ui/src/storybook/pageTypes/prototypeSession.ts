@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext } from "react";
 
+import type { IconName } from "../../components/icon/iconRegistry";
 import type { ScopeSwitcherDimension } from "../../components/scopeSwitcher/ScopeSwitcher";
 
 export interface PrototypeSession {
@@ -10,6 +11,10 @@ export interface PrototypeSession {
     banner?: ReactNode;
     /** The layers of the content scope the top bar's scope switcher shows, with the scope it starts in. */
     scope?: { dimensions: ScopeSwitcherDimension[]; initialValue: string[] };
+    /** The page with the user's account, which the user menu links to, e.g. `account`; its sections are `account/<section>`. */
+    accountPageId?: string;
+    /** The app's own entries of the user menu, each leading to a section of the account page, e.g. the MCP connections. */
+    userMenuLinks?: { label: string; icon: IconName; pageId: string }[];
 }
 
 /** Set by a prototype whose pages depend on who is signed in, e.g. one that can view the app as another user. */

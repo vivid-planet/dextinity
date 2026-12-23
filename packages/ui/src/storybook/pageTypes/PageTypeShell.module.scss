@@ -54,3 +54,36 @@
 .sessionBanner {
     margin-block-end: var(--dextinity-space-4);
 }
+
+.shortcutGroups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-6);
+}
+
+.shortcutGroupLabel {
+    margin: 0 0 var(--dextinity-space-2);
+    font-size: var(--dextinity-typography-body-size);
+    font-weight: var(--dextinity-font-weight-semibold);
+}
+
+:global(.prototype-reduce-motion) *,
+:global(.prototype-reduce-motion) *::before,
+:global(.prototype-reduce-motion) *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+}
+
+// Only the text links, made with `Link`; the navigation and buttons stay as they are
+:global(.prototype-underline-links) :global(a.dextinityLink) {
+    text-decoration: underline !important;
+}
+
+:global(.prototype-larger-text) body {
+    zoom: 1.12;
+}
+
+:global(.prototype-always-show-focus) :focus {
+    outline: 2px solid var(--dextinity-color-focus);
+    outline-offset: 2px;
+}

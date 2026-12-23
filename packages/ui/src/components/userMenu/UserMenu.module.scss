@@ -62,3 +62,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dextinity-space-1) var(--dextinity-space-2);
+    margin-block-start: var(--dextinity-space-1);
+    padding: var(--dextinity-space-2) var(--dextinity-space-2-5) var(--dextinity-space-1);
+    border-block-start: var(--dextinity-line-width) solid var(--dextinity-user-menu-footer-border-color);
+    color: var(--dextinity-user-menu-role-color);
+    font-size: var(--dextinity-typography-small-size);
+}

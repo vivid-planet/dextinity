@@ -24,6 +24,13 @@ export const cmsPrototype: Prototype = {
         "users",
         "users/anna-klein",
         "users/eva-steiner",
+        "account",
+        "account/preferences",
+        "account/notifications",
+        "account/activity",
+        "account/connections",
+        "account/shortcuts",
+        "account/about",
         // The asset detail page in every format, from the library's demo folder
         "assets/landscape-3x2-6000x4000",
         "assets/landscape-16x9-1920x1080",

@@ -11,25 +11,15 @@ export interface ReorderColumnLabels {
     move: (name: string) => string;
     /** Tooltip and description of the handles while the table is sorted by a column, which turns moving off. */
     sorted: string;
-    /** Announced when a row is picked up with the keyboard; positions count the shown rows. */
-    pickedUp: (name: string, position: number, count: number) => string;
-    /** Announced when a picked-up row is moved with the arrow keys. */
+    /** Announced when a row is moved with the keyboard; positions count the shown rows. */
     moved: (name: string, position: number, count: number) => string;
-    /** Announced when a picked-up row is dropped. */
-    dropped: (name: string, position: number, count: number) => string;
-    /** Announced when a picked-up row is put back with Escape or by leaving the handle. */
-    canceled: (name: string) => string;
 }
 
 const defaultLabels: ReorderColumnLabels = {
     title: "Order",
     move: (name) => `Move ${name}`,
     sorted: "To move rows, clear the sorting",
-    pickedUp: (name, position, count) =>
-        `${name} picked up, position ${position} of ${count}. Move it with the arrow keys, drop it with Space, or cancel with Escape.`,
     moved: (name, position, count) => `${name}, position ${position} of ${count}`,
-    dropped: (name, position, count) => `${name} dropped at position ${position} of ${count}`,
-    canceled: (name) => `Moving ${name} canceled`,
 };
 
 export interface ReorderColumnOptions<TFeatures extends TableFeatures, TData extends RowData> {
@@ -40,10 +30,10 @@ export interface ReorderColumnOptions<TFeatures extends TableFeatures, TData ext
 }
 
 /**
- * Returns the column definition of a column with a handle in each row, which moves the row by dragging it or with the keyboard: Space or
- * Enter picks the row up, the arrow keys, Home, and End move it, Space or Enter drops it, and Escape puts it back. Screen readers announce
- * each step. The page keeps the order in `data` and moves the item in `onRowMove` of `Table`; without it, the column stays empty. The
- * table's `getRowId` has to return a stable id of the item, so the focus follows a row moved with the keyboard:
+ * Returns the column definition of a column with a handle in each row, which moves the row by dragging it or with the arrow keys, Home,
+ * and End on it. Screen readers announce the new position. The page keeps the order in `data` and moves the item in `onRowMove` of
+ * `Table`; without it, the column stays empty. The table's `getRowId` has to return a stable id of the item, so the focus follows a row
+ * moved with the keyboard:
  *
  * ```tsx
  * const columns = columnHelper.columns([

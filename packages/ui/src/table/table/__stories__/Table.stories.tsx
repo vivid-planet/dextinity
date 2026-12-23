@@ -973,9 +973,9 @@ function namesOf(table: HTMLElement) {
 
 /**
  * `reorderColumn` adds a handle to each row that moves the row, like the categories of a shop, whose order the site shows. Drag the
- * handle, or press Space on it, move the row with the arrow keys, and drop it with Space; Escape puts it back. The page moves the item
- * in `data` in `onRowMove` and offers Undo. While the table is sorted by a column, e.g. after a click on "Name", the handles are
- * disabled and say that the sorting has to be cleared first.
+ * handle, or move the row with the arrow keys, Home, and End on it. The page moves the item in `data` in `onRowMove` and offers Undo.
+ * While the table is sorted by a column, e.g. after a click on "Name", the handles are disabled and say that the sorting has to be
+ * cleared first.
  */
 export const RowReordering: Story = {
     args: { onRowMove: fn() },
@@ -1039,35 +1039,26 @@ export const RowReordering: Story = {
         const table = canvas.getByRole("table", { name: "Categories" });
 
         canvas.getByRole("button", { name: "Move Shoes" }).focus();
-        await userEvent.keyboard(" ");
-        await waitFor(() => expect(canvas.getByText(/^Shoes picked up, position 1 of 4/)).toBeInTheDocument());
-        await userEvent.keyboard("{ArrowDown}{ArrowDown}");
-        await waitFor(() => expect(canvas.getByText("Shoes, position 3 of 4")).toBeInTheDocument());
-        await expect(within(table).getAllByRole("row")[3]).toHaveAttribute("data-drop", "after");
-        await userEvent.keyboard(" ");
+        await userEvent.keyboard("{ArrowUp}");
+        await expect(args.onRowMove).not.toHaveBeenCalled();
+        await userEvent.keyboard("{ArrowDown}");
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Shoes", "Jackets", "Bags"]));
+        await expect(args.onRowMove).toHaveBeenLastCalledWith({ rowId: "shoes", fromIndex: 0, toIndex: 1 });
+        await waitFor(() => expect(canvas.getByText("Shoes, position 2 of 4")).toBeInTheDocument());
 
-        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Jackets", "Shoes", "Bags"]));
-        await expect(args.onRowMove).toHaveBeenLastCalledWith({ rowId: "shoes", fromIndex: 0, toIndex: 2 });
-        await expect(canvas.getByText("Shoes dropped at position 3 of 4")).toBeInTheDocument();
+        // With ids from the items, the focus follows the moved row, so the next key moves it again
         await waitFor(() => expect(canvas.getByRole("button", { name: "Move Shoes" })).toHaveFocus());
-
-        // Escape puts a picked-up row back
-        await userEvent.keyboard(" {ArrowUp}{Escape}");
-        await waitFor(() => expect(canvas.getByText("Moving Shoes canceled")).toBeInTheDocument());
-        await expect(args.onRowMove).toHaveBeenCalledTimes(1);
-        await expect(namesOf(table)).toStrictEqual(["Shirts", "Jackets", "Shoes", "Bags"]);
-
-        await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+        await userEvent.keyboard("{End}");
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Jackets", "Bags", "Shoes"]));
+        await expect(args.onRowMove).toHaveBeenLastCalledWith({ rowId: "shoes", fromIndex: 1, toIndex: 3 });
+        await waitFor(() => expect(canvas.getByRole("button", { name: "Move Shoes" })).toHaveFocus());
+        await userEvent.keyboard("{Home}");
         await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shoes", "Shirts", "Jackets", "Bags"]));
 
-        // With ids from the items, the focus follows the moved row, so the next keyboard move moves it again
-        canvas.getByRole("button", { name: "Move Shirts" }).focus();
-        await userEvent.keyboard(" {ArrowDown} ");
-        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shoes", "Jackets", "Shirts", "Bags"]));
-        await waitFor(() => expect(canvas.getByRole("button", { name: "Move Shirts" })).toHaveFocus());
-        await userEvent.keyboard(" {Home} ");
-        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Shoes", "Jackets", "Bags"]));
-        await expect(args.onRowMove).toHaveBeenLastCalledWith({ rowId: "shirts", fromIndex: 2, toIndex: 0 });
+        // Undo takes back the last move
+        const undoButtons = await canvas.findAllByRole("button", { name: "Undo" });
+        await userEvent.click(undoButtons[undoButtons.length - 1]);
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Jackets", "Bags", "Shoes"]));
 
         // Sorting by a column disables the handles
         await userEvent.click(canvas.getByRole("button", { name: "Name" }));
@@ -1075,8 +1066,8 @@ export const RowReordering: Story = {
         await expect(handle).toHaveAttribute("aria-disabled", "true");
         await expect(handle).toHaveAccessibleDescription("To move rows, clear the sorting");
         handle.focus();
-        await userEvent.keyboard(" ");
-        await expect(handle).not.toHaveAttribute("aria-pressed");
+        await userEvent.keyboard("{ArrowUp}");
+        await expect(args.onRowMove).toHaveBeenCalledTimes(3);
     },
 };
 

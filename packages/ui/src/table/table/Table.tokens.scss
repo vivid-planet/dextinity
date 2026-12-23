@@ -14,11 +14,7 @@
     --dextinity-table-reorder-handle-foreground: var(--dextinity-color-text-disabled);
     // Opacity of the handle until its row is hovered or has focus
     --dextinity-table-reorder-handle-idle-opacity: 0;
-    // Fill of the handle while its row is picked up with the keyboard
-    --dextinity-table-reorder-handle-background-picked-up: var(--dextinity-color-accent-soft);
-    // Color of the handle while its row is picked up with the keyboard
-    --dextinity-table-reorder-handle-foreground-picked-up: var(--dextinity-color-accent);
-    // Opacity of the cells of a row while it is dragged or picked up
+    // Opacity of the cells of a row while it is dragged
     --dextinity-table-dragging-row-opacity: var(--dextinity-opacity-dragging);
     // Color of the line showing where a dragged row lands
     --dextinity-table-drop-indicator: var(--dextinity-color-accent);

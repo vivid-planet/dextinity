@@ -183,7 +183,7 @@ function DragAndDropPage() {
                             description: `Files and folders onto folders, also in the sidebar and path bar. Several with ${formatKeyboardShortcut("mod+a", apple)[0]}/⇧.`,
                         },
                         { title: "Blocks", description: "Order by the grip." },
-                        { title: "Table", description: "Order the rows by their handle, while no column is sorted." },
+                        { title: "Table", description: "Order the rows by the grip, while no column is sorted." },
                         { title: "Upload", description: "Files from the computer onto the list." },
                     ]}
                 />
@@ -206,8 +206,7 @@ function DragAndDropPage() {
                 description="Everything that can be dragged also works through the “Move to …” menu and the keyboard."
                 keyboardShortcuts={[
                     { keyboardShortcut: ["mod+x", "mod+v"], description: "Cut and paste (page tree)" },
-                    { keyboardShortcut: ["ArrowUp", "ArrowDown"], description: "Move a block (on its grip)" },
-                    { keyboardShortcut: ["Space", "ArrowUp", "ArrowDown"], description: "Pick up and move a table row (on its handle)" },
+                    { keyboardShortcut: ["ArrowUp", "ArrowDown"], description: "Move a block or a table row (on its grip)" },
                     { keys: ["Right-click"], description: "Move to … (finder)" },
                 ]}
             />

@@ -13,7 +13,7 @@ interface RowReorderHandleProps {
 }
 
 /**
- * The grip of a row in the column of `reorderColumn`: drag it, or press Space on it and move the row with the arrow keys.
+ * The grip of a row in the column of `reorderColumn`: drag it, or move the row with the arrow keys on it.
  */
 export function RowReorderHandle({ rowId, name, labels }: RowReorderHandleProps) {
     const context = useRowReorderContext();
@@ -32,46 +32,29 @@ export function RowReorderHandle({ rowId, name, labels }: RowReorderHandleProps)
     if (context == null || (!context.enabled && !context.sorted)) {
         return null;
     }
-    const { enabled, rows, pickedUp } = context;
-    const count = rows.length;
-    const isPickedUp = pickedUp?.rowId === rowId;
+    const { enabled, rows } = context;
 
     const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
         if (!enabled) {
             return;
         }
-        if (!isPickedUp) {
-            if (event.key === " " || event.key === "Enter") {
-                event.preventDefault();
-                const position = rows.findIndex((row) => row.id === rowId);
-                context.pickUp(rowId);
-                context.announce(labels.pickedUp(name, position + 1, count));
-            }
-            return;
-        }
+        const position = rows.findIndex((row) => row.id === rowId);
         const targets: Record<string, number> = {
-            ArrowUp: pickedUp.targetPosition - 1,
-            ArrowDown: pickedUp.targetPosition + 1,
+            ArrowUp: position - 1,
+            ArrowDown: position + 1,
             Home: 0,
-            End: count - 1,
+            End: rows.length - 1,
         };
         const target = targets[event.key];
-        if (target != null) {
-            event.preventDefault();
-            const clamped = Math.max(0, Math.min(count - 1, target));
-            context.moveTo(clamped);
-            context.announce(labels.moved(name, clamped + 1, count));
-        } else if (event.key === " " || event.key === "Enter") {
-            event.preventDefault();
-            context.drop();
-            context.announce(labels.dropped(name, pickedUp.targetPosition + 1, count));
-        } else if (event.key === "Escape") {
-            // Escape only puts the row back; it must not also close a dialog the table sits in
-            event.preventDefault();
-            event.stopPropagation();
-            context.cancel();
-            context.announce(labels.canceled(name));
+        if (target == null) {
+            return;
         }
+        event.preventDefault();
+        if (target === position || target < 0 || target >= rows.length) {
+            return;
+        }
+        context.moveTo(rowId, target);
+        context.announce(labels.moved(name, target + 1, rows.length));
     };
 
     return (
@@ -84,17 +67,9 @@ export function RowReorderHandle({ rowId, name, labels }: RowReorderHandleProps)
                     aria-label={labels.move(name)}
                     aria-disabled={enabled ? undefined : true}
                     aria-describedby={enabled ? undefined : descriptionId}
-                    aria-pressed={enabled ? isPickedUp : undefined}
-                    aria-keyshortcuts={enabled ? (isPickedUp ? "ArrowUp ArrowDown Home End Space Enter Escape" : "Space Enter") : undefined}
-                    data-pickedup={isPickedUp ? "" : undefined}
+                    aria-keyshortcuts={enabled ? "ArrowUp ArrowDown Home End" : undefined}
                     draggable={enabled}
                     onKeyDown={handleKeyDown}
-                    onBlur={() => {
-                        if (isPickedUp) {
-                            context.cancel();
-                            context.announce(labels.canceled(name));
-                        }
-                    }}
                     onDragStart={(event: DragEvent<HTMLButtonElement>) => {
                         event.dataTransfer.effectAllowed = "move";
                         event.dataTransfer.setData("text/plain", name);

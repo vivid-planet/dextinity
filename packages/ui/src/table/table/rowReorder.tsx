@@ -1,4 +1,4 @@
-import { createContext, type DragEvent, type HTMLAttributes, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type DragEvent, type HTMLAttributes, type ReactNode, useContext, useState } from "react";
 
 import styles from "./Table.module.scss";
 
@@ -29,11 +29,6 @@ interface DropTarget {
     position: "before" | "after";
 }
 
-interface PickedUpRow {
-    rowId: string;
-    targetPosition: number;
-}
-
 export interface RowReorderContextValue {
     /** Whether the page handles moves and the table isn't sorted. */
     enabled: boolean;
@@ -41,16 +36,13 @@ export interface RowReorderContextValue {
     /** The shown rows in their order. */
     rows: ReorderableRow[];
     draggedRowId: string | undefined;
-    pickedUp: PickedUpRow | undefined;
-    /** Set when a row's handle should take focus, e.g. after its row was dropped with the keyboard and moved in the DOM. */
+    /** Set when a row's handle should take focus, e.g. after its row was moved with the keyboard, which moves it in the DOM. */
     focusHandleRowId: string | undefined;
     onHandleFocused: () => void;
     startDrag: (rowId: string) => void;
     endDrag: () => void;
-    pickUp: (rowId: string) => void;
-    moveTo: (targetPosition: number) => void;
-    drop: () => void;
-    cancel: () => void;
+    /** Moves a row to a position among the shown rows. */
+    moveTo: (rowId: string, targetPosition: number) => void;
     announce: (message: string) => void;
 }
 
@@ -82,16 +74,8 @@ export function useRowReorder({ sorted, rows, onRowMove }: UseRowReorderOptions)
     const enabled = onRowMove != null && !sorted;
     const [draggedRowId, setDraggedRowId] = useState<string>();
     const [dropTarget, setDropTarget] = useState<DropTarget>();
-    const [pickedUp, setPickedUp] = useState<PickedUpRow>();
     const [announcement, setAnnouncement] = useState("");
     const [focusHandleRowId, setFocusHandleRowId] = useState<string>();
-
-    const isPickedUpRowGone = pickedUp != null && (!enabled || !rows.some((row) => row.id === pickedUp.rowId));
-    useEffect(() => {
-        if (isPickedUpRowGone) {
-            setPickedUp(undefined);
-        }
-    }, [isPickedUpRowGone]);
 
     const move = (rowId: string, toIndex: number) => {
         const row = rows.find((candidate) => candidate.id === rowId);
@@ -110,59 +94,27 @@ export function useRowReorder({ sorted, rows, onRowMove }: UseRowReorderOptions)
         sorted,
         rows,
         draggedRowId,
-        pickedUp: isPickedUpRowGone ? undefined : pickedUp,
         focusHandleRowId,
         onHandleFocused: () => setFocusHandleRowId(undefined),
-        startDrag: (rowId) => {
-            setPickedUp(undefined);
-            setDraggedRowId(rowId);
-        },
+        startDrag: setDraggedRowId,
         endDrag,
-        pickUp: (rowId) => {
-            const position = rows.findIndex((row) => row.id === rowId);
-            if (enabled && position !== -1) {
-                setPickedUp({ rowId, targetPosition: position });
+        moveTo: (rowId, targetPosition) => {
+            const target = rows[targetPosition];
+            if (target != null) {
+                move(rowId, target.index);
+                setFocusHandleRowId(rowId);
             }
         },
-        moveTo: (targetPosition) => {
-            setPickedUp((previous) =>
-                previous != null ? { ...previous, targetPosition: Math.max(0, Math.min(rows.length - 1, targetPosition)) } : previous,
-            );
-        },
-        drop: () => {
-            if (pickedUp != null) {
-                const target = rows[pickedUp.targetPosition];
-                if (target != null) {
-                    move(pickedUp.rowId, target.index);
-                    setFocusHandleRowId(pickedUp.rowId);
-                }
-            }
-            setPickedUp(undefined);
-        },
-        cancel: () => setPickedUp(undefined),
         announce: (message) => setAnnouncement(message),
     };
-
-    function keyboardDropOf(rowId: string): DropTarget["position"] | undefined {
-        if (pickedUp == null || isPickedUpRowGone) {
-            return undefined;
-        }
-        const origin = rows.findIndex((row) => row.id === pickedUp.rowId);
-        if (rows[pickedUp.targetPosition]?.id !== rowId || origin === pickedUp.targetPosition) {
-            return undefined;
-        }
-        return pickedUp.targetPosition > origin ? "after" : "before";
-    }
 
     function getRowProps(row: ReorderableRow, rowProps: RowReorderRowProps | undefined): RowReorderRowProps {
         if (!enabled) {
             return {};
         }
-        const pointerDrop = dropTarget?.rowId === row.id ? dropTarget.position : undefined;
-        const isLifted = draggedRowId === row.id || (pickedUp != null && !isPickedUpRowGone && pickedUp.rowId === row.id);
         return {
-            "data-drop": pointerDrop ?? keyboardDropOf(row.id),
-            "data-dragging": isLifted ? "" : undefined,
+            "data-drop": dropTarget?.rowId === row.id ? dropTarget.position : undefined,
+            "data-dragging": draggedRowId === row.id ? "" : undefined,
             onDragOver: (event: DragEvent<HTMLTableRowElement>) => {
                 rowProps?.onDragOver?.(event);
                 const dragged = rows.find((candidate) => candidate.id === draggedRowId);

@@ -252,7 +252,7 @@ describe("Table", () => {
         expect(screen.getByRole("row", { name: /Senior UX Designer/ })).toBeVisible();
     });
 
-    it("renders the contract of a row that is picked up and moved with its handle", () => {
+    it("renders the contract of a row that is dragged by its handle", () => {
         function ReorderableTable() {
             const table = useTable({
                 columns: reorderableColumns,
@@ -267,16 +267,15 @@ describe("Table", () => {
         render(<ReorderableTable />);
 
         const handle = screen.getByRole("button", { name: "Move Senior UX Designer" });
-        const [, pickedUpRow, targetRow] = screen.getAllByRole("row");
+        const [, draggedRow, targetRow] = screen.getAllByRole("row");
+        const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn() };
         expect(handle).toHaveClass("dextinityRowReorderHandle");
-        expect(handle).not.toHaveAttribute("data-pickedup");
-        expect(pickedUpRow).not.toHaveAttribute("data-dragging");
+        expect(draggedRow).not.toHaveAttribute("data-dragging");
 
-        fireEvent.keyDown(handle, { key: " " });
-        fireEvent.keyDown(handle, { key: "ArrowDown" });
+        fireEvent.dragStart(handle, { dataTransfer });
+        fireEvent.dragOver(targetRow, { dataTransfer });
 
-        expect(handle).toHaveAttribute("data-pickedup", "");
-        expect(pickedUpRow).toHaveAttribute("data-dragging", "");
+        expect(draggedRow).toHaveAttribute("data-dragging", "");
         expect(targetRow).toHaveAttribute("data-drop", "after");
     });
 });

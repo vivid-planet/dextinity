@@ -49,8 +49,7 @@
         white-space: nowrap;
     }
 
-    // The handle keeps its full opacity, so its focus ring stays visible while its row is picked up
-    tbody > tr[data-dragging] > :not(:has(:global(.dextinityRowReorderHandle))) {
+    tbody > tr[data-dragging] > * {
         opacity: var(--dextinity-table-dragging-row-opacity);
     }
 

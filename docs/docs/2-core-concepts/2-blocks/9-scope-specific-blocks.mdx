@@ -35,3 +35,26 @@ An unsupported block will not be available in the BlocksBlock and OneOfBlock.
 This feature is Admin-only, so creating documents with unsupported blocks is still possible in the API.
 
 :::
+
+## Hide a block in the add list
+
+Use the `isBlockShownInAddList` option to keep a supported block out of the list from which a user adds a new block in a scope.
+It applies to the add-block drawer of the BlocksBlock and to the options of the OneOfBlock.
+The OneOfBlock keeps offering a hidden block while it is the selected one.
+Unlike an unsupported block, a hidden block can still be pasted, for instance from another scope.
+
+```tsx title="App.tsx"
+<BlocksConfigProvider
+    isBlockShownInAddList={(block, scope) => {
+        if (scope.domain === "specific-customer") {
+            return true;
+        } else {
+            return block.name !== MySpecialTeaserBlock.name;
+        }
+    }}
+>
+    {/* Other providers... */}
+</BlocksConfigProvider>
+```
+
+The `isBlockShownInAddList` function is only called for blocks that are supported in the scope.

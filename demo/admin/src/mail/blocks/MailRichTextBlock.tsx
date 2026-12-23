@@ -34,6 +34,7 @@ export const mailRichTextBlockOptions = {
     ],
     orderedList: { styles: [smallStyle] },
     unorderedList: { styles: [smallStyle] },
+    textAlign: { left: true, center: true, right: true },
 } satisfies NonNullable<Parameters<typeof createTipTapRichTextBlock>[0]>;
 
 export const MailRichTextBlock = {

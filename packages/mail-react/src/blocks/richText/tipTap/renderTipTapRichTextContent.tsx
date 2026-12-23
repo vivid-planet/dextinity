@@ -2,7 +2,7 @@ import clsx from "clsx";
 import type { ComponentType, ReactNode } from "react";
 
 import { HtmlInlineLink } from "../../../components/inlineLink/HtmlInlineLink.js";
-import type { BlockTextProps, BlockTypeTextProps } from "../BlockText.js";
+import type { BlockTextProps, BlockTypeTextProps, TextAlign } from "../BlockText.js";
 import type { RichTextInlineRenderer, RichTextLinkHrefResolver } from "../common.js";
 import {
     renderBoldText,
@@ -64,6 +64,17 @@ interface RenderContext {
 
 function getTextBlockName(node: TipTapNode): string | undefined {
     return typeof node.attrs?.textBlock === "string" ? node.attrs.textBlock : undefined;
+}
+
+const textAlignments: readonly unknown[] = ["left", "center", "right", "justify"] satisfies TextAlign[];
+
+function isTextAlign(value: unknown): value is TextAlign {
+    return textAlignments.includes(value);
+}
+
+function getTextAlign(node: TipTapNode): TextAlign | undefined {
+    const textAlign = node.attrs?.textAlign;
+    return isTextAlign(textAlign) ? textAlign : undefined;
 }
 
 function isListNode(node: TipTapNode): boolean {
@@ -300,7 +311,13 @@ function renderTextBlock({ node, path, isLast, context }: { node: TipTapNode; pa
     const blockTypeProps = resolveBlockTypeProps({ textBlockStyle: node.attrs?.textBlockStyle, textBlock: getTextBlockName(node), context });
 
     return (
-        <BlockText key={path} bottomSpacing={!isLast} {...blockTypeProps} className={clsx(blockTypeProps.className, context.textClassName)}>
+        <BlockText
+            key={path}
+            bottomSpacing={!isLast}
+            textAlign={getTextAlign(node)}
+            {...blockTypeProps}
+            className={clsx(blockTypeProps.className, context.textClassName)}
+        >
             {renderInlineNodes({ nodes: node.content ?? [], path, context })}
         </BlockText>
     );

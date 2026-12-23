@@ -88,6 +88,7 @@ const config: OxlintConfig = defineConfig({
         ],
 
         "@dextinity/no-private-sibling-import": "error",
+        "@dextinity/no-redundant-graphql-suffix": "error",
     },
     overrides: [
         {

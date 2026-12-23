@@ -55,6 +55,7 @@ const config: OxlintConfig = defineConfig({
 
         "@dextinity/no-private-sibling-import": ["error", ["gql", "sc", "gql.generated"]],
         "@dextinity/no-next-public-env": "error",
+        "@dextinity/no-redundant-graphql-suffix": "error",
         "no-restricted-globals": ["error", "React"],
         "no-restricted-imports": [
             "error",

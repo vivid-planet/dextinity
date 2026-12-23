@@ -2405,6 +2405,10 @@ importers:
         version: 6.0.3
 
   packages/eslint-plugin:
+    dependencies:
+      graphql:
+        specifier: ^16.15.0
+        version: 16.15.0
     devDependencies:
       '@eslint/js':
         specifier: ^9.39.5

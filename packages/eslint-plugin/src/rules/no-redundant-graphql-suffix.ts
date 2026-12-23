@@ -30,9 +30,9 @@ function findRedundantSuffixes(source: string): Array<{ name: Token; suffix: str
 
     // Reads tokens instead of parsing the document, because a document with interpolations is often incomplete.
     for (const token of tokenize(source)) {
-        if (token.kind === TokenKind.BRACE_L) {
+        if (token.kind === TokenKind.BRACE_L || token.kind === TokenKind.PAREN_L) {
             depth++;
-        } else if (token.kind === TokenKind.BRACE_R) {
+        } else if (token.kind === TokenKind.BRACE_R || token.kind === TokenKind.PAREN_R) {
             depth--;
         } else if (depth === 0 && token.kind === TokenKind.NAME && previous?.kind === TokenKind.NAME) {
             const suffix = forbiddenSuffixes.get(previous.value)?.find((forbiddenSuffix) => token.value.endsWith(forbiddenSuffix));

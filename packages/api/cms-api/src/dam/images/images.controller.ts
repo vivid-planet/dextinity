@@ -20,23 +20,20 @@ import { PassThrough, Readable } from "stream";
 
 import { DisableDextinityGuards } from "../../auth/decorators/disable-dextinity-guards.decorator.js";
 import { GetCurrentUser } from "../../auth/decorators/get-current-user.decorator.js";
-import { BlobStorageBackendService } from "../../blob-storage/backends/blob-storage-backend.service.js";
 import { ScaledImagesCacheService } from "../../blob-storage/cache/scaled-images-cache.service.js";
-import { createHashedPath } from "../../blob-storage/utils/create-hashed-path.util.js";
 import { FocalPoint } from "../../file-utils/focal-point.enum.js";
 import { MODERN_TYPES } from "../../file-utils/images.constants.js";
-import { getBasicImageMimeType, getCenteredPosition, getMaxDimensionsFromArea, getSupportedMimeType } from "../../file-utils/images.util.js";
-import { type Extension, Gravity, ResizingType } from "../../imgproxy/imgproxy.enum.js";
+import { getBasicImageMimeType, getSupportedMimeType } from "../../file-utils/images.util.js";
+import type { Extension } from "../../imgproxy/imgproxy.enum.js";
 import { ImgproxyService } from "../../imgproxy/imgproxy.service.js";
 import { RequiredPermission } from "../../user-permissions/decorators/required-permission.decorator.js";
 import { CurrentUser } from "../../user-permissions/dto/current-user.js";
-import type { DamConfig } from "../dam.config.js";
-import { DAM_CONFIG } from "../dam.constants.js";
 import type { FileInterface } from "../files/entities/file.entity.js";
 import { FilesService } from "../files/files.service.js";
 import { DamScopeAccessControlService } from "../scope-access-control.service.js";
 import { HashImageParams, ImageParams } from "./dto/image.params.js";
 import { ImagesService } from "./images.service.js";
+import { ScaledImagesService } from "./scaled-images.service.js";
 
 const smartImageUrl = `:fileId/crop\\::focalPoint/resize\\::resizeWidth\\::resizeHeight/:filename`;
 const focusImageUrl = `:fileId/crop\\::cropWidth\\::cropHeight\\::focalPoint\\::cropX\\::cropY/resize\\::resizeWidth\\::resizeHeight/:filename`;
@@ -48,12 +45,11 @@ export const createImagesController = ({ damBasePath }: { damBasePath: string })
     @RequiredPermission(["dam"], { skipScopeCheck: true }) // Scopes are checked in Code
     class ImagesController {
         constructor(
-            @Inject(DAM_CONFIG) private readonly config: DamConfig,
-            private readonly imgproxyService: ImgproxyService,
             @Inject(forwardRef(() => FilesService)) private readonly filesService: FilesService,
             private readonly imagesService: ImagesService,
+            private readonly scaledImagesService: ScaledImagesService,
+            private readonly imgproxyService: ImgproxyService,
             private readonly cacheService: ScaledImagesCacheService,
-            @Inject(forwardRef(() => BlobStorageBackendService)) private readonly blobStorageBackendService: BlobStorageBackendService,
             private readonly scopeAccessControl: DamScopeAccessControlService,
         ) {}
 
@@ -185,7 +181,7 @@ export const createImagesController = ({ damBasePath }: { damBasePath: string })
 
         private async pipeCroppedImage(
             file: FileInterface,
-            { cropArea, resizeWidth, resizeHeight, focalPoint }: ImageParams,
+            params: ImageParams,
             accept: string,
             res: Response,
             headers?: OutgoingHttpHeaders,
@@ -194,62 +190,9 @@ export const createImagesController = ({ damBasePath }: { damBasePath: string })
                 throw new NotFoundException();
             }
 
-            let cropWidth: number;
-            let cropHeight: number;
-            let cropOffsetX: number;
-            let cropOffsetY: number;
-            let cropGravity: Gravity;
+            const format = mime.getExtension(getSupportedMimeType(MODERN_TYPES, accept) ?? getBasicImageMimeType(file.mimetype)) as Extension;
 
-            const aspectRatio = resizeWidth / resizeHeight;
-
-            if (focalPoint === FocalPoint.SMART) {
-                const maxDimensions = getMaxDimensionsFromArea(
-                    {
-                        width: file.image.width,
-                        height: file.image.height,
-                    },
-                    aspectRatio,
-                );
-
-                cropWidth = maxDimensions.width;
-                cropHeight = maxDimensions.height;
-                cropOffsetX = 0;
-                cropOffsetY = 0;
-                cropGravity = Gravity.SMART;
-            } else {
-                const maxDimensions = getMaxDimensionsFromArea(
-                    {
-                        width: file.image.width * ((cropArea.width as number) / 100),
-                        height: file.image.height * ((cropArea.height as number) / 100),
-                    },
-                    aspectRatio,
-                );
-                const position = getCenteredPosition(
-                    maxDimensions,
-                    {
-                        width: file.image.width * ((cropArea.width as number) / 100),
-                        height: file.image.height * ((cropArea.height as number) / 100),
-                        x: file.image.width * ((cropArea.x as number) / 100),
-                        y: file.image.height * ((cropArea.y as number) / 100),
-                    },
-                    focalPoint,
-                );
-
-                cropWidth = maxDimensions.width;
-                cropHeight = maxDimensions.height;
-                cropOffsetX = position.x;
-                cropOffsetY = position.y;
-                cropGravity = Gravity.NORTHWEST;
-            }
-
-            const path = this.imgproxyService
-                .builder()
-                .crop(cropWidth, cropHeight, cropGravity, cropOffsetX, cropOffsetY)
-                .resize(ResizingType.AUTO, resizeWidth)
-                .format(mime.getExtension(getSupportedMimeType(MODERN_TYPES, accept) ?? getBasicImageMimeType(file.mimetype)) as Extension)
-                .generateUrl(
-                    `${this.blobStorageBackendService.getBackendFilePathPrefix()}${this.config.filesDirectory}/${createHashedPath(file.contentHash)}`,
-                );
+            const path = this.scaledImagesService.createImgproxyPath(file, params, format);
 
             res.vary("Accept");
 

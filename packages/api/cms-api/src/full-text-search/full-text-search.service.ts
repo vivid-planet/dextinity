@@ -4,7 +4,7 @@ import { Injectable, Optional } from "@nestjs/common";
 import { CorePermission } from "../common/enum/core-permission.enum.js";
 import { DiscoverService } from "../dependencies/discover.service.js";
 import { ENTITY_INFO_METADATA_KEY, type EntityInfo } from "../entity-info/entity-info.decorator.js";
-import { isEntityInfoSql, requiredPermissionToSql } from "../entity-info/entity-info.utils.js";
+import { requiredPermissionToSql } from "../entity-info/entity-info.utils.js";
 import { resolveFieldToSql } from "../entity-info/resolve-field-to-sql.js";
 import { resolveScopesToSql } from "../entity-info/resolve-scopes-to-sql.js";
 import { PageTreeFullTextService } from "../page-tree/fullText/page-tree-full-text.service.js";
@@ -113,14 +113,14 @@ export class FullTextSearchService {
                 continue;
             }
 
-            if (typeof entityInfo === "string" || isEntityInfoSql(entityInfo)) {
-                if (this.pageTreeFullTextService && metadata.tableName === "PageTreeNode") {
+            if (metadata.tableName === "PageTreeNode") {
+                if (this.pageTreeFullTextService) {
                     sources.push({ kind: "pageTree", metadata });
                 }
                 continue;
             }
 
-            if (!entityInfo.fullText) {
+            if (typeof entityInfo === "string" || !entityInfo.fullText) {
                 continue;
             }
 

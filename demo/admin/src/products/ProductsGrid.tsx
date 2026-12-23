@@ -25,8 +25,10 @@ import {
     useDataGridExcelExport,
     useDataGridRemote,
     usePersistentColumnState,
+    useStackSwitchApi,
 } from "@dextinity/admin";
 import { Add as AddIcon, Disabled, Edit, Education as EducationIcon, Excel, Online } from "@dextinity/admin-icons";
+import { ActionLogMenuItem, useAiModeDataGridToolset } from "@dextinity/cms-admin";
 import { CircularProgress, IconButton, useTheme } from "@mui/material";
 import {
     DataGridPro,
@@ -76,6 +78,7 @@ function ProductsGridToolbar({ exportApi, selectionModel }: ProductsGridToolbarP
                         disabled: exportApi.loading,
                     },
                     <PublishAllProducts key="publish" />,
+                    <ActionLogMenuItem key="actionLog" openIn="page" />,
                 ]}
                 selectiveActions={[
                     {
@@ -111,7 +114,7 @@ function ProductsGridToolbar({ exportApi, selectionModel }: ProductsGridToolbarP
                 ]}
                 selectionSize={selectionModel.ids.size}
             />
-            <Button responsive startIcon={<AddIcon />} component={StackLink} nativeButton={false} pageName="add" payload="add">
+            <Button responsive startIcon={<AddIcon />} component={StackLink} pageName="add" payload="add">
                 <FormattedMessage id="products.newProduct" defaultMessage="New Product" />
             </Button>
         </DataGridToolbar>
@@ -163,6 +166,7 @@ export function ProductsGrid() {
             {
                 field: "price",
                 headerName: "Price",
+                description: intl.formatMessage({ id: "products.price.description", defaultMessage: "In euros (EUR)" }),
                 minWidth: 100,
                 flex: 1,
                 type: "number",
@@ -282,6 +286,12 @@ export function ProductsGrid() {
                 minWidth: 130,
                 type: "boolean",
                 valueGetter: (params, row) => row.status == "Published",
+                toGqlFilter: ({ value }) => {
+                    if (value === undefined || value === "") {
+                        return {};
+                    }
+                    return { status: { equal: value === true || value === "true" ? "Published" : "Unpublished" } };
+                },
                 renderCell: (params) => {
                     return (
                         <CrudVisibility
@@ -320,7 +330,7 @@ export function ProductsGrid() {
                     return (
                         <>
                             <ProductsGridPreviewAction {...params} />
-                            <IconButton color="primary" component={StackLink} nativeButton={false} pageName="edit" payload={params.row.id}>
+                            <IconButton color="primary" component={StackLink} pageName="edit" payload={params.row.id}>
                                 <Edit />
                             </IconButton>
                             <CrudContextMenu
@@ -348,6 +358,18 @@ export function ProductsGrid() {
             sort: muiGridSortToGql(sortModel, columns),
         },
         notifyOnNetworkStatusChange: false,
+    });
+    const stackSwitchApi = useStackSwitchApi();
+    useAiModeDataGridToolset({
+        entityName: "product",
+        entityLabel: "products",
+        columns,
+        dataGridProps,
+        rows: data?.products.nodes ?? [],
+        totalCount: data?.products.totalCount,
+        isLoading: loading,
+        openEditForm: (id) => stackSwitchApi.activatePage("edit", id),
+        openAddForm: () => stackSwitchApi.activatePage("add", "add"),
     });
     if (error) {
         throw error;

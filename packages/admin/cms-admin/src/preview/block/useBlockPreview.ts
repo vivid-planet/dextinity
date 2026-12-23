@@ -12,8 +12,11 @@ interface BlockPreviewApi {
     setMinimized: Dispatch<SetStateAction<boolean>>;
 }
 
+const validDevices = [Device.Responsive, Device.Mobile, Device.Tablet, Device.Desktop];
+
 function useBlockPreview(): BlockPreviewApi {
-    const [device, setDevice] = useStoredState<Device>("previewDevice", Device.Responsive);
+    const [storedDevice, setDevice] = useStoredState<Device>("previewDevice", Device.Responsive);
+    const device = validDevices.includes(storedDevice) ? storedDevice : Device.Responsive;
     const [showOnlyVisible, setShowOnlyVisible] = useStoredState<boolean>("previewShowOnlyVisible", true);
     const [minimized, setMinimized] = useStoredState<boolean>("previewMinimized", false);
 

@@ -16,8 +16,10 @@ import {
     useBufferedRowCount,
     useDataGridRemote,
     usePersistentColumnState,
+    useStackSwitchApi,
 } from "@dextinity/admin";
 import { Add as AddIcon, Edit, Info } from "@dextinity/admin-icons";
+import { useAiModeDataGridToolset } from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { DataGridPro, GridColumnHeaderTitle } from "@mui/x-data-grid-pro";
 import type {
@@ -35,7 +37,7 @@ function ManufacturersGridToolbar() {
             <GridToolbarQuickFilter />
             <GridFilterButton />
             <FillSpace />
-            <Button responsive startIcon={<AddIcon />} component={StackLink} nativeButton={false} pageName="add" payload="add">
+            <Button responsive startIcon={<AddIcon />} component={StackLink} pageName="add" payload="add">
                 <FormattedMessage id="manufacturers.newManufacturer" defaultMessage="New Manufacturer" />
             </Button>
         </DataGridToolbar>
@@ -71,42 +73,66 @@ export function ManufacturersGrid() {
             },
             {
                 field: "address.street",
+                filterable: false,
+                sortable: false,
                 headerName: intl.formatMessage({ id: "manufacturers.street", defaultMessage: "Street" }),
                 valueGetter: (params, row) => `${row.address?.street} ${row.address?.streetNumber}`,
             },
             {
                 field: "address.zip",
+                filterable: false,
+                sortable: false,
                 headerName: intl.formatMessage({ id: "manufacturers.zip", defaultMessage: "ZIP" }),
                 valueGetter: (params, row) => row.address?.zip,
             },
             {
+                field: "address.country",
+                // The address is stored as JSON, which the API can't filter or sort by.
+                filterable: false,
+                sortable: false,
+                headerName: intl.formatMessage({ id: "manufacturers.country", defaultMessage: "Country" }),
+                valueGetter: (params, row) => row.address?.country,
+            },
+            {
                 field: "address.alternativeAddress.street",
+                filterable: false,
+                sortable: false,
                 headerName: intl.formatMessage({ id: "manufacturers.alternativeAddressStreet", defaultMessage: "alt. Street" }),
                 valueGetter: (params, row) => `${row.address?.alternativeAddress?.street} ${row.address?.alternativeAddress?.streetNumber}`,
             },
             {
                 field: "address.alternativeAddress.zip",
+                filterable: false,
+                sortable: false,
                 headerName: intl.formatMessage({ id: "manufacturers.alternativeAddressZip", defaultMessage: "alt. ZIP" }),
                 valueGetter: (params, row) => row.address?.alternativeAddress?.zip,
             },
             {
                 field: "addressAsEmbeddable.street",
+                filterable: false,
+                sortable: false,
                 headerName: intl.formatMessage({ id: "manufacturers.street2", defaultMessage: "Street2" }),
                 valueGetter: (params, row) => `${row.addressAsEmbeddable?.street} ${row.addressAsEmbeddable?.streetNumber}`,
             },
             {
                 field: "addressAsEmbeddable.zip",
+                filterable: false,
+                sortable: false,
                 headerName: intl.formatMessage({ id: "manufacturers.zip2", defaultMessage: "ZIP2" }),
                 valueGetter: (params, row) => row.addressAsEmbeddable?.zip,
             },
             {
                 field: "addressAsEmbeddable.alternativeAddress.street",
+                filterable: false,
+                sortable: false,
                 headerName: intl.formatMessage({ id: "manufacturers.alternativeAddressStreet2", defaultMessage: "alt. Street2" }),
                 valueGetter: (params, row) =>
                     `${row.addressAsEmbeddable?.alternativeAddress?.street} ${row.addressAsEmbeddable?.alternativeAddress?.streetNumber}`,
             },
             {
                 field: "addressAsEmbeddable.alternativeAddress.zip",
+                filterable: false,
+                sortable: false,
                 headerName: intl.formatMessage({ id: "manufacturers.alternativeAddressZip2", defaultMessage: "alt. ZIP2" }),
                 valueGetter: (params, row) => row.addressAsEmbeddable?.alternativeAddress?.zip,
             },
@@ -121,7 +147,7 @@ export function ManufacturersGrid() {
                 renderCell: (params) => {
                     return (
                         <>
-                            <IconButton color="primary" component={StackLink} nativeButton={false} pageName="edit" payload={params.row.id}>
+                            <IconButton color="primary" component={StackLink} pageName="edit" payload={params.row.id}>
                                 <Edit />
                             </IconButton>
                             <CrudContextMenu
@@ -148,6 +174,18 @@ export function ManufacturersGrid() {
             sort: muiGridSortToGql(sortModel),
         },
         notifyOnNetworkStatusChange: false,
+    });
+    const stackSwitchApi = useStackSwitchApi();
+    useAiModeDataGridToolset({
+        entityName: "manufacturer",
+        entityLabel: "manufacturers",
+        columns,
+        dataGridProps,
+        rows: data?.manufacturers.nodes ?? [],
+        totalCount: data?.manufacturers.totalCount,
+        isLoading: loading,
+        openEditForm: (id) => stackSwitchApi.activatePage("edit", id),
+        openAddForm: () => stackSwitchApi.activatePage("add", "add"),
     });
     if (error) {
         throw error;

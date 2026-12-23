@@ -64,7 +64,7 @@ Without `aspectRatio`, the rendered ratio comes from the DAM crop area. Pass `as
 
 ## Rich-Text Blocks
 
-Two factories render CMS rich text: `createTipTapRichTextBlock` for TipTapRichText block data, and `createRichTextBlock` for RichText block data (draft-js). Each returns an MJML and an HTML component, driven by one configuration. **Call the factory once per configuration — at the top level of a file, never inside a component** — and export the returned pair. The factories work without any options.
+Two factories render CMS rich text: `createTipTapRichTextBlock` for TipTapRichText block data, and the deprecated `createRichTextBlock` for RichText block data (draft-js). Each returns an MJML and an HTML component, driven by one configuration. **Call the factory once per configuration — at the top level of a file, never inside a component** — and export the returned pair. The factories work without any options.
 
 ```tsx title="src/emails/blocks/tipTapRichText.ts"
 import { createTipTapRichTextBlock } from "@dextinity/mail-react";
@@ -205,8 +205,11 @@ Options of `createTipTapRichTextBlock`:
 
 Rendering:
 
+- Text blocks get the alignment the content editor picks, when the CMS block enables `textAlign`. List items stay left-aligned.
 - Each list item renders with the style of its text block. A numbered list keeps counting across items with different styles.
-- **Placeholders render as their literal `{{name}}` text**, for the sending system to substitute. Declare them in the CMS block's `placeholders` option instead of letting authors type the braces.
+- **Placeholders render as their literal `{{name}}` text**, for the sending system to substitute in the rendered HTML.
+  The value does not pass through React, so **the sending system must HTML-escape each value it substitutes**.
+  Declare the placeholders in the CMS block's `placeholders` option instead of letting authors type the braces.
 - **Child blocks don't render in the mail**, so don't enable `childBlocks` on a CMS block that mails use.
 
 ### Draft-js Content
@@ -228,7 +231,7 @@ A list in a second text variant needs a custom block type, for example `unordere
 
 ##### 1. Admin RTE
 
-Add the block type to `rte.blocktypeMap` on the CMS `createRichTextBlock`. For the surrounding options, see the rich-text reference of the `dextinity-block` skill.
+Add the block type to `rte.blocktypeMap` on the CMS `createRichTextBlock`.
 
 ```tsx
 blocktypeMap: {

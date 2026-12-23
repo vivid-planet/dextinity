@@ -40,7 +40,7 @@ export interface DateRangePickerLabels extends DatePickerLabels {
     rangeIncludesDisabledDate: (date: string) => string;
 }
 
-const defaultLabels: DateRangePickerLabels = {
+export const defaultDateRangePickerLabels: DateRangePickerLabels = {
     ...defaultDatePickerLabels,
     openCalendar: "Choose dates",
     start: "Start",
@@ -121,7 +121,7 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
     },
     ref,
 ) {
-    const labels = { ...defaultLabels, ...labelsProp };
+    const labels = { ...defaultDateRangePickerLabels, ...labelsProp };
     const generatedId = useId();
     const startLabelId = `${generatedId}start`;
     const endLabelId = `${generatedId}end`;

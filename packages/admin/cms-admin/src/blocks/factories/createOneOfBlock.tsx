@@ -24,7 +24,7 @@ interface OneOfBlockItem<T extends BlockInterface = BlockInterface> {
 
 export interface OneOfBlockState {
     attachedBlocks: OneOfBlockItem[];
-    activeType?: string;
+    activeType: string | null;
 }
 
 export interface OneOfBlockFragment {
@@ -33,12 +33,12 @@ export interface OneOfBlockFragment {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         props: any;
     }[];
-    activeType?: string;
-    block?: {
+    activeType: string | null;
+    block: {
         type: string;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         props: any;
-    };
+    } | null;
 }
 
 export interface OneOfBlockPreviewState extends BlockPreviewStateInterface {
@@ -49,7 +49,7 @@ export interface OneOfBlockPreviewState extends BlockPreviewStateInterface {
     };
 }
 
-type ActiveType<Config extends boolean> = Config extends false ? { activeType: string } : { activeType?: string };
+type ActiveType<Config extends boolean> = Config extends false ? { activeType: string } : { activeType: string | null };
 
 export type OneOfBlockOutput<Config extends boolean> = {
     attachedBlocks: {
@@ -141,7 +141,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
             if (allowEmpty) {
                 return {
                     attachedBlocks: [],
-                    activeType: undefined,
+                    activeType: null,
                 };
             } else {
                 const [blockType, block] = Object.entries(supportedBlocks)[0];
@@ -157,7 +157,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
             const state: OneOfBlockState = {
                 ...additionalFields,
                 attachedBlocks: [],
-                activeType: activeType && supportedBlocks[activeType] ? activeType : undefined,
+                activeType: activeType && supportedBlocks[activeType] ? activeType : null,
             };
 
             for (const item of attachedBlocks) {
@@ -186,7 +186,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                         props: block.state2Output(c.props),
                     };
                 }),
-                activeType,
+                activeType: activeType ?? null,
             } as OneOfBlockOutput<T>;
         },
 
@@ -194,7 +194,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
             const state: OneOfBlockState = {
                 ...additionalFields,
                 attachedBlocks: [],
-                activeType,
+                activeType: activeType ?? null,
             };
 
             for (const item of attachedBlocks) {
@@ -317,7 +317,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                         let newState: OneOfBlockState = prevState;
                         if (blockType === "none") {
                             // unselect, no block selected
-                            newState = { ...prevState, activeType: undefined };
+                            newState = { ...prevState, activeType: null };
                         } else {
                             // check if we have a block of the same type already
                             const match = prevState.attachedBlocks.find((c) => c.type === blockType);
@@ -390,11 +390,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
             return (
                 <SelectPreviewComponent>
                     <HiddenInSubroute>
-                        <Box
-                            sx={{
-                                paddingBottom: isInPaper ? 0 : 3,
-                            }}
-                        >
+                        <Box paddingBottom={isInPaper ? 0 : 3}>
                             <BlocksFinalForm<{ blockType: string }>
                                 onSubmit={({ blockType }) => {
                                     handleBlockSelect(blockType);
@@ -405,11 +401,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                             >
                                 {variant === "select" && (
                                     <>
-                                        <Box
-                                            sx={{
-                                                padding: isInPaper ? 3 : 0,
-                                            }}
-                                        >
+                                        <Box padding={isInPaper ? 3 : 0}>
                                             <SelectField name="blockType" options={options} fullWidth required />
                                         </Box>
                                         {isInPaper && activeBlock.block && <Divider />}
@@ -417,13 +409,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                                 )}
                                 {variant === "radio" && (
                                     <>
-                                        <Box
-                                            sx={{
-                                                display: "flex",
-                                                flexDirection: "column",
-                                                padding: 3,
-                                            }}
-                                        >
+                                        <Box display="flex" flexDirection="column" padding={3}>
                                             <RadioGroupField name="blockType" fullWidth options={options} />
                                         </Box>
                                         {activeBlock.block && <Divider />}
@@ -431,11 +417,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                                 )}
                                 {variant === "toggle" && (
                                     <>
-                                        <Box
-                                            sx={{
-                                                padding: isInPaper ? 3 : 0,
-                                            }}
-                                        >
+                                        <Box padding={isInPaper ? 3 : 0}>
                                             <Field name="blockType" fullWidth>
                                                 {({ input: { value, onChange } }) => (
                                                     <ToggleButtonGroup
@@ -463,11 +445,7 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                         </Box>
                     </HiddenInSubroute>
                     {activeBlock.block && activeBlock.state ? (
-                        <Box
-                            sx={{
-                                padding: isInPaper && !activeBlock.block.definesOwnPadding ? 3 : 0,
-                            }}
-                        >
+                        <Box padding={isInPaper && !activeBlock.block.definesOwnPadding ? 3 : 0}>
                             <HoverPreviewComponent key={activeBlock.type} componentSlug={`#${activeBlock.type}`}>
                                 <activeBlock.block.AdminComponent
                                     state={activeBlock.state.props}
@@ -539,6 +517,22 @@ export const createOneOfBlock = <T extends boolean = boolean>(
                 }),
             );
             return { ...state, attachedBlocks: translatedAttachedBlocks };
+        },
+        children: {
+            get: (state) =>
+                state.attachedBlocks.flatMap((child) => {
+                    const block = blockForType(child.type);
+                    return block ? [{ segment: child.type, block, state: child.props }] : [];
+                }),
+            replace: (state, segment, childState) => {
+                if (!state.attachedBlocks.some((child) => child.type === segment)) {
+                    throw new Error(`No attached block of the type "${segment}"`);
+                }
+                return {
+                    ...state,
+                    attachedBlocks: state.attachedBlocks.map((child) => (child.type === segment ? { ...child, props: childState } : child)),
+                };
+            },
         },
     };
     if (override) {

@@ -42,7 +42,14 @@ export const YouTubeVideoBlock: BlockInterface<YouTubeVideoBlockData, State, You
 
     displayName: <FormattedMessage id="dextinity.blocks.youTubeVideo" defaultMessage="Video (YouTube)" />,
 
-    defaultValues: () => ({ showControls: true, previewImage: PixelImageBlock.defaultValues() }),
+    defaultValues: () => ({
+        youtubeIdentifier: null,
+        autoplay: null,
+        loop: null,
+        showControls: true,
+        isDecorative: null,
+        previewImage: PixelImageBlock.defaultValues(),
+    }),
 
     category: BlockCategory.Media,
 
@@ -76,12 +83,7 @@ export const YouTubeVideoBlock: BlockInterface<YouTubeVideoBlockData, State, You
         const isInPaper = useBlockAdminComponentPaper();
 
         return (
-            <Box
-                sx={{
-                    padding: isInPaper ? 3 : 0,
-                    pb: 0,
-                }}
-            >
+            <Box padding={isInPaper ? 3 : 0} pb={0}>
                 <SelectPreviewComponent>
                     <BlocksFinalForm onSubmit={updateState} initialValues={state}>
                         <Field

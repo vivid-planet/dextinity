@@ -6,6 +6,7 @@ import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { FieldContextReset } from "../field/fieldContext";
+import { TopBarContextReset, useTopBarPopupPositioning } from "../topBar/topBarPopupPositioning";
 import styles from "./Popover.module.scss";
 
 export type PopoverPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
@@ -60,11 +61,12 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
     ref,
 ) {
     const ownerState: PopoverOwnerState = { placement };
-    const { anchorRef, container } = useThemePortalContainer<HTMLElement>();
+    const { anchor, anchorRef, container } = useThemePortalContainer<HTMLElement>();
     const [side, align] = ownerState.placement.split("-") as ["bottom" | "top", "start" | "end"];
+    const topBarPositioning = useTopBarPopupPositioning(anchor, side);
 
     const positionerProps = resolveSlotProps<PopoverOwnerState, typeof BasePopover.Positioner, typeof BasePopover.Positioner>({
-        ownProps: { side, align, sideOffset: 8, collisionPadding: popupCollisionPadding, className: styles.positioner },
+        ownProps: { side, align, sideOffset: 8, collisionPadding: popupCollisionPadding, ...topBarPositioning, className: styles.positioner },
         slotProps: slotProps?.positioner,
         ownerState,
     });
@@ -79,18 +81,20 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
             <BasePopover.Trigger ref={anchorRef} render={trigger} />
             <BasePopover.Portal container={container}>
                 <FieldContextReset>
-                    <BasePopover.Positioner {...positionerProps}>
-                        <BasePopover.Popup
-                            {...restProps}
-                            ref={ref}
-                            initialFocus={initialFocus}
-                            data-placement={ownerState.placement}
-                            className={clsx(styles.root, className)}
-                        >
-                            {title != null && <BasePopover.Title {...titleProps} />}
-                            {children}
-                        </BasePopover.Popup>
-                    </BasePopover.Positioner>
+                    <TopBarContextReset>
+                        <BasePopover.Positioner {...positionerProps}>
+                            <BasePopover.Popup
+                                {...restProps}
+                                ref={ref}
+                                initialFocus={initialFocus}
+                                data-placement={ownerState.placement}
+                                className={clsx(styles.root, className)}
+                            >
+                                {title != null && <BasePopover.Title {...titleProps} />}
+                                {children}
+                            </BasePopover.Popup>
+                        </BasePopover.Positioner>
+                    </TopBarContextReset>
                 </FieldContextReset>
             </BasePopover.Portal>
         </BasePopover.Root>

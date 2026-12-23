@@ -3,6 +3,9 @@ import { FormattedMessage } from "react-intl";
 
 const requiredMessage = <FormattedMessage id="dextinity.form.required" defaultMessage="Required" />;
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export const requiredValidator = (value: string | RawDraftContentState | undefined) => {
     if (value === undefined) {
         return requiredMessage;

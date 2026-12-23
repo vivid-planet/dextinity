@@ -195,7 +195,7 @@ export const Narrow: Story = {
 
 /**
  * In windows narrower than 768 px, e.g. on a phone, the header takes less height: a smaller title, no eyebrow, and the actions next
- * to the title, where buttons with an icon show only the icon. Open it in the workspace with a phone viewport to see it.
+ * to the title, where buttons with an icon show only the icon. Choose a phone viewport to see it.
  */
 export const NarrowWindow: Story = {
     args: WithMoreActions.args,

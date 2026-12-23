@@ -42,7 +42,14 @@ export const VimeoVideoBlock: BlockInterface<VimeoVideoBlockData, State, VimeoVi
 
     displayName: <FormattedMessage id="dextinity.blocks.vimeoVideo" defaultMessage="Video (Vimeo)" />,
 
-    defaultValues: () => ({ showControls: true, previewImage: PixelImageBlock.defaultValues() }),
+    defaultValues: () => ({
+        vimeoIdentifier: null,
+        autoplay: null,
+        loop: null,
+        showControls: true,
+        isDecorative: null,
+        previewImage: PixelImageBlock.defaultValues(),
+    }),
 
     category: BlockCategory.Media,
 
@@ -76,12 +83,7 @@ export const VimeoVideoBlock: BlockInterface<VimeoVideoBlockData, State, VimeoVi
         const isInPaper = useBlockAdminComponentPaper();
 
         return (
-            <Box
-                sx={{
-                    padding: isInPaper ? 3 : 0,
-                    pb: 0,
-                }}
-            >
+            <Box padding={isInPaper ? 3 : 0} pb={0}>
                 <SelectPreviewComponent>
                     <BlocksFinalForm onSubmit={updateState} initialValues={state}>
                         <Field

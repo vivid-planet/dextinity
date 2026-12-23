@@ -18,6 +18,7 @@ export const UserPermissionsUserPageToolbar = ({ userId }: { userId: string }) =
         gql`
             query UserPage($id: String!) {
                 user: userPermissionsUserById(id: $id) {
+                    id
                     name
                     email
                     impersonationAllowed

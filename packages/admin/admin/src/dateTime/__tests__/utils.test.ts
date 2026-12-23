@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { getDateValue, getIsoDateString, isValidDate } from "../utils";
 
@@ -21,6 +21,24 @@ describe("getDateValue", () => {
         expect(result?.getFullYear()).toBe(2023);
         expect(result?.getMonth()).toBe(5); // Month is 0-indexed -> June = 5
         expect(result?.getDate()).toBe(15);
+    });
+
+    describe("west of UTC", () => {
+        const originalTimeZone = process.env.TZ;
+        beforeEach(() => {
+            process.env.TZ = "America/New_York";
+        });
+        afterEach(() => {
+            process.env.TZ = originalTimeZone;
+        });
+
+        it("should read a date without a time as that day", () => {
+            expect(getIsoDateString(getDateValue("2026-07-10")!)).toBe("2026-07-10");
+        });
+
+        it("should read a date with a time in the local time zone", () => {
+            expect(getIsoDateString(getDateValue("2026-07-10T02:00:00.000Z")!)).toBe("2026-07-09");
+        });
     });
 
     it("should throw for an invalid date string", () => {

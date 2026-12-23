@@ -53,6 +53,11 @@
     white-space: nowrap;
 }
 
+/* Hidden rather than removed, so the page buttons next to it don't move while the page loads */
+.rangeUnknown {
+    visibility: hidden;
+}
+
 .pages {
     display: flex;
     align-items: center;

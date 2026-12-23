@@ -1,8 +1,9 @@
-import { Stack, StackPage, StackSwitch, StackToolbar } from "@dextinity/admin";
+import { Stack, StackPage, StackSwitch, StackToolbar, ToolbarAutomaticTitleItem, ToolbarBackButton } from "@dextinity/admin";
 import { Document, LinkExternal } from "@dextinity/admin-icons";
 import type { ComponentType, JSX } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ActionLogsGrid } from "../actionLog/actionLog/actionLogsGrid/ActionLogsGrid";
 import { createExternalLinkBlock } from "../blocks/createExternalLinkBlock";
 import { createOneOfBlock } from "../blocks/factories/createOneOfBlock";
 import { InternalLinkBlock } from "../blocks/InternalLinkBlock";
@@ -52,13 +53,24 @@ function createRedirectsPage({ linkBlock = createRedirectsLinkBlock() }: CreateR
         const scope = useRedirectsScope();
 
         const isGlobalScoped = Object.keys(scope).length === 0;
+        const scopeIndicator = <ContentScopeIndicator global={isGlobalScoped} scope={isGlobalScoped ? undefined : scope} />;
 
         return (
             <Stack topLevelTitle={intl.formatMessage({ id: "dextinity.pages.redirects", defaultMessage: "Redirects" })}>
                 <StackSwitch initialPage="grid">
                     <StackPage name="grid">
-                        <StackToolbar scopeIndicator={<ContentScopeIndicator global={isGlobalScoped} scope={isGlobalScoped ? undefined : scope} />} />
+                        <StackToolbar scopeIndicator={scopeIndicator} />
                         <RedirectsGrid linkBlock={linkBlock} scope={scope} />
+                    </StackPage>
+                    <StackPage
+                        name="action-log"
+                        title={intl.formatMessage({ id: "dextinity.pages.redirects.actionLog", defaultMessage: "Action Log" })}
+                    >
+                        <StackToolbar scopeIndicator={scopeIndicator}>
+                            <ToolbarBackButton />
+                            <ToolbarAutomaticTitleItem />
+                        </StackToolbar>
+                        <ActionLogsGrid entity="Redirect" scope={scope} />
                     </StackPage>
                     <StackPage name="edit" title={intl.formatMessage({ id: "dextinity.pages.redirects.edit", defaultMessage: "edit" })}>
                         {(selectedId: string) => {

@@ -1,8 +1,10 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 import { mergeConfig } from "vite";
 
+import { addComponentOverrideApiToManifests } from "./addComponentOverrideApiToManifests";
 import { addComponentTokensToManifests } from "./addComponentTokensToManifests";
 import { addStoryCodeToManifests } from "./addStoryCodeToManifests";
+import { componentOverrideApiPlugin } from "./componentOverrideApiPlugin";
 import { componentTokensPlugin } from "./componentTokensPlugin";
 import { storyCodePlugin } from "./storyCodePlugin";
 
@@ -15,10 +17,11 @@ const config: StorybookConfig = {
         development: { defaultFilterSelection: "exclude" },
     },
     features: { componentsManifest: true },
-    experimental_manifests: async (manifests, options) => addComponentTokensToManifests(await addStoryCodeToManifests(manifests, options)),
+    experimental_manifests: async (manifests, options) =>
+        addComponentTokensToManifests(addComponentOverrideApiToManifests(await addStoryCodeToManifests(manifests, options))),
     viteFinal: (viteConfig) =>
         mergeConfig(viteConfig, {
-            plugins: [storyCodePlugin(), componentTokensPlugin()],
+            plugins: [storyCodePlugin(), componentTokensPlugin(), componentOverrideApiPlugin()],
             build: {
                 // Base UI marks its modules with "use client", which has no meaning in the client-only Storybook bundle
                 rolldownOptions: { checks: { moduleLevelDirective: false } },
@@ -35,12 +38,15 @@ const config: StorybookConfig = {
                     "OKLCH color space",
                     "Typography",
                     "Spacing, radii & material",
+                    "Layout",
+                    ["Overview", "Stack", "Inline", "Grid", "Section", "Split"],
                     "Tokens",
                     "Icons",
                     ["Icon", "All icons", "Customize icons"],
                     "Motion",
                     "Theme",
                     ["Overview", "Customize brand", "Theme"],
+                    "Components",
                 ],
                 "Building blocks",
                 [
@@ -59,7 +65,7 @@ const config: StorybookConfig = {
                     "Modals & overlays",
                 ],
                 "Table",
-                ["Overview", "Table"],
+                ["Overview", "Table", "TableColumnsButton"],
                 "Shell",
                 ["App frame", "Navigation", "Top bar & scope", "Search & commands"],
                 "Patterns",
@@ -74,14 +80,14 @@ const config: StorybookConfig = {
                     "Keyboard shortcuts",
                     "Actions",
                     "Forms",
+                    "Page layout",
                     "Toolbar",
                     "Main navigation",
                     "App shell",
                 ],
                 "Page types",
                 ["Overview", "List", "Tree + detail", "Edit", "Finder", "List + side panel"],
-                "Workbench",
-                ["Shell", "Canvas"],
+                "Prototypes",
             ],
         },
     ],

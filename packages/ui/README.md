@@ -32,6 +32,8 @@ Changesets and migration guide entries are not created for changes within this p
 
 ## Component conventions
 
+The Storybook's [Components](https://next--6adb09e1f667e1e0e9a4a772.chromatic.com/?path=/docs/foundations-components--docs) page tells consumers what these conventions mean for them. A change to a convention that consumers see also updates that page.
+
 ### Exports
 
 - Props are exported as an interface named `<ComponentName>Props`, never a type alias. Only when variants take different props is `<ComponentName>Props` a union of exported interfaces, one per group of variants with the same props.
@@ -79,6 +81,8 @@ export interface ButtonProps {
 ```
 
 An exported component that takes `children` declares the prop in its props interface with TSDoc, as `Button` does above, so the props table shows its description. The interface omits `children` from the props it extends and doesn't use `PropsWithChildren`, and the component comment doesn't describe `children`. The prop is required when the component shows nothing useful without it.
+
+The docs page of a component lists its slots: the TSDoc of a member of `<ComponentName>SlotProps` is the slot's description, and the `@defaultValue` of a member of `<ComponentName>Slots` is the slot's element. A slot without a `@defaultValue` shows the component or Base UI part that the type of its `slotProps` is for.
 
 A change that makes a comment inaccurate updates it in the same change.
 
@@ -159,6 +163,11 @@ The contract has two parts: **structural class names** for a component's element
 
 - A component with no single dominant element names no class `root`.
 - Owner-state styles use attribute selectors nested under `.root` with `&` (`.root { &[data-variant="contained"] { … } }`).
+
+### Server rendering
+
+A component renders the same on the server and the client.
+While it renders, it reads no `window`, `localStorage`, `matchMedia`, or other browser state; it reads them only in an effect or through `useSyncExternalStore` with a server snapshot.
 
 ### Stories
 
@@ -265,16 +274,9 @@ The package has two dev-pm scripts:
 
 The `@dextinity-ui` group starts `dextinity-ui`. Start `storybook-dextinity-ui` on its own, or with the `@storybook` group. The Storybook then runs at `http://localhost:26648`.
 
-### Workbench
+### Prototypes
 
-The Workbench, `Workbench/Shell`, shows clickable prototypes of whole apps (`Workbench/Prototypes`) so that they behave like the app in the browser: by default a prototype fills all the room below the Workbench's toolbar and follows the window's width; a viewport preset or size puts it in a frame on a canvas instead, whose width its media queries see. Open it on its own at `http://localhost:26648/iframe.html?id=workspace-shell--shell&viewMode=story`.
-
-- The Prototypes tab lists the prototypes with their pages and opens a page in one click. The Storybook tab shows Storybook's own UI, unchanged, so the stories, docs, and controls are the same as in the Storybook.
-- The toolbar has one button with a menu each for the viewport, color scheme, brand, and density, and buttons to reload and to open in a new tab. Drag the frame's edges to resize it.
-- The Component tool of Inspect (key `I`) turns the prototype into a picker: it highlights the innermost component with a story under the pointer, or the part of it under the pointer, such as the input of a `FilterBar` (a slot, read from its `dextinity<Component>__<part>` class), and its label lists the components with a story around it and the interactive parts between, such as the item around the label of a `SideNav` item. `ArrowUp` or `[` moves the highlight to the enclosing part or component, `ArrowDown` or `]` back in, also while a field of the page had the focus. A click opens the highlighted component's story in the Storybook tab, for a part the story of its component, and the back button returns to the prototype page it was picked on. The picker blocks the page's pointer handlers, but its CSS hover styles still show.
-- In the Review mode, Designer Notes pins notes to elements of the page, and Edit texts changes the page's texts in place. Each opens a sidebar next to the frame that lists what it collected on all pages and opens a page and its element in one click. The frame keeps at least 480 pixels of width: next to the sidebar, the prototypes panel covers the frame instead of taking room, and in a window too small for that, the sidebar itself covers the frame, starts closed, and opens with the sidebar button next to the tools. The notes copy as Markdown, and each note posts as a comment or goes to Claude when the page around the Workbench provides `window.dextinityWorkbenchHost.comments` (see [`workbenchHost.ts`](src/storybook/workspace/workbenchHost.ts)), else it is copied to the clipboard. The text changes copy as a list, or the ones with "Create code request" on as a request to change the prototypes' code. Notes and text changes are kept in the browser's `localStorage` only: other people and other devices don't see them until they are posted or sent, and clearing the site data removes them.
-
-Work in progress goes into `Workbench/Canvas` ([`src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx`](src/storybook/workspace/__stories__/WorkspaceCanvas.stories.tsx)). The `design-workspace` skill in [`skills/design-workspace/`](../../skills/design-workspace/SKILL.md) covers adding prototypes and keeping a shareable link to the Workbench up to date.
+`Prototypes` shows clickable prototypes of whole apps, e.g. a website CMS: the navigation and links open the pages, which are the live examples of the page types. The page is kept in the location's hash, so a reload keeps it.
 
 ## Testing
 
@@ -349,11 +351,17 @@ A brand is a CSS block on `[data-dextinity-brand="<name>"]` that sets the `--dex
 
 ### Selecting a color scheme, brand, and density
 
-`Theme` selects the color scheme, brand, and density. It stays a pure function of its props — reading no `window`, `localStorage`, or `matchMedia` — so it renders the same on server and client; switching, OS-scheme resolution, and preventing the first-paint flash on SSR stay in consumer code.
+`Theme` selects the color scheme, brand, and density.
+It reads only its props (see [Server rendering](#server-rendering)), so switching, OS-scheme resolution, and preventing the first-paint flash on SSR stay in consumer code.
 
 ## Icons
 
-`Icon` shows an SVG file from [`svg/`](svg) as a CSS mask, filled with the current text color. [`icons.css`](icons.css) defines one variable per icon, `--dextinity-icon-<name>`, and projects override these variables in their own stylesheet, like the other tokens — for the whole application, for a brand, or for one part of the page. An icon that keeps its own colors, such as a logo, uses `--dextinity-colored-icon-<name>` instead, and `Icon` shows it as a background image, ignoring the text color. The Dextinity mark comes in both forms: `dextinity` in the text color, `dextinity-color` in the brand colors. So does the filled mark, the app icon like the favicon: `dextinity-filled`, a rounded square in the text color with the mark cut out, and `dextinity-filled-color`, the white mark on the brand gradient. In the high-contrast color scheme and in forced colors, `icons.css` unsets `--dextinity-colored-icon-dextinity-color` and `--dextinity-colored-icon-dextinity-filled-color` and points `--dextinity-icon-dextinity-color` and `--dextinity-icon-dextinity-filled-color` to their flat forms, so the logo follows the text color; do the same for a colored icon of your own that has a flat form. `Icon` reads no React context, so it also renders in React Server Components.
+`Icon` shows an SVG file from [`svg/`](svg) as a CSS mask, filled with the current text color.
+[`icons.css`](icons.css) defines one variable per icon, `--dextinity-icon-<name>`, and projects override these variables in their own stylesheet, like the other tokens — for the whole application, for a brand, or for one part of the page.
+An icon that keeps its own colors, such as a logo, uses `--dextinity-colored-icon-<name>` instead, and `Icon` shows it as a background image, ignoring the text color.
+The Dextinity mark comes in both forms: `dextinity` in the text color, `dextinity-color` in the brand colors.
+So does the filled mark, the app icon like the favicon: `dextinity-filled`, a rounded square in the text color with the mark cut out, and `dextinity-filled-color`, the white mark on the brand gradient.
+In the high-contrast color scheme and in forced colors, `icons.css` unsets `--dextinity-colored-icon-dextinity-color` and `--dextinity-colored-icon-dextinity-filled-color` and points `--dextinity-icon-dextinity-color` and `--dextinity-icon-dextinity-filled-color` to their flat forms, so the logo follows the text color; do the same for a colored icon of your own that has a flat form.
 
 `icons.css` ships as it is, outside the Vite build: Vite's library mode puts every file that a `url()` refers to into the CSS as a `data:` URL, so all icons would be in every application's CSS. The application's bundler resolves the URLs instead, and the browser loads only the icons that it shows. Each URL ends in `#icon`, because the application's Vite doesn't inline a file whose URL has a fragment either.
 

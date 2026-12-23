@@ -4,6 +4,7 @@ import { HtmlImage, MjmlColumn, MjmlRaw, MjmlSection } from "../../index.js";
 
 const config: Meta = {
     title: "Docs/Dark Mode Examples",
+    component: HtmlImage,
 };
 
 export default config;

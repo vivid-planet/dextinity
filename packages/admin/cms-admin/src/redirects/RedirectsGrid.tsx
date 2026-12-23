@@ -19,6 +19,7 @@ import {
     useBufferedRowCount,
     useDataGridRemote,
     usePersistentColumnState,
+    useStackSwitchApi,
 } from "@dextinity/admin";
 import { Add as AddIcon, Delete as DeleteIcon, Edit } from "@dextinity/admin-icons";
 import { IconButton, Typography } from "@mui/material";
@@ -33,6 +34,8 @@ import {
 import { type JSX, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ActionLogMenuItem } from "../actionLog/actionLog/actionLogMenuItem/ActionLogMenuItem";
+import { useAiModeDataGridToolset } from "../aiMode/useAiModeDataGridToolset";
 import { BlockPreviewContent } from "../blocks/common/blockRow/BlockPreviewContent";
 import type { BlockInterface } from "../blocks/types";
 import { DataGrid } from "../dataGrid/DataGrid";
@@ -65,6 +68,7 @@ function RedirectsGridToolbar({ selectedIds = [], onDeleteSelected }: RedirectsG
             <FillSpace />
             <CrudMoreActionsMenu
                 selectionSize={selectedIds.length}
+                overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]}
                 selectiveActions={[
                     {
                         label: <FormattedMessage id="dextinity.pages.redirects.deleteSelected" defaultMessage="Delete" />,
@@ -73,7 +77,7 @@ function RedirectsGridToolbar({ selectedIds = [], onDeleteSelected }: RedirectsG
                     },
                 ]}
             />
-            <Button startIcon={<AddIcon />} component={StackLink} nativeButton={false} pageName="add" payload="add">
+            <Button startIcon={<AddIcon />} component={StackLink} pageName="add" payload="add">
                 <FormattedMessage id="dextinity.pages.redirects.add" defaultMessage="New redirect" />
             </Button>
         </DataGridToolbar>
@@ -230,7 +234,7 @@ export function RedirectsGrid({ linkBlock, scope }: Props): JSX.Element {
             headerName: "",
             renderCell: (params) => (
                 <IconWrapper>
-                    <IconButton color="primary" component={StackLink} nativeButton={false} pageName="edit" payload={params.id.toString()}>
+                    <IconButton color="primary" component={StackLink} pageName="edit" payload={params.id.toString()}>
                         <Edit />
                     </IconButton>
                     <TableDeleteButton
@@ -269,6 +273,18 @@ export function RedirectsGrid({ linkBlock, scope }: Props): JSX.Element {
         context: LocalErrorScopeApolloContext,
         fetchPolicy: "cache-and-network",
         notifyOnNetworkStatusChange: false,
+    });
+    const stackSwitchApi = useStackSwitchApi();
+    useAiModeDataGridToolset({
+        entityName: "redirect",
+        entityLabel: "redirects",
+        columns,
+        dataGridProps,
+        rows: data?.paginatedRedirects.nodes ?? [],
+        totalCount: data?.paginatedRedirects.totalCount,
+        isLoading: loading,
+        openEditForm: (id) => stackSwitchApi.activatePage("edit", id),
+        openAddForm: () => stackSwitchApi.activatePage("add", "add"),
     });
 
     if (error) {

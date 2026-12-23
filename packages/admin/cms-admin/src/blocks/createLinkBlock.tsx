@@ -49,19 +49,14 @@ function createLinkBlock(
 
     return {
         ...OneOfBlock,
-        defaultValues: () => ({ ...OneOfBlock.defaultValues(), title: undefined }),
+        defaultValues: () => ({ ...OneOfBlock.defaultValues(), title: null }),
         AdminComponent: ({ state, updateState }) => {
             const isInPaper = useBlockAdminComponentPaper();
 
             return (
                 <>
                     <OneOfBlock.AdminComponent state={state} updateState={updateState} />
-                    <Box
-                        sx={{
-                            padding: isInPaper ? 3 : 0,
-                            paddingTop: isInPaper ? 0 : 3,
-                        }}
-                    >
+                    <Box padding={isInPaper ? 3 : 0} paddingTop={isInPaper ? 0 : 3}>
                         <BlockAdminComponentSection>
                             <BlocksFinalForm<Pick<LinkBlockData, "title">>
                                 onSubmit={({ title }) => {

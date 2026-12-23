@@ -1,0 +1,41 @@
+@use "../../theme/forcedColors" as forced-colors;
+
+.root {
+    position: relative;
+}
+
+.actions {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: var(--dextinity-hover-actions-gap);
+    padding: var(--dextinity-hover-actions-padding);
+    border-radius: var(--dextinity-hover-actions-radius);
+    background: var(--dextinity-hover-actions-background);
+    box-shadow: var(--dextinity-hover-actions-shadow);
+    opacity: var(--dextinity-hover-actions-idle-opacity);
+    transition: opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    @include forced-colors.edge;
+    @include forced-colors.surface;
+
+    .root[data-placement="end"] > & {
+        inset-block-start: 50%;
+        inset-inline-end: var(--dextinity-hover-actions-offset);
+        transform: translateY(-50%);
+    }
+
+    .root[data-placement="top-end"] > & {
+        inset-block-start: var(--dextinity-hover-actions-offset);
+        inset-inline-end: var(--dextinity-hover-actions-offset);
+    }
+
+    .root:is(:hover, :focus-within) > &,
+    &:has([aria-expanded="true"]) {
+        opacity: 1;
+    }
+
+    @media (hover: none), (forced-colors: active) {
+        opacity: 1;
+    }
+}

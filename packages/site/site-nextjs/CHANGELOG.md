@@ -1,5 +1,11 @@
 # @comet/site-nextjs
 
+## 11.0.0-beta.1
+
+### Patch Changes
+
+- @dextinity/site-react@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

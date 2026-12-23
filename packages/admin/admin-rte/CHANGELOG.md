@@ -1,5 +1,24 @@
 # @comet/admin-rte
 
+## 11.0.0-beta.1
+
+### Minor Changes
+
+- 1b00ebf: Deprecate `@dextinity/admin-rte` and `createRichTextBlock`
+
+    They are based on Draft.js, which is no longer maintained, and will be removed in a future major version. Use `TipTapRichTextEditor` and `TipTapRichTextEditorField` from `@dextinity/admin` instead of `@dextinity/admin-rte`, and `createTipTapRichTextBlock` instead of `createRichTextBlock`.
+
+### Patch Changes
+
+- Updated dependencies [fe2eb9b]
+- Updated dependencies [32cd230]
+- Updated dependencies [389b5d3]
+- Updated dependencies [830c309]
+- Updated dependencies [770050c]
+- Updated dependencies [479ae6e]
+    - @dextinity/admin@11.0.0-beta.1
+    - @dextinity/admin-icons@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

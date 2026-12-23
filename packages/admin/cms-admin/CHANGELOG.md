@@ -1,5 +1,72 @@
 # @comet/cms-admin
 
+## 11.0.0-beta.1
+
+### Major Changes
+
+- fe2eb9b: Use `TipTapRichTextEditor` from `@dextinity/admin` as the editor of `createTipTapRichTextBlock`
+
+    The toolbar's class name changes, so update styles that target it:
+
+    ```diff
+    - .DextinityAdminTipTapToolbar-root {
+    + .DextinityAdminTipTapRichTextEditorToolbar-root {
+    ```
+
+    `DextinityAdminTipTapRichTextEditor`, `DextinityAdminTipTapRichTextEditorToolbar` and the other theme entries of the editor's parts apply to the block's editor, so it can also be restyled with `styleOverrides`.
+
+    The editor's messages move from `dextinity.blocks.tipTapRichText.*` to `dextinity.tipTapRichTextEditor.*`, for instance `dextinity.tipTapRichTextEditor.bold.tooltip`. Rename them where your project overrides them. The messages of the block itself, such as `dextinity.blocks.tipTapRichText.insertBlock`, keep their IDs.
+
+### Minor Changes
+
+- 142b5fe: Add `ActionLogMenuItem` to open the action log from a `CrudMoreActionsMenu`
+
+    Add it to the `overallActions` of the menu. With `openIn="dialog"`, it opens the versions of the entity, like `ActionLogButton`. This needs an `ActionLogDialogProvider` above the menu, for instance in `App.tsx` inside the `ContentScopeProvider`. With `openIn="page"`, it activates the stack page named `action-log`. Like `ActionLogButton`, it reads the entries in the current content scope, and `scope` overrides it. Like the other overall actions, it is disabled while rows are selected.
+
+    **Example**
+
+    ```tsx
+    <CrudMoreActionsMenu
+        overallActions={[<ActionLogMenuItem key="actionLog" openIn="dialog" entity="Product" entityId={id} name={product.title} />]}
+    />
+
+    <CrudMoreActionsMenu overallActions={[<ActionLogMenuItem key="actionLog" openIn="page" />]} />
+    ```
+
+- 739e789: Show recently used blocks at the top of the "Add new block" drawer
+
+    The drawer lists the last five blocks the user added, newest first, followed by their category. Only blocks the blocks block supports are shown, and the list is hidden while searching.
+    The list is stored in the browser's local storage.
+
+- 1b00ebf: Deprecate `@dextinity/admin-rte` and `createRichTextBlock`
+
+    They are based on Draft.js, which is no longer maintained, and will be removed in a future major version. Use `TipTapRichTextEditor` and `TipTapRichTextEditorField` from `@dextinity/admin` instead of `@dextinity/admin-rte`, and `createTipTapRichTextBlock` instead of `createRichTextBlock`.
+
+### Patch Changes
+
+- 768eb6b: Fix the MUI X error logged when opening a user's permissions
+
+    The grid of assigned permissions paginates on the client, but passed `rowCount`, which MUI X only allows for server-side pagination.
+
+- 6d6f0dd: Treat `null` and `undefined` content scope dimensions as the same value in every scope comparison
+
+    The permission check already did this. Other comparisons, for example in the DAM, the page tree, and the content scope select, considered `{ domain: "main", language: null }` and `{ domain: "main", language: undefined }` different scopes. A missing dimension still differs from a `null` one.
+
+- 14fea0e: Prevent the user page from refetching the user's basic data in a loop
+
+    The `UserPage` query now selects the user's `id`, so Apollo Client can normalize the user and merge it with the same user from the other queries on the page.
+
+- Updated dependencies [fe2eb9b]
+- Updated dependencies [32cd230]
+- Updated dependencies [1b00ebf]
+- Updated dependencies [389b5d3]
+- Updated dependencies [830c309]
+- Updated dependencies [770050c]
+- Updated dependencies [479ae6e]
+    - @dextinity/admin@11.0.0-beta.1
+    - @dextinity/admin-rte@11.0.0-beta.1
+    - @dextinity/admin-icons@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

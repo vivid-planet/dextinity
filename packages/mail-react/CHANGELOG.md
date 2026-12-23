@@ -1,5 +1,18 @@
 # @comet/mail-react
 
+## 11.0.0-beta.1
+
+### Minor Changes
+
+- 1b00ebf: Deprecate `@dextinity/admin-rte` and `createRichTextBlock`
+
+    They are based on Draft.js, which is no longer maintained, and will be removed in a future major version. Use `TipTapRichTextEditor` and `TipTapRichTextEditorField` from `@dextinity/admin` instead of `@dextinity/admin-rte`, and `createTipTapRichTextBlock` instead of `createRichTextBlock`.
+
+- 99cab73: Render the text alignment of TipTap rich text in mails
+
+    `MjmlTipTapRichTextBlock` and `HtmlTipTapRichTextBlock` now align each text block as picked in the rich text editor, if the CMS block enables the `textAlign` option.
+    Text blocks in lists stay left-aligned.
+
 ## 11.0.0-beta.0
 
 ### Major Changes

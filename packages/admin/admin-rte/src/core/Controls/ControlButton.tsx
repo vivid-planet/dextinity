@@ -82,6 +82,9 @@ export interface IProps extends ThemedComponentBaseProps<{
     Icon?: ForwardRefExoticComponent<Omit<SvgIconProps, "ref"> & RefAttributes<SVGSVGElement>>;
 }
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export function ControlButton(inProps: PropsWithChildren<IProps>) {
     const {
         disabled = false,

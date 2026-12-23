@@ -70,6 +70,9 @@ interface RichTextBlockInputInterface<LinkBlockInput extends BlockInputInterface
     draftContent: DraftJsInput<LinkBlockInput>;
 }
 
+/**
+ * @deprecated Use `createTipTapRichTextBlock` instead. Its `migrateFromDraftJs` option converts existing content.
+ */
 export function createRichTextBlock<LinkBlock extends Block>(
     { link: LinkBlock, indexSearchText = true }: CreateRichTextBlockOptions,
     nameOrOptions: BlockFactoryNameOrOptions = "RichText",

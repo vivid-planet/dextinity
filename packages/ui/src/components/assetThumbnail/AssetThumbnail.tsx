@@ -1,5 +1,14 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import {
+    type ComponentPropsWithRef,
+    type CSSProperties,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Badge } from "../badge/Badge";
@@ -36,20 +45,76 @@ export type AssetThumbnailOwnerState = {
     selected: boolean;
 };
 
-export interface AssetThumbnailSlotProps {
-    /** Props for the `preview` slot, the framed picture. */
-    preview?: SlotPropsValue<AssetThumbnailOwnerState, "div">;
-    /** Props for the `image` slot. */
-    image?: SlotPropsValue<AssetThumbnailOwnerState, "img">;
-    /** Props for the `badges` slot, the badges in the top right corner. */
-    badges?: SlotPropsValue<AssetThumbnailOwnerState, "span">;
-    /** Props for the `badge` slot, applied to each badge. Pass `tabIndex: -1` when the thumbnail sits inside a focusable item. */
-    badge?: SlotPropsValue<AssetThumbnailOwnerState, "span">;
-    /** Props for the `caption` slot, which holds the title and the meta line. */
-    caption?: SlotPropsValue<AssetThumbnailOwnerState, "div">;
+type AssetThumbnailImageElement = ElementType<{ src?: string; alt?: string }>;
+type AssetThumbnailBadgeElement = ElementType<{ variant: "warning"; tooltip: string }>;
+
+type AssetThumbnailBadgeProps<BadgeElement extends AssetThumbnailBadgeElement> = Omit<ComponentPropsWithRef<BadgeElement>, "variant" | "tooltip">;
+
+export interface AssetThumbnailSlots<
+    Preview extends ElementType = "div",
+    Image extends AssetThumbnailImageElement = "img",
+    Badges extends ElementType = "span",
+    BadgeElement extends AssetThumbnailBadgeElement = typeof Badge,
+    Caption extends ElementType = "div",
+> {
+    /**
+     * Element for the `preview` slot.
+     *
+     * @defaultValue `div`
+     */
+    preview?: Preview;
+    /**
+     * Element for the `image` slot.
+     *
+     * @defaultValue `img`
+     */
+    image?: Image;
+    /**
+     * Element for the `badges` slot.
+     *
+     * @defaultValue `span`
+     */
+    badges?: Badges;
+    /**
+     * Element for the `badge` slot.
+     *
+     * @defaultValue `Badge`
+     */
+    badge?: BadgeElement;
+    /**
+     * Element for the `caption` slot.
+     *
+     * @defaultValue `div`
+     */
+    caption?: Caption;
 }
 
-export interface AssetThumbnailProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
+export interface AssetThumbnailSlotProps<
+    Preview extends ElementType = "div",
+    Image extends AssetThumbnailImageElement = "img",
+    Badges extends ElementType = "span",
+    BadgeElement extends AssetThumbnailBadgeElement = typeof Badge,
+    Caption extends ElementType = "div",
+> {
+    /** Props for the `preview` slot, the framed picture. */
+    preview?: SlotPropsValue<AssetThumbnailOwnerState, Preview>;
+    /** Props for the `image` slot. */
+    image?: SlotPropsValue<AssetThumbnailOwnerState, Image>;
+    /** Props for the `badges` slot, the badges in the top right corner. */
+    badges?: SlotPropsValue<AssetThumbnailOwnerState, Badges>;
+    /** Props for the `badge` slot, applied to each badge. Pass `tabIndex: -1` when the thumbnail sits inside a focusable item. */
+    badge?: AssetThumbnailBadgeProps<BadgeElement> | ((ownerState: AssetThumbnailOwnerState) => AssetThumbnailBadgeProps<BadgeElement>);
+    /** Props for the `caption` slot, which holds the title and the meta line. */
+    caption?: SlotPropsValue<AssetThumbnailOwnerState, Caption>;
+}
+
+export interface AssetThumbnailProps<
+    Preview extends ElementType = "div",
+    Image extends AssetThumbnailImageElement = "img",
+    Badges extends ElementType = "span",
+    BadgeElement extends AssetThumbnailBadgeElement = typeof Badge,
+    Caption extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "title"> {
     /** What the asset is: images and videos show their picture, documents their first page, folders a folder. */
     type: AssetThumbnailType;
     /** The URL of the preview picture. Leave it out for folders, and for documents without a page preview. */
@@ -88,8 +153,10 @@ export interface AssetThumbnailProps extends Omit<HTMLAttributes<HTMLDivElement>
     labels?: Partial<AssetThumbnailLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: AssetThumbnailSlots<Preview, Image, Badges, BadgeElement, Caption>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: AssetThumbnailSlotProps;
+    slotProps?: AssetThumbnailSlotProps<Preview, Image, Badges, BadgeElement, Caption>;
 }
 
 function toPercent(value: number) {
@@ -100,7 +167,21 @@ function toPercent(value: number) {
  * The preview of a file or folder: the picture cropped around its focal point, badges for exceptions, and an optional title and meta
  * line.
  */
-export const AssetThumbnail = forwardRef<HTMLDivElement, AssetThumbnailProps>(function AssetThumbnail(
+export const AssetThumbnail: <
+    Preview extends ElementType = "div",
+    Image extends AssetThumbnailImageElement = "img",
+    Badges extends ElementType = "span",
+    BadgeElement extends AssetThumbnailBadgeElement = typeof Badge,
+    Caption extends ElementType = "div",
+>(
+    props: AssetThumbnailProps<Preview, Image, Badges, BadgeElement, Caption> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function AssetThumbnail<
+    Preview extends ElementType = "div",
+    Image extends AssetThumbnailImageElement = "img",
+    Badges extends ElementType = "span",
+    BadgeElement extends AssetThumbnailBadgeElement = typeof Badge,
+    Caption extends ElementType = "div",
+>(
     {
         type,
         src,
@@ -115,20 +196,27 @@ export const AssetThumbnail = forwardRef<HTMLDivElement, AssetThumbnailProps>(fu
         selected = false,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: AssetThumbnailProps<Preview, Image, Badges, BadgeElement, Caption>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: AssetThumbnailOwnerState = { type, ratio, selected };
 
-    const previewProps = resolveSlotProps<AssetThumbnailOwnerState, "div", "div">({
+    const PreviewSlot: ElementType = slots?.preview ?? "div";
+    const ImageSlot: ElementType = slots?.image ?? "img";
+    const BadgesSlot: ElementType = slots?.badges ?? "span";
+    const BadgeSlot: ElementType = slots?.badge ?? Badge;
+    const CaptionSlot: ElementType = slots?.caption ?? "div";
+
+    const previewProps = resolveSlotProps<AssetThumbnailOwnerState, Preview, "div">({
         ownProps: { className: styles.preview },
         slotProps: slotProps?.preview,
         ownerState,
     });
-    const imageProps = resolveSlotProps<AssetThumbnailOwnerState, "img", "img">({
+    const imageProps = resolveSlotProps<AssetThumbnailOwnerState, Image, "img">({
         ownProps: {
             className: styles.image,
             src,
@@ -139,17 +227,14 @@ export const AssetThumbnail = forwardRef<HTMLDivElement, AssetThumbnailProps>(fu
         slotProps: slotProps?.image,
         ownerState,
     });
-    const badgesProps = resolveSlotProps<AssetThumbnailOwnerState, "span", "span">({
+    const badgesProps = resolveSlotProps<AssetThumbnailOwnerState, Badges, "span">({
         ownProps: { className: styles.badges },
         slotProps: slotProps?.badges,
         ownerState,
     });
-    const badgeProps = resolveSlotProps<AssetThumbnailOwnerState, "span", "span">({
-        ownProps: {},
-        slotProps: slotProps?.badge,
-        ownerState,
-    });
-    const captionProps = resolveSlotProps<AssetThumbnailOwnerState, "div", "div">({
+    const badgeSlotProps = slotProps?.badge;
+    const badgeProps = typeof badgeSlotProps === "function" ? badgeSlotProps(ownerState) : badgeSlotProps;
+    const captionProps = resolveSlotProps<AssetThumbnailOwnerState, Caption, "div">({
         ownProps: { className: styles.caption },
         slotProps: slotProps?.caption,
         ownerState,
@@ -164,11 +249,11 @@ export const AssetThumbnail = forwardRef<HTMLDivElement, AssetThumbnailProps>(fu
             data-selected={ownerState.selected ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...previewProps}>
+            <PreviewSlot {...previewProps}>
                 {ownerState.type === "folder" ? (
                     <span className={styles.folder} aria-hidden="true" />
                 ) : src != null ? (
-                    <img {...imageProps} />
+                    <ImageSlot {...imageProps} />
                 ) : (
                     <span className={styles.placeholder} aria-hidden="true">
                         <Icon name={ownerState.type === "image" ? "image" : ownerState.type === "video" ? "play" : "file"} />
@@ -182,18 +267,18 @@ export const AssetThumbnail = forwardRef<HTMLDivElement, AssetThumbnailProps>(fu
                 )}
                 {ownerState.type === "document" && fileType != null && <span className={styles.typeMark}>{fileType}</span>}
                 {badges.length > 0 && (
-                    <span {...badgesProps}>
+                    <BadgesSlot {...badgesProps}>
                         {badges.map((badge) => (
-                            <Badge {...badgeProps} key={badge} variant="warning" tooltip={labels.missingAlt} />
+                            <BadgeSlot {...badgeProps} key={badge} variant="warning" tooltip={labels.missingAlt} />
                         ))}
-                    </span>
+                    </BadgesSlot>
                 )}
-            </div>
+            </PreviewSlot>
             {(title != null || meta != null) && (
-                <div {...captionProps}>
+                <CaptionSlot {...captionProps}>
                     {title != null && <span className={styles.title}>{title}</span>}
                     {meta != null && <span className={styles.meta}>{meta}</span>}
-                </div>
+                </CaptionSlot>
             )}
         </div>
     );

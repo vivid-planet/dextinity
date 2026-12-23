@@ -1,6 +1,20 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type KeyboardEvent,
+    type ReactNode,
+    type RefAttributes,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
@@ -73,14 +87,40 @@ export type CommandPaletteOwnerState = {
     filter: boolean;
 };
 
-export interface CommandPaletteSlotProps {
-    /** Props for the `backdrop` slot. */
-    backdrop?: SlotPropsValue<CommandPaletteOwnerState, typeof BaseDialog.Backdrop>;
-    /** Props for the `footer` slot with the keyboard hints. */
-    footer?: SlotPropsValue<CommandPaletteOwnerState, "div">;
+type CommandPaletteBackdropElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseDialog.Backdrop>>;
+
+export interface CommandPaletteSlots<
+    Backdrop extends CommandPaletteBackdropElement = typeof BaseDialog.Backdrop,
+    Footer extends ElementType = "div",
+> {
+    /**
+     * Element for the `backdrop` slot.
+     *
+     * @defaultValue base-ui `Dialog.Backdrop`
+     */
+    backdrop?: Backdrop;
+    /**
+     * Element for the `footer` slot.
+     *
+     * @defaultValue `div`
+     */
+    footer?: Footer;
 }
 
-export interface CommandPaletteProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface CommandPaletteSlotProps<
+    Backdrop extends CommandPaletteBackdropElement = typeof BaseDialog.Backdrop,
+    Footer extends ElementType = "div",
+> {
+    /** Props for the `backdrop` slot. */
+    backdrop?: SlotPropsValue<CommandPaletteOwnerState, Backdrop>;
+    /** Props for the `footer` slot with the keyboard hints. */
+    footer?: SlotPropsValue<CommandPaletteOwnerState, Footer>;
+}
+
+export interface CommandPaletteProps<
+    Backdrop extends CommandPaletteBackdropElement = typeof BaseDialog.Backdrop,
+    Footer extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** Whether the palette is open. */
     open: boolean;
     /** Called when the palette opens or closes: ⌘K or Ctrl+K, Escape, a click outside, or a chosen entry. */
@@ -104,8 +144,10 @@ export interface CommandPaletteProps extends Omit<HTMLAttributes<HTMLDivElement>
     labels?: Partial<CommandPaletteLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: CommandPaletteSlots<Backdrop, Footer>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: CommandPaletteSlotProps;
+    slotProps?: CommandPaletteSlotProps<Backdrop, Footer>;
 }
 
 function termsOf(query: string) {
@@ -150,7 +192,12 @@ function HighlightedLabel({ label, terms }: { label: string; terms: string[] }) 
  * The command palette (⌘K): search, jump to a page, create something, or run a command, by keyboard. Every feature of the app should
  * be reachable here.
  */
-export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(function CommandPalette(
+export const CommandPalette: <Backdrop extends CommandPaletteBackdropElement = typeof BaseDialog.Backdrop, Footer extends ElementType = "div">(
+    props: CommandPaletteProps<Backdrop, Footer> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function CommandPalette<
+    Backdrop extends CommandPaletteBackdropElement = typeof BaseDialog.Backdrop,
+    Footer extends ElementType = "div",
+>(
     {
         open,
         onOpenChange,
@@ -161,10 +208,11 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(fu
         disableGlobalKeyboardShortcut = false,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: CommandPaletteProps<Backdrop, Footer>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: CommandPaletteOwnerState = { filter };
@@ -214,12 +262,15 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(fu
         }
     }
 
-    const backdropProps = resolveSlotProps<CommandPaletteOwnerState, typeof BaseDialog.Backdrop, typeof BaseDialog.Backdrop>({
+    const BackdropSlot: ElementType = slots?.backdrop ?? BaseDialog.Backdrop;
+    const FooterSlot: ElementType = slots?.footer ?? "div";
+
+    const backdropProps = resolveSlotProps<CommandPaletteOwnerState, Backdrop, typeof BaseDialog.Backdrop>({
         ownProps: { className: styles.backdrop },
         slotProps: slotProps?.backdrop,
         ownerState,
     });
-    const footerProps = resolveSlotProps<CommandPaletteOwnerState, "div", "div">({
+    const footerProps = resolveSlotProps<CommandPaletteOwnerState, Footer, "div">({
         ownProps: { className: styles.footer, "aria-hidden": true },
         slotProps: slotProps?.footer,
         ownerState,
@@ -231,7 +282,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(fu
             <BaseDialog.Root open={open} onOpenChange={(nextOpen) => onOpenChange(nextOpen)}>
                 <BaseDialog.Portal container={container}>
                     <FieldContextReset>
-                        <BaseDialog.Backdrop {...backdropProps} />
+                        <BackdropSlot {...backdropProps} />
                         <BaseDialog.Popup
                             aria-label={labels.title}
                             {...restProps}
@@ -303,7 +354,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(fu
                                     ))
                                 )}
                             </div>
-                            <div {...footerProps}>
+                            <FooterSlot {...footerProps}>
                                 <span className={styles.hint}>
                                     <KeyboardShortcut>{keyGlyphs.up}</KeyboardShortcut>
                                     <KeyboardShortcut>{keyGlyphs.down}</KeyboardShortcut>
@@ -317,7 +368,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(fu
                                     <KeyboardShortcut>{labels.escapeKey}</KeyboardShortcut>
                                     {labels.close}
                                 </span>
-                            </div>
+                            </FooterSlot>
                         </BaseDialog.Popup>
                     </FieldContextReset>
                 </BaseDialog.Portal>

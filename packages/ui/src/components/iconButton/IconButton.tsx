@@ -2,9 +2,11 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import { clsx } from "clsx";
 import {
     type ButtonHTMLAttributes,
+    type ComponentPropsWithRef,
     type ElementType,
     type ForwardedRef,
     forwardRef,
+    type JSXElementConstructor,
     type ReactNode,
     type RefAttributes,
     type SyntheticEvent,
@@ -19,6 +21,7 @@ import styles from "./IconButton.module.scss";
 type IconButtonVariant = "contained" | "outlined" | "text";
 type IconButtonColor = "primary" | "secondary" | "error" | "success";
 type IconButtonSize = "default" | "small";
+type IconButtonTooltipElement = ElementType<Pick<TooltipProps, "content" | "keyboardShortcut" | "children">>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -31,7 +34,11 @@ export type IconButtonOwnerState = {
     loading: boolean;
 };
 
-export interface IconButtonSlots<Icon extends ElementType, LoadingSpinner extends ElementType> {
+export interface IconButtonSlots<
+    Icon extends ElementType,
+    LoadingSpinner extends ElementType,
+    TooltipElement extends IconButtonTooltipElement = JSXElementConstructor<TooltipProps>,
+> {
     /**
      * Element for the `icon` slot.
      *
@@ -44,21 +51,32 @@ export interface IconButtonSlots<Icon extends ElementType, LoadingSpinner extend
      * @defaultValue `Spinner`
      */
     loadingSpinner?: LoadingSpinner;
+    /**
+     * Element for the `tooltip` slot.
+     *
+     * @defaultValue `Tooltip`
+     */
+    tooltip?: TooltipElement;
 }
 
-export interface IconButtonSlotProps<Icon extends ElementType, LoadingSpinner extends ElementType> {
+export interface IconButtonSlotProps<
+    Icon extends ElementType,
+    LoadingSpinner extends ElementType,
+    TooltipElement extends IconButtonTooltipElement = JSXElementConstructor<TooltipProps>,
+> {
     /** Props for the `icon` slot. */
     icon?: SlotPropsValue<IconButtonOwnerState, Icon>;
     /** Props for the `loadingSpinner` slot. */
     loadingSpinner?: SlotPropsValue<IconButtonOwnerState, LoadingSpinner>;
     /** Props for the tooltip, e.g. its `placement`. */
-    tooltip?: Partial<Omit<TooltipProps, "content" | "children" | "keyboardShortcut">>;
+    tooltip?: Partial<Omit<ComponentPropsWithRef<TooltipElement>, "content" | "children" | "keyboardShortcut">>;
 }
 
-export interface IconButtonProps<Icon extends ElementType = "span", LoadingSpinner extends ElementType = typeof Spinner> extends Omit<
-    BaseButton.Props,
-    "className" | "children" | "ref"
-> {
+export interface IconButtonProps<
+    Icon extends ElementType = "span",
+    LoadingSpinner extends ElementType = typeof Spinner,
+    TooltipElement extends IconButtonTooltipElement = JSXElementConstructor<TooltipProps>,
+> extends Omit<BaseButton.Props, "className" | "children" | "ref"> {
     /** Names the action, since the button shows no text. It is also shown as the button's tooltip, e.g. "More actions". */
     "aria-label": string;
     /** A keyboard shortcut for the action, shown in the tooltip, in the notation of `useKeyboardShortcut`, e.g. `"mod+s"`. */
@@ -107,9 +125,9 @@ export interface IconButtonProps<Icon extends ElementType = "span", LoadingSpinn
     /** Added alongside the component's own classes. */
     className?: string;
     /** Sets which element a named inner part renders as. */
-    slots?: IconButtonSlots<Icon, LoadingSpinner>;
+    slots?: IconButtonSlots<Icon, LoadingSpinner, TooltipElement>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: IconButtonSlotProps<Icon, LoadingSpinner>;
+    slotProps?: IconButtonSlotProps<Icon, LoadingSpinner, TooltipElement>;
 }
 
 function preventDefault(event: SyntheticEvent) {
@@ -120,9 +138,17 @@ function preventDefault(event: SyntheticEvent) {
  * A button that shows only an icon, for actions that are clear without text. Its accessible name is also its tooltip, so every
  * icon-only action explains itself.
  */
-export const IconButton: <Icon extends ElementType = "span", LoadingSpinner extends ElementType = typeof Spinner>(
-    props: IconButtonProps<Icon, LoadingSpinner> & RefAttributes<HTMLButtonElement>,
-) => ReactNode = forwardRef(function IconButton<Icon extends ElementType = "span", LoadingSpinner extends ElementType = typeof Spinner>(
+export const IconButton: <
+    Icon extends ElementType = "span",
+    LoadingSpinner extends ElementType = typeof Spinner,
+    TooltipElement extends IconButtonTooltipElement = JSXElementConstructor<TooltipProps>,
+>(
+    props: IconButtonProps<Icon, LoadingSpinner, TooltipElement> & RefAttributes<HTMLButtonElement>,
+) => ReactNode = forwardRef(function IconButton<
+    Icon extends ElementType = "span",
+    LoadingSpinner extends ElementType = typeof Spinner,
+    TooltipElement extends IconButtonTooltipElement = JSXElementConstructor<TooltipProps>,
+>(
     {
         disabled,
         loading,
@@ -138,7 +164,7 @@ export const IconButton: <Icon extends ElementType = "span", LoadingSpinner exte
         onClick,
         "aria-label": ariaLabel,
         ...restProps
-    }: IconButtonProps<Icon, LoadingSpinner>,
+    }: IconButtonProps<Icon, LoadingSpinner, TooltipElement>,
     ref: ForwardedRef<HTMLButtonElement>,
 ) {
     const ariaKeyShortcutsValue = useAriaKeyShortcuts(keyboardShortcut);
@@ -146,6 +172,7 @@ export const IconButton: <Icon extends ElementType = "span", LoadingSpinner exte
 
     const IconSlot: ElementType = slots?.icon ?? "span";
     const LoadingSpinnerSlot: ElementType = slots?.loadingSpinner ?? Spinner;
+    const TooltipSlot: ElementType = slots?.tooltip ?? Tooltip;
 
     const iconProps = resolveSlotProps<IconButtonOwnerState, Icon, "span">({
         ownProps: { className: styles.icon },
@@ -159,7 +186,7 @@ export const IconButton: <Icon extends ElementType = "span", LoadingSpinner exte
     });
 
     return (
-        <Tooltip {...slotProps?.tooltip} content={ariaLabel} keyboardShortcut={keyboardShortcut}>
+        <TooltipSlot {...slotProps?.tooltip} content={ariaLabel} keyboardShortcut={keyboardShortcut}>
             <BaseButton
                 {...restProps}
                 ref={ref}
@@ -177,6 +204,6 @@ export const IconButton: <Icon extends ElementType = "span", LoadingSpinner exte
             >
                 {ownerState.loading ? <LoadingSpinnerSlot {...loadingSpinnerProps} /> : <IconSlot {...iconProps}>{children}</IconSlot>}
             </BaseButton>
-        </Tooltip>
+        </TooltipSlot>
     );
 });

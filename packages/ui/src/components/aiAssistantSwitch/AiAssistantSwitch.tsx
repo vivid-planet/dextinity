@@ -1,5 +1,13 @@
 import { clsx } from "clsx";
-import { type ButtonHTMLAttributes, forwardRef, type MouseEvent, type ReactNode } from "react";
+import {
+    type ButtonHTMLAttributes,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type MouseEvent,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { useMergedRef } from "../../utils/useMergedRef";
@@ -28,19 +36,49 @@ export type AiAssistantSwitchOwnerState = {
     iconOnly: boolean;
 };
 
-export interface AiAssistantSwitchSlotProps {
-    /** Props for the `icon` slot. */
-    icon?: SlotPropsValue<AiAssistantSwitchOwnerState, "span">;
-    /** Props for the `label` slot. */
-    label?: SlotPropsValue<AiAssistantSwitchOwnerState, "span">;
-    /** Props for the `track` slot, the mini switch. */
-    track?: SlotPropsValue<AiAssistantSwitchOwnerState, "span">;
+export interface AiAssistantSwitchSlots<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Track extends ElementType = "span",
+> {
+    /**
+     * Element for the `icon` slot.
+     *
+     * @defaultValue `span`
+     */
+    icon?: IconElement;
+    /**
+     * Element for the `label` slot.
+     *
+     * @defaultValue `span`
+     */
+    label?: Label;
+    /**
+     * Element for the `track` slot.
+     *
+     * @defaultValue `span`
+     */
+    track?: Track;
 }
 
-export interface AiAssistantSwitchProps extends Omit<
-    ButtonHTMLAttributes<HTMLButtonElement>,
-    "className" | "children" | "type" | "role" | "aria-checked" | "onChange"
+export interface AiAssistantSwitchSlotProps<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Track extends ElementType = "span",
 > {
+    /** Props for the `icon` slot. */
+    icon?: SlotPropsValue<AiAssistantSwitchOwnerState, IconElement>;
+    /** Props for the `label` slot. */
+    label?: SlotPropsValue<AiAssistantSwitchOwnerState, Label>;
+    /** Props for the `track` slot, the mini switch. */
+    track?: SlotPropsValue<AiAssistantSwitchOwnerState, Track>;
+}
+
+export interface AiAssistantSwitchProps<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Track extends ElementType = "span",
+> extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "type" | "role" | "aria-checked" | "onChange"> {
     /** Whether the assistant is shown. Inside `AppShell`, leave it unset: the switch follows the shell's assistant. */
     checked?: boolean;
     /** Called to show or hide the assistant. Inside `AppShell`, leave it unset. */
@@ -64,8 +102,10 @@ export interface AiAssistantSwitchProps extends Omit<
     labels?: Partial<AiAssistantSwitchLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: AiAssistantSwitchSlots<IconElement, Label, Track>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: AiAssistantSwitchSlotProps;
+    slotProps?: AiAssistantSwitchSlotProps<IconElement, Label, Track>;
 }
 
 /**
@@ -73,7 +113,13 @@ export interface AiAssistantSwitchProps extends Omit<
  * in the `TopBar`'s `assistantSwitch`, and leave it out for users without the right to use the assistant. On narrow windows it
  * shows only the icon and the switch.
  */
-export const AiAssistantSwitch = forwardRef<HTMLButtonElement, AiAssistantSwitchProps>(function AiAssistantSwitch(
+export const AiAssistantSwitch: <IconElement extends ElementType = "span", Label extends ElementType = "span", Track extends ElementType = "span">(
+    props: AiAssistantSwitchProps<IconElement, Label, Track> & RefAttributes<HTMLButtonElement>,
+) => ReactNode = forwardRef(function AiAssistantSwitch<
+    IconElement extends ElementType = "span",
+    Label extends ElementType = "span",
+    Track extends ElementType = "span",
+>(
     {
         checked: checkedProp,
         onChange: onChangeProp,
@@ -82,11 +128,12 @@ export const AiAssistantSwitch = forwardRef<HTMLButtonElement, AiAssistantSwitch
         keyboardShortcut: keyboardShortcutProp,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         onClick,
         ...restProps
-    },
-    forwardedRef,
+    }: AiAssistantSwitchProps<IconElement, Label, Track>,
+    forwardedRef: ForwardedRef<HTMLButtonElement>,
 ) {
     const shell = useAppShellContext();
     const labels = { ...defaultLabels, ...labelsProp };
@@ -98,17 +145,21 @@ export const AiAssistantSwitch = forwardRef<HTMLButtonElement, AiAssistantSwitch
     const ariaKeyShortcuts = useAriaKeyShortcuts(keyboardShortcut);
     const ref = useMergedRef(shell?.assistantSwitchRef, forwardedRef);
 
-    const iconProps = resolveSlotProps<AiAssistantSwitchOwnerState, "span", "span">({
+    const IconSlot: ElementType = slots?.icon ?? "span";
+    const LabelSlot: ElementType = slots?.label ?? "span";
+    const TrackSlot: ElementType = slots?.track ?? "span";
+
+    const iconProps = resolveSlotProps<AiAssistantSwitchOwnerState, IconElement, "span">({
         ownProps: { className: styles.icon, "aria-hidden": true },
         slotProps: slotProps?.icon,
         ownerState,
     });
-    const labelProps = resolveSlotProps<AiAssistantSwitchOwnerState, "span", "span">({
+    const labelProps = resolveSlotProps<AiAssistantSwitchOwnerState, Label, "span">({
         ownProps: { className: styles.label },
         slotProps: slotProps?.label,
         ownerState,
     });
-    const trackProps = resolveSlotProps<AiAssistantSwitchOwnerState, "span", "span">({
+    const trackProps = resolveSlotProps<AiAssistantSwitchOwnerState, Track, "span">({
         ownProps: { className: styles.track, "aria-hidden": true },
         slotProps: slotProps?.track,
         ownerState,
@@ -133,11 +184,11 @@ export const AiAssistantSwitch = forwardRef<HTMLButtonElement, AiAssistantSwitch
                 }}
                 className={clsx(styles.root, className)}
             >
-                <span {...iconProps}>{icon}</span>
-                <span {...labelProps}>{labels.label}</span>
-                <span {...trackProps}>
+                <IconSlot {...iconProps}>{icon}</IconSlot>
+                <LabelSlot {...labelProps}>{labels.label}</LabelSlot>
+                <TrackSlot {...trackProps}>
                     <span className={styles.thumb} />
-                </span>
+                </TrackSlot>
             </button>
         </Tooltip>
     );

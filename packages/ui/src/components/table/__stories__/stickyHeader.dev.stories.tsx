@@ -1,4 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
 
 import { Panel } from "../../panel/Panel";
@@ -6,7 +7,7 @@ import { TableBody } from "../TableBody";
 import { TableCell } from "../TableCell";
 import { TableHeader } from "../TableHeader";
 import { TableHeaderCell } from "../TableHeaderCell";
-import { TableRoot, type TableRootProps } from "../TableRoot";
+import { TableRoot } from "../TableRoot";
 import { TableRow } from "../TableRow";
 import horizontalScrollStyles from "./horizontalScroll.module.scss";
 import scrollContainerStyles from "./scrollContainer.module.scss";
@@ -26,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 
 const jobAds = Array.from({ length: 24 }, (_, index) => ({ id: String(index + 1), title: `Job ad ${index + 1}` }));
 
-function JobAdsTable(props: TableRootProps) {
+function JobAdsTable(props: ComponentProps<typeof TableRoot>) {
     return (
         <TableRoot {...props}>
             <TableHeader>

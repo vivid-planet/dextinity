@@ -1,6 +1,17 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactElement, type ReactNode, useMemo } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactElement,
+    type ReactNode,
+    type RefAttributes,
+    useMemo,
+} from "react";
 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -10,6 +21,8 @@ import { KeyboardShortcut } from "../keyboardShortcut/KeyboardShortcut";
 import styles from "./Tooltip.module.scss";
 
 type TooltipPlacement = "top" | "bottom" | "left" | "right";
+type TooltipPositionerElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseTooltip.Positioner>>;
+type TooltipKeyboardShortcutElement = ElementType<{ shortcut?: string }>;
 
 /**
  * What requested the tooltip to open or close, e.g. `"trigger-hover"`, `"trigger-focus"`, `"outside-press"`, or `"escape-key"`.
@@ -27,14 +40,38 @@ export type TooltipOwnerState = {
     disabled: boolean;
 };
 
-export interface TooltipSlotProps {
-    /** Props for the `positioner` slot, which places the tooltip next to its trigger. */
-    positioner?: SlotPropsValue<TooltipOwnerState, typeof BaseTooltip.Positioner>;
-    /** Props for the `keyboardShortcut` slot. */
-    keyboardShortcut?: SlotPropsValue<TooltipOwnerState, typeof KeyboardShortcut>;
+export interface TooltipSlots<
+    Positioner extends TooltipPositionerElement = typeof BaseTooltip.Positioner,
+    KeyboardShortcutElement extends TooltipKeyboardShortcutElement = typeof KeyboardShortcut,
+> {
+    /**
+     * Element for the `positioner` slot.
+     *
+     * @defaultValue base-ui `Tooltip.Positioner`
+     */
+    positioner?: Positioner;
+    /**
+     * Element for the `keyboardShortcut` slot.
+     *
+     * @defaultValue `KeyboardShortcut`
+     */
+    keyboardShortcut?: KeyboardShortcutElement;
 }
 
-export interface TooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "content"> {
+export interface TooltipSlotProps<
+    Positioner extends TooltipPositionerElement = typeof BaseTooltip.Positioner,
+    KeyboardShortcutElement extends TooltipKeyboardShortcutElement = typeof KeyboardShortcut,
+> {
+    /** Props for the `positioner` slot, which places the tooltip next to its trigger. */
+    positioner?: SlotPropsValue<TooltipOwnerState, Positioner>;
+    /** Props for the `keyboardShortcut` slot. */
+    keyboardShortcut?: SlotPropsValue<TooltipOwnerState, KeyboardShortcutElement>;
+}
+
+export interface TooltipProps<
+    Positioner extends TooltipPositionerElement = typeof BaseTooltip.Positioner,
+    KeyboardShortcutElement extends TooltipKeyboardShortcutElement = typeof KeyboardShortcut,
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "content"> {
     /** The explanation, usually one short line. */
     content: ReactNode;
     /** The element that shows the tooltip on hover and keyboard focus. It must accept a ref and event handlers. */
@@ -72,8 +109,10 @@ export interface TooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, "clas
     disabled?: boolean;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: TooltipSlots<Positioner, KeyboardShortcutElement>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TooltipSlotProps;
+    slotProps?: TooltipSlotProps<Positioner, KeyboardShortcutElement>;
 }
 
 /**
@@ -96,7 +135,15 @@ export function readTooltipDelay(element: Element | null) {
  *
  * The tooltip is a visual aid: the trigger needs its own accessible name, e.g. an `aria-label` with the same text.
  */
-export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip(
+export const Tooltip: <
+    Positioner extends TooltipPositionerElement = typeof BaseTooltip.Positioner,
+    KeyboardShortcutElement extends TooltipKeyboardShortcutElement = typeof KeyboardShortcut,
+>(
+    props: TooltipProps<Positioner, KeyboardShortcutElement> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Tooltip<
+    Positioner extends TooltipPositionerElement = typeof BaseTooltip.Positioner,
+    KeyboardShortcutElement extends TooltipKeyboardShortcutElement = typeof KeyboardShortcut,
+>(
     {
         content,
         children,
@@ -108,21 +155,25 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
         closeOnClick = true,
         disabled = false,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: TooltipProps<Positioner, KeyboardShortcutElement>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: TooltipOwnerState = { placement, disabled };
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLElement>();
     const themeDelay = useMemo(() => readTooltipDelay(anchor), [anchor]);
 
-    const positionerProps = resolveSlotProps<TooltipOwnerState, typeof BaseTooltip.Positioner, typeof BaseTooltip.Positioner>({
+    const PositionerSlot: ElementType = slots?.positioner ?? BaseTooltip.Positioner;
+    const KeyboardShortcutSlot: ElementType = slots?.keyboardShortcut ?? KeyboardShortcut;
+
+    const positionerProps = resolveSlotProps<TooltipOwnerState, Positioner, typeof BaseTooltip.Positioner>({
         ownProps: { side: ownerState.placement, sideOffset: 6, collisionPadding: popupCollisionPadding, className: styles.positioner },
         slotProps: slotProps?.positioner,
         ownerState,
     });
-    const keyboardShortcutProps = resolveSlotProps<TooltipOwnerState, typeof KeyboardShortcut, typeof KeyboardShortcut>({
+    const keyboardShortcutProps = resolveSlotProps<TooltipOwnerState, KeyboardShortcutElement, typeof KeyboardShortcut>({
         ownProps: { className: styles.keyboardShortcut, shortcut: keyboardShortcut },
         slotProps: slotProps?.keyboardShortcut,
         ownerState,
@@ -137,7 +188,7 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
             <BaseTooltip.Trigger ref={anchorRef} render={children} delay={delay ?? themeDelay} closeOnClick={closeOnClick} />
             <BaseTooltip.Portal container={container}>
                 <FieldContextReset>
-                    <BaseTooltip.Positioner {...positionerProps}>
+                    <PositionerSlot {...positionerProps}>
                         <BaseTooltip.Popup
                             role="tooltip"
                             {...restProps}
@@ -146,9 +197,9 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
                             className={clsx(styles.root, className)}
                         >
                             {content}
-                            {keyboardShortcut != null && <KeyboardShortcut {...keyboardShortcutProps} />}
+                            {keyboardShortcut != null && <KeyboardShortcutSlot {...keyboardShortcutProps} />}
                         </BaseTooltip.Popup>
-                    </BaseTooltip.Positioner>
+                    </PositionerSlot>
                 </FieldContextReset>
             </BaseTooltip.Portal>
         </BaseTooltip.Root>

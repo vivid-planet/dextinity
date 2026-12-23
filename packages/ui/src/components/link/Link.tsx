@@ -1,6 +1,14 @@
 import { useRender } from "@base-ui/react/use-render";
 import { clsx } from "clsx";
-import { type AnchorHTMLAttributes, forwardRef, type MouseEvent, type ReactNode } from "react";
+import {
+    type AnchorHTMLAttributes,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type MouseEvent,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
@@ -16,13 +24,38 @@ export type LinkOwnerState = {
     external: boolean;
 };
 
-export interface LinkSlotProps {
+export interface LinkSlots<StartIcon extends ElementType = "span", EndIcon extends ElementType = "span", ExternalHint extends ElementType = "span"> {
+    /**
+     * Element for the `startIcon` slot.
+     *
+     * @defaultValue `span`
+     */
+    startIcon?: StartIcon;
+    /**
+     * Element for the `endIcon` slot.
+     *
+     * @defaultValue `span`
+     */
+    endIcon?: EndIcon;
+    /**
+     * Element for the `externalHint` slot.
+     *
+     * @defaultValue `span`
+     */
+    externalHint?: ExternalHint;
+}
+
+export interface LinkSlotProps<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    ExternalHint extends ElementType = "span",
+> {
     /** Props for the `startIcon` slot. */
-    startIcon?: SlotPropsValue<LinkOwnerState, "span">;
+    startIcon?: SlotPropsValue<LinkOwnerState, StartIcon>;
     /** Props for the `endIcon` slot. */
-    endIcon?: SlotPropsValue<LinkOwnerState, "span">;
+    endIcon?: SlotPropsValue<LinkOwnerState, EndIcon>;
     /** Props for the `externalHint` slot, the visually hidden text announced for external links. */
-    externalHint?: SlotPropsValue<LinkOwnerState, "span">;
+    externalHint?: SlotPropsValue<LinkOwnerState, ExternalHint>;
 }
 
 export interface LinkLabels {
@@ -34,7 +67,11 @@ const defaultLabels: LinkLabels = {
     opensInNewTab: "(opens in a new tab)",
 };
 
-export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "children" | "color"> {
+export interface LinkProps<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    ExternalHint extends ElementType = "span",
+> extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "children" | "color"> {
     /** The destination. */
     href?: string;
     /** Called when the link is clicked, e.g. to navigate with a client-side router. */
@@ -61,8 +98,10 @@ export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>,
     children: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: LinkSlots<StartIcon, EndIcon, ExternalHint>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: LinkSlotProps;
+    slotProps?: LinkSlotProps<StartIcon, EndIcon, ExternalHint>;
     /**
      * Render a custom root element, e.g. the router's link component, instead of an anchor.
      *
@@ -77,25 +116,47 @@ export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>,
 /**
  * A text link that says where it goes. Its icon nudges in the direction of travel on hover.
  */
-export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
-    { children, color = "secondary", external = false, startIcon, endIcon, labels: labelsProp, className, slotProps, render, ...restProps },
-    ref,
+export const Link: <StartIcon extends ElementType = "span", EndIcon extends ElementType = "span", ExternalHint extends ElementType = "span">(
+    props: LinkProps<StartIcon, EndIcon, ExternalHint> & RefAttributes<HTMLAnchorElement>,
+) => ReactNode = forwardRef(function Link<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    ExternalHint extends ElementType = "span",
+>(
+    {
+        children,
+        color = "secondary",
+        external = false,
+        startIcon,
+        endIcon,
+        labels: labelsProp,
+        className,
+        slots,
+        slotProps,
+        render,
+        ...restProps
+    }: LinkProps<StartIcon, EndIcon, ExternalHint>,
+    ref: ForwardedRef<HTMLAnchorElement>,
 ) {
     const ownerState: LinkOwnerState = { color, external };
     const labels = { ...defaultLabels, ...labelsProp };
     const resolvedEndIcon = endIcon ?? (external ? <Icon name="window" /> : undefined);
 
-    const startIconProps = resolveSlotProps<LinkOwnerState, "span", "span">({
+    const StartIconSlot: ElementType = slots?.startIcon ?? "span";
+    const EndIconSlot: ElementType = slots?.endIcon ?? "span";
+    const ExternalHintSlot: ElementType = slots?.externalHint ?? "span";
+
+    const startIconProps = resolveSlotProps<LinkOwnerState, StartIcon, "span">({
         ownProps: { className: styles.startIcon, "aria-hidden": true },
         slotProps: slotProps?.startIcon,
         ownerState,
     });
-    const endIconProps = resolveSlotProps<LinkOwnerState, "span", "span">({
+    const endIconProps = resolveSlotProps<LinkOwnerState, EndIcon, "span">({
         ownProps: { className: styles.endIcon, "aria-hidden": true },
         slotProps: slotProps?.endIcon,
         ownerState,
     });
-    const externalHintProps = resolveSlotProps<LinkOwnerState, "span", "span">({
+    const externalHintProps = resolveSlotProps<LinkOwnerState, ExternalHint, "span">({
         ownProps: { className: styles.externalHint },
         slotProps: slotProps?.externalHint,
         ownerState,
@@ -112,10 +173,10 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
             className: clsx(styles.root, className),
             children: (
                 <>
-                    {startIcon != null && <span {...startIconProps}>{startIcon}</span>}
+                    {startIcon != null && <StartIconSlot {...startIconProps}>{startIcon}</StartIconSlot>}
                     {children}
-                    {external && <span {...externalHintProps}>{labels.opensInNewTab}</span>}
-                    {resolvedEndIcon != null && <span {...endIconProps}>{resolvedEndIcon}</span>}
+                    {external && <ExternalHintSlot {...externalHintProps}>{labels.opensInNewTab}</ExternalHintSlot>}
+                    {resolvedEndIcon != null && <EndIconSlot {...endIconProps}>{resolvedEndIcon}</EndIconSlot>}
                 </>
             ),
         },

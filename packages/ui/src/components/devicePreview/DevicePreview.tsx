@@ -1,5 +1,19 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from "react";
+import {
+    type ComponentPropsWithRef,
+    type CSSProperties,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    type SyntheticEvent,
+    useEffect,
+    useRef,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
@@ -46,6 +60,8 @@ const defaultDeviceWidths: Record<DevicePreviewDevice, number | "fill"> = {
     mobile: 375,
 };
 
+type IframeElement = "iframe" | JSXElementConstructor<ComponentPropsWithRef<"iframe">>;
+
 const deviceIcons = { responsive: "devices", desktop: "device-desktop", tablet: "device-tablet", mobile: "device-phone" } as const;
 
 /**
@@ -60,24 +76,93 @@ export type DevicePreviewOwnerState = {
     loading: boolean;
 };
 
-export interface DevicePreviewSlotProps {
-    /** Props for the `toolbar` slot, the bar with the device switch and the address. */
-    toolbar?: SlotPropsValue<DevicePreviewOwnerState, "div">;
-    /** Props for the `url` slot, the address. */
-    url?: SlotPropsValue<DevicePreviewOwnerState, "span">;
-    /** Props for the `viewport` slot, the area the frame is centered in. */
-    viewport?: SlotPropsValue<DevicePreviewOwnerState, "div">;
-    /** Props for the `frame` slot, the device-sized window around the content. */
-    frame?: SlotPropsValue<DevicePreviewOwnerState, "div">;
-    /** Props for the `iframe` slot, which shows the page from `src`, e.g. a `ref` to talk to the page with `postMessage`. */
-    iframe?: SlotPropsValue<DevicePreviewOwnerState, "iframe">;
-    /** Props for the `overlay` slot, the layer above the page that holds `overlay`. */
-    overlay?: SlotPropsValue<DevicePreviewOwnerState, "div">;
-    /** Props for the `loadingOverlay` slot, which covers the frame while the page loads. */
-    loadingOverlay?: SlotPropsValue<DevicePreviewOwnerState, "div">;
+interface DevicePreviewSlots<
+    Toolbar extends ElementType,
+    Url extends ElementType,
+    Viewport extends ElementType,
+    Frame extends ElementType,
+    Iframe extends IframeElement,
+    Overlay extends ElementType,
+    LoadingOverlay extends ElementType,
+> {
+    /**
+     * Element for the `toolbar` slot.
+     *
+     * @defaultValue `div`
+     */
+    toolbar?: Toolbar;
+    /**
+     * Element for the `url` slot.
+     *
+     * @defaultValue `span`
+     */
+    url?: Url;
+    /**
+     * Element for the `viewport` slot.
+     *
+     * @defaultValue `div`
+     */
+    viewport?: Viewport;
+    /**
+     * Element for the `frame` slot.
+     *
+     * @defaultValue `div`
+     */
+    frame?: Frame;
+    /**
+     * Element for the `iframe` slot.
+     *
+     * @defaultValue `iframe`
+     */
+    iframe?: Iframe;
+    /**
+     * Element for the `overlay` slot.
+     *
+     * @defaultValue `div`
+     */
+    overlay?: Overlay;
+    /**
+     * Element for the `loadingOverlay` slot.
+     *
+     * @defaultValue `div`
+     */
+    loadingOverlay?: LoadingOverlay;
 }
 
-export interface DevicePreviewProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface DevicePreviewSlotProps<
+    Toolbar extends ElementType = "div",
+    Url extends ElementType = "span",
+    Viewport extends ElementType = "div",
+    Frame extends ElementType = "div",
+    Iframe extends IframeElement = "iframe",
+    Overlay extends ElementType = "div",
+    LoadingOverlay extends ElementType = "div",
+> {
+    /** Props for the `toolbar` slot, the bar with the device switch and the address. */
+    toolbar?: SlotPropsValue<DevicePreviewOwnerState, Toolbar>;
+    /** Props for the `url` slot, the address. */
+    url?: SlotPropsValue<DevicePreviewOwnerState, Url>;
+    /** Props for the `viewport` slot, the area the frame is centered in. */
+    viewport?: SlotPropsValue<DevicePreviewOwnerState, Viewport>;
+    /** Props for the `frame` slot, the device-sized window around the content. */
+    frame?: SlotPropsValue<DevicePreviewOwnerState, Frame>;
+    /** Props for the `iframe` slot, which shows the page from `src`, e.g. a `ref` to talk to the page with `postMessage`. */
+    iframe?: SlotPropsValue<DevicePreviewOwnerState, Iframe>;
+    /** Props for the `overlay` slot, the layer above the page that holds `overlay`. */
+    overlay?: SlotPropsValue<DevicePreviewOwnerState, Overlay>;
+    /** Props for the `loadingOverlay` slot, which covers the frame while the page loads. */
+    loadingOverlay?: SlotPropsValue<DevicePreviewOwnerState, LoadingOverlay>;
+}
+
+export interface DevicePreviewProps<
+    Toolbar extends ElementType = "div",
+    Url extends ElementType = "span",
+    Viewport extends ElementType = "div",
+    Frame extends ElementType = "div",
+    Iframe extends IframeElement = "iframe",
+    Overlay extends ElementType = "div",
+    LoadingOverlay extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The address of the previewed page, shown above it. */
     url: string;
     /** The device whose width the page is shown at. */
@@ -122,14 +207,34 @@ export interface DevicePreviewProps extends Omit<HTMLAttributes<HTMLDivElement>,
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: DevicePreviewSlots<Toolbar, Url, Viewport, Frame, Iframe, Overlay, LoadingOverlay>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: DevicePreviewSlotProps;
+    slotProps?: DevicePreviewSlotProps<Toolbar, Url, Viewport, Frame, Iframe, Overlay, LoadingOverlay>;
 }
 
 /**
  * The preview of a website page with a device switch: lays the page out at the device's width and scales it down to fit.
  */
-export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(function DevicePreview(
+export const DevicePreview: <
+    Toolbar extends ElementType = "div",
+    Url extends ElementType = "span",
+    Viewport extends ElementType = "div",
+    Frame extends ElementType = "div",
+    Iframe extends IframeElement = "iframe",
+    Overlay extends ElementType = "div",
+    LoadingOverlay extends ElementType = "div",
+>(
+    props: DevicePreviewProps<Toolbar, Url, Viewport, Frame, Iframe, Overlay, LoadingOverlay> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function DevicePreview<
+    Toolbar extends ElementType = "div",
+    Url extends ElementType = "span",
+    Viewport extends ElementType = "div",
+    Frame extends ElementType = "div",
+    Iframe extends IframeElement = "iframe",
+    Overlay extends ElementType = "div",
+    LoadingOverlay extends ElementType = "div",
+>(
     {
         url,
         device,
@@ -144,10 +249,11 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         actions,
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: DevicePreviewProps<Toolbar, Url, Viewport, Frame, Iframe, Overlay, LoadingOverlay>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const deviceWidths = { ...defaultDeviceWidths, ...deviceWidthsProp };
@@ -186,27 +292,35 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         "--dextinity-device-preview-scale": scale,
     };
 
-    const toolbarProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
+    const ToolbarSlot: ElementType = slots?.toolbar ?? "div";
+    const UrlSlot: ElementType = slots?.url ?? "span";
+    const ViewportSlot: ElementType = slots?.viewport ?? "div";
+    const FrameSlot: ElementType = slots?.frame ?? "div";
+    const IframeSlot: ElementType = slots?.iframe ?? "iframe";
+    const OverlaySlot: ElementType = slots?.overlay ?? "div";
+    const LoadingOverlaySlot: ElementType = slots?.loadingOverlay ?? "div";
+
+    const toolbarProps = resolveSlotProps<DevicePreviewOwnerState, Toolbar, "div">({
         ownProps: { className: styles.toolbar },
         slotProps: slotProps?.toolbar,
         ownerState,
     });
-    const urlProps = resolveSlotProps<DevicePreviewOwnerState, "span", "span">({
+    const urlProps = resolveSlotProps<DevicePreviewOwnerState, Url, "span">({
         ownProps: { className: styles.url, title: url },
         slotProps: slotProps?.url,
         ownerState,
     });
-    const viewportProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
+    const viewportProps = resolveSlotProps<DevicePreviewOwnerState, Viewport, "div">({
         ownProps: { className: styles.viewport },
         slotProps: slotProps?.viewport,
         ownerState,
     });
-    const frameProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
+    const frameProps = resolveSlotProps<DevicePreviewOwnerState, Frame, "div">({
         ownProps: { className: styles.frame, style: frameStyle, "aria-busy": ownerState.loading || undefined },
         slotProps: slotProps?.frame,
         ownerState,
     });
-    const iframeProps = resolveSlotProps<DevicePreviewOwnerState, "iframe", "iframe">({
+    const iframeProps = resolveSlotProps<DevicePreviewOwnerState, Iframe, "iframe">({
         ownProps: {
             className: styles.iframe,
             src,
@@ -216,12 +330,12 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         slotProps: slotProps?.iframe,
         ownerState,
     });
-    const overlayProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
+    const overlayProps = resolveSlotProps<DevicePreviewOwnerState, Overlay, "div">({
         ownProps: { className: styles.overlay },
         slotProps: slotProps?.overlay,
         ownerState,
     });
-    const loadingOverlayProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
+    const loadingOverlayProps = resolveSlotProps<DevicePreviewOwnerState, LoadingOverlay, "div">({
         ownProps: { className: styles.loadingOverlay },
         slotProps: slotProps?.loadingOverlay,
         ownerState,
@@ -237,7 +351,7 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
             data-loading={ownerState.loading ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...toolbarProps}>
+            <ToolbarSlot {...toolbarProps}>
                 <SegmentedControl<DevicePreviewDevice>
                     size="small"
                     aria-label={labels.device}
@@ -249,22 +363,24 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
                         "aria-label": labels[option],
                     }))}
                 />
-                <span {...urlProps}>{url}</span>
+                <UrlSlot {...urlProps}>{url}</UrlSlot>
                 {actions != null && <span className={styles.actions}>{actions}</span>}
-            </div>
-            <div {...viewportProps}>
+            </ToolbarSlot>
+            <ViewportSlot {...viewportProps}>
                 <div ref={stageRef} className={styles.stage}>
-                    <div {...frameProps}>
+                    <FrameSlot {...frameProps}>
                         <div className={styles.content} style={contentStyle}>
-                            {ownerState.iframe ? <iframe {...iframeProps} /> : children}
-                            {overlay != null && <div {...overlayProps}>{overlay}</div>}
+                            {ownerState.iframe ? <IframeSlot {...iframeProps} /> : children}
+                            {overlay != null && <OverlaySlot {...overlayProps}>{overlay}</OverlaySlot>}
                         </div>
                         {ownerState.loading && (
-                            <div {...loadingOverlayProps}>{loadingIndicator ?? <Spinner size="large" aria-label={labels.loading} />}</div>
+                            <LoadingOverlaySlot {...loadingOverlayProps}>
+                                {loadingIndicator ?? <Spinner size="large" aria-label={labels.loading} />}
+                            </LoadingOverlaySlot>
                         )}
-                    </div>
+                    </FrameSlot>
                 </div>
-            </div>
+            </ViewportSlot>
         </div>
     );
 });

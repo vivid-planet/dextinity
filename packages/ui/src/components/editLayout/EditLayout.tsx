@@ -1,5 +1,15 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, useRef } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    useRef,
+} from "react";
 
 import { keysByContent } from "../../utils/keysByContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -8,6 +18,8 @@ import { StuckHeaderContext, useStuckHeader } from "../../utils/useStuckHeader";
 import { Panel } from "../panel/Panel";
 import { Skeleton } from "../skeleton/Skeleton";
 import styles from "./EditLayout.module.scss";
+
+type EditLayoutHeaderElement = "div" | JSXElementConstructor<ComponentPropsWithRef<"div">>;
 
 /** How the editor and the preview share an edit page. */
 export type EditLayoutVariant = "page" | "form" | "formWithPreview" | "formWithBlocks";
@@ -34,22 +46,82 @@ export type EditLayoutOwnerState = {
     headerStuck: boolean;
 };
 
-export interface EditLayoutSlotProps {
-    /** Props for the `header` slot. */
-    header?: SlotPropsValue<EditLayoutOwnerState, "div">;
-    /** Props for the `paneSwitch` slot. */
-    paneSwitch?: SlotPropsValue<EditLayoutOwnerState, "div">;
-    /** Props for the `body` slot, which holds the panes. */
-    body?: SlotPropsValue<EditLayoutOwnerState, "div">;
-    /** Props for the `editor` slot. */
-    editor?: SlotPropsValue<EditLayoutOwnerState, "div">;
-    /** Props for the `preview` slot. */
-    preview?: SlotPropsValue<EditLayoutOwnerState, "div">;
-    /** Props for the `aside` slot. */
-    aside?: SlotPropsValue<EditLayoutOwnerState, "aside">;
+interface EditLayoutSlots<
+    Header extends EditLayoutHeaderElement,
+    PaneSwitch extends ElementType,
+    Body extends ElementType,
+    Editor extends ElementType,
+    Preview extends ElementType,
+    Aside extends ElementType,
+> {
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `div`
+     */
+    header?: Header;
+    /**
+     * Element for the `paneSwitch` slot.
+     *
+     * @defaultValue `div`
+     */
+    paneSwitch?: PaneSwitch;
+    /**
+     * Element for the `body` slot.
+     *
+     * @defaultValue `div`
+     */
+    body?: Body;
+    /**
+     * Element for the `editor` slot.
+     *
+     * @defaultValue `div`
+     */
+    editor?: Editor;
+    /**
+     * Element for the `preview` slot.
+     *
+     * @defaultValue `div`
+     */
+    preview?: Preview;
+    /**
+     * Element for the `aside` slot.
+     *
+     * @defaultValue `aside`
+     */
+    aside?: Aside;
 }
 
-export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface EditLayoutSlotProps<
+    Header extends EditLayoutHeaderElement = "div",
+    PaneSwitch extends ElementType = "div",
+    Body extends ElementType = "div",
+    Editor extends ElementType = "div",
+    Preview extends ElementType = "div",
+    Aside extends ElementType = "aside",
+> {
+    /** Props for the `header` slot. */
+    header?: SlotPropsValue<EditLayoutOwnerState, Header>;
+    /** Props for the `paneSwitch` slot. */
+    paneSwitch?: SlotPropsValue<EditLayoutOwnerState, PaneSwitch>;
+    /** Props for the `body` slot, which holds the panes. */
+    body?: SlotPropsValue<EditLayoutOwnerState, Body>;
+    /** Props for the `editor` slot. */
+    editor?: SlotPropsValue<EditLayoutOwnerState, Editor>;
+    /** Props for the `preview` slot. */
+    preview?: SlotPropsValue<EditLayoutOwnerState, Preview>;
+    /** Props for the `aside` slot. */
+    aside?: SlotPropsValue<EditLayoutOwnerState, Aside>;
+}
+
+export interface EditLayoutProps<
+    Header extends EditLayoutHeaderElement = "div",
+    PaneSwitch extends ElementType = "div",
+    Body extends ElementType = "div",
+    Editor extends ElementType = "div",
+    Preview extends ElementType = "div",
+    Aside extends ElementType = "aside",
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /**
      * How the editor and the preview share the page:
      *
@@ -98,15 +170,33 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: EditLayoutSlots<Header, PaneSwitch, Body, Editor, Preview, Aside>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: EditLayoutSlotProps;
+    slotProps?: EditLayoutSlotProps<Header, PaneSwitch, Body, Editor, Preview, Aside>;
 }
 
 /**
  * The layout of an edit page: the header, then the editor next to a preview of the result. Pages always have the preview on the left and
  * the blocks on the right; structured content uses one of the three form variants.
  */
-export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function EditLayout(
+export const EditLayout: <
+    Header extends EditLayoutHeaderElement = "div",
+    PaneSwitch extends ElementType = "div",
+    Body extends ElementType = "div",
+    Editor extends ElementType = "div",
+    Preview extends ElementType = "div",
+    Aside extends ElementType = "aside",
+>(
+    props: EditLayoutProps<Header, PaneSwitch, Body, Editor, Preview, Aside> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function EditLayout<
+    Header extends EditLayoutHeaderElement = "div",
+    PaneSwitch extends ElementType = "div",
+    Body extends ElementType = "div",
+    Editor extends ElementType = "div",
+    Preview extends ElementType = "div",
+    Aside extends ElementType = "aside",
+>(
     {
         variant = "form",
         header,
@@ -119,10 +209,11 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
         loading = false,
         stickyHeader = true,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: EditLayoutProps<Header, PaneSwitch, Body, Editor, Preview, Aside>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const showsPreview = variant !== "form" && (preview != null || loading);
     const showsAside = variant === "form" && aside != null;
@@ -132,33 +223,40 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
     const headerStuck = useStuckHeader(rootRef, headerRef, stickyHeader);
     const ownerState: EditLayoutOwnerState = { variant, pane, preview: showsPreview, aside: showsAside, loading, stickyHeader, headerStuck };
 
-    const headerProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
+    const HeaderSlot: ElementType = slots?.header ?? "div";
+    const PaneSwitchSlot: ElementType = slots?.paneSwitch ?? "div";
+    const BodySlot: ElementType = slots?.body ?? "div";
+    const EditorSlot: ElementType = slots?.editor ?? "div";
+    const PreviewSlot: ElementType = slots?.preview ?? "div";
+    const AsideSlot: ElementType = slots?.aside ?? "aside";
+
+    const headerProps = resolveSlotProps<EditLayoutOwnerState, Header, "div">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
     });
     const setHeaderRef = useMergedRef(headerRef, headerProps.ref);
-    const paneSwitchProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
+    const paneSwitchProps = resolveSlotProps<EditLayoutOwnerState, PaneSwitch, "div">({
         ownProps: { className: styles.paneSwitch },
         slotProps: slotProps?.paneSwitch,
         ownerState,
     });
-    const bodyProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
+    const bodyProps = resolveSlotProps<EditLayoutOwnerState, Body, "div">({
         ownProps: { className: styles.body, "aria-busy": loading || undefined },
         slotProps: slotProps?.body,
         ownerState,
     });
-    const editorProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
+    const editorProps = resolveSlotProps<EditLayoutOwnerState, Editor, "div">({
         ownProps: { className: styles.editor },
         slotProps: slotProps?.editor,
         ownerState,
     });
-    const previewProps = resolveSlotProps<EditLayoutOwnerState, "div", "div">({
+    const previewProps = resolveSlotProps<EditLayoutOwnerState, Preview, "div">({
         ownProps: { className: styles.preview },
         slotProps: slotProps?.preview,
         ownerState,
     });
-    const asideProps = resolveSlotProps<EditLayoutOwnerState, "aside", "aside">({
+    const asideProps = resolveSlotProps<EditLayoutOwnerState, Aside, "aside">({
         ownProps: { className: styles.aside, "aria-label": asideLabel },
         slotProps: slotProps?.aside,
         ownerState,
@@ -176,16 +274,20 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
             data-sticky-header={ownerState.stickyHeader ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <div {...headerProps} ref={setHeaderRef} data-stuck={headerStuck ? "" : undefined}>
+            <HeaderSlot {...headerProps} ref={setHeaderRef} data-stuck={headerStuck ? "" : undefined}>
                 <StuckHeaderContext.Provider value={headerStuck}>{header}</StuckHeaderContext.Provider>
-            </div>
-            {showsPreview && paneSwitch != null && <div {...paneSwitchProps}>{paneSwitch}</div>}
-            <div {...bodyProps}>
-                {showsPreview && variant !== "formWithPreview" && <div {...previewProps}>{loading ? <PreviewPlaceholder /> : preview}</div>}
-                <div {...editorProps}>{loading ? <EditorPlaceholder variant={variant} /> : children}</div>
-                {showsPreview && variant === "formWithPreview" && <div {...previewProps}>{loading ? <PreviewPlaceholder /> : preview}</div>}
-                {showsAside && <aside {...asideProps}>{loading ? <AsidePlaceholder /> : aside}</aside>}
-            </div>
+            </HeaderSlot>
+            {showsPreview && paneSwitch != null && <PaneSwitchSlot {...paneSwitchProps}>{paneSwitch}</PaneSwitchSlot>}
+            <BodySlot {...bodyProps}>
+                {showsPreview && variant !== "formWithPreview" && (
+                    <PreviewSlot {...previewProps}>{loading ? <PreviewPlaceholder /> : preview}</PreviewSlot>
+                )}
+                <EditorSlot {...editorProps}>{loading ? <EditorPlaceholder variant={variant} /> : children}</EditorSlot>
+                {showsPreview && variant === "formWithPreview" && (
+                    <PreviewSlot {...previewProps}>{loading ? <PreviewPlaceholder /> : preview}</PreviewSlot>
+                )}
+                {showsAside && <AsideSlot {...asideProps}>{loading ? <AsidePlaceholder /> : aside}</AsideSlot>}
+            </BodySlot>
         </div>
     );
 });

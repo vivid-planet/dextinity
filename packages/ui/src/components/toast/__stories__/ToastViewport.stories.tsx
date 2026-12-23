@@ -1,17 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { appShellDecorator } from "../../../storybook/appShellDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { BulkActionBar } from "../../bulkActionBar/BulkActionBar";
 import { Button } from "../../button/Button";
-import { ToastViewport, type ToastViewportProps } from "../ToastViewport";
+import { ToastViewport } from "../ToastViewport";
 import { type NewToast, useToasts } from "../useToasts";
 import styles from "./Toast.stories.module.scss";
 
 const onUndo = fn();
 
-function ToastDemo({ toast, ...props }: ToastViewportProps & { toast: NewToast }) {
+function ToastDemo({ toast, ...props }: ComponentProps<typeof ToastViewport> & { toast: NewToast }) {
     const { toasts, add, dismiss } = useToasts();
     return (
         <div className={styles.demo}>

@@ -12,7 +12,7 @@ import {
     type Updater,
 } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
 import { Button } from "../../../components/button/Button";
@@ -24,10 +24,14 @@ import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { Panel } from "../../../components/panel/Panel";
 import { TableActionsCell } from "../../../components/table/TableActionsCell";
+import { ToastViewport } from "../../../components/toast/ToastViewport";
+import { useToasts } from "../../../components/toast/useToasts";
+import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { appShellDecorator } from "../../../storybook/appShellDecorator";
 import { noTopBarDecorator } from "../../../storybook/noTopBarDecorator";
 import { themeDecorator } from "../../../storybook/themeDecorator";
 import { actionsColumn } from "../actionsColumn";
+import { reorderColumn } from "../reorderColumn";
 import { selectionColumn } from "../selectionColumn";
 import { Table, type TableProps } from "../Table";
 import { TableColumnsButton } from "../TableColumnsButton";
@@ -45,6 +49,7 @@ const meta = {
         emptyState: { control: false },
         loading: { control: "boolean" },
         getRowProps: { control: false },
+        onRowMove: { control: false },
         toolbar: { control: false },
         disableStickyHeader: { control: "boolean" },
         stickyToolbar: { control: "boolean" },
@@ -956,5 +961,137 @@ export const Selection: Story = {
 
         await waitFor(() => expect(canvas.getByText("3 selected")).toBeVisible());
         await expect(canvas.getByRole("checkbox", { name: "Select Frontend Developer" })).toBeChecked();
+    },
+};
+
+function namesOf(table: HTMLElement) {
+    return within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[1].textContent);
+}
+
+/**
+ * `reorderColumn` adds a handle to each row that moves the row, like the categories of a shop, whose order the site shows. Drag the
+ * handle, or move the row with the arrow keys, Home, and End on it. The page moves the item in `data` in `onRowMove` and offers Undo.
+ * While the table is sorted by a column, e.g. after a click on "Name", the handles are disabled and say that the sorting has to be
+ * cleared first.
+ */
+export const RowReordering: Story = {
+    args: { onRowMove: fn() },
+    render: function Render(args: TableStoryArgs) {
+        interface Category {
+            id: string;
+            name: string;
+            products: number;
+        }
+        const [categories, setCategories] = useState<Category[]>([
+            { id: "shoes", name: "Shoes", products: 48 },
+            { id: "shirts", name: "Shirts", products: 112 },
+            { id: "jackets", name: "Jackets", products: 23 },
+            { id: "bags", name: "Bags", products: 31 },
+        ]);
+        const [sorting, setSorting] = useState<SortingState>([]);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, Category>();
+            return columnHelper.columns([
+                columnHelper.display(reorderColumn({ getRowName: (row) => row.original.name })),
+                columnHelper.accessor("name", { header: "Name", minSize: 200 }),
+                columnHelper.accessor("products", { header: "Products", size: 120, meta: { align: "end" } }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: categories,
+            getRowId: (category) => category.id,
+            state: { sorting },
+            onSortingChange: setSorting,
+        });
+        const { toasts, add, dismiss } = useToasts();
+        const { perform } = useUndoToast({ addToast: add });
+
+        return (
+            <>
+                <Panel>
+                    <Table
+                        {...args}
+                        aria-label="Categories"
+                        table={table}
+                        onRowMove={(move) => {
+                            args.onRowMove?.(move);
+                            const previous = categories;
+                            const next = [...categories];
+                            next.splice(move.toIndex, 0, ...next.splice(move.fromIndex, 1));
+                            perform({
+                                run: () => setCategories(next),
+                                undo: () => setCategories(previous),
+                                message: `“${categories[move.fromIndex].name}” moved`,
+                                icon: <Icon name="move" />,
+                            });
+                        }}
+                    />
+                </Panel>
+                <ToastViewport toasts={toasts} onDismiss={dismiss} />
+            </>
+        );
+    },
+    play: async ({ args, canvas }) => {
+        const table = canvas.getByRole("table", { name: "Categories" });
+
+        canvas.getByRole("button", { name: "Move Shoes" }).focus();
+        await userEvent.keyboard("{ArrowUp}");
+        await expect(args.onRowMove).not.toHaveBeenCalled();
+        await userEvent.keyboard("{ArrowDown}");
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Shoes", "Jackets", "Bags"]));
+        await expect(args.onRowMove).toHaveBeenLastCalledWith({ rowId: "shoes", fromIndex: 0, toIndex: 1 });
+        await waitFor(() => expect(canvas.getByText("Shoes, position 2 of 4")).toBeInTheDocument());
+
+        // With ids from the items, the focus follows the moved row, so the next key moves it again
+        await waitFor(() => expect(canvas.getByRole("button", { name: "Move Shoes" })).toHaveFocus());
+        await userEvent.keyboard("{End}");
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Jackets", "Bags", "Shoes"]));
+        await expect(args.onRowMove).toHaveBeenLastCalledWith({ rowId: "shoes", fromIndex: 1, toIndex: 3 });
+        await waitFor(() => expect(canvas.getByRole("button", { name: "Move Shoes" })).toHaveFocus());
+        await userEvent.keyboard("{Home}");
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shoes", "Shirts", "Jackets", "Bags"]));
+
+        // Undo takes back the last move
+        const undoButtons = await canvas.findAllByRole("button", { name: "Undo" });
+        await userEvent.click(undoButtons[undoButtons.length - 1]);
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shirts", "Jackets", "Bags", "Shoes"]));
+
+        // Sorting by a column disables the handles
+        await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+        const handle = canvas.getByRole("button", { name: "Move Shoes" });
+        await expect(handle).toHaveAttribute("aria-disabled", "true");
+        await expect(handle).toHaveAccessibleDescription("To move rows, clear the sorting");
+        handle.focus();
+        await userEvent.keyboard("{ArrowUp}");
+        await expect(args.onRowMove).toHaveBeenCalledTimes(3);
+    },
+};
+
+/**
+ * A row dragged by its handle shows a line where it lands, and moves there when dropped.
+ */
+export const RowReorderingByDragging: Story = {
+    args: { onRowMove: fn() },
+    render: RowReordering.render,
+    play: async ({ args, canvas }) => {
+        const table = canvas.getByRole("table", { name: "Categories" });
+        const rows = () => within(table).getAllByRole("row").slice(1);
+        const dataTransfer = new DataTransfer();
+
+        fireEvent.dragStart(canvas.getByRole("button", { name: "Move Bags" }), { dataTransfer });
+        const target = rows()[1];
+        const rect = target.getBoundingClientRect();
+        fireEvent.dragOver(target, { dataTransfer, clientX: rect.left + 10, clientY: rect.top + 2 });
+        await waitFor(() => expect(target).toHaveAttribute("data-drop", "before"));
+        await expect(rows()[3]).toHaveAttribute("data-dragging");
+        fireEvent.drop(target, { dataTransfer, clientX: rect.left + 10, clientY: rect.top + 2 });
+
+        await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shoes", "Bags", "Shirts", "Jackets"]));
+        await expect(args.onRowMove).toHaveBeenLastCalledWith({ rowId: "bags", fromIndex: 3, toIndex: 1 });
+        await expect(target).not.toHaveAttribute("data-drop");
     },
 };

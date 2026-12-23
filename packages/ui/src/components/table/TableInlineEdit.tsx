@@ -174,26 +174,26 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
         setEditing(true);
     }
 
-    function stopEditing(focusTrigger: boolean) {
+    function stopEditing({ focusTrigger }: { focusTrigger: boolean }) {
         clearTimeout(blurTimeout.current);
         focusTriggerAfterEditing.current = focusTrigger;
         setError(false);
         setEditing(false);
     }
 
-    async function save(focusTrigger: boolean) {
+    async function save({ focusTrigger }: { focusTrigger: boolean }) {
         if (pending) {
             return;
         }
         if (Object.is(draft, value)) {
-            stopEditing(focusTrigger);
+            stopEditing({ focusTrigger });
             return;
         }
         setPending(true);
         try {
             await onSave(draft);
             if (mounted.current) {
-                stopEditing(focusTrigger && isFocusInEditorOrLost());
+                stopEditing({ focusTrigger: focusTrigger && isFocusInEditorOrLost() });
             }
         } catch {
             if (mounted.current) {
@@ -225,12 +225,12 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
         }
         if (event.key === "Enter" && !(target instanceof HTMLTextAreaElement)) {
             event.preventDefault();
-            void save(true);
+            void save({ focusTrigger: true });
         } else if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
             if (!pending) {
-                stopEditing(true);
+                stopEditing({ focusTrigger: true });
             }
         }
     }
@@ -247,7 +247,7 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
         // The focus may move into a portaled popup of the editor, whose focus event then cancels the save
         blurTimeout.current = setTimeout(() => {
             if (!root.contains(document.activeElement) && !hasOpenPopup(root)) {
-                void save(false);
+                void save({ focusTrigger: false });
             }
         });
     }

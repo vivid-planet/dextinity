@@ -59,6 +59,16 @@ describe("createJwtAuthService", () => {
         expect(await service.authenticateUser(mockRequest(`Bearer ${token}`))).toStrictEqual({ userId: "1234567890" });
     });
 
+    it("returns the user from the token's claims", async () => {
+        // { "sub": "1234567890", "name": "John Doe", "email": "john@example.com", "email_verified": false, "iat": 1516239022 }
+        const tokenWithEmail =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiZW1haWwiOiJqb2huQGV4YW1wbGUuY29tIiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJpYXQiOjE1MTYyMzkwMjJ9.E8Saq3bVZJaFOUaHflGZeX9SjhF0DN0xgA8Zo_GJXoM";
+        const service = instantianteService({ verifyOptions: { secret: "secret" } });
+        expect(await service.authenticateUser(mockRequest(`Bearer ${tokenWithEmail}`))).toStrictEqual({
+            user: { id: "1234567890", name: "John Doe", email: "john@example.com", emailVerified: false },
+        });
+    });
+
     it("verifies token and returns user", async () => {
         const service = instantianteService({
             verifyOptions: { secret: "secret" },

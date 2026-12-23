@@ -79,6 +79,9 @@ export class DextinityAuthGuard implements CanActivate {
             } else {
                 user = result.user;
             }
+            if (user.emailVerified === false) {
+                throw new UnauthorizedException("The email address of the user is not verified");
+            }
             request["user"] = await this.service.createCurrentUser(user, request);
         }
 

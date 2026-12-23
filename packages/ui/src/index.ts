@@ -339,6 +339,12 @@ export {
 } from "./components/treeViewExpandButtons/TreeViewExpandButtons";
 export { Typography, type TypographyOwnerState, type TypographyProps } from "./components/typography/Typography";
 export { type UndoableAction, type UndoToastLabels, type UndoToastOptions, useUndoToast } from "./components/undoToast/useUndoToast";
-export { UserMenu, type UserMenuLabels, type UserMenuOwnerState, type UserMenuProps } from "./components/userMenu/UserMenu";
+export {
+    UserMenu,
+    type UserMenuImpersonatedUser,
+    type UserMenuLabels,
+    type UserMenuOwnerState,
+    type UserMenuProps,
+} from "./components/userMenu/UserMenu";
 export type { LayoutSpace, ThemeBrand, ThemeColorScheme, ThemeDensity } from "./theme/types";
 export { useThemePortalContainer } from "./utils/themePortalContainer";

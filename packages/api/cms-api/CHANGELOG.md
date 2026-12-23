@@ -1,5 +1,77 @@
 # @comet/cms-api
 
+## 11.0.0-beta.1
+
+### Major Changes
+
+- 7a51249: Require `@nestjs/mcp` v1 as a peer dependency
+
+    ```sh
+    npm install @nestjs/mcp@^1.0.0
+    ```
+
+- 6f3d0e6: Detect the file type of SVG files in `createFileUploadInputFromUrl`
+
+    `file-type` can't detect text-based formats such as SVG, which resulted in files named `<name>.undefined` without a MIME type. The file type is now taken from the extension in the URL when `file-type` can't detect it.
+
+    **Breaking:** If neither works, `createFileUploadInputFromUrl` throws an error instead of returning a file without a type.
+
+### Minor Changes
+
+- 1b00ebf: Deprecate `@dextinity/admin-rte` and `createRichTextBlock`
+
+    They are based on Draft.js, which is no longer maintained, and will be removed in a future major version. Use `TipTapRichTextEditor` and `TipTapRichTextEditorField` from `@dextinity/admin` instead of `@dextinity/admin-rte`, and `createTipTapRichTextBlock` instead of `createRichTextBlock`.
+
+- d530b32: Add `createDraftJsToTipTapRichTextConverter` to convert Draft.js content stored outside of blocks
+
+    Use it in a database migration to replace a field of `@dextinity/admin-rte` with `TipTapRichTextEditorField`. It takes the options of the field's `IsTipTapRichText` and throws if the converted content isn't valid for them:
+
+    ```ts
+    const convert = createDraftJsToTipTapRichTextConverter({ link: UrlLinkData });
+    const description = await convert(manufacturer.description);
+    ```
+
+- fe2eb9b: Add `IsTipTapRichText` to validate TipTap rich text outside of blocks
+
+    Use it in the input of content stored by `TipTapRichTextEditorField` in the Admin, e.g. a JSON property of an entity. It takes the same options as `createTipTapRichTextBlock`, except that `link` is a class that validates a link's data and that non-breaking spaces and soft hyphens are rejected unless `nonBreakingSpace` and `softHyphen` enable them, like in the Admin's editor. Custom nodes added by the Admin's `extensions` need the same `extensions` here. Their attributes' `validate` checks the values the nodes store. Type the property with `TipTapRichTextContent`:
+
+    ```ts
+    class UrlLinkData {
+        @IsUrl()
+        url: string;
+    }
+
+    @InputType()
+    export class ManufacturerInput {
+        @IsNullable()
+        @IsTipTapRichText({ link: UrlLinkData })
+        @Field(() => GraphQLJSONObject, { nullable: true, defaultValue: null })
+        description?: TipTapRichTextContent;
+    }
+    ```
+
+### Patch Changes
+
+- 89b0de0: Leave relations with `hidden: true` out of the action log snapshot
+
+    Until now, `hidden: true` only kept the entity's own fields out of the snapshot, but the ID of a hidden many-to-one or owning one-to-one relation was still stored and readable by every user who may read the entity's action log.
+
+- d33d1ef: Fix the `get_block_schema` tool of `AiModeMcpModule` telling the agent to leave out nullable fields without a value
+
+    Block inputs must contain these fields, so the agent's input was rejected. The tool now tells the agent to set them to `null`.
+
+- a6bf638: Require the `aiMode` instead of the `pageTree` permission for the block tools of `AiModeMcpModule`
+
+    Users without access to the page tree may still edit blocks, for instance, in news.
+
+- c679c8b: Prevent moving DAM files and folders into a folder of another scope
+
+    The `updateDamFile`, `createDamFolder` and `updateDamFolder` mutations now fail if the target folder's scope doesn't match the scope of the file or folder.
+
+- 6d6f0dd: Treat `null` and `undefined` content scope dimensions as the same value in every scope comparison
+
+    The permission check already did this. Other comparisons, for example in the DAM, the page tree, and the content scope select, considered `{ domain: "main", language: null }` and `{ domain: "main", language: undefined }` different scopes. A missing dimension still differs from a `null` one.
+
 ## 11.0.0-beta.0
 
 ### Major Changes

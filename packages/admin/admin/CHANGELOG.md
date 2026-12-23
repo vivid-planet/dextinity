@@ -1,5 +1,106 @@
 # @comet/admin
 
+## 11.0.0-beta.1
+
+### Minor Changes
+
+- fe2eb9b: Add `TipTapRichTextEditor` and `TipTapRichTextEditorField`
+
+    A TipTap-based rich text editor for fields outside of blocks, e.g. an entity's description. It stores TipTap JSON and supports the same options as `createTipTapRichTextBlock`. Non-breaking spaces, soft hyphens and the translate button are off by default, enable them with `nonBreakingSpace`, `softHyphen` and `contentTranslation`. Links store the data of a form you pass, for instance a URL:
+
+    ```tsx
+    const options: TipTapRichTextEditorOptions = {
+        textBlocks: [
+            { name: "paragraph", tag: "p", label: "Paragraph" },
+            { name: "heading-2", tag: "h2", label: "Heading 2" },
+        ],
+        link: {
+            createInitialData: () => ({ url: "" }),
+            Form: ({ data, onChange }) => <TextField label="URL" value={data.url} onChange={(event) => onChange({ url: event.target.value })} />,
+        },
+    };
+
+    <TipTapRichTextEditorField name="description" label="Description" options={options} required />;
+    ```
+
+    A required field also rejects an editor the user emptied. Use `isTipTapRichTextEmpty` for the same check elsewhere.
+
+    `disabled` keeps the field's frame and disables its toolbar.
+
+- 32cd230: Provide the `selectionSize` of `CrudMoreActionsMenu` in `CrudMoreActionsMenuContext`
+
+    `CrudMoreActionsMenu` disables the overall actions passed as objects while rows are selected, but renders the ones passed as elements unchanged. An element can now read `selectionSize` from the context to disable itself as well:
+
+    ```tsx
+    function ExportMenuItem() {
+        const { selectionSize } = useContext(CrudMoreActionsMenuContext);
+
+        return (
+            <CrudMoreActionsMenuItem onClick={exportAll} disabled={selectionSize > 0}>
+                <ListItemText primary="Export all" />
+            </CrudMoreActionsMenuItem>
+        );
+    }
+    ```
+
+- 479ae6e: Add the frame and toolbar parts of `TipTapRichTextEditor` to build an editor of your own with plain TipTap extensions
+
+    `TipTapRichTextEditorFrame` shows a TipTap editor with the frame of `TipTapRichTextEditor`. `TipTapRichTextEditorToolbar`, `TipTapRichTextEditorToolbarGroup` and `TipTapRichTextEditorToolbarSelect` build its toolbar, together with the existing `TipTapRichTextEditorToolbarButton`. They don't use the editor's options, so the toolbar can offer exactly what the editor's extensions support, for instance to store the content as Markdown:
+
+    ```tsx
+    const extensions = [StarterKit, Markdown];
+
+    function DescriptionEditor({ markdown, onChange }: { markdown: string; onChange: (markdown: string) => void }) {
+        const editor = useEditor({
+            extensions,
+            content: markdown,
+            contentType: "markdown",
+            onUpdate: ({ editor }) => onChange(editor.getMarkdown()),
+        });
+
+        if (!editor) {
+            return null;
+        }
+
+        return (
+            <TipTapRichTextEditorFrame
+                editor={editor}
+                toolbar={
+                    <TipTapRichTextEditorToolbar>
+                        <TipTapRichTextEditorToolbarGroup>
+                            <TipTapRichTextEditorToolbarButton
+                                icon={<RteBold />}
+                                tooltip="Bold"
+                                selected={editor.isActive("bold")}
+                                onClick={() => editor.chain().focus().toggleBold().run()}
+                            />
+                        </TipTapRichTextEditorToolbarGroup>
+                    </TipTapRichTextEditorToolbar>
+                }
+            />
+        );
+    }
+    ```
+
+    Each part has a theme entry of its own, e.g. `DextinityAdminTipTapRichTextEditorToolbar`, which styles it in `TipTapRichTextEditor` as well.
+
+### Patch Changes
+
+- 389b5d3: Don't run navigations of `RouterBrowserRouter` and `RouterMemoryRouter` as React transitions
+
+    While a navigation was pending as a transition, other renders still saw the previous location. A remote DataGrid using `useDataGridUrlState` then sent queries that alternated between the previous and the new sort or filter after a single click.
+
+- 830c309: Fix React warning about the `slotProps` prop when `RouterTabs` shows scroll buttons
+
+    `TabScrollButton` passed the `slots` and `slotProps` it receives from MUI's `Tabs` on to the button element.
+
+- 770050c: Show the Dextinity scroll buttons in `Tabs`
+
+    `Tabs` passed `TabScrollButton` through MUI's deprecated `ScrollButtonComponent` prop, which MUI 7 ignores, so it showed MUI's default scroll buttons.
+    To use a different scroll button component, set `slots.scrollButtons`.
+
+- @dextinity/admin-icons@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

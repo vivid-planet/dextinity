@@ -1,5 +1,18 @@
 # @comet/admin-date-time
 
+## 11.0.0-beta.1
+
+### Patch Changes
+
+- Updated dependencies [fe2eb9b]
+- Updated dependencies [32cd230]
+- Updated dependencies [389b5d3]
+- Updated dependencies [830c309]
+- Updated dependencies [770050c]
+- Updated dependencies [479ae6e]
+    - @dextinity/admin@11.0.0-beta.1
+    - @dextinity/admin-icons@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

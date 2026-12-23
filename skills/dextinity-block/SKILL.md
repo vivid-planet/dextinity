@@ -28,7 +28,7 @@ Extract from the user's request:
     - **Boolean** — toggle/switch (`showOverlay`).
     - **Numeric select** — fixed numeric options. Use `@IsInt()` + `@BlockField()` in the API (not `type: "enum"`); use `createCompositeBlockSelectField` with number options in Admin. See [select.md](references/select.md).
     - **Enum/select** — fixed string values (`variant`, `alignment`). Decide whether each single select is required or optional. See [select.md](references/select.md#required-or-optional).
-    - **RichText** — formatted text. Choose shared `RichTextBlock` or a scoped inline one. See [rich-text.md](references/rich-text.md).
+    - **RichText** — formatted text. Choose the shared `RichTextBlock` or a scoped one, which needs its own block in the API and the Admin. See [rich-text.md](references/rich-text.md).
     - **Image** — choose `DamImageBlock`, `PixelImageBlock`, `SvgImageBlock`, or a project-specific `MediaBlock`. See [image.md](references/image.md).
     - **Child block** — any other existing block used as a property.
     - **List** — multiple instances of a child block; requires a list block + item block pair. See [block-types.md](references/block-types.md).
@@ -120,7 +120,7 @@ File: `{BlockName}Block.tsx` (PascalCase). Place in the blocks directory found i
 
 - Wrap with `withPreview(Component, { label: "BlockName" })`.
 - Type props as `PropsWithData<{BlockName}BlockData>` — import from `@src/blocks.generated`.
-- Use `hasRichTextBlockContent` guard before rendering RichText. Never wrap `RichTextBlock` in a `Typography` component.
+- Use the `hasTipTapRichTextContent` guard before rendering RichText. Never wrap `RichTextBlock` in a `Typography` component.
 - `DamImageBlock` is **not** exported from `@dextinity/site-nextjs` — use the project-specific wrapper. See [image.md](references/image.md).
 - Always validate `aspectRatio` against `allowedImageAspectRatios` in the API config. See [image.md](references/image.md).
 - The `supportedBlocks` object (for `BlocksBlock`/`PageContent` site wrapper) must be defined at module level, not inside the component.

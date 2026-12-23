@@ -155,19 +155,22 @@ The received `content` is a Dextinity `PageContentBlockData` Scalar and contains
                             "props": {
                                 "eyebrow": "",
                                 "headline": {
-                                    "draftContent": {
-                                        "blocks": [
+                                    "tipTapContent": {
+                                        "type": "doc",
+                                        "content": [
                                             {
-                                                "key": "8i42j",
-                                                "text": "Lorem ipsum",
-                                                "type": "unstyled",
-                                                "depth": 0,
-                                                "inlineStyleRanges": [],
-                                                "entityRanges": [],
-                                                "data": {}
+                                                "type": "textBlock",
+                                                "attrs": {
+                                                    "textBlock": "paragraph"
+                                                },
+                                                "content": [
+                                                    {
+                                                        "type": "text",
+                                                        "text": "Lorem ipsum"
+                                                    }
+                                                ]
                                             }
-                                        ],
-                                        "entityMap": {}
+                                        ]
                                     }
                                 },
                                 "level": "header-one"
@@ -222,37 +225,40 @@ The received `content` is a Dextinity `PageContentBlockData` Scalar and contains
                             "visible": true,
                             "type": "richtext",
                             "props": {
-                                "draftContent": {
-                                    "blocks": [
+                                "tipTapContent": {
+                                    "type": "doc",
+                                    "content": [
                                         {
-                                            "key": "9uhi2",
-                                            "text": "Lorem ipsum ...",
-                                            "type": "unstyled",
-                                            "depth": 0,
-                                            "inlineStyleRanges": [],
-                                            "entityRanges": [],
-                                            "data": {}
+                                            "type": "textBlock",
+                                            "attrs": {
+                                                "textBlock": "paragraph"
+                                            },
+                                            "content": [
+                                                {
+                                                    "type": "text",
+                                                    "text": "Lorem ipsum ..."
+                                                }
+                                            ]
                                         },
                                         {
-                                            "key": "adu0d",
-                                            "text": "",
-                                            "type": "unstyled",
-                                            "depth": 0,
-                                            "inlineStyleRanges": [],
-                                            "entityRanges": [],
-                                            "data": {}
+                                            "type": "textBlock",
+                                            "attrs": {
+                                                "textBlock": "paragraph"
+                                            }
                                         },
                                         {
-                                            "key": "8t7f1",
-                                            "text": "Lorem ipsum ...",
-                                            "type": "unstyled",
-                                            "depth": 0,
-                                            "inlineStyleRanges": [],
-                                            "entityRanges": [],
-                                            "data": {}
+                                            "type": "textBlock",
+                                            "attrs": {
+                                                "textBlock": "paragraph"
+                                            },
+                                            "content": [
+                                                {
+                                                    "type": "text",
+                                                    "text": "Lorem ipsum ..."
+                                                }
+                                            ]
                                         }
-                                    ],
-                                    "entityMap": {}
+                                    ]
                                 }
                             },
                             "userGroup": "All"
@@ -399,19 +405,22 @@ Example:
     "props": {
         "eyebrow": "",
         "headline": {
-            "draftContent": {
-                "blocks": [
+            "tipTapContent": {
+                "type": "doc",
+                "content": [
                     {
-                        "key": "8i42j",
-                        "text": "Lorem ipsum",
-                        "type": "unstyled",
-                        "depth": 0,
-                        "inlineStyleRanges": [],
-                        "entityRanges": [],
-                        "data": {}
+                        "type": "textBlock",
+                        "attrs": {
+                            "textBlock": "paragraph"
+                        },
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Lorem ipsum"
+                            }
+                        ]
                     }
-                ],
-                "entityMap": {}
+                ]
             }
         },
         "level": "header-one"
@@ -427,7 +436,7 @@ Example:
 - `type`: The type of the block, in this case, "headline"
 - `props`: An object containing the block-specific data:
     - `eyebrow`: An optional string for additional text above the headline
-    - `headline`: An object containing the `draftContent`, which is a rich text structure
+    - `headline`: An object containing the `tipTapContent`, which is a [rich text structure](#handling-rich-text)
     - `level`: The level of the headline, e.g., "header-one"
 - `userGroup`: Specifies the user group that can view the block, e.g., "All"
 

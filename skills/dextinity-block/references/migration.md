@@ -68,7 +68,7 @@ The `migrate` method receives the old data (without the internal `$$version` fie
 
 - Always spread `...from` to preserve fields not involved in the migration.
 - Use plain literals for default values -- **never** import enums, block classes, or other application code. Migrations must be self-contained so they don't break when the application code changes later.
-- For RichTextBlock empty defaults, use the inline DraftJS structure: `{ draftContent: { blocks: [], entityMap: {} } }`.
+- For RichTextBlock empty defaults, use the inline TipTap structure: `{ tipTapContent: { type: "doc", content: [{ type: "textBlock", attrs: { textBlock: "paragraph" } }] } }`.
 - For child block empty defaults, use `{}` (an empty object representing the block's default state).
 
 ### 4. Register the migration in the block file
@@ -132,21 +132,22 @@ See the table in [workflow step 2](#2-define-the-from-and-to-interfaces) for a p
 
 Use these defaults when a migration injects a new field into existing data.
 
-| New field type              | Default value in migration                                                                                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| String (required)           | `""`                                                                                                                                                            |
-| Enum                        | The default enum value as a plain string (e.g., `"primary"`)                                                                                                    |
-| Number                      | The logical default (e.g., `50`)                                                                                                                                |
-| Boolean                     | `false`                                                                                                                                                         |
-| Optional field (any type)   | `null`                                                                                                                                                          |
-| RichTextBlock (empty)       | `{ draftContent: { blocks: [], entityMap: {} } }`                                                                                                               |
-| RichTextBlock (from string) | `{ draftContent: { blocks: [{ key: uuid(), text: oldValue, type: "unstyled", depth: 0, inlineStyleRanges: [], entityRanges: [], data: {} }], entityMap: {} } }` |
-| Child block (empty)         | `{}` -- an empty object representing the block's default state                                                                                                  |
-| OneOfBlock (empty)          | `{ activeType: "firstType", attachedBlocks: [{ type: "firstType", props: {} }] }`                                                                               |
+| New field type              | Default value in migration                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| String (required)           | `""`                                                                                                                |
+| Enum                        | The default enum value as a plain string (e.g., `"primary"`)                                                        |
+| Number                      | The logical default (e.g., `50`)                                                                                    |
+| Boolean                     | `false`                                                                                                             |
+| Optional field (any type)   | `null`                                                                                                              |
+| RichTextBlock (empty)       | `{ tipTapContent: { type: "doc", content: [{ type: "textBlock", attrs: { textBlock: "paragraph" } }] } }`           |
+| RichTextBlock (from string) | The empty structure, with `content: [{ type: "text", text: oldValue }]` in the text block if `oldValue` isn't empty |
+| Child block (empty)         | `{}` -- an empty object representing the block's default state                                                      |
+| OneOfBlock (empty)          | `{ activeType: "firstType", attachedBlocks: [{ type: "firstType", props: {} }] }`                                   |
 
 **Notes:**
 
-- **RichTextBlock (from string):** When converting a string field to a RichTextBlock, wrap the existing string value in the DraftJS content structure shown above. Import `uuid` via `import { v4 as uuid } from "uuid"` and use `uuid()` to generate the block key. Fall back to `""` if the old string may be `undefined` (e.g., `text: from.myField ?? ""`). See [Example 2](#example-2-replacing-a-string-field-with-a-richtextblock) for the full pattern.
+- **RichTextBlock (empty):** `"paragraph"` must be the name of a text block that the target block allows. Check its `textBlocks` option in the API. Use its `defaultTextBlock` if it has no paragraph, for example in a heading-only block. A `doc` without a text block is invalid.
+- **RichTextBlock (from string):** Omit the text block's `content` if the old string is empty or may be `undefined`, because a text node with an empty `text` is invalid. See [Example 2](#example-2-replacing-a-string-field-with-a-richtextblock) for the full pattern.
 - **OneOfBlock (empty):** Replace `"firstType"` with the actual key of the first supported block type (e.g., `"image"` if `supportedBlocks` starts with `image: DamImageBlock`). The `props: {}` represents the child block's empty default state.
 - **Child block (empty):** Most child blocks use `{}` as their empty default. For RichTextBlock children, use the RichTextBlock (empty) pattern above instead.
 
@@ -317,7 +318,6 @@ An **optional** field is added the same way, with `null` instead of a default va
 
 ```ts
 import { BlockMigration, type BlockMigrationInterface } from "@dextinity/cms-api";
-import { v4 as uuid } from "uuid";
 
 interface From {
     headline: unknown;
@@ -335,19 +335,15 @@ export class ReplaceTextWithRichTextMigration extends BlockMigration<(from: From
         return {
             ...from,
             eyebrow: {
-                draftContent: {
-                    blocks: [
+                tipTapContent: {
+                    type: "doc",
+                    content: [
                         {
-                            key: uuid(),
-                            text: from.eyebrow ?? "",
-                            type: "unstyled",
-                            depth: 0,
-                            inlineStyleRanges: [],
-                            entityRanges: [],
-                            data: {},
+                            type: "textBlock",
+                            attrs: { textBlock: "paragraph" },
+                            ...(from.eyebrow ? { content: [{ type: "text", text: from.eyebrow }] } : {}),
                         },
                     ],
-                    entityMap: {},
                 },
             },
         };
@@ -383,9 +379,9 @@ export class AddTextToContactFormMigration extends BlockMigration<(from: From) =
         return {
             ...from,
             text: {
-                draftContent: {
-                    blocks: [],
-                    entityMap: {},
+                tipTapContent: {
+                    type: "doc",
+                    content: [{ type: "textBlock", attrs: { textBlock: "paragraph" } }],
                 },
             },
         };
@@ -543,7 +539,10 @@ export class AddSubtitleMigration extends BlockMigration<(from: From) => To> imp
     public readonly toVersion = 2;
 
     protected migrate(from: From): To {
-        return { ...from, subtitle: { draftContent: { blocks: [], entityMap: {} } } };
+        return {
+            ...from,
+            subtitle: { tipTapContent: { type: "doc", content: [{ type: "textBlock", attrs: { textBlock: "paragraph" } }] } },
+        };
     }
 }
 ```

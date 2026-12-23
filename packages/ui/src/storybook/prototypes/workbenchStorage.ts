@@ -1,17 +1,11 @@
 import { getOriginalId } from "../scenario";
-import type { Prototype } from "./prototypes";
+import type { PageAncestor, Prototype } from "./prototypes";
 
 // The Workbench of `@vivid/dextinity-workbench` shows the prototypes of this Storybook. This package can't depend on it, so the
 // prototype writes what the Workbench reads from the browser's storage itself, in the keys and shapes the package's README documents
 // under "Prototypes without the package"
 const manifestsKey = "dextinity-workbench-prototypes";
 const flowEdgesKey = "dextinity-ui-workspace-flow-edges";
-
-interface PageAncestor {
-    id: string;
-    label: string;
-    pageId?: string;
-}
 
 interface PrototypeManifest {
     id: string;
@@ -37,21 +31,13 @@ export function getPrototypeId(location: Pick<Location, "search" | "pathname">) 
     return new URLSearchParams(location.search).get("id") ?? location.pathname;
 }
 
-// A detail page `<section>/<id>` is below its section's page, e.g. `news/article-1` below `news`
-function getPageAncestors(pageId: string, getPageLabel: (pageId: string) => string | undefined): PageAncestor[] {
-    const sections = pageId.split("/").slice(0, -1);
-    return sections.flatMap((_, index) => {
-        const ancestorId = sections.slice(0, index + 1).join("/");
-        const label = getPageLabel(ancestorId);
-        return label == null ? [] : [{ id: ancestorId, label, pageId: ancestorId }];
-    });
-}
-
 export function createPrototypeManifest(id: string, prototype: Prototype): PrototypeManifest {
     const pageIds = new Set(prototype.designedPageIds);
     for (const pageId of prototype.designedPageIds) {
-        for (const ancestor of getPageAncestors(pageId, prototype.getPageLabel)) {
-            pageIds.add(ancestor.id);
+        for (const ancestor of prototype.getPageAncestors(pageId)) {
+            if (ancestor.pageId != null) {
+                pageIds.add(ancestor.pageId);
+            }
         }
     }
     return {
@@ -62,7 +48,7 @@ export function createPrototypeManifest(id: string, prototype: Prototype): Proto
         pages: Object.fromEntries(
             [...pageIds].map((pageId) => [
                 pageId,
-                { label: prototype.getPageLabel(pageId) ?? pageId, ancestors: getPageAncestors(pageId, prototype.getPageLabel) },
+                { label: prototype.getPageLabel(pageId) ?? pageId, ancestors: prototype.getPageAncestors(pageId) },
             ]),
         ),
         templates: [],

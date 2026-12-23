@@ -2,6 +2,19 @@ export { AiAssistantSwitch, type AiAssistantSwitchLabels, type AiAssistantSwitch
 export { type AiAssistantSwitchProps, type AiAssistantSwitchSlotProps } from "./components/aiAssistantSwitch/AiAssistantSwitch";
 export { AppShell, type AppShellLabels, type AppShellOwnerState, type AppShellProps } from "./components/appShell/AppShell";
 export { type AppShellEnvironment, type AppShellSlotProps } from "./components/appShell/AppShell";
+export {
+    AssetLibraryLayout,
+    type AssetLibraryLayoutOwnerState,
+    type AssetLibraryLayoutProps,
+    type AssetLibraryLayoutSlotProps,
+} from "./components/assetLibraryLayout/AssetLibraryLayout";
+export {
+    AssetSelectionDialog,
+    type AssetSelectionDialogLabels,
+    type AssetSelectionDialogOwnerState,
+    type AssetSelectionDialogProps,
+    type AssetSelectionDialogSlotProps,
+} from "./components/assetSelectionDialog/AssetSelectionDialog";
 export type { AssetThumbnailBadge, AssetThumbnailLabels, AssetThumbnailRatio } from "./components/assetThumbnail/AssetThumbnail";
 export type { AssetThumbnailType, FocalPoint } from "./components/assetThumbnail/AssetThumbnail";
 export {
@@ -79,7 +92,7 @@ export { type DateTimePickerProps } from "./components/datePicker/DateTimePicker
 export { type DateTimeRange, DateTimeRangePicker, type DateTimeRangePickerLabels } from "./components/datePicker/DateTimeRangePicker";
 export { type DateTimeRangePickerOwnerState, type DateTimeRangePickerProps } from "./components/datePicker/DateTimeRangePicker";
 export { type DateInputErrorLabels } from "./components/datePicker/typedDay";
-export type { DevicePreviewDevice, DevicePreviewLabels } from "./components/devicePreview/DevicePreview";
+export type { DevicePreviewDevice, DevicePreviewLabels, DevicePreviewSize } from "./components/devicePreview/DevicePreview";
 export {
     DevicePreview,
     type DevicePreviewOwnerState,
@@ -93,7 +106,7 @@ export { Drawer, type DrawerOwnerState, type DrawerProps, type DrawerSlotProps }
 export type { DropzoneLabels, DropzoneRejection, DropzoneUpload } from "./components/dropzone/Dropzone";
 export { Dropzone, type DropzoneOwnerState, type DropzoneProps, type DropzoneSlotProps } from "./components/dropzone/Dropzone";
 export { EditLayout, type EditLayoutOwnerState, type EditLayoutProps } from "./components/editLayout/EditLayout";
-export { type EditLayoutPane, type EditLayoutVariant } from "./components/editLayout/EditLayout";
+export { type EditLayoutLabels, type EditLayoutPane, type EditLayoutVariant } from "./components/editLayout/EditLayout";
 export { type EditLayoutSlotProps } from "./components/editLayout/EditLayout";
 export { EmptyState, type EmptyStateOwnerState, type EmptyStateProps } from "./components/emptyState/EmptyState";
 export { type EmptyStateSlotProps, type EmptyStateSlots } from "./components/emptyState/EmptyState";
@@ -128,8 +141,6 @@ export { FileUpload, type FileUploadOwnerState, type FileUploadProps, type FileU
 export { FilterBar, type FilterBarLabels, type FilterBarOwnerState } from "./components/filterBar/FilterBar";
 export { type FilterBarProps, type FilterBarSlotProps } from "./components/filterBar/FilterBar";
 export { FilterChip, type FilterChipOwnerState, type FilterChipProps, type FilterChipSlotProps } from "./components/filterChip/FilterChip";
-export { FinderLayout, type FinderLayoutOwnerState, type FinderLayoutProps } from "./components/finderLayout/FinderLayout";
-export { type FinderLayoutSlotProps } from "./components/finderLayout/FinderLayout";
 export type { FocalPointPickerLabels } from "./components/focalPointPicker/FocalPointPicker";
 export {
     FocalPointPicker,
@@ -137,6 +148,7 @@ export {
     type FocalPointPickerProps,
     type FocalPointPickerSlotProps,
 } from "./components/focalPointPicker/FocalPointPicker";
+export { FolderTile, type FolderTileOwnerState, type FolderTileProps, type FolderTileSlotProps } from "./components/folderTile/FolderTile";
 export { Grid, type GridOwnerState, type GridProps } from "./components/grid/Grid";
 export {
     HoverActions,
@@ -287,6 +299,8 @@ export { StatusIndicator, type StatusIndicatorOwnerState, type StatusIndicatorPr
 export { defaultStatusIndicatorLabels, type StatusIndicatorStatus } from "./components/statusIndicator/StatusIndicator";
 export { type StatusIndicatorLabels } from "./components/statusIndicator/StatusIndicator";
 export { type StatusIndicatorSlotProps, type StatusIndicatorSlots } from "./components/statusIndicator/StatusIndicator";
+export { defaultStatusMenuLabels, StatusMenu, type StatusMenuLabels, type StatusMenuOption } from "./components/statusMenu/StatusMenu";
+export { type StatusMenuOwnerState, type StatusMenuProps, type StatusMenuSlotProps } from "./components/statusMenu/StatusMenu";
 export { Switch, type SwitchOwnerState, type SwitchProps, type SwitchSlotProps } from "./components/switch/Switch";
 export { TableActionsCell, type TableActionsCellOwnerState, type TableActionsCellProps } from "./components/table/TableActionsCell";
 export { type TableActionsCellSlotProps } from "./components/table/TableActionsCell";
@@ -331,6 +345,7 @@ export { TreeDetailLayout, type TreeDetailLayoutOwnerState, type TreeDetailLayou
 export { type TreeDetailLayoutLabels, type TreeDetailLayoutSlotProps } from "./components/treeDetailLayout/TreeDetailLayout";
 export { type TreeNode, TreeView, type TreeViewLabels, type TreeViewMove, type TreeViewSlotProps } from "./components/treeView/TreeView";
 export { defaultTreeViewLabels, getExpandableTreeNodeIds, type TreeViewOwnerState, type TreeViewProps } from "./components/treeView/TreeView";
+export { getVisibleTreeNodeIds } from "./components/treeView/TreeView";
 export { TreeViewExpandButtons, type TreeViewExpandButtonsLabels } from "./components/treeViewExpandButtons/TreeViewExpandButtons";
 export {
     type TreeViewExpandButtonsOwnerState,

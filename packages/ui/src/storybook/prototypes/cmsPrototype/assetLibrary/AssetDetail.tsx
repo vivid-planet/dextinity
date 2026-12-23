@@ -4,6 +4,7 @@ import { Avatar } from "../../../../components/avatar/Avatar";
 import { Breadcrumbs } from "../../../../components/breadcrumbs/Breadcrumbs";
 import { Button } from "../../../../components/button/Button";
 import { ConfirmDialog } from "../../../../components/confirmDialog/ConfirmDialog";
+import { EditLayout } from "../../../../components/editLayout/EditLayout";
 import { EmptyState } from "../../../../components/emptyState/EmptyState";
 import { Field } from "../../../../components/field/Field";
 import { FocalPointPicker } from "../../../../components/focalPointPicker/FocalPointPicker";
@@ -11,7 +12,7 @@ import { Icon } from "../../../../components/icon/Icon";
 import { IconButton } from "../../../../components/iconButton/IconButton";
 import { Input } from "../../../../components/input/Input";
 import { KeyValueList } from "../../../../components/keyValueList/KeyValueList";
-import { PageHeader } from "../../../../components/pageHeader/PageHeader";
+import { PageHeader, type PageHeaderAction } from "../../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../../components/saveState/SaveState";
 import { SegmentedControl } from "../../../../components/segmentedControl/SegmentedControl";
@@ -21,6 +22,7 @@ import { Textarea } from "../../../../components/textarea/Textarea";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
+import { useCmsScope } from "../CmsScopeContext";
 import styles from "./assetDetail.module.scss";
 import { useAssetLibrary } from "./AssetLibraryContext";
 import {
@@ -293,6 +295,29 @@ function SettingsTab({
     );
 }
 
+const cropLabels: Record<AssetCrop, string> = { free: "Free", "16:9": "16:9", "4:3": "4:3", "1:1": "1:1" };
+
+/** The settings as values, for a user who can't change them. */
+function ReadOnlySettings({ asset }: { asset: LibraryAsset }) {
+    const isImage = asset.kind === "image";
+    return (
+        <KeyValueList
+            items={[
+                ...(isImage ? [{ key: "Alt text", value: asset.alt || "–" }] : []),
+                { key: "Title", value: asset.title || "–" },
+                ...(isImage
+                    ? [
+                          { key: "Focal point", value: asset.focalPointAuto ? "Automatic" : "Manual" },
+                          { key: "Crop", value: cropLabels[asset.crop] },
+                      ]
+                    : []),
+                { key: "AI-generated", value: asset.aiGenerated ? "Yes" : "No" },
+                { key: "Copyright", value: asset.copyright || "–" },
+            ]}
+        />
+    );
+}
+
 function InfoTab({ asset }: { asset: LibraryAsset }) {
     const { folders } = useAssetLibrary();
     const measure: { key: string; value: ReactNode } =
@@ -368,9 +393,7 @@ function DuplicatesTab({ duplicates }: { duplicates: LibraryAsset[] }) {
         <div className={styles.cardList}>
             {duplicates.map((duplicate) => (
                 <div key={duplicate.id} className={styles.duplicate}>
-                    <span className={styles.duplicatePreview}>
-                        <AssetPreview asset={duplicate} />
-                    </span>
+                    <AssetPreview asset={duplicate} badges={[]} duration={undefined} className={styles.duplicatePreview} />
                     <span className={styles.usageText}>
                         <span className={styles.strong}>{duplicate.name}</span>
                         <span className={styles.muted}>Identical content · {describeAsset(duplicate)}</span>
@@ -391,6 +414,7 @@ function DuplicatesTab({ duplicates }: { duplicates: LibraryAsset[] }) {
 export function AssetDetail({ assetId }: { assetId: string }) {
     const { assets, folders, updateAsset, addToast, undoToast, setLocation } = useAssetLibrary();
     const actions = useLibraryActions();
+    const scope = useCmsScope();
 
     // The path leads to that folder in the library; leaving with unsaved changes still asks first
     function openInLibrary(folderId: string | null) {
@@ -450,6 +474,55 @@ export function AssetDetail({ assetId }: { assetId: string }) {
     }
 
     const item = { type: "file" as const, id: fileItemId(asset.id), asset };
+    const readOnly = scope?.assetsReadOnly === true;
+    const scopeActions: PageHeaderAction[] = (scope?.assetActions ?? []).map((action) => ({
+        label: action.label,
+        icon: <Icon name={action.icon} />,
+        disabled: action.disabled,
+        tooltip: action.disabled ? action.disabledReason : undefined,
+        onClick: () => action.onClick([asset]),
+    }));
+    const editActions: PageHeaderAction[] = [
+        {
+            label: "Replace file …",
+            icon: <Icon name="swap" />,
+            onClick: () => addToast({ message: "Replacing keeps the usages and the focal point", color: "info" }),
+        },
+        {
+            label: "Move …",
+            icon: <Icon name="folder" />,
+            submenu: (
+                <MoveToFolderMenu
+                    folders={folders}
+                    isDisabled={(folderId) => folderId == null || folderId === asset.folderId}
+                    onMove={(folderId, folderName) => actions.move([item], folderId, folderName)}
+                />
+            ),
+        },
+        asset.archived
+            ? {
+                  label: "Restore",
+                  icon: <Icon name="restore" />,
+                  separatorBefore: true,
+                  onClick: () => actions.setArchived([item], false),
+              }
+            : {
+                  label: "Archive",
+                  icon: <Icon name="archive" />,
+                  separatorBefore: true,
+                  onClick: () => actions.setArchived([item], true),
+              },
+        {
+            label: "Delete …",
+            icon: <Icon name="trash" />,
+            color: "error",
+            onClick: () =>
+                actions.remove([item], () => {
+                    prototype?.setLeaveGuard?.(null);
+                    prototype?.navigate("assets");
+                }),
+        },
+    ];
     const duplicates = assets.filter((candidate) => candidate.contentHash === asset.contentHash && candidate.id !== asset.id);
     const change = (changes: Partial<Draft>) => {
         setDraft({ ...draft, ...changes });
@@ -478,119 +551,102 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 
     return (
         <PageTypeShell currentId="assets">
-            <div className={styles.page}>
-                <PageHeader
-                    back={{ label: "Back to the folder", onClick: () => openInLibrary(asset.folderId) }}
-                    breadcrumbs={
-                        <Breadcrumbs
-                            variant="label"
-                            separator="›"
-                            maxItems={4}
-                            items={[
-                                ...[{ id: null, name: "Assets" }, ...getFolderTrail(folders, asset.folderId)].map((segment) => ({
-                                    label: segment.name,
-                                    href: "#assets",
-                                    onClick: () => openInLibrary(segment.id),
-                                })),
-                                { label: draft.name },
-                            ]}
-                        />
-                    }
-                    title={draft.name}
-                    onTitleChange={(name) => change({ name })}
-                    labels={{ titleInput: "File name" }}
-                    status={
-                        (draft.aiGenerated || asset.archived) && (
-                            <>
-                                {asset.archived && <StatusIndicator status="archived" />}
-                                {draft.aiGenerated && <span className={styles.aiBadge}>AI-generated</span>}
-                            </>
-                        )
-                    }
-                    subtitle={meta.join(" · ")}
-                    actionStatus={<SaveState state={dirty ? "dirty" : saveState} />}
-                    secondaryActions={[
-                        { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download([item]) },
-                        {
-                            label: "Replace file …",
-                            icon: <Icon name="swap" />,
-                            onClick: () => addToast({ message: "Replacing keeps the usages and the focal point", color: "info" }),
-                        },
-                        {
-                            label: "Move …",
-                            icon: <Icon name="folder" />,
-                            submenu: (
-                                <MoveToFolderMenu
-                                    folders={folders}
-                                    isDisabled={(folderId) => folderId == null || folderId === asset.folderId}
-                                    onMove={(folderId, folderName) => actions.move([item], folderId, folderName)}
-                                />
-                            ),
-                        },
-                        asset.archived
-                            ? {
-                                  label: "Restore",
-                                  icon: <Icon name="restore" />,
-                                  separatorBefore: true,
-                                  onClick: () => actions.setArchived([item], false),
-                              }
-                            : {
-                                  label: "Archive",
-                                  icon: <Icon name="archive" />,
-                                  separatorBefore: true,
-                                  onClick: () => actions.setArchived([item], true),
-                              },
-                        {
-                            label: "Delete …",
-                            icon: <Icon name="trash" />,
-                            color: "error",
-                            onClick: () =>
-                                actions.remove([item], () => {
-                                    prototype?.setLeaveGuard?.(null);
-                                    prototype?.navigate("assets");
-                                }),
-                        },
-                    ]}
-                    primaryAction={{
-                        label: "Save",
-                        icon: <Icon name="check" />,
-                        disabled: !dirty,
-                        onClick: save,
-                        tooltip: "Save, applies to all scopes",
-                        keyboardShortcut: "mod+s",
-                    }}
-                />
-                <div className={styles.body}>
-                    <div className={styles.mediaColumn}>
+            <EditLayout
+                variant="media"
+                header={
+                    <PageHeader
+                        back={{ label: "Back to the folder", onClick: () => openInLibrary(asset.folderId) }}
+                        breadcrumbs={
+                            <Breadcrumbs
+                                variant="label"
+                                separator="›"
+                                maxItems={4}
+                                items={[
+                                    ...[{ id: null, name: "Assets" }, ...getFolderTrail(folders, asset.folderId)].map((segment) => ({
+                                        label: segment.name,
+                                        href: "#assets",
+                                        onClick: () => openInLibrary(segment.id),
+                                    })),
+                                    { label: draft.name },
+                                ]}
+                            />
+                        }
+                        title={draft.name}
+                        onTitleChange={readOnly ? undefined : (name) => change({ name })}
+                        labels={{ titleInput: "File name" }}
+                        status={
+                            (draft.aiGenerated || asset.archived) && (
+                                <>
+                                    {asset.archived && <StatusIndicator status="archived" />}
+                                    {draft.aiGenerated && <span className={styles.aiBadge}>AI-generated</span>}
+                                </>
+                            )
+                        }
+                        subtitle={meta.join(" · ")}
+                        actionStatus={readOnly ? undefined : <SaveState state={dirty ? "dirty" : saveState} />}
+                        secondaryActions={[
+                            ...(readOnly ? [] : scopeActions),
+                            { label: "Download", icon: <Icon name="download" />, onClick: () => actions.download([item]) },
+                            ...(readOnly ? [] : editActions),
+                        ]}
+                        primaryAction={
+                            readOnly
+                                ? scopeActions[0]
+                                : {
+                                      label: "Save",
+                                      icon: <Icon name="check" />,
+                                      disabled: !dirty,
+                                      onClick: save,
+                                      tooltip: "Save, applies to all scopes",
+                                      keyboardShortcut: "mod+s",
+                                  }
+                        }
+                    />
+                }
+                preview={
+                    <>
                         <Panel className={styles.mediaCard}>
-                            <Media asset={asset} draft={draft} onFocalPointChange={(focalPoint) => change({ focalPoint, focalPointAuto: false })} />
+                            <Media
+                                asset={asset}
+                                draft={draft}
+                                onFocalPointChange={(focalPoint) => {
+                                    if (!readOnly) {
+                                        change({ focalPoint, focalPointAuto: false });
+                                    }
+                                }}
+                            />
                         </Panel>
                         {asset.kind === "image" && <CropPreviews asset={asset} draft={draft} />}
-                    </div>
-                    <Panel className={styles.sideCard}>
-                        <Tabs
-                            aria-label="Asset"
-                            value={tab}
-                            onChange={setTab}
-                            items={[
-                                {
-                                    value: "settings",
-                                    label: "Settings",
-                                    panel: <SettingsTab asset={asset} draft={draft} change={change} onFieldAction={fieldAction} />,
-                                },
-                                { value: "info", label: "Info", panel: <InfoTab asset={asset} /> },
-                                { value: "usages", label: "Usages", count: asset.usages.length || undefined, panel: <UsagesTab asset={asset} /> },
-                                {
-                                    value: "duplicates",
-                                    label: "Duplicates",
-                                    count: duplicates.length || undefined,
-                                    panel: <DuplicatesTab duplicates={duplicates} />,
-                                },
-                            ]}
-                        />
-                    </Panel>
-                </div>
-            </div>
+                    </>
+                }
+            >
+                <Panel className={styles.sideCard}>
+                    <Tabs
+                        aria-label="Asset"
+                        value={tab}
+                        onChange={setTab}
+                        items={[
+                            {
+                                value: "settings",
+                                label: "Settings",
+                                panel: readOnly ? (
+                                    <ReadOnlySettings asset={asset} />
+                                ) : (
+                                    <SettingsTab asset={asset} draft={draft} change={change} onFieldAction={fieldAction} />
+                                ),
+                            },
+                            { value: "info", label: "Info", panel: <InfoTab asset={asset} /> },
+                            { value: "usages", label: "Usages", count: asset.usages.length || undefined, panel: <UsagesTab asset={asset} /> },
+                            {
+                                value: "duplicates",
+                                label: "Duplicates",
+                                count: duplicates.length || undefined,
+                                panel: <DuplicatesTab duplicates={duplicates} />,
+                            },
+                        ]}
+                    />
+                </Panel>
+            </EditLayout>
             <ConfirmDialog
                 open={leave != null}
                 onOpenChange={(open) => {

@@ -1,0 +1,100 @@
+.dropzone {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.items {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--dextinity-space-6);
+}
+
+.folderGrid,
+.fileGrid {
+    display: grid;
+    gap: var(--dextinity-space-3);
+}
+
+.folderGrid {
+    grid-template-columns: repeat(auto-fill, minmax(max(200px, var(--tile-size)), 1fr));
+}
+
+.fileGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-size)), 1fr));
+}
+
+.dragging {
+    opacity: 0.45;
+}
+
+.empty {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    padding-block: var(--dextinity-space-8);
+}
+
+.flatHint {
+    padding: 2px var(--dextinity-space-2);
+    border-radius: var(--dextinity-radius-pill);
+    background: var(--dextinity-color-fill-subtle);
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.tileSizeSlider {
+    inline-size: 200px;
+}
+
+.muted {
+    color: var(--dextinity-color-text-subtle);
+}
+
+.nameCell {
+    display: flex;
+    gap: var(--dextinity-space-3);
+    align-items: center;
+    min-inline-size: 0;
+}
+
+.rowThumbnail {
+    flex: none;
+    inline-size: 40px;
+}
+
+.rowFolderIcon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 30px;
+    border-radius: var(--dextinity-radius-small);
+    background: var(--dextinity-color-accent-soft);
+    color: var(--dextinity-color-accent-text);
+}
+
+.structure {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    align-items: start;
+}
+
+.structureLayout {
+    --dextinity-asset-library-layout-header-spacing: 8px;
+    --dextinity-asset-library-layout-toolbar-padding: 8px;
+    --dextinity-asset-library-layout-path-bar-padding: 0 8px;
+    --dextinity-asset-library-layout-content-padding: 8px;
+    --dextinity-asset-library-layout-footer-padding: 8px;
+}
+
+.structureContent {
+    min-block-size: 160px;
+}
+
+.structurePath,
+.structureFooter {
+    flex: 1;
+}

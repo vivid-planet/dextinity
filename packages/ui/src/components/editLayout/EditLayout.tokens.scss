@@ -7,6 +7,22 @@
     --dextinity-edit-layout-panel-width: minmax(330px, 404px);
     // Gap between the panels stacked in the editor and in the side column; follows the density
     --dextinity-edit-layout-panel-gap: var(--dextinity-layout-space-block);
+    // Smallest width the editor panel of a page can be resized to
+    --dextinity-edit-layout-panel-min-width: 320px;
+    // Largest width the editor panel of a page can be resized to
+    --dextinity-edit-layout-panel-max-width: 760px;
+    // Smallest width the preview keeps next to a resized editor panel
+    --dextinity-edit-layout-preview-min-width: 360px;
+    // Width of the area that takes the pointer to resize the editor panel
+    --dextinity-edit-layout-resize-handle-width: 12px;
+    // Size of the grip line of the resize handle
+    --dextinity-edit-layout-resize-grip-width: 4px;
+    --dextinity-edit-layout-resize-grip-height: 48px;
+    // Color of the grip line; the accent color while the handle is hovered or focused
+    --dextinity-edit-layout-resize-grip-color: var(--dextinity-color-line);
+    --dextinity-edit-layout-resize-grip-color-active: var(--dextinity-color-accent);
+    // Corner radius of the resize handle and its grip line
+    --dextinity-edit-layout-resize-handle-radius: var(--dextinity-radius-pill);
     // Width of the side column of a form, e.g. status and danger zone
     --dextinity-edit-layout-aside-width: 320px;
     // Distance of the sticky preview and side column from the top of the viewport, below the top bar; below the sticky header, if any
@@ -29,4 +45,6 @@
     --dextinity-edit-layout-preview-spacing: 18px;
     // Smallest height of the preview on short viewports
     --dextinity-edit-layout-preview-min-height: 420px;
+    // Smallest value of --dextinity-edit-layout-media-max-height, the tallest a file of the media variant gets, on short viewports
+    --dextinity-edit-layout-media-min-height: 280px;
 }

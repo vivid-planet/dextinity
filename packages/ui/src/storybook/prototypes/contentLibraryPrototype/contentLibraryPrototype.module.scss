@@ -1,0 +1,232 @@
+// Page tree
+
+.pageTree :global(.dextinityTreeView__actions) {
+    opacity: 1;
+}
+
+.rowButtons {
+    display: inline-flex;
+    gap: var(--dextinity-space-0-5);
+}
+
+.detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-4);
+}
+
+.detailHeader {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    justify-content: space-between;
+}
+
+.detailActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-2);
+}
+
+// Copy dialog
+
+.copyForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-density-form-gap);
+}
+
+.fieldGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1-5);
+}
+
+// A fixed height, so the dialog doesn't jump when the scope changes and the options below stay in view
+.targetTree {
+    block-size: min(240px, 35dvh);
+    overflow-y: auto;
+    padding: var(--dextinity-space-1);
+    border: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-field);
+}
+
+.option {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-0-5);
+}
+
+.optionDescription {
+    color: var(--dextinity-color-text-subtle);
+}
+
+.option .optionDescription {
+    padding-inline-start: 28px;
+}
+
+.assetSection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+.assetDestination {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    padding: var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+}
+
+.folderPath,
+.assetsAvailable {
+    display: inline-flex;
+    gap: var(--dextinity-space-1-5);
+    align-items: center;
+}
+
+.assetsAvailable {
+    margin: 0;
+
+    svg,
+    :global(.dextinityIcon) {
+        color: var(--dextinity-color-success);
+    }
+}
+
+// Page view, laid out as the page editor of the CMS
+
+.blockLevel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+    padding-block-start: var(--dextinity-space-3);
+}
+
+.blockRow[data-hovered] {
+    border-radius: var(--dextinity-radius-item);
+    box-shadow: 0 0 0 1.5px var(--dextinity-color-accent);
+}
+
+.navigator {
+    position: relative;
+    display: flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+    min-block-size: 40px;
+    min-inline-size: 0;
+    padding-block-end: var(--dextinity-space-3);
+    border-block-end: 1px solid var(--dextinity-color-line);
+}
+
+.navigatorCrumbs {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.openBlockHead {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+}
+
+.openBlockIcon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    overflow: hidden;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-accent-soft);
+    color: var(--dextinity-color-accent-text);
+}
+
+.openBlockName {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+}
+
+.openBlockActions {
+    display: flex;
+    flex: none;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+}
+
+.siblingNavigation {
+    display: flex;
+    gap: var(--dextinity-space-0-5);
+    align-items: center;
+    block-size: 20px; // Shorter than the buttons, so the lines only separate the groups
+    padding-inline: var(--dextinity-space-1);
+    border-inline: 1px solid var(--dextinity-color-line);
+}
+
+.blockBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+.openBlockSummary {
+    overflow: hidden;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.previewBlock {
+    margin-block-end: 16px;
+    cursor: pointer;
+    transition: box-shadow var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    &[data-hovered] {
+        box-shadow: 0 0 0 1.5px var(--dextinity-color-accent);
+    }
+
+    &[data-selected] {
+        box-shadow: 0 0 0 2px var(--dextinity-color-accent);
+    }
+}
+
+.previewImage {
+    display: block;
+    inline-size: 100%;
+    max-block-size: 220px;
+    margin-block-end: 10px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+// Assets
+
+.assets {
+    display: grid;
+    gap: var(--dextinity-space-4);
+
+    @media (width >= 900px) {
+        grid-template-columns: 260px 1fr;
+        align-items: start;
+    }
+}
+
+.assetFolders {
+    padding: var(--dextinity-space-1);
+    border: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-item);
+}
+
+.assetGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: var(--dextinity-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}

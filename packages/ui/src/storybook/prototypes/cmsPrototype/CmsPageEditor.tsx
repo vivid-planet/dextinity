@@ -1,12 +1,18 @@
-import { type ReactNode, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Banner } from "../../../components/banner/Banner";
-import { Block } from "../../../components/blockList/Block";
-import { BlockList } from "../../../components/blockList/BlockList";
+import { ConfirmDialog } from "../../../components/confirmDialog/ConfirmDialog";
+import type { DevicePreviewDevice } from "../../../components/devicePreview/DevicePreview";
+import { Drawer } from "../../../components/drawer/Drawer";
 import { EditLayout, type EditLayoutProps } from "../../../components/editLayout/EditLayout";
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
-import { Input } from "../../../components/input/Input";
+import { IconButton } from "../../../components/iconButton/IconButton";
+import { matchesKeyboardShortcut, useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
+import { Menu } from "../../../components/menu/Menu";
+import { MenuCheckboxItem } from "../../../components/menu/MenuCheckboxItem";
+import { MenuItem } from "../../../components/menu/MenuItem";
+import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../components/saveState/SaveState";
@@ -14,12 +20,52 @@ import { SegmentedControl } from "../../../components/segmentedControl/Segmented
 import { Select } from "../../../components/select/Select";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { Tabs } from "../../../components/tabs/Tabs";
-import { Textarea } from "../../../components/textarea/Textarea";
+import { ToastViewport } from "../../../components/toast/ToastViewport";
+import { useToasts } from "../../../components/toast/useToasts";
+import { Tooltip } from "../../../components/tooltip/Tooltip";
+import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
-import { landscapeImage } from "../../sampleImages";
+import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
+import { BlockGallery } from "./BlockGallery";
+import { BlockNavigator, BlockNavigatorTools } from "./BlockNavigator";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
+import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
+import { PageBlockPreview, type SpaceChangeSource } from "./PageBlockPreview";
+import {
+    type BlockListDefinition,
+    blockTitle,
+    changedBlockIds,
+    copyBlocks,
+    countHidden,
+    countInvalid,
+    createBlock,
+    duplicateBlock,
+    findFirstInvalid,
+    findLocation,
+    findPath,
+    flattenBlocks,
+    initialPageBlocks,
+    insertIntoList,
+    type ListAddress,
+    listDefinition,
+    mapBlocks,
+    moveInList,
+    outline,
+    type OutlineEntry,
+    type PageBlock,
+    type PageBlockType,
+    pageListAddress,
+    pageListDefinition,
+    type PreviewDevice,
+    removeFromList,
+    restoreRemoved,
+    spaceSummary,
+    updateBlock,
+    updateList,
+} from "./pageBlocks";
+import { initialSeoForm, PageSeoFields, type SeoForm } from "./PageSeoFields";
 import {
     getInitialPageSettingsForm,
     getPageSettingsErrors,
@@ -40,122 +86,66 @@ import {
     templateFor,
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
+import { useBlockHistory } from "./useBlockHistory";
+import { type BlockSnippet, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
-interface PageBlock {
-    id: string;
-    type: "stage" | "text" | "teasers" | "cta";
-    title: string;
-    text: string;
+interface PickerTarget {
+    address: ListAddress;
+    index: number;
+    list: BlockListDefinition;
 }
 
-const blockTypes: Record<PageBlock["type"], { label: string; icon: ReactNode }> = {
-    stage: { label: "Stage", icon: <Icon name="image" /> },
-    text: { label: "Text", icon: <Icon name="paragraph" /> },
-    teasers: { label: "Teaser list", icon: <Icon name="columns-3" /> },
-    cta: { label: "Call to action", icon: <Icon name="arrow-right" /> },
-};
-
-function initialBlocks(page: SitePage): PageBlock[] {
-    return [
-        { id: "stage", type: "stage", title: page.label, text: "Software that lasts, made in Austria." },
-        {
-            id: "text",
-            type: "text",
-            title: `Welcome to ${page.label}`,
-            text: "We build digital products that stay in use for many years. Find out what we offer and how we work.",
-        },
-        { id: "teasers", type: "teasers", title: "What we do", text: "Content management · Commerce · Analytics" },
-        { id: "cta", type: "cta", title: "Get in touch", text: "/contact" },
-    ];
+function isEqual(first: unknown, second: unknown) {
+    return JSON.stringify(first) === JSON.stringify(second);
 }
 
-function BlockFields({ block, onChange }: { block: PageBlock; onChange: (block: PageBlock) => void }) {
-    return (
-        <div className={styles.blockFields}>
-            <Field label={block.type === "cta" ? "Button label" : "Heading"}>
-                <Input name={`${block.id}-title`} value={block.title} onChange={(event) => onChange({ ...block, title: event.target.value })} />
-            </Field>
-            <Field label={block.type === "cta" ? "Link" : block.type === "teasers" ? "Teasers" : "Text"}>
-                {block.type === "cta" ? (
-                    <Input name={`${block.id}-text`} value={block.text} onChange={(event) => onChange({ ...block, text: event.target.value })} />
-                ) : (
-                    <Textarea
-                        name={`${block.id}-text`}
-                        rows={3}
-                        value={block.text}
-                        onChange={(event) => onChange({ ...block, text: event.target.value })}
-                    />
-                )}
-            </Field>
-        </div>
-    );
+function listBlocks(blocks: PageBlock[], { parentId, listKey }: ListAddress) {
+    if (parentId == null) {
+        return blocks;
+    }
+    return findPath(blocks, parentId)?.at(-1)?.lists[listKey] ?? [];
 }
 
-function PreviewBlock({ block, selected, onSelect }: { block: PageBlock; selected: boolean; onSelect: () => void }) {
-    return (
-        <button
-            type="button"
-            className={styles.previewBlock}
-            data-selected={selected ? "" : undefined}
-            onClick={onSelect}
-            aria-label={`Select ${block.title}`}
-        >
-            {block.type === "stage" && (
-                <>
-                    <h1>{block.title}</h1>
-                    <p>{block.text}</p>
-                </>
-            )}
-            {block.type === "text" && (
-                <>
-                    <h2>{block.title}</h2>
-                    <p>{block.text}</p>
-                </>
-            )}
-            {block.type === "teasers" && (
-                <>
-                    <h2>{block.title}</h2>
-                    <span className={styles.siteTeasers}>
-                        {block.text.split("·").map((teaser) => (
-                            <span key={teaser} className={styles.siteTeaser}>
-                                {teaser.trim()}
-                            </span>
-                        ))}
-                    </span>
-                </>
-            )}
-            {block.type === "cta" && <span className={styles.siteButton}>{block.title}</span>}
-        </button>
-    );
+function insertionHint(blocks: PageBlock[], index: number, listLabel: string) {
+    if (blocks.length === 0) {
+        return `Will be the first in “${listLabel}”.`;
+    }
+    if (index === 0) {
+        return `Will be inserted at the top of “${listLabel}”.`;
+    }
+    if (index >= blocks.length) {
+        return `Will be inserted at the end of “${listLabel}”.`;
+    }
+    return `Will be inserted after “${blockTitle(blocks[index - 1])}”.`;
 }
 
-function SeoFields({ page }: { page: SitePage }) {
-    const [metaTitle, setMetaTitle] = useState(`${page.label} · Example Inc.`);
-    const [metaDescription, setMetaDescription] = useState("Software that lasts: content management, commerce, and analytics from Vienna.");
-    return (
-        <div className={styles.tabFields}>
-            <Field label="Meta title" description="Shown as the title in search results.">
-                <Input name="metaTitle" value={metaTitle} onChange={(event) => setMetaTitle(event.target.value)} />
-            </Field>
-            <Field label="Meta description">
-                <Textarea
-                    name="metaDescription"
-                    rows={3}
-                    value={metaDescription}
-                    onChange={(event) => setMetaDescription(event.target.value)}
-                    showCount
-                    maxLength={160}
-                />
-            </Field>
-            <div className={styles.searchResult} aria-label="Search result preview">
-                <span className={styles.searchResultUrl}>example.com{page.path}</span>
-                <span className={styles.searchResultTitle}>{metaTitle}</span>
-                <span>{metaDescription}</span>
-            </div>
-        </div>
-    );
+function trackElement(elements: Map<string, HTMLElement>) {
+    return (id: string) => (element: HTMLElement | null) => {
+        if (element != null) {
+            elements.set(id, element);
+        } else {
+            elements.delete(id);
+        }
+    };
+}
+
+function blocksNoun(count: number, title: string) {
+    return count === 1 ? `“${title}”` : `${count} blocks`;
+}
+
+function isEditableTarget(target: EventTarget | null) {
+    return target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']") != null);
+}
+
+function siblingIds(blocks: PageBlock[], address: ListAddress, index: number) {
+    const siblings = listBlocks(blocks, address);
+    return { previousId: siblings[index - 1]?.id, nextId: siblings[index + 1]?.id };
+}
+
+function toPreviewDevice(device: DevicePreviewDevice): PreviewDevice {
+    return device === "responsive" ? "desktop" : device;
 }
 
 const templates = ["Home", "Overview", "Content page", "News list", "Form"];
@@ -205,18 +195,47 @@ function SettingsFields({
     );
 }
 
+/**
+ * The page editor: above the blocks, one row tells where the editor is, and a finder jumps to any block; the tools beside the checkbox
+ * find blocks, show the hidden and invalid ones, and hold the editor's menu.
+ */
 export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
+    const prototype = usePrototypeNavigation();
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
-    const [blocks, setBlocks] = useState(() => initialBlocks(page));
-    const [selectedId, setSelectedId] = useState<string | null>(blocks[0].id);
-    const [hiddenIds, setHiddenIds] = useState<string[]>([]);
-    const [saveState, setSaveState] = useState<SaveStateValue>("saved");
-    const { pages, setPages, redirects, setRedirects } = useCmsSite();
+    const history = useBlockHistory(() => initialPageBlocks(page.label));
+    const { blocks, setBlocks } = history;
+    const [savedBlocks, setSavedBlocks] = useState(blocks);
+    const [preferences, updatePreferences] = useEditorPreferences();
+    const [dragType, setDragType] = useState<PageBlockType | null>(null);
+    const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
+    const [isFinderOpen, setIsFinderOpen] = useState(false);
+    const [openId, setOpenId] = useState<string | null>(null);
+    const [direction, setDirection] = useState<"forward" | "back" | null>(null);
+    const [hoveredId, setHoveredId] = useState<string | null>(null);
+    const [device, setDevice] = useState<DevicePreviewDevice>("responsive");
+    const [isLiveView, setIsLiveView] = useState(false);
+    const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
+    const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
+    // Unset, the editor has the layout's default width
+    const [editorWidth, setEditorWidth] = useState<number>();
+    const [leave, setLeave] = useState<(() => void) | null>(null);
+    const [seoForm, setSeoForm] = useState<SeoForm>(() => initialSeoForm(page));
+    const [savedSeoForm, setSavedSeoForm] = useState(seoForm);
+    const [isSaving, setIsSaving] = useState(false);
+    const { toasts, add: addToast, dismiss } = useToasts();
+    const undoToast = useUndoToast({ addToast });
+    const rowElements = useRef(new Map<string, HTMLElement>());
+    const previewElements = useRef(new Map<string, HTMLElement>());
+    const leftBlockId = useRef<string | null>(null);
+    const { pages, setPages, redirects, setRedirects, blockClipboard, setBlockClipboard } = useCmsSite();
+    const clipboard = blockClipboard?.blocks ?? [];
+    const pastedFrom = blockClipboard != null && blockClipboard.sourcePageLabel !== page.label ? ` from “${blockClipboard.sourcePageLabel}”` : "";
     const [settingsForm, setSettingsForm] = useState(() => getInitialPageSettingsForm(page));
-    const [hasSettingsChanges, setHasSettingsChanges] = useState(false);
+    const [savedSettingsForm, setSavedSettingsForm] = useState(settingsForm);
     const [isSettingsSubmitted, setIsSettingsSubmitted] = useState(false);
     const isHomePage = page.path === "/";
+    const isPublished = (page.status ?? "published") === "published";
     const settings = { ...settingsForm, name: settingsForm.name.trim(), linkTarget: settingsForm.linkTarget.trim() };
     // A page of the sample data that the scenario leaves out opens, but isn't in the page tree to save its settings into
     const isInPageTree = findInTree(pages, page.id) != null;
@@ -224,21 +243,285 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const isPathTaken = settingsChange.takenPaths.length > 0;
     const redirectedPaths = findRedirectedPaths(redirects, settingsChange.newPaths);
     const settingsErrors = getPageSettingsErrors(settingsForm, { isSubmitted: isSettingsSubmitted, isPathTaken, redirectedPaths, isHomePage });
+    const hasSettingsChanges = !isEqual(settingsForm, savedSettingsForm);
+    const isDirty = hasSettingsChanges || !isEqual(blocks, savedBlocks) || !isEqual(seoForm, savedSeoForm);
+    const saveState: SaveStateValue = isSaving ? "saving" : isDirty ? "dirty" : "saved";
+    const openPath = openId != null ? (findPath(blocks, openId) ?? []) : [];
+    const openBlock = openPath.at(-1);
+    const openLocation = openBlock != null ? findLocation(blocks, openBlock.id) : null;
+    const hiddenCount = countHidden(blocks);
+    const previewDevice = toPreviewDevice(device);
+    const changedIds = preferences.showChanges ? changedBlockIds(blocks, savedBlocks) : new Set<string>();
+    const outlineEntries: OutlineEntry[] = outline(blocks);
 
-    function changeSettings(form: PageSettingsForm) {
-        setSettingsForm(form);
-        setHasSettingsChanges(true);
-        setSaveState("dirty");
-    }
+    useEffect(() => {
+        if (openId != null && findPath(blocks, openId) == null) {
+            setOpenId(null);
+        }
+    }, [blocks, openId]);
 
-    // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state
-    function save() {
-        if (hasSettingsChanges) {
-            if (hasPageSettingsErrors(getPageSettingsErrors(settingsForm, { isSubmitted: true, isPathTaken, redirectedPaths, isHomePage }))) {
-                setIsSettingsSubmitted(true);
-                setTab("settings");
+    useEffect(() => {
+        if (openId != null) {
+            // "nearest" scrolls only when the block isn't in view yet
+            previewElements.current.get(openId)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        // After going up, the list shows the block the user came from
+        if (leftBlockId.current != null) {
+            const row = rowElements.current.get(leftBlockId.current);
+            row?.scrollIntoView({ block: "nearest" });
+            row?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+            leftBlockId.current = null;
+        }
+    }, [openId]);
+
+    useEffect(() => {
+        prototype?.setLeaveGuard?.(isDirty ? (leavePage) => setLeave(() => leavePage) : null);
+    }, [isDirty, prototype]);
+
+    useKeyboardShortcut("mod+s", () => {
+        if (isDirty) {
+            save();
+        }
+    });
+
+    useEffect(() => {
+        function onKeyDown(event: globalThis.KeyboardEvent) {
+            if (isEditableTarget(event.target)) {
                 return;
             }
+            const isRedo = matchesKeyboardShortcut(event, "mod+shift+z") || matchesKeyboardShortcut(event, "mod+y");
+            if (isRedo || matchesKeyboardShortcut(event, "mod+z")) {
+                event.preventDefault();
+                if (isRedo) {
+                    history.redo();
+                } else {
+                    history.undo();
+                }
+            } else if (
+                openBlock != null &&
+                openLocation != null &&
+                event.altKey &&
+                !event.shiftKey &&
+                (event.key === "ArrowUp" || event.key === "ArrowDown")
+            ) {
+                const { previousId, nextId } = siblingIds(blocks, openLocation.address, openLocation.index);
+                const targetId = event.key === "ArrowUp" ? previousId : nextId;
+                if (targetId != null) {
+                    event.preventDefault();
+                    open(targetId);
+                }
+            }
+        }
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    });
+
+    function open(id: string | null) {
+        const targetIndex = id == null ? -1 : openPath.findIndex((block) => block.id === id);
+        const isGoingUp = id == null ? openPath.length > 0 : targetIndex >= 0 && targetIndex < openPath.length - 1;
+        leftBlockId.current = isGoingUp ? openPath[targetIndex + 1].id : null;
+        setDirection(id === openId ? null : isGoingUp ? "back" : "forward");
+        setOpenId(id);
+        setTab("blocks");
+    }
+
+    function insertBlock(type: PageBlockType, { address, index }: PickerTarget) {
+        const block = createBlock(type);
+        setBlocks((current) => insertIntoList(current, address, index, [block]));
+        updatePreferences((current) => ({ recentTypes: [type, ...current.recentTypes.filter((recent) => recent !== type)].slice(0, 6) }));
+        if (preferences.shouldEditAfterAdding) {
+            open(block.id);
+            setPane("editor");
+        }
+        setPickerTarget(null);
+    }
+
+    function insertSnippet(snippet: BlockSnippet, { address, index, list }: PickerTarget) {
+        const inserted = copyBlocks(snippet.blocks.filter((block) => list.allowedTypes.includes(block.type)));
+        const insertedIds = inserted.map((block) => block.id);
+        setPickerTarget(null);
+        undoToast.perform({
+            run: () => setBlocks((current) => insertIntoList(current, address, index, inserted)),
+            undo: () => setBlocks((current) => removeFromList(current, address, insertedIds).blocks),
+            message: `Snippet “${snippet.name}” inserted`,
+            undoneMessage: "Snippet removed again",
+            icon: <Icon name="save" />,
+        });
+    }
+
+    function changeFields(id: string, fields: Record<string, string>) {
+        setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields })), `fields:${id}`);
+    }
+
+    function changeText(id: string, fieldKey: string, text: string) {
+        const previous = findPath(blocks, id)?.at(-1)?.fields;
+        if (previous == null) {
+            return;
+        }
+        undoToast.perform({
+            run: () => setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields: { ...block.fields, [fieldKey]: text } }))),
+            undo: () => setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields: previous }))),
+            message: "Text changed",
+            undoneMessage: "Text restored",
+            icon: <Icon name="edit" />,
+        });
+    }
+
+    const actions: PageBlockActions = {
+        open,
+        add: (address, index, list) => {
+            const target = { address, index, list };
+            if (list.allowedTypes.length === 1) {
+                insertBlock(list.allowedTypes[0], target);
+            } else {
+                setPickerTarget(target);
+            }
+        },
+        reorder: (address, fromIndex, toIndex) => {
+            const moved = listBlocks(blocks, address)[fromIndex];
+            undoToast.perform({
+                run: () => setBlocks((current) => moveInList(current, address, fromIndex, toIndex)),
+                undo: () => setBlocks((current) => moveInList(current, address, toIndex, fromIndex)),
+                message: `“${blockTitle(moved)}” moved ${toIndex < fromIndex ? "up" : "down"}`,
+                undoneMessage: `“${blockTitle(moved)}” moved back`,
+                icon: <Icon name={toIndex < fromIndex ? "arrow-up" : "arrow-down"} />,
+            });
+        },
+        duplicate: (address, ids) => {
+            const copies = new Map(
+                listBlocks(blocks, address).flatMap((block) => (ids.includes(block.id) ? [[block.id, duplicateBlock(block)]] : [])),
+            );
+            const copyIds = [...copies.values()].map((copy) => copy.id);
+            undoToast.perform({
+                run: () =>
+                    setBlocks((current) =>
+                        updateList(current, address, (list) =>
+                            list.flatMap((block) => {
+                                const copy = copies.get(block.id);
+                                return copy != null ? [block, copy] : [block];
+                            }),
+                        ),
+                    ),
+                undo: () => setBlocks((current) => removeFromList(current, address, copyIds).blocks),
+                message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`,
+                undoneMessage: ids.length === 1 ? "Duplicate removed" : `${ids.length} duplicates removed`,
+                icon: <Icon name="duplicate" />,
+            });
+        },
+        copy: (copied) => {
+            setBlockClipboard({ blocks: copied, sourcePageLabel: page.label });
+            addToast({
+                message: `${blocksNoun(copied.length, copied[0] != null ? blockTitle(copied[0]) : "")} copied · paste here or on another page`,
+                icon: <Icon name="copy" />,
+            });
+        },
+        cut: (address, cut) => {
+            setBlockClipboard({ blocks: cut, sourcePageLabel: page.label });
+            const ids = cut.map((block) => block.id);
+            const { removed } = removeFromList(blocks, address, ids);
+            undoToast.perform({
+                run: () => setBlocks((current) => removeFromList(current, address, ids).blocks),
+                undo: () => setBlocks((current) => restoreRemoved(current, removed)),
+                message: `${blocksNoun(cut.length, cut[0] != null ? blockTitle(cut[0]) : "")} cut · paste here or on another page`,
+                undoneMessage: "Cut undone",
+                icon: <Icon name="cut" />,
+            });
+        },
+        saveSnippet: (saved) => {
+            const name = saved.length === 1 ? blockTitle(saved[0]) : `${blockTitle(saved[0])} + ${saved.length - 1}`;
+            updatePreferences((current) => ({ snippets: [{ id: crypto.randomUUID(), name, blocks: copyBlocks(saved) }, ...current.snippets] }));
+            addToast({ message: `Saved as snippet “${name}” · find it under Add block`, icon: <Icon name="save" /> });
+        },
+        paste: (address, index, list) => {
+            const pasted = copyBlocks(clipboard.filter((block) => list.allowedTypes.includes(block.type)));
+            const skippedCount = clipboard.length - pasted.length;
+            if (pasted.length === 0) {
+                undoToast.block(`The copied blocks don’t fit into “${list.label}”`);
+                return;
+            }
+            const pastedIds = pasted.map((block) => block.id);
+            undoToast.perform({
+                run: () => setBlocks((current) => insertIntoList(current, address, index, pasted)),
+                undo: () => setBlocks((current) => removeFromList(current, address, pastedIds).blocks),
+                message: `${blocksNoun(pasted.length, blockTitle(pasted[0]))} pasted${pastedFrom}${skippedCount > 0 ? ` · ${skippedCount} didn’t fit here` : ""}`,
+                undoneMessage: "Paste undone",
+                icon: <Icon name="paste-add" />,
+            });
+        },
+        remove: (address, ids) => {
+            const { removed } = removeFromList(blocks, address, ids);
+            const [onlyRemoved] = removed;
+            undoToast.perform({
+                run: () => setBlocks((current) => removeFromList(current, address, ids).blocks),
+                undo: () => setBlocks((current) => restoreRemoved(current, removed)),
+                message: removed.length === 1 ? `“${blockTitle(onlyRemoved.block)}” deleted` : `${removed.length} blocks deleted`,
+                undoneMessage: removed.length === 1 ? `“${blockTitle(onlyRemoved.block)}” restored` : `${removed.length} blocks restored`,
+                icon: <Icon name="trash" />,
+            });
+        },
+        setVisible: (ids, visible) => {
+            const previous = new Map(flattenBlocks(blocks).flatMap((block) => (ids.includes(block.id) ? [[block.id, block.visible]] : [])));
+            const [onlyId] = ids;
+            const onlyBlock = ids.length === 1 ? findPath(blocks, onlyId)?.at(-1) : undefined;
+            const subject = onlyBlock != null ? `“${blockTitle(onlyBlock)}”` : `${ids.length} blocks`;
+            undoToast.perform({
+                run: () => setBlocks((current) => mapBlocks(current, (block) => (previous.has(block.id) ? { ...block, visible } : block))),
+                undo: () => setBlocks((current) => mapBlocks(current, (block) => ({ ...block, visible: previous.get(block.id) ?? block.visible }))),
+                message: visible ? `${subject} shown` : `${subject} hidden · kept, but not live`,
+                undoneMessage: visible ? `${subject} hidden again` : `${subject} shown again`,
+                icon: <Icon name={visible ? "eye" : "eye-off"} />,
+            });
+        },
+        changeFields,
+        hover: setHoveredId,
+    };
+
+    function changeSpace(id: string, fields: Record<string, string>, source: SpaceChangeSource) {
+        const previous = findPath(blocks, id)?.at(-1)?.fields;
+        if (previous == null) {
+            return;
+        }
+        if (source === "keyboard") {
+            changeFields(id, fields);
+            return;
+        }
+        if (openId !== id) {
+            open(id);
+        }
+        if (isEqual(previous, fields)) {
+            return;
+        }
+        undoToast.perform({
+            run: () => changeFields(id, fields),
+            undo: () => changeFields(id, previous),
+            message: `Space: ${spaceSummary(fields)}`,
+            undoneMessage: `Space: ${spaceSummary(previous)}`,
+            icon: <Icon name="maximize" />,
+        });
+    }
+
+    /** Saves when nothing blocks it and returns whether it did. The settings go into the page tree like the blocks, so the page has one save state. */
+    function save() {
+        const hasInvalidSettings =
+            hasSettingsChanges &&
+            hasPageSettingsErrors(getPageSettingsErrors(settingsForm, { isSubmitted: true, isPathTaken, redirectedPaths, isHomePage }));
+        if (hasInvalidSettings) {
+            setIsSettingsSubmitted(true);
+        }
+        const invalidCount = countInvalid(blocks);
+        if (invalidCount > 0) {
+            setIsBlocksSubmitted(true);
+            open(findFirstInvalid(blocks)?.id ?? null);
+            setPane("editor");
+            undoToast.block(invalidCount === 1 ? "A block contains errors · nothing saved" : `${invalidCount} blocks contain errors · nothing saved`);
+            return false;
+        }
+        if (hasInvalidSettings) {
+            setTab("settings");
+            setPane("editor");
+            return false;
+        }
+        if (hasSettingsChanges) {
             setPages(settingsChange.pages);
             setRedirects(
                 redirectsAfterPathChanges(redirects, settingsChange.pathChanges, "Created automatically when changing the page settings", {
@@ -246,26 +529,115 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     linkTargetChanges: settingsChange.linkTargetChanges,
                 }),
             );
-            setHasSettingsChanges(false);
+            setSavedSettingsForm(settingsForm);
         }
-        setSaveState("saving");
-        window.setTimeout(() => setSaveState("saved"), 800);
+        setSavedBlocks(blocks);
+        setSavedSeoForm(seoForm);
+        setIsSaving(true);
+        window.setTimeout(() => setIsSaving(false), 800);
+        addToast({ message: isPublished ? "Saved · the changes are live" : "Saved · the page stays unpublished", icon: <Icon name="check" /> });
+        return true;
     }
 
-    function updateBlock(updated: PageBlock) {
-        setBlocks((current) => current.map((block) => (block.id === updated.id ? updated : block)));
-        setSaveState("dirty");
-    }
+    const pickerBlocks = pickerTarget != null ? listBlocks(blocks, pickerTarget.address) : [];
+    const pickerPastable = pickerTarget != null ? clipboard.filter((block) => pickerTarget.list.allowedTypes.includes(block.type)) : [];
+    const pickerSnippets =
+        pickerTarget != null
+            ? preferences.snippets.filter((snippet) => snippet.blocks.some((block) => pickerTarget.list.allowedTypes.includes(block.type)))
+            : [];
 
-    function selectBlock(id: string) {
-        setSelectedId(id);
-        setTab("blocks");
-    }
+    const optionsMenu = (
+        <Menu
+            open={isOptionsMenuOpen}
+            onOpenChange={setIsOptionsMenuOpen}
+            placement="bottom-end"
+            trigger={
+                <IconButton variant="text" color="secondary" size="small" aria-label="Editor options">
+                    <Icon name="more-horizontal" />
+                </IconButton>
+            }
+        >
+            <MenuItem label="Undo" icon={<Icon name="undo" />} keyboardShortcut="mod+z" disabled={history.undoCount === 0} onClick={history.undo} />
+            <MenuItem
+                label="Redo"
+                icon={<Icon name="redo" />}
+                keyboardShortcut="mod+shift+z"
+                disabled={history.redoCount === 0}
+                onClick={history.redo}
+            />
+            <MenuSeparator />
+            <MenuCheckboxItem
+                label="Edit after adding"
+                checked={preferences.shouldEditAfterAdding}
+                onChange={(checked) => updatePreferences({ shouldEditAfterAdding: checked })}
+            />
+            <MenuCheckboxItem
+                label="Mark changes since saving"
+                checked={preferences.showChanges}
+                onChange={(checked) => updatePreferences({ showChanges: checked })}
+            />
+            <MenuCheckboxItem
+                label="Focus mode in the preview"
+                checked={preferences.isFocusMode}
+                onChange={(checked) => updatePreferences({ isFocusMode: checked })}
+            />
+        </Menu>
+    );
+
+    const previewActions = (
+        <>
+            <Tooltip
+                content={
+                    isLiveView
+                        ? "Show hidden blocks too"
+                        : hiddenCount > 0
+                          ? `Show only visible blocks · ${hiddenCount} hidden`
+                          : "Show only visible blocks"
+                }
+            >
+                <IconButton
+                    variant="text"
+                    color="secondary"
+                    size="small"
+                    aria-label="Show only visible blocks"
+                    aria-pressed={isLiveView}
+                    onClick={() => setIsLiveView(!isLiveView)}
+                >
+                    <Icon name={isLiveView ? "eye" : "eye-off"} />
+                </IconButton>
+            </Tooltip>
+            <Tooltip content={preferences.showLayoutHighlights ? "Hide spaces and anchors" : "Highlight spaces and anchors"}>
+                <IconButton
+                    variant="text"
+                    color="secondary"
+                    size="small"
+                    aria-label="Highlight spaces and anchors"
+                    aria-pressed={preferences.showLayoutHighlights}
+                    onClick={() => updatePreferences({ showLayoutHighlights: !preferences.showLayoutHighlights })}
+                >
+                    <Icon name={preferences.showLayoutHighlights ? "invisible-item-show" : "invisible-item-hide"} />
+                </IconButton>
+            </Tooltip>
+            <Tooltip content="Open in a new tab">
+                <IconButton
+                    variant="text"
+                    color="secondary"
+                    size="small"
+                    aria-label="Open in a new tab"
+                    onClick={() => addToast({ message: `Would open example.com${page.path ?? ""} with the unsaved changes in a new tab` })}
+                >
+                    <Icon name="external-link" />
+                </IconButton>
+            </Tooltip>
+        </>
+    );
 
     return (
         <PageTypeShell currentId="page-tree">
             <EditLayout
                 variant="page"
+                panelWidth={editorWidth}
+                onPanelWidthChange={setEditorWidth}
                 header={
                     <PageHeader
                         variant="compact"
@@ -286,21 +658,42 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                             { label: "Move …", icon: <Icon name="folder" /> },
                             { label: "Delete …", icon: <Icon name="trash" />, color: "error", separatorBefore: true },
                         ]}
-                        primaryAction={{ label: "Save", icon: <Icon name="check" />, onClick: save }}
+                        primaryAction={{
+                            label: "Save",
+                            icon: <Icon name="check" />,
+                            onClick: save,
+                            disabled: !isDirty,
+                            keyboardShortcut: "mod+s",
+                            tooltip: isPublished ? "Save and put the changes live" : "Save, the page stays unpublished",
+                        }}
                     />
                 }
                 preview={
-                    <SampleSite url={`example.com${page.path ?? ""}`} image={landscapeImage}>
-                        {blocks
-                            .filter((block) => !hiddenIds.includes(block.id))
-                            .map((block) => (
-                                <PreviewBlock
-                                    key={block.id}
-                                    block={block}
-                                    selected={selectedId === block.id}
-                                    onSelect={() => selectBlock(block.id)}
-                                />
-                            ))}
+                    <SampleSite url={`example.com${page.path ?? ""}`} hideStage device={device} onDeviceChange={setDevice} actions={previewActions}>
+                        <PageBlockPreview
+                            blocks={blocks}
+                            selectedPathIds={openPath.map((block) => block.id)}
+                            selectedId={openId}
+                            hoveredId={hoveredId}
+                            device={previewDevice}
+                            isLiveView={isLiveView}
+                            showLayoutHighlights={preferences.showLayoutHighlights}
+                            onSelect={(id) => {
+                                open(id);
+                                setPane("editor");
+                            }}
+                            onHover={setHoveredId}
+                            onSpaceChange={changeSpace}
+                            blockRef={trackElement(previewElements.current)}
+                            isFocusMode={preferences.isFocusMode}
+                            dragType={dragType}
+                            onInsert={(address, index, list) => actions.add(address, index, list)}
+                            onDropType={(address, index, list, type) => {
+                                setDragType(null);
+                                insertBlock(type, { address, index, list });
+                            }}
+                            onTextChange={changeText}
+                        />
                     </SampleSite>
                 }
                 pane={pane}
@@ -327,42 +720,64 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 label: "Blocks",
                                 count: blocks.length,
                                 panel: (
-                                    <BlockList
-                                        aria-label="Blocks"
-                                        onReorder={(fromIndex, toIndex) => {
-                                            setBlocks((current) => {
-                                                const next = [...current];
-                                                const [moved] = next.splice(fromIndex, 1);
-                                                next.splice(toIndex, 0, moved);
-                                                return next;
-                                            });
-                                            setSaveState("dirty");
+                                    <BlockEditorContext.Provider
+                                        value={{
+                                            actions,
+                                            clipboard,
+                                            hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
+                                            device: previewDevice,
+                                            showErrors: isBlocksSubmitted,
+                                            changedIds,
+                                            showHiddenInside: true,
+                                            rowRef: trackElement(rowElements.current),
                                         }}
-                                        onAdd={() => undefined}
                                     >
-                                        {blocks.map((block) => (
-                                            <Block
-                                                key={block.id}
-                                                title={block.title}
-                                                summary={blockTypes[block.type].label}
-                                                icon={blockTypes[block.type].icon}
-                                                selected={selectedId === block.id}
-                                                expanded={selectedId === block.id}
-                                                onExpandedChange={(expanded) => setSelectedId(expanded ? block.id : null)}
-                                                onSelect={() => setSelectedId(selectedId === block.id ? null : block.id)}
-                                                visible={!hiddenIds.includes(block.id)}
-                                                onVisibleChange={(visible) => {
-                                                    setHiddenIds((ids) => (visible ? ids.filter((id) => id !== block.id) : [...ids, block.id]));
-                                                    setSaveState("dirty");
-                                                }}
-                                            >
-                                                <BlockFields block={block} onChange={updateBlock} />
-                                            </Block>
-                                        ))}
-                                    </BlockList>
+                                        <div className={styles.blockLevel}>
+                                            <BlockNavigator
+                                                entries={outlineEntries}
+                                                changedIds={changedIds}
+                                                showErrors={isBlocksSubmitted}
+                                                openPath={openPath}
+                                                onOpen={open}
+                                                onHover={setHoveredId}
+                                                isOpen={isFinderOpen}
+                                                onOpenChange={setIsFinderOpen}
+                                            />
+                                            <div key={openId ?? "page"} className={styles.blockLevelContent} data-direction={direction ?? undefined}>
+                                                {openBlock == null || openLocation == null ? (
+                                                    <BlockListEditor
+                                                        address={pageListAddress}
+                                                        list={pageListDefinition}
+                                                        blocks={blocks}
+                                                        headerActions={
+                                                            <BlockNavigatorTools
+                                                                entries={outlineEntries}
+                                                                changedIds={changedIds}
+                                                                showErrors={isBlocksSubmitted}
+                                                                onOpenFinder={() => setIsFinderOpen(true)}
+                                                                menu={optionsMenu}
+                                                            />
+                                                        }
+                                                    />
+                                                ) : (
+                                                    <PageBlockFields
+                                                        block={openBlock}
+                                                        isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
+                                                        place={{
+                                                            address: openLocation.address,
+                                                            list: listDefinition(openLocation.address, blocks),
+                                                            index: openLocation.index,
+                                                            count: listBlocks(blocks, openLocation.address).length,
+                                                            ...siblingIds(blocks, openLocation.address, openLocation.index),
+                                                        }}
+                                                    />
+                                                )}
+                                            </div>
+                                        </div>
+                                    </BlockEditorContext.Provider>
                                 ),
                             },
-                            { value: "seo", label: "SEO", panel: <SeoFields page={page} /> },
+                            { value: "seo", label: "SEO", panel: <PageSeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
                             {
                                 value: "settings",
                                 label: "Settings",
@@ -371,7 +786,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                         page={page}
                                         parentPath={localParentPath(findTrail(pages, page.id) ?? trail)}
                                         form={settingsForm}
-                                        onChange={changeSettings}
+                                        onChange={setSettingsForm}
                                         errors={settingsErrors}
                                         pathChanges={settingsChange.pathChanges}
                                         pages={settingsChange.pages}
@@ -383,6 +798,74 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     />
                 </Panel>
             </EditLayout>
+            <Drawer
+                open={pickerTarget != null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPickerTarget(null);
+                        setDragType(null);
+                    }
+                }}
+                title={`Add ${pickerTarget?.list.itemNoun ?? "block"}`}
+            >
+                {pickerTarget != null && (
+                    <BlockGallery
+                        types={pickerTarget.list.allowedTypes}
+                        preferences={preferences}
+                        onPreferencesChange={updatePreferences}
+                        onSelect={(type) => insertBlock(type, pickerTarget)}
+                        snippets={pickerSnippets}
+                        onInsertSnippet={(snippet) => insertSnippet(snippet, pickerTarget)}
+                        onDeleteSnippet={(deleted) =>
+                            updatePreferences((current) => ({ snippets: current.snippets.filter((snippet) => snippet.id !== deleted.id) }))
+                        }
+                        onDragTypeChange={setDragType}
+                    >
+                        {pickerPastable.length > 0 && (
+                            <button
+                                type="button"
+                                className={styles.pasteOption}
+                                onClick={() => {
+                                    actions.paste(pickerTarget.address, pickerTarget.index, pickerTarget.list);
+                                    setPickerTarget(null);
+                                }}
+                            >
+                                <span className={styles.pasteOptionIcon}>
+                                    <Icon name="paste-add" />
+                                </span>
+                                <span className={styles.pasteOptionText}>
+                                    <strong>Paste {blocksNoun(pickerPastable.length, blockTitle(pickerPastable[0]))}</strong>
+                                    <span>Copied{pastedFrom !== "" ? pastedFrom : " on this page"}</span>
+                                </span>
+                            </button>
+                        )}
+                        <p className={styles.insertionHint}>{insertionHint(pickerBlocks, pickerTarget.index, pickerTarget.list.label)}</p>
+                    </BlockGallery>
+                )}
+            </Drawer>
+            <ConfirmDialog
+                open={leave != null}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) {
+                        setLeave(null);
+                    }
+                }}
+                title="Unsaved changes"
+                description={isPublished ? "When saved, they go live right away." : "The content stays unpublished when saved."}
+                confirmLabel="Save and continue"
+                onConfirm={() => {
+                    if (save()) {
+                        leave?.();
+                    }
+                    setLeave(null);
+                }}
+                secondaryLabel="Discard"
+                onSecondary={() => {
+                    leave?.();
+                    setLeave(null);
+                }}
+            />
+            <ToastViewport toasts={toasts} onDismiss={dismiss} />
         </PageTypeShell>
     );
 }

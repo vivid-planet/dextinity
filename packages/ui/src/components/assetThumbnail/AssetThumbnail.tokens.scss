@@ -9,6 +9,14 @@
     --dextinity-asset-thumbnail-shadow-hover: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-color-control-line), var(--dextinity-shadow-2);
     // Ring around a selected thumbnail
     --dextinity-asset-thumbnail-selected-shadow: 0 0 0 2px var(--dextinity-color-accent), 0 0 0 6px var(--dextinity-color-accent-soft);
+    // Ring around a thumbnail that the dragged items would be dropped on
+    --dextinity-asset-thumbnail-drop-target-shadow: 0 0 0 2px var(--dextinity-color-accent), 0 0 0 6px var(--dextinity-color-accent-soft);
+    // Tint over the picture of a thumbnail that the dragged items would be dropped on
+    --dextinity-asset-thumbnail-drop-target-overlay: color-mix(in oklch, var(--dextinity-color-accent) 18%, transparent);
+    // Filter on the picture of an archived asset
+    --dextinity-asset-thumbnail-archived-filter: grayscale(1);
+    // Opacity of the picture of an archived asset
+    --dextinity-asset-thumbnail-archived-opacity: 0.6;
     // How far the picture rises on hover when the thumbnail is interactive
     --dextinity-asset-thumbnail-hover-lift: calc(var(--dextinity-motion-distance) * -0.25);
 
@@ -37,6 +45,13 @@
     // Text of the file format badge of a document
     --dextinity-asset-thumbnail-document-mark-foreground: var(--dextinity-color-danger-foreground);
 
+    // Fill of the badge of an AI-generated asset
+    --dextinity-asset-thumbnail-ai-badge-background: var(--dextinity-color-accent-secondary);
+    // Text of the badge of an AI-generated asset
+    --dextinity-asset-thumbnail-ai-badge-foreground: var(--dextinity-color-accent-foreground);
+    // Outline of the badge of an AI-generated asset, drawn only in high contrast
+    --dextinity-asset-thumbnail-ai-badge-shadow: none;
+
     // Text size of the file name below the thumbnail
     --dextinity-asset-thumbnail-title-font-size: var(--dextinity-typography-ui-size);
     // Text size of the meta line (size, dimensions) below the title
@@ -51,4 +66,8 @@
     --dextinity-asset-thumbnail-folder-line: var(--dextinity-color-text);
     --dextinity-asset-thumbnail-mark-background: var(--dextinity-color-canvas);
     --dextinity-asset-thumbnail-document-mark-background: var(--dextinity-color-danger);
+    --dextinity-asset-thumbnail-ai-badge-background: var(--dextinity-color-canvas);
+    --dextinity-asset-thumbnail-ai-badge-foreground: var(--dextinity-color-text);
+    --dextinity-asset-thumbnail-ai-badge-shadow: inset 0 0 0 var(--dextinity-line-width-strong) var(--dextinity-color-text);
+    --dextinity-asset-thumbnail-drop-target-overlay: transparent;
 }

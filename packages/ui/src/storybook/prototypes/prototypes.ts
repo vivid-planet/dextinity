@@ -1,4 +1,13 @@
-import { getCmsPageLabel } from "./cmsPrototype/cmsData";
+import type { SideNavGroup, SideNavItem } from "../../components/sideNav/SideNav";
+import { cmsNavGroups, getCmsAssetFolderTrail, getCmsPageLabel } from "./cmsPrototype/cmsData";
+import { contentLibraryNavGroups, getContentLibraryPageLabel } from "./contentLibraryPrototype/contentLibraryData";
+
+/** A step above a page, as the app's menu and breadcrumbs show it; a step that isn't a page, e.g. a menu group or an asset folder, has no `pageId`. */
+export interface PageAncestor {
+    id: string;
+    label: string;
+    pageId?: string;
+}
 
 /** A clickable prototype of an app, which `PrototypeApp` shows. */
 export interface Prototype {
@@ -8,6 +17,46 @@ export interface Prototype {
     designedPageIds: string[];
     /** The label of a page the prototype knows, `undefined` for any other id. */
     getPageLabel: (pageId: string) => string | undefined;
+    /** The steps from the app's menu down to a page, without the page itself, as the Workbench's page list shows them. */
+    getPageAncestors: (pageId: string) => PageAncestor[];
+}
+
+/** The menu entries above the entry, outermost first, or `undefined` when the menu doesn't have it. */
+function findNavTrail(items: SideNavItem[], id: string): SideNavItem[] | undefined {
+    for (const item of items) {
+        if (item.id === id) {
+            return [];
+        }
+        const trail = findNavTrail(item.children ?? [], id);
+        if (trail) {
+            return [item, ...trail];
+        }
+    }
+    return undefined;
+}
+
+/**
+ * The ancestors of a page in an app whose detail pages are `<section>/<id>`: the menu entries above the section, then the
+ * section's page, then the steps `getDetailTrail` adds between the section and the detail page.
+ */
+function createGetPageAncestors(
+    navGroups: SideNavGroup[],
+    getPageLabel: (pageId: string) => string | undefined,
+    getDetailTrail: (pageId: string) => PageAncestor[] = () => [],
+) {
+    const navItems = navGroups.flatMap((group) => group.items);
+    return (pageId: string): PageAncestor[] => {
+        const [section, detail] = pageId.split("/");
+        const menuSteps = (findNavTrail(navItems, section) ?? []).map((item) => ({
+            id: `menu:${item.id}`,
+            label: item.label,
+            pageId: item.href ? item.href.slice(1) : undefined,
+        }));
+        if (detail == null) {
+            return menuSteps;
+        }
+        return [...menuSteps, { id: section, label: getPageLabel(section) ?? section, pageId: section }, ...getDetailTrail(pageId)];
+    };
 }
 
 export const cmsPrototype: Prototype = {
@@ -19,8 +68,23 @@ export const cmsPrototype: Prototype = {
         "page-tree/home",
         "news",
         "news/article-1",
+        "news-v1",
+        "news-v1b",
+        "news-v2",
+        "news-v3",
+        "news-v4",
         "assets",
         "redirects",
+        "users",
+        "account",
+        "account/preferences",
+        "account/notifications",
+        "account/activity",
+        "account/connections",
+        "account/shortcuts",
+        "account/about",
+        "users/anna-klein",
+        "users/eva-steiner",
         // The asset detail page in every format, from the library's demo folder
         "assets/landscape-3x2-6000x4000",
         "assets/landscape-16x9-1920x1080",
@@ -39,4 +103,13 @@ export const cmsPrototype: Prototype = {
         "assets/audio-0-34",
     ],
     getPageLabel: getCmsPageLabel,
+    getPageAncestors: createGetPageAncestors(cmsNavGroups, getCmsPageLabel, getCmsAssetFolderTrail),
+};
+
+export const contentLibraryPrototype: Prototype = {
+    appName: "Content Library",
+    startPageId: "page-tree",
+    designedPageIds: ["page-tree", "page-tree/about", "page-tree/locations", "page-tree/sustainability", "assets"],
+    getPageLabel: getContentLibraryPageLabel,
+    getPageAncestors: createGetPageAncestors(contentLibraryNavGroups, getContentLibraryPageLabel),
 };

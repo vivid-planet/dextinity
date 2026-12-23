@@ -1,9 +1,6 @@
 import { useState } from "react";
 
-import { AssetThumbnail } from "../../../components/assetThumbnail/AssetThumbnail";
-import { Button } from "../../../components/button/Button";
 import { DatePicker } from "../../../components/datePicker/DatePicker";
-import { Dialog } from "../../../components/dialog/Dialog";
 import { EditLayout, type EditLayoutProps } from "../../../components/editLayout/EditLayout";
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
@@ -20,82 +17,13 @@ import { StatusIndicator } from "../../../components/statusIndicator/StatusIndic
 import { Switch } from "../../../components/switch/Switch";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
+import { AssetDialog } from "./AssetDialog";
 import { type Asset, assets, type NewsArticle, newsCategories } from "./cmsData";
 import { formatArticleDate } from "./CmsNews";
 import styles from "./cmsPrototype.module.scss";
 import { SampleSite } from "./SampleSite";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
-
-const imageAssets = assets.filter((asset) => asset.type === "image");
-
-function AssetDialog({
-    open,
-    onOpenChange,
-    value,
-    onChange,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    value: Asset | null;
-    onChange: (asset: Asset) => void;
-}) {
-    const [selectedId, setSelectedId] = useState(value?.id);
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={onOpenChange}
-            title="Choose an image"
-            description="From the assets, shared by all scopes."
-            size="large"
-            footer={
-                <>
-                    <Button variant="outlined" color="secondary" onClick={() => onOpenChange(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        disabled={selectedId == null}
-                        onClick={() => {
-                            const asset = imageAssets.find((candidate) => candidate.id === selectedId);
-                            if (asset) {
-                                onChange(asset);
-                            }
-                            onOpenChange(false);
-                        }}
-                    >
-                        Choose
-                    </Button>
-                </>
-            }
-        >
-            <ul className={styles.assetChoices}>
-                {imageAssets.map((asset) => (
-                    <li key={asset.id}>
-                        <button
-                            type="button"
-                            className={styles.assetChoice}
-                            aria-pressed={selectedId === asset.id}
-                            onClick={() => setSelectedId(asset.id)}
-                            onDoubleClick={() => {
-                                onChange(asset);
-                                onOpenChange(false);
-                            }}
-                        >
-                            <AssetThumbnail
-                                type="image"
-                                src={asset.src}
-                                badges={asset.badges}
-                                title={asset.name}
-                                meta={asset.size}
-                                selected={selectedId === asset.id}
-                            />
-                        </button>
-                    </li>
-                ))}
-            </ul>
-        </Dialog>
-    );
-}
 
 export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
     const isNew = article == null;

@@ -36,6 +36,21 @@ describe("EditLayout", () => {
         expect(preview.nextElementSibling).toBe(screen.getByText("Blocks"));
     });
 
+    it("renders the file before the editor for media, without the pane switch", () => {
+        const { container } = render(
+            <EditLayout variant="media" header="Header" preview="File" paneSwitch="Switch">
+                Settings
+            </EditLayout>,
+        );
+
+        const root = rootOf(container);
+        expect([root.dataset.variant, root.dataset.preview]).toStrictEqual(["media", ""]);
+        expect(screen.queryByText("Switch")).toBeNull();
+        const preview = screen.getByText("File");
+        expect(preview.className).toContain("dextinityEditLayout__preview");
+        expect(preview.nextElementSibling).toBe(screen.getByText("Settings"));
+    });
+
     it("shows the side column only for a form, and the preview only for the other variants", () => {
         const { container, rerender } = render(
             <EditLayout header="Header" preview="Preview" aside="Status" asideLabel="Status">
@@ -125,5 +140,32 @@ describe("EditLayout", () => {
         );
 
         expect(headerRef.current).toBe(screen.getByText("Header"));
+    });
+
+    it("shows the resize handle only for a page with onPanelWidthChange", () => {
+        const { container, rerender } = render(
+            <EditLayout variant="page" header="Header" preview="Preview" panelWidth={480} onPanelWidthChange={() => undefined}>
+                Blocks
+            </EditLayout>,
+        );
+
+        const root = rootOf(container);
+        expect(root.dataset.resizable).toBe("");
+        expect(screen.getByRole("separator", { name: "Width of the editor" }).className).toContain("dextinityEditLayout__resizeHandle");
+
+        rerender(
+            <EditLayout variant="page" header="Header" preview="Preview" panelWidth={480}>
+                Blocks
+            </EditLayout>,
+        );
+        expect(root.hasAttribute("data-resizable")).toBe(false);
+        expect(screen.queryByRole("separator")).toBeNull();
+
+        rerender(
+            <EditLayout variant="formWithBlocks" header="Header" preview="Preview" onPanelWidthChange={() => undefined}>
+                Blocks
+            </EditLayout>,
+        );
+        expect(screen.queryByRole("separator")).toBeNull();
     });
 });

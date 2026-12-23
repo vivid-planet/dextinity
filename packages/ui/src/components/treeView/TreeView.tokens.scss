@@ -44,6 +44,8 @@
     --dextinity-tree-view-row-shadow-checked: 0 0 transparent;
     // Opacity of the checkboxes and row actions until the row is hovered or focused
     --dextinity-tree-view-controls-idle-opacity: 0;
+    // Smallest width of the content of `renderStatus`, so the statuses of all rows line up in a column
+    --dextinity-tree-view-status-min-width: 124px;
     // Opacity of the ancestors shown as context while filtering
     --dextinity-tree-view-context-opacity: 0.5;
 

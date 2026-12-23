@@ -9,6 +9,7 @@ const prototype: Prototype = {
     startPageId: "dashboard",
     designedPageIds: ["dashboard", "news/article-1"],
     getPageLabel: (pageId) => labels[pageId],
+    getPageAncestors: (pageId) => (pageId === "news/article-1" ? [{ id: "news", label: "News", pageId: "news" }] : []),
 };
 
 afterEach(() => {
@@ -16,7 +17,7 @@ afterEach(() => {
 });
 
 describe("createPrototypeManifest", () => {
-    it("lists the designed pages and the section pages above them, as the Workbench reads them", () => {
+    it("lists the designed pages and the pages among their ancestors, as the Workbench reads them", () => {
         expect(createPrototypeManifest("prototypes--cms", prototype)).toEqual({
             id: "prototypes--cms",
             appName: "Website CMS",

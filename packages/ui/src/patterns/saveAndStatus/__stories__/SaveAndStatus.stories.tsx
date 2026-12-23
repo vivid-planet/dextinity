@@ -172,6 +172,10 @@ function SaveAndStatusPage() {
                         title: `Save (${formatKeyboardShortcutText("mod+s", apple)})`,
                         description: "If the page is published, the change is live right away. The button's tooltip says so.",
                     },
+                    {
+                        title: "Save with errors",
+                        description: "Nothing is saved. A toast says so, and the first field or block with an error opens with its message.",
+                    },
                     { title: "Publish", description: "The “Published” switch – also in list, tree and detail." },
                     { title: "Leaving with changes", description: "Ask: Cancel, Discard, Save and continue." },
                     { title: "Archive", description: "Off the website, stays in the admin. Restoring sets it to Unpublished." },

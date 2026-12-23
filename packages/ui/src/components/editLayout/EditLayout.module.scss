@@ -27,7 +27,19 @@
     }
 
     &[data-variant="page"] {
-        --_columns: minmax(0, 1fr) var(--dextinity-edit-layout-panel-width);
+        // With a width set through the resize handle, `--_panel-width` is set. The panel stays within its smallest and largest width, and
+        // gets narrower when the preview would get narrower than its smallest width. Without it, `--_resized-columns` is invalid and the
+        // token's width applies.
+        --_resized-columns: minmax(0, 1fr)
+            clamp(
+                var(--dextinity-edit-layout-panel-min-width),
+                min(
+                    100% - var(--dextinity-edit-layout-preview-min-width) - var(--dextinity-edit-layout-gap),
+                    var(--dextinity-edit-layout-panel-max-width)
+                ),
+                var(--_panel-width)
+            );
+        --_columns: var(--_resized-columns, minmax(0, 1fr) var(--dextinity-edit-layout-panel-width));
         --_areas: "preview editor";
     }
 
@@ -38,6 +50,11 @@
 
     &[data-variant="formWithBlocks"] {
         --_columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        --_areas: "preview editor";
+    }
+
+    &[data-variant="media"] {
+        --_columns: minmax(0, 1fr) var(--dextinity-edit-layout-panel-width);
         --_areas: "preview editor";
     }
 
@@ -135,6 +152,71 @@
     grid-area: aside;
 }
 
+// On the editor's inline-start edge, centered in the gap to the preview
+.resizeHandle {
+    position: relative;
+    z-index: 1;
+    grid-area: editor;
+    align-self: stretch;
+    justify-self: start;
+    inline-size: var(--dextinity-edit-layout-resize-handle-width);
+    margin-inline-start: calc(-1 * (var(--dextinity-edit-layout-gap) + var(--dextinity-edit-layout-resize-handle-width)) / 2);
+    border-radius: var(--dextinity-edit-layout-resize-handle-radius);
+    cursor: col-resize;
+    touch-action: none;
+
+    &::after {
+        content: "";
+        // Stays in the middle of the sticky preview's height while the editor scrolls
+        position: sticky;
+        inset-block-start: calc((100dvh + var(--_pane-sticky-offset) - var(--dextinity-edit-layout-resize-grip-height)) / 2);
+        display: block;
+        inline-size: var(--dextinity-edit-layout-resize-grip-width);
+        block-size: var(--dextinity-edit-layout-resize-grip-height);
+        margin-inline: auto;
+        border-radius: var(--dextinity-edit-layout-resize-handle-radius);
+        background: var(--dextinity-edit-layout-resize-grip-color);
+        transition: background var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+        @include forced-colors.fill;
+    }
+
+    &:hover::after,
+    &:focus-visible::after {
+        background: var(--dextinity-edit-layout-resize-grip-color-active);
+
+        @include forced-colors.fill(Highlight);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+
+        @include forced-colors.focus-ring(0px);
+    }
+}
+
+// The file at its own height, followed by more panels; the file reads its tallest height from the variable
+.root[data-variant="media"] .preview {
+    --dextinity-edit-layout-media-max-height: max(
+        var(--dextinity-edit-layout-media-min-height),
+        calc(100dvh - var(--_pane-sticky-offset) - var(--dextinity-edit-layout-preview-spacing))
+    );
+
+    position: static;
+    gap: var(--dextinity-edit-layout-panel-gap);
+    block-size: auto;
+    min-block-size: 0;
+
+    > * {
+        flex: none;
+    }
+
+    .previewPlaceholder {
+        block-size: var(--dextinity-edit-layout-media-max-height);
+    }
+}
+
 .previewPlaceholder {
     display: flex;
     flex-direction: column;
@@ -175,34 +257,52 @@
     --dextinity-skeleton-tile-radius: var(--dextinity-radius-control);
 }
 
-@container (max-width: 980px) {
-    .paneSwitch {
+// Where the editor and the preview stop fitting next to each other. A page keeps its preview longer, since the preview can scale a
+// phone down and the editor panel has a fixed width.
+$-stacked-width: 980px;
+$-page-stacked-width: 760px;
+
+@mixin -stacked($root) {
+    #{$root} .paneSwitch {
         display: flex;
     }
 
     // Declared on the body, so it wins over the columns each variant sets on the root
-    .body {
+    #{$root} .body {
         --_columns: minmax(0, 1fr);
         --_areas: none;
     }
 
-    .editor,
-    .preview,
-    .aside {
+    #{$root} .editor,
+    #{$root} .preview,
+    #{$root} .aside {
         grid-area: auto;
     }
 
-    .preview,
-    .aside {
+    #{$root} .preview,
+    #{$root} .aside {
         position: static;
     }
 
-    .preview {
+    #{$root} .preview {
         block-size: auto;
     }
 
-    .root[data-preview][data-pane="editor"] .preview,
-    .root[data-preview][data-pane="preview"] .editor {
+    #{$root} .resizeHandle {
         display: none;
     }
+
+    // A file and its settings both show, one above the other
+    #{$root}[data-preview]:not([data-variant="media"])[data-pane="editor"] .preview,
+    #{$root}[data-preview]:not([data-variant="media"])[data-pane="preview"] .editor {
+        display: none;
+    }
+}
+
+@container (max-width: #{$-stacked-width}) {
+    @include -stacked(".root:not([data-variant='page'])");
+}
+
+@container (max-width: #{$-page-stacked-width}) {
+    @include -stacked(".root[data-variant='page']");
 }

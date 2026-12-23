@@ -1,0 +1,45 @@
+// The image above its crops, centered, never taller than the room the layout leaves for the file
+.picker {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+}
+
+.stage {
+    flex: none;
+    max-inline-size: 100%;
+}
+
+.image {
+    inline-size: auto;
+    max-inline-size: 100%;
+    // Leaves room for the panel's padding
+    max-block-size: calc(var(--dextinity-edit-layout-media-max-height) - var(--dextinity-space-8));
+}
+
+// The crops in one row with the same height
+.previews {
+    flex: none;
+    grid-template-columns: 16fr 12fr 9fr 5.0625fr;
+    align-self: stretch;
+    max-inline-size: 640px;
+    margin-inline: auto;
+    inline-size: 100%;
+}
+
+.tabContent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-density-form-gap);
+    padding-block-start: var(--dextinity-space-4);
+}
+
+.info {
+    padding-block-start: var(--dextinity-space-4);
+}
+
+.uploaded {
+    display: inline-flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+}

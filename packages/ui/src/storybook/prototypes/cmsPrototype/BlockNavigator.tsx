@@ -1,0 +1,357 @@
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
+
+import { Breadcrumbs } from "../../../components/breadcrumbs/Breadcrumbs";
+import { Icon } from "../../../components/icon/Icon";
+import { IconButton } from "../../../components/iconButton/IconButton";
+import { Tooltip } from "../../../components/tooltip/Tooltip";
+import styles from "./cmsPrototype.module.scss";
+import { blockLabel, blockSearchText, blockTitle, blockTypes, getOwnErrors, type OutlineEntry, type PageBlock } from "./pageBlocks";
+
+type Scope = "hidden" | "errors" | "changed";
+
+/** Whether a live block has an error in its own fields; the errors of hidden blocks don't keep the page from being saved. */
+function hasOwnError({ block, ancestors }: OutlineEntry) {
+    if (!block.visible || ancestors.some((ancestor) => !ancestor.visible)) {
+        return false;
+    }
+    const { fields, lists } = getOwnErrors(block);
+    return Object.keys(fields).length > 0 || Object.keys(lists).length > 0;
+}
+
+const scopes: { value: Scope; label: string; icon: ReactNode }[] = [
+    { value: "hidden", label: "Hidden blocks", icon: <Icon name="eye-off" /> },
+    { value: "errors", label: "Blocks with errors", icon: <span className={styles.navigatorErrorDot} /> },
+    { value: "changed", label: "Changed since saving", icon: <span className={styles.changedDot} /> },
+];
+
+type ScopeCounts = Record<Scope, number>;
+
+function scopeFilters(changedIds: Set<string>): Record<Scope, (entry: OutlineEntry) => boolean> {
+    return {
+        hidden: ({ block }) => !block.visible,
+        errors: hasOwnError,
+        changed: ({ block }) => changedIds.has(block.id),
+    };
+}
+
+function countScopes({ entries, changedIds, showErrors }: Pick<BlockNavigatorProps, "entries" | "changedIds" | "showErrors">): ScopeCounts {
+    const inScope = scopeFilters(changedIds);
+    return {
+        hidden: entries.filter(inScope.hidden).length,
+        errors: showErrors ? entries.filter(inScope.errors).length : 0,
+        changed: entries.filter(inScope.changed).length,
+    };
+}
+
+type NavigatorOption = { kind: "scope"; scope: Scope; count: number } | { kind: "block"; entry: OutlineEntry; indent: number };
+
+function isEditableTarget(target: EventTarget | null) {
+    return target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']") != null);
+}
+
+/** The text with the searched words marked. */
+function highlight(text: string, words: string[]): ReactNode {
+    if (words.length === 0) {
+        return text;
+    }
+    const pattern = new RegExp(`(${words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+    return text.split(pattern).map((part, index) => (index % 2 === 1 ? <mark key={index}>{part}</mark> : part));
+}
+
+interface BlockNavigatorProps {
+    entries: OutlineEntry[];
+    changedIds: Set<string>;
+    /** Whether the blocks' errors are shown, i.e. after saving was tried. */
+    showErrors: boolean;
+    /** The open block and the blocks it is in, outermost first; empty on the page's level. */
+    openPath: PageBlock[];
+    onOpen: (id: string | null) => void;
+    onHover: (id: string | null) => void;
+    /** Whether the finder is open, e.g. from `BlockNavigatorTools`. */
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+}
+
+/**
+ * The row above the blocks that tells where the editor is, and the finder that jumps to any block. The finder opens with `/` or from
+ * `BlockNavigatorTools` and lists the whole page as an outline. It offers the hidden, invalid, and changed blocks only when there are
+ * any. Typing finds blocks on all levels; each result names the blocks it is in, and the arrow keys and Enter open it.
+ */
+export function BlockNavigator({ entries, changedIds, showErrors, openPath, onOpen, onHover, isOpen, onOpenChange }: BlockNavigatorProps) {
+    const [query, setQuery] = useState("");
+    const [scope, setScope] = useState<Scope | null>(null);
+    const [activeIndex, setActiveIndex] = useState(0);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const listId = useId();
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const inScope = scopeFilters(changedIds);
+    const counts = countScopes({ entries, changedIds, showErrors });
+    const isBrowsing = words.length === 0 && scope == null;
+    const found = entries.filter(
+        (entry) => (scope == null || inScope[scope](entry)) && words.every((word) => blockSearchText(entry.block).includes(word)),
+    );
+    const options: NavigatorOption[] = isBrowsing
+        ? [
+              ...scopes.filter(({ value }) => counts[value] > 0).map(({ value }) => ({ kind: "scope" as const, scope: value, count: counts[value] })),
+              ...entries.map((entry) => ({ kind: "block" as const, entry, indent: entry.ancestors.length })),
+          ]
+        : found.map((entry) => ({ kind: "block" as const, entry, indent: 0 }));
+    const firstBlockIndex = options.findIndex((option) => option.kind === "block");
+    const active = options[Math.min(activeIndex, options.length - 1)];
+    const optionId = (index: number) => `${listId}-${index}`;
+
+    function open() {
+        onOpenChange(true);
+    }
+
+    useEffect(() => {
+        if (isOpen) {
+            setActiveIndex(0);
+            inputRef.current?.focus();
+        }
+    }, [isOpen]);
+
+    function close() {
+        onOpenChange(false);
+        setQuery("");
+        setScope(null);
+        onHover(null);
+    }
+
+    function choose(option: NavigatorOption | undefined) {
+        if (option?.kind === "scope") {
+            setScope(option.scope);
+            setActiveIndex(0);
+        } else if (option?.kind === "block") {
+            close();
+            onOpen(option.entry.block.id);
+        }
+    }
+
+    function moveActive(index: number) {
+        const next = (index + options.length) % Math.max(options.length, 1);
+        setActiveIndex(next);
+        const option = options[next];
+        onHover(option?.kind === "block" ? option.entry.block.id : null);
+        document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" });
+    }
+
+    useEffect(() => {
+        function onKeyDown(event: KeyboardEvent) {
+            const isShortcut = event.key === "/" && !isEditableTarget(event.target);
+            if (isShortcut && document.querySelector("[role='dialog'], [role='menu']") == null) {
+                event.preventDefault();
+                open();
+            }
+        }
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    });
+
+    return (
+        <div className={styles.navigator}>
+            {isOpen ? (
+                <div className={styles.navigatorField}>
+                    <Icon name="search" />
+                    {scope != null && (
+                        <button
+                            type="button"
+                            className={styles.navigatorScope}
+                            aria-label={`Remove “${scopes.find(({ value }) => value === scope)?.label}”`}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => setScope(null)}
+                        >
+                            {scopes.find(({ value }) => value === scope)?.label}
+                            <Icon name="close" />
+                        </button>
+                    )}
+                    <input
+                        ref={inputRef}
+                        role="combobox"
+                        aria-expanded
+                        aria-controls={listId}
+                        aria-activedescendant={active != null ? optionId(options.indexOf(active)) : undefined}
+                        aria-label="Find a block"
+                        placeholder={scope != null ? "Narrow down …" : "Find a block or jump to it …"}
+                        value={query}
+                        onChange={(event) => {
+                            setQuery(event.target.value);
+                            setActiveIndex(0);
+                        }}
+                        onBlur={close}
+                        onKeyDown={(event) => {
+                            if (event.key === "ArrowDown") {
+                                event.preventDefault();
+                                moveActive(activeIndex + 1);
+                            } else if (event.key === "ArrowUp") {
+                                event.preventDefault();
+                                moveActive(activeIndex - 1);
+                            } else if (event.key === "Enter") {
+                                event.preventDefault();
+                                choose(active);
+                            } else if (event.key === "Escape") {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                close();
+                            } else if (event.key === "Backspace" && query === "" && scope != null) {
+                                setScope(null);
+                            }
+                        }}
+                    />
+                    <kbd className={styles.navigatorKey}>Esc</kbd>
+                </div>
+            ) : (
+                <>
+                    <Tooltip content="Up one level">
+                        <IconButton
+                            variant="text"
+                            color="secondary"
+                            size="small"
+                            aria-label="Up one level"
+                            disabled={openPath.length === 0}
+                            onClick={() => onOpen(openPath.at(-2)?.id ?? null)}
+                        >
+                            <Icon name="arrow-up" />
+                        </IconButton>
+                    </Tooltip>
+                    <span className={styles.navigatorCrumbs}>
+                        <Breadcrumbs
+                            separator="›"
+                            maxItems={4}
+                            labels={{ breadcrumbs: "Open block" }}
+                            items={[
+                                { label: "Page", onClick: () => onOpen(null) },
+                                ...openPath.map((block) => ({ label: blockLabel(block), onClick: () => onOpen(block.id) })),
+                            ]}
+                        />
+                    </span>
+                </>
+            )}
+            {isOpen && (
+                <div className={styles.navigatorPopup} onMouseDown={(event) => event.preventDefault()}>
+                    <ul id={listId} role="listbox" aria-label="Blocks" className={styles.navigatorList} onMouseLeave={() => onHover(null)}>
+                        {options.map((option, index) => {
+                            const isActive = option === active;
+                            const heading =
+                                index === firstBlockIndex ? (
+                                    <li role="presentation" className={styles.navigatorHeading}>
+                                        {isBrowsing ? "All blocks on this page" : `${found.length} ${found.length === 1 ? "block" : "blocks"}`}
+                                    </li>
+                                ) : null;
+                            if (option.kind === "scope") {
+                                const { label, icon } = scopes.find(({ value }) => value === option.scope) ?? scopes[0];
+                                return (
+                                    <li
+                                        key={option.scope}
+                                        id={optionId(index)}
+                                        role="option"
+                                        aria-selected={isActive}
+                                        className={styles.navigatorOption}
+                                        data-kind="scope"
+                                        onMouseEnter={() => setActiveIndex(index)}
+                                        onClick={() => choose(option)}
+                                    >
+                                        <span className={styles.navigatorIcon}>{icon}</span>
+                                        <span className={styles.navigatorText}>
+                                            <strong>{label}</strong>
+                                        </span>
+                                        <span className={styles.navigatorCount}>{option.count}</span>
+                                    </li>
+                                );
+                            }
+                            const { block, ancestors } = option.entry;
+                            const title = blockTitle(block);
+                            const label = blockLabel(block);
+                            const isHiddenByParent = ancestors.some((ancestor) => !ancestor.visible);
+                            return (
+                                <Fragment key={block.id}>
+                                    {heading}
+                                    <li
+                                        id={optionId(index)}
+                                        role="option"
+                                        aria-selected={isActive}
+                                        className={styles.navigatorOption}
+                                        data-hidden={!block.visible || isHiddenByParent ? "" : undefined}
+                                        style={{ "--indent": option.indent } as CSSProperties}
+                                        onMouseEnter={() => {
+                                            setActiveIndex(index);
+                                            onHover(block.id);
+                                        }}
+                                        onClick={() => choose(option)}
+                                    >
+                                        <span className={styles.navigatorIcon}>{blockTypes[block.type].icon}</span>
+                                        <span className={styles.navigatorText}>
+                                            <strong>{highlight(title, words)}</strong>
+                                            <span>
+                                                {isBrowsing
+                                                    ? title !== label
+                                                        ? label
+                                                        : (blockTypes[block.type].summary(block) ?? "")
+                                                    : ["Page", ...ancestors.map(blockLabel), label].join(" › ")}
+                                            </span>
+                                        </span>
+                                        {!block.visible && <Icon name="eye-off" />}
+                                        {showErrors && hasOwnError(option.entry) && <span className={styles.navigatorErrorDot} />}
+                                        {changedIds.has(block.id) && <span className={styles.changedDot} />}
+                                    </li>
+                                </Fragment>
+                            );
+                        })}
+                        {options.length === 0 && <li className={styles.navigatorEmpty}>No block matches. Try fewer words.</li>}
+                    </ul>
+                    <p className={styles.navigatorFooter}>
+                        <span>
+                            <kbd>↑</kbd>
+                            <kbd>↓</kbd> choose
+                        </span>
+                        <span>
+                            <kbd>↵</kbd> open
+                        </span>
+                        <span>
+                            <kbd>/</kbd> anywhere
+                        </span>
+                    </p>
+                </div>
+            )}
+        </div>
+    );
+}
+
+interface BlockNavigatorToolsProps extends Pick<BlockNavigatorProps, "entries" | "changedIds" | "showErrors"> {
+    onOpenFinder: () => void;
+    /** The editor's own options, e.g. undo and the personal settings. */
+    menu: ReactNode;
+}
+
+/** The finder's button, the number of hidden, invalid, and changed blocks when there are any, and the editor's menu. */
+export function BlockNavigatorTools({ entries, changedIds, showErrors, onOpenFinder, menu }: BlockNavigatorToolsProps) {
+    const counts = countScopes({ entries, changedIds, showErrors });
+    const statusScopes = scopes.filter(({ value }) => counts[value] > 0);
+    return (
+        <>
+            <Tooltip content="Find a block or jump to it · /">
+                <IconButton variant="text" color="secondary" size="small" aria-label="Find a block" onClick={onOpenFinder}>
+                    <Icon name="search" />
+                </IconButton>
+            </Tooltip>
+            {statusScopes.length > 0 && (
+                <Tooltip content={statusScopes.map(({ value, label }) => `${label}: ${counts[value]}`).join(" · ")}>
+                    <button
+                        type="button"
+                        className={styles.navigatorStatus}
+                        aria-label={statusScopes.map(({ value, label }) => `${label}: ${counts[value]}`).join(", ")}
+                        onClick={onOpenFinder}
+                    >
+                        {statusScopes.map(({ value, icon }) => (
+                            <span key={value} className={styles.navigatorStatusItem} data-scope={value}>
+                                {icon}
+                                {counts[value]}
+                            </span>
+                        ))}
+                    </button>
+                </Tooltip>
+            )}
+            {menu}
+        </>
+    );
+}

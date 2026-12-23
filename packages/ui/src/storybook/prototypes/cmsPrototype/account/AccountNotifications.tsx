@@ -9,7 +9,7 @@ import { type NotificationChannel, notificationEvents } from "./accountData";
 
 const channels: { value: NotificationChannel; label: string }[] = [
     { value: "inApp", label: "In the CMS" },
-    { value: "email", label: "E-mail" },
+    { value: "email", label: "Email" },
 ];
 
 type Digest = "immediately" | "daily" | "weekly";
@@ -20,7 +20,7 @@ const digestOptions: { value: Digest; label: string }[] = [
     { value: "weekly", label: "Once a week" },
 ];
 
-/** Which events reach the user, and where: in the CMS's notifications or by e-mail, right away or bundled. */
+/** Which events reach the user, and where: in the CMS's notifications or by email, right away or bundled. */
 export function AccountNotifications() {
     const [choices, setChoices] = useState(() => Object.fromEntries(notificationEvents.map((event) => [event.id, event.defaults])));
     const [digest, setDigest] = useState<Digest>("daily");
@@ -70,10 +70,7 @@ export function AccountNotifications() {
                     </table>
                 </div>
             </Panel>
-            <Panel
-                title="E-mails"
-                description={emailCount === 0 ? "You get no e-mails." : `For ${emailCount} of ${notificationEvents.length} events.`}
-            >
+            <Panel title="Emails" description={emailCount === 0 ? "You get no emails." : `For ${emailCount} of ${notificationEvents.length} events.`}>
                 <Field label="Send them" layout="group" description="Reviews you're asked for always come right away.">
                     <SegmentedControl
                         aria-label="Send them"

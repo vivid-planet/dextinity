@@ -1,3 +1,5 @@
+import type { ComponentType } from "react";
+
 import { Avatar } from "../../../../components/avatar/Avatar";
 import { KeyboardShortcutList } from "../../../../components/keyboardShortcutList/KeyboardShortcutList";
 import { KeyValueList } from "../../../../components/keyValueList/KeyValueList";
@@ -10,7 +12,6 @@ import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
 import { appVersion, documentationHref, identityProvider, keyboardShortcutGroups } from "../../../pageTypes/userSettings";
 import { UserRoleChips } from "../users/CmsUsers";
 import { useCmsUsers } from "../users/CmsUsersContext";
-import { currentUserId } from "../users/usersData";
 import styles from "./account.module.scss";
 import { AccountActivity } from "./AccountActivity";
 import { openSourceLicenses } from "./accountData";
@@ -32,8 +33,8 @@ export const accountSections = [
 export type AccountSection = (typeof accountSections)[number]["value"];
 
 function Profile() {
-    const { users, impersonatedUser } = useCmsUsers();
-    const user = impersonatedUser ?? users.find((candidate) => candidate.id === currentUserId) ?? users[0];
+    const { currentUser, impersonatedUser } = useCmsUsers();
+    const user = impersonatedUser ?? currentUser;
     return (
         <div className={styles.sections}>
             <div className={styles.columns}>
@@ -52,7 +53,7 @@ function Profile() {
                             className={styles.grow}
                             items={[
                                 { key: "Name", value: user.name },
-                                { key: "E-mail", value: user.email },
+                                { key: "Email", value: user.email },
                                 { key: "Sign-in", value: user.source === "entra" ? "Single sign-on with Microsoft" : "Password and passkey" },
                                 { key: "Last sign-in", value: user.lastSignIn ?? "Never" },
                             ]}
@@ -108,7 +109,7 @@ function About() {
     );
 }
 
-const sectionContent: Record<AccountSection, () => React.JSX.Element> = {
+const sectionContent: Record<AccountSection, ComponentType> = {
     profile: Profile,
     preferences: AccountPreferences,
     notifications: AccountNotifications,
@@ -124,8 +125,8 @@ const sectionContent: Record<AccountSection, () => React.JSX.Element> = {
  */
 export function CmsAccount({ section }: { section: AccountSection }) {
     const prototype = usePrototypeNavigation();
-    const { users, impersonatedUser } = useCmsUsers();
-    const user = impersonatedUser ?? users.find((candidate) => candidate.id === currentUserId) ?? users[0];
+    const { currentUser, impersonatedUser } = useCmsUsers();
+    const user = impersonatedUser ?? currentUser;
     const Content = sectionContent[section];
     return (
         <PageTypeShell currentId="account">

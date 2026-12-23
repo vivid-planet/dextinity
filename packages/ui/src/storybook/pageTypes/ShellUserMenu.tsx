@@ -118,18 +118,20 @@ export function ShellUserMenu() {
                 footer={
                     <>
                         <span>Version {appVersion.version}</span>
-                        <span aria-hidden="true">·</span>
-                        <Link
-                            href="#account/about"
-                            onClick={(event) => {
-                                event.preventDefault();
-                                if (accountPageId != null) {
-                                    navigate(`${accountPageId}/about`);
-                                }
-                            }}
-                        >
-                            About & licenses
-                        </Link>
+                        {accountPageId != null && (
+                            <>
+                                <span aria-hidden="true">·</span>
+                                <Link
+                                    href={`#${accountPageId}/about`}
+                                    onClick={(event) => {
+                                        event.preventDefault();
+                                        navigate(`${accountPageId}/about`);
+                                    }}
+                                >
+                                    About & licenses
+                                </Link>
+                            </>
+                        )}
                     </>
                 }
             >

@@ -53,6 +53,7 @@ function useMediaQuery(query: string | undefined) {
             return () => mediaQuery.removeEventListener("change", onChange);
         },
         () => (query != null ? window.matchMedia(query).matches : false),
+        () => false,
     );
 }
 

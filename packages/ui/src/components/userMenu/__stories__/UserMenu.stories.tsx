@@ -71,7 +71,6 @@ const meta = {
         onOpenChange: fn(),
         children: <UserSettings />,
         onLogout: fn(),
-        footer: "Version 10.17.0",
     },
     argTypes: {
         placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end"] },
@@ -112,12 +111,21 @@ export const Open: Story = {
 };
 
 /**
+ * A quiet line below the logout, e.g. the app's version.
+ */
+export const WithFooter: Story = {
+    args: {
+        open: true,
+        footer: "Version 10.17.0",
+    },
+};
+
+/**
  * Only who is signed in and the logout.
  */
 export const WithoutSettings: Story = {
     args: {
         open: true,
         children: undefined,
-        footer: undefined,
     },
 };

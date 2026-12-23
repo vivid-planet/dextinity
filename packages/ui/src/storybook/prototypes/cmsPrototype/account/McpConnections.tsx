@@ -49,7 +49,9 @@ function ConnectClientDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 export function McpConnections() {
     const [connections, setConnections] = useState(initialMcpConnections);
     const [connectOpen, setConnectOpen] = useState(false);
+    // The connection stays set while the dialog closes, so its name doesn't disappear from the title
     const [revoking, setRevoking] = useState<McpConnection | null>(null);
+    const [revokeOpen, setRevokeOpen] = useState(false);
 
     return (
         <Panel
@@ -85,7 +87,15 @@ export function McpConnections() {
                             <Chip size="small" variant="outlined" color={connection.access === "write" ? "warning" : "secondary"}>
                                 {mcpAccessLabels[connection.access].label}
                             </Chip>
-                            <Button variant="text" color="error" size="small" onClick={() => setRevoking(connection)}>
+                            <Button
+                                variant="text"
+                                color="error"
+                                size="small"
+                                onClick={() => {
+                                    setRevoking(connection);
+                                    setRevokeOpen(true);
+                                }}
+                            >
                                 Disconnect
                             </Button>
                         </li>
@@ -94,15 +104,15 @@ export function McpConnections() {
             )}
             <ConnectClientDialog key={connectOpen ? "open" : "closed"} open={connectOpen} onOpenChange={setConnectOpen} />
             <ConfirmDialog
-                open={revoking != null}
-                onOpenChange={(open) => !open && setRevoking(null)}
+                open={revokeOpen}
+                onOpenChange={setRevokeOpen}
                 title={`Disconnect ${revoking?.client ?? ""}?`}
                 description="It can't reach the CMS anymore until you connect it again. What it changed stays."
                 confirmLabel="Disconnect"
                 color="error"
                 onConfirm={() => {
                     setConnections((current) => current.filter((connection) => connection.id !== revoking?.id));
-                    setRevoking(null);
+                    setRevokeOpen(false);
                 }}
             />
         </Panel>

@@ -119,6 +119,10 @@ export { RootBlockDataScalar } from "./blocks/rootBlocks/root-block-data.scalar.
 export { RootBlockInputScalar } from "./blocks/rootBlocks/root-block-input.scalar.js";
 export { blockToMikroOrmFullText, getSearchTextFromBlock, type SearchText, type WeightedSearchText } from "./blocks/search/get-search-text.js";
 export {
+    createDraftJsToTipTapRichTextConverter,
+    type DraftJsToTipTapRichTextConverterOptions,
+} from "./blocks/tipTap/createDraftJsToTipTapRichTextConverter.js";
+export {
     createTipTapRichTextBlock,
     type CreateTipTapRichTextBlockOptions,
     type TipTapRichTextBlockContent,

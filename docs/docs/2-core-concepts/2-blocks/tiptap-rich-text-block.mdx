@@ -707,6 +707,51 @@ export const Mention = Node.create({
 
 On the site, render the content with `renderTipTapRichText` from `@dextinity/site-react`, the same way as the block's content.
 
+### Migrating existing Draft.js content
+
+Content stored by a field of `@dextinity/admin-rte`, e.g. one created with `createRteField`, is raw Draft.js content, by default as a JSON string. Convert it in a database migration with `createDraftJsToTipTapRichTextConverter` from `@dextinity/cms-api`. Pass the same options as to the `IsTipTapRichText` of the field, and `textBlockMap`, `listItemMap` and `inlineStyleMap` to [map custom Draft.js styles](#mapping-custom-draftjs-styles):
+
+```ts title="Migration20270101120000.ts"
+import { createDraftJsToTipTapRichTextConverter } from "@dextinity/cms-api";
+import { Migration } from "@mikro-orm/migrations";
+import { IsUrl } from "class-validator";
+
+class UrlLinkData {
+    @IsUrl()
+    url: string;
+}
+
+export class Migration20270101120000 extends Migration {
+    async up(): Promise<void> {
+        const convert = createDraftJsToTipTapRichTextConverter({ link: UrlLinkData });
+
+        const manufacturers = await this.execute(
+            `select "id", "description" from "Manufacturer" where "description" <> ''`,
+        );
+        await this.execute(
+            `alter table "Manufacturer" alter column "description" type jsonb using null`,
+        );
+
+        for (const { id, description } of manufacturers) {
+            try {
+                await this.execute(`update "Manufacturer" set "description" = ? where "id" = ?`, [
+                    JSON.stringify(await convert(description)),
+                    id,
+                ]);
+            } catch (error) {
+                throw new Error(`Can't convert the description of manufacturer ${id}`, {
+                    cause: error,
+                });
+            }
+        }
+    }
+}
+```
+
+The converter throws if the converted content isn't valid for the options, e.g. because of an invalid URL, so the migration fails instead of losing content. Formatting that the options don't enable doesn't throw: its text is kept, but the formatting is lost. Enable every feature the old field supported, for instance `underline`, which is off by default. Block quotes become paragraphs, and entities other than `LINK` become plain text.
+
+Run the migration on a copy of your production data and review the result before deploying.
+
 ### Building your own editor
 
 To store the content in another format, e.g. Markdown or HTML, create a TipTap editor with TipTap's own extensions and show it with the parts of `TipTapRichTextEditor`: `TipTapRichTextEditorFrame` around the content, and a toolbar built from `TipTapRichTextEditorToolbar`, `TipTapRichTextEditorToolbarGroup`, `TipTapRichTextEditorToolbarButton` and `TipTapRichTextEditorToolbarSelect`. The parts don't use the editor's options: the toolbar shows what you put into it, so offer only what the editor's extensions support.

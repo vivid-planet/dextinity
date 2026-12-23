@@ -8,6 +8,7 @@ import {
     describeValidationErrors,
     IsTipTapContent,
     resolveTipTapOptions,
+    type TipTapResolvedOptions,
 } from "./createTipTapRichTextBlock.js";
 import { buildEmptyTipTapDoc } from "./migrations/convertDraftJsToTipTap.js";
 
@@ -41,6 +42,13 @@ export interface IsTipTapRichTextOptions extends Omit<
     extensions?: Extensions;
 }
 
+export function resolveIsTipTapRichTextOptions(options: IsTipTapRichTextOptions): TipTapResolvedOptions {
+    return {
+        ...resolveTipTapOptions({ nonBreakingSpace: false, softHyphen: false, ...options, link: undefined }),
+        link: !!options.link,
+    };
+}
+
 /**
  * Validates TipTap JSON content stored outside of a block, e.g. by `TipTapRichTextEditorField` in the Admin.
  *
@@ -48,10 +56,7 @@ export interface IsTipTapRichTextOptions extends Omit<
  */
 export function IsTipTapRichText(options: IsTipTapRichTextOptions = {}, validationOptions?: ValidationOptions) {
     const { link: LinkData, inlineStyles = [], placeholders = [], maxTextBlocks, listLevelMax, extensions = [] } = options;
-    const resolvedOptions = {
-        ...resolveTipTapOptions({ nonBreakingSpace: false, softHyphen: false, ...options, link: undefined }),
-        link: !!LinkData,
-    };
+    const resolvedOptions = resolveIsTipTapRichTextOptions(options);
     const schema = getSchema(
         buildExtensions({
             resolvedOptions,

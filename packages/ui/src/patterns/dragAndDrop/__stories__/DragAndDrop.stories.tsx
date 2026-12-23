@@ -183,6 +183,7 @@ function DragAndDropPage() {
                             description: `Files and folders onto folders, also in the sidebar and path bar. Several with ${formatKeyboardShortcut("mod+a", apple)[0]}/⇧.`,
                         },
                         { title: "Blocks", description: "Order by the grip." },
+                        { title: "Table", description: "Order the rows by their handle, while no column is sorted." },
                         { title: "Upload", description: "Files from the computer onto the list." },
                     ]}
                 />
@@ -206,6 +207,7 @@ function DragAndDropPage() {
                 keyboardShortcuts={[
                     { keyboardShortcut: ["mod+x", "mod+v"], description: "Cut and paste (page tree)" },
                     { keyboardShortcut: ["ArrowUp", "ArrowDown"], description: "Move a block (on its grip)" },
+                    { keyboardShortcut: ["Space", "ArrowUp", "ArrowDown"], description: "Pick up and move a table row (on its handle)" },
                     { keys: ["Right-click"], description: "Move to … (finder)" },
                 ]}
             />
@@ -224,7 +226,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    "Moving in the tree, in the finder, and between blocks. `TreeView` (`draggable`) and `BlockList` handle dragging and its keyboard alternative; `useUndoToast` reports each move with Undo.",
+                    "Moving in the tree, in the finder, between blocks, and in a table. `TreeView` (`draggable`), `BlockList`, and `Table` (`onRowMove` with `reorderColumn`) handle dragging and its keyboard alternative; `useUndoToast` reports each move with Undo.",
             },
         },
     },

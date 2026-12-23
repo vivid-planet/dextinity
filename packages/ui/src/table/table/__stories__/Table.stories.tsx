@@ -964,63 +964,6 @@ export const Selection: Story = {
     },
 };
 
-function RowReorderingRender(args: TableStoryArgs) {
-    interface Category {
-        id: string;
-        name: string;
-        products: number;
-    }
-    const [categories, setCategories] = useState<Category[]>([
-        { id: "shoes", name: "Shoes", products: 48 },
-        { id: "shirts", name: "Shirts", products: 112 },
-        { id: "jackets", name: "Jackets", products: 23 },
-        { id: "bags", name: "Bags", products: 31 },
-    ]);
-    const [sorting, setSorting] = useState<SortingState>([]);
-    const columns = useMemo(() => {
-        const columnHelper = createColumnHelper<DefaultTableFeatures, Category>();
-        return columnHelper.columns([
-            columnHelper.display(reorderColumn({ getRowName: (row) => row.original.name })),
-            columnHelper.accessor("name", { header: "Name", minSize: 200 }),
-            columnHelper.accessor("products", { header: "Products", size: 120, meta: { align: "end" } }),
-        ]);
-    }, []);
-    const table = useTable({
-        columns,
-        data: categories,
-        getRowId: (category) => category.id,
-        state: { sorting },
-        onSortingChange: setSorting,
-    });
-    const { toasts, add, dismiss } = useToasts();
-    const { perform } = useUndoToast({ addToast: add });
-
-    return (
-        <>
-            <Panel>
-                <Table
-                    {...args}
-                    aria-label="Categories"
-                    table={table}
-                    onRowMove={(move) => {
-                        args.onRowMove?.(move);
-                        const previous = categories;
-                        const next = [...categories];
-                        next.splice(move.toIndex, 0, ...next.splice(move.fromIndex, 1));
-                        perform({
-                            run: () => setCategories(next),
-                            undo: () => setCategories(previous),
-                            message: `“${categories[move.fromIndex].name}” moved`,
-                            icon: <Icon name="move" />,
-                        });
-                    }}
-                />
-            </Panel>
-            <ToastViewport toasts={toasts} onDismiss={dismiss} />
-        </>
-    );
-}
-
 function namesOf(table: HTMLElement) {
     return within(table)
         .getAllByRole("row")
@@ -1036,7 +979,62 @@ function namesOf(table: HTMLElement) {
  */
 export const RowReordering: Story = {
     args: { onRowMove: fn() },
-    render: RowReorderingRender,
+    render: function Render(args: TableStoryArgs) {
+        interface Category {
+            id: string;
+            name: string;
+            products: number;
+        }
+        const [categories, setCategories] = useState<Category[]>([
+            { id: "shoes", name: "Shoes", products: 48 },
+            { id: "shirts", name: "Shirts", products: 112 },
+            { id: "jackets", name: "Jackets", products: 23 },
+            { id: "bags", name: "Bags", products: 31 },
+        ]);
+        const [sorting, setSorting] = useState<SortingState>([]);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, Category>();
+            return columnHelper.columns([
+                columnHelper.display(reorderColumn({ getRowName: (row) => row.original.name })),
+                columnHelper.accessor("name", { header: "Name", minSize: 200 }),
+                columnHelper.accessor("products", { header: "Products", size: 120, meta: { align: "end" } }),
+            ]);
+        }, []);
+        const table = useTable({
+            columns,
+            data: categories,
+            getRowId: (category) => category.id,
+            state: { sorting },
+            onSortingChange: setSorting,
+        });
+        const { toasts, add, dismiss } = useToasts();
+        const { perform } = useUndoToast({ addToast: add });
+
+        return (
+            <>
+                <Panel>
+                    <Table
+                        {...args}
+                        aria-label="Categories"
+                        table={table}
+                        onRowMove={(move) => {
+                            args.onRowMove?.(move);
+                            const previous = categories;
+                            const next = [...categories];
+                            next.splice(move.toIndex, 0, ...next.splice(move.fromIndex, 1));
+                            perform({
+                                run: () => setCategories(next),
+                                undo: () => setCategories(previous),
+                                message: `“${categories[move.fromIndex].name}” moved`,
+                                icon: <Icon name="move" />,
+                            });
+                        }}
+                    />
+                </Panel>
+                <ToastViewport toasts={toasts} onDismiss={dismiss} />
+            </>
+        );
+    },
     play: async ({ args, canvas }) => {
         const table = canvas.getByRole("table", { name: "Categories" });
 
@@ -1087,7 +1085,7 @@ export const RowReordering: Story = {
  */
 export const RowReorderingByDragging: Story = {
     args: { onRowMove: fn() },
-    render: RowReorderingRender,
+    render: RowReordering.render,
     play: async ({ args, canvas }) => {
         const table = canvas.getByRole("table", { name: "Categories" });
         const rows = () => within(table).getAllByRole("row").slice(1);

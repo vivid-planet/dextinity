@@ -1,4 +1,3 @@
-import type { RowData, Table as TanStackTable, TableFeatures } from "@tanstack/react-table";
 import { createContext, type DragEvent, type HTMLAttributes, type ReactNode, useContext, useEffect, useState } from "react";
 
 import styles from "./Table.module.scss";
@@ -61,16 +60,6 @@ export function useRowReorderContext() {
     return useContext(RowReorderContext);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
-}
-
-function isSorted(table: object) {
-    const atom = "atoms" in table && isRecord(table.atoms) ? table.atoms.sorting : undefined;
-    const sorting: unknown = isRecord(atom) && typeof atom.get === "function" ? atom.get() : undefined;
-    return Array.isArray(sorting) && sorting.length > 0;
-}
-
 function toIndexOf(fromIndex: number, insertionIndex: number) {
     return insertionIndex > fromIndex ? insertionIndex - 1 : insertionIndex;
 }
@@ -80,8 +69,8 @@ type RowReorderRowProps = Pick<HTMLAttributes<HTMLTableRowElement>, "onDragOver"
     "data-dragging"?: "";
 };
 
-interface UseRowReorderOptions<TFeatures extends TableFeatures, TData extends RowData> {
-    table: TanStackTable<TFeatures, TData>;
+interface UseRowReorderOptions {
+    sorted: boolean;
     rows: ReorderableRow[];
     onRowMove: ((move: TableRowMove) => void) | undefined;
 }
@@ -89,12 +78,7 @@ interface UseRowReorderOptions<TFeatures extends TableFeatures, TData extends Ro
 /**
  * The state of moving rows by dragging or with the keyboard, shared by `Table` and the handles of `reorderColumn`.
  */
-export function useRowReorder<TFeatures extends TableFeatures, TData extends RowData>({
-    table,
-    rows,
-    onRowMove,
-}: UseRowReorderOptions<TFeatures, TData>) {
-    const sorted = isSorted(table);
+export function useRowReorder({ sorted, rows, onRowMove }: UseRowReorderOptions) {
     const enabled = onRowMove != null && !sorted;
     const [draggedRowId, setDraggedRowId] = useState<string>();
     const [dropTarget, setDropTarget] = useState<DropTarget>();
@@ -102,12 +86,12 @@ export function useRowReorder<TFeatures extends TableFeatures, TData extends Row
     const [announcement, setAnnouncement] = useState("");
     const [focusHandleRowId, setFocusHandleRowId] = useState<string>();
 
-    const pickedUpGone = pickedUp != null && (!enabled || !rows.some((row) => row.id === pickedUp.rowId));
+    const isPickedUpRowGone = pickedUp != null && (!enabled || !rows.some((row) => row.id === pickedUp.rowId));
     useEffect(() => {
-        if (pickedUpGone) {
+        if (isPickedUpRowGone) {
             setPickedUp(undefined);
         }
-    }, [pickedUpGone]);
+    }, [isPickedUpRowGone]);
 
     const move = (rowId: string, toIndex: number) => {
         const row = rows.find((candidate) => candidate.id === rowId);
@@ -126,7 +110,7 @@ export function useRowReorder<TFeatures extends TableFeatures, TData extends Row
         sorted,
         rows,
         draggedRowId,
-        pickedUp: pickedUpGone ? undefined : pickedUp,
+        pickedUp: isPickedUpRowGone ? undefined : pickedUp,
         focusHandleRowId,
         onHandleFocused: () => setFocusHandleRowId(undefined),
         startDrag: (rowId) => {
@@ -160,7 +144,7 @@ export function useRowReorder<TFeatures extends TableFeatures, TData extends Row
     };
 
     function keyboardDropOf(rowId: string): DropTarget["position"] | undefined {
-        if (pickedUp == null || pickedUpGone) {
+        if (pickedUp == null || isPickedUpRowGone) {
             return undefined;
         }
         const origin = rows.findIndex((row) => row.id === pickedUp.rowId);
@@ -175,10 +159,10 @@ export function useRowReorder<TFeatures extends TableFeatures, TData extends Row
             return {};
         }
         const pointerDrop = dropTarget?.rowId === row.id ? dropTarget.position : undefined;
-        const lifted = draggedRowId === row.id || (pickedUp != null && !pickedUpGone && pickedUp.rowId === row.id);
+        const isLifted = draggedRowId === row.id || (pickedUp != null && !isPickedUpRowGone && pickedUp.rowId === row.id);
         return {
             "data-drop": pointerDrop ?? keyboardDropOf(row.id),
-            "data-dragging": lifted ? "" : undefined,
+            "data-dragging": isLifted ? "" : undefined,
             onDragOver: (event: DragEvent<HTMLTableRowElement>) => {
                 rowProps?.onDragOver?.(event);
                 const dragged = rows.find((candidate) => candidate.id === draggedRowId);

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { TableActionsCell } from "../../../components/table/TableActionsCell";
 import { actionsColumn } from "../actionsColumn";
+import { reorderColumn } from "../reorderColumn";
 import { selectionColumn } from "../selectionColumn";
 import { Table, type TableProps } from "../Table";
 import { type DefaultTableFeatures, useTable } from "../useTable";
@@ -29,6 +30,11 @@ const columns = columnHelper.columns([
             </TableActionsCell>
         ),
     }),
+]);
+
+const reorderableColumns = columnHelper.columns([
+    columnHelper.display(reorderColumn({ getRowName: (row) => row.original.title })),
+    columnHelper.accessor("title", { header: "Title" }),
 ]);
 
 function JobAdsTable({
@@ -244,5 +250,33 @@ describe("Table", () => {
         render(<JobAdsTable jobAds={[{ id: "1", title: "Senior UX Designer", applicants: 12 }]} loading />);
 
         expect(screen.getByRole("row", { name: /Senior UX Designer/ })).toBeVisible();
+    });
+
+    it("renders the contract of a row that is picked up and moved with its handle", () => {
+        function ReorderableTable() {
+            const table = useTable({
+                columns: reorderableColumns,
+                data: [
+                    { id: "1", title: "Senior UX Designer", applicants: 12 },
+                    { id: "2", title: "Frontend Developer", applicants: 31 },
+                ],
+                getRowId: (jobAd) => jobAd.id,
+            });
+            return <Table table={table} aria-label="Job ads" onRowMove={vi.fn()} />;
+        }
+        render(<ReorderableTable />);
+
+        const handle = screen.getByRole("button", { name: "Move Senior UX Designer" });
+        const [, pickedUpRow, targetRow] = screen.getAllByRole("row");
+        expect(handle).toHaveClass("dextinityRowReorderHandle");
+        expect(handle).not.toHaveAttribute("data-pickedup");
+        expect(pickedUpRow).not.toHaveAttribute("data-dragging");
+
+        fireEvent.keyDown(handle, { key: " " });
+        fireEvent.keyDown(handle, { key: "ArrowDown" });
+
+        expect(handle).toHaveAttribute("data-pickedup", "");
+        expect(pickedUpRow).toHaveAttribute("data-dragging", "");
+        expect(targetRow).toHaveAttribute("data-drop", "after");
     });
 });

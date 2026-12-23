@@ -252,7 +252,7 @@ export function Table<TFeatures extends TableFeatures, TData extends RowData>({
     });
     const rows = table.getRowModel().rows;
     const showsEmptyState = rows.length === 0 && !ownerState.loading && hasRenderableContent(emptyState);
-    const rowReorder = useRowReorder({ table, rows, onRowMove });
+    const rowReorder = useRowReorder({ sorted: sortedColumnIdsOf(table).length > 0, rows, onRowMove });
     const {
         emptyState: emptyStateSlotProps,
         placeholderRow: placeholderRowSlotProps,

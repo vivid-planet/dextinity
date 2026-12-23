@@ -86,6 +86,7 @@ export class RedirectsService {
                                     type: "internal",
                                     props: {
                                         targetPageId: node.id,
+                                        targetPageAnchor: null,
                                     },
                                 },
                             ],

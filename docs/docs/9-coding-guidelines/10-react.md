@@ -7,9 +7,11 @@ sidebar_position: -5
 
 - Follow the best practices described in the [official React documentation](https://react.dev/).
 - Prefer Function Components over Class Components.
-- Create one file per "logical component." Multiple Function Components per file are allowed for structuring, styling, etc.
+- Create one file per "logical component."
+  Multiple Function Components per file are allowed for structuring, styling, etc.
 - Always use JSX (use React's `createElement` only to render a component taken from a prop or variable).
-- Use React's `PropsWithChildren` instead of defining children manually. Declare `children` yourself only when you document it with TSDoc, e.g. in a component library, where the props table shows its description.
+- Use React's `PropsWithChildren` instead of defining children manually.
+  Declare `children` yourself only when you document it with TSDoc, e.g. in a component library, where the props table shows its description.
 - How to structure folders: "Move files around until it feels right."
   Recommendation: separate by modules instead of by type ([File Structure – React](https://legacy.reactjs.org/docs/faq-structure.html#grouping-by-features-or-routes)).
 
@@ -289,7 +291,8 @@ import Icon from "../assets/icon.svg"
 
 :::
 
-**Background:** SVGs imported as modules end up in the JS bundle, which increases download and compile time. Additionally, when used as `<img>` tags, they cannot be manipulated (e.g., changing path color).
+**Background:** SVGs imported as modules end up in the JS bundle, which increases download and compile time.
+Additionally, when used as `<img>` tags, they cannot be manipulated (e.g., changing path color).
 
 ## Common Bugs
 
@@ -299,7 +302,8 @@ These are common pitfalls, not strict rules that must always be followed.
 
 ### Conditional rendering
 
-Don't use the `&&` syntax when rendering, depending on a number. The value `0` will be rendered by React.
+Don't use the `&&` syntax when rendering, depending on a number.
+The value `0` will be rendered by React.
 
 Instead, compare the value to 0 or use the ternary operator (`? :`).
 
@@ -359,7 +363,8 @@ const Foo = (jobs) => {
 
 :::
 
-**Explanation:** They are recreated on every render and can lead to performance issues. (See also [Hooks API Reference – React](https://legacy.reactjs.org/docs/hooks-reference.html#usecallback))
+**Explanation:** They are recreated on every render and can lead to performance issues.
+(See also [Hooks API Reference – React](https://legacy.reactjs.org/docs/hooks-reference.html#usecallback))
 
 :::tip Good
 
@@ -464,8 +469,8 @@ function UserDetail({ id }: { id: string }) {
 
 :::
 
-**Explanation:** The child component should define for itself which fields of a GraphQL object it needs (and not rely on the parent component’s query!). This way,
-the child component is not directly affected by changes in the parent query, for example if a field is no longer queried.
+**Explanation:** The child component should define for itself which fields of a GraphQL object it needs (and not rely on the parent component’s query!).
+This way, the child component is not directly affected by changes in the parent query, for example if a field is no longer queried.
 
 ## Further reading / sources:
 

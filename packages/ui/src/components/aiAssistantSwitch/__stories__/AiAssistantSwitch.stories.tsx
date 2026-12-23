@@ -67,8 +67,16 @@ export const Default: Story = {
         await expect(control).toHaveAttribute("aria-checked", "true");
         await userEvent.keyboard(" ");
         await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(false));
-        await userEvent.hover(control);
-        await expect(await screen.findByRole("tooltip")).toHaveTextContent("AI assistant");
+        // The tooltip opens only when the pointer rests on the switch for its delay, and a stray event of the browser in that time
+        // cancels the hover, so hover again until it opens
+        await waitFor(
+            async () => {
+                await userEvent.unhover(control);
+                await userEvent.hover(control);
+                await expect(await screen.findByRole("tooltip")).toHaveTextContent("AI assistant");
+            },
+            { timeout: 5000 },
+        );
     },
 };
 

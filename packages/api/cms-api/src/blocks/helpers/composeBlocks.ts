@@ -42,7 +42,7 @@ export function composeBlocks<BlockMap extends BaseBlockMap>(
     { blocks }: Options<BlockMap>,
     name: string,
 ): Block<BlockDataInterface, CompositeBlockInputInterface<BlockMap>> {
-    @BlockDataMigrationVersion(MIGRATE.version)
+    @BlockDataMigrationVersion({ version: MIGRATE.version })
     class CompositeBlock extends BlockData implements BlockDataInterface {
         public _blockMap: Record<keyof BlockMap, BlockDataInterface>;
 

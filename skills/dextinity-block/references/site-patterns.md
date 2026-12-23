@@ -1,6 +1,9 @@
 # Site Block Patterns
 
-Dextinity-specific conventions for the site layer. All site blocks live in `{BlockName}Block.tsx` (PascalCase) under `site/src/`, typically `documents/pages/blocks/` or `common/blocks/`.
+Dextinity-specific conventions for the site layer.
+All site blocks live in `{BlockName}Block.tsx` (PascalCase) under `site/src/`, typically `documents/pages/blocks/` or `common/blocks/`.
+Their styles go in `{BlockName}Block.module.scss` next to the block file.
+A nested block that only one block file uses, such as `AccordionContentBlock`, gets a descriptive PascalCase name and is not exported.
 
 Skip site block creation when the project has no site package (see [Step 2](../SKILL.md#step-2--discover-the-project) for how to detect one).
 
@@ -11,7 +14,7 @@ Skip site block creation when the project has no site package (see [Step 2](../S
 ```tsx
 import {
     BlocksBlock,
-    hasRichTextBlockContent,
+    hasTipTapRichTextContent,
     ListBlock,
     OneOfBlock,
     OptionalBlock,
@@ -30,7 +33,9 @@ import { type MyBlockData } from "@src/blocks.generated";
 
 ## withPreview
 
-Wrap **every** site block with `withPreview`. This enables the admin preview overlay. The `label` appears in the overlay.
+Wrap **every** site block with `withPreview`.
+This enables the admin preview overlay.
+The `label` is a short, human-readable name that the overlay shows, for example `"Stage"` or `"Feature Item"`.
 
 ```tsx
 export const MyBlock = withPreview(
@@ -70,11 +75,11 @@ Always pass `aspectRatio`. Optionally pass `sizes` for responsive images:
 
 ## Guarding Optional Content
 
-**Rich text** — always use `hasRichTextBlockContent`. Never render a `RichTextBlock` without this guard:
+**Rich text** — always use `hasTipTapRichTextContent`, which takes the block's `tipTapContent`. Never render a `RichTextBlock` without this guard:
 
 ```tsx
 {
-    hasRichTextBlockContent(description) && <RichTextBlock data={description} />;
+    hasTipTapRichTextContent(description.tipTapContent) && <RichTextBlock data={description} />;
 }
 ```
 
@@ -185,18 +190,3 @@ Add `"use client"` at the top of the file when the block uses:
 - `usePreview()` from `@dextinity/site-nextjs`
 
 Most simple composite and list blocks do **not** need `"use client"`.
-
----
-
-## Naming Conventions
-
-| Element                | Convention                                               | Example                             |
-| ---------------------- | -------------------------------------------------------- | ----------------------------------- |
-| File name              | PascalCase ending in `Block.tsx`                         | `ProductCardBlock.tsx`              |
-| Exported constant      | `{BlockName}Block`                                       | `ProductCardBlock`                  |
-| `withPreview` label    | Short human-readable name                                | `"Stage"`, `"Feature Item"`         |
-| `supportedBlocks` keys | camelCase, matching API and Admin keys exactly           | `richText`, `heading`               |
-| CSS module file        | `{BlockName}Block.module.scss`                           | `ProductCardBlock.module.scss`      |
-| Data type import       | `type {BlockName}BlockData` from `@src/blocks.generated` | `type ProductCardBlockData`         |
-| PageContent wrapper    | `PageContent{BlockName}Block`                            | `PageContentStandaloneHeadingBlock` |
-| Local/nested blocks    | Descriptive PascalCase, not exported                     | `AccordionContentBlock`             |

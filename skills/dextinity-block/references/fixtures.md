@@ -231,7 +231,7 @@ Match the faker method to the field's semantic purpose. A headline should be a f
 | Eyebrow / label             | `faker.lorem.words({ min: 2, max: 5 })`             | Compact label text                                              |
 | Link text / button text     | `faker.lorem.words({ min: 1, max: 3 })`             | Very short                                                      |
 | Sentence (fact, caption)    | `faker.lorem.sentence()`                            | Single sentence                                                 |
-| Paragraph / body text       | `faker.lorem.paragraph()`                           | Inside RichText Draft content blocks                            |
+| Paragraph / body text       | `faker.lorem.paragraph()`                           | Inside the text blocks of a RichText                            |
 | Anchor name                 | `faker.word.words(3)`                               | Short identifier                                                |
 | Enum                        | `faker.helpers.arrayElement(Object.values(MyEnum))` | Import the enum from the block file                             |
 | Boolean                     | `faker.datatype.boolean()`                          |                                                                 |
@@ -244,64 +244,92 @@ Match the faker method to the field's semantic purpose. A headline should be a f
 
 ---
 
-## RichText (Draft.js) Fixture Pattern
+## RichText Fixture Pattern
 
-RichText blocks use Draft.js structure. Generate the content inline using `draftContent` with `blocks` and `entityMap`.
+Rich text blocks store TipTap JSON in `tipTapContent`: a `doc` node that contains the paragraphs, headings and lists.
 
-> **Important:** The `type` value in each Draft.js block must match a block type actually defined in the project's `RichTextBlock`. **Always check the project's Admin-side `RichTextBlock` configuration** (its `blocktypeMap` and `standardBlockType`) before writing fixture data. The examples below use `"paragraph-standard"` and `"header-one"` as illustrations — these types may not exist in the current project. Even `"unstyled"` (the Draft.js default) may be absent if the project overrides `standardBlockType` with a custom type. Use whichever type the project actually defines.
+> **Important:** The content must match the options of the block's `createTipTapRichTextBlock` call in the **API**. **Always check them** before writing fixture data. The names below (`"paragraph"`, `"heading-1"`) are the defaults. A project that sets `textBlocks` may use others.
 
 ### Paragraph Content
 
 ```ts
-// "paragraph-standard" is an example — use the actual paragraph block type from the project's RichTextBlock definition
-const generateParagraphRichText = () => ({
-    draftContent: {
-        blocks: [
-            {
-                key: faker.string.uuid(),
-                text: faker.lorem.paragraph(),
-                type: "paragraph-standard",
-                depth: 0,
-                inlineStyleRanges: [],
-                entityRanges: [],
-                data: {},
+import { faker } from "@faker-js/faker";
+import { Injectable } from "@nestjs/common";
+import { type ExtractBlockInputFactoryProps } from "@dextinity/cms-api";
+import { type RichTextBlock } from "@src/common/blocks/rich-text.block.js";
+import { type BlockFixture } from "../block-fixture.type.js";
+
+@Injectable()
+export class RichTextBlockFixtureService implements BlockFixture {
+    async generateBlockInput(): Promise<ExtractBlockInputFactoryProps<typeof RichTextBlock>> {
+        return {
+            tipTapContent: {
+                type: "doc",
+                content: Array.from({ length: faker.number.int({ min: 1, max: 3 }) }, () => ({
+                    type: "textBlock",
+                    attrs: { textBlock: "paragraph" },
+                    content: [{ type: "text", text: faker.lorem.paragraph() }],
+                })),
             },
-        ],
-        entityMap: {},
-    },
-});
+        };
+    }
+}
 ```
+
+For a block with `maxTextBlocks: 1`, generate exactly one text block.
 
 ### Heading Content
 
 ```ts
-// "header-one" is an example — verify that heading block types exist in the project's RichTextBlock definition
 const generateHeadingRichText = () => ({
-    draftContent: {
-        blocks: [
+    tipTapContent: {
+        type: "doc",
+        content: [
             {
-                key: faker.string.uuid(),
-                text: faker.lorem.words({ min: 3, max: 9 }),
-                type: "header-one",
-                depth: 0,
-                inlineStyleRanges: [],
-                entityRanges: [],
-                data: {},
+                type: "textBlock",
+                attrs: { textBlock: faker.helpers.arrayElement(["heading-1", "heading-2", "heading-3"]) },
+                content: [{ type: "text", text: faker.lorem.words({ min: 3, max: 9 }) }],
             },
         ],
-        entityMap: {},
     },
 });
 ```
 
+### Formatted Text, Links and Lists
+
+Formats and links are `marks` of a text node. The `data` of a `link` mark is the input of the project's link block, so generate it with the link block's fixture service:
+
+```ts
+const paragraphWithLink = {
+    type: "textBlock",
+    attrs: { textBlock: "paragraph" },
+    content: [
+        { type: "text", text: "Read the " },
+        {
+            type: "text",
+            text: "documentation",
+            marks: [{ type: "bold" }, { type: "link", attrs: { data: await this.linkBlockFixtureService.generateBlockInput() } }],
+        },
+    ],
+};
+
+const list = {
+    type: "bulletList", // or "orderedList"
+    content: Array.from({ length: 3 }, () => ({
+        type: "listItem",
+        content: [{ type: "textBlock", attrs: { textBlock: "paragraph" }, content: [{ type: "text", text: faker.lorem.sentence() }] }],
+    })),
+};
+```
+
 ### Notes
 
-- **Always check the project's `RichTextBlock` configuration** to determine which block types are valid. The `type` field must exactly match a type that the block defines — either through `blocktypeMap` or as a standard Draft.js type that is explicitly supported.
-- `"paragraph-standard"` and `"paragraph-small"` are project-defined custom types and will not exist in every project.
-- `"header-one"` through `"header-six"` are standard Draft.js types but only valid if the project's RichTextBlock actually includes them in `supports`.
-- `"unstyled"` is the Draft.js default but may be suppressed if the project sets a custom `standardBlockType` — in that case it is not a valid choice for fixture data either.
-- Always include `key`, `depth: 0`, `inlineStyleRanges: []`, `entityRanges: []`, and `data: {}`.
-- Wrap the content in `{ draftContent: { blocks: [...], entityMap: {} } }`.
+- `attrs.textBlock` must be the `name` of a text block the block allows. Inside a list item, only text blocks with the tag `p` are valid.
+- `attrs.textBlockStyle` is optional and must be one of the `styles` of the text block, or of the list for a list item.
+- `attrs.textAlign` is only valid if the block enables the alignment.
+- Mark types are `bold`, `italic`, `underline`, `strike`, `superscript`, `subscript`, `link` and `inlineStyle` (with `attrs: { type: "…" }`). Use only the ones the block enables.
+- An empty rich text still contains one text block: `{ type: "doc", content: [{ type: "textBlock", attrs: { textBlock: "paragraph" } }] }`. A `doc` without content and a text node with an empty `text` are invalid.
+- Fixtures that call `transformToBlockData()` on the input don't validate it. Invalid content is saved and only fails when an editor saves the page.
 
 ---
 
@@ -404,7 +432,7 @@ const variant = faker.helpers.arrayElement(Object.values(Variant));
 
 return {
     variant,
-    subtitle: variant === "expanded" ? faker.lorem.words({ min: 3, max: 9 }) : undefined,
+    subtitle: variant === "expanded" ? faker.lorem.words({ min: 3, max: 9 }) : null,
     // ...
 };
 ```
@@ -424,10 +452,10 @@ async generateBlockInput(
 
 ## Cross-references
 
-| Topic                                                | File                               |
-| ---------------------------------------------------- | ---------------------------------- |
-| Block creation workflow and registration             | [SKILL.md](../SKILL.md)            |
-| API block patterns, decorators, field rules          | [api-patterns.md](api-patterns.md) |
-| Enum/select patterns and enum imports                | [select.md](select.md)             |
-| RichText block structure (relevant to Draft.js data) | [rich-text.md](rich-text.md)       |
-| Image block types and selection                      | [image.md](image.md)               |
+| Topic                                            | File                               |
+| ------------------------------------------------ | ---------------------------------- |
+| Block creation workflow and registration         | [SKILL.md](../SKILL.md)            |
+| API block patterns, decorators, field rules      | [api-patterns.md](api-patterns.md) |
+| Enum/select patterns and enum imports            | [select.md](select.md)             |
+| RichText options (decide which content is valid) | [rich-text.md](rich-text.md)       |
+| Image block types and selection                  | [image.md](image.md)               |

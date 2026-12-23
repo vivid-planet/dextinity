@@ -21,6 +21,27 @@ The first step is to create the block in the API. Here we define how the block i
 
 <!-- TODO: create or update the blocks data -->
 
+### Define the Rich Text
+
+The headline is a rich text, so that editors can format parts of it. The `createTipTapRichTextBlock` factory creates a rich text block. Its options define which content is allowed. A headline is a single line that only needs bold and italic text:
+
+```ts title="headline.block.ts"
+const HeadlineRichTextBlock = createTipTapRichTextBlock(
+    {
+        textBlocks: [{ name: "paragraph", tag: "p" }],
+        maxTextBlocks: 1,
+        strike: false,
+        sub: false,
+        sup: false,
+        orderedList: false,
+        unorderedList: false,
+    },
+    "HeadlineRichText",
+);
+```
+
+The level of the headline is a separate field of our block, so the rich text itself only needs a paragraph. See [TipTap Rich Text Block](./tiptap-rich-text-block.mdx) for all options.
+
 ### Define the Block Data
 
 The block data defines how a block is stored in the database. We need to store the eyebrow text, the headline rich text, and the headline level for our Headline block. Therefore the block data should be the following:
@@ -36,10 +57,10 @@ export enum HeadlineLevel {
 }
 
 class HeadlineBlockData extends BlockData {
-    @BlockField({ nullable: true })
-    eyebrow?: string;
+    @BlockField({ type: "string", nullable: true })
+    eyebrow: string | null;
 
-    @ChildBlock(RichTextBlock)
+    @ChildBlock(HeadlineRichTextBlock)
     headline: BlockDataInterface;
 
     @BlockField({ type: "enum", enum: HeadlineLevel })
@@ -49,7 +70,7 @@ class HeadlineBlockData extends BlockData {
 
 The `@BlockField` and `@ChildBlock` decorators are used to create the block meta, which is used by the admin and the site to generate TypeScript interfaces for the block automatically. This feature is inspired by [NestJS' GraphQL code first approach](https://docs.nestjs.com/graphql/quick-start#code-first).
 
-Note how we use the `RichTextBlock`, a Dextinity block, to create our Headline block. Composing a block out of child blocks and additional fields is no problem!
+Note how we use the `HeadlineRichTextBlock` to create our Headline block. Composing a block out of child blocks and additional fields is no problem!
 
 ### Define the Block Input
 
@@ -61,13 +82,13 @@ Once we have defined the block data, we also need to define the block input. The
 import { blockInputToData } from "@dextinity/cms-api";
 
 class HeadlineBlockInput extends BlockInput {
-    @IsUndefinable()
+    @IsNullable()
     @IsString()
-    @BlockField({ nullable: true })
-    eyebrow?: string;
+    @BlockField({ type: "string", nullable: true })
+    eyebrow: string | null;
 
-    @ChildBlockInput(RichTextBlock)
-    headline: ExtractBlockInput<typeof RichTextBlock>;
+    @ChildBlockInput(HeadlineRichTextBlock)
+    headline: ExtractBlockInput<typeof HeadlineRichTextBlock>;
 
     @IsEnum(HeadlineLevel)
     @BlockField({ type: "enum", enum: HeadlineLevel })
@@ -129,12 +150,24 @@ The complete code for our Headline API block (including all necessary imports) c
     ChildBlock,
     ChildBlockInput,
     createBlock,
+    createTipTapRichTextBlock,
     ExtractBlockInput,
     blockInputToData,
 } from "@dextinity/cms-api";
-import { RichTextBlock } from "@src/common/blocks/rich-text.block";
-import { IsUndefinable } from "@dextinity/cms-api";
+import { IsNullable } from "@dextinity/cms-api";
 import { IsEnum, IsString } from "class-validator";\n
+const HeadlineRichTextBlock = createTipTapRichTextBlock(
+    {
+        textBlocks: [{ name: "paragraph", tag: "p" }],
+        maxTextBlocks: 1,
+        strike: false,
+        sub: false,
+        sup: false,
+        orderedList: false,
+        unorderedList: false,
+    },
+    "HeadlineRichText",
+);\n
 export enum HeadlineLevel {
     HeaderOne = "header-one",
     HeaderTwo = "header-two",
@@ -146,18 +179,18 @@ export enum HeadlineLevel {
 export class HeadlineBlockData extends BlockData {
     @BlockField({ nullable: true })
     eyebrow?: string;\n
-    @ChildBlock(RichTextBlock)
+    @ChildBlock(HeadlineRichTextBlock)
     headline: BlockDataInterface;\n
     @BlockField({ type: "enum", enum: HeadlineLevel })
     level: HeadlineLevel;
 }\n
 export class HeadlineBlockInput extends BlockInput {
-    @IsUndefinable()
+    @IsNullable()
     @IsString()
     @BlockField({ nullable: true })
     eyebrow?: string;\n
-    @ChildBlockInput(RichTextBlock)
-    headline: ExtractBlockInput<typeof RichTextBlock>;\n
+    @ChildBlockInput(HeadlineRichTextBlock)
+    headline: ExtractBlockInput<typeof HeadlineRichTextBlock>;\n
     @IsEnum(HeadlineLevel)
     @BlockField({ type: "enum", enum: HeadlineLevel })
     level: HeadlineLevel;\n
@@ -178,6 +211,28 @@ export const HeadlineBlock = createBlock(HeadlineBlockData, HeadlineBlockInput, 
 
 The second step is to create the block in the admin. The admin is where our users will create new instances of our Headline block and fill it with actual content.
 
+### Creating the Rich Text
+
+The admin needs the same rich text block as the API. Use the same options, because the API rejects content that its own options don't allow:
+
+```tsx title="HeadlineBlock.tsx"
+const HeadlineRichTextBlock = {
+    ...createTipTapRichTextBlock({
+        textBlocks: [{ name: "paragraph", tag: "p", label: "Paragraph" }],
+        maxTextBlocks: 1,
+        strike: false,
+        sub: false,
+        sup: false,
+        orderedList: false,
+        unorderedList: false,
+        minHeight: 0,
+    }),
+    name: "HeadlineRichText",
+};
+```
+
+The factory has no name argument in the admin. We override `name` instead, so that it matches the name in the API. The `label` and `minHeight` options only exist in the admin.
+
 ### Creating the Block With `createCompositeBlock`
 
 ```tsx title="HeadlineBlock.tsx"
@@ -188,7 +243,7 @@ export const HeadlineBlock = createCompositeBlock(
         blocks: {
             eyebrow: {
                 block: createCompositeBlockField<HeadlineBlockData["eyebrow"]>({
-                    defaultValue: undefined,
+                    defaultValue: null,
                     AdminComponent: ({ state, updateState }) => (
                         <BlocksFinalForm<Pick<HeadlineBlockData, "eyebrow">>
                             onSubmit={({ eyebrow }) => updateState(eyebrow)}
@@ -200,7 +255,7 @@ export const HeadlineBlock = createCompositeBlock(
                 }),
             },
             headline: {
-                block: RichTextBlock,
+                block: HeadlineRichTextBlock,
                 title: "Headline",
             },
             level: {
@@ -246,7 +301,7 @@ Let's take a look at how the admin component is defined in code. The text field 
 ```tsx title="HeadlineBlock.tsx"
 eyebrow: {
     block: createCompositeBlockField<HeadlineBlockData["eyebrow"]>({
-        defaultValue: undefined,
+        defaultValue: null,
         AdminComponent: ({ state, updateState }) => (
             <BlocksFinalForm<Pick<HeadlineBlockData, "eyebrow">>
                 onSubmit={({ eyebrow }) => updateState(eyebrow)}
@@ -259,11 +314,11 @@ eyebrow: {
 },
 ```
 
-For the **headline** rich text, we're using the `RichTextBlock`, once again, the same as we did for the API block. Not how we use the `title` prop to identify the rich text as the headline.
+For the **headline** rich text, we're using the `HeadlineRichTextBlock`, the same as we did for the API block. Note how we use the `title` prop to identify the rich text as the headline.
 
 ```tsx title="HeadlineBlock.tsx"
 headline: {
-    block: RichTextBlock,
+    block: HeadlineRichTextBlock,
     title: "Headline",
 },
 ```
@@ -321,19 +376,22 @@ The complete code for our Headline admin block (including all necessary imports)
     <div>
         <CodeBlock language="ts">
             {`import { SelectField, TextField } from "@dextinity/admin";
-import { BlockCategory, BlocksFinalForm, createCompositeBlock, createCompositeBlockField, createRichTextBlock } from "@dextinity/cms-admin";
+import { BlockCategory, BlocksFinalForm, createCompositeBlock, createCompositeBlockField, createTipTapRichTextBlock } from "@dextinity/cms-admin";
 import { MenuItem } from "@mui/material";
-import { HeadlineBlockData } from "@src/blocks.generated";
-import { LinkBlock } from "@src/common/blocks/LinkBlock";\n
-const RichTextBlock = createRichTextBlock({
-    link: LinkBlock,
-    rte: {
-        maxBlocks: 1,
-        supports: ["bold", "italic"],
-        blocktypeMap: {},
-    },
-    minHeight: 0,
-});\n
+import { HeadlineBlockData } from "@src/blocks.generated";\n
+const HeadlineRichTextBlock = {
+    ...createTipTapRichTextBlock({
+        textBlocks: [{ name: "paragraph", tag: "p", label: "Paragraph" }],
+        maxTextBlocks: 1,
+        strike: false,
+        sub: false,
+        sup: false,
+        orderedList: false,
+        unorderedList: false,
+        minHeight: 0,
+    }),
+    name: "HeadlineRichText",
+};\n
 export const HeadlineBlock = createCompositeBlock(
     {
         name: "Headline",
@@ -341,7 +399,7 @@ export const HeadlineBlock = createCompositeBlock(
         blocks: {
             eyebrow: {
                 block: createCompositeBlockField<HeadlineBlockData["eyebrow"]>({
-                    defaultValue: undefined,
+                    defaultValue: null,
                     AdminComponent: ({ state, updateState }) => (
                         <BlocksFinalForm<Pick<HeadlineBlockData, "eyebrow">>
                             onSubmit={({ eyebrow }) => updateState(eyebrow)}
@@ -353,7 +411,7 @@ export const HeadlineBlock = createCompositeBlock(
                 }),
             },
             headline: {
-                block: RichTextBlock,
+                block: HeadlineRichTextBlock,
                 title: "Headline",
             },
             level: {
@@ -398,7 +456,10 @@ export const HeadlineBlock = withPreview(
         return (
             <>
                 {eyebrow && <small>{eyebrow}</small>}
-                <RichTextBlock data={headline} renderers={getHeadlineRenderers(level)} />
+                {renderTipTapRichText({
+                    content: headline.tipTapContent,
+                    nodeMapping: getHeadlineNodeMapping(level),
+                })}
             </>
         );
     },
@@ -408,7 +469,7 @@ export const HeadlineBlock = withPreview(
 
 :::note
 
-The `getHeadlineRenderers` method tells the site which heading section tag (h1-h6) should be used. As this implementation detail is not relevant for learning how to create a block, we'll not discuss it in detail.
+The `getHeadlineNodeMapping` method tells `renderTipTapRichText` which heading section tag (h1-h6) should be used. As this implementation detail is not relevant for learning how to create a block, we'll not discuss it in detail.
 
 :::
 
@@ -445,10 +506,8 @@ The complete code for our Headline site block (including all necessary imports) 
     <summary>HeadlineBlock.tsx</summary>
     <div>
         <CodeBlock language="tsx">
-            {`import { PropsWithData, withPreview } from "@dextinity/site-nextjs";
-import { HeadlineBlockData } from "@src/blocks.generated";
-import { Renderers } from "redraft";\n
-import { RichTextBlock } from "./RichTextBlock";\n
+            {`import { PropsWithData, renderTipTapRichText, TipTapNodeHandler, withPreview } from "@dextinity/site-nextjs";
+import { HeadlineBlockData } from "@src/blocks.generated";\n
 const headlineTags: { [key: string]: React.ElementType } = {
     "header-one": "h1",
     "header-two": "h2",
@@ -457,27 +516,21 @@ const headlineTags: { [key: string]: React.ElementType } = {
     "header-five": "h5",
     "header-six": "h6",
 };\n
-const getHeadlineRenderers = (level: HeadlineBlockData["level"]) => {
+const getHeadlineNodeMapping = (level: HeadlineBlockData["level"]): Record<string, TipTapNodeHandler> => {
     const HeadlineTag = headlineTags[level];\n
-    const renderers: Renderers = {
-        inline: {
-            BOLD: (children, { key }) => <strong key={key}>{children}</strong>,
-            ITALIC: (children, { key }) => <em key={key}>{children}</em>,
-        },
-        blocks: {
-            unstyled: (children, { keys }) => {
-                return children.map((child, index) => <HeadlineTag key={keys[index]}>{child}</HeadlineTag>);
-            },
-        },
-    };\n
-    return renderers;
+    return {
+        textBlock: ({ children }) => <HeadlineTag>{children}</HeadlineTag>,
+    };
 };\n
 export const HeadlineBlock = withPreview(
     ({ data: { eyebrow, headline, level } }: PropsWithData<HeadlineBlockData>) => {
         return (
             <>
                 {eyebrow && <small>{eyebrow}</small>}
-                <RichTextBlock data={headline} renderers={getHeadlineRenderers(level)} />
+                {renderTipTapRichText({
+                    content: headline.tipTapContent,
+                    nodeMapping: getHeadlineNodeMapping(level),
+                })}
             </>
         );
     },

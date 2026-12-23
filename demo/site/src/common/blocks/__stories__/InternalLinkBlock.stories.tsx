@@ -8,7 +8,7 @@ const meta: Meta<typeof InternalLinkBlock> = {
     title: "Blocks/Common/InternalLinkBlock",
     component: InternalLinkBlock,
     args: {
-        data: { targetPage },
+        data: { targetPage, targetPageAnchor: null },
         children: "Link to a page",
     },
 };
@@ -30,7 +30,7 @@ export const WithAnchor: Story = {
 };
 
 export const WithoutTargetPage: Story = {
-    args: { data: {} },
+    args: { data: { targetPage: null, targetPageAnchor: null } },
     play: async ({ canvasElement }) => {
         await expect(within(canvasElement).queryByRole("link")).not.toBeInTheDocument();
     },

@@ -1,5 +1,445 @@
 # @comet/admin
 
+## 11.0.0-beta.1
+
+### Minor Changes
+
+- fe2eb9b: Add `TipTapRichTextEditor` and `TipTapRichTextEditorField`
+
+    A TipTap-based rich text editor for fields outside of blocks, e.g. an entity's description. It stores TipTap JSON and supports the same options as `createTipTapRichTextBlock`. Non-breaking spaces, soft hyphens and the translate button are off by default, enable them with `nonBreakingSpace`, `softHyphen` and `contentTranslation`. Links store the data of a form you pass, for instance a URL:
+
+    ```tsx
+    const options: TipTapRichTextEditorOptions = {
+        textBlocks: [
+            { name: "paragraph", tag: "p", label: "Paragraph" },
+            { name: "heading-2", tag: "h2", label: "Heading 2" },
+        ],
+        link: {
+            createInitialData: () => ({ url: "" }),
+            Form: ({ data, onChange }) => <TextField label="URL" value={data.url} onChange={(event) => onChange({ url: event.target.value })} />,
+        },
+    };
+
+    <TipTapRichTextEditorField name="description" label="Description" options={options} required />;
+    ```
+
+    A required field also rejects an editor the user emptied. Use `isTipTapRichTextEmpty` for the same check elsewhere.
+
+    `disabled` keeps the field's frame and disables its toolbar.
+
+- 32cd230: Provide the `selectionSize` of `CrudMoreActionsMenu` in `CrudMoreActionsMenuContext`
+
+    `CrudMoreActionsMenu` disables the overall actions passed as objects while rows are selected, but renders the ones passed as elements unchanged. An element can now read `selectionSize` from the context to disable itself as well:
+
+    ```tsx
+    function ExportMenuItem() {
+        const { selectionSize } = useContext(CrudMoreActionsMenuContext);
+
+        return (
+            <CrudMoreActionsMenuItem onClick={exportAll} disabled={selectionSize > 0}>
+                <ListItemText primary="Export all" />
+            </CrudMoreActionsMenuItem>
+        );
+    }
+    ```
+
+- 479ae6e: Add the frame and toolbar parts of `TipTapRichTextEditor` to build an editor of your own with plain TipTap extensions
+
+    `TipTapRichTextEditorFrame` shows a TipTap editor with the frame of `TipTapRichTextEditor`. `TipTapRichTextEditorToolbar`, `TipTapRichTextEditorToolbarGroup` and `TipTapRichTextEditorToolbarSelect` build its toolbar, together with the existing `TipTapRichTextEditorToolbarButton`. They don't use the editor's options, so the toolbar can offer exactly what the editor's extensions support, for instance to store the content as Markdown:
+
+    ```tsx
+    const extensions = [StarterKit, Markdown];
+
+    function DescriptionEditor({ markdown, onChange }: { markdown: string; onChange: (markdown: string) => void }) {
+        const editor = useEditor({
+            extensions,
+            content: markdown,
+            contentType: "markdown",
+            onUpdate: ({ editor }) => onChange(editor.getMarkdown()),
+        });
+
+        if (!editor) {
+            return null;
+        }
+
+        return (
+            <TipTapRichTextEditorFrame
+                editor={editor}
+                toolbar={
+                    <TipTapRichTextEditorToolbar>
+                        <TipTapRichTextEditorToolbarGroup>
+                            <TipTapRichTextEditorToolbarButton
+                                icon={<RteBold />}
+                                tooltip="Bold"
+                                selected={editor.isActive("bold")}
+                                onClick={() => editor.chain().focus().toggleBold().run()}
+                            />
+                        </TipTapRichTextEditorToolbarGroup>
+                    </TipTapRichTextEditorToolbar>
+                }
+            />
+        );
+    }
+    ```
+
+    Each part has a theme entry of its own, e.g. `DextinityAdminTipTapRichTextEditorToolbar`, which styles it in `TipTapRichTextEditor` as well.
+
+### Patch Changes
+
+- 389b5d3: Don't run navigations of `RouterBrowserRouter` and `RouterMemoryRouter` as React transitions
+
+    While a navigation was pending as a transition, other renders still saw the previous location. A remote DataGrid using `useDataGridUrlState` then sent queries that alternated between the previous and the new sort or filter after a single click.
+
+- 830c309: Fix React warning about the `slotProps` prop when `RouterTabs` shows scroll buttons
+
+    `TabScrollButton` passed the `slots` and `slotProps` it receives from MUI's `Tabs` on to the button element.
+
+- 770050c: Show the Dextinity scroll buttons in `Tabs`
+
+    `Tabs` passed `TabScrollButton` through MUI's deprecated `ScrollButtonComponent` prop, which MUI 7 ignores, so it showed MUI's default scroll buttons.
+    To use a different scroll button component, set `slots.scrollButtons`.
+
+- @dextinity/admin-icons@11.0.0-beta.1
+
+## 11.0.0-beta.0
+
+### Major Changes
+
+- 6d28f1e: Require Apollo Client v4
+
+    Update `@apollo/client` to v4 and add `rxjs`, which Apollo Client v4 requires as a peer dependency:
+
+    ```sh
+    npm install @apollo/client@^4.3.5 rxjs@^7.8.2
+    ```
+
+    The APIs that accept an `ApolloClient` or pass Apollo errors to your code use the Apollo Client 4 types now: `ApolloClient` has no type parameter, and errors are typed as `ErrorLike` instead of `ApolloError`.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.
+
+- c0c3e67: Type the value of `CheckboxField`, `SwitchField`, `FinalFormCheckbox` and `FinalFormSwitch` as `boolean` instead of `string`
+
+    These fields hold a `boolean` in the form, so validators and `parse`/`format` functions typed for `boolean` couldn't be passed to them.
+
+    **Migration**
+
+    Retype validators and `parse`/`format` functions on these fields from `string` to `boolean`:
+
+    ```diff
+    - <CheckboxField name="inStock" validate={(value: string) => ...} />
+    + <CheckboxField name="inStock" validate={(value: boolean) => ...} />
+    ```
+
+- 739fd54: Remove the deprecated `disableTypography` prop of `FormSection`
+
+    The title is always rendered with `SectionHeadline` now.
+    Use `slotProps.title` to customize it instead, for example to set a custom `variant` on the underlying `Typography` or to hide the divider:
+
+    ```diff
+    - <FormSection title="General" disableTypography>
+    + <FormSection title="General" slotProps={{ title: { divider: false, slotProps: { headline: { variant: "h5" } } } }}>
+    ```
+
+- 65fc855: Merge `@dextinity/admin-color-picker` into `@dextinity/admin`
+
+    The `@dextinity/admin-color-picker` package has been removed. Import `ColorField`, `ColorPicker`, `FinalFormColorPicker` and their types from `@dextinity/admin` instead:
+
+    ```diff
+    - import { ColorField } from "@dextinity/admin-color-picker";
+    + import { ColorField } from "@dextinity/admin";
+    ```
+
+- a9b5b3f: Upgrade React Router to v8
+
+    The admin packages require `react-router` v8 and React 19.2.7 or later. `react-router-dom` and `history` are no longer needed. Use the native React Router v8 APIs in your app (`<Routes>`, `<Route path="products/*" element={…} />`, `<Navigate replace />`, `useNavigate()`, relative routes); the Dextinity router components work inside them.
+
+    **Breaking changes**
+
+    - `RouterBrowserRouter` and `RouterMemoryRouter` are data routers that include the `RouterPromptHandler`. Their props are `RouterBrowserRouterProps` (`basename`) and `RouterMemoryRouterProps` (`initialEntries`, `initialIndex`, `basename`), and `getUserConfirmation` is removed. Don't render another React Router router inside or around them, and don't call `useBlocker` or `unstable_usePrompt` in your app
+    - `RouterPromptHandler` no longer accepts `apiRef` and only works inside a data router
+    - The `message` of `RouterPrompt` receives the `Location` and `NavigationType` of React Router instead of the types of `history`
+    - `ForcePromptRoute` takes `ForcePromptRouteProps` (`path` and children) instead of the v5 route props
+    - The children function of `SubRouteIndexRoute` receives `{ match }` with a React Router `PathMatch` instead of the v5 route props
+    - `RouteWithErrorBoundary` is no longer a route. Use it to wrap the element of a route: `<Route path="products/*" element={<RouteWithErrorBoundary><Products /></RouteWithErrorBoundary>} />`
+    - `StackLink`, `MainNavigationItemRouterLink` and the link slots of `StackBreadcrumbs`, `ToolbarBreadcrumbs` and `ToolbarBackButton` take the props of React Router v8's `Link`. `innerRef`, `component` and the function form of `to` are removed
+    - Navigations are asynchronous. Tests must wait for them and can't pass a `history` object anymore. Render them inside `RouterMemoryRouter` with `initialEntries`
+
+    **New features**
+
+    - Add `useCurrentRouteMatch()`, which returns the `url` and `pattern` of the current route and replaces v5's `useRouteMatch()` without arguments
+    - `RouterMemoryRouter` can be nested inside another router, for instance in a dialog. Its location, routes and prompts are isolated from the outer router
+    - `StackPage`, `RouterTabs`, `EditDialog` and the initial page of a `StackSwitch` provide a React Router route context, so relative links, relative routes and `useParams()` work inside them
+
+    **Behaviour changes**
+
+    - Closing a dirty `EditDialog` on the initial page of a `StackSwitch` asks to save the changes, like everywhere else
+    - Inside an `EditDialog` on the initial page of a `StackSwitch`, `RouterTabs` and the default `subRoutePath` of `FinalForm` and `SaveBoundary` build their URLs below the selection, e.g., `/products/index/7/variants` instead of `/products/index/variants`
+    - Navigating to the initial page of a `StackSwitch`, deselecting a `SelectionRoute` or selecting the default tab of `RouterTabs` at the root of the router goes to `/`. v5 stayed on the current URL
+    - In browser history, `useSubRoutePrefix()` and the `url` of `useCurrentRouteMatch()` are percent-encoded like React Router's route URLs, e.g., `/%C3%BCber/de` instead of v5's decoded `/über/de`
+    - Data Grids inside an `EditDialog` on the initial page of a `StackSwitch` lose their persisted column state once
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for all required changes.
+
+- c0c3e67: Remove the `DisableClearable` type parameter and the `disableClearable` prop from `FinalFormAutocomplete`, `FinalFormAsyncAutocomplete`, `AutocompleteField` and `AsyncAutocompleteField`
+
+    These components always replace MUI's clear button with their own `ClearInputAdornment`, which is shown depending on `required`, `disabled` and `readOnly`.
+    Passing `disableClearable={false}` rendered both clear buttons.
+
+    **Migration**
+
+    Remove the `DisableClearable` type argument where you pass the type arguments explicitly:
+
+    ```diff
+    - <AutocompleteField<Option, false, false, false> ... />
+    + <AutocompleteField<Option, false, false> ... />
+    ```
+
+    Remove the `disableClearable` prop if you pass it.
+
+- c0c3e67: Change the event type of `onOpen` and `onClose` in `AsyncOptionsProps` from `ChangeEvent` to `SyntheticEvent`
+
+    MUI's `Select` and `Autocomplete` call these handlers with a `SyntheticEvent`, so the previous type didn't match how they are called and couldn't be passed to MUI in TypeScript strict mode.
+    This affects the props returned by `useAsyncOptionsProps` and `useAsyncAutocompleteOptionsProps`.
+
+    **Migration**
+
+    If you implement these handlers yourself, type the event as `SyntheticEvent`:
+
+    ```diff
+    - const onOpen = (event: ChangeEvent) => { ... };
+    + const onOpen = (event: SyntheticEvent) => { ... };
+    ```
+
+- 7782d10: Build `StackBreadcrumbs` and `ToolbarBreadcrumbs` on top of the generic `Breadcrumbs` component
+
+    Both components now look and behave like the `Breadcrumbs` component, which is exported from `@dextinity/admin` as well.
+
+    `Breadcrumbs` has a new `startAdornment` prop for content that belongs in front of the items.
+    `StackBreadcrumbs` uses it for its back button and `Toolbar` passes its `scopeIndicator` through it, so the scope indicator is now part of the breadcrumbs instead of a sibling in the top bar.
+
+    **Example**
+
+    ```tsx
+    <Breadcrumbs items={[{ url: "/products", title: "Products" }]} startAdornment={<ContentScopeIndicator />} />
+    ```
+
+    `Breadcrumbs` navigates through the router, so it has to be rendered inside a `Router`.
+
+    **Breaking changes**
+
+    Most slots and class keys of `StackBreadcrumbs` and `ToolbarBreadcrumbs` are removed.
+    Use the slots of `Breadcrumbs` (through `slotProps.root` or the `DextinityAdminBreadcrumbs` theme key) to customize the items, the separator, the overflow menu and the mobile menu.
+
+    - Removed from `StackBreadcrumbsClassKey`, with the `Breadcrumbs` slot that replaces each:
+        - `breadcrumbs` → `toolbarContainer`
+        - `listItem` → `menuContainer`
+        - `link` → `item`
+        - `disabledLink` → `activeItem`
+        - `overflowLink` → `overflowButton`
+        - `separator` → `separator`
+    - Removed from `ToolbarBreadcrumbsClassKey`, with the `Breadcrumbs` slot that replaces each:
+        - `breadcrumbsList` → `toolbarContainer`
+        - `breadcrumbsItem` → `item`
+        - `currentBreadcrumbsItem` → `activeItem`
+        - `breadcrumbsItemSeparator` → `separator`
+        - `breadcrumbsEllipsisItem` → `ellipsis`
+        - `mobileBreadcrumbsButton` → `mobileRootButton`
+        - `mobileStandaloneCurrentBreadcrumbItem` → `mobileRootButton`
+        - `mobileMenuIcon` → `mobileMenuIcon`
+        - `mobileMenu` → `expandedMenu`
+        - `mobileMenuItem` → `expandedMenuSubitemWrapper` and `expandedMenuActiveItemWrapper`
+        - `mobileMenuItemText` → `expandedMenuItem` and `expandedMenuActiveItem`
+        - `mobileMenuItemNestingIndicator` → `pageTreeVerticalLine`
+    - The `separator` prop of `StackBreadcrumbs` is replaced by `iconMapping.separator`, matching `Breadcrumbs`. The back button icon can be replaced through `iconMapping.backButton`.
+    - The `overflowLinkText` prop of `StackBreadcrumbs` is removed. The overflow button is labeled by the `ellipsis` slot of `Breadcrumbs`.
+    - The `iconMapping` keys of `ToolbarBreadcrumbs` are renamed from `itemSeparator`, `openMobileMenu` and `closeMobileMenu` to `separator`, `openMenu` and `closeMenu`.
+
+- 3a6c789: Require the `@dextinity/*` packages they build on as peer dependencies
+
+    The packages no longer install other `@dextinity/*` packages as their own dependencies, so a project always uses a single version of each package. Install the following packages in your project if you use the package that requires them:
+
+    | Package                      | Requires                                                             |
+    | ---------------------------- | -------------------------------------------------------------------- |
+    | `@dextinity/admin`           | `@dextinity/admin-icons`                                             |
+    | `@dextinity/admin-date-time` | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/admin-rte`       | `@dextinity/admin`, `@dextinity/admin-icons`                         |
+    | `@dextinity/cms-admin`       | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/admin-rte` |
+    | `@dextinity/brevo-admin`     | `@dextinity/admin`, `@dextinity/admin-icons`, `@dextinity/cms-admin` |
+    | `@dextinity/brevo-api`       | `@dextinity/cms-api`                                                 |
+    | `@dextinity/site-nextjs`     | `@dextinity/site-react`                                              |
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for the required changes.
+
+- 96302aa: Remove `FormMutation`
+
+    The component had no usages, neither in Dextinity nor in any project, and its render-prop API predates hooks.
+    Call `useMutation` from `@apollo/client` directly instead, combining the two loading and error states the same way the component did.
+
+    **Example**
+
+    ```tsx
+    // Before
+    <FormMutation createMutation={createMutation} updateMutation={updateMutation}>
+        {({ create, update }, { loading, error }) => <MyForm onCreate={create} onUpdate={update} loading={loading} error={error} />}
+    </FormMutation>;
+
+    // After
+    const [create, { loading: createLoading, error: createError }] = useMutation(createMutation);
+    const [update, { loading: updateLoading, error: updateError }] = useMutation(updateMutation);
+
+    <MyForm onCreate={create} onUpdate={update} loading={updateLoading || createLoading} error={updateError ?? createError} />;
+    ```
+
+- 7c4f8db: Require Node 24.15 or newer
+
+    Update the Node version of your project to 24.15 or newer, for example in `.nvmrc`, Dockerfiles and the CI configuration.
+
+- 1bb3f9e: Require `react-intl` v12
+
+    Older `react-intl` versions declare a peer dependency on TypeScript 5, which blocks the update to TypeScript 6.
+
+    `react-intl` v12 requires React 18 or later, so the admin packages drop support for React 16 and 17.
+
+    `react-intl` v12 types messages created with `defineMessage` or `defineMessages`: without a type parameter, a message accepts no values. Declare the values of messages that take any:
+
+    ```ts
+    const headingMessage = defineMessage<{ level: number }>({ id: "heading", defaultMessage: "Heading {level}" });
+    ```
+
+    `messages.networkError` and `messages.unknownError` from `@dextinity/admin` are typed accordingly and require the `strong` tag as value.
+
+    See the [migration guide](https://cms-docs.dextinity.com/docs/migration-guide/migration-from-v10-to-v11) for all required changes.
+
+### Minor Changes
+
+- ba6fb5e: Add a side panel to `MasterLayout`
+
+    The `sidePanelComponent` is rendered next to the content, e.g. a help or a comments panel. The content narrows by the width of the side panel, so a side panel that animates its width resizes the content along with it. A side panel that overlays the content, e.g. with `position: fixed`, takes no width and leaves the content as it is.
+
+    The side panel's width is available as the `--dextinity-admin-master-layout-side-panel-width` CSS variable in the content wrapper, and its wrapper can be styled with the `sidePanel` slot.
+
+    **Example**
+
+    ```tsx
+    <MasterLayout headerComponent={MasterHeader} menuComponent={MasterMenu} sidePanelComponent={HelpPanel}>
+        <MasterMenuRoutes />
+    </MasterLayout>
+    ```
+
+### Patch Changes
+
+- c0c3e67: Accept a `URL` as input in the fetch function returned by `createFetch`, matching `window.fetch`
+- 03d2c7e: Publish modern JavaScript instead of ES5
+
+    The admin packages are now built with Babel 8, which compiles for the browserslist `defaults` query instead of ES5 when no targets are set. Your admin's bundler still transpiles the code for the browsers your project supports.
+
+- d89cace: Render the text of `Alert` and the detail description of `FullPageAlert` as a `div` instead of a `p`
+
+    Block content such as a list, a `pre` or a paragraph made the HTML invalid.
+
+- dc8cde0: Show the saved day in `DatePicker` and `DateRangePicker` west of UTC
+
+    A date without a time, such as `2026-07-10`, was read as midnight UTC, so the pickers showed the previous day in time zones west of UTC, e.g. July 9 in New York.
+
+- ab05763: Render the `endAdornment` of `FieldSet` outside the summary button
+
+    Previously, a button passed as `endAdornment` (e.g., `IconButton` or `Button`) was rendered inside the accordion's summary button.
+    This was invalid HTML, caused a "`<button>` cannot be a descendant of `<button>`" warning, and a click on the adornment also toggled the `FieldSet`.
+
+    The `endAdornment` is now a sibling of the summary, wrapped together with it in the new `header` slot.
+
+- b620b70: Fix unresolvable imports in the published type declarations
+
+    Some declaration files imported other modules through the package's `baseUrl` (e.g., `helpers/ThemedComponentBaseProps` or `src/warnings/dto/warning-data`), which can't be resolved in consuming projects, causing these types to become `any`.
+
+- 5a068ed: Keep every change of `useDataGridRemote` and `useDataGridUrlState` in the URL when the grid changes several times before it renders
+
+    Each change handler wrote the URL from the location of its render, so a change that followed another one before the location updated removed the first one from the URL. The grid still showed it, but it was lost on reload and missing from a shared link. This happened, for example, when the AI Mode set a grid's filter and its page.
+
+- f4d20f6: Replace the deprecated `lodash.isequal` dependency with `fast-equals`
+
+    `lodash.isequal` is deprecated on npm, and its replacement notice points at `node:util.isDeepStrictEqual`, which isn't available in the browser. `fast-equals` already ships in the admin bundle as a dependency of `@tiptap/react`, behaves identically for the data compared here, and brings its own types.
+
+- 6b72864: Stop `Select` from passing the `notched` prop to the DOM
+
+    With `displayEmpty`, MUI's `Select` passed `notched` to the `InputBase` set by the theme, which caused a React warning.
+
+- f181dd4: Fix the `href` of a `StackLink` that uses the `switchApi` from `useStackSwitch()`
+
+    The link pointed to the current URL instead of the target page, and the console logged "apiRef is not attached to a StackSwitch component", because the link rendered before the `StackSwitch` attached its api.
+    The error is now logged only when the `switchApi` isn't attached to a `StackSwitch` after mounting.
+
+- 14cf037: Stop passing props that aren't HTML attributes to DOM elements
+
+    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
+
+    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled or read-only.
+
+- d7ac4d8: Stop the warning about a spread `key` in the default rows of `Table` and `TableDndOrder`
+
+    A custom `renderTableRow` that spreads its props into a row component gets the same warning. To avoid it, pass `key` directly:
+
+    ```tsx
+    renderTableRow={({ key, ...props }) => <MyTableRow key={key} {...props} />}
+    ```
+
+- 5e139a4: Keep the theme's `variantMapping` for the label of `FinalFormToggleButtonGroup`
+
+    Previously, the label replaced the `variantMapping` from the theme's `MuiTypography` default props, so variants like `list` or `listItem` rendered the wrong element when set via `slotProps.label.variant`.
+
+- Updated dependencies [03d2c7e]
+- Updated dependencies [8dd37db]
+- Updated dependencies [7c4f8db]
+    - @dextinity/admin-icons@11.0.0-beta.0
+
+## 10.17.0
+
+### Patch Changes
+
+- d89cace: Render the text of `Alert` and the detail description of `FullPageAlert` as a `div` instead of a `p`
+
+    Block content such as a list, a `pre` or a paragraph made the HTML invalid.
+
+- dc8cde0: Show the saved day in `DatePicker` and `DateRangePicker` west of UTC
+
+    A date without a time, such as `2026-07-10`, was read as midnight UTC, so the pickers showed the previous day in time zones west of UTC, e.g. July 9 in New York.
+
+- ab05763: Render the `endAdornment` of `FieldSet` outside the summary button
+
+    Previously, a button passed as `endAdornment` (e.g., `IconButton` or `Button`) was rendered inside the accordion's summary button.
+    This was invalid HTML, caused a "`<button>` cannot be a descendant of `<button>`" warning, and a click on the adornment also toggled the `FieldSet`.
+
+    The `endAdornment` is now a sibling of the summary, wrapped together with it in the new `header` slot.
+
+- 6b72864: Stop `Select` from passing the `notched` prop to the DOM
+
+    With `displayEmpty`, MUI's `Select` passed `notched` to the `InputBase` set by the theme, which caused a React warning.
+
+- f181dd4: Fix the `href` of a `StackLink` that uses the `switchApi` from `useStackSwitch()`
+
+    The link pointed to the current URL instead of the target page, and the console logged "apiRef is not attached to a StackSwitch component", because the link rendered before the `StackSwitch` attached its api.
+    The error is now logged only when the `switchApi` isn't attached to a `StackSwitch` after mounting.
+
+- 14cf037: Stop passing props that aren't HTML attributes to DOM elements
+
+    React warned about them, and some ended up in the DOM, for instance `meta="[object Object]"` on `FinalFormRangeInput`. Affected are `FinalFormAutocomplete` (`InputProps`, `InputLabelProps`), `AsyncAutocompleteField` (`clearable`), `Tab` (`forceRender`), and `FinalFormFileSelect`, `FinalFormRangeInput`, `FinalFormDateTimePicker` and the field of `createFinalFormRte` (`fullWidth` set on `Field`).
+
+    The `clearable` prop of `AsyncAutocompleteField` never had an effect and is now deprecated. The field is clearable unless it's required, disabled or read-only.
+
+- d7ac4d8: Stop the warning about a spread `key` in the default rows of `Table` and `TableDndOrder`
+
+    A custom `renderTableRow` that spreads its props into a row component gets the same warning. To avoid it, pass `key` directly:
+
+    ```tsx
+    renderTableRow={({ key, ...props }) => <MyTableRow key={key} {...props} />}
+    ```
+
+- 5e139a4: Keep the theme's `variantMapping` for the label of `FinalFormToggleButtonGroup`
+
+    Previously, the label replaced the `variantMapping` from the theme's `MuiTypography` default props, so variants like `list` or `listItem` rendered the wrong element when set via `slotProps.label.variant`.
+
+- @dextinity/admin-icons@10.17.0
+
 ## 10.16.0
 
 ### Patch Changes

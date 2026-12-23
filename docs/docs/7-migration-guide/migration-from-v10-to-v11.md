@@ -937,6 +937,26 @@ npm install
 
 Without an OpenTelemetry SDK, the API does nothing, so projects that don't use tracing aren't affected otherwise.
 
+### Add `@nestjs/mcp`, `@modelcontextprotocol/server` and `zod`
+
+`@dextinity/cms-api` now contains the MCP server of the admin's AI Mode (`AiModeMcpModule`), so it has `@nestjs/mcp`, `@modelcontextprotocol/server` and `zod` as peer dependencies. Add those that `api/package.json` doesn't list yet:
+
+```diff title="api/package.json"
+{
+    "dependencies": {
++       "@modelcontextprotocol/server": "^2.4.0",
++       "@nestjs/mcp": "^1.0.0",
++       "zod": "^4.6.7",
+    }
+}
+```
+
+```sh
+npm install
+```
+
+The API must use the same copy of `@nestjs/mcp` as `@dextinity/cms-api`, so check that `npm ls @nestjs/mcp` lists a single version. Projects that don't import `AiModeMcpModule` aren't affected otherwise.
+
 ### Replace deep imports into the API packages
 
 `@dextinity/cms-api` and `@dextinity/brevo-api` only expose their package root through an `exports` map, so imports of their internals no longer resolve. Import from the package root instead:
@@ -1082,6 +1102,86 @@ If your project has to keep its own consumer, handle the new kind wherever you s
   }
 ```
 
+### Use `null` for optional block fields
+
+An optional block field, i.e., a field with `@BlockField({ nullable: true })`, is now always present and `null` when it has no value, never `undefined`.
+Type the properties of your block data and input classes as `T | null` and validate the input with `@IsNullable()` instead of `@IsOptional()` or `@IsUndefinable()`:
+
+```diff
+  class HeadlineBlockData extends BlockData {
+-     @BlockField({ nullable: true })
+-     eyebrow?: string;
++     @BlockField({ type: "string", nullable: true })
++     eyebrow: string | null;
+  }
+
+  class HeadlineBlockInput extends BlockInput {
+-     @IsUndefinable()
++     @IsNullable()
+      @IsString()
+-     @BlockField({ nullable: true })
+-     eyebrow?: string;
++     @BlockField({ type: "string", nullable: true })
++     eyebrow: string | null;
+  }
+```
+
+A block input without the field fails validation, so API clients must send `null` for an empty optional field.
+
+Pass the `type` (`"string"`, `"number"` or `"boolean"`) to `@BlockField` explicitly. TypeScript emits `Object` as the design type of a union with `null`, so `@BlockField` can't infer it anymore, and the API fails to start with "Can't infer the type of …".
+
+Find the fields with:
+
+```sh
+grep -rn -A4 "nullable: true" api/src --include=*.block.ts
+```
+
+Then replace strict comparisons with `undefined` on these fields, which miss `null`, for instance in `indexData()`:
+
+```diff
+- if (this.productId === undefined) {
++ if (!this.productId) {
+      return {};
+  }
+```
+
+Block transformer services must return `null` for the optional fields of their output as well, e.g., `damFile: null` instead of leaving `damFile` out.
+
+Existing block data is migrated automatically by a one-time core block migration, counted in `$$coreVersion` next to the block's own `$$version`: when block data that hasn't been migrated yet is loaded, optional fields that are missing are set to `null`, including the fields of nested objects. Run the `migrateBlocks` command after deploying, as after every deployment, to persist the migrated data:
+
+```sh
+npm run console -- migrateBlocks
+```
+
+Block data migrated this way isn't migrated again. When you add an optional field to an existing block from now on, add a block migration that sets the field to `null` in the existing data.
+
+`BlockDataMigrationVersion` takes an options object instead of positional version numbers, now that it also receives the core version. Skip this if your project doesn't call it directly:
+
+```sh
+grep -rn "BlockDataMigrationVersion(" src
+```
+
+```diff
+- @BlockDataMigrationVersion(migrate.version, migrateVendor.version)
++ @BlockDataMigrationVersion({ version: migrate.version, vendorVersion: migrateVendor.version })
+```
+
+### Pass the custom redirect targets to `RedirectsLinkBlock`
+
+`RedirectsLinkBlock` only contains the `internal` and `external` targets by default, so TypeScript reports missing fields in the block data of these targets.
+If you register `customTargets` in the `RedirectsModule`, pass them to the type where you use it, e.g., in your `RedirectTargetUrlService`:
+
+```diff
+- async resolveTargetUrl(target: ExtractBlockData<RedirectsLinkBlock>["attachedBlocks"][number]) {
++ async resolveTargetUrl(target: ExtractBlockData<RedirectsLinkBlock<{ news: typeof NewsLinkBlock }>>["attachedBlocks"][number]) {
+```
+
+Otherwise, TypeScript narrows a custom target to `never`. Find the usages with:
+
+```sh
+grep -rn "RedirectsLinkBlock" api/src
+```
+
 ### Replace the `SpaceBlock` with `createSpaceBlock`
 
 The deprecated `SpaceBlock` is removed from `@dextinity/cms-api` and `@dextinity/cms-admin`. Check whether your API or Admin imports it:
@@ -1204,6 +1304,18 @@ grep -rn "exif" src
 ```
 
 If the project reads values from `exif`, handle both formats, or upload the affected images again.
+
+### Handle files of unknown type in `createFileUploadInputFromUrl`
+
+`createFileUploadInputFromUrl` takes the file type from the extension in the URL when it can't detect it from the file content, e.g. for SVG files. If neither works, it throws an error. Before, it returned a file named `<name>.undefined` without a MIME type.
+
+Find the calls:
+
+```sh
+grep -rn "createFileUploadInputFromUrl" src
+```
+
+Make sure every file passed to it has a known extension or a detectable file type. If the project can call it with other files, catch the error where it's called.
 
 ### Verify the API still starts
 
@@ -1578,6 +1690,34 @@ Remove the prop and customize the title with `slotProps.title` instead, for exam
 - <FormSection title="General" disableTypography>
 + <FormSection title="General" slotProps={{ title: { divider: false, slotProps: { headline: { variant: "h5" } } } }}>
 ```
+
+### Use `null` for optional block fields
+
+The generated block types (`dextinity generate-block-types`) type optional block fields as `T | null` instead of `?: T`, matching the API. The API rejects block inputs without the field, so use `null` instead of `undefined` for empty optional fields. Regenerate the block types and fix the type errors:
+
+```diff title="src/blocks.generated.ts"
+  export interface HeadlineBlockData {
+-     eyebrow?: string;
++     eyebrow: string | null;
+  }
+```
+
+Most errors are default values and `state2Output` functions that use `undefined`:
+
+```diff
+  eyebrow: {
+      block: createCompositeBlockField<HeadlineBlockData["eyebrow"]>({
+-         defaultValue: undefined,
++         defaultValue: null,
+```
+
+`BlocksFinalForm` submits a cleared field as `null`, as long as the field is part of the form's `initialValues`.
+
+Type checks don't catch these runtime pitfalls, so search for them as well:
+
+- Strict comparisons with `undefined` (`eyebrow === undefined`) miss `null`. Use `!eyebrow` or `eyebrow === null` instead.
+- Default values (`{ eyebrow = "" }` or `function f(eyebrow = "")`) don't apply to `null`. Use `eyebrow ?? ""` instead.
+- Values of optional fields can't be passed to props that only accept `undefined`. Convert them where needed, e.g., `eyebrow ?? undefined`.
 
 ### Update React Router to v8
 
@@ -2006,7 +2146,7 @@ grep -rnE "route: \{|component:|render:|RouteComponentProps" src
 
 #### Update the tests
 
-Navigations are asynchronous now, because the routers are data routers. They are applied in a transition after the click or the `navigate()` call.
+Navigations are asynchronous now, because the routers are data routers. They are applied after the click or the `navigate()` call has returned.
 
 - Render tests inside `<RouterMemoryRouter initialEntries={["/products"]}>` instead of passing a `history` object to `<Router>`. Use `initialEntries` and `initialIndex` to set the starting location.
 - Read the location with a small component that calls `useLocation()`, instead of reading `history.location`.
@@ -2325,6 +2465,48 @@ Remove the publisher route from the master menu:
 
 Remove `LatestBuildsDashboardWidget` from the dashboard, and remove every other check for the `builds` permission, for instance `isAllowed("builds")`.
 
+### Update styles targeting the TipTap rich text toolbar
+
+The editor of `createTipTapRichTextBlock` is now `TipTapRichTextEditor` from `@dextinity/admin`, so its toolbar's class name changes from `DextinityAdminTipTapToolbar-root` to `DextinityAdminTipTapRichTextEditorToolbar-root`.
+
+Find the usages:
+
+```sh
+grep -rn "DextinityAdminTipTapToolbar" src
+```
+
+Replace the class name:
+
+```diff
+-    .DextinityAdminTipTapToolbar-root {
++    .DextinityAdminTipTapRichTextEditorToolbar-root {
+```
+
+To restyle the toolbar everywhere, prefer `styleOverrides` of `DextinityAdminTipTapRichTextEditorToolbar` in the theme over a class name selector.
+
+### Rename overridden messages of the TipTap rich text editor
+
+The messages of the editor of `createTipTapRichTextBlock` move from `dextinity.blocks.tipTapRichText.*` to `dextinity.tipTapRichTextEditor.*`.
+The messages of the block itself keep their IDs: `dextinity.blocks.tipTapRichText`, `dextinity.blocks.tipTapRichText.insertBlock`, `dextinity.blocks.tipTapRichText.insertBlock.tooltip`, `dextinity.blocks.tipTapRichText.editBlock` and `dextinity.blocks.tipTapRichText.removeBlock`.
+
+Find the messages your project overrides:
+
+```sh
+grep -rn "dext[a-z]*\.blocks\.tipTapRichText\." src
+```
+
+Also check your project's own translation files, if it keeps overrides there.
+
+Rename each one that isn't a message of the block itself.
+The underline tooltip's ID also loses a typo:
+
+```diff
+-  "dextinity.blocks.tipTapRichText.bold.tooltip": "Fett",
+-  "dextintiy.blocks.tipTapRichText.underline.tooltip": "Unterstrichen",
++  "dextinity.tipTapRichTextEditor.bold.tooltip": "Fett",
++  "dextinity.tipTapRichTextEditor.underline.tooltip": "Unterstrichen",
+```
+
 <!-- "Verify lint passes" must always be the last step for this service. -->
 
 ### Replace `FormMutation` with `useMutation`
@@ -2506,9 +2688,26 @@ Repeat this step, fixing all lint errors, until the lint passes.
 
 ## Site
 
-Skip this section if your project doesn't use `@dextinity/site-nextjs`.
+### Handle `null` in optional block fields
+
+The generated block types (`dextinity generate-block-types`) type optional block fields as `T | null` instead of `?: T`, matching the API, which always returns `null` for an optional field without a value. Regenerate the block types and fix the type errors:
+
+```diff title="src/blocks.generated.ts"
+  export interface HeadlineBlockData {
+-     eyebrow?: string;
++     eyebrow: string | null;
+  }
+```
+
+Values of optional fields can't be passed to props that only accept `undefined` anymore. Convert them where needed, e.g., `eyebrow ?? undefined`.
+Type checks don't catch these runtime pitfalls, so search for them as well:
+
+- Strict comparisons with `undefined` (`eyebrow === undefined`) miss `null`. Use `!eyebrow` or `eyebrow === null` instead.
+- Default values (`{ eyebrow = "" }` or `function f(eyebrow = "")`) don't apply to `null`. Use `eyebrow ?? ""` instead.
 
 ### Rename `middleware.ts` to `proxy.ts`
+
+Skip this step if your project doesn't use `@dextinity/site-nextjs`.
 
 `@dextinity/site-nextjs` no longer bundles `@dextinity/site-react`. As a consequence, a middleware running in the Edge runtime fails to build as soon as it imports from `@dextinity/site-nextjs`:
 
@@ -2585,6 +2784,15 @@ Then import the handler from your copy:
 +import { legacyPagesRouterSitePreviewApiHandler } from "@src/util/legacyPagesRouterSitePreviewApiHandler";
 ```
 
+### Verify lint passes
+
+```sh
+cd site
+npm run lint
+```
+
+Repeat this step, fixing all lint errors, until the lint passes.
+
 ## Mails
 
 Skip this section if your project doesn't use `@dextinity/mail-react`.
@@ -2658,3 +2866,188 @@ rm -rf .agents/skills/dev-pm .claude/skills/dev-pm
 ```
 
 The other skills, the rules under `rules/coding-guidelines/` and the `agent-features.json` format are unchanged.
+
+## Optional: Replace Draft.js with TipTap
+
+Draft.js is no longer maintained. `@dextinity/admin-rte` and `createRichTextBlock` are based on it, so they are deprecated in v11 and will be removed in a future major version. They still work in v11. You can do this step in a separate change once the project runs on v11.
+
+Find the usages in the API, the admin, the site and the mails:
+
+```sh
+git grep -nE "@dextinity/admin-rte|createRichTextBlock|draft-js|redraft"
+```
+
+Skip this section if there are none.
+
+### Replace `createRichTextBlock`
+
+Replace the block in the API. `migrateFromDraftJs` converts existing content when it is loaded from the database:
+
+```diff title="api/src/common/blocks/rich-text.block.ts"
+- import { createRichTextBlock } from "@dextinity/cms-api";
++ import { createTipTapRichTextBlock } from "@dextinity/cms-api";
+
+- export const RichTextBlock = createRichTextBlock({ link: LinkBlock });
++ export const RichTextBlock = createTipTapRichTextBlock({ link: LinkBlock, migrateFromDraftJs: true });
+```
+
+Replace it in the admin as well:
+
+```diff title="admin/src/common/blocks/RichTextBlock.tsx"
+- import { createRichTextBlock } from "@dextinity/cms-admin";
++ import { createTipTapRichTextBlock } from "@dextinity/cms-admin";
+
+- export const RichTextBlock = createRichTextBlock({ link: LinkBlock });
++ export const RichTextBlock = createTipTapRichTextBlock({ link: LinkBlock });
+```
+
+Then do the following for each block:
+
+1. If the old block sets `rte` options, translate them with the [feature comparison](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#feature-comparison). The options of the API and the admin must match, otherwise the API rejects content the editor produces.
+2. If the old block has custom block types or inline styles, [map them](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#mapping-custom-draftjs-styles) in `migrateFromDraftJs`. The migration loses the styles that aren't mapped.
+3. Regenerate the block types.
+4. In the site, replace `redraft` with `renderTipTapRichText` and `hasRichTextBlockContent` with `hasTipTapRichTextContent`, see the [site setup](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#site).
+5. In mails, replace `createRichTextBlock` from `@dextinity/mail-react` with `createTipTapRichTextBlock`.
+
+Test the migration with a copy of the production content. In production, content that is invalid for the new block falls back to plain text, or to an empty document if that is invalid too.
+
+### Replace the fields of `@dextinity/admin-rte`
+
+Find the fields:
+
+```sh
+grep -rnE "createRteField|createFinalFormRte|makeRteApi" admin/src
+```
+
+The next step depends on the format each field stores. Check the `format` function in its `rteApiOptions` (or in the options of `makeRteApi`):
+
+| `format`                                    | Stored format | Next step                                                                                 |
+| ------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
+| not set, or returns `convertToRaw(…)`       | Draft.js JSON | [Replace fields that store Draft.js JSON](#replace-fields-that-store-draftjs-json)        |
+| returns HTML, e.g. `stateToHTML(…)`         | HTML          | [Replace fields that store HTML or Markdown](#replace-fields-that-store-html-or-markdown) |
+| returns Markdown, e.g. `stateToMarkdown(…)` | Markdown      | [Replace fields that store HTML or Markdown](#replace-fields-that-store-html-or-markdown) |
+
+### Replace fields that store Draft.js JSON
+
+Replace the field with `TipTapRichTextEditorField`, which stores TipTap JSON. These options match the defaults of `createRteField`:
+
+```diff title="admin/src/products/ManufacturerForm.tsx"
+- import { createRteField } from "@dextinity/admin-rte";
++ import { TipTapRichTextEditorField, type TipTapRichTextEditorOptions } from "@dextinity/admin";
++ import { TextField } from "@mui/material";
+
+- const { RteField } = createRteField();
++ const descriptionOptions: TipTapRichTextEditorOptions = {
++     strike: false,
++     textBlocks: [
++         { name: "paragraph", tag: "p", label: <FormattedMessage id="richText.paragraph" defaultMessage="Paragraph" /> },
++         { name: "heading-1", tag: "h1", label: <FormattedMessage id="richText.heading1" defaultMessage="Heading 1" /> },
++         { name: "heading-2", tag: "h2", label: <FormattedMessage id="richText.heading2" defaultMessage="Heading 2" /> },
++         { name: "heading-3", tag: "h3", label: <FormattedMessage id="richText.heading3" defaultMessage="Heading 3" /> },
++     ],
++     listLevelMax: 5,
++     link: {
++         createInitialData: () => ({ url: "" }),
++         Form: ({ data, onChange }) => (
++             <TextField label="URL" value={data.url} onChange={(event) => onChange({ url: event.target.value })} />
++         ),
++     },
++ };
+
+- <RteField name="description" label="Description" />
++ <TipTapRichTextEditorField name="description" label="Description" options={descriptionOptions} />
+```
+
+If the old field sets `rteOptions`, adapt the options:
+
+- Translate `supports`, `blocktypeMap`, `customInlineStyles`, `standardBlockType` and `maxBlocks` with the [feature comparison](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#feature-comparison). Set `underline`, `nonBreakingSpace` and `softHyphen` to `true` if the old field supports them.
+- Increase `listLevelMax` by one. The old option counts how often a list item can be indented, the new one counts the list levels.
+- Set `contentTranslation` to `true` if the project uses the [content translation](../3-features-modules/14-content-translation/index.md) and the old field doesn't set `disableContentTranslation`.
+
+In the API, store the content in a JSON property and validate it with the same options:
+
+```diff title="api/src/products/entities/manufacturer.entity.ts"
+- @Property({ type: "text", nullable: true })
+- @Field({ nullable: true })
+- description?: string = undefined;
++ @Property({ type: "json", nullable: true })
++ @Field(() => GraphQLJSONObject, { nullable: true })
++ description?: TipTapRichTextContent = undefined;
+```
+
+```diff title="api/src/products/dto/manufacturer.input.ts"
++ class UrlLinkData {
++     @IsUrl()
++     url: string;
++ }
+
+  @InputType()
+  export class ManufacturerInput {
+      @IsNullable()
+-     @IsString()
+-     @Field({ nullable: true, defaultValue: null })
+-     description?: string;
++     @IsTipTapRichText({
++         strike: false,
++         textBlocks: [
++             { name: "paragraph", tag: "p" },
++             { name: "heading-1", tag: "h1" },
++             { name: "heading-2", tag: "h2" },
++             { name: "heading-3", tag: "h3" },
++         ],
++         listLevelMax: 5,
++         link: UrlLinkData,
++     })
++     @Field(() => GraphQLJSONObject, { nullable: true, defaultValue: null })
++     description?: TipTapRichTextContent;
+  }
+```
+
+`IsTipTapRichText` and `TipTapRichTextContent` come from `@dextinity/cms-api`, `GraphQLJSONObject` from `graphql-scalars`. Remove the property from the string filter and the search of the entity, since they don't work on JSON.
+
+Convert the stored content in a database migration with `createDraftJsToTipTapRichTextConverter`. Follow [Migrating existing Draft.js content](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#migrating-existing-draftjs-content), which contains a complete migration.
+
+In the site, replace `redraft` with [`renderTipTapRichText`](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#site). Map the `link` mark, whose `attrs.data` holds the link's data, for instance `{ url }`.
+
+### Replace fields that store HTML or Markdown
+
+`TipTapRichTextEditorField` can't store HTML or Markdown. Create an editor with TipTap's own extensions instead, see [Building your own editor](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#building-your-own-editor). The Demo contains [a complete field with a toolbar and a link dialog](https://github.com/vivid-planet/dextinity/tree/v11.0.0/demo/admin/src/common/tipTapRichText) that you can copy. It has no content translation.
+
+Enable only the extensions the old field supports. TipTap drops the formatting it has no extension for when it loads the content.
+
+The API and the database need no change, but TipTap writes the content differently when it is saved the next time:
+
+- **HTML:** strikethrough becomes `<s>` instead of `<del>`, the text of list items is wrapped in `<p>`, and links get `target="_blank"` and `rel` attributes. Check that the site's styles and its HTML sanitizer handle this. Superscript and subscript need `@tiptap/extension-superscript` and `@tiptap/extension-subscript`.
+- **Markdown:** a line break within a paragraph is loaded as a space, inline HTML is dropped, and underlined text that Draft.js stored as `++text++` shows the plus signs.
+
+### Replace `RteReadOnly`
+
+Use `TipTapRichTextEditor` with `readOnly` for content that is stored as TipTap JSON:
+
+```diff
+- <RteReadOnly content={manufacturer.description} />
++ <TipTapRichTextEditor value={manufacturer.description} options={descriptionOptions} readOnly />
+```
+
+`value` must not be `null`, so render the editor only if there is content. There is no replacement for `plainTextOnly`. Collect the `text` of the content's nodes yourself where you need plain text.
+
+### Check features without a replacement
+
+Decide how to handle these features of `@dextinity/admin-rte` if the project uses them:
+
+- `blockquote`: there is no such text block, and existing quotes become paragraphs. For a block or a field that stores TipTap JSON, map them to a [text block](../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx#text-blocks) of your own with `textBlockMap`.
+- Custom toolbar buttons and entities other than `LINK`: build them with the `extensions` and `toolbarItems` options. The conversion of existing content keeps only the text of these entities.
+- `draftJsProps.placeholder`: the editor shows no text while it is empty. The `placeholders` option is a different feature.
+- `ref.focus()`: the editor can't be focused from outside.
+
+### Remove the Draft.js dependencies
+
+Remove the packages that are no longer used from the admin and the site, for instance:
+
+```sh
+npm uninstall draft-js @types/draft-js draft-js-export-html draft-js-import-html redraft
+```
+
+Keep `@dextinity/admin-rte` in the admin if it uses `@dextinity/cms-admin`, which requires it as a peer dependency in v11.
+
+Then verify that lint passes in every package you changed.

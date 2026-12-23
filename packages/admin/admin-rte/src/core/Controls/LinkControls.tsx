@@ -54,6 +54,9 @@ const Item = createComponentSlot("div")<RteLinkControlsClassKey>({
 `);
 
 // If there are no link-actions, this must return null not just an empty component, to prevent an empty item from being rendered in Toolbar
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export default (p: IControlProps) => {
     const supportedThings = p.options.supports;
 

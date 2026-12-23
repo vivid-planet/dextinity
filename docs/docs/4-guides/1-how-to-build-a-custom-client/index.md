@@ -155,19 +155,22 @@ The received `content` is a Dextinity `PageContentBlockData` Scalar and contains
                             "props": {
                                 "eyebrow": "",
                                 "headline": {
-                                    "draftContent": {
-                                        "blocks": [
+                                    "tipTapContent": {
+                                        "type": "doc",
+                                        "content": [
                                             {
-                                                "key": "8i42j",
-                                                "text": "Lorem ipsum",
-                                                "type": "unstyled",
-                                                "depth": 0,
-                                                "inlineStyleRanges": [],
-                                                "entityRanges": [],
-                                                "data": {}
+                                                "type": "textBlock",
+                                                "attrs": {
+                                                    "textBlock": "paragraph"
+                                                },
+                                                "content": [
+                                                    {
+                                                        "type": "text",
+                                                        "text": "Lorem ipsum"
+                                                    }
+                                                ]
                                             }
-                                        ],
-                                        "entityMap": {}
+                                        ]
                                     }
                                 },
                                 "level": "header-one"
@@ -222,37 +225,40 @@ The received `content` is a Dextinity `PageContentBlockData` Scalar and contains
                             "visible": true,
                             "type": "richtext",
                             "props": {
-                                "draftContent": {
-                                    "blocks": [
+                                "tipTapContent": {
+                                    "type": "doc",
+                                    "content": [
                                         {
-                                            "key": "9uhi2",
-                                            "text": "Lorem ipsum ...",
-                                            "type": "unstyled",
-                                            "depth": 0,
-                                            "inlineStyleRanges": [],
-                                            "entityRanges": [],
-                                            "data": {}
+                                            "type": "textBlock",
+                                            "attrs": {
+                                                "textBlock": "paragraph"
+                                            },
+                                            "content": [
+                                                {
+                                                    "type": "text",
+                                                    "text": "Lorem ipsum ..."
+                                                }
+                                            ]
                                         },
                                         {
-                                            "key": "adu0d",
-                                            "text": "",
-                                            "type": "unstyled",
-                                            "depth": 0,
-                                            "inlineStyleRanges": [],
-                                            "entityRanges": [],
-                                            "data": {}
+                                            "type": "textBlock",
+                                            "attrs": {
+                                                "textBlock": "paragraph"
+                                            }
                                         },
                                         {
-                                            "key": "8t7f1",
-                                            "text": "Lorem ipsum ...",
-                                            "type": "unstyled",
-                                            "depth": 0,
-                                            "inlineStyleRanges": [],
-                                            "entityRanges": [],
-                                            "data": {}
+                                            "type": "textBlock",
+                                            "attrs": {
+                                                "textBlock": "paragraph"
+                                            },
+                                            "content": [
+                                                {
+                                                    "type": "text",
+                                                    "text": "Lorem ipsum ..."
+                                                }
+                                            ]
                                         }
-                                    ],
-                                    "entityMap": {}
+                                    ]
                                 }
                             },
                             "userGroup": "All"
@@ -399,19 +405,22 @@ Example:
     "props": {
         "eyebrow": "",
         "headline": {
-            "draftContent": {
-                "blocks": [
+            "tipTapContent": {
+                "type": "doc",
+                "content": [
                     {
-                        "key": "8i42j",
-                        "text": "Lorem ipsum",
-                        "type": "unstyled",
-                        "depth": 0,
-                        "inlineStyleRanges": [],
-                        "entityRanges": [],
-                        "data": {}
+                        "type": "textBlock",
+                        "attrs": {
+                            "textBlock": "paragraph"
+                        },
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Lorem ipsum"
+                            }
+                        ]
                     }
-                ],
-                "entityMap": {}
+                ]
             }
         },
         "level": "header-one"
@@ -427,7 +436,7 @@ Example:
 - `type`: The type of the block, in this case, "headline"
 - `props`: An object containing the block-specific data:
     - `eyebrow`: An optional string for additional text above the headline
-    - `headline`: An object containing the `draftContent`, which is a rich text structure
+    - `headline`: An object containing the `tipTapContent`, which is a [rich text structure](#handling-rich-text)
     - `level`: The level of the headline, e.g., "header-one"
 - `userGroup`: Specifies the user group that can view the block, e.g., "All"
 
@@ -491,13 +500,42 @@ export interface PageContentBlockData {
 }
 
 export interface HeadlineBlockData {
-    eyebrow?: string;
+    eyebrow: string | null;
     headline: RichTextBlockData;
     level: "header-one" | "header-two" | "header-three" | "header-four" | "header-five" | "header-six";
 }
 
 # and other block data interfaces
 ```
+
+##### Sharing block types between Dextinity 10 and 11
+
+In Dextinity 10, an optional block field without a value is missing from the block data. In Dextinity 11, it is `null`.
+A package shared between sites on Dextinity 10 and 11 has to accept both. Generate its block types with `--allow-null-and-undefined`:
+
+```json title="package.json"
+{
+    "scripts": {
+        "generate-block-types": "dextinity generate-block-types --allow-null-and-undefined"
+    }
+}
+```
+
+Optional fields are then typed as `field?: T | null`:
+
+```typescript title="blocks.generated.ts"
+export interface HeadlineBlockData {
+    eyebrow?: string | null;
+    // …
+}
+```
+
+:::caution
+
+With `--inputs`, the option also applies to the block input types, but the API doesn't accept both forms.
+To send an optional field without a value, omit it for a Dextinity 10 API and set it to `null` for a Dextinity 11 API.
+
+:::
 
 ## Rendering blocks
 
@@ -555,7 +593,7 @@ You can use the [implementation of PixelImageBlock for Next.js in the Dextinity 
 
 ### Handling rich text
 
-Dextinity has two rich text blocks: the [TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx) (`createTipTapRichTextBlock`) and the older Draft.js-based `RichTextBlock` (`createRichTextBlock`).
+Dextinity has two rich text blocks: the [TipTap Rich Text Block](../../2-core-concepts/2-blocks/tiptap-rich-text-block.mdx) (`createTipTapRichTextBlock`) and the deprecated Draft.js-based `RichTextBlock` (`createRichTextBlock`).
 They store their content in different formats, so the site renders them differently.
 
 #### TipTap Rich Text Block

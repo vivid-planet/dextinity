@@ -997,6 +997,9 @@ type Manufacturer {
   address: Address
   addressAsEmbeddable: AddressAsEmbeddable!
   coordinates: Coordinates
+  description: JSONObject
+  descriptionAsHtml: String
+  descriptionAsMarkdown: String
   id: ID!
   name: String!
   productType: ProductType
@@ -1038,6 +1041,9 @@ input ManufacturerInput {
   address: AddressInput
   addressAsEmbeddable: AddressAsEmbeddableInput!
   coordinates: CoordinatesInput
+  description: JSONObject = null
+  descriptionAsHtml: String = null
+  descriptionAsMarkdown: String = null
   name: String!
   productType: ProductType = null
 }
@@ -1066,6 +1072,9 @@ input ManufacturerUpdateInput {
   address: AddressInput
   addressAsEmbeddable: AddressAsEmbeddableInput
   coordinates: CoordinatesInput
+  description: JSONObject
+  descriptionAsHtml: String
+  descriptionAsMarkdown: String
   name: String
   productType: ProductType
 }
@@ -1531,6 +1540,7 @@ type PaginatedWarnings {
 
 enum Permission {
   actionLog
+  aiMode
   blockPreview
   brevoNewsletter
   brevoNewsletterConfig

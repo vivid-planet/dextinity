@@ -21,10 +21,22 @@ import { TableRow } from "../TableRow";
 
 function StatefulTableInlineEdit(props: TableInlineEditProps<string>) {
     const [value, setValue] = useState(props.value);
+    const [draft, setDraft] = useState(props.value);
+    const [editing, setEditing] = useState(false);
     return (
         <TableInlineEdit
             {...props}
             value={value}
+            draft={draft}
+            onDraftChange={(nextDraft) => {
+                props.onDraftChange(nextDraft);
+                setDraft(nextDraft);
+            }}
+            editing={editing}
+            onEditingChange={(nextEditing) => {
+                props.onEditingChange(nextEditing);
+                setEditing(nextEditing);
+            }}
             onSave={async (nextValue) => {
                 await props.onSave(nextValue);
                 setValue(nextValue);
@@ -41,12 +53,20 @@ const meta = {
     decorators: [noTopBarDecorator, themeDecorator],
     args: {
         value: "Senior UX Designer",
+        draft: "Senior UX Designer",
+        onDraftChange: fn(),
+        editing: false,
+        onEditingChange: fn(),
         label: "Title of Senior UX Designer",
         renderEditor: ({ onChange, ...props }) => <Input {...props} value={String(props.value)} onChange={(event) => onChange(event.target.value)} />,
         onSave: fn(),
     },
     argTypes: {
         value: { control: false },
+        draft: { control: false },
+        onDraftChange: { control: false },
+        editing: { control: false },
+        onEditingChange: { control: false },
         children: { control: false },
         label: { control: "text" },
         renderEditor: { control: false },
@@ -103,6 +123,8 @@ export const Default: Story = {
             await userEvent.tab();
             await expect(trigger).toHaveFocus();
             await userEvent.keyboard("{Enter}");
+            await expect(args.onDraftChange).toHaveBeenLastCalledWith("Senior UX Designer");
+            await expect(args.onEditingChange).toHaveBeenLastCalledWith(true);
             const input = canvas.getByRole("textbox", { name: "Title of Senior UX Designer" });
             await expect(input).toHaveFocus();
             await expect(input).toHaveValue("Senior UX Designer");
@@ -113,6 +135,7 @@ export const Default: Story = {
             await expect(args.onSave).toHaveBeenCalledWith("Lead UX Designer");
             const savedTrigger = await canvas.findByRole("button", { name: "Lead UX Designer" });
             await waitFor(() => expect(savedTrigger).toHaveFocus());
+            await expect(args.onEditingChange).toHaveBeenLastCalledWith(false);
         });
 
         await step("F2 shows the editor too, and Enter without a change doesn't save", async () => {
@@ -224,6 +247,8 @@ export const SeveralValues: Story = {
     parameters: { controls: { disable: true } },
     render: function Render() {
         const [locations, setLocations] = useState(["Vienna", "Graz"]);
+        const [draft, setDraft] = useState(locations);
+        const [editing, setEditing] = useState(false);
         const options = ["Vienna", "Graz", "Linz"].map((location) => ({ value: location, label: location }));
         return (
             <Panel>
@@ -236,6 +261,10 @@ export const SeveralValues: Story = {
                             <TableCell>
                                 <TableInlineEdit
                                     value={locations}
+                                    draft={draft}
+                                    onDraftChange={setDraft}
+                                    editing={editing}
+                                    onEditingChange={setEditing}
                                     label="Locations of Senior UX Designer"
                                     renderEditor={(props) => <Select {...props} name="locations" options={options} multiple />}
                                     onSave={setLocations}
@@ -289,42 +318,58 @@ export const InTable: Story = {
                 columnHelper.accessor("location", {
                     header: "Location",
                     size: 180,
-                    cell: ({ row, getValue }) => (
-                        <TableInlineEdit
-                            value={getValue()}
-                            label={`Location of ${row.original.title}`}
-                            renderEditor={({ onChange, ...props }) => (
-                                <Select
-                                    {...props}
-                                    name="location"
-                                    options={locationOptions}
-                                    onChange={(location) => {
-                                        if (location != null) {
-                                            onChange(location);
-                                        }
-                                    }}
-                                />
-                            )}
-                            onSave={(location) => updateJobAd(row.original.id, { location })}
-                        >
-                            {getValue()}
-                        </TableInlineEdit>
-                    ),
+                    cell: function LocationCell({ row, getValue }) {
+                        const [editing, setEditing] = useState(false);
+                        const [draft, setDraft] = useState(getValue());
+                        return (
+                            <TableInlineEdit
+                                value={getValue()}
+                                draft={draft}
+                                onDraftChange={setDraft}
+                                editing={editing}
+                                onEditingChange={setEditing}
+                                label={`Location of ${row.original.title}`}
+                                renderEditor={({ onChange, ...props }) => (
+                                    <Select
+                                        {...props}
+                                        name="location"
+                                        options={locationOptions}
+                                        onChange={(location) => {
+                                            if (location != null) {
+                                                onChange(location);
+                                            }
+                                        }}
+                                    />
+                                )}
+                                onSave={(location) => updateJobAd(row.original.id, { location })}
+                            >
+                                {getValue()}
+                            </TableInlineEdit>
+                        );
+                    },
                 }),
                 columnHelper.accessor("applicants", {
                     header: "Applicants",
                     size: 160,
                     meta: { align: "end" },
-                    cell: ({ row, getValue }) => (
-                        <TableInlineEdit
-                            value={getValue()}
-                            label={`Applicants of ${row.original.title}`}
-                            renderEditor={(props) => <NumberInput {...props} min={0} />}
-                            onSave={(applicants) => updateJobAd(row.original.id, { applicants })}
-                        >
-                            {getValue()}
-                        </TableInlineEdit>
-                    ),
+                    cell: function ApplicantsCell({ row, getValue }) {
+                        const [editing, setEditing] = useState(false);
+                        const [draft, setDraft] = useState(getValue());
+                        return (
+                            <TableInlineEdit
+                                value={getValue()}
+                                draft={draft}
+                                onDraftChange={setDraft}
+                                editing={editing}
+                                onEditingChange={setEditing}
+                                label={`Applicants of ${row.original.title}`}
+                                renderEditor={(props) => <NumberInput {...props} min={0} />}
+                                onSave={(applicants) => updateJobAd(row.original.id, { applicants })}
+                            >
+                                {getValue()}
+                            </TableInlineEdit>
+                        );
+                    },
                 }),
             ]);
             // eslint-disable-next-line react-hooks/exhaustive-deps -- the options never change

@@ -38,7 +38,7 @@ export type TableInlineEditOwnerState = {
  * The props that `renderEditor` passes on to its control.
  */
 export interface TableInlineEditEditorProps<Value> {
-    /** The value being edited, starting with the saved `value`. */
+    /** The value being edited: the `draft` of `TableInlineEdit`. */
     value: Value;
     /** Changes the value being edited, without saving it. */
     onChange: (value: Value) => void;
@@ -65,8 +65,16 @@ export interface TableInlineEditSlotProps {
 }
 
 export interface TableInlineEditProps<Value> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onChange"> {
-    /** The saved value, which the editor starts with. */
+    /** The saved value. */
     value: Value;
+    /** The value in the editor. */
+    draft: Value;
+    /** Called with the saved `value` when editing starts, and with each change in the editor. */
+    onDraftChange: (draft: Value) => void;
+    /** Whether the editor is shown in place of the value. */
+    editing: boolean;
+    /** Called when the user starts editing, discards the change, or `onSave` has saved it. */
+    onEditingChange: (editing: boolean) => void;
     /** The saved value as shown in the cell, e.g. a formatted number. */
     children?: ReactNode;
     /** Names the value, e.g. "Salary of Senior UX Designer": the name of the editor and the description of the button that starts it. */
@@ -105,34 +113,56 @@ function hasOpenPopup(element: Element) {
 /**
  * The content of a table cell whose value can be edited in place. A click, Enter, or F2 on the value shows the editor; Enter or leaving
  * the editor saves the value, and Escape discards the change. The focus then returns to the value. Put it in a `TableCell`, or return
- * it from the `cell` of a column of `Table`:
+ * it from the `cell` of a column of `Table`, which holds the state of its cell:
  *
  * ```tsx
  * columnHelper.accessor("salary", {
  *     header: "Salary",
  *     meta: { align: "end" },
- *     cell: ({ row, getValue }) => (
- *         <TableInlineEdit
- *             value={getValue()}
- *             label={`Salary of ${row.original.title}`}
- *             renderEditor={(props) => <NumberInput {...props} />}
- *             onSave={(salary) => updateJobAd({ id: row.original.id, salary })}
- *         >
- *             {formatSalary(getValue())}
- *         </TableInlineEdit>
- *     ),
+ *     cell: function SalaryCell({ row, getValue }) {
+ *         const [editing, setEditing] = useState(false);
+ *         const [draft, setDraft] = useState(getValue());
+ *         return (
+ *             <TableInlineEdit
+ *                 value={getValue()}
+ *                 draft={draft}
+ *                 onDraftChange={setDraft}
+ *                 editing={editing}
+ *                 onEditingChange={setEditing}
+ *                 label={`Salary of ${row.original.title}`}
+ *                 renderEditor={(props) => <NumberInput {...props} />}
+ *                 onSave={(salary) => updateJobAd({ id: row.original.id, salary })}
+ *             >
+ *                 {formatSalary(getValue())}
+ *             </TableInlineEdit>
+ *         );
+ *     },
  * });
  * ```
  */
 export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
-    { value, children, label, renderEditor, onSave, disabled, labels: labelsProp, className, slotProps, ...restProps }: TableInlineEditProps<Value>,
+    {
+        value,
+        draft,
+        onDraftChange,
+        editing,
+        onEditingChange,
+        children,
+        label,
+        renderEditor,
+        onSave,
+        disabled,
+        labels: labelsProp,
+        className,
+        slotProps,
+        ...restProps
+    }: TableInlineEditProps<Value>,
     ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
-    const [editing, setEditing] = useState(false);
-    const [draft, setDraft] = useState(value);
     const [pending, setPending] = useState(false);
-    const [error, setError] = useState(false);
+    const [saveFailed, setSaveFailed] = useState(false);
+    const error = editing && saveFailed;
     const ownerState: TableInlineEditOwnerState = { editing, pending, error, disabled: disabled === true };
 
     const rootRef = useRef<HTMLDivElement>(null);
@@ -169,16 +199,17 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
     }, [editing, controlId]);
 
     function startEditing() {
-        setDraft(value);
-        setError(false);
-        setEditing(true);
+        focusTriggerAfterEditing.current = false;
+        setSaveFailed(false);
+        onDraftChange(value);
+        onEditingChange(true);
     }
 
     function stopEditing({ focusTrigger }: { focusTrigger: boolean }) {
         clearTimeout(blurTimeout.current);
         focusTriggerAfterEditing.current = focusTrigger;
-        setError(false);
-        setEditing(false);
+        setSaveFailed(false);
+        onEditingChange(false);
     }
 
     async function save({ focusTrigger }: { focusTrigger: boolean }) {
@@ -197,7 +228,7 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
             }
         } catch {
             if (mounted.current) {
-                setError(true);
+                setSaveFailed(true);
             }
         } finally {
             if (mounted.current) {
@@ -310,7 +341,7 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
                 onFocus={handleEditorFocus}
                 onBlur={handleEditorBlur}
             >
-                {renderEditor({ value: draft, onChange: setDraft, "aria-label": label })}
+                {renderEditor({ value: draft, onChange: onDraftChange, "aria-label": label })}
             </Field>
         );
     }

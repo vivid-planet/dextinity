@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Input } from "../../input/Input";
@@ -7,9 +8,15 @@ import { TableInlineEdit, type TableInlineEditProps } from "../TableInlineEdit";
 afterEach(cleanup);
 
 function TitleInlineEdit(props: Partial<TableInlineEditProps<string>>) {
+    const [draft, setDraft] = useState("Senior UX Designer");
+    const [editing, setEditing] = useState(false);
     return (
         <TableInlineEdit
             value="Senior UX Designer"
+            draft={draft}
+            onDraftChange={setDraft}
+            editing={editing}
+            onEditingChange={setEditing}
             label="Title"
             renderEditor={({ onChange, ...editorProps }) => <Input {...editorProps} onChange={(event) => onChange(event.target.value)} />}
             onSave={vi.fn()}

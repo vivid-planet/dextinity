@@ -40,7 +40,7 @@ Pass one of the returned names to the get_block_schema tool to get that block's 
 
 A block with the fields "attachedBlocks" and "activeType", such as "Link", holds one of several blocks: "attachedBlocks" lists them as entries of a "type" and the "props" of the block that type names, and "activeType" names the one in use, so an entry with that "type" must be in the list, e.g. {"attachedBlocks":[{"type":"external","props":{"targetUrl":"https://…","openInNewWindow":false,"noFollow":false}}],"activeType":"external"}. With "activeType" null, the block is empty.
 
-Leave out a nullable field that should not be set, rather than passing null: some blocks read a null value as set, e.g. an image with "cropArea" null breaks the page, while one without "cropArea" uses the crop area of its DAM file.
+Pass every field of "inputFields". Set a nullable field that should have no value to null rather than leaving it out: a missing field is rejected. For example, an image with "cropArea" null uses the crop area of its DAM file.
 
 A block's "description" says what the block is for and, where the fields alone don't say it, how to fill them: follow it, and look up every block it refers to with this tool too.`,
         inputSchema: getBlockSchemaParameters,

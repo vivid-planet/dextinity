@@ -122,10 +122,10 @@ export const Clearable: Story = {
 };
 
 /**
- * `min` and `max` limit both lists to a span of the day, and `step` sets the minutes between two times in them.
+ * `min` and `max` limit both lists to a span of the day, and `timeStep` sets the minutes between two times in them.
  */
 export const MinMaxAndStep: Story = {
-    args: { locale: "en-GB", min: "06:00", max: "22:00", step: 30, description: "From 06:00 to 22:00" },
+    args: { locale: "en-GB", min: "06:00", max: "22:00", timeStep: 30, description: "From 06:00 to 22:00" },
     play: async ({ canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Choose start time" }));
         const options = within(await screen.findByRole("listbox")).getAllByRole("option");

@@ -13,8 +13,8 @@ const getBlockSchemaParameters = z.object({
 });
 
 @Injectable()
-// The schemas aren't scoped, but they are no one's business outside the admin's page tree either.
-@RequiredPermission(CorePermission.pageTree, { skipScopeCheck: true })
+// Not `pageTree`: entities outside the page tree, e.g. news, have blocks too.
+@RequiredPermission(CorePermission.aiMode, { skipScopeCheck: true })
 @UseGuards(McpSignedInUserGuard)
 export class BlockTools {
     private blocksMeta?: BlockMeta[];

@@ -2635,6 +2635,25 @@ Referencing the preset by name in a Babel config, for instance `"presets": ["@de
 
 The preset only uses the development JSX transform when `NODE_ENV` is `development` now. Before, it used it whenever `NODE_ENV` wasn't set. Set `NODE_ENV=development` in the scripts that should keep using it.
 
+### Add `ActionLogDialogProvider` for the Brevo module
+
+Skip this step if your project doesn't use `@dextinity/brevo-admin`.
+
+The Brevo config, email campaign and target group forms open their action log in a dialog, which `ActionLogDialogProvider` renders. Add it once in `App.tsx`, inside the `ContentScopeProvider`:
+
+```diff
++ import { ActionLogDialogProvider } from "@dextinity/cms-admin";
+
+  <ContentScopeProvider>
+-     {() => <Routes>{/* ... */}</Routes>}
++     {() => (
++         <ActionLogDialogProvider>
++             <Routes>{/* ... */}</Routes>
++         </ActionLogDialogProvider>
++     )}
+  </ContentScopeProvider>
+```
+
 ### Verify lint passes
 
 ```sh

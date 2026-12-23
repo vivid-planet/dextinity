@@ -13,6 +13,8 @@ import {
 } from "@dextinity/admin";
 import { ArrowLeft, Preview } from "@dextinity/admin-icons";
 import {
+    type AiModeBlockRoot,
+    type AiModePageTreeDocumentTab,
     BlockAdminComponentRoot,
     BlockAdminTabLabel,
     BlockPreviewWithTabs,
@@ -24,6 +26,7 @@ import {
     openSitePreviewWindow,
     PageName,
     TranslateContentMenuItem,
+    useAiModePageTreeDocumentToolset,
     useBlockContext,
     useBlockPreview,
     useContentScope,
@@ -37,6 +40,22 @@ import { PageContentBlock } from "./blocks/PageContentBlock";
 import { SeoBlock } from "./blocks/SeoBlock";
 import { StageBlock } from "./blocks/StageBlock";
 import type { GQLEditPageQuery, GQLEditPageQueryVariables, GQLUpdatePageMutation, GQLUpdatePageMutationVariables } from "./EditPage.generated";
+
+// The schema block names are the blocks' names in block-meta, where the agent looks up the schemas.
+const aiModeRootBlocks: AiModeBlockRoot[] = [
+    { name: "content", block: PageContentBlock, schemaBlockName: "PageContent" },
+    { name: "stage", block: StageBlock, schemaBlockName: "Stage" },
+    { name: "seo", block: SeoBlock, schemaBlockName: "Seo" },
+];
+
+// The tabs of the editor's BlockAdminTabs below, in their order.
+const aiModeTabs: AiModePageTreeDocumentTab[] = [
+    { key: "content", rootBlock: "content" },
+    { key: "stage", rootBlock: "stage" },
+    { key: "config", rootBlock: "seo" },
+    { key: "dependents" },
+    { key: "dependencies" },
+];
 
 interface Props {
     id: string;
@@ -141,7 +160,7 @@ const usePage = createUsePage({
 
 export const EditPage = ({ id }: Props) => {
     const intl = useIntl();
-    const { pageState, rootBlocksApi, hasChanges, loading, dialogs, pageSaveButton, handleSavePage, translateContent } = usePage({
+    const { pageState, setPageState, rootBlocksApi, hasChanges, loading, dialogs, pageSaveButton, handleSavePage, translateContent } = usePage({
         pageId: id,
     });
 
@@ -154,7 +173,17 @@ export const EditPage = ({ id }: Props) => {
 
     const blockContext = useBlockContext();
 
-    const tab = matchPath({ path: `${routeUrl}/:tab`, end: false }, pathname)?.params.tab;
+    const tabRouteMatch = matchPath({ path: `${routeUrl}/:tab`, end: false }, pathname);
+    const tab = tabRouteMatch?.params.tab;
+
+    useAiModePageTreeDocumentToolset({
+        pageTreeNodeId: id,
+        pageState,
+        setPageState,
+        hasChanges,
+        rootBlocks: aiModeRootBlocks,
+        tabs: aiModeTabs,
+    });
 
     if (pageState == null || pageState.document == null) {
         return null;

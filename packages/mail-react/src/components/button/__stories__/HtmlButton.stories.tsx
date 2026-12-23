@@ -4,15 +4,11 @@ import { MjmlColumn, MjmlRaw } from "../../../index.js";
 import { registerStyles } from "../../../styles/registerStyles.js";
 import { createTheme } from "../../../theme/createTheme.js";
 import { css } from "../../../utils/css.js";
+import { MjmlMailRoot } from "../../mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../section/MjmlSection.js";
 import { HtmlButton } from "../HtmlButton.js";
 
 type Story = StoryObj<typeof HtmlButton>;
-
-// TODO: Replace with a dedicated `HtmlSpacer` component (future PR).
-function TemporaryHtmlSpacer({ height }: { height: string }) {
-    return <div style={{ height, lineHeight: height, msoLineHeightRule: "exactly" }}>&nbsp;</div>;
-}
 
 const config: Meta<typeof HtmlButton> = {
     title: "Components/HtmlButton",
@@ -47,8 +43,9 @@ export default config;
 export const Default: Story = {};
 
 export const WithVariants: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             button: {
                 defaultVariant: "primary",
                 variants: {
@@ -57,34 +54,40 @@ export const WithVariants: Story = {
                     tertiary: { backgroundColor: "#FFFFFF", border: "3px solid #5B4FC7", color: "#5B4FC7" },
                 },
             },
-        }),
+        });
+
+        const spacer = <div style={{ height: "16px", lineHeight: "16px", msoLineHeightRule: "exactly" }}>&nbsp;</div>;
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <td>
+                                    <HtmlButton href="https://example.com">Primary (default)</HtmlButton>
+                                    {spacer}
+                                    <HtmlButton href="https://example.com" variant="secondary">
+                                        Secondary
+                                    </HtmlButton>
+                                    {spacer}
+                                    <HtmlButton href="https://example.com" variant="tertiary">
+                                        Tertiary
+                                    </HtmlButton>
+                                </td>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlRaw>
-                    <tr>
-                        <td>
-                            <HtmlButton href="https://example.com">Primary (default)</HtmlButton>
-                            <TemporaryHtmlSpacer height="16px" />
-                            <HtmlButton href="https://example.com" variant="secondary">
-                                Secondary
-                            </HtmlButton>
-                            <TemporaryHtmlSpacer height="16px" />
-                            <HtmlButton href="https://example.com" variant="tertiary">
-                                Tertiary
-                            </HtmlButton>
-                        </td>
-                    </tr>
-                </MjmlRaw>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const ResponsiveVariants: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             button: {
                 variants: {
                     primary: {
@@ -95,49 +98,56 @@ export const ResponsiveVariants: Story = {
                     },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <td>
+                                    <HtmlButton href="https://example.com" variant="primary">
+                                        Shrinks on mobile
+                                    </HtmlButton>
+                                </td>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlRaw>
-                    <tr>
-                        <td>
-                            <HtmlButton href="https://example.com" variant="primary">
-                                Shrinks on mobile
-                            </HtmlButton>
-                        </td>
-                    </tr>
-                </MjmlRaw>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const DefaultVariant: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             button: {
                 defaultVariant: "primary",
                 variants: {
                     primary: { backgroundColor: "#5B4FC7", color: "#FFFFFF" },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <td>
+                                    <HtmlButton href="https://example.com">Uses the default &quot;primary&quot; variant</HtmlButton>
+                                </td>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlRaw>
-                    <tr>
-                        <td>
-                            <HtmlButton href="https://example.com">Uses the default &quot;primary&quot; variant</HtmlButton>
-                        </td>
-                    </tr>
-                </MjmlRaw>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 /**
@@ -170,6 +180,7 @@ export const GradientBackground: Story = {
 };
 
 export const HoverAndActiveState: Story = {
+    parameters: { mailRoot: false },
     render: () => {
         registerStyles(css`
             .interactiveButton a:hover {
@@ -183,23 +194,25 @@ export const HoverAndActiveState: Story = {
         `);
 
         return (
-            <MjmlSection indent>
-                <MjmlColumn>
-                    <MjmlRaw>
-                        <tr>
-                            <td>
-                                <HtmlButton
-                                    href="https://example.com"
-                                    className="interactiveButton"
-                                    style={{ backgroundColor: "#5B4FC7", color: "#FFFFFF", border: "2px solid #5B4FC7" }}
-                                >
-                                    Hover and press me
-                                </HtmlButton>
-                            </td>
-                        </tr>
-                    </MjmlRaw>
-                </MjmlColumn>
-            </MjmlSection>
+            <MjmlMailRoot>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <td>
+                                    <HtmlButton
+                                        href="https://example.com"
+                                        className="interactiveButton"
+                                        style={{ backgroundColor: "#5B4FC7", color: "#FFFFFF", border: "2px solid #5B4FC7" }}
+                                    >
+                                        Hover and press me
+                                    </HtmlButton>
+                                </td>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
         );
     },
 };
@@ -249,36 +262,39 @@ export const FullWidthGradient: Story = {
 };
 
 export const FullWidthOnMobile: Story = {
+    parameters: { mailRoot: false },
     render: () => {
-        registerStyles(
-            (theme) => css`
-                ${theme.breakpoints.mobile.belowMediaQuery} {
-                    .mobileFullWidth,
-                    .mobileFullWidth table {
-                        width: 100% !important;
-                    }
-                    .mobileFullWidth a {
-                        display: block !important;
-                        text-align: center !important;
-                    }
+        const theme = createTheme();
+
+        registerStyles(css`
+            ${theme.breakpoints.mobile.belowMediaQuery} {
+                .mobileFullWidth,
+                .mobileFullWidth table {
+                    width: 100% !important;
                 }
-            `,
-        );
+                .mobileFullWidth a {
+                    display: block !important;
+                    text-align: center !important;
+                }
+            }
+        `);
 
         return (
-            <MjmlSection indent>
-                <MjmlColumn>
-                    <MjmlRaw>
-                        <tr>
-                            <td>
-                                <HtmlButton href="https://example.com" className="mobileFullWidth">
-                                    Full width on mobile only
-                                </HtmlButton>
-                            </td>
-                        </tr>
-                    </MjmlRaw>
-                </MjmlColumn>
-            </MjmlSection>
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <td>
+                                    <HtmlButton href="https://example.com" className="mobileFullWidth">
+                                        Full width on mobile only
+                                    </HtmlButton>
+                                </td>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
         );
     },
 };
@@ -299,7 +315,7 @@ export const Alignment: Story = {
                     </tr>
                     <tr>
                         <td>
-                            <TemporaryHtmlSpacer height="16px" />
+                            <div style={{ height: "16px", lineHeight: "16px", msoLineHeightRule: "exactly" }}>&nbsp;</div>
                         </td>
                     </tr>
                     <tr>
@@ -309,7 +325,7 @@ export const Alignment: Story = {
                     </tr>
                     <tr>
                         <td>
-                            <TemporaryHtmlSpacer height="16px" />
+                            <div style={{ height: "16px", lineHeight: "16px", msoLineHeightRule: "exactly" }}>&nbsp;</div>
                         </td>
                     </tr>
                     <tr>

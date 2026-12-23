@@ -2,13 +2,13 @@ import { useEffect } from "react";
 
 import { createToolbarSetting } from "./toolbarSetting";
 
-export type TextLength = "normal" | "longer" | "longest";
+type TextLength = "normal" | "longer" | "longest";
 
 /**
  * How long the texts of a prototype are: as written, or longer as translations often are, e.g. German, to check that labels,
  * buttons, and navigation still fit.
  */
-export const textLengthSetting = createToolbarSetting<TextLength>({
+const textLengthSetting = createToolbarSetting<TextLength>({
     storageKey: "dextinity-ui-workspace-text-length",
     titles: { normal: "Texts as written", longer: "Texts 40 % longer", longest: "Texts twice as long" },
     defaultValue: "normal",
@@ -112,27 +112,8 @@ export function lengthenText(text: string, factor: number) {
     return `${text.trimEnd()} ${lastWordTrimmed}${text.endsWith(" ") ? " " : ""}`;
 }
 
-type LengthenedTexts = WeakMap<Text, { original: string; lengthened: string }>;
-
-// The texts as written, of the texts shown lengthened, for the tools that work with the written text, e.g. editing a text. Kept on
-// the window of the document, since the workspace's tools run in another window, with their own copy of this module.
-function getLengthenedTexts(view: Window | null): LengthenedTexts {
-    const holder = (view ?? window) as Window & { dextinityLengthenedTexts?: LengthenedTexts };
-    holder.dextinityLengthenedTexts ??= new WeakMap();
-    return holder.dextinityLengthenedTexts;
-}
-
-/** An element's own text as written, also while it's shown lengthened. */
-export function readWrittenText(element: Element) {
-    const lengthenedTexts = getLengthenedTexts(element.ownerDocument.defaultView);
-    return Array.from(element.childNodes)
-        .filter((node): node is Text => node.nodeType === Node.TEXT_NODE)
-        .map((node) => {
-            const known = lengthenedTexts.get(node);
-            return known && known.lengthened === node.nodeValue ? known.original : (node.nodeValue ?? "");
-        })
-        .join("");
-}
+// The texts as written, of the texts shown lengthened, to restore them
+const lengthenedTexts = new WeakMap<Text, { original: string; lengthened: string }>();
 
 function isSkipped(node: Text) {
     return (
@@ -149,7 +130,6 @@ export function useTextLength() {
         if (factor === 0) {
             return;
         }
-        const lengthenedTexts = getLengthenedTexts(window);
         const lengthenedHere = new Set<Text>();
         const lengthenNode = (node: Text) => {
             const known = lengthenedTexts.get(node);

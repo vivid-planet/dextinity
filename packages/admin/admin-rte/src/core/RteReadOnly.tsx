@@ -28,6 +28,9 @@ const defaultOptions: IRteReadOnlyOptions = {
     blocktypeMap: defaultBlocktypeMap,
 };
 
+/**
+ * @deprecated Use `TipTapRichTextEditor` with `readOnly` from `@dextinity/admin` instead.
+ */
 const RteReadOnly = ({ value: editorState, options: passedOptions, plainTextOnly }: IProps) => {
     const editorRef = useRef<DraftJsEditor>(null);
 

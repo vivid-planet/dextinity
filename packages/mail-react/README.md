@@ -51,6 +51,10 @@ Placeholder images use the `picsum.photos` seed URL pattern — `https://picsum.
 
 Stories under `Diagnostics/` reproduce email-client bugs, not usage. They set `tags: ["!manifest"]`, so that the MCP server does not serve them.
 
+Storybook shows only the `render` function of a story as its code, in the docs and in the MCP server.
+So a story without the `!manifest` tag keeps all its code in `render`: `render` uses no top-level declaration of the file except imports, and neither the story nor its meta sets `decorators` or `parameters.theme`.
+A story that needs a theme or `registerStyles` renders its own `<MjmlMailRoot>` and sets `parameters: { mailRoot: false }`.
+
 ### Changesets
 
 When a custom component replaces a re-export, describe the change against the previous re-export — the added props, features, or behavior. Consumers don't need to know the internal component is new; they only see what's different in the API they use.
@@ -59,7 +63,8 @@ When a custom component replaces a re-export, describe the change against the pr
 
 The MDX pages in [src/docs/](src/docs/) are the guide to _using_ this package: what it is for, how to build emails with it, the patterns to reach for, and the email-client pitfalls — markup that's fine in a browser can render wrong in clients like Outlook. People read them in the Storybook, and AI agents through its MCP server. The component pages and their props come from the stories and the TSDoc, so the guide doesn't restate type signatures, prop lists, or defaults.
 
-Put every code example in a fenced code block or a `<Source code="…">` string. Show a story with `<Canvas of>` only when the MCP server serves it, so agents can open its code: don't tag it `!manifest`. Write such a story without helpers from the rest of its file: agents get only the story's own code.
+Put every code example in a fenced code block or a `<Source code="…">` string.
+Show a story with `<Canvas of>` only when the MCP server serves it, so agents can open its code: don't tag it `!manifest`.
 
 When a change affects how the package is used — components added/removed/renamed, changed behavior, new usage patterns, or styling conventions — update the pages in the same PR.
 

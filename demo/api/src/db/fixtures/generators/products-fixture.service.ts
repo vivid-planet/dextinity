@@ -48,6 +48,21 @@ export class ProductsFixtureService {
                         country: faker.location.country(),
                     },
                 },
+                description: {
+                    type: "doc",
+                    content: [
+                        {
+                            type: "textBlock",
+                            attrs: { textBlock: "paragraph" },
+                            content: [
+                                { type: "text", text: faker.company.catchPhrase(), marks: [{ type: "bold" }] },
+                                { type: "text", text: ` ${faker.lorem.sentence()}` },
+                            ],
+                        },
+                    ],
+                },
+                descriptionAsMarkdown: `**${faker.company.catchPhrase()}** ${faker.lorem.sentence()}`,
+                descriptionAsHtml: `<p><strong>${faker.company.catchPhrase()}</strong> ${faker.lorem.sentence()}</p>`,
             });
 
             this.entityManager.persist(manufacturer);
@@ -102,7 +117,7 @@ export class ProductsFixtureService {
                 soldCount: faker.number.int({ min: 0, max: 100 }),
                 availableSince: format(faker.date.past(), "yyyy-MM-dd"),
                 image: DamImageBlock.blockInputFactory({
-                    attachedBlocks: [{ type: "pixelImage", props: {} }],
+                    attachedBlocks: [{ type: "pixelImage", props: { damFileId: null, cropArea: null } }],
                     activeType: "pixelImage",
                 }).transformToBlockData(),
                 manufacturer: faker.helpers.arrayElement(manufacturers),

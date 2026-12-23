@@ -164,6 +164,12 @@ export const Pointer: Story = {
     play: async ({ args, canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Choose color" }));
         const hue = await screen.findByRole("slider", { name: "Hue" });
+        const popup = hue.closest<HTMLElement>("[data-open]") as HTMLElement;
+        // The popup scales in, so the tracks' bounding rects change until its transition ends
+        await waitFor(() => expect(popup).not.toHaveAttribute("data-starting-style"));
+        // In the frame of a docs page, the popup opens beside the field and moves below it once the frame has grown to fit it
+        await waitFor(() => expect(popup).toHaveAttribute("data-side", "bottom"));
+        await Promise.all(popup.getAnimations().map((animation) => animation.finished));
         const hueTrack = hue.parentElement as HTMLElement;
         // The browser captures only pointers it pressed itself, not those of dispatched events
         spyOn(hueTrack, "hasPointerCapture").mockReturnValue(true);

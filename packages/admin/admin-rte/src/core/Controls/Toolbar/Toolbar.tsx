@@ -16,6 +16,9 @@ interface RteToolbarProps
     children: Array<(p: IControlProps) => JSX.Element | null>;
 }
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export function Toolbar(inProps: RteToolbarProps) {
     const { children, slotProps, editorState, setEditorState, options, editorRef, disabled, ...restProps } = useThemeProps({
         props: inProps,

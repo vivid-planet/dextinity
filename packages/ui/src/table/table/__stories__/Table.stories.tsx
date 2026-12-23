@@ -3,16 +3,19 @@ import {
     type ColumnFiltersState,
     type ColumnVisibilityState,
     createColumnHelper,
+    functionalUpdate,
     type PaginationState,
     type RowData,
     type RowSelectionState,
     type SortingState,
     type TableFeatures,
+    type Updater,
 } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
 import { expect, fireEvent, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { BulkActionBar } from "../../../components/bulkActionBar/BulkActionBar";
+import { Button } from "../../../components/button/Button";
 import { EmptyState } from "../../../components/emptyState/EmptyState";
 import { FilterBar } from "../../../components/filterBar/FilterBar";
 import { FilterChip } from "../../../components/filterChip/FilterChip";
@@ -611,6 +614,222 @@ export const ServerSide: Story = {
         await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "1");
 
         await expect(canvas.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+    },
+};
+
+/**
+ * The page, the sorting, and the search are kept in the URL, here in a `URLSearchParams` state in place of the app's router. A click
+ * on a column title sorts and then goes back to the first page, in two changes in the same event. So each change starts from the URL
+ * of the change before it, not from the URL of the render, and the second change replaces the history entry of the first, so that Back
+ * undoes the whole click. Each typed character of the search replaces the history entry too. `autoResetPageIndex: false` keeps the
+ * table on the page from the URL when Back restores the sorting. Validate the values from the URL before sending them to a server.
+ */
+export const StateInUrl: Story = {
+    parameters: { popupRoom: { side: "above" } },
+    render: function Render(args: TableStoryArgs) {
+        interface JobAd {
+            id: string;
+            title: string;
+            applicants: number;
+        }
+        const [jobAds] = useState<JobAd[]>(() =>
+            Array.from({ length: 47 }, (_, index) => ({ id: String(index + 1), title: `Job ad ${47 - index}`, applicants: (index * 7) % 40 })),
+        );
+        const [search, setSearch] = useState(() => new URLSearchParams("page=2"));
+        const [backStack, setBackStack] = useState<URLSearchParams[]>([]);
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, JobAd>();
+            return columnHelper.columns([
+                columnHelper.accessor("title", { header: "Title", minSize: 200 }),
+                columnHelper.accessor("applicants", { header: "Applicants", size: 120, meta: { align: "end" } }),
+            ]);
+        }, []);
+
+        function navigate(next: URLSearchParams, { replace }: { replace: boolean }) {
+            if (!replace) {
+                setBackStack((previous) => [...previous, search]);
+            }
+            setSearch(next);
+        }
+
+        function goBack() {
+            const previous = backStack.at(-1);
+            if (previous) {
+                setSearch(previous);
+                setBackStack(backStack.slice(0, -1));
+            }
+        }
+
+        function sortingOf(search: URLSearchParams): SortingState {
+            return search.getAll("sort").map((value) => {
+                const [id, direction] = value.split(":");
+                return { id, desc: direction === "desc" };
+            });
+        }
+
+        function positiveIntegerOf(value: string | null, fallback: number) {
+            const number = Number(value);
+            return Number.isInteger(number) && number > 0 ? number : fallback;
+        }
+
+        function paginationOf(search: URLSearchParams): PaginationState {
+            return { pageIndex: positiveIntegerOf(search.get("page"), 1) - 1, pageSize: positiveIntegerOf(search.get("pageSize"), 10) };
+        }
+
+        let latestSearch = search;
+
+        function change<TValue>(
+            read: (search: URLSearchParams) => TValue,
+            write: (next: URLSearchParams, value: TValue) => void,
+            { replaceHistory = false } = {},
+        ) {
+            return (updater: Updater<TValue>) => {
+                const next = new URLSearchParams(latestSearch);
+                write(next, functionalUpdate(updater, read(latestSearch)));
+                if (next.toString() !== latestSearch.toString()) {
+                    navigate(next, { replace: replaceHistory || latestSearch !== search });
+                    latestSearch = next;
+                }
+            };
+        }
+
+        const globalFilter = search.get("q") ?? "";
+        const table = useTable({
+            columns,
+            data: jobAds,
+            getRowId: (jobAd) => jobAd.id,
+            autoResetPageIndex: false,
+            state: { sorting: sortingOf(search), pagination: paginationOf(search), globalFilter },
+            onSortingChange: change(sortingOf, (next, sorting) => {
+                next.delete("sort");
+                for (const { id, desc } of sorting) {
+                    next.append("sort", `${id}:${desc ? "desc" : "asc"}`);
+                }
+            }),
+            onPaginationChange: change(paginationOf, (next, { pageIndex, pageSize }) => {
+                next.set("page", String(pageIndex + 1));
+                next.set("pageSize", String(pageSize));
+            }),
+            onGlobalFilterChange: change(
+                (search) => search.get("q") ?? "",
+                (next, query: string) => (query === "" ? next.delete("q") : next.set("q", query)),
+                { replaceHistory: true },
+            ),
+        });
+
+        return (
+            <Panel>
+                <Table
+                    {...args}
+                    table={table}
+                    toolbar={
+                        <FilterBar
+                            searchValue={globalFilter}
+                            onSearchChange={(value) => table.setGlobalFilter(value)}
+                            actions={
+                                <Button variant="outlined" onClick={goBack} disabled={backStack.length === 0}>
+                                    Back
+                                </Button>
+                            }
+                        />
+                    }
+                />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Title" }));
+
+        await expect(canvas.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+        await expect(canvas.getAllByRole("row")[1]).toHaveAccessibleName(/^Job ad 1\b/);
+
+        await userEvent.click(canvas.getByRole("button", { name: "Back" }));
+
+        await expect(canvas.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
+        await expect(canvas.getAllByRole("row")[1]).toHaveAccessibleName(/^Job ad 37\b/);
+        await expect(canvas.getByRole("button", { name: "Back" })).toBeDisabled();
+
+        await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "12");
+
+        await expect(canvas.getByRole("button", { name: "Back" })).toBeDisabled();
+    },
+};
+
+/**
+ * For a server that doesn't count its rows, leave out `rowCount` and set `pageCount` to `-1` until the last page.
+ */
+export const UnknownTotal: Story = {
+    parameters: { popupRoom: { side: "above" } },
+    render: function Render(args: TableStoryArgs) {
+        interface ChangeLogEntry {
+            id: string;
+            change: string;
+            author: string;
+        }
+        interface ChangeLogPage {
+            pagination: PaginationState;
+            entries: ChangeLogEntry[];
+            hasNextPage: boolean;
+        }
+        const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
+        const [result, setResult] = useState<ChangeLogPage>();
+        const columns = useMemo(() => {
+            const columnHelper = createColumnHelper<DefaultTableFeatures, ChangeLogEntry>();
+            return columnHelper.columns([
+                columnHelper.accessor("change", { header: "Change", minSize: 200 }),
+                columnHelper.accessor("author", { header: "Author", size: 160 }),
+            ]);
+        }, []);
+
+        useEffect(() => {
+            async function fetchChangeLog(): Promise<ChangeLogPage> {
+                const allEntries = Array.from({ length: 63 }, (_, index) => ({
+                    id: String(index + 1),
+                    change: `Change ${index + 1}`,
+                    author: ["Anna Berger", "Jonas Huber", "Lena Wagner"][index % 3],
+                }));
+                await new Promise((resolve) => setTimeout(resolve, 400));
+                const start = pagination.pageIndex * pagination.pageSize;
+                const end = start + pagination.pageSize;
+                return { pagination, entries: allEntries.slice(start, end), hasNextPage: end < allEntries.length };
+            }
+            let current = true;
+            void fetchChangeLog().then((nextResult) => {
+                if (current) {
+                    setResult(nextResult);
+                }
+            });
+            return () => {
+                current = false;
+            };
+        }, [pagination]);
+
+        const table = useTable({
+            columns,
+            data: result?.entries ?? [],
+            getRowId: (entry) => entry.id,
+            manualPagination: true,
+            pageCount: result?.hasNextPage ? -1 : pagination.pageIndex + 1,
+            state: { pagination },
+            onPaginationChange: setPagination,
+        });
+
+        return (
+            <Panel>
+                <Table {...args} aria-label="Change log" table={table} loading={result?.pagination !== pagination} />
+            </Panel>
+        );
+    },
+    play: async ({ canvas }) => {
+        await userEvent.click(await canvas.findByRole("button", { name: "Next page" }, { timeout: 3000 }));
+        await expect(await canvas.findByRole("row", { name: /Change 26\b/ }, { timeout: 3000 })).toBeVisible();
+        await userEvent.dblClick(canvas.getByRole("button", { name: "Next page" }));
+
+        await expect(await canvas.findByRole("row", { name: /Change 51\b/ }, { timeout: 3000 })).toBeVisible();
+        await expect(canvas.getByText("51–63")).toBeVisible();
+        const nextPageButton = canvas.getByRole("button", { name: "Next page" });
+        await expect(nextPageButton).toHaveAttribute("aria-disabled", "true");
+        await expect(nextPageButton).toHaveFocus();
     },
 };
 

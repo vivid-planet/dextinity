@@ -27,9 +27,10 @@ export interface RouterMemoryRouterProps {
 export const RouterMemoryRouter = ({ initialEntries, initialIndex, basename, children }: PropsWithChildren<RouterMemoryRouterProps>) => {
     const router = useDataRouter(() => createMemoryRouter(createRouterRoutes(), { initialEntries, initialIndex, basename }));
 
+    // Without transitions: otherwise urgent renders during a navigation still see the previous location, e.g. useDataGridUrlState would alternate between the previous and the new state
     return (
         <RouterContextIsolation>
-            <RouterChildrenProvider value={children}>{router && <RouterProvider router={router} />}</RouterChildrenProvider>
+            <RouterChildrenProvider value={children}>{router && <RouterProvider router={router} useTransitions={false} />}</RouterChildrenProvider>
         </RouterContextIsolation>
     );
 };

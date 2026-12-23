@@ -5,6 +5,7 @@ import { isFuture, isPast } from "date-fns";
 import type { Request } from "express";
 
 import { AbstractAccessControlService } from "./access-control.service.js";
+import { contentScopeWildcard } from "./content-scope-rules.js";
 import {
     DisablePermissionCheck,
     REQUIRED_PERMISSION_METADATA_KEY,
@@ -142,11 +143,42 @@ export class UserPermissionsService {
         throw new Error("For this functionality you need to define `findUserOrThrow` (or the deprecated `getUser`) in the userService.");
     }
 
+    async findUser(id: string): Promise<User | null> {
+        if (this.userService?.findUser) {
+            return this.userService.findUser(id);
+        }
+        if (this.userService?.getUser) {
+            try {
+                return await this.userService.getUser(id);
+            } catch {
+                return null;
+            }
+        }
+        throw new Error("For this functionality you need to define `findUser` (or the deprecated `getUser`) in the userService.");
+    }
+
+    async findUsersByIds(ids: string[]): Promise<Array<User | null>> {
+        if (this.userService?.findUsersByIds) {
+            const usersById = new Map<string, User>();
+            for (const user of await this.userService.findUsersByIds(ids)) {
+                if (user) {
+                    usersById.set(user.id, user);
+                }
+            }
+            return ids.map((id) => usersById.get(id) ?? null);
+        }
+        return Promise.all(ids.map((id) => this.findUser(id)));
+    }
+
     async findUsers(args: FindUsersArgs): Promise<[User[], number]> {
         if (!this.userService) {
             throw new Error("For this functionality you need to define the userService in the UserPermissionsModule.");
         }
         return this.userService.findUsers(args);
+    }
+
+    isSystemUser(id: string): boolean {
+        return this.options.systemUsers?.includes(id) ?? false;
     }
 
     async warmupHasPermissionCache() {
@@ -230,7 +262,7 @@ export class UserPermissionsService {
                 // being expanded to concrete scopes. Non-enumerable dimensions are covered because the wildcard spans
                 // all declared dimensions, not just the ones present in the available content scopes.
                 const dimensions = await this.getAvailableContentScopeDimensions();
-                contentScopes.push(Object.fromEntries(dimensions.map((dimension) => [dimension.name, "*"])));
+                contentScopes.push(Object.fromEntries(dimensions.map((dimension) => [dimension.name, contentScopeWildcard])));
             } else {
                 contentScopes.push(...userContentScopes);
             }

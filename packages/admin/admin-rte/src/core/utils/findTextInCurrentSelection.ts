@@ -3,6 +3,9 @@ import type { EditorState } from "draft-js";
 import selectionIsInOneBlock from "./selectionIsInOneBlock";
 
 // returns the text of the current selection
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export default function findTextInCurrentSelection(editorState: EditorState): string {
     if (!selectionIsInOneBlock(editorState)) {
         return "";

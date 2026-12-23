@@ -5,6 +5,9 @@ import type { FilterEditorStateFn } from "../../types";
 type FilterFn = (entity: EntityInstance) => boolean; // when function returns false the entity is removed
 
 // inspired by https://github.com/thibaudcolas/draftjs-filters/blob/31d89177090b815b968ac2d8ec95c89d975f1e44/src/lib/filters/entities.js#L77
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 const removeEntities: (filterFn: FilterFn) => FilterEditorStateFn = (filterFn) => (nextState) => {
     const content = nextState.getCurrentContent();
     const blockMap = content.getBlockMap();

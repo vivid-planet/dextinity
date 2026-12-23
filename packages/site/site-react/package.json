@@ -75,7 +75,7 @@
         "unplugin-dts": "^1.1.2",
         "vite": "^8.4.4",
         "vitest": "^5.1.2",
-        "webpack": "^5.113.0"
+        "webpack": "^5.114.1"
     },
     "peerDependencies": {
         "react": "^18.0.0 || ^19.0.0"

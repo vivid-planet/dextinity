@@ -1,19 +1,52 @@
 import { type Rule } from "eslint";
-import { type DocumentNode, Kind, parse } from "graphql";
+import { Lexer, Source, type Token, TokenKind } from "graphql";
 
 const operationSuffixes = ["Query", "Mutation", "Subscription"];
-const fragmentSuffixes = ["Fragment"];
 
-function parseDocument(source: string): DocumentNode | undefined {
+const forbiddenSuffixes = new Map([
+    ["query", operationSuffixes],
+    ["mutation", operationSuffixes],
+    ["subscription", operationSuffixes],
+    ["fragment", ["Fragment"]],
+]);
+
+function tokenize(source: string): Token[] {
+    const lexer = new Lexer(new Source(source));
+    const tokens: Token[] = [];
     try {
-        return parse(source);
+        while (lexer.advance().kind !== TokenKind.EOF) {
+            tokens.push(lexer.token);
+        }
     } catch {
         // GraphQL Codegen reports syntax errors.
-        return undefined;
     }
+    return tokens;
 }
 
-export default {
+function findRedundantSuffixes(source: string): Array<{ name: Token; suffix: string }> {
+    const redundantSuffixes: Array<{ name: Token; suffix: string }> = [];
+    let depth = 0;
+    let previous: Token | undefined;
+
+    // Reads tokens instead of parsing the document, because a document with interpolations is often incomplete.
+    for (const token of tokenize(source)) {
+        if (token.kind === TokenKind.BRACE_L) {
+            depth++;
+        } else if (token.kind === TokenKind.BRACE_R) {
+            depth--;
+        } else if (depth === 0 && token.kind === TokenKind.NAME && previous?.kind === TokenKind.NAME) {
+            const suffix = forbiddenSuffixes.get(previous.value)?.find((forbiddenSuffix) => token.value.endsWith(forbiddenSuffix));
+            if (suffix) {
+                redundantSuffixes.push({ name: token, suffix });
+            }
+        }
+        previous = token;
+    }
+
+    return redundantSuffixes;
+}
+
+export const noRedundantGraphqlSuffix: Rule.RuleModule = {
     meta: {
         type: "problem",
         docs: {
@@ -35,36 +68,27 @@ export default {
                 const documentStart = templateStart + 1;
                 let source = sourceCode.text.slice(documentStart, templateEnd - 1);
 
+                // Spaces of the same length keep the positions in the GraphQL document equal to those in the file.
                 for (const expression of node.quasi.expressions) {
                     if (!expression.range) {
                         return;
                     }
                     const start = sourceCode.text.lastIndexOf("${", expression.range[0]) - documentStart;
                     const end = sourceCode.text.indexOf("}", expression.range[1]) + 1 - documentStart;
-                    // Spaces of the same length keep the positions in the GraphQL document equal to those in the file.
                     source = source.slice(0, start) + " ".repeat(end - start) + source.slice(end);
                 }
+                source = source.replace(/\\[`$]/g, "  ");
 
-                for (const definition of parseDocument(source)?.definitions ?? []) {
-                    if (definition.kind !== Kind.OPERATION_DEFINITION && definition.kind !== Kind.FRAGMENT_DEFINITION) {
-                        continue;
-                    }
-
-                    const { name } = definition;
-                    const forbiddenSuffixes = definition.kind === Kind.FRAGMENT_DEFINITION ? fragmentSuffixes : operationSuffixes;
-                    const suffix = forbiddenSuffixes.find((forbiddenSuffix) => name?.value.endsWith(forbiddenSuffix));
-
-                    if (name?.loc && suffix) {
-                        context.report({
-                            loc: {
-                                start: sourceCode.getLocFromIndex(documentStart + name.loc.start),
-                                end: sourceCode.getLocFromIndex(documentStart + name.loc.end),
-                            },
-                            message: `Remove the suffix "${suffix}" from "${name.value}". GraphQL Codegen adds the kind to the name of the generated type.`,
-                        });
-                    }
+                for (const { name, suffix } of findRedundantSuffixes(source)) {
+                    context.report({
+                        loc: {
+                            start: sourceCode.getLocFromIndex(documentStart + name.start),
+                            end: sourceCode.getLocFromIndex(documentStart + name.end),
+                        },
+                        message: `Remove the suffix "${suffix}" from "${name.value}". GraphQL Codegen adds the kind to the name of the generated type.`,
+                    });
                 }
             },
         };
     },
-} as Rule.RuleModule;
+};

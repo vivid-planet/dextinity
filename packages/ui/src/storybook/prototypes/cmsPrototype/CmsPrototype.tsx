@@ -128,10 +128,10 @@ function ImpersonationBanner({ user }: { user: CmsUser }) {
     );
 }
 
-// The page tree changes while the prototype runs, so its pages, e.g. one just added, open from the tree's current state
+// The page tree and the users change while the prototype runs, so their pages, e.g. of a user just invited, open from the current state
 function CmsApp() {
     const { pages, initialPages } = useCmsSite();
-    const { currentUser, impersonatedUser } = useCmsUsers();
+    const { users, currentUser, impersonatedUser } = useCmsUsers();
     const user = impersonatedUser ?? currentUser;
     const session: PrototypeSession = {
         userName: user.name,
@@ -145,11 +145,16 @@ function CmsApp() {
                 prototype={cmsPrototype}
                 navGroups={getNavGroups(user)}
                 renderPage={(pageId) => renderPage(pages, initialPages, pageId)}
-                getPageLabel={(pageId) =>
-                    pageId.startsWith("page-tree/")
-                        ? (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label
-                        : getCmsPageLabel(pageId)
-                }
+                getPageLabel={(pageId) => {
+                    const [section, id] = pageId.split("/");
+                    if (section === "page-tree" && id != null) {
+                        return (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label;
+                    }
+                    if (section === "users" && id != null) {
+                        return users.find((candidate) => candidate.id === id)?.name;
+                    }
+                    return getCmsPageLabel(pageId);
+                }}
             />
         </PrototypeSessionContext.Provider>
     );

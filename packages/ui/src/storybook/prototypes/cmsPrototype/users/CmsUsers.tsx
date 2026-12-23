@@ -59,14 +59,8 @@ export function UserSourceLabel({ source }: { source: UserSource }) {
 function UserRoleChips({ user }: { user: CmsUser }) {
     return (
         <span className={styles.roleChips}>
-            {user.roles.map((assignment) => (
-                <Chip
-                    key={assignment.roleId}
-                    size="small"
-                    variant="outlined"
-                    color="secondary"
-                    startIcon={<Icon name={findRole(assignment.roleId).icon} />}
-                >
+            {user.roles.map((assignment, index) => (
+                <Chip key={index} size="small" variant="outlined" color="secondary" startIcon={<Icon name={findRole(assignment.roleId).icon} />}>
                     {findRole(assignment.roleId).label}
                     {formatScopeShort(assignment.scope) !== "" && <span className={styles.muted}> · {formatScopeShort(assignment.scope)}</span>}
                 </Chip>

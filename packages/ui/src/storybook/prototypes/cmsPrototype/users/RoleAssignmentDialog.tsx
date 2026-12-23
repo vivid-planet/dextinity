@@ -31,7 +31,7 @@ function SiteGroup({
     groupSites: Site[];
     depth: number;
     chosenIds: string[];
-    onChange: (siteIds: string[], chosen: boolean) => void;
+    onChange: (change: { siteIds: string[]; chosen: boolean }) => void;
 }) {
     const dimension = scopeDimensions[depth];
     const values = [...new Set(groupSites.map((candidate) => candidate.values[dimension.key]))];
@@ -47,7 +47,7 @@ function SiteGroup({
                         <Checkbox
                             checked={chosenCount === memberIds.length}
                             indeterminate={chosenCount > 0 && chosenCount < memberIds.length}
-                            onChange={(checked) => onChange(memberIds, checked)}
+                            onChange={(checked) => onChange({ siteIds: memberIds, chosen: checked })}
                             aria-label={isLeaf ? formatSite(members[0]) : undefined}
                         >
                             {getOptionLabel(dimension, value)}
@@ -251,7 +251,7 @@ export function RoleAssignmentDialog({
                             groupSites={sites}
                             depth={0}
                             chosenIds={siteIds}
-                            onChange={(ids, chosen) =>
+                            onChange={({ siteIds: ids, chosen }) =>
                                 setSiteIds((current) => (chosen ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))
                             }
                         />

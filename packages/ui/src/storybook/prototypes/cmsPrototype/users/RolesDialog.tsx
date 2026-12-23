@@ -6,7 +6,7 @@ import styles from "./users.module.scss";
 import { permissionAreas, roles } from "./usersData";
 
 /**
- * The roles side by side: who each is for, how many users have it, and which rights it bundles. Only an overview, so a dialog on the
+ * The roles side by side: who each is for and which rights it bundles. Only an overview, so a dialog on the
  * users page; rights are changed on a user.
  */
 export function RolesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {

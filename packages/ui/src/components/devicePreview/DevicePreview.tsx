@@ -1,19 +1,30 @@
 import { clsx } from "clsx";
-import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from "react";
+import {
+    type CSSProperties,
+    forwardRef,
+    type HTMLAttributes,
+    type ReactNode,
+    type SyntheticEvent,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { useMergedRef } from "../../utils/useMergedRef";
 import { Icon } from "../icon/Icon";
 import { SegmentedControl } from "../segmentedControl/SegmentedControl";
 import { Spinner } from "../spinner/Spinner";
 import styles from "./DevicePreview.module.scss";
 
-/** A device the page can be previewed at; `responsive` fills the available width. */
+/** A device the page can be previewed at; `responsive` fills the available space. */
 export type DevicePreviewDevice = "responsive" | "desktop" | "tablet" | "mobile";
 
 export interface DevicePreviewLabels {
     /** The accessible name of the device switch. */
     device: string;
-    /** The accessible name of the full-width option. */
+    /** The accessible name of the option that fills the available space. */
     responsive: string;
     /** The accessible name of the desktop option. */
     desktop: string;
@@ -25,25 +36,32 @@ export interface DevicePreviewLabels {
     frame: string;
     /** The accessible name of the spinner while the page loads. */
     loading: string;
+    /** The size the page is laid out at, and its scale when it is shown smaller, next to the address. */
+    size: (size: { width: number; height?: number; scale: number }) => string;
 }
 
 const defaultLabels: DevicePreviewLabels = {
     device: "Device",
-    responsive: "Full width",
+    responsive: "Responsive",
     desktop: "Desktop",
     tablet: "Tablet",
     mobile: "Phone",
     frame: "Page preview",
     loading: "Loading preview",
+    size: ({ width, height, scale }) =>
+        `${height != null ? `${width} × ${height}` : `${width} px`}${scale < 1 ? ` · ${Math.round(scale * 100)} %` : ""}`,
 };
 
-const defaultDevices: DevicePreviewDevice[] = ["desktop", "tablet", "mobile"];
+/** The size in CSS pixels a device lays the page out at, or `fill` for the available space. */
+export type DevicePreviewSize = { width: number; height: number } | "fill";
 
-const defaultDeviceWidths: Record<DevicePreviewDevice, number | "fill"> = {
+const defaultDevices: DevicePreviewDevice[] = ["responsive", "desktop", "tablet", "mobile"];
+
+const defaultDeviceSizes: Record<DevicePreviewDevice, DevicePreviewSize> = {
     responsive: "fill",
-    desktop: 1280,
-    tablet: 768,
-    mobile: 375,
+    desktop: { width: 1440, height: 900 },
+    tablet: { width: 820, height: 1180 },
+    mobile: { width: 390, height: 844 },
 };
 
 const deviceIcons = { responsive: "devices", desktop: "device-desktop", tablet: "device-tablet", mobile: "device-phone" } as const;
@@ -53,7 +71,7 @@ const deviceIcons = { responsive: "devices", desktop: "device-desktop", tablet: 
  */
 export type DevicePreviewOwnerState = {
     device: DevicePreviewDevice;
-    /** The page fills the available width instead of being laid out at a fixed width. */
+    /** The page fills the available space instead of being laid out at a fixed size in a device frame. */
     fill: boolean;
     /** The page is shown in the built-in `iframe`, from `src`. */
     iframe: boolean;
@@ -61,13 +79,19 @@ export type DevicePreviewOwnerState = {
 };
 
 export interface DevicePreviewSlotProps {
-    /** Props for the `toolbar` slot, the bar with the device switch and the address. */
+    /** Props for the `toolbar` slot, the bar with the device switch, the address, and the actions. */
     toolbar?: SlotPropsValue<DevicePreviewOwnerState, "div">;
+    /** Props for the `address` slot, the field with the URL and the size. */
+    address?: SlotPropsValue<DevicePreviewOwnerState, "div">;
     /** Props for the `url` slot, the address. */
     url?: SlotPropsValue<DevicePreviewOwnerState, "span">;
-    /** Props for the `viewport` slot, the area the frame is centered in. */
+    /** Props for the `size` slot, the size the page is laid out at and its scale. */
+    size?: SlotPropsValue<DevicePreviewOwnerState, "span">;
+    /** Props for the `viewport` slot, the area the device is centered in. */
     viewport?: SlotPropsValue<DevicePreviewOwnerState, "div">;
-    /** Props for the `frame` slot, the device-sized window around the content. */
+    /** Props for the `device` slot, the device frame around the screen: a browser window, a tablet, or a phone. */
+    device?: SlotPropsValue<DevicePreviewOwnerState, "div">;
+    /** Props for the `frame` slot, the device's screen that shows the content. */
     frame?: SlotPropsValue<DevicePreviewOwnerState, "div">;
     /** Props for the `iframe` slot, which shows the page from `src`, e.g. a `ref` to talk to the page with `postMessage`. */
     iframe?: SlotPropsValue<DevicePreviewOwnerState, "iframe">;
@@ -87,7 +111,7 @@ export interface DevicePreviewProps extends Omit<HTMLAttributes<HTMLDivElement>,
     /**
      * The devices offered in the switch, in this order.
      *
-     * @defaultValue `["desktop", "tablet", "mobile"]`
+     * @defaultValue `["responsive", "desktop", "tablet", "mobile"]`
      */
     devices?: DevicePreviewDevice[];
     /**
@@ -108,12 +132,12 @@ export interface DevicePreviewProps extends Omit<HTMLAttributes<HTMLDivElement>,
      */
     overlay?: ReactNode;
     /**
-     * The width in CSS pixels each device lays the page out at, or `fill` to use the available width. Narrower space scales the page
-     * down instead of reflowing it.
+     * The size in CSS pixels each device lays the page out at, or `fill` to use the available space at full scale. A device with a
+     * size is shown in its frame and scaled down to fit, instead of reflowing the page.
      *
-     * @defaultValue `{ responsive: "fill", desktop: 1280, tablet: 768, mobile: 375 }`
+     * @defaultValue `{ responsive: "fill", desktop: { width: 1440, height: 900 }, tablet: { width: 820, height: 1180 }, mobile: { width: 390, height: 844 } }`
      */
-    deviceWidths?: Partial<Record<DevicePreviewDevice, number | "fill">>;
+    deviceSizes?: Partial<Record<DevicePreviewDevice, DevicePreviewSize>>;
     /** Further actions at the end of the toolbar, e.g. opening the page in a new tab. */
     actions?: ReactNode;
     /** The built-in texts. */
@@ -127,7 +151,8 @@ export interface DevicePreviewProps extends Omit<HTMLAttributes<HTMLDivElement>,
 }
 
 /**
- * The preview of a website page with a device switch: lays the page out at the device's width and scales it down to fit.
+ * The preview of a website page with a device switch. `responsive` fills the available space; the other devices lay the page out at a
+ * typical size, show it in a browser window, a tablet, or a phone, and scale it down to fit.
  */
 export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(function DevicePreview(
     {
@@ -140,7 +165,7 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         loading: loadingProp,
         loadingIndicator,
         overlay,
-        deviceWidths: deviceWidthsProp,
+        deviceSizes: deviceSizesProp,
         actions,
         labels: labelsProp,
         className,
@@ -150,14 +175,16 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
-    const deviceWidths = { ...defaultDeviceWidths, ...deviceWidthsProp };
+    const deviceSizes = { ...defaultDeviceSizes, ...deviceSizesProp };
     const stageRef = useRef<HTMLDivElement>(null);
+    const deviceRef = useRef<HTMLDivElement>(null);
     const [available, setAvailable] = useState<{ width: number; height: number }>();
+    const [frameInset, setFrameInset] = useState({ inline: 0, block: 0 });
     const [loadedSrc, setLoadedSrc] = useState<string>();
-    const configuredWidth = deviceWidths[device];
+    const size = deviceSizes[device];
     const ownerState: DevicePreviewOwnerState = {
         device,
-        fill: configuredWidth === "fill",
+        fill: size === "fill",
         iframe: src != null,
         loading: loadingProp ?? (src != null && loadedSrc !== src),
     };
@@ -174,14 +201,28 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         return () => observer.disconnect();
     }, []);
 
-    const deviceWidth = configuredWidth === "fill" ? available?.width : configuredWidth;
-    const scale = available != null && available.width > 0 && deviceWidth != null ? Math.min(1, available.width / deviceWidth) : 1;
-    const frameStyle: CSSProperties = {
-        inlineSize: available != null && deviceWidth != null ? Math.min(deviceWidth * scale, available.width) : undefined,
-    };
+    // The frame's bezel comes from the theme, so it is measured to fit the screen into the remaining space
+    useLayoutEffect(() => {
+        const element = deviceRef.current;
+        if (element == null) {
+            return;
+        }
+        const style = getComputedStyle(element);
+        const inline = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
+        const block = parseFloat(style.paddingBlockStart) + parseFloat(style.paddingBlockEnd);
+        setFrameInset((previous) => (previous.inline === inline && previous.block === block ? previous : { inline, block }));
+    }, [device, ownerState.fill]);
+
+    const layoutSize =
+        size === "fill" ? (available != null ? { width: Math.round(available.width), height: Math.round(available.height) } : undefined) : size;
+    const scale =
+        size !== "fill" && available != null && available.width > 0
+            ? Math.min(1, (available.width - frameInset.inline) / size.width, (available.height - frameInset.block) / size.height)
+            : 1;
+    const frameStyle: CSSProperties = size === "fill" ? {} : { inlineSize: size.width * scale, blockSize: size.height * scale };
     const contentStyle: CSSProperties = {
-        inlineSize: deviceWidth ?? "100%",
-        blockSize: available != null ? available.height / scale : undefined,
+        inlineSize: size === "fill" ? "100%" : size.width,
+        blockSize: size === "fill" ? "100%" : size.height,
         transform: scale < 1 ? `scale(${scale})` : undefined,
         "--dextinity-device-preview-scale": scale,
     };
@@ -191,9 +232,19 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         slotProps: slotProps?.toolbar,
         ownerState,
     });
+    const addressProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
+        ownProps: { className: styles.address },
+        slotProps: slotProps?.address,
+        ownerState,
+    });
     const urlProps = resolveSlotProps<DevicePreviewOwnerState, "span", "span">({
         ownProps: { className: styles.url, title: url },
         slotProps: slotProps?.url,
+        ownerState,
+    });
+    const sizeProps = resolveSlotProps<DevicePreviewOwnerState, "span", "span">({
+        ownProps: { className: styles.size },
+        slotProps: slotProps?.size,
         ownerState,
     });
     const viewportProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
@@ -201,6 +252,12 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         slotProps: slotProps?.viewport,
         ownerState,
     });
+    const deviceProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
+        ownProps: { className: styles.device },
+        slotProps: slotProps?.device,
+        ownerState,
+    });
+    const setDeviceRef = useMergedRef(deviceRef, deviceProps.ref);
     const frameProps = resolveSlotProps<DevicePreviewOwnerState, "div", "div">({
         ownProps: { className: styles.frame, style: frameStyle, "aria-busy": ownerState.loading || undefined },
         slotProps: slotProps?.frame,
@@ -249,19 +306,28 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
                         "aria-label": labels[option],
                     }))}
                 />
-                <span {...urlProps}>{url}</span>
+                <div {...addressProps}>
+                    <span {...urlProps}>{url}</span>
+                    {layoutSize != null && (
+                        <span {...sizeProps}>
+                            {labels.size({ width: layoutSize.width, height: ownerState.fill ? undefined : layoutSize.height, scale })}
+                        </span>
+                    )}
+                </div>
                 {actions != null && <span className={styles.actions}>{actions}</span>}
             </div>
             <div {...viewportProps}>
                 <div ref={stageRef} className={styles.stage}>
-                    <div {...frameProps}>
-                        <div className={styles.content} style={contentStyle}>
-                            {ownerState.iframe ? <iframe {...iframeProps} /> : children}
-                            {overlay != null && <div {...overlayProps}>{overlay}</div>}
+                    <div {...deviceProps} ref={setDeviceRef}>
+                        <div {...frameProps}>
+                            <div className={styles.content} style={contentStyle}>
+                                {ownerState.iframe ? <iframe {...iframeProps} /> : children}
+                                {overlay != null && <div {...overlayProps}>{overlay}</div>}
+                            </div>
+                            {ownerState.loading && (
+                                <div {...loadingOverlayProps}>{loadingIndicator ?? <Spinner size="large" aria-label={labels.loading} />}</div>
+                            )}
                         </div>
-                        {ownerState.loading && (
-                            <div {...loadingOverlayProps}>{loadingIndicator ?? <Spinner size="large" aria-label={labels.loading} />}</div>
-                        )}
                     </div>
                 </div>
             </div>

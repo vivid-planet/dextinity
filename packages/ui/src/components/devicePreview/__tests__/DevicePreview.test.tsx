@@ -6,9 +6,9 @@ import { DevicePreview } from "../DevicePreview";
 afterEach(cleanup);
 
 describe("DevicePreview", () => {
-    it("emits the device as a data attribute and lays the content out at the device's width", () => {
+    it("emits the device as a data attribute and lays the content out at the device's size", () => {
         const { container } = render(
-            <DevicePreview url="example.com" device="tablet" onDeviceChange={vi.fn()} deviceWidths={{ tablet: 800 }}>
+            <DevicePreview url="example.com" device="tablet" onDeviceChange={vi.fn()} deviceSizes={{ tablet: { width: 800, height: 1000 } }}>
                 <p>Page</p>
             </DevicePreview>,
         );
@@ -17,9 +17,10 @@ describe("DevicePreview", () => {
         expect(root.className).toContain("dextinityDevicePreview");
         expect(root.dataset.device).toBe("tablet");
         expect(screen.getByText("Page").parentElement?.style.inlineSize).toBe("800px");
+        expect(screen.getByText("Page").parentElement?.style.blockSize).toBe("1000px");
     });
 
-    it("lays the content out at the available width for a device set to fill", () => {
+    it("lays the content out at the available space for a device set to fill", () => {
         const { container } = render(
             <DevicePreview url="example.com" device="responsive" devices={["responsive", "desktop"]} onDeviceChange={vi.fn()}>
                 <p>Page</p>
@@ -29,7 +30,8 @@ describe("DevicePreview", () => {
 
         expect(root.dataset.fill).toBe("");
         expect(screen.getByText("Page").parentElement?.style.inlineSize).toBe("100%");
-        expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual(["Full width", "Desktop"]);
+        expect(screen.getByText("Page").parentElement?.style.transform).toBe("");
+        expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual(["Responsive", "Desktop"]);
     });
 
     it("shows the page from src in an iframe and marks the frame as loading until it has loaded", () => {

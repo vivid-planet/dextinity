@@ -80,6 +80,9 @@ export { type DateTimeRange, DateTimeRangePicker, type DateTimeRangePickerLabels
 export { type DateTimeRangePickerOwnerState, type DateTimeRangePickerProps } from "./components/datePicker/DateTimeRangePicker";
 export { TimePicker, type TimePickerLabels, type TimePickerListProps, type TimePickerOwnerState } from "./components/datePicker/TimePicker";
 export { type TimePickerProps } from "./components/datePicker/TimePicker";
+export { type TimeRangePosition } from "./components/datePicker/timeRange";
+export { type TimeRange, TimeRangePicker, type TimeRangePickerLabels } from "./components/datePicker/TimeRangePicker";
+export { type TimeRangePickerOwnerState, type TimeRangePickerProps } from "./components/datePicker/TimeRangePicker";
 export { type DateInputErrorLabels, type TimeInputErrorLabels } from "./components/datePicker/typedDay";
 export type { DevicePreviewDevice, DevicePreviewLabels } from "./components/devicePreview/DevicePreview";
 export {

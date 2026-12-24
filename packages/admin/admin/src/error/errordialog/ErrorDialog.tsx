@@ -168,7 +168,13 @@ function UnauthenticatedUserMessage(): JSX.Element {
             <Typography gutterBottom>
                 <FormattedMessage id="dextinity.errorDialog.sessionExpired.message" defaultMessage="Your login-session has expired." />
             </Typography>
-            <Button href="/" color="info" variant="outlined">
+            <Typography gutterBottom>
+                <FormattedMessage
+                    id="dextinity.errorDialog.sessionExpired.instruction"
+                    defaultMessage="Log in again in a new tab, then return to this tab and close this dialog. Unsaved changes are kept."
+                />
+            </Typography>
+            <Button href="/" target="_blank" rel="noopener" color="info" variant="outlined">
                 <FormattedMessage id="dextinity.errorDialog.sessionExpired.button" defaultMessage="Re-login" />
             </Button>
         </>

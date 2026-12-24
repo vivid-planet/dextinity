@@ -2,6 +2,7 @@ import { type TypedDocumentNode, useQuery } from "@apollo/client";
 import { MockedProvider } from "@apollo/client/testing";
 import { MuiThemeProvider, SnackbarProvider } from "@dextinity/admin";
 import { createTheme } from "@mui/material";
+import { parse } from "graphql";
 import type { PropsWithChildren } from "react";
 import { IntlProvider } from "react-intl";
 import { act, renderHook } from "test-utils";
@@ -43,9 +44,16 @@ type EditPageQuery = {
 };
 
 const usePage = createUsePage({ rootBlocks: { content: TextBlock }, pageType: "Page" })<EditPageQuery>({
-    // The queries are never executed because `useQuery` is mocked and the page isn't saved in these tests.
+    // The query is never executed because `useQuery` is mocked.
     getQuery: {} as TypedDocumentNode<EditPageQuery, { id: string }>,
-    updateMutation: {} as TypedDocumentNode<{ id: string } & { content: unknown }, { pageId: string; input: { content: unknown } }>,
+    // `MockedProvider` has no mock for the mutation, so saving fails with a network error.
+    updateMutation: parse(`
+        mutation UpdatePage($pageId: ID!, $input: PageInput!) {
+            savePage(pageId: $pageId, input: $input) {
+                id
+            }
+        }
+    `) as TypedDocumentNode<{ id: string } & { content: unknown }, { pageId: string; input: { content: unknown } }>,
 });
 
 function Providers({ children }: PropsWithChildren) {
@@ -104,5 +112,26 @@ describe("createUsePage", () => {
 
         expect(result.current.pageState?.document?.content).toEqual({ text: "Content set from outside" });
         expect(result.current.hasChanges).toBe(true);
+    });
+
+    it("keeps the changes when saving fails", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const { result } = renderHook(() => usePage({ pageId: "page-tree-node-id" }), { wrapper: Providers });
+
+        act(() => {
+            result.current.setPageState((pageState) => {
+                if (!pageState?.document) {
+                    throw new Error("The page state isn't initialized");
+                }
+                return { ...pageState, document: { ...pageState.document, content: { text: "Changed content" } } };
+            });
+        });
+        await act(async () => {
+            await result.current.handleSavePage();
+        });
+
+        expect(result.current.saveError).toBe("error");
+        expect(result.current.hasChanges).toBe(true);
+        expect(result.current.pageState?.document?.content).toEqual({ text: "Changed content" });
     });
 });

@@ -339,15 +339,13 @@ export const createUsePage: CreateUsePage =
                                 });
                             },
                         });
+                        setReferenceOutput(generateOutput(pageState));
                     } catch (error) {
                         console.error(error);
                         setSaveError("error");
                     } finally {
                         setSaving(false);
                     }
-
-                    setReferenceOutput(generateOutput(pageState));
-                    setSaving(false);
                 } else if (pageState && pageState.document) {
                     throw new Error(`saving this type of document (type == ${pageState.document.__typename}) is currently not implemented`);
                 } else {

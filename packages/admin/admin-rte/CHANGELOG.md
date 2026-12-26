@@ -1,5 +1,12 @@
 # @comet/admin-rte
 
+## 10.18.0
+
+### Patch Changes
+
+- @dextinity/admin@10.18.0
+    - @dextinity/admin-icons@10.18.0
+
 ## 10.17.0
 
 ### Patch Changes

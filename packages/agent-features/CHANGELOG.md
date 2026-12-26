@@ -1,5 +1,14 @@
 # @comet/agent-features
 
+## 10.18.0
+
+### Patch Changes
+
+- b4680cf: Add a rule to the general coding guidelines to never refer to the current task, ticket, or pull request in a code comment
+- c7f039f: Explain in the `dextinity-block` skill why a migration types a new field as `unknown` instead of as its default value
+- 0735fb0: Remove the repeated naming table from `references/admin-patterns.md` of the `dextinity-block` skill
+- 50d165a: Remove the repeated naming table from `references/site-patterns.md` of the `dextinity-block` skill
+
 ## 10.17.0
 
 ### Patch Changes

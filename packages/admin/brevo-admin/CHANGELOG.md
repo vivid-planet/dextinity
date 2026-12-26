@@ -1,5 +1,17 @@
 # @comet/brevo-admin
 
+## 10.18.0
+
+### Patch Changes
+
+- Updated dependencies [739e789]
+- Updated dependencies [768eb6b]
+- Updated dependencies [6d6f0dd]
+- Updated dependencies [14fea0e]
+    - @dextinity/cms-admin@10.18.0
+    - @dextinity/admin@10.18.0
+    - @dextinity/admin-icons@10.18.0
+
 ## 10.17.0
 
 ### Patch Changes

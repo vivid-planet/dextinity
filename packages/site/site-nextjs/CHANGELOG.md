@@ -1,5 +1,11 @@
 # @comet/site-nextjs
 
+## 10.18.0
+
+### Patch Changes
+
+- @dextinity/site-react@10.18.0
+
 ## 10.17.0
 
 ### Minor Changes

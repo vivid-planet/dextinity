@@ -182,7 +182,8 @@ All blocks must be savable in their initial (empty) state and after the user cle
 
 ## Factory blocks (API)
 
-Full block-type examples live in [block-types.md](block-types.md). The critical API-layer rules:
+For the block types and when to use each, see [block-types.md](block-types.md).
+The critical API-layer rules:
 
 ```ts
 // List block

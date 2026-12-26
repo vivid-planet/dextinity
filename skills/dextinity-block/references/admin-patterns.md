@@ -1,9 +1,5 @@
 # Admin Block Patterns
 
-Admin blocks live in `admin/src/`, typically under `documents/pages/blocks/` or `common/blocks/`. File names use PascalCase: `{BlockName}Block.tsx`.
-
----
-
 ## Imports
 
 ```tsx

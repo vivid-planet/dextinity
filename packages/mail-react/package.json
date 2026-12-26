@@ -72,7 +72,7 @@
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "remark-gfm": "^4.0.1",
-        "rimraf": "^6.1.5",
+        "rimraf": "^6.1.6",
         "storybook": "^10.6.11",
         "typescript": "^5.9.3",
         "vite": "^8.4.4",

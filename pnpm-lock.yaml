@@ -1553,8 +1553,8 @@ importers:
         specifier: ^1.4.1
         version: 1.4.1(draft-js@0.11.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(immutable@3.8.4)
       draftjs-conductor:
-        specifier: ^3.0.0
-        version: 3.0.0(draft-js@0.11.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        specifier: ^3.0.1
+        version: 3.0.1(draft-js@0.11.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       immutable:
         specifier: ~3.8.4
         version: 3.8.4
@@ -12194,8 +12194,8 @@ packages:
       react: '>=0.14.0'
       react-dom: '>=0.14.0'
 
-  draftjs-conductor@3.0.0:
-    resolution: {integrity: sha512-OjFRwOT41IVKUvdOC/jnLl9CYMP8mVbonVh5MS9Ud2LGOhllWFFFqz90uc9vUAh3DPMHe5iMFGSqXUSW6a5PFw==}
+  draftjs-conductor@3.0.1:
+    resolution: {integrity: sha512-nxcZZdoY7dnjul3pvSF+q8pJ2MmKpOwzuD+Wn5jyi6OKsU07evFDb9L9IwVPw5BDY7qtrP6vrG+1YXi5tdMspQ==}
     peerDependencies:
       draft-js: ^0.10.4 || ^0.11.0 || ^0.12.0
 
@@ -29951,7 +29951,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  draftjs-conductor@3.0.0(draft-js@0.11.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
+  draftjs-conductor@3.0.1(draft-js@0.11.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
       draft-js: 0.11.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 

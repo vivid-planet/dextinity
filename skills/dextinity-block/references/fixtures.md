@@ -381,47 +381,6 @@ When a block is deleted:
 
 ---
 
-## Conditional Logic Patterns
-
-Some blocks have fields that depend on other field values. Reflect this in fixtures.
-
-**Boolean-dependent fields:**
-
-```ts
-const autoplay = faker.datatype.boolean();
-
-return {
-    autoplay,
-    showControls: !autoplay,
-    // ...
-};
-```
-
-**Enum-dependent optional fields:**
-
-```ts
-const variant = faker.helpers.arrayElement(Object.values(Variant));
-
-return {
-    variant,
-    subtitle: variant === "expanded" ? faker.lorem.words({ min: 3, max: 9 }) : undefined,
-    // ...
-};
-```
-
-**Optional settings parameter for controlling generation behavior:**
-
-```ts
-async generateBlockInput(
-    settings: { min?: number; max?: number; includeOptional?: boolean } = {},
-): Promise<ExtractBlockInputFactoryProps<typeof MyBlock>> {
-    const { min = 2, max = 6, includeOptional = true } = settings;
-    // ...
-}
-```
-
----
-
 ## Cross-references
 
 | Topic                                                | File                               |

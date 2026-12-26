@@ -41,7 +41,7 @@
         "@dextinity/admin-icons": "workspace:*",
         "react-colorful": "^5.9.0",
         "tinycolor2": "^1.6.0",
-        "use-debounce": "^10.1.1"
+        "use-debounce": "^10.1.2"
     },
     "devDependencies": {
         "@babel/cli": "^7.29.20",

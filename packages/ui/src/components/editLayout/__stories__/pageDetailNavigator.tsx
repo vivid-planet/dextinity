@@ -157,7 +157,22 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
     return (
         <div ref={rootRef} className={styles.navigator}>
             {isOpen ? (
-                <div className={styles.navigatorField}>
+                <div
+                    className={styles.navigatorField}
+                    onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) {
+                            close();
+                        }
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            focusAfterClosingRef.current = "opener";
+                            close();
+                        }
+                    }}
+                >
                     <Icon name="search" />
                     {scope != null && (
                         <button
@@ -165,7 +180,10 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
                             className={styles.navigatorScope}
                             aria-label={`Remove “${scopeLabel}”`}
                             onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => setScope(null)}
+                            onClick={() => {
+                                inputRef.current?.focus();
+                                setScope(null);
+                            }}
                         >
                             {scopeLabel}
                             <Icon name="close" />
@@ -184,7 +202,6 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
                             setQuery(event.target.value);
                             setActiveIndex(0);
                         }}
-                        onBlur={close}
                         onKeyDown={(event) => {
                             if (event.key === "ArrowDown") {
                                 event.preventDefault();
@@ -195,11 +212,6 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
                             } else if (event.key === "Enter") {
                                 event.preventDefault();
                                 choose(active);
-                            } else if (event.key === "Escape") {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                focusAfterClosingRef.current = "opener";
-                                close();
                             } else if (event.key === "Backspace" && query === "" && scope != null) {
                                 setScope(null);
                             }

@@ -43,18 +43,17 @@ describe("TimePicker", () => {
         expect(screen.getByRole("button", { name: "Choose time" })).toBeDisabled();
     });
 
-    it("reads typed text on blur as HH:mm", async () => {
-        const onChange = vi.fn();
+    it("blocks the form submission while the typed text has an error", async () => {
         render(
             <Field label="Opens at">
-                <TimePicker name="opensAt" value={null} onChange={onChange} />
+                <TimePicker name="opensAt" value="08:30" onChange={vi.fn()} />
             </Field>,
         );
 
         const input = screen.getByRole("textbox", { name: "Opens at" });
-        fireEvent.change(input, { target: { value: "9:15 pm" } });
+        fireEvent.change(input, { target: { value: "noon" } });
         await act(async () => fireEvent.blur(input));
 
-        expect(onChange).toHaveBeenCalledWith("21:15");
+        expect(input).toHaveProperty("validity.valid", false);
     });
 });

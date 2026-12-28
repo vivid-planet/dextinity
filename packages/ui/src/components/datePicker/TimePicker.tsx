@@ -35,23 +35,14 @@ export type TimePickerOwnerState = FieldOwnerState & {
 };
 
 /**
- * The options of the list of times shared by the time pickers.
+ * The options shared by the time pickers.
  */
 export interface TimePickerListProps {
-    /**
-     * The earliest time that can be chosen, as `HH:mm`. The list of times starts at it and counts its steps from it. A `value` before it
-     * shows no error; validate the value in the form.
-     */
+    /** The earliest time that can be chosen, as `HH:mm`. The list of times starts at it and counts its steps from it. */
     min?: string;
-    /**
-     * The latest time that can be chosen, as `HH:mm`. The list of times ends at its last step up to it. A `value` after it shows no error;
-     * validate the value in the form.
-     */
+    /** The latest time that can be chosen, as `HH:mm`. */
     max?: string;
-    /**
-     * Disables times in addition to `min` and `max`, e.g. a lunch break. Called with each time as `HH:mm`. A `value` it disables shows no
-     * error; validate the value in the form.
-     */
+    /** Disables times in addition to `min` and `max`, e.g. a lunch break. Called with each time as `HH:mm`. */
     isTimeDisabled?: (time: string) => boolean;
     /**
      * Minutes between two times in the list of times. Any other time can still be typed.
@@ -60,8 +51,7 @@ export interface TimePickerListProps {
      */
     timeStep?: number;
     /**
-     * The locale that formats typed times, e.g. `de-AT`. Times use the digits 0–9, and the 24-hour clock where the locale writes AM and
-     * PM in a form that can't be typed.
+     * The locale that formats the times, e.g. `de-AT`. A locale whose AM and PM can't be typed uses the 24-hour clock.
      *
      * @defaultValue the browser's locale
      */
@@ -77,9 +67,12 @@ export interface TimePickerListProps {
 export interface TimePickerProps extends TimePickerListProps, PureControlProps {
     /** Field name. Describes the data, not the UI. */
     name: string;
-    /** The time of day as `HH:mm` on the 24-hour clock, or `null` for none. A time of day has no time zone, so it never shifts. Always controlled. */
+    /**
+     * The time of day as `HH:mm` on the 24-hour clock, without a time zone, or `null` for none. A value that `min`, `max`, or
+     * `isTimeDisabled` doesn't allow shows no error; validate it in the form. Always controlled.
+     */
     value: string | null;
-    /** Called with the chosen time as `HH:mm`, or `null` when the value is removed; set `value` from it. */
+    /** Called with the new time as `HH:mm`, or `null` when the value is removed. */
     onChange: (value: string | null) => void;
     /** Shown while there is no value, e.g. the expected format. */
     placeholder?: string;
@@ -88,10 +81,8 @@ export interface TimePickerProps extends TimePickerListProps, PureControlProps {
 }
 
 /**
- * A time of day, typed in the locale's format or chosen in a list of times. Typed text is read on blur or Enter, with or without
- * separator, in 24 hours or with am/pm; text that is no valid time, or a time that can't be chosen, stays in the field with an error and
- * leaves the value unchanged until it is corrected, or until `min`, `max`, or `isTimeDisabled` change to allow it. Resetting the
- * surrounding form discards the typed text; to discard it from code, render the picker with a new `key`.
+ * A time of day, typed or chosen from a list of times. Typed text that can't be used shows an error and leaves the value unchanged. To
+ * discard it from code, reset the surrounding form or render the picker with a new `key`.
  */
 export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function TimePicker(
     {

@@ -23,7 +23,7 @@ export interface DateInputErrorLabels {
     dateDisabled: (date: string) => string;
     /** Shown for typed text that isn't a time of day, with an example time in the expected format. */
     invalidTime: (example: string) => string;
-    /** Shown for a time that `isTimeDisabled` disables on the chosen day, with the formatted time. */
+    /** Shown for a time that `isTimeDisabled` disables, with the formatted time. */
     timeDisabled: (time: string) => string;
 }
 

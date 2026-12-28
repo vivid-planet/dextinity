@@ -29,6 +29,24 @@ export function useTextDraft(formatted: string, read: (text: string) => TextRead
         setError(undefined);
     }
 
+    const commit = () => {
+        const text = draftRef.current;
+        if (text == null) {
+            return;
+        }
+        if (text !== formatted) {
+            const reading = read(text);
+            if ("error" in reading) {
+                // Keeps the text so it can be corrected; the next commit reads it again only once it changed
+                draftRef.current = null;
+                setError(reading.error);
+                return;
+            }
+            reading.apply();
+        }
+        setDraft(null);
+    };
+
     return {
         text: draft ?? formatted,
         hasDraft: draft != null,
@@ -37,22 +55,12 @@ export function useTextDraft(formatted: string, read: (text: string) => TextRead
             setDraft(event.target.value);
             setError(undefined);
         },
-        commit: () => {
-            const text = draftRef.current;
-            if (text == null) {
-                return;
-            }
-            if (text !== formatted) {
-                const reading = read(text);
-                if ("error" in reading) {
-                    // Keeps the text so it can be corrected; the next commit reads it again only once it changed
-                    draftRef.current = null;
-                    setError(reading.error);
-                    return;
-                }
-                reading.apply();
-            }
-            setDraft(null);
+        commit,
+        /** Reads the text as if the user had typed it, e.g. for a time chosen in a list. */
+        enter: (text: string) => {
+            setDraft(text);
+            setError(undefined);
+            commit();
         },
         reset: () => {
             setDraft(null);

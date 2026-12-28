@@ -321,7 +321,9 @@ function readableTimeFormat(locale: string | undefined) {
     if (format == null) {
         const localeFormat = createTimeFormat(locale, undefined);
         const isReadBack = [
+            { hours: 0, minutes: 30 },
             { hours: 9, minutes: 30 },
+            { hours: 12, minutes: 30 },
             { hours: 21, minutes: 30 },
         ].every((time) => {
             const readTime = parseTime(formatWith(localeFormat, time));

@@ -47,7 +47,7 @@ export type UserMenuOwnerState = {
 };
 
 export interface UserMenuProps extends Omit<HTMLAttributes<HTMLButtonElement>, "className" | "children"> {
-    /** The signed-in person's name, shown in the menu header and, unless they impersonate someone, as initials on the avatar. */
+    /** The signed-in person's name, shown in the menu and as initials on their avatar. */
     name: string;
     /** Shown below the name, e.g. the person's role or e-mail address. */
     description?: string;

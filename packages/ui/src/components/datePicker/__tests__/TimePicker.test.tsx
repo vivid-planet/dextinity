@@ -21,7 +21,7 @@ describe("TimePicker", () => {
     it("shows and submits nothing for a value that is no HH:mm time", () => {
         const { container } = render(
             <Field label="Opens at">
-                <TimePicker name="opensAt" value="8:30" onChange={vi.fn()} />
+                <TimePicker name="opensAt" value="08:30:00" onChange={vi.fn()} />
             </Field>,
         );
 

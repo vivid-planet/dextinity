@@ -143,6 +143,8 @@
 
 .entry {
     --_rail: 28px;
+    // What is in front of the avatar: nothing, or the column with the time
+    --_lead: 0px;
 
     position: relative;
     display: grid;
@@ -153,12 +155,19 @@
     padding: var(--dextinity-space-2);
     border-radius: var(--dextinity-radius-row);
 
+    [data-when="column"] & {
+        --_time: 36px;
+        --_lead: calc(var(--_time) + var(--dextinity-space-3));
+
+        grid-template-columns: var(--_time) var(--_rail) minmax(0, 1fr);
+    }
+
     // The line from this entry's avatar to the next one's
     &:not(:last-child)::before {
         content: "";
         position: absolute;
         inset-block: calc(var(--dextinity-space-2) + var(--_rail) + var(--dextinity-space-1)) calc(-1 * var(--dextinity-space-1));
-        inset-inline-start: calc(var(--dextinity-space-2) + var(--_rail) / 2);
+        inset-inline-start: calc(var(--dextinity-space-2) + var(--_lead) + var(--_rail) / 2);
         inline-size: var(--dextinity-line-width);
         background: var(--dextinity-color-line-strong);
 
@@ -184,15 +193,10 @@
     padding-block-end: var(--dextinity-space-2);
 }
 
-.entryHead {
-    display: flex;
-    gap: var(--dextinity-space-2);
-    align-items: center;
-    min-block-size: 28px;
-}
-
 .entryTitle {
     margin: 0;
+    // Centers the first line on the avatar
+    padding-block: calc((28px - 1lh) / 2);
     color: var(--dextinity-color-text-subtle);
 }
 
@@ -225,7 +229,7 @@
 }
 
 .entryTime {
-    margin-inline-start: auto;
+    line-height: 28px;
 }
 
 .entryMeta {

@@ -3,7 +3,6 @@ import { createContext, type Dispatch, type PropsWithChildren, type SetStateActi
 
 import { compareProducts, createEntries, type HistoryEntry, toIsoLocal } from "./changeHistory";
 import { type Change, currentUser, type HistoryItem, historyItems, initialChanges, initialProducts, now, type Product } from "./historyData";
-import { savesSetting } from "./historyOptions";
 
 interface OverviewState {
     globalFilter: string;
@@ -50,8 +49,7 @@ export function HistoryProvider({ children }: PropsWithChildren) {
     const [sorting, setSorting] = useState<SortingState>([{ id: "at", desc: true }]);
     const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
     const overview = { globalFilter, setGlobalFilter, columnFilters, setColumnFilters, sorting, setSorting, pagination, setPagination };
-    const grouped = savesSetting.useValue() === "grouped";
-    const entries = useMemo(() => createEntries(changes, { grouped }), [changes, grouped]);
+    const entries = useMemo(() => createEntries(changes), [changes]);
     const items = useMemo(
         () => historyItems.map((item) => ({ ...item, name: products.find((product) => product.id === item.id)?.name ?? item.name })),
         [products],

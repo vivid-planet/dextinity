@@ -143,31 +143,23 @@
 
 .entry {
     --_rail: 28px;
-    // What is in front of the avatar: nothing, or the column with the time
-    --_lead: 0px;
+    --_time: 36px;
 
     position: relative;
     display: grid;
-    grid-template-columns: var(--_rail) minmax(0, 1fr);
+    grid-template-columns: var(--_time) var(--_rail) minmax(0, 1fr);
     gap: var(--dextinity-space-3);
     // The mark reaches a little beyond the content, so that marked and unmarked entries line up
     margin-inline: calc(-1 * var(--dextinity-space-2));
     padding: var(--dextinity-space-2);
     border-radius: var(--dextinity-radius-row);
 
-    [data-when="column"] & {
-        --_time: 36px;
-        --_lead: calc(var(--_time) + var(--dextinity-space-3));
-
-        grid-template-columns: var(--_time) var(--_rail) minmax(0, 1fr);
-    }
-
     // The line from this entry's avatar to the next one's
     &:not(:last-child)::before {
         content: "";
         position: absolute;
         inset-block: calc(var(--dextinity-space-2) + var(--_rail) + var(--dextinity-space-1)) calc(-1 * var(--dextinity-space-1));
-        inset-inline-start: calc(var(--dextinity-space-2) + var(--_lead) + var(--_rail) / 2);
+        inset-inline-start: calc(var(--dextinity-space-2) + var(--_time) + var(--dextinity-space-3) + var(--_rail) / 2);
         inline-size: var(--dextinity-line-width);
         background: var(--dextinity-color-line-strong);
 

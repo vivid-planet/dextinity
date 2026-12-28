@@ -9,7 +9,6 @@ import { KeyValueList } from "../../../components/keyValueList/KeyValueList";
 import { applyScenario, getCopyId, lengthen, useScenario } from "../../scenario";
 import { formatDay, formatTime, type HistoryEntry } from "./changeHistory";
 import type { Change, ChangeType, FieldChange } from "./historyData";
-import { whenSetting } from "./historyOptions";
 import styles from "./historyPrototype.module.scss";
 import { ValueDiff } from "./ValueDiff";
 
@@ -75,7 +74,6 @@ function Fields({ type, fields, showPeople }: { type: ChangeType; fields: readon
 function Entry({ entry, itemType, marked }: { entry: HistoryEntry; itemType: string; marked: boolean }) {
     const [showsAllFields, setShowsAllFields] = useState(false);
     const [showsSaves, setShowsSaves] = useState(false);
-    const hasTimeColumn = whenSetting.useValue() === "column";
     const ref = useRef<HTMLLIElement>(null);
 
     useEffect(() => {
@@ -95,11 +93,9 @@ function Entry({ entry, itemType, marked }: { entry: HistoryEntry; itemType: str
 
     return (
         <li ref={ref} className={styles.entry} data-marked={marked ? "" : undefined} aria-current={marked || undefined}>
-            {hasTimeColumn && (
-                <time dateTime={entry.at} className={styles.entryTime}>
-                    {formatTime(entry.at)}
-                </time>
-            )}
+            <time dateTime={entry.at} className={styles.entryTime}>
+                {formatTime(entry.at)}
+            </time>
             <Avatar name={entry.people[0]} tooltip={false} aria-hidden className={styles.entryAvatar} />
             <div className={styles.entryBody}>
                 <p className={styles.entryTitle}>
@@ -109,13 +105,8 @@ function Entry({ entry, itemType, marked }: { entry: HistoryEntry; itemType: str
                     </span>{" "}
                     {target}
                 </p>
-                {(!hasTimeColumn || entry.channel === "assistant" || entry.publishedBy != null) && (
+                {(entry.channel === "assistant" || entry.publishedBy != null) && (
                     <p className={styles.entryMeta}>
-                        {!hasTimeColumn && (
-                            <time dateTime={entry.at}>
-                                {formatDay(entry.at)}, {formatTime(entry.at)}
-                            </time>
-                        )}
                         {entry.channel === "assistant" && <AssistantHint />}
                         {entry.publishedBy != null && <span>Published by {entry.publishedBy}</span>}
                     </p>
@@ -204,7 +195,7 @@ export function NoChanges() {
     );
 }
 
-/** The history of one item, newest first: who changed what, with the old and the new values right there. */
+/** The history of one item, newest first and grouped by day: who changed what, with the old and the new values right there. */
 export function ChangeTimeline({
     entries,
     itemType,
@@ -218,25 +209,18 @@ export function ChangeTimeline({
     markedEntryId?: string | null;
     headingLevel: "h2" | "h3";
 }) {
-    const hasTimeColumn = whenSetting.useValue() === "column";
-    const renderEntries = (shownEntries: readonly HistoryEntry[]) => (
-        <ol className={styles.entries}>
-            {shownEntries.map((entry) => (
-                <Entry key={entry.id} entry={entry} itemType={itemType} marked={entry.id === markedEntryId} />
-            ))}
-        </ol>
-    );
-
     return (
-        <div className={styles.timeline} data-when={hasTimeColumn ? "column" : "line"}>
-            {hasTimeColumn
-                ? groupByDay(entries).map((dayEntries) => (
-                      <section key={dayEntries[0].at.slice(0, 10)} className={styles.day}>
-                          <Heading className={styles.dayTitle}>{formatDay(dayEntries[0].at)}</Heading>
-                          {renderEntries(dayEntries)}
-                      </section>
-                  ))
-                : renderEntries(entries)}
+        <div className={styles.timeline}>
+            {groupByDay(entries).map((dayEntries) => (
+                <section key={dayEntries[0].at.slice(0, 10)} className={styles.day}>
+                    <Heading className={styles.dayTitle}>{formatDay(dayEntries[0].at)}</Heading>
+                    <ol className={styles.entries}>
+                        {dayEntries.map((entry) => (
+                            <Entry key={entry.id} entry={entry} itemType={itemType} marked={entry.id === markedEntryId} />
+                        ))}
+                    </ol>
+                </section>
+            ))}
         </div>
     );
 }

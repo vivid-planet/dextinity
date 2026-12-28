@@ -9,6 +9,7 @@ import { Icon } from "../../../components/icon/Icon";
 import { ListLayout } from "../../../components/listLayout/ListLayout";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
+import { Panel } from "../../../components/panel/Panel";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { TableActionsCell } from "../../../components/table/TableActionsCell";
 import { TableRowLink } from "../../../components/table/TableRowLink";
@@ -137,30 +138,32 @@ export function ProductList() {
                     </FilterBar>
                 }
             >
-                <Table
-                    aria-label="Products"
-                    table={table}
-                    emptyState={
-                        <EmptyState
-                            icon={<Icon name="search" />}
-                            title="No matching products"
-                            description="Check the spelling or reset the filters."
-                            actions={
-                                <Button
-                                    variant="outlined"
-                                    color="secondary"
-                                    size="small"
-                                    onClick={() => {
-                                        table.setGlobalFilter("");
-                                        table.resetColumnFilters(true);
-                                    }}
-                                >
-                                    Reset filters
-                                </Button>
-                            }
-                        />
-                    }
-                />
+                <Panel>
+                    <Table
+                        aria-label="Products"
+                        table={table}
+                        emptyState={
+                            <EmptyState
+                                icon={<Icon name="search" />}
+                                title="No matching products"
+                                description="Check the spelling or reset the filters."
+                                actions={
+                                    <Button
+                                        variant="outlined"
+                                        color="secondary"
+                                        size="small"
+                                        onClick={() => {
+                                            table.setGlobalFilter("");
+                                            table.resetColumnFilters(true);
+                                        }}
+                                    >
+                                        Reset filters
+                                    </Button>
+                                }
+                            />
+                        }
+                    />
+                </Panel>
             </ListLayout>
             {historyProductId != null && <HistoryDialog itemId={historyProductId} open={historyOpen} onOpenChange={setHistoryOpen} />}
         </PageTypeShell>

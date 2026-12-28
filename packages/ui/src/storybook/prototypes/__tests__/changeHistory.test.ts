@@ -16,15 +16,14 @@ function createChange(id: string, at: string, change: Partial<Change> = {}): Cha
     };
 }
 
-function getSaveIds(changes: Change[], grouped = true) {
-    return createEntries(changes, { grouped }).map((entry) => entry.saves.map(({ id }) => id));
+function getSaveIds(changes: Change[]) {
+    return createEntries(changes).map((entry) => entry.saves.map(({ id }) => id));
 }
 
 describe("createEntries", () => {
     it("groups quick saves of one person, also when another item changes in between", () => {
         const changes = [createChange("c", "15:01:00"), createChange("other", "15:00:30", { itemId: "desk" }), createChange("a", "15:00:00")];
         expect(getSaveIds(changes)).toEqual([["c", "a"], ["other"]]);
-        expect(getSaveIds(changes, false)).toEqual([["c"], ["other"], ["a"]]);
     });
 
     it("keeps saves apart after a pause, by another person, over another channel, and of a creation", () => {

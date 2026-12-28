@@ -2,7 +2,6 @@ import { getCmsPageLabel } from "./cmsPrototype/cmsData";
 import { getContentLibraryPageLabel } from "./contentLibraryPrototype/contentLibraryData";
 import { contentLibraryMenus } from "./contentLibraryPrototype/contentLibraryOptions";
 import { getHistoryPageLabel } from "./historyPrototype/historyData";
-import { historyMenus } from "./historyPrototype/historyOptions";
 
 /** A switch between the cases of a prototype, e.g. the user's role, which isn't part of its design. */
 export interface PrototypeMenu {
@@ -97,5 +96,4 @@ export const historyPrototype: Prototype = {
         "history/example-woodworks",
     ],
     getPageLabel: getHistoryPageLabel,
-    menus: historyMenus,
 };

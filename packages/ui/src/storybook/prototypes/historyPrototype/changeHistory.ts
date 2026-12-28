@@ -39,17 +39,17 @@ export function mergeFields(saves: readonly Change[]): FieldChange[] {
 }
 
 /**
- * The entries for changes, newest first. With `grouped`, changes of the same item by the same person count as one entry when no more
+ * The entries for changes, newest first. Changes of the same item by the same person count as one entry when no more
  * than ten minutes and no other change of the item are between them.
  */
-export function createEntries(changes: readonly Change[], { grouped }: { grouped: boolean }): HistoryEntry[] {
+export function createEntries(changes: readonly Change[]): HistoryEntry[] {
     const groups: Change[][] = [];
     const latestGroups = new Map<string, Change[]>();
     for (const change of changes) {
         const key = `${change.itemId}/${change.variant ?? ""}`;
         const group = latestGroups.get(key);
         const newer = group?.at(-1);
-        if (grouped && group != null && newer != null && belongTogether(newer, change)) {
+        if (group != null && newer != null && belongTogether(newer, change)) {
             group.push(change);
         } else {
             const newGroup = [change];

@@ -9,6 +9,7 @@ import { FilterChip } from "../../../components/filterChip/FilterChip";
 import { Icon } from "../../../components/icon/Icon";
 import { ListLayout } from "../../../components/listLayout/ListLayout";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
+import { Panel } from "../../../components/panel/Panel";
 import { TableRowLink } from "../../../components/table/TableRowLink";
 import { Table } from "../../../table/table/Table";
 import { type DefaultTableFeatures, useTable } from "../../../table/table/useTable";
@@ -243,27 +244,29 @@ export function HistoryOverview() {
                 {scenario === "error" ? (
                     <ScenarioContent scenario={scenario} />
                 ) : (
-                    <Table
-                        aria-label="History"
-                        table={table}
-                        loading={scenario === "loading"}
-                        emptyState={
-                            rows.length === 0 ? (
-                                <NoChanges />
-                            ) : (
-                                <EmptyState
-                                    icon={<Icon name="search" />}
-                                    title="No matching changes"
-                                    description="Check the spelling or reset the filters."
-                                    actions={
-                                        <Button variant="outlined" color="secondary" size="small" onClick={resetFilters}>
-                                            Reset filters
-                                        </Button>
-                                    }
-                                />
-                            )
-                        }
-                    />
+                    <Panel>
+                        <Table
+                            aria-label="History"
+                            table={table}
+                            loading={scenario === "loading"}
+                            emptyState={
+                                rows.length === 0 ? (
+                                    <NoChanges />
+                                ) : (
+                                    <EmptyState
+                                        icon={<Icon name="search" />}
+                                        title="No matching changes"
+                                        description="Check the spelling or reset the filters."
+                                        actions={
+                                            <Button variant="outlined" color="secondary" size="small" onClick={resetFilters}>
+                                                Reset filters
+                                            </Button>
+                                        }
+                                    />
+                                )
+                            }
+                        />
+                    </Panel>
                 )}
             </ListLayout>
         </PageTypeShell>

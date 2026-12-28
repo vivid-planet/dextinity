@@ -8,7 +8,7 @@ import { Button } from "../src/components/button/Button";
 import { ProgressBar } from "../src/components/progressBar/ProgressBar";
 import { Textarea } from "../src/components/textarea/Textarea";
 import { type Response, type SaveStatus, useResponses, useStore } from "./store";
-import { getTasks, type OpenVariant } from "./tasks";
+import { tasks } from "./tasks";
 
 type Step = "intro" | "task" | "feedback" | "final" | "summary" | "results";
 export interface Answer {
@@ -26,21 +26,18 @@ export interface State {
     answers: Record<string, Answer>;
     final: Record<string, string>;
     priorities: string[];
-    /** Drawn once per person, so that neither variant profits from coming second. */
-    firstVariant: OpenVariant;
-    comparison: Partial<Record<"preferred" | "reason" | "doubleClick", string>>;
     startedAt: string | null;
     finishedAt: string | null;
 }
 
-const storageKey = "news-user-test-3";
-const createState = (): State => ({ step: "intro", index: 0, experience: "", answers: {}, final: {}, priorities: [], firstVariant: Math.random() < 0.5 ? "preview" : "direct", comparison: {}, startedAt: null, finishedAt: null });
+const storageKey = "news-user-test-4";
+const emptyState: State = { step: "intro", index: 0, experience: "", answers: {}, final: {}, priorities: [], startedAt: null, finishedAt: null };
 
 function loadState(): State {
     try {
-        return { ...createState(), ...JSON.parse(localStorage.getItem(storageKey) ?? "{}") };
+        return { ...emptyState, ...JSON.parse(localStorage.getItem(storageKey) ?? "{}") };
     } catch {
-        return createState();
+        return emptyState;
     }
 }
 
@@ -64,12 +61,6 @@ const priorities = [
     "Einträge direkt in der Liste bearbeiten",
     "Liste exportieren",
 ];
-const variantDescriptions: Record<OpenVariant, string> = {
-    preview: "Mit Vorschau: Ein Klick zeigt den Artikel neben der Liste",
-    direct: "Ohne Vorschau: Ein Klick öffnet den Artikel gleich zum Bearbeiten",
-};
-const noPreference = "Kein Unterschied für mich";
-const doubleClickOptions = ["Ja, und ich habe es benutzt", "Nein, finde ich aber praktisch", "Nein, brauche ich auch nicht"];
 const maxPriorities = 3;
 const difficulties = ["Sehr leicht", "Eher leicht", "Mittel", "Eher schwer", "Sehr schwer"];
 const experiences = ["Fast täglich", "Ab und zu", "Kaum oder nie"];
@@ -77,7 +68,6 @@ const experiences = ["Fast täglich", "Ab und zu", "Kaum oder nie"];
 function App() {
     const [state, setState] = useState(loadState);
     const { step, index, answers } = state;
-    const tasks = getTasks(state.firstVariant);
     const task = tasks[index];
     const answer = answers[task.id];
     const frameRef = useRef<HTMLIFrameElement>(null);
@@ -85,7 +75,6 @@ function App() {
     const { status, owner, retry } = useStore(state);
     const run = useRef({ solved: false, clicks: [] as string[], startedAt: Date.now() });
     const patch = (change: Partial<State>) => setState((current) => ({ ...current, ...change }));
-    const patchComparison = (change: State["comparison"]) => patch({ comparison: { ...state.comparison, ...change } });
     const patchAnswer = (change: Partial<Answer>) => patch({ answers: { ...answers, [task.id]: { ...answer, ...change } } });
 
     useEffect(() => {
@@ -119,13 +108,19 @@ function App() {
         const { solved, clicks, startedAt } = run.current;
         patch({
             step: "feedback",
-            answers: { ...answers, [task.id]: { result, solved, clicks, seconds: Math.round((Date.now() - startedAt) / 1000), difficulty: null, comment: "" } },
+            answers: {
+                ...answers,
+                [task.id]: { result, solved, clicks, seconds: Math.round((Date.now() - startedAt) / 1000), difficulty: null, comment: "" },
+            },
         });
     }
 
     function openTask(nextIndex: number) {
         setAttempt((current) => current + 1);
-        patch({ startedAt: state.startedAt ?? new Date().toISOString(), ...(nextIndex < tasks.length ? { step: "task", index: nextIndex } : { step: "final" }) });
+        patch({
+            startedAt: state.startedAt ?? new Date().toISOString(),
+            ...(nextIndex < tasks.length ? { step: "task", index: nextIndex } : { step: "final" }),
+        });
     }
 
     const ownerBar = owner && (
@@ -212,7 +207,11 @@ function App() {
                                 />
                                 <Question
                                     id="comment"
-                                    label={answer.result === "done" ? "Was hat dich gestört oder überrascht?" : "Was hast du versucht, und wo bist du hängen geblieben?"}
+                                    label={
+                                        answer.result === "done"
+                                            ? "Was hat dich gestört oder überrascht?"
+                                            : "Was hast du versucht, und wo bist du hängen geblieben?"
+                                    }
                                     hint="Freiwillig, aber für uns das Wertvollste."
                                     value={answer.comment}
                                     onChange={(comment) => patchAnswer({ comment })}
@@ -236,16 +235,17 @@ function App() {
                     <>
                         <h1>Hilf uns, Filter für Data Grids besser zu machen</h1>
                         <p>
-                            Du bekommst {tasks.length} kleine Aufgaben und löst sie direkt in einem Prototyp. Nach jeder Aufgabe fragen wir kurz, wie es dir
-                            ging. Plane dafür etwa 25 Minuten ein, am besten am Laptop oder am großen Bildschirm.
+                            Du bekommst {tasks.length} kleine Aufgaben und löst sie direkt in einem Prototyp. Nach jeder Aufgabe fragen wir kurz, wie
+                            es dir ging. Plane dafür etwa 20 Minuten ein, am besten am Laptop oder am großen Bildschirm.
                         </p>
                         <ul>
                             <li>
-                                <strong>Wir testen den Prototyp, nicht dich.</strong> Wenn etwas hakt, liegt es an uns. Klick dann einfach auf „Komme nicht
-                                weiter“.
+                                <strong>Wir testen den Prototyp, nicht dich.</strong> Wenn etwas hakt, liegt es an uns. Klick dann einfach auf „Komme
+                                nicht weiter“.
                             </li>
                             <li>
-                                <strong>Du bist Alex Muster</strong> und betreust die News auf der Website deiner Firma. Oberfläche und Artikel sind auf Englisch.
+                                <strong>Du bist Alex Muster</strong> und betreust die News auf der Website deiner Firma. Oberfläche und Artikel sind
+                                auf Englisch.
                             </li>
                             <li>
                                 <strong>Jede Aufgabe startet mit einer frischen Liste.</strong> Kaputt machen kannst du nichts.
@@ -259,20 +259,17 @@ function App() {
                             onChange={(experience) => patch({ experience })}
                         />
                         <p className="small">
-                            Wir speichern nach jeder Aufgabe deine Antworten, ob sie gelöst ist, wie lange du brauchst und was du im Prototyp anklickst. Dein
-                            Name steht nicht dabei, über deinen Claude-Account ließe er sich aber zuordnen. Lesen kann das nur das Testteam, und Claude
-                            hilft beim Auswerten.
+                            Wir speichern nach jeder Aufgabe deine Antworten, ob sie gelöst ist, wie lange du brauchst und was du im Prototyp
+                            anklickst. Dein Name steht nicht dabei, über deinen Claude-Account ließe er sich aber zuordnen. Lesen kann das nur das
+                            Testteam, und Claude hilft beim Auswerten.
                         </p>
                         {status === "readonly" && (
                             <p className="alert" role="alert">
-                                Deine Antworten können gerade nicht gespeichert werden. Bitte gib der Person Bescheid, von der du den Link hast: Du brauchst
-                                die Rolle „Contributor“.
+                                Deine Antworten können gerade nicht gespeichert werden. Bitte gib der Person Bescheid, von der du den Link hast: Du
+                                brauchst die Rolle „Contributor“.
                             </p>
                         )}
-                        <Button
-                            disabled={state.experience === "" || status === "readonly"}
-                            onClick={() => openTask(0)}
-                        >
+                        <Button disabled={state.experience === "" || status === "readonly"} onClick={() => openTask(0)}>
                             Los geht's
                         </Button>
                     </>
@@ -286,35 +283,6 @@ function App() {
                         }}
                     >
                         <h1>Geschafft! Zum Schluss noch dein Eindruck</h1>
-                        <h2>Die zwei Varianten aus den letzten beiden Aufgaben</h2>
-                        <Choice
-                            legend="Welche würdest du lieber jeden Tag nutzen?"
-                            name="preferred"
-                            stacked
-                            options={[
-                                ...[state.firstVariant, state.firstVariant === "preview" ? ("direct" as const) : ("preview" as const)].map(
-                                    (variant) => variantDescriptions[variant],
-                                ),
-                                noPreference,
-                            ]}
-                            value={state.comparison.preferred ?? ""}
-                            onChange={(preferred) => patchComparison({ preferred })}
-                        />
-                        <Question
-                            id="reason"
-                            label="Warum?"
-                            value={state.comparison.reason ?? ""}
-                            onChange={(reason) => patchComparison({ reason })}
-                        />
-                        <Choice
-                            legend="In der Variante mit Vorschau öffnet ein Doppelklick den Artikel gleich zum Bearbeiten. Hast du das gemerkt?"
-                            name="doubleClick"
-                            stacked
-                            options={doubleClickOptions}
-                            value={state.comparison.doubleClick ?? ""}
-                            onChange={(doubleClick) => patchComparison({ doubleClick })}
-                        />
-                        <h2>Und insgesamt?</h2>
                         {impressionQuestions.map(renderFinalQuestion)}
                         <h2>Und aus deiner Erfahrung?</h2>
                         <fieldset>
@@ -345,9 +313,7 @@ function App() {
                             </div>
                         </fieldset>
                         {experienceQuestions.map(renderFinalQuestion)}
-                        <Button type="submit">
-                            Absenden
-                        </Button>
+                        <Button type="submit">Absenden</Button>
                     </form>
                 )}
                 {step === "summary" && (
@@ -355,7 +321,7 @@ function App() {
                         <h1>Danke, das war's!</h1>
                         <SaveNote status={status} state={state} onRetry={retry} />
                         {owner && (
-                            <Button variant="outlined" color="secondary" onClick={() => setState(createState())}>
+                            <Button variant="outlined" color="secondary" onClick={() => setState(emptyState)}>
                                 Neu starten
                             </Button>
                         )}
@@ -377,8 +343,8 @@ function SaveNote({ status, state, onRetry }: { status: SaveStatus; state: State
     return (
         <>
             <p className="alert" role="alert">
-                Deine Antworten konnten nicht gespeichert werden. Versuch es noch einmal. Klappt es nicht, kopiere bitte den Text unten und schick ihn der
-                Person, von der du den Link hast.
+                Deine Antworten konnten nicht gespeichert werden. Versuch es noch einmal. Klappt es nicht, kopiere bitte den Text unten und schick ihn
+                der Person, von der du den Link hast.
             </p>
             <Button onClick={onRetry}>Noch einmal speichern</Button>
             <Textarea name="backup" aria-label="Deine Antworten als Text" value={JSON.stringify(state)} onChange={() => undefined} />
@@ -415,8 +381,7 @@ function Results() {
 }
 
 function ResponseDetails({ title, response }: { title: string; response: Response }) {
-    const { answers, comparison = {} } = response;
-    const tasks = getTasks(response.firstVariant ?? "preview");
+    const { answers } = response;
     const solved = tasks.filter(({ id }) => answers[id]?.solved).length;
     return (
         <details className="response">
@@ -447,8 +412,16 @@ function ResponseDetails({ title, response }: { title: string; response: Respons
                                         <td colSpan={4}>Noch nicht bearbeitet</td>
                                     ) : (
                                         <>
-                                            <td>{result.solved ? "Ja" : result.result === "done" ? "Nein, aber „Fertig“ geklickt" : "Nein, abgebrochen"}</td>
-                                            <td>{result.difficulty == null ? "–" : `${result.difficulty}, ${difficulties[result.difficulty - 1]}`}</td>
+                                            <td>
+                                                {result.solved
+                                                    ? "Ja"
+                                                    : result.result === "done"
+                                                      ? "Nein, aber „Fertig“ geklickt"
+                                                      : "Nein, abgebrochen"}
+                                            </td>
+                                            <td>
+                                                {result.difficulty == null ? "–" : `${result.difficulty}, ${difficulties[result.difficulty - 1]}`}
+                                            </td>
                                             <td>{result.seconds} s</td>
                                             <td>
                                                 {result.comment !== "" && <p>„{result.comment}“</p>}
@@ -463,18 +436,6 @@ function ResponseDetails({ title, response }: { title: string; response: Respons
                 </table>
             </div>
             <dl>
-                <div>
-                    <dt>Lieber jeden Tag</dt>
-                    <dd>{comparison.preferred || "–"}</dd>
-                </div>
-                <div>
-                    <dt>Warum?</dt>
-                    <dd>{comparison.reason || "–"}</dd>
-                </div>
-                <div>
-                    <dt>Doppelklick bemerkt</dt>
-                    <dd>{comparison.doubleClick || "–"}</dd>
-                </div>
                 {[...impressionQuestions, ...experienceQuestions].map(({ id, label }) => (
                     <div key={id}>
                         <dt>{label}</dt>
@@ -497,7 +458,6 @@ function Choice({
     value,
     onChange,
     captions,
-    stacked,
 }: {
     legend: string;
     name: string;
@@ -506,13 +466,11 @@ function Choice({
     onChange: (value: string) => void;
     /** What the options mean, in their order. */
     captions?: string[];
-    /** One option per line, for longer ones. */
-    stacked?: boolean;
 }) {
     return (
         <fieldset>
             <legend>{legend}</legend>
-            <div className={stacked ? "choices stacked" : "choices"}>
+            <div className="choices">
                 {options.map((option, position) => (
                     <label key={option}>
                         <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} />
@@ -525,7 +483,19 @@ function Choice({
     );
 }
 
-function Question({ id, label, hint, value, onChange }: { id: string; label: ReactNode; hint?: string; value: string; onChange: (value: string) => void }) {
+function Question({
+    id,
+    label,
+    hint,
+    value,
+    onChange,
+}: {
+    id: string;
+    label: ReactNode;
+    hint?: string;
+    value: string;
+    onChange: (value: string) => void;
+}) {
     return (
         <div className="question">
             <label htmlFor={id}>{label}</label>

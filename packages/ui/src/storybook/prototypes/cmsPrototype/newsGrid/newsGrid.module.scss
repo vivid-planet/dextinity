@@ -552,11 +552,6 @@
     }
 }
 
-// Variant 4: the row of the article in the preview
-.dataGrid tr[data-open] {
-    --_row-fill: var(--dextinity-color-accent-soft);
-}
-
 // Variant 1: between the chips of the statuses and those with a menu
 .filterDivider {
     flex: none;

@@ -50,5 +50,3 @@ dd { margin: 0; white-space: pre-line; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--dextinity-color-line); }
 button:disabled { box-shadow: none; }
-.choices.stacked { display: grid; }
-.choices.stacked label { place-items: center start; white-space: normal; padding: 10px 12px; }

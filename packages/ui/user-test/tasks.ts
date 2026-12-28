@@ -1,39 +1,54 @@
 import type { NewsArticle } from "../src/storybook/prototypes/cmsPrototype/cmsData";
-import { currentUser, filterArticles, getSorts, initialViews, type NewsView, type ViewState } from "../src/storybook/prototypes/cmsPrototype/newsGrid/newsViews";
+import {
+    currentUser,
+    filterArticles,
+    getSorts,
+    initialViews,
+    type NewsView,
+    type ViewState,
+} from "../src/storybook/prototypes/cmsPrototype/newsGrid/newsViews";
 
 export interface GridState {
     articles: NewsArticle[];
     current: ViewState;
     views: NewsView[];
-    openArticleId: string | null;
     statusChanges: Record<string, string>;
     /** The article whose detail page was opened last. */
     detailArticleId?: string;
 }
-/** What a click on a row opens: the preview beside the list, or the detail page. */
-export type OpenVariant = "preview" | "direct";
 export interface Task {
     id: string;
     topic: string;
     text: string;
     start?: Partial<ViewState>;
-    variant?: OpenVariant;
     solved: (state: GridState) => boolean;
 }
 
 const shows = (state: GridState, view: Pick<ViewState, "filters" | "search">, wanted: (article: NewsArticle) => boolean) => {
-    const ids = filterArticles(state.articles, view).map((article) => article.id).join();
-    return ids !== "" && ids === state.articles.filter(wanted).map((article) => article.id).join();
+    const ids = filterArticles(state.articles, view)
+        .map((article) => article.id)
+        .join();
+    return (
+        ids !== "" &&
+        ids ===
+            state.articles
+                .filter(wanted)
+                .map((article) => article.id)
+                .join()
+    );
 };
 const isRecent = (article: NewsArticle) => (Date.now() - new Date(article.date).getTime()) / 86_400_000 <= 90;
 const view = (state: GridState, id: string) => state.views.find((candidate) => candidate.id === id);
 
-const gridTasks: Task[] = [
+const opensArticle = (title: string) => (state: GridState) =>
+    state.articles.find((article) => article.title.startsWith(title))?.id === state.detailArticleId;
+
+export const tasks: Task[] = [
     {
         id: "search",
         topic: "Suche",
-        text: "Zum Standort Graz gibt es einen Artikel. Finde ihn und öffne seine Vorschau.",
-        solved: (state) => state.articles.find((article) => article.title.includes("Graz"))?.id === state.openArticleId,
+        text: "Zum Standort Graz gibt es einen Artikel. Finde ihn und öffne ihn zum Bearbeiten.",
+        solved: opensArticle("We're opening a new office in Graz"),
     },
     {
         id: "combine",
@@ -101,14 +116,10 @@ const gridTasks: Task[] = [
             return drafts != null && shows(state, drafts, (a) => a.author === currentUser && a.status !== "published");
         },
     },
-];
-
-const opensArticle = (title: string) => (state: GridState) => state.articles.find((article) => article.title.startsWith(title))?.id === state.detailArticleId;
-
-/** Two similar tasks, so that everybody compares the variants with articles they haven't seen yet. */
-const openingRounds: Omit<Task, "id" | "topic">[] = [
     {
-        text: "Variante 1 von 2: Die Liste zeigt noch nicht veröffentlichte „Events“-Artikel. Eines dieser Events ist schon ausgebucht, das steht aber nur im Kurztext. Finde den Artikel und öffne ihn zum Bearbeiten, damit du es im Titel ergänzen könntest.",
+        id: "open",
+        topic: "Artikel durchsehen und öffnen",
+        text: "Die Liste zeigt noch nicht veröffentlichte „Events“-Artikel. Eines dieser Events ist schon ausgebucht, das steht aber nur im Kurztext. Finde den Artikel und öffne ihn zum Bearbeiten, damit du es im Titel ergänzen könntest.",
         start: {
             filters: [
                 { fieldId: "category", values: ["Events"] },
@@ -117,27 +128,4 @@ const openingRounds: Omit<Task, "id" | "topic">[] = [
         },
         solved: opensArticle("Breakfast talk"),
     },
-    {
-        text: "Variante 2 von 2, hier öffnen sich Artikel anders: Die Liste zeigt veröffentlichte „Events“-Artikel. Eines dieser Events wurde verschoben, das steht aber nur im Kurztext. Finde den Artikel und öffne ihn zum Bearbeiten, damit du es im Titel ergänzen könntest.",
-        start: {
-            filters: [
-                { fieldId: "category", values: ["Events"] },
-                { fieldId: "status", values: ["published"] },
-            ],
-        },
-        solved: opensArticle("Training days"),
-    },
 ];
-
-const variantLabels: Record<OpenVariant, string> = { preview: "mit Vorschau", direct: "ohne Vorschau" };
-
-function getOpeningTask(variant: OpenVariant, round: number): Task {
-    return { ...openingRounds[round], id: `open-${variant}-${round + 1}`, topic: `Artikel öffnen, ${variantLabels[variant]}`, variant };
-}
-
-/** The tasks of a person, who starts with either of the variants. */
-export function getTasks(firstVariant: OpenVariant): Task[] {
-    return [...gridTasks, getOpeningTask(firstVariant, 0), getOpeningTask(firstVariant === "preview" ? "direct" : "preview", 1)];
-}
-
-export const allTasks = [...getTasks("preview"), ...getTasks("direct")];

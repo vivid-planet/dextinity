@@ -7,18 +7,7 @@ import {
     type ReactTable,
     type RowSelectionState,
 } from "@tanstack/react-table";
-import {
-    createContext,
-    type KeyboardEvent,
-    type MouseEvent,
-    type ReactNode,
-    useContext,
-    useEffect,
-    useLayoutEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "react";
+import { createContext, type KeyboardEvent, type MouseEvent, type ReactNode, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "../../../../components/icon/Icon";
 import { IconButton } from "../../../../components/iconButton/IconButton";
@@ -26,7 +15,6 @@ import { Menu } from "../../../../components/menu/Menu";
 import { MenuItem } from "../../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { Popover } from "../../../../components/popover/Popover";
-import { TableRowButton } from "../../../../components/table/TableRowButton";
 import { TableRowLink } from "../../../../components/table/TableRowLink";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { actionsColumn } from "../../../../table/table/actionsColumn";
@@ -44,16 +32,12 @@ import { ColumnArranger } from "./ViewsPanel";
 
 interface NewsTableContextValue {
     firstColumnId: NewsColumnId | undefined;
-    /** The columns can be sorted by their menus, moved, hidden, and added; otherwise their titles only sort. */
-    arrangeable: boolean;
     sorts: Sort[];
     onSortsChange: (sorts: Sort[]) => void;
     /** The shown columns of the view, in their order. */
     columnIds: NewsColumnId[];
     onColumnIdsChange: (columnIds: NewsColumnId[]) => void;
     columnSortable: ReturnType<typeof useSortable<NewsColumnId>>;
-    openRowId: string | undefined;
-    onOpenRow?: (articleId: string) => void;
     onFilterByValue: (fieldId: FilterFieldId, value: string) => void;
 }
 
@@ -68,24 +52,12 @@ function useNewsTableContext() {
 }
 
 function NewsCell({ column, article }: { column: NewsColumn; article: NewsArticle }) {
-    const { firstColumnId, openRowId, onOpenRow, onFilterByValue } = useNewsTableContext();
-    if (column.id === firstColumnId && onOpenRow == null) {
+    const { firstColumnId, onFilterByValue } = useNewsTableContext();
+    if (column.id === firstColumnId) {
         return (
             <TableRowLink href={`#news/${article.id}`} data-row-id={article.id}>
                 {column.render(article)}
             </TableRowLink>
-        );
-    }
-    if (column.id === firstColumnId) {
-        return (
-            <TableRowButton
-                aria-label={`Preview ${article.title}`}
-                aria-expanded={article.id === openRowId}
-                data-row-id={article.id}
-                onClick={() => onOpenRow?.(article.id)}
-            >
-                {column.render(article)}
-            </TableRowButton>
         );
     }
     if (column.filter == null) {
@@ -128,7 +100,7 @@ function toggled(direction: SortDirection): SortDirection {
  * menu sorts, moves, and hides the column, and the title can be dragged to another place.
  */
 function NewsColumnHeader({ column }: { column: NewsColumn }) {
-    const { arrangeable, sorts, onSortsChange, columnIds, onColumnIdsChange, columnSortable } = useNewsTableContext();
+    const { sorts, onSortsChange, columnIds, onColumnIdsChange, columnSortable } = useNewsTableContext();
     const [menuOpen, setMenuOpen] = useState(false);
     const rootRef = useRef<HTMLSpanElement>(null);
     const sortIndex = sorts.findIndex((sort) => sort.columnId === column.id);
@@ -195,14 +167,6 @@ function NewsColumnHeader({ column }: { column: NewsColumn }) {
         </button>
     );
 
-    if (!arrangeable) {
-        return (
-            <span ref={rootRef} className={styles.columnHeader}>
-                {sortButton}
-            </span>
-        );
-    }
-
     return (
         <span ref={rootRef} className={styles.columnHeader} data-arrangeable="" {...columnSortable.getItemProps(column.id)}>
             <Icon name="drag-indicator" className={styles.columnGrip} />
@@ -266,28 +230,26 @@ function NewsColumnHeader({ column }: { column: NewsColumn }) {
 
 /** The title of the actions column: a button to show, hide, and arrange the columns. */
 function ColumnsHeader() {
-    const { arrangeable, columnIds, onColumnIdsChange } = useNewsTableContext();
+    const { columnIds, onColumnIdsChange } = useNewsTableContext();
     const [open, setOpen] = useState(false);
     return (
         <>
             <span className={styles.visuallyHidden}>Actions</span>
-            {arrangeable && (
-                <Popover
-                    open={open}
-                    onOpenChange={setOpen}
-                    title="Columns"
-                    placement="bottom-end"
-                    trigger={
-                        <IconButton size="small" variant="text" color="secondary" aria-label="Show, hide, and arrange columns">
-                            <Icon name="plus" />
-                        </IconButton>
-                    }
-                >
-                    <div className={styles.columnsPopover}>
-                        <ColumnArranger columnIds={columnIds} onColumnIdsChange={onColumnIdsChange} shownTitle="Shown" />
-                    </div>
-                </Popover>
-            )}
+            <Popover
+                open={open}
+                onOpenChange={setOpen}
+                title="Columns"
+                placement="bottom-end"
+                trigger={
+                    <IconButton size="small" variant="text" color="secondary" aria-label="Show, hide, and arrange columns">
+                        <Icon name="plus" />
+                    </IconButton>
+                }
+            >
+                <div className={styles.columnsPopover}>
+                    <ColumnArranger columnIds={columnIds} onColumnIdsChange={onColumnIdsChange} shownTitle="Shown" />
+                </div>
+            </Popover>
         </>
     );
 }
@@ -326,8 +288,6 @@ interface UseNewsTableOptions {
     /** The number of articles on all pages. */
     total: number;
     view: ViewState;
-    /** The columns to show instead of those of the view, e.g. beside the preview. */
-    columnIdsOverride?: NewsColumnId[];
     onViewChange: (view: ViewState) => void;
     pagination: PaginationState;
     onPaginationChange: (pagination: PaginationState) => void;
@@ -337,20 +297,19 @@ interface UseNewsTableOptions {
 
 /**
  * The TanStack table of News v4. The view holds the visible columns, in their order; the page sorts, filters, and pages the articles
- * itself, so that the preview steps through them in the same order, and the column titles sort the view.
+ * itself, and the column titles sort the view.
  */
 export function useNewsTable({
     rows,
     total,
     view,
-    columnIdsOverride,
     onViewChange,
     pagination,
     onPaginationChange,
     selectedIds,
     onSelectionChange,
 }: UseNewsTableOptions) {
-    const shownColumnIds = columnIdsOverride ?? view.columnIds;
+    const shownColumnIds = view.columnIds;
     const columnOrderKey = shownColumnIds.join(",");
     const columns = useMemo(() => {
         const ids = columnOrderKey.split(",");
@@ -393,23 +352,17 @@ interface NewsTableProps {
     /** The view that the column titles sort and arrange. */
     view: ViewState;
     onViewChange: (view: ViewState) => void;
-    /** The columns can be moved, hidden, and added in the header, e.g. not while the table narrows beside the preview. */
-    arrangeable: boolean;
     /** Shown instead of the rows when there are none. */
     emptyState: ReactNode;
-    /** The article that is open in the preview, marked in the table. */
-    openRowId?: string;
-    /** Opens an article in the preview next to the table; without it, a row links to the article's detail page. */
-    onOpenRow?: (articleId: string) => void;
     /** Filters by the value of a cell, from the button in the cells of filterable columns. */
     onFilterByValue: (fieldId: FilterFieldId, value: string) => void;
 }
 
 /**
  * The news of v4 in `Table`: titles to sort by several columns and to arrange the columns, Shift to select a range of rows, and a
- * preview per row.
+ * link per row to the article.
  */
-export function NewsTable({ table, view, onViewChange, arrangeable, emptyState, openRowId, onOpenRow, onFilterByValue }: NewsTableProps) {
+export function NewsTable({ table, view, onViewChange, emptyState, onFilterByValue }: NewsTableProps) {
     const columnIds = view.columnIds;
     const onColumnIdsChange = (ids: NewsColumnId[]) => onViewChange({ ...view, columnIds: ids });
     const columnSortable = useSortable({
@@ -422,39 +375,22 @@ export function NewsTable({ table, view, onViewChange, arrangeable, emptyState, 
     const rootRef = useRef<HTMLDivElement>(null);
     useClipAboveStickyHeader(rootRef);
 
-    // Stepping through the articles with J and K moves the focus along, if it was on a row, so it doesn't stay on the one left
-    useEffect(() => {
-        const root = rootRef.current;
-        if (openRowId == null || root == null || !root.contains(document.activeElement)) {
-            return;
-        }
-        root.querySelector<HTMLElement>(`[data-row-id="${openRowId}"]`)?.focus();
-    }, [openRowId]);
-
     const firstColumnId = table.getVisibleLeafColumns().find((column) => column.accessorFn != null)?.id as NewsColumnId | undefined;
 
     return (
         <NewsTableContext.Provider
             value={{
                 firstColumnId,
-                arrangeable,
                 sorts: getSorts(view),
                 onSortsChange: (sorts) => onViewChange(withSorts(view, sorts)),
                 columnIds,
                 onColumnIdsChange,
                 columnSortable,
-                openRowId,
-                onOpenRow,
                 onFilterByValue,
             }}
         >
             <div ref={rootRef} className={styles.dataGrid}>
-                <Table
-                    table={table}
-                    aria-label="News"
-                    emptyState={emptyState}
-                    getRowProps={(row) => ({ "data-open": row.id === openRowId ? "" : undefined })}
-                />
+                <Table table={table} aria-label="News" emptyState={emptyState} />
                 <span className={styles.visuallyHidden} aria-live="polite">
                     {columnSortable.announcement}
                 </span>

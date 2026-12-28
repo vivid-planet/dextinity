@@ -1,9 +1,8 @@
 import type { GridState } from "./tasks";
-import { allTasks } from "./tasks";
+import { tasks } from "./tasks";
 
 // The task is in the name of the frame, so that every task starts with a fresh list
-export const task = allTasks.find((candidate) => candidate.id === window.name);
-export const opensDirectly = task?.variant === "direct";
+export const task = tasks.find((candidate) => candidate.id === window.name);
 
 const doubleClickTime = 500;
 const doubleClickDistance = 8;
@@ -40,29 +39,26 @@ function readText(element: Element) {
 }
 
 export function trackClicks() {
-    let rowClick: { id: string; x: number; y: number; time: number } | null = null;
+    let rowClick: { x: number; y: number; time: number } | null = null;
     document.addEventListener(
         "click",
         (event) => {
             const { clientX: x, clientY: y, timeStamp: time } = event;
-            // The first click moves the page under the pointer, so the second one may hit something else and `dblclick` doesn't fire
+            // The first click already opens the article, so the second one hits something else and `dblclick` doesn't fire
             if (
                 rowClick != null &&
                 event.detail > 0 &&
                 time - rowClick.time < doubleClickTime &&
                 Math.hypot(x - rowClick.x, y - rowClick.y) < doubleClickDistance
             ) {
-                event.preventDefault();
-                event.stopPropagation();
                 log("[Doppelklick]");
-                window.location.hash = `news/${rowClick.id}`;
                 rowClick = null;
                 return;
             }
             // The clicks a keyboard triggers have no position
-            const target = (event.target as Element).closest("button, a, [role=option], [role^=menuitem], input, th, tr") ?? (event.target as Element);
-            const id = target.getAttribute("data-row-id");
-            rowClick = id != null && event.detail > 0 ? { id, x, y, time } : null;
+            const target =
+                (event.target as Element).closest("button, a, [role=option], [role^=menuitem], input, th, tr") ?? (event.target as Element);
+            rowClick = target.hasAttribute("data-row-id") && event.detail > 0 ? { x, y, time } : null;
             const label = (target.getAttribute("aria-label") ?? readText(target)).slice(0, 60);
             log(label || target.tagName.toLowerCase());
         },

@@ -17,10 +17,9 @@ import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { ScenarioContent } from "../../../scenario";
 import type { ContentStatus } from "../cmsData";
-import { opensDirectly, reportState, task } from "../../../../../user-test/bridge";
-import { ArticlePeek } from "./ArticlePeek";
+import { reportState, task } from "../../../../../user-test/bridge";
 import { FilterField } from "./FilterField";
-import { type NewsColumnId, sortArticles } from "./newsColumns";
+import { sortArticles } from "./newsColumns";
 import { NewsDataGrid } from "./NewsDataGrid";
 import { NewsEmptyState } from "./NewsEmptyState";
 import styles from "./newsGrid.module.scss";
@@ -49,8 +48,6 @@ import { ViewTabs } from "./ViewTabs";
 
 let nextViewNumber = 1;
 
-const listColumnIds: NewsColumnId[] = ["title", "status"];
-
 /**
  * News, variant 2: saved views as tabs, one field to search and filter, and a panel next to the table to manage the views and change
  * the columns of the one shown.
@@ -66,7 +63,7 @@ export function CmsNewsV3() {
 
 /**
  * News, variant 4: everything happens at the data. The columns are arranged in the table's header, a cell filters by its value, a
- * row opens the article in a preview to step through the news, and a changed view is saved right in the bar of the views.
+ * row opens the article, and a changed view is saved right in the bar of the views.
  */
 export function CmsNewsV4() {
     return <NewsWithViews pageId="news-v4" viewSwitcher="direct" />;
@@ -98,23 +95,18 @@ function useKeptScrollPosition(key: string) {
     }, [key]);
 }
 
-type PanelKind = ViewsPanelKind | "article";
-
-const panelTitles: Record<PanelKind, string> = { ...viewsPanelTitles, article: "Article" };
-
 function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3" | "news-v4"; viewSwitcher: "tabs" | "chips" | "direct" }) {
     const direct = viewSwitcher === "direct";
     const { articles: scenarioArticles, scenario } = useNewsArticles();
     const [statusChanges, setStatusChanges] = useKeptState<Record<string, ContentStatus>>(`${pageId}/statusChanges`, {});
     const articles = scenarioArticles.map((article) => ({ ...article, status: statusChanges[article.id] ?? article.status }));
-    const [openArticleId, setOpenArticleId] = useKeptState<string | null>(`${pageId}/openArticleId`, null);
     const [views, setViews] = useKeptState(`${pageId}/views`, initialViews);
     const [tabIds, setTabIds] = useKeptState(`${pageId}/tabIds`, initialTabIds);
     const [defaultViewId, setDefaultViewId] = useKeptState(`${pageId}/defaultViewId`, "all");
     const [activeViewId, setActiveViewId] = useKeptState(`${pageId}/activeViewId`, "all");
     const activeView = views.find((view) => view.id === activeViewId) ?? views[0];
     const [current, setCurrent] = useKeptState<ViewState>(`${pageId}/current`, () => ({ ...getViewState(activeView), ...task?.start }));
-    const [panel, setPanel] = useKeptState<PanelKind | null>(`${pageId}/panel`, null);
+    const [panel, setPanel] = useKeptState<ViewsPanelKind | null>(`${pageId}/panel`, null);
     const [savingAsNew, setSavingAsNew] = useState(false);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [page, setPage] = useKeptState(`${pageId}/page`, 1);
@@ -123,11 +115,9 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     const { toasts, add: addToast, dismiss } = useToasts();
     const wide = useMediaQuery("(min-width: 1280px)");
     const labelledPanelButtons = useMediaQuery("(min-width: 768px)");
-    // Beside the preview, which shows the other values of the article, the table narrows to a list to pick from
-    const listBesidePreview = direct && wide && panel === "article";
 
     useEffect(() => {
-        reportState({ articles: scenarioArticles, current, views, openArticleId, statusChanges });
+        reportState({ articles: scenarioArticles, current, views, statusChanges });
     });
 
     const saved = getViewState(activeView);
@@ -139,7 +129,6 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
         rows: pageRows,
         total: results.length,
         view: current,
-        columnIdsOverride: listBesidePreview ? listColumnIds : undefined,
         onViewChange: changeCurrent,
         pagination: { pageIndex: page - 1, pageSize },
         onPaginationChange: (pagination) => {
@@ -188,26 +177,6 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
         setPanel(panel === kind ? null : kind);
     }
 
-    const openArticleIndex = panel === "article" ? results.findIndex((article) => article.id === openArticleId) : -1;
-
-    function openArticle(articleId: string) {
-        if (panel === "article" && openArticleId === articleId) {
-            setPanel(null);
-            return;
-        }
-        setOpenArticleId(articleId);
-        setPanel("article");
-    }
-
-    function stepArticle(delta: -1 | 1) {
-        const next = results[openArticleIndex + delta];
-        if (openArticleIndex === -1 || next == null) {
-            return;
-        }
-        setOpenArticleId(next.id);
-        setPage(Math.floor((openArticleIndex + delta) / pageSize) + 1);
-    }
-
     function filterByValue(fieldId: FilterFieldId, value: string) {
         const others = current.filters.filter((condition) => condition.fieldId !== fieldId);
         changeCurrent({ ...current, filters: [...others, { fieldId, values: [value] }] });
@@ -225,23 +194,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     }
 
     const panelContent =
-        panel === "article" ? (
-            openArticleIndex === -1 ? (
-                <p className={styles.panelHint}>The article isn't in the list anymore.</p>
-            ) : (
-                <ArticlePeek
-                    article={results[openArticleIndex]}
-                    index={openArticleIndex}
-                    total={results.length}
-                    onStep={stepArticle}
-                    onPublishToggle={(article) => {
-                        const status = article.status === "published" ? "unpublished" : "published";
-                        setStatusChanges((existing) => ({ ...existing, [article.id]: status }));
-                        addToast({ message: `“${article.title}” ${status}` });
-                    }}
-                />
-            )
-        ) : panel === "manager" ? (
+        panel === "manager" ? (
             <ViewManager
                 views={views}
                 tabIds={tabIds}
@@ -424,10 +377,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                         table={newsTable}
                                         view={current}
                                         onViewChange={changeCurrent}
-                                        arrangeable={!listBesidePreview}
                                         emptyState={emptyState}
-                                        openRowId={panel === "article" ? (openArticleId ?? undefined) : undefined}
-                                        onOpenRow={opensDirectly ? undefined : openArticle}
                                         onFilterByValue={filterByValue}
                                     />
                                 ) : (
@@ -470,7 +420,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                         <aside className={styles.panel} aria-labelledby="news-views-title">
                             <div className={styles.panelHeader}>
                                 <h2 id="news-views-title" className={styles.panelTitle}>
-                                    {panelTitles[panel]}
+                                    {viewsPanelTitles[panel]}
                                 </h2>
                                 <IconButton size="small" variant="text" color="secondary" aria-label="Close" onClick={() => setPanel(null)}>
                                     <Icon name="close" />
@@ -482,7 +432,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                 </div>
             </ListLayout>
             {!wide && (
-                <Drawer open={panel != null} onOpenChange={(open) => !open && setPanel(null)} title={panelTitles[panel ?? "manager"]}>
+                <Drawer open={panel != null} onOpenChange={(open) => !open && setPanel(null)} title={viewsPanelTitles[panel ?? "manager"]}>
                     {panelContent}
                 </Drawer>
             )}

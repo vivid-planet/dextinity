@@ -171,7 +171,7 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
                         onBlur={draft.commit}
                         onKeyDown={onKeyDown}
                     />
-                    <input type="hidden" name={name} value={time == null ? "" : toIsoTime(time)} />
+                    <input type="hidden" name={name} value={time == null ? "" : toIsoTime(time)} disabled={disabled} />
                     {clearable && editable && time != null && (
                         <button
                             type="button"

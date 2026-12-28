@@ -1,5 +1,23 @@
 # @comet/agent-features
 
+## 11.0.0-beta.1
+
+### Minor Changes
+
+- 9575247: Add the `dextinity-action-log` skill, which adds the action log to an entity in the API and the admin
+- 8e8a007: Use `createTipTapRichTextBlock` instead of the deprecated `createRichTextBlock` in the `dextinity-block` skill
+
+    The skill now creates rich text blocks with the same options in the API and the admin, renders them with `renderTipTapRichText` in the site, and writes TipTap content in fixtures and migrations.
+
+### Patch Changes
+
+- 142b5fe: Add `ActionLogMenuItem` and `ActionLogDialogProvider` to the `dextinity-action-log` skill
+- b4680cf: Add a rule to the general coding guidelines to never refer to the current task, ticket, or pull request in a code comment
+- c7f039f: Explain in the `dextinity-block` skill why a migration types a new field as `unknown` instead of as its default value
+- 0735fb0: Remove the repeated naming table from `references/admin-patterns.md` of the `dextinity-block` skill
+- 50d165a: Remove the repeated naming table from `references/site-patterns.md` of the `dextinity-block` skill
+- c74f41a: Remove the internal `design-workspace` skill
+
 ## 11.0.0-beta.0
 
 ### Major Changes

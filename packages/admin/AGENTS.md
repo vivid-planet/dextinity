@@ -10,7 +10,7 @@ This directory contains all admin-related packages for the Dextinity framework.
 | `@dextinity/admin-babel-preset` | Shared Babel preset for transpiling admin packages                   |
 | `@dextinity/admin-date-time`    | Date/time picker form field components                               |
 | `@dextinity/admin-icons`        | SVG icon library as React components                                 |
-| `@dextinity/admin-rte`          | Rich text editor component (Draft.js-based)                          |
+| `@dextinity/admin-rte`          | Deprecated Draft.js-based rich text editor component                 |
 | `@dextinity/cms-admin`          | Admin UI for CMS features (pages, blocks, content management)        |
 | `@dextinity/brevo-admin`        | Admin UI for Brevo email/marketing integration                       |
 

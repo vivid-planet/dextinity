@@ -213,7 +213,6 @@ export const PermissionGrid = ({ userId }: { userId: string }) => {
             <DataGrid<GQLPermissionForGridFragment>
                 rows={data?.permissions ?? []}
                 columns={columns}
-                rowCount={data?.permissions.length ?? 0}
                 loading={loading}
                 slots={{
                     toolbar: PermissionGridToolbar,

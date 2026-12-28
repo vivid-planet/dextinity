@@ -4,15 +4,6 @@ import { useContext } from "react";
 
 import { InlineStyleContext } from "../InlineStyleContext";
 
-declare module "@tiptap/core" {
-    interface Commands<ReturnType> {
-        inlineStyle: {
-            setInlineStyle: (attrs: { type: string }) => ReturnType;
-            unsetInlineStyle: () => ReturnType;
-        };
-    }
-}
-
 function InlineStyleMarkView({ mark }: MarkViewProps) {
     const inlineStyles = useContext(InlineStyleContext);
     const styleName = mark.attrs.type as string | null;

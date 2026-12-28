@@ -2,8 +2,6 @@ import { gql } from "@apollo/client";
 
 import { redirectActivenessFragment } from "./RedirectActiveness";
 
-// @TODO: consider content-scope in query
-//
 const redirectTableFragment = gql`
     fragment RedirectTable on Redirect {
         id

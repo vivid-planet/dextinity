@@ -1,6 +1,6 @@
 {
     "name": "@dextinity/admin-icons",
-    "version": "11.0.0-beta.0",
+    "version": "11.0.0-beta.1",
     "description": "A collection of icons for Dextinity Admin",
     "repository": {
         "directory": "packages/admin/admin-icons",
@@ -49,7 +49,7 @@
         "@mui/material": "^7.3.11",
         "@types/cli-progress": "^3.11.6",
         "@types/node": "^24.19.5",
-        "@types/react": "^19.3.3",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "change-case": "^5.4.4",
         "cli-progress": "^3.12.0",

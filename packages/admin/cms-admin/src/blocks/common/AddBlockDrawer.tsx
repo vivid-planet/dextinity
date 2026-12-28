@@ -22,6 +22,11 @@ import { BlockCategory, blockCategoryLabels, type BlockInterface, type CustomBlo
 
 type BlockType = string;
 
+const maxRecentlyUsedBlocks = 5;
+// Stores more blocks than it shows: each blocks block shows only the blocks it supports, so a block with few supported blocks still finds some
+const maxStoredRecentlyUsedBlocks = 20;
+const recentlyUsedBlocksStorageKey = "recentlyUsedBlocks";
+
 interface Category {
     id: string;
     label: ReactNode;
@@ -39,6 +44,8 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
     const intl = useIntl();
     const [searchValue, setSearchValue] = useState("");
     const [addAndEdit, setAddAndEdit] = useStoredState<boolean>("addAndEdit", true);
+    // Read on every opening, because another blocks block may have added a block in the meantime
+    const recentlyUsedBlockNames = useMemo(() => (open ? readRecentlyUsedBlockNames() : []), [open]);
 
     const categories = useMemo(() => {
         const categories: Category[] = [];
@@ -123,7 +130,47 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
         return categories;
     }, [intl, blocks, searchValue]);
 
+    const recentlyUsedCategory = useMemo((): Category | undefined => {
+        if (searchValue !== "") {
+            return undefined;
+        }
+
+        // Matched by name, not by type: blocks blocks can use the same type for different blocks, e.g. "heading" for a page and a mail heading
+        const supportedBlocksByName = new Map<string, [BlockType, BlockInterface]>();
+        for (const [type, block] of Object.entries(blocks)) {
+            if (!supportedBlocksByName.has(block.name)) {
+                supportedBlocksByName.set(block.name, [type, block]);
+            }
+        }
+
+        const recentlyUsedBlocks = recentlyUsedBlockNames
+            .map((name) => supportedBlocksByName.get(name))
+            .filter((supportedBlock) => supportedBlock !== undefined)
+            .slice(0, maxRecentlyUsedBlocks);
+
+        if (recentlyUsedBlocks.length === 0) {
+            return undefined;
+        }
+
+        return {
+            id: "recentlyUsed",
+            label: <FormattedMessage id="dextinity.blocks.drawer.recentlyUsed" defaultMessage="Recently used" />,
+            blocks: recentlyUsedBlocks,
+        };
+    }, [recentlyUsedBlockNames, blocks, searchValue]);
+
+    const categoryLabelsByBlockType = useMemo(() => {
+        const labels: Record<BlockType, ReactNode> = {};
+        for (const category of categories) {
+            for (const [type] of category.blocks) {
+                labels[type] = category.label;
+            }
+        }
+        return labels;
+    }, [categories]);
+
     const handleListItemClick = (type: string) => {
+        addRecentlyUsedBlock(blocks[type].name);
         onAddNewBlock(type, addAndEdit);
         onClose();
     };
@@ -133,10 +180,11 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
     };
 
     const handleSearchFieldKeyDown: KeyboardEventHandler<HTMLInputElement> = (event) => {
-        const hasSearchResults = categories.length > 0 && categories[0].blocks.length > 0;
+        const firstCategory = recentlyUsedCategory ?? categories[0];
+        const hasSearchResults = firstCategory !== undefined && firstCategory.blocks.length > 0;
 
         if (event.key === "Enter" && hasSearchResults) {
-            const firstBlockInList = categories[0].blocks[0];
+            const firstBlockInList = firstCategory.blocks[0];
             const [blockType] = firstBlockInList;
             handleListItemClick(blockType);
         }
@@ -184,31 +232,71 @@ export function AddBlockDrawer({ open, onClose, blocks, onAddNewBlock }: Props) 
                         />
                     </InputItem>
                 </ContentItem>
-                {categories.map((category) => {
-                    if (category.blocks.length === 0) {
-                        return null;
-                    }
-
-                    return (
-                        <ContentItem key={category.id}>
-                            <Typography variant="h4" gutterBottom>
-                                {category.label}
-                            </Typography>
-                            <Paper elevation={0}>
-                                <List disablePadding>
-                                    {category.blocks.map(([type, block]) => (
-                                        <ListItemButton key={type} divider onClick={() => handleListItemClick(type)}>
-                                            {block.displayName}
-                                        </ListItemButton>
-                                    ))}
-                                </List>
-                            </Paper>
-                        </ContentItem>
-                    );
-                })}
+                {recentlyUsedCategory && (
+                    <BlockCategoryList category={recentlyUsedCategory} onClick={handleListItemClick} categoryLabels={categoryLabelsByBlockType} />
+                )}
+                {categories.map((category) => (
+                    <BlockCategoryList key={category.id} category={category} onClick={handleListItemClick} />
+                ))}
             </Content>
         </Drawer>
     );
+}
+
+interface BlockCategoryListProps {
+    category: Category;
+    onClick: (type: BlockType) => void;
+    /**
+     * Shown next to each block, for categories that contain blocks of several categories.
+     */
+    categoryLabels?: Record<BlockType, ReactNode>;
+}
+
+function BlockCategoryList({ category, onClick, categoryLabels }: BlockCategoryListProps) {
+    if (category.blocks.length === 0) {
+        return null;
+    }
+
+    return (
+        <ContentItem>
+            <Typography variant="h4" gutterBottom>
+                {category.label}
+            </Typography>
+            <Paper elevation={0}>
+                <List disablePadding>
+                    {category.blocks.map(([type, block]) => (
+                        <ListItemButton key={type} divider onClick={() => onClick(type)}>
+                            {block.displayName}
+                            {categoryLabels?.[type] && (
+                                <Typography variant="caption" color="text.secondary" sx={{ marginLeft: "auto", paddingLeft: 2 }}>
+                                    {categoryLabels[type]}
+                                </Typography>
+                            )}
+                        </ListItemButton>
+                    ))}
+                </List>
+            </Paper>
+        </ContentItem>
+    );
+}
+
+function readRecentlyUsedBlockNames(): string[] {
+    try {
+        const storedValue: unknown = JSON.parse(window.localStorage.getItem(recentlyUsedBlocksStorageKey) ?? "[]");
+        return Array.isArray(storedValue) ? storedValue.filter((name): name is string => typeof name === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
+// Writes synchronously instead of through state: adding a block with "add + edit" unmounts the drawer before an effect could run
+function addRecentlyUsedBlock(name: string) {
+    const names = [name, ...readRecentlyUsedBlockNames().filter((storedName) => storedName !== name)].slice(0, maxStoredRecentlyUsedBlocks);
+    try {
+        window.localStorage.setItem(recentlyUsedBlocksStorageKey, JSON.stringify(names));
+    } catch {
+        // Storage is unavailable or full: the drawer works without the list
+    }
 }
 
 function isCustomBlockCategory(category: BlockCategory | CustomBlockCategory): category is CustomBlockCategory {

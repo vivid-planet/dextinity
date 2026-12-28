@@ -2,14 +2,6 @@ import { Chip } from "@mui/material";
 import { mergeAttributes, Node } from "@tiptap/core";
 import { NodeViewWrapper, type ReactNodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 
-declare module "@tiptap/core" {
-    interface Commands<ReturnType> {
-        placeholder: {
-            insertPlaceholder: (name: string) => ReturnType;
-        };
-    }
-}
-
 const PlaceholderView = ({ node }: ReactNodeViewProps) => (
     <NodeViewWrapper as="span" style={{ display: "inline-block", verticalAlign: "baseline" }}>
         <Chip label={`{{${node.attrs.name}}}`} size="small" sx={{ height: "auto", fontSize: "inherit", lineHeight: "inherit", cursor: "default" }} />

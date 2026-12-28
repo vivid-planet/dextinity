@@ -3,6 +3,9 @@ import type { DraftBlockType } from "draft-js";
 import type { FilterEditorStateBeforeUpdateFn, SupportedThings } from "../Rte";
 import changeBlockType from "./utils/changeBlockType";
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 const removeUnsupportedBlockTypes: FilterEditorStateBeforeUpdateFn = (newState, { supports, standardBlockType }) => {
     // unstyle all core-blocks which are not supported
     const blackListBlocks: DraftBlockType[] = ["paragraph", "code-block", "atomic"]; // these are not supported at all by our rte

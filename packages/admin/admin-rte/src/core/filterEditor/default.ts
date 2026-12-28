@@ -6,6 +6,9 @@ import removeUnsupportedEntities from "./removeUnsupportedEntities";
 import removeUnsupportedInlineStyles from "./removeUnsupportedInlineStyles";
 import removeUnsupportedListLevels from "./removeUnsupportedListLevels";
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 const defaultFilterEditorStateBeforeUpdate: FilterEditorStateBeforeUpdateFn = (newState, ctx) => {
     const fns: FilterEditorStateBeforeUpdateFn[] = [
         removeUnsupportedEntities,

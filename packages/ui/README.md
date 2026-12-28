@@ -276,7 +276,7 @@ The `@dextinity-ui` group starts `dextinity-ui`. Start `storybook-dextinity-ui` 
 
 ### Prototypes
 
-`Prototypes` shows clickable prototypes of whole apps, e.g. a website CMS: the navigation and links open the pages, which are the live examples of the page types. The page is kept in the location's hash, so a reload keeps it.
+`Prototypes` shows clickable prototypes of whole apps, e.g. a website CMS: the navigation and links open the pages. The page is kept in the location's hash, so a reload keeps it.
 
 ## Testing
 

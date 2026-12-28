@@ -58,6 +58,18 @@ export const SwitchBetweenTheLists: Story = {
 };
 
 /**
+ * The list of an empty end opens at the time of the other end.
+ */
+export const OnlyAStart: Story = {
+    args: { value: { start: "18:00", end: null } },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Choose end time" }));
+        const list = await screen.findByRole("listbox");
+        await waitFor(() => expect(within(list).getByRole("option", { name: "18:00" })).toHaveFocus());
+    },
+};
+
+/**
  * A form reset discards a rejected end, also when the start that comes back would allow it.
  */
 export const FormReset: Story = {

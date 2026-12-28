@@ -181,6 +181,7 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
     const timeList = (position: TimeRangePosition, nameId: string | undefined) => {
         const isStart = position === "start";
         const draft = isStart ? startDraft : endDraft;
+        const otherDraft = isStart ? endDraft : startDraft;
         return (
             <TimePopover
                 open={openList === position}
@@ -190,6 +191,7 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
                     setOpenList(nextOpen ? position : null);
                 }}
                 value={parseTime(draft.text)}
+                initialTime={parseTime(otherDraft.text)}
                 onSelect={(time) => {
                     draft.enter(formatTime(time, locale));
                     setOpenList(null);

@@ -192,16 +192,16 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
     });
 
     const isPendingDayAllowed = pendingDate != null && !isTimeDisabledOn(pendingDate, time ?? midnight);
-    useRejectedTextReread([dateDraft, timeDraft], () => {
-        if (isPendingDayAllowed) {
-            change(pendingDate, time);
-        }
-    });
-    useFormReset(inputRef, () => {
+    const isResetPendingRef = useFormReset(inputRef, () => {
         dateDraft.reset();
         timeDraft.reset();
         setPendingTime(null);
         setPendingDay(null);
+    });
+    useRejectedTextReread([dateDraft, timeDraft], isResetPendingRef, () => {
+        if (isPendingDayAllowed) {
+            change(pendingDate, time);
+        }
     });
 
     const keptTimeError =

@@ -184,12 +184,12 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
     };
     const startDraft = useTextDraft(start == null ? "" : formatDate(start, locale), (text) => readDay(text, "start", endDraft));
     const endDraft = useTextDraft(end == null ? "" : formatDate(end, locale), (text) => readDay(text, "end", startDraft));
-    useRejectedTextReread([startDraft, endDraft]);
-    useFormReset(inputRef, () => {
+    const isResetPendingRef = useFormReset(inputRef, () => {
         startDraft.reset();
         endDraft.reset();
         setPendingStart(null);
     });
+    useRejectedTextReread([startDraft, endDraft], isResetPendingRef);
     const canBeChosenAsStart = (day: IsoDate) => isWithin(day, min, max) && disabledRangeEnd({ start: day, end: null }, isDateDisabled) == null;
     const startAwaitingEnd = pendingStart ?? (end == null && start != null && canBeChosenAsStart(start) ? start : null);
     const disabledDayBetweenStartAwaitingEndAnd =

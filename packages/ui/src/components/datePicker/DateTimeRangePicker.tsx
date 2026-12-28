@@ -278,12 +278,12 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
             draft.reset();
         }
     };
-    useRejectedTextReread(drafts);
-    useFormReset(inputRef, () => {
+    const isResetPendingRef = useFormReset(inputRef, () => {
         resetDrafts();
         setPendingStart(null);
         setPendingTimes(noPendingTimes);
     });
+    useRejectedTextReread(drafts, isResetPendingRef);
 
     const start = dateOf("start");
     const end = dateOf("end");

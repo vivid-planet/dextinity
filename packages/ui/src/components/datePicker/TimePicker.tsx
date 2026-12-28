@@ -118,8 +118,8 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
         const typed = readTypedTime(text, { locale, min, max, isTimeDisabled, labels });
         return typed.error != null ? { error: typed.error } : { apply: () => onChange(typed.time == null ? null : toIsoTime(typed.time)) };
     });
-    useRejectedTextReread([draft]);
-    useFormReset(inputRef, draft.reset);
+    const isResetPendingRef = useFormReset(inputRef, draft.reset);
+    useRejectedTextReread([draft], isResetPendingRef);
     const { disabled, readOnly } = useControlState(disabledProp, readOnlyProp);
     const editable = !disabled && !readOnly;
 

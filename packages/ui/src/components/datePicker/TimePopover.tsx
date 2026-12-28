@@ -31,8 +31,12 @@ interface TimePopoverProps {
     finalFocus: RefObject<HTMLElement | null>;
     /** The ids of the labels that name the list. */
     labelledBy: string | undefined;
-    /** Opens the list below the button instead of below the end of the field box, for a button in the middle of the box. */
-    isAnchoredToTrigger?: boolean;
+    /**
+     * The edge of the field box that the list lines up with.
+     *
+     * @defaultValue `"end"`
+     */
+    align?: "start" | "end";
 }
 
 function isSameTime(first: TimeOfDay | null, second: TimeOfDay) {
@@ -42,7 +46,7 @@ function isSameTime(first: TimeOfDay | null, second: TimeOfDay) {
 const typeAheadTimeout = 750;
 
 /**
- * The button after a time input and the list of times it opens, below the end of the field box. Arrow keys move by one time, Page Up and
+ * The button after a time input and the list of times it opens, below the field box. Arrow keys move by one time, Page Up and
  * Page Down by an hour, Home and End to the first and last time, typing jumps to the first time that starts with the typed text, and
  * Enter or Space chooses. A disabled time can be focused, but not chosen.
  */
@@ -61,10 +65,10 @@ export function TimePopover({
     disabled,
     finalFocus,
     labelledBy,
-    isAnchoredToTrigger,
+    align = "end",
 }: TimePopoverProps) {
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLButtonElement>();
-    const popupAnchor = isAnchoredToTrigger ? anchor : (anchor?.parentElement ?? null);
+    const fieldBox = anchor?.parentElement ?? null;
     const listRef = useRef<HTMLDivElement>(null);
     const times = timesOfDay(step, parseIsoTime(min) ?? undefined).filter((time) => isTimeWithin(time, min, max));
     const labels = times.map((time) => formatTime(time, locale));
@@ -152,9 +156,9 @@ export function TimePopover({
             <BasePopover.Portal container={container}>
                 <BasePopover.Positioner
                     className={styles.positioner}
-                    anchor={popupAnchor}
+                    anchor={fieldBox}
                     side="bottom"
-                    align="end"
+                    align={align}
                     sideOffset={6}
                     collisionPadding={popupCollisionPadding}
                 >

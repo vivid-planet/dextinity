@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { type ContentPage, flattenPages, getPublishedPages, type ScopeContent } from "../contentLibraryPrototype/contentLibraryData";
-import { copyPages, getAssetFolderName, getPagesToCopy } from "../contentLibraryPrototype/copyContent";
+import {
+    type ContentPage,
+    flattenPages,
+    getEditorContent,
+    getPublishedPages,
+    type ScopeContent,
+} from "../contentLibraryPrototype/contentLibraryData";
+import { copyAssetSelection, copyPages, getAssetFolderName, getPagesToCopy } from "../contentLibraryPrototype/copyContent";
+import { createLibraryAsset } from "../contentLibraryPrototype/scopeAssets";
 
 function page(id: string, path: string, children?: ContentPage[], blocks: ContentPage["blocks"] = []): ContentPage {
     return { id, label: id, path, status: "published", blocks, children };
@@ -73,9 +80,80 @@ describe("getPublishedPages", () => {
 describe("getAssetFolderName", () => {
     it("numbers a folder the destination has already", () => {
         const folders = [
-            { id: "library", name: "Content Library", parentId: null },
-            { id: "first", name: "Desk – 2026-01-01", parentId: "library" },
+            { id: "library", name: "Content Library", parentId: null, modified: "2026-01-01" },
+            { id: "first", name: "Desk – 2026-01-01", parentId: "library", modified: "2026-01-01" },
         ];
         expect(getAssetFolderName(folders, "Desk", "2026-01-01")).toBe("Desk – 2026-01-01 (2)");
+    });
+});
+
+const folder = (id: string, parentId: string | null = null) => ({ id, name: id, parentId, modified: "2026-01-01" });
+
+const assetSource: ScopeContent = {
+    pages: [],
+    folders: [folder("products"), folder("desk", "products"), folder("drafts")],
+    assets: [
+        createLibraryAsset({ id: "catalog", name: "catalog.pdf", folderId: "products" }),
+        createLibraryAsset({ id: "room", name: "room.jpg", folderId: "desk" }),
+        createLibraryAsset({ id: "old", name: "old.jpg", folderId: "desk", archived: true }),
+        createLibraryAsset({ id: "draft", name: "draft.jpg", folderId: "drafts" }),
+    ],
+};
+const emptyScope: ScopeContent = { pages: [], assets: [], folders: [] };
+
+/** Each file as "folder / folder / file". */
+function filePaths({ assets, folders }: ScopeContent) {
+    const path = (folderId: string | null): string[] => {
+        const found = folders.find(({ id }) => id === folderId);
+        return found ? [...path(found.parentId), found.name] : [];
+    };
+    return assets.map((asset) => [...path(asset.folderId), asset.name].join(" / ")).sort();
+}
+
+describe("copyAssetSelection", () => {
+    const options = { targetFolderId: null, date: "2026-01-01", editor: "Max Mustermann" };
+
+    it("puts the files of a single folder into a new folder named after it, with its subfolders and without archived files", () => {
+        const { target: copy } = copyAssetSelection(assetSource, emptyScope, { ...options, selection: { assetIds: [], folderIds: ["products"] } });
+        expect(filePaths(copy)).toEqual([
+            "Content Library / products – 2026-01-01 / catalog.pdf",
+            "Content Library / products – 2026-01-01 / desk / room.jpg",
+        ]);
+    });
+
+    it("copies a file once when its folder is selected too, and keeps the selected folders in the chosen folder", () => {
+        const target: ScopeContent = { ...emptyScope, folders: [folder("stages"), folder("desk", "stages")] };
+        const selection = { assetIds: ["room", "draft"], folderIds: ["desk"] };
+        const { target: copy, assetIds } = copyAssetSelection(assetSource, target, { ...options, targetFolderId: "stages", selection });
+        expect(assetIds).toHaveLength(2);
+        expect(filePaths(copy)).toEqual(["stages / desk / room.jpg", "stages / draft.jpg"]);
+        expect(copy.folders).toHaveLength(2);
+    });
+
+    it("copies only what the destination doesn't have in the same version, and numbers a taken file name", () => {
+        const target: ScopeContent = {
+            ...emptyScope,
+            folders: [folder("stages")],
+            assets: [
+                createLibraryAsset({ id: "copy-1", originId: "catalog", contentHash: "catalog-v1", name: "catalog.pdf", folderId: "stages" }),
+                createLibraryAsset({ id: "copy-2", originId: "room", contentHash: "room-v0", name: "room.jpg", folderId: "stages" }),
+            ],
+        };
+        const selection = { assetIds: ["catalog", "room"], folderIds: [] };
+        const { target: copy, assetIds } = copyAssetSelection(assetSource, target, { ...options, targetFolderId: "stages", selection });
+        expect(assetIds).toHaveLength(1);
+        expect(filePaths(copy)).toEqual(["stages / catalog.pdf", "stages / room (2).jpg", "stages / room.jpg"]);
+    });
+});
+
+describe("getEditorContent", () => {
+    it("leaves out archived assets, those only unpublished pages show, and folders with nothing else, but nothing a published page shows", () => {
+        const image = (id: string) => ({ id: `${id}-image`, type: "imageText" as const, title: id, assetId: id });
+        const draft: ContentPage = { ...page("draft-page", "/draft", undefined, [image("draft"), image("catalog")]), status: "unpublished" };
+        const live = page("live-page", "/live", undefined, [image("catalog"), image("legacy")]);
+        const legacy = createLibraryAsset({ id: "legacy", name: "legacy.jpg", folderId: "products", archived: true });
+        const content = getEditorContent({ ...assetSource, assets: [...assetSource.assets, legacy], pages: [draft, live] });
+        expect(content.assets.map((asset) => asset.id)).toEqual(["catalog", "room", "legacy"]);
+        expect(content.folders.map(({ id }) => id)).toEqual(["products", "desk"]);
     });
 });

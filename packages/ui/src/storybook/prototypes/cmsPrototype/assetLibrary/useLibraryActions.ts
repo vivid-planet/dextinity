@@ -1,7 +1,7 @@
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
 import { useAssetLibrary } from "./AssetLibraryContext";
-import { getDescendantFolderIds, type LibraryAsset, type LibraryFolder } from "./assetLibraryData";
-import { fileItemId, folderItemId, type LibraryItem } from "./libraryView";
+import { getDescendantFolderIds, type LibraryAsset, type LibraryFolder, today } from "./assetLibraryData";
+import { fileItemId, type LibraryItem } from "./libraryView";
 
 function describeCount(items: LibraryItem[], verb: string) {
     if (items.length === 1) {
@@ -147,10 +147,11 @@ export function useLibraryActions() {
         });
     }
 
-    function createFolder(parentId: string | null) {
-        const folder: LibraryFolder = { id: `folder-${Date.now()}`, name: "New folder", parentId, modified: "2026-11-19" };
+    /** Returns the new folder's id. */
+    function createFolder(parentId: string | null, name = "New folder") {
+        const folder: LibraryFolder = { id: `folder-${Date.now()}`, name, parentId, modified: today };
         setFolders((current) => [...current, folder]);
-        return folderItemId(folder.id);
+        return folder.id;
     }
 
     return { open, openFolder, rename, duplicate, canMove, move, download, setArchived, remove, createFolder };

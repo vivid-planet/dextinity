@@ -31,7 +31,7 @@ import {
 } from "./contentLibraryData";
 import styles from "./contentLibraryPrototype.module.scss";
 import { collectAssetIds, getPagesToCopy } from "./copyContent";
-import { noWritableScopeReason, useCopyFlow } from "./useCopyFlow";
+import { noWritableScopeReason, useCopyFlow } from "./CopyFlowContext";
 
 function describeLibraryVisibility(page: SitePage, ancestors: SitePage[]) {
     if (page.status === "archived") {
@@ -65,27 +65,22 @@ function EditablePageTree() {
         addToast: copyFlow.addToast,
     };
 
-    return (
-        <>
-            {isLibrary ? (
-                <CmsPageTree
-                    {...treeProps}
-                    title="Content Library"
-                    subtitle={`Editors see ${visibleCount} of ${allPages.length} pages: those published together with the pages above them.`}
-                    hasHomePage={false}
-                    describeVisibility={describeLibraryVisibility}
-                    copyTo={{
-                        disabled: !copyFlow.canCopy,
-                        disabledReason: noWritableScopeReason,
-                        onCopy: (pageIds, onCopied) =>
-                            copyFlow.openCopyDialog({ kind: "pages", pages: allPages.filter((page) => pageIds.includes(page.id)) }, onCopied),
-                    }}
-                />
-            ) : (
-                <CmsPageTree {...treeProps} />
-            )}
-            {copyFlow.element}
-        </>
+    return isLibrary ? (
+        <CmsPageTree
+            {...treeProps}
+            title="Content Library"
+            subtitle={`Editors see ${visibleCount} of ${allPages.length} pages: those published together with the pages above them.`}
+            hasHomePage={false}
+            describeVisibility={describeLibraryVisibility}
+            copyTo={{
+                disabled: !copyFlow.canCopy,
+                disabledReason: noWritableScopeReason,
+                onCopy: (pageIds, onCopied) =>
+                    copyFlow.openCopyDialog({ kind: "pages", pages: allPages.filter((page) => pageIds.includes(page.id)) }, onCopied),
+            }}
+        />
+    ) : (
+        <CmsPageTree {...treeProps} />
     );
 }
 
@@ -292,7 +287,6 @@ function ReadOnlyLibraryTree() {
                     },
                 ]}
             />
-            {copyFlow.element}
         </PageTypeShell>
     );
 }

@@ -17,9 +17,10 @@ import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import cmsStyles from "../cmsPrototype/cmsPrototype.module.scss";
 import { SampleSite } from "../cmsPrototype/SampleSite";
 import { useContentLibrary } from "./ContentLibraryContext";
-import { blockName, blockTypes, type ContentBlock, type ContentPage, findScope, libraryScopeId, type ScopeAsset } from "./contentLibraryData";
+import { blockName, blockTypes, type ContentBlock, type ContentPage, findScope, libraryScopeId } from "./contentLibraryData";
 import styles from "./contentLibraryPrototype.module.scss";
-import { noWritableScopeReason, useCopyFlow } from "./useCopyFlow";
+import { noWritableScopeReason, useCopyFlow } from "./CopyFlowContext";
+import type { ScopeAsset } from "./scopeAssets";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
@@ -283,7 +284,6 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                     />
                 </Panel>
             </EditLayout>
-            {copyFlow.element}
         </PageTypeShell>
     );
 }

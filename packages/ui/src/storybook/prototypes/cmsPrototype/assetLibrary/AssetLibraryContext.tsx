@@ -1,11 +1,12 @@
 import type { SortingState } from "@tanstack/react-table";
-import { createContext, type Dispatch, type PropsWithChildren, type SetStateAction, useContext, useState } from "react";
+import { createContext, type Dispatch, type PropsWithChildren, type ReactNode, type SetStateAction, useContext, useState } from "react";
 
 import { ToastViewport } from "../../../../components/toast/ToastViewport";
 import { type NewToast, useToasts } from "../../../../components/toast/useToasts";
 import { useUndoToast } from "../../../../components/undoToast/useUndoToast";
 import { applyScenario, getCopyId, lengthen, type Scenario } from "../../../scenario";
 import { type AssetKind, type LibraryAsset, libraryAssets, type LibraryFolder, libraryFolders } from "./assetLibraryData";
+import type { LibraryItem } from "./libraryView";
 
 export type LibraryView = "tiles" | "list";
 export type LibrarySortKey = "name" | "modified" | "size" | "kind";
@@ -38,7 +39,7 @@ export interface LibraryLocation {
     search: string;
 }
 
-const initialLocation: LibraryLocation = {
+export const initialLibraryLocation: LibraryLocation = {
     folderId: null,
     view: "tiles",
     tileSize: 168,
@@ -52,17 +53,44 @@ const initialLocation: LibraryLocation = {
     search: "",
 };
 
-interface AssetLibraryState {
+/** The files and folders, and where the library stands. */
+export interface AssetLibraryStore {
     assets: LibraryAsset[];
     setAssets: Dispatch<SetStateAction<LibraryAsset[]>>;
     folders: LibraryFolder[];
     setFolders: Dispatch<SetStateAction<LibraryFolder[]>>;
     location: LibraryLocation;
     setLocation: Dispatch<SetStateAction<LibraryLocation>>;
+}
+
+/** "Copy to…" of files and folders, for a library whose assets go into other scopes. */
+export interface CopyAssetsTo {
+    disabled: boolean;
+    disabledReason: string;
+    /** `onCopied` runs once the copy is done, e.g. to clear the selection. */
+    onCopy: (items: LibraryItem[], onCopied?: () => void) => void;
+}
+
+interface AssetLibraryOptions {
+    /** The scope the assets belong to; without it, the library is global and applies to all scopes. */
+    scopeLabel?: string;
+    /** Shows the files and folders without the actions that change them. */
+    readOnly?: boolean;
+    /** Shown above the files, e.g. why they can't be changed. */
+    notice?: ReactNode;
+    copyTo?: CopyAssetsTo;
+    /** Who uploads files. */
+    userName?: string;
+}
+
+interface AssetLibraryState extends AssetLibraryStore, AssetLibraryOptions {
     addToast: (toast: NewToast) => string;
     undoToast: ReturnType<typeof useUndoToast>;
     updateAsset: (id: string, changes: Partial<LibraryAsset>) => void;
 }
+
+/** Why "Copy to…" is off for archived files. */
+export const archivedCopyReason = "Archived files can’t be copied. Restore them first.";
 
 const AssetLibraryContext = createContext<AssetLibraryState | null>(null);
 
@@ -74,7 +102,19 @@ export function AssetLibraryProvider({
     children,
     initial,
     scenario = "default",
-}: PropsWithChildren<{ initial?: Partial<LibraryLocation>; scenario?: Scenario }>) {
+    store,
+    addToast,
+    ...options
+}: PropsWithChildren<
+    AssetLibraryOptions & {
+        initial?: Partial<LibraryLocation>;
+        scenario?: Scenario;
+        /** The files, folders, and location, for a prototype that keeps them itself; without it, the CMS prototype's. */
+        store?: AssetLibraryStore;
+        /** Where the toasts go, for a prototype that shows them itself. */
+        addToast?: AssetLibraryState["addToast"];
+    }
+>) {
     const [assets, setAssets] = useState(() =>
         applyScenario(libraryAssets, scenario, {
             copy: (asset, round) => ({ ...asset, id: getCopyId(asset.id, round), name: asset.name.replace(/(\.\w+)$/, `-${round + 1}$1`) }),
@@ -82,19 +122,18 @@ export function AssetLibraryProvider({
         }),
     );
     const [folders, setFolders] = useState(() => (scenario === "empty" ? [] : libraryFolders));
-    const [location, setLocation] = useState<LibraryLocation>({ ...initialLocation, ...initial });
+    const [location, setLocation] = useState<LibraryLocation>({ ...initialLibraryLocation, ...initial });
     const { toasts, add, dismiss } = useToasts();
-    const undoToast = useUndoToast({ addToast: add });
+    const undoToast = useUndoToast({ addToast: addToast ?? add });
+    const library: AssetLibraryStore = store ?? { assets, setAssets, folders, setFolders, location, setLocation };
 
     const updateAsset = (id: string, changes: Partial<LibraryAsset>) =>
-        setAssets((current) => current.map((asset) => (asset.id === id ? { ...asset, ...changes } : asset)));
+        library.setAssets((current) => current.map((asset) => (asset.id === id ? { ...asset, ...changes } : asset)));
 
     return (
-        <AssetLibraryContext.Provider
-            value={{ assets, setAssets, folders, setFolders, location, setLocation, addToast: add, undoToast, updateAsset }}
-        >
+        <AssetLibraryContext.Provider value={{ ...options, ...library, addToast: addToast ?? add, undoToast, updateAsset }}>
             {children}
-            <ToastViewport toasts={toasts} onDismiss={dismiss} />
+            {addToast == null && <ToastViewport toasts={toasts} onDismiss={dismiss} />}
         </AssetLibraryContext.Provider>
     );
 }

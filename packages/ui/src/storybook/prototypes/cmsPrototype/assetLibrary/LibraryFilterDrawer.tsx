@@ -6,7 +6,7 @@ import { SegmentedControl } from "../../../../components/segmentedControl/Segmen
 import { Select } from "../../../../components/select/Select";
 import { Switch } from "../../../../components/switch/Switch";
 import styles from "./assetLibrary.module.scss";
-import { getLibrarySort, type LibraryLocation, type LibrarySortKey, type SmartFilter } from "./AssetLibraryContext";
+import { getLibrarySort, type LibraryLocation, type LibrarySortKey, type SmartFilter, useAssetLibrary } from "./AssetLibraryContext";
 import type { AssetKind } from "./assetLibraryData";
 
 export const kindFilters: { value: AssetKind | null; label: string }[] = [
@@ -51,6 +51,7 @@ export function LibraryFilterDrawer({
     canIncludeSubfolders,
     onReset,
 }: LibraryFilterDrawerProps) {
+    const { readOnly = false } = useAssetLibrary();
     const columnSort = getLibrarySort(location.sorting);
     return (
         <Drawer
@@ -108,16 +109,20 @@ export function LibraryFilterDrawer({
                     >
                         Include subfolders
                     </Switch>
-                    <Switch
-                        checked={location.smartFilter === "unused"}
-                        onChange={() => onSmartFilterChange("unused")}
-                        description="Files no page uses, from all folders."
-                    >
-                        Only unused
-                    </Switch>
-                    <Switch checked={location.smartFilter === "archived"} onChange={() => onSmartFilterChange("archived")}>
-                        Only archived
-                    </Switch>
+                    {!readOnly && (
+                        <>
+                            <Switch
+                                checked={location.smartFilter === "unused"}
+                                onChange={() => onSmartFilterChange("unused")}
+                                description="Files no page uses, from all folders."
+                            >
+                                Only unused
+                            </Switch>
+                            <Switch checked={location.smartFilter === "archived"} onChange={() => onSmartFilterChange("archived")}>
+                                Only archived
+                            </Switch>
+                        </>
+                    )}
                 </section>
                 <section className={styles.filterSection}>
                     <h3>Display</h3>

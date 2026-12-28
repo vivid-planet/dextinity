@@ -1,6 +1,8 @@
 import { Icon } from "../../../components/icon/Icon";
-import { documentImage, interiorImage } from "../../sampleImages";
-import type { ContentBlock, ContentPage, ScopeAsset } from "./contentLibraryData";
+import { interiorImage } from "../../sampleImages";
+import type { LibraryFolder } from "../cmsPrototype/assetLibrary/assetLibraryData";
+import type { ContentBlock, ContentPage } from "./contentLibraryData";
+import { createLibraryAsset, type ScopeAsset } from "./scopeAssets";
 
 interface ProductText {
     title: string;
@@ -231,20 +233,23 @@ const products: Product[] = [
     },
 ];
 
-export const productsAssetFolderId = "lib-products";
+/** A folder per product, as the pages below "Products". */
+export const productAssetFolders: LibraryFolder[] = [
+    { id: "lib-products", name: "Products", parentId: null, modified: "2026-11-18" },
+    ...products.map(({ id, name }) => ({ id: `lib-${id}`, name, parentId: "lib-products", modified: "2026-11-18" })),
+];
 
-function productAsset(id: string, name: string, kind: ScopeAsset["kind"], src: string): ScopeAsset {
-    return { id, name, kind, src, folderId: productsAssetFolderId, originId: id, hash: `${id}-v1` };
-}
-
-export const productAssets: ScopeAsset[] = products.flatMap(({ id, subpages }) => [
-    productAsset(`${id}-room`, `${id}-room.jpg`, "image", interiorImage),
-    productAsset(`${id}-detail`, `${id}-detail.jpg`, "image", interiorImage),
-    productAsset(`${id}-datasheet`, `${id}-datasheet.pdf`, "document", documentImage),
-    ...(subpages.some(({ download }) => download === "assembly")
-        ? [productAsset(`${id}-assembly`, `${id}-assembly.pdf`, "document", documentImage)]
-        : []),
-]);
+export const productAssets: ScopeAsset[] = products.flatMap(({ id, name, subpages }) => {
+    const folderId = `lib-${id}`;
+    return [
+        createLibraryAsset({ id: `${id}-room`, name: `${id}-room.jpg`, folderId, src: interiorImage, alt: `${name} in a room` }),
+        createLibraryAsset({ id: `${id}-detail`, name: `${id}-detail.jpg`, folderId, src: interiorImage, alt: `${name} in detail` }),
+        createLibraryAsset({ id: `${id}-datasheet`, name: `${id}-datasheet.pdf`, folderId }),
+        ...(subpages.some(({ download }) => download === "assembly")
+            ? [createLibraryAsset({ id: `${id}-assembly`, name: `${id}-assembly.pdf`, folderId })]
+            : []),
+    ];
+});
 
 function factColumns(id: string, name: string, facts: ProductText[]): ContentBlock {
     return { id, type: "columns", name, title: name, children: facts.map((fact, index) => ({ id: `${id}-${index + 1}`, type: "text", ...fact })) };

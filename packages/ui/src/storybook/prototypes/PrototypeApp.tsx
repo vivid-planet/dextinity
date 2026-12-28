@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "../../components/emptyState/EmptyState";
 import { Icon } from "../../components/icon/Icon";
@@ -34,6 +34,8 @@ interface PrototypeAppProps {
     scopeSwitcher?: ReactNode;
     /** Who is signed in, for a prototype that switches between users; without it, the sample user. */
     user?: PrototypeUser;
+    /** Wraps every page in what stays while the pages change, e.g. a dialog and its messages; it can use the prototype's navigation. */
+    renderLayout?: (page: ReactNode) => ReactNode;
 }
 
 type PageLabelGetter = (pageId: string) => string | undefined;
@@ -50,7 +52,15 @@ function readPageId({ startPageId }: Prototype, getPageLabel: PageLabelGetter) {
 /**
  * A clickable prototype of an app: its navigation and links open the pages, which are kept in the location's hash.
  */
-export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel, scopeSwitcher, user }: PrototypeAppProps) {
+export function PrototypeApp({
+    prototype,
+    navGroups,
+    renderPage,
+    getPageLabel = prototype.getPageLabel,
+    scopeSwitcher,
+    user,
+    renderLayout = (page) => page,
+}: PrototypeAppProps) {
     const [pageId, setPageId] = useState(() => readPageId(prototype, getPageLabel));
     const getPageLabelRef = useRef(getPageLabel);
     getPageLabelRef.current = getPageLabel;
@@ -66,6 +76,11 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
     // isn't a way through the app
     const nextViaRef = useRef<{ via: FlowEdgeKind | null } | null>(null);
     const lastClickRef = useRef(-Infinity);
+
+    // Stays the same function, so that a page sets its guard only when the guard changes
+    const setLeaveGuard = useCallback((guard: LeaveGuard | null) => {
+        leaveGuardRef.current = guard;
+    }, []);
 
     // The Workbench lists the prototype's pages from what it stores
     useEffect(() => {
@@ -160,14 +175,24 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
                 navGroups,
                 scopeSwitcher,
                 user,
-                setLeaveGuard: (guard) => {
-                    leaveGuardRef.current = guard;
+                setLeaveGuard,
+                leave: (run) => {
+                    if (leaveGuardRef.current == null) {
+                        run();
+                        return;
+                    }
+                    leaveGuardRef.current(() => {
+                        leaveGuardRef.current = null;
+                        run();
+                    });
                 },
             }}
         >
-            <Fragment key={pageId}>
-                {page ?? <PageNotInPrototype getPageLabel={getPageLabel} designedPageIds={prototype.designedPageIds} pageId={pageId} />}
-            </Fragment>
+            {renderLayout(
+                <Fragment key={pageId}>
+                    {page ?? <PageNotInPrototype getPageLabel={getPageLabel} designedPageIds={prototype.designedPageIds} pageId={pageId} />}
+                </Fragment>,
+            )}
         </PrototypeNavigationContext.Provider>
     );
 }

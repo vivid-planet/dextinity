@@ -28,6 +28,8 @@ export interface PrototypeNavigation {
     user?: PrototypeUser;
     /** Sets the guard asked before leaving the current page, `null` to leave freely. Ends with the page. */
     setLeaveGuard?: (guard: LeaveGuard | null) => void;
+    /** Runs what replaces the current page without opening another one, e.g. a change of the scope, once the page's guard lets it. */
+    leave?: (run: () => void) => void;
 }
 
 /**

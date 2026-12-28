@@ -110,30 +110,3 @@
     border-radius: 6px;
     object-fit: cover;
 }
-
-// Assets
-
-.assets {
-    display: grid;
-    gap: var(--dextinity-space-4);
-
-    @media (width >= 900px) {
-        grid-template-columns: 260px 1fr;
-        align-items: start;
-    }
-}
-
-.assetFolders {
-    padding: var(--dextinity-space-1);
-    border: var(--dextinity-line-width) solid var(--dextinity-color-line);
-    border-radius: var(--dextinity-radius-item);
-}
-
-.assetGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: var(--dextinity-space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}

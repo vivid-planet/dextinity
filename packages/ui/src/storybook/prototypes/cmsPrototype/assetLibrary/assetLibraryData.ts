@@ -9,7 +9,7 @@ export interface LibraryFolder {
     modified: string;
 }
 
-interface AssetUsage {
+export interface AssetUsage {
     page: string;
     path: string;
     block: string;

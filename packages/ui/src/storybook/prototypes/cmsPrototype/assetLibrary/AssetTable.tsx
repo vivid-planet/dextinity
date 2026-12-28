@@ -8,6 +8,7 @@ import { actionsColumn } from "../../../../table/table/actionsColumn";
 import { Table } from "../../../../table/table/Table";
 import { type DefaultTableFeatures, useTable } from "../../../../table/table/useTable";
 import styles from "./assetLibrary.module.scss";
+import { useAssetLibrary } from "./AssetLibraryContext";
 import { formatBytes, formatModified, kindLabels, type LibraryFolder } from "./assetLibraryData";
 import { AssetBadges, AssetPreview, ItemMenu, ItemName, itemName, useItemHandlers } from "./LibraryItems";
 import { getRelativePath, type LibraryItem } from "./libraryView";
@@ -163,6 +164,7 @@ const columnsWithFolder = columnHelper.columns([selectionColumn, nameColumn, fol
  */
 export function AssetTable({ items, sorting, onSortingChange, ...contextValue }: AssetTableProps) {
     const handlers = useItemHandlers();
+    const { readOnly = false } = useAssetLibrary();
     const table = useTable({
         columns: contextValue.folderColumnFrom == null ? columns : columnsWithFolder,
         data: items,
@@ -187,7 +189,7 @@ export function AssetTable({ items, sorting, onSortingChange, ...contextValue }:
                     selected: handlers.isSelected(item.id),
                     className: styles.row,
                     "data-dragging": handlers.draggingIds.includes(item.id) ? "" : undefined,
-                    draggable: handlers.renamingId !== item.id,
+                    draggable: !readOnly && handlers.renamingId !== item.id,
                     tabIndex: 0,
                     onClick: (event) => handlers.onItemClick(item, event),
                     onKeyDown: (event) => handlers.onItemKeyDown(item, event),

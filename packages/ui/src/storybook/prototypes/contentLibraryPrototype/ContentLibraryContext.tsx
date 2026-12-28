@@ -1,11 +1,13 @@
-import { createContext, type PropsWithChildren, useContext, useMemo, useState } from "react";
+import { createContext, type PropsWithChildren, type SetStateAction, useContext, useMemo, useState } from "react";
 
 import type { PrototypeUser } from "../../pageTypes/prototypeNavigation";
+import { type AssetLibraryStore, initialLibraryLocation, type LibraryLocation } from "../cmsPrototype/assetLibrary/AssetLibraryContext";
 import type { SitePage } from "../cmsPrototype/cmsData";
 import { type CmsSite, CmsSiteContext, type Redirect } from "../cmsPrototype/CmsSiteContext";
 import {
+    getAssetUsages,
+    getEditorContent,
     getInitialContent,
-    getPublishedPages,
     getWritableScopeIds,
     libraryScopeId,
     type Role,
@@ -33,8 +35,12 @@ interface ContentLibraryState {
     /** The regular scope the user came from, preselected as the destination of a copy. */
     lastRegularScopeId: string;
     recentScopeIds: string[];
-    /** What the user sees of each scope: editors see only the published pages of the library. */
+    /** What the user sees of each scope: editors see only the published pages of the library, and their assets. */
     content: Record<string, ScopeContent>;
+    /** The assets of the current scope, for the CMS's asset library. */
+    assetStore: AssetLibraryStore;
+    /** Where the asset library of a scope stands, e.g. to open the folder of a copy. */
+    setAssetLocation: (scopeId: string, location: LibraryLocation) => void;
     setScopeContent: (scopeId: string, content: ScopeContent) => void;
     settings: ContentLibrarySettings;
     writableScopeIds: string[];
@@ -44,6 +50,10 @@ interface ContentLibraryState {
     /** The page to show selected when the page tree opens, e.g. the first of several just copied. */
     highlightedPageId: string | null;
     setHighlightedPageId: (pageId: string | null) => void;
+}
+
+function applyUpdate<T>(update: SetStateAction<T>, current: T): T {
+    return typeof update === "function" ? (update as (current: T) => T)(current) : update;
 }
 
 const ContentLibraryContext = createContext<ContentLibraryState | null>(null);
@@ -58,6 +68,7 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
     const [recentScopeIds, setRecentScopeIds] = useState(["at-de", libraryScopeId]);
     const [content, setContent] = useState(getInitialContent);
     const [redirects, setRedirects] = useState<Record<string, Redirect[]>>({});
+    const [assetLocations, setAssetLocations] = useState<Record<string, LibraryLocation>>({});
     const [initialPages] = useState(() => content[scopeId].pages);
     const role = roleSetting.useValue();
     const writableScopes = writableScopesSetting.useValue();
@@ -66,29 +77,46 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
     const [highlightedPageId, setHighlightedPageId] = useState<string | null>(null);
 
     const visibleContent = useMemo(
-        () =>
-            role === "libraryAdmin"
-                ? content
-                : { ...content, [libraryScopeId]: { ...content[libraryScopeId], pages: getPublishedPages(content[libraryScopeId].pages) } },
+        () => (role === "libraryAdmin" ? content : { ...content, [libraryScopeId]: getEditorContent(content[libraryScopeId]) }),
         [content, role],
     );
+    const scopeContent = visibleContent[scopeId];
+    const isReadOnly = scopeId === libraryScopeId && role === "editor";
+    const assets = useMemo(() => {
+        const usages = getAssetUsages(scopeContent.pages);
+        // An archived asset stays on the published pages that show it, but editors can't choose it from the library anymore
+        return scopeContent.assets
+            .filter((asset) => !isReadOnly || !asset.archived)
+            .map((asset) => ({ ...asset, usages: usages.get(asset.id) ?? [] }));
+    }, [scopeContent, isReadOnly]);
+
+    /** The location without what the user doesn't see, e.g. after a change of the role. */
+    function getVisibleLocation(location: LibraryLocation = initialLibraryLocation): LibraryLocation {
+        const isFolderVisible = scopeContent.folders.some((folder) => folder.id === location.folderId);
+        return { ...location, folderId: isFolderVisible ? location.folderId : null, smartFilter: isReadOnly ? null : location.smartFilter };
+    }
+
+    function updateScope(update: (scopeContent: ScopeContent) => Partial<ScopeContent>) {
+        setContent((current) => ({ ...current, [scopeId]: { ...current[scopeId], ...update(current[scopeId]) } }));
+    }
+
+    const assetStore: AssetLibraryStore = {
+        assets,
+        setAssets: (update) => updateScope((current) => ({ assets: applyUpdate(update, current.assets) })),
+        folders: scopeContent.folders,
+        setFolders: (update) => updateScope((current) => ({ folders: applyUpdate(update, current.folders) })),
+        location: getVisibleLocation(assetLocations[scopeId]),
+        setLocation: (update) =>
+            setAssetLocations((current) => ({ ...current, [scopeId]: applyUpdate(update, getVisibleLocation(current[scopeId])) })),
+    };
 
     // Lets the CMS's page tree edit the pages of the current scope
     const site: CmsSite = {
-        pages: visibleContent[scopeId].pages,
+        pages: scopeContent.pages,
         initialPages,
-        setPages: (update) =>
-            setContent((current) => {
-                const { pages } = current[scopeId];
-                const nextPages: SitePage[] = typeof update === "function" ? update(pages) : update;
-                return { ...current, [scopeId]: { ...current[scopeId], pages: toContentPages(nextPages) } };
-            }),
+        setPages: (update) => updateScope((current) => ({ pages: toContentPages(applyUpdate<SitePage[]>(update, current.pages)) })),
         redirects: redirects[scopeId] ?? [],
-        setRedirects: (update) =>
-            setRedirects((current) => ({
-                ...current,
-                [scopeId]: typeof update === "function" ? update(current[scopeId] ?? []) : update,
-            })),
+        setRedirects: (update) => setRedirects((current) => ({ ...current, [scopeId]: applyUpdate(update, current[scopeId] ?? []) })),
     };
 
     function setScopeId(nextScopeId: string) {
@@ -108,7 +136,9 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
                 lastRegularScopeId,
                 recentScopeIds,
                 content: visibleContent,
-                setScopeContent: (changedScopeId, scopeContent) => setContent((current) => ({ ...current, [changedScopeId]: scopeContent })),
+                assetStore,
+                setAssetLocation: (changedScopeId, location) => setAssetLocations((current) => ({ ...current, [changedScopeId]: location })),
+                setScopeContent: (changedScopeId, changedContent) => setContent((current) => ({ ...current, [changedScopeId]: changedContent })),
                 settings: { role, failCopies },
                 writableScopeIds: getWritableScopeIds(writableScopes),
                 highlightedBlockId,

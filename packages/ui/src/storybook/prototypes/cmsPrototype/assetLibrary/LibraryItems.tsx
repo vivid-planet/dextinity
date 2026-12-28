@@ -21,6 +21,7 @@ import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { MenuSubmenu } from "../../../../components/menu/MenuSubmenu";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import styles from "./assetLibrary.module.scss";
+import { useAssetLibrary } from "./AssetLibraryContext";
 import { describeAsset, formatDuration, type LibraryAsset, type LibraryFolder } from "./assetLibraryData";
 import type { LibraryItem } from "./libraryView";
 import { MoveToFolderMenu } from "./MoveToFolderMenu";
@@ -51,6 +52,7 @@ interface MenuActions {
     duplicate: (items: LibraryItem[]) => void;
     move: (items: LibraryItem[], folderId: string | null, folderName: string) => void;
     canMove: (items: LibraryItem[], folderId: string | null) => boolean;
+    copy: (items: LibraryItem[]) => void;
     download: (items: LibraryItem[]) => void;
     setArchived: (items: LibraryItem[], archived: boolean) => void;
     remove: (items: LibraryItem[]) => void;
@@ -75,11 +77,13 @@ export function itemName(item: LibraryItem) {
  */
 export function ItemMenu({ item, className }: { item: LibraryItem; className?: string }) {
     const { getMenuTargets, onMenuOpen, menuActions, folders } = useItemHandlers();
+    const { readOnly = false, copyTo } = useAssetLibrary();
     const [open, setOpen] = useState(false);
     const [moveOpen, setMoveOpen] = useState(false);
     const targets = open ? getMenuTargets(item) : [item];
     const single = targets.length === 1;
     const onlyFiles = targets.every((target) => target.type === "file");
+    const anyArchived = targets.some((target) => target.type === "file" && target.asset.archived);
     const allArchived = onlyFiles && targets.every((target) => target.type === "file" && target.asset.archived);
 
     return (
@@ -109,7 +113,7 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                 {single && (
                     <MenuItem label="Open" icon={<Icon name="arrow-right" />} keyboardShortcut="mod+o" onClick={() => menuActions.open(targets[0])} />
                 )}
-                {single && (
+                {single && !readOnly && (
                     <MenuItem
                         label="Rename"
                         icon={<Icon name="pencil-line" />}
@@ -117,7 +121,7 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                         onClick={() => menuActions.rename(targets[0])}
                     />
                 )}
-                {onlyFiles && (
+                {onlyFiles && !readOnly && (
                     <MenuItem
                         label="Duplicate"
                         icon={<Icon name="duplicate" />}
@@ -125,16 +129,27 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                         onClick={() => menuActions.duplicate(targets)}
                     />
                 )}
-                <MenuSubmenu label="Move to …" icon={<Icon name="folder" />} open={moveOpen} onOpenChange={setMoveOpen}>
-                    <MoveToFolderMenu
-                        folders={folders}
-                        isDisabled={(folderId) => !menuActions.canMove(targets, folderId)}
-                        onMove={(folderId, folderName) => menuActions.move(targets, folderId, folderName)}
+                {!readOnly && (
+                    <MenuSubmenu label="Move to …" icon={<Icon name="folder" />} open={moveOpen} onOpenChange={setMoveOpen}>
+                        <MoveToFolderMenu
+                            folders={folders}
+                            isDisabled={(folderId) => !menuActions.canMove(targets, folderId)}
+                            onMove={(folderId, folderName) => menuActions.move(targets, folderId, folderName)}
+                        />
+                    </MenuSubmenu>
+                )}
+                {copyTo != null && !anyArchived && (
+                    <MenuItem
+                        label="Copy to…"
+                        icon={<Icon name="copy-right" />}
+                        disabled={copyTo.disabled}
+                        disabledReason={copyTo.disabledReason}
+                        onClick={() => menuActions.copy(targets)}
                     />
-                </MenuSubmenu>
+                )}
                 {onlyFiles && <MenuItem label="Download" icon={<Icon name="download" />} onClick={() => menuActions.download(targets)} />}
             </MenuGroup>
-            {onlyFiles && (
+            {onlyFiles && !readOnly && (
                 <>
                     <MenuSeparator />
                     {allArchived ? (
@@ -144,14 +159,16 @@ export function ItemMenu({ item, className }: { item: LibraryItem; className?: s
                     )}
                 </>
             )}
-            {!onlyFiles && <MenuSeparator />}
-            <MenuItem
-                label="Delete"
-                icon={<Icon name="trash" />}
-                color="error"
-                keyboardShortcut="mod+backspace"
-                onClick={() => menuActions.remove(targets)}
-            />
+            {!onlyFiles && !readOnly && <MenuSeparator />}
+            {!readOnly && (
+                <MenuItem
+                    label="Delete"
+                    icon={<Icon name="trash" />}
+                    color="error"
+                    keyboardShortcut="mod+backspace"
+                    onClick={() => menuActions.remove(targets)}
+                />
+            )}
         </Menu>
     );
 }
@@ -203,6 +220,7 @@ export function ItemName({ item, className }: { item: LibraryItem; className?: s
 
 function useItemProps(item: LibraryItem) {
     const { isSelected, onItemClick, onItemKeyDown, draggingIds, onDragStart, onDragEnd, renamingId } = useItemHandlers();
+    const { readOnly = false } = useAssetLibrary();
     const selected = isSelected(item.id);
     return {
         selected,
@@ -211,7 +229,7 @@ function useItemProps(item: LibraryItem) {
             "aria-selected": selected,
             "aria-label": itemName(item),
             tabIndex: 0,
-            draggable: renamingId !== item.id,
+            draggable: !readOnly && renamingId !== item.id,
             "data-selected": selected ? "" : undefined,
             "data-dragging": draggingIds.includes(item.id) ? "" : undefined,
             onClick: (event: MouseEvent) => onItemClick(item, event),

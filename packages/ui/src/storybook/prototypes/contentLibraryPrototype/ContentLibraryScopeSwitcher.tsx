@@ -21,12 +21,20 @@ export function ContentLibraryScopeSwitcher() {
             dimensions={dimensions}
             value={[scope.site, scope.language]}
             onChange={(value) => {
-                setScopeId(scopeForSwitcherValue(value).id);
-                setHighlightedBlockId(null);
-                // A page of one scope isn't in another, so the app goes back to the page tree, as on a reload of the content
-                if (window.location.hash.startsWith("#page-tree/")) {
-                    navigation?.navigate("page-tree", "navigation");
+                // A site without the chosen language opens in its first one, which can be the current scope
+                const { id: nextScopeId } = scopeForSwitcherValue(value);
+                if (nextScopeId === scopeId) {
+                    return;
                 }
+                navigation?.leave?.(() => {
+                    setScopeId(nextScopeId);
+                    setHighlightedBlockId(null);
+                    // A page or an asset of one scope isn't in another, so the app goes back to the list, as on a reload of the content
+                    const [section, id] = window.location.hash.slice(1).split("/");
+                    if (id != null) {
+                        navigation.navigate(section, "navigation");
+                    }
+                });
             }}
             recent={recentScopeIds.filter((id) => id !== scopeId).map((id) => [findScope(id).site, findScope(id).language])}
             open={open}

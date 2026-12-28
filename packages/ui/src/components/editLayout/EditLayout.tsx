@@ -75,7 +75,8 @@ export interface EditLayoutProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
     /** Switches between the editor and the preview in narrow layouts, e.g. a `SegmentedControl` bound to `pane`; hidden otherwise. */
     paneSwitch?: ReactNode;
     /**
-     * The pane shown in narrow layouts, where only one of editor and preview fits.
+     * The pane shown in narrow layouts, where only one of editor and preview fits. A `page` keeps the preview next to the editor down to
+     * a narrower width than the form variants, as long as the preview still shows a phone.
      *
      * @defaultValue `"editor"`
      */

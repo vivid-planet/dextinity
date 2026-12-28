@@ -60,7 +60,7 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                 header={
                     <PageHeader
                         variant="compact"
-                        back={{ label: "Back to news", href: "#news" }}
+                        back={{ label: "Back to news", href: "#news-v4" }}
                         eyebrow="News · Austria · German"
                         title={title || "New article"}
                         status={<StatusIndicator status={status} />}
@@ -173,7 +173,7 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                             </Switch>
                             <KeyValueList
                                 items={[
-                                    { key: "Author", value: article?.author ?? "Max Mustermann" },
+                                    { key: "Author", value: article?.author ?? "Alex Muster" },
                                     { key: "Scope", value: "Austria · German" },
                                     { key: "Shown on", value: <a href="#page-tree/newsroom">Newsroom</a> },
                                 ]}

@@ -230,7 +230,7 @@ export function CmsUserDetail({ userId }: { userId: string }) {
                         <Panel title="Viewed as">
                             <p className={styles.muted}>
                                 {user.id === "anna-klein"
-                                    ? "Max Mustermann viewed the CMS as Anna on 3 Dec 2026 for 12 minutes."
+                                    ? "Alex Muster viewed the CMS as Anna on 3 Dec 2026 for 12 minutes."
                                     : `Nobody has viewed the CMS as ${name} yet.`}
                             </p>
                         </Panel>

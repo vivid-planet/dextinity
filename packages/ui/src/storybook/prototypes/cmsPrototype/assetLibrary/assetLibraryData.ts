@@ -134,7 +134,7 @@ function uses(...entries: [PageKey, string][]): AssetUsage[] {
     return entries.map(([page, block]) => ({ ...pages[page], block }));
 }
 
-const editors = ["Anna Klein", "Max Mustermann", "Lena Berger"];
+const editors = ["Anna Klein", "Alex Muster", "Lena Berger"];
 
 let nextHue = 200;
 

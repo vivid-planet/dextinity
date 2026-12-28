@@ -18,7 +18,7 @@ export interface FilterFieldDefinition {
 }
 
 /** The newest article is from the end of November, so the date ranges count back from there. */
-const referenceDate = new Date("2026-12-01");
+const referenceDate = new Date();
 
 function daysAgo(isoDate: string) {
     return (referenceDate.getTime() - new Date(isoDate).getTime()) / 86_400_000;
@@ -45,7 +45,7 @@ export const filterFields: FilterFieldDefinition[] = [
         id: "author",
         label: "Author",
         icon: "user",
-        options: ["Anna Klein", "Max Mustermann", "Lena Berger"].map((value) => ({ value, label: value })),
+        options: ["Anna Klein", "Alex Muster", "Lena Berger"].map((value) => ({ value, label: value })),
         matches: (article, value) => article.author === value,
     },
     {
@@ -96,7 +96,7 @@ export interface NewsView extends ViewState {
     visibility: ViewVisibility;
 }
 
-export const currentUser = "Michaela Huber";
+export const currentUser = "Alex Muster";
 
 export const defaultColumnIds: NewsColumnId[] = ["title", "category", "author", "date", "status"];
 
@@ -123,7 +123,7 @@ export const initialViews: NewsView[] = [
         visibility: "private",
         filters: [
             { fieldId: "status", values: ["unpublished"] },
-            { fieldId: "author", values: ["Anna Klein"] },
+            { fieldId: "author", values: [currentUser] },
         ],
         sort: { columnId: "date", direction: "descending" },
     },
@@ -132,7 +132,7 @@ export const initialViews: NewsView[] = [
         id: "press-recent",
         name: "Press, last 90 days",
         owner: currentUser,
-        visibility: "team",
+        visibility: "private",
         filters: [
             { fieldId: "category", values: ["Press"] },
             { fieldId: "date", values: ["90"] },
@@ -154,7 +154,7 @@ export const initialViews: NewsView[] = [
         ...base,
         id: "product-news",
         name: "Product news",
-        owner: "Max Mustermann",
+        owner: "Anna Klein",
         visibility: "everyone",
         filters: [{ fieldId: "category", values: ["Product"] }],
         sort: { columnId: "title", direction: "ascending" },

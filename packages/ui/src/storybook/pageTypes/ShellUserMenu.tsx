@@ -110,7 +110,7 @@ export function ShellUserMenu() {
     return (
         <>
             <UserMenu
-                name={session?.userName ?? "Max Mustermann"}
+                name={session?.userName ?? "Alex Muster"}
                 role={session?.userRole ?? "Editor"}
                 open={open}
                 onOpenChange={setOpen}

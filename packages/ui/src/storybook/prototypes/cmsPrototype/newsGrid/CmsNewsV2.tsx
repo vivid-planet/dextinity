@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useMediaQuery } from "../../../../components/appShell/useMediaQuery";
 import { BulkActionBar } from "../../../../components/bulkActionBar/BulkActionBar";
@@ -17,6 +17,7 @@ import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { ScenarioContent } from "../../../scenario";
 import type { ContentStatus } from "../cmsData";
+import { reportState, task } from "../../../../../user-test/bridge";
 import { ArticlePeek } from "./ArticlePeek";
 import { FilterField } from "./FilterField";
 import { type NewsColumnId, sortArticles } from "./newsColumns";
@@ -86,7 +87,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     const [defaultViewId, setDefaultViewId] = useState("all");
     const [activeViewId, setActiveViewId] = useState("all");
     const activeView = views.find((view) => view.id === activeViewId) ?? views[0];
-    const [current, setCurrent] = useState<ViewState>(() => getViewState(activeView));
+    const [current, setCurrent] = useState<ViewState>(() => ({ ...getViewState(activeView), ...task?.start }));
     const [panel, setPanel] = useState<PanelKind | null>(null);
     const [savingAsNew, setSavingAsNew] = useState(false);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -97,6 +98,10 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     const labelledPanelButtons = useMediaQuery("(min-width: 768px)");
     // Beside the preview, which shows the other values of the article, the table narrows to a list to pick from
     const listBesidePreview = direct && wide && panel === "article";
+
+    useEffect(() => {
+        reportState({ articles: scenarioArticles, current, views, openArticleId, statusChanges });
+    });
 
     const saved = getViewState(activeView);
     const dirty = !isSameViewState(saved, current);
@@ -179,6 +184,12 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
     function filterByValue(fieldId: FilterFieldId, value: string) {
         const others = current.filters.filter((condition) => condition.fieldId !== fieldId);
         changeCurrent({ ...current, filters: [...others, { fieldId, values: [value] }] });
+    }
+
+    function changeSelected(status: ContentStatus) {
+        setStatusChanges((existing) => ({ ...existing, ...Object.fromEntries(selectedIds.map((id) => [id, status])) }));
+        addToast({ message: `${selectedIds.length} ${selectedIds.length === 1 ? "article" : "articles"} ${status}` });
+        setSelectedIds([]);
     }
 
     function saveChanges() {
@@ -408,8 +419,8 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                         count={selectedIds.length}
                                         onClear={() => setSelectedIds([])}
                                         actions={[
-                                            { label: "Publish", icon: <Icon name="check" />, onClick: () => setSelectedIds([]) },
-                                            { label: "Archive", icon: <Icon name="archive" />, onClick: () => setSelectedIds([]) },
+                                            { label: "Publish", icon: <Icon name="check" />, onClick: () => changeSelected("published") },
+                                            { label: "Archive", icon: <Icon name="archive" />, onClick: () => changeSelected("archived") },
                                         ]}
                                     />
                                 )}

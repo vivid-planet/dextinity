@@ -61,7 +61,7 @@ function createGetPageAncestors(
 
 export const cmsPrototype: Prototype = {
     appName: "Website CMS",
-    startPageId: "dashboard",
+    startPageId: "news-v4",
     designedPageIds: [
         "dashboard",
         "page-tree",

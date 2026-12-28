@@ -17,7 +17,7 @@ import styles from "./cmsPrototype.module.scss";
 
 const recentlyEdited = [
     { title: "Home", subtitle: "Page · /", href: "#page-tree/home", editor: "Anna Klein", time: "12 min ago" },
-    { title: newsArticles[0].title, subtitle: "News · Product", href: `#news/${newsArticles[0].id}`, editor: "Max Mustermann", time: "1 h ago" },
+    { title: newsArticles[0].title, subtitle: "News · Product", href: `#news/${newsArticles[0].id}`, editor: "Alex Muster", time: "1 h ago" },
     { title: "About us", subtitle: "Page · /about-us", href: "#page-tree/about", editor: "Lena Berger", time: "Yesterday" },
     {
         title: "Content management",
@@ -82,10 +82,10 @@ export function CmsDashboard() {
         <PageTypeShell currentId="dashboard">
             <OverviewLayout
                 eyebrow="Website · Overview"
-                title={`Good morning, ${(session?.userName ?? "Max Mustermann").split(" ")[0]}`}
+                title={`Good morning, ${(session?.userName ?? "Alex Muster").split(" ")[0]}`}
                 summary={
                     <>
-                        Since yesterday, <a href="#page-tree">4 pages were edited</a> and <a href="#news">2 articles published</a>.
+                        Since yesterday, <a href="#page-tree">4 pages were edited</a> and <a href="#news-v4">2 articles published</a>.
                     </>
                 }
                 aside={
@@ -128,7 +128,7 @@ export function CmsDashboard() {
                     title="Unpublished news"
                     meta={`${scheduledRows.length} drafts`}
                     actions={
-                        <Link href="#news" endIcon={<Icon name="arrow-right" />}>
+                        <Link href="#news-v4" endIcon={<Icon name="arrow-right" />}>
                             News
                         </Link>
                     }

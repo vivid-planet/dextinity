@@ -3,6 +3,7 @@ import { Icon } from "../../../components/icon/Icon";
 import type { SideNavGroup, SideNavItem } from "../../../components/sideNav/SideNav";
 import type { TreeNode } from "../../../components/treeView/TreeView";
 import { documentImage, interiorImage, landscapeImage, portraitImage } from "../../sampleImages";
+import { testArticles } from "../../../../user-test/articles";
 import { getOriginalId } from "../../scenario";
 import { getFolderTrail, libraryAssets, libraryFolders } from "./assetLibrary/assetLibraryData";
 import { cmsUsers } from "./users/usersData";
@@ -18,12 +19,7 @@ export const cmsNavGroups: SideNavGroup[] = [
                 label: "Structured data",
                 icon: <Icon name="braces" />,
                 children: [
-                    { id: "news", label: "News", href: "#news" },
-                    { id: "news-v1", label: "News v1", href: "#news-v1" },
-                    { id: "news-v1b", label: "News v1b", href: "#news-v1b" },
-                    { id: "news-v2", label: "News v2", href: "#news-v2" },
-                    { id: "news-v3", label: "News v3", href: "#news-v3" },
-                    { id: "news-v4", label: "News v4", href: "#news-v4" },
+                    { id: "news-v4", label: "News", href: "#news-v4" },
                     { id: "events", label: "Events", href: "#events" },
                     { id: "products", label: "Products", href: "#products" },
                 ],
@@ -142,50 +138,24 @@ export interface NewsArticle {
 
 export const newsCategories = ["Company", "Product", "Events", "Press"];
 
-const newsTitles: [string, string][] = [
-    [
-        "Spring release: faster editing in the page tree",
-        "The new release brings drag and drop to the page tree and a preview that follows the cursor.",
-    ],
-    ["We're opening an office in Graz", "From March, a team of twelve works in the new office close to the main square."],
-    ["Meet us at the Digital Days in Vienna", "Visit our booth and see the new editor live."],
-    ["Analytics now shows conversions per page", "Each page shows the conversions it led to, right in the admin."],
-    ["Our sustainability report 2026", "Less travel, green hosting, and a repair day per quarter."],
-    ["New partner for commerce integrations", "Shops connect in a few clicks, with stock and prices in sync."],
-    ["Behind the scenes: how we test accessibility", "Every component is tested with a screen reader before it ships."],
-    ["Webinar: structured content for editors", "One hour on content types, reuse, and translations."],
-    ["Five questions for our new head of design", "On calm interfaces, fewer settings, and why the details matter."],
-    ["Translations now sync with your agency", "Send pages to translation and get them back as drafts, ready to review."],
-    ["Customer story: a city portal in eight languages", "How a municipality publishes to every district from one admin."],
-    ["Scheduled publishing for every content type", "Pick a date, and the content goes live on its own, with a note to the team."],
-    ["Join our hackathon in June", "Two days, five teams, and a jury from three partner companies."],
-    ["Press release: record year for the platform", "More customers, more editors, and twice as many published pages."],
-    ["Image editing without leaving the admin", "Crop, set a focus point, and add alt text right next to the page."],
-    ["Our apprentices present their projects", "From a chatbot for the canteen to a new booking tool for meeting rooms."],
-    ["Security update for all hosted sites", "We rolled out the update overnight; nothing changes for editors."],
-    ["Recap: the editors' meetup in Salzburg", "Forty editors, a lot of coffee, and the wish list for next year."],
-    ["New: reusable blocks across sites", "Build a block once and use it on every site of the group."],
-    ["The office dog has her own page now", "Meet Luna, who sleeps through every release meeting."],
-];
-
-const authors = ["Anna Klein", "Max Mustermann", "Lena Berger"];
-const statuses: ContentStatus[] = ["published", "published", "unpublished", "published", "archived", "published", "unpublished", "published"];
+const authors = ["Anna Klein", "Alex Muster", "Lena Berger"];
+const statuses: ContentStatus[] = ["published", "published", "unpublished", "published", "archived", "published", "unpublished"];
 const images = [landscapeImage, interiorImage, portraitImage];
 
 // The newest article is from the end of November; the others follow every few days, going back about ten months
-const newestArticleDate = Date.UTC(2026, 10, 28);
+const newestArticleDate = Date.now() - 86_400_000;
 const dayInMilliseconds = 86_400_000;
 
 export const newsArticles: NewsArticle[] = Array.from({ length: 60 }, (_, index) => {
-    const [title, teaser] = newsTitles[index % newsTitles.length];
+    const [title, teaser, category] = testArticles[index];
     return {
         id: `article-${index + 1}`,
-        title: index < newsTitles.length ? title : `${title} (${Math.floor(index / newsTitles.length) + 1})`,
+        title,
         teaser,
-        category: newsCategories[index % newsCategories.length],
+        category,
         author: authors[index % authors.length],
         date: new Date(newestArticleDate - (index * 5 + (index % 3)) * dayInMilliseconds).toISOString().slice(0, 10),
-        status: statuses[index % statuses.length],
+        status: [35, 47].includes(index) ? "unpublished" : statuses[index % statuses.length],
         image: images[index % images.length],
     };
 });
@@ -246,7 +216,7 @@ export const assets: Asset[] = [
         src: portraitImage,
         size: "840 KB",
         dimensions: "1200 × 1600",
-        uploaded: "14.09.2026 by Max Mustermann",
+        uploaded: "14.09.2026 by Alex Muster",
         alt: "Portrait of the CEO",
         usedOn: [{ label: "Team", href: "#page-tree/team" }],
     },
@@ -270,7 +240,7 @@ export const assets: Asset[] = [
         duration: "1:24",
         size: "38 MB",
         dimensions: "1920 × 1080",
-        uploaded: "20.08.2026 by Max Mustermann",
+        uploaded: "20.08.2026 by Alex Muster",
         usedOn: [],
     },
     ...Array.from({ length: 6 }, (_, index): Asset => ({
@@ -316,7 +286,7 @@ export const assets: Asset[] = [
         type: "image",
         src: portraitImage,
         size: "12 KB",
-        uploaded: "01.01.2026 by Max Mustermann",
+        uploaded: "01.01.2026 by Alex Muster",
         alt: "Example Inc.",
         usedOn: [],
     },

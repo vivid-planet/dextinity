@@ -197,13 +197,13 @@ export function today() {
 }
 
 /** The user who is signed in to the prototype. */
-export const currentUserId = "max-mustermann";
+export const currentUserId = "alex-muster";
 
 export const cmsUsers: CmsUser[] = [
     {
-        id: "max-mustermann",
-        name: "Max Mustermann",
-        email: "max.mustermann@pixelwerk.example",
+        id: "alex-muster",
+        name: "Alex Muster",
+        email: "alex.muster@pixelwerk.example",
         source: "zitadel",
         status: "active",
         roles: [{ roleId: "administrator", scope: allSites, overrides: [] }],
@@ -220,7 +220,7 @@ export const cmsUsers: CmsUser[] = [
             {
                 roleId: "editor",
                 scope: allSites,
-                overrides: [{ permissionId: "Page.delete", effect: "revoke", by: "Max Mustermann", date: "3 Nov 2026" }],
+                overrides: [{ permissionId: "Page.delete", effect: "revoke", by: "Alex Muster", date: "3 Nov 2026" }],
             },
         ],
         lastSignIn: "12 min ago",
@@ -236,7 +236,7 @@ export const cmsUsers: CmsUser[] = [
             {
                 roleId: "author",
                 scope: layers({ country: ["at"] }),
-                overrides: [{ permissionId: "News.publish", effect: "grant", by: "Max Mustermann", date: "18 Nov 2026" }],
+                overrides: [{ permissionId: "News.publish", effect: "grant", by: "Alex Muster", date: "18 Nov 2026" }],
             },
         ],
         lastSignIn: "Yesterday, 16:40",

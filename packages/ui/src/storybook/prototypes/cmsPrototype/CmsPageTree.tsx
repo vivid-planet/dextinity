@@ -329,7 +329,7 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                 />
                 {page.id === "newsroom" && (
                     <LinkedContent
-                        href="#news"
+                        href="#news-v4"
                         icon={<Icon name="news" />}
                         title="News"
                         description={`${newsArticles.filter((article) => article.status === "published").length} articles are shown here`}
@@ -1025,7 +1025,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         path: newPage.path,
                         hiddenInMenu: newPage.hiddenInMenu,
                         template: templateFor(newPage.documentType),
-                        editor: "Max Mustermann",
+                        editor: "Alex Muster",
                         edited: "Just now",
                     });
                     setPages(nextPages);

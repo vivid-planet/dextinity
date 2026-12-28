@@ -110,6 +110,18 @@ export const FinderReturnsTheFocus: Story = {
     },
 };
 
+export const FinderScopeIsRemovedWithTheKeyboard: Story = {
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Find a block" }));
+        await userEvent.click(canvas.getByRole("option", { name: /^Hidden blocks/ }));
+        await userEvent.tab({ shift: true });
+        await expect(canvas.getByRole("button", { name: "Remove “Hidden blocks”" })).toHaveFocus();
+        await userEvent.keyboard("{Enter}");
+        await expect(canvas.getByRole("combobox", { name: "Find a block" })).toHaveFocus();
+        await expect(canvas.getByRole("option", { name: /^Hidden blocks/ })).toBeVisible();
+    },
+};
+
 export const InvalidStructuredDataStopsSaving: Story = {
     play: async ({ canvas, canvasElement }) => {
         await userEvent.click(canvas.getByRole("button", { name: /^Apply now/ }));

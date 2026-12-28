@@ -1,4 +1,15 @@
-import { formatDate, formatTime, type IsoDate, isWithin, parseDate } from "./dateValues";
+import {
+    formatDate,
+    formatTime,
+    type IsoDate,
+    isTimeWithin,
+    isWithin,
+    parseDate,
+    parseIsoTime,
+    parseTime,
+    type TimeOfDay,
+    toIsoTime,
+} from "./dateValues";
 
 /**
  * The texts that say why typed text can't be used as a day or time. Part of the date pickers' labels.
@@ -70,6 +81,65 @@ export function readTypedDay(
 /**
  * The message for typed text that isn't a time of day.
  */
-export function invalidTimeMessage(locale: string | undefined, labels: DateInputErrorLabels) {
+export function invalidTimeMessage(locale: string | undefined, labels: Pick<DateInputErrorLabels, "invalidTime">) {
     return labels.invalidTime(formatTime({ hours: 14, minutes: 30 }, locale));
+}
+
+/**
+ * The texts that say why typed text can't be used as a time of day. Part of the time pickers' labels.
+ */
+export interface TimeInputErrorLabels extends Pick<DateInputErrorLabels, "invalidTime" | "timeDisabled"> {
+    /** Shown for a typed time before `min` or after `max`, with the formatted limits that are set. */
+    timeOutOfRange: (min: string | undefined, max: string | undefined) => string;
+}
+
+export const defaultTimeInputErrorLabels: TimeInputErrorLabels = {
+    invalidTime: defaultDateInputErrorLabels.invalidTime,
+    timeDisabled: defaultDateInputErrorLabels.timeDisabled,
+    timeOutOfRange: (min, max) =>
+        min != null && max != null ? `Choose a time from ${min} to ${max}.` : min != null ? `Choose ${min} or later.` : `Choose ${max} or earlier.`,
+};
+
+/**
+ * The result of reading typed text: the time of day, `null` for empty text, or why it can't be used.
+ */
+export type TypedTime = { time: TimeOfDay | null; error?: undefined } | { time?: undefined; error: string };
+
+/**
+ * Reads a typed time of day and checks it against `min`, `max`, and `isTimeDisabled`, all as `HH:mm`.
+ */
+export function readTypedTime(
+    text: string,
+    {
+        locale,
+        min,
+        max,
+        isTimeDisabled,
+        labels,
+    }: {
+        locale: string | undefined;
+        min: string | undefined;
+        max: string | undefined;
+        isTimeDisabled: ((time: string) => boolean) | undefined;
+        labels: TimeInputErrorLabels;
+    },
+): TypedTime {
+    if (text.trim() === "") {
+        return { time: null };
+    }
+    const time = parseTime(text);
+    if (time == null) {
+        return { error: invalidTimeMessage(locale, labels) };
+    }
+    if (!isTimeWithin(time, min, max)) {
+        const formatLimit = (limit: string | undefined) => {
+            const limitTime = parseIsoTime(limit);
+            return limitTime == null ? undefined : formatTime(limitTime, locale);
+        };
+        return { error: labels.timeOutOfRange(formatLimit(min), formatLimit(max)) };
+    }
+    if (isTimeDisabled?.(toIsoTime(time)) === true) {
+        return { error: labels.timeDisabled(formatTime(time, locale)) };
+    }
+    return { time };
 }

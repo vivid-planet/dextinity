@@ -83,7 +83,7 @@ export const WithMoreActions: Story = {
         secondaryActions: [
             { label: "Export", icon: <Icon name="download" />, onClick: fn() },
             { label: "Import …", icon: <Icon name="cloud-upload" />, onClick: fn() },
-            { label: "Archive all closed", icon: <Icon name="archive" />, onClick: fn(), separatorBefore: true },
+            { label: "Archive all closed", icon: <Icon name="archive" />, disabled: true, tooltip: "No job ad is closed", separatorBefore: true },
         ],
     },
     play: async ({ args, canvas }) => {

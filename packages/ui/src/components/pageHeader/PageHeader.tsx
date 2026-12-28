@@ -47,7 +47,9 @@ export interface PageHeaderAction {
     disabled?: boolean;
     /** The keyboard shortcut, in the notation of `useKeyboardShortcut`, shown in the tooltip or the menu. It only shows the hint. */
     keyboardShortcut?: string;
-    /** A tooltip for the button, e.g. what saving applies to. */
+    /**
+     * A tooltip for the button, e.g. what saving applies to. In the menu, it only shows while the action is disabled, as the reason why.
+     */
     tooltip?: string;
     /** `error` for a destructive action such as Delete, in the menu only. */
     color?: "error";
@@ -242,6 +244,7 @@ function ActionsMenu({ actions, label }: { actions: readonly PageHeaderAction[];
                             icon={action.icon}
                             color={action.color}
                             disabled={action.disabled}
+                            disabledReason={action.tooltip}
                             keyboardShortcut={action.keyboardShortcut}
                             onClick={action.onClick}
                         />

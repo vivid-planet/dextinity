@@ -97,6 +97,16 @@ describe("PageHeader", () => {
         expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
     });
 
+    it("explains a disabled action of the menu with its tooltip", () => {
+        render(
+            <PageHeader title="Photo" secondaryActions={[{ label: "Download" }, { label: "Archive", disabled: true, tooltip: "Still in use" }]} />,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "More" }));
+
+        const archive = screen.getByRole("menuitem", { name: "Archive" });
+        expect(document.getElementById(archive.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Still in use");
+    });
+
     it("makes the title editable in place with onTitleChange", () => {
         function EditableHeader() {
             const [title, setTitle] = useState("photo.jpg");

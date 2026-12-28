@@ -32,10 +32,5 @@ export const parameters = {
     },
     docs: {
         toc: { headingSelector: "h2, h3" },
-        source: {
-            // Regenerate the "Show code" snippet from the rendered JSX; the default shows the whole
-            // story object literal for stories with a custom render function.
-            type: "dynamic",
-        },
     },
 };

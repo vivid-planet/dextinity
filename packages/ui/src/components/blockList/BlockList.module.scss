@@ -22,7 +22,7 @@
 .insert {
     position: relative;
     display: grid;
-    place-items: center;
+    place-content: center;
     block-size: var(--dextinity-block-list-insert-height);
 
     &::before {

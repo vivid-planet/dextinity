@@ -7,6 +7,9 @@ import selectionIsInOneBlock from "./selectionIsInOneBlock";
 // Searches for entities in the current selection
 // If entity found, we return the first entity found and a selection of this entity and the text of this entity
 //
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export default function findEntityInCurrentSelection(
     editorState: EditorState,
     entityType: string,

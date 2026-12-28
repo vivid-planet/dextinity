@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 import { MjmlColumn, MjmlSpacer } from "../../../index.js";
 import { createTheme } from "../../../theme/createTheme.js";
+import { MjmlMailRoot } from "../../mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../section/MjmlSection.js";
 import { MjmlText } from "../../text/MjmlText.js";
 import { MjmlWrapper } from "../../wrapper/MjmlWrapper.js";
@@ -45,19 +46,33 @@ export const CustomHeightAndColor: Story = {
 };
 
 export const WithTheme: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: (args) => {
+        const theme = createTheme({
             divider: {
                 height: 2,
                 backgroundColor: "#5B4FC7",
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlSpacer height="16px" />
+                        <MjmlDivider {...args} />
+                        <MjmlSpacer height="16px" />
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
 };
 
 export const WithVariants: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: (args) => {
+        const theme = createTheme({
             divider: {
                 defaultVariant: "thin",
                 variants: {
@@ -65,19 +80,22 @@ export const WithVariants: Story = {
                     thick: { height: { default: 12, mobile: 8 }, backgroundColor: "#222222" },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlSpacer height="16px" />
+                        <MjmlDivider {...args} />
+                        <MjmlSpacer height="16px" />
+                        <MjmlDivider {...args} variant="thick" />
+                        <MjmlSpacer height="16px" />
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: (args) => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlSpacer height="16px" />
-                <MjmlDivider {...args} />
-                <MjmlSpacer height="16px" />
-                <MjmlDivider {...args} variant="thick" />
-                <MjmlSpacer height="16px" />
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const GradientWithFallback: Story = {
@@ -90,8 +108,6 @@ export const GradientWithFallback: Story = {
     },
 };
 
-const columnClassName = "mjmlDividerStory__column";
-
 /**
  * A divider must not break the row it sits in. The three colored columns stay side by side; if the
  * divider's table broke out of its cell, the parser would close the group and section early and the
@@ -100,28 +116,27 @@ const columnClassName = "mjmlDividerStory__column";
 export const StaysInsideANonStackingRow: Story = {
     render: (args) => (
         <MjmlSection indent disableResponsiveBehavior>
-            <MjmlColumn className={columnClassName} backgroundColor="#cfe3f5">
+            <MjmlColumn backgroundColor="#cfe3f5">
                 <MjmlText>First</MjmlText>
             </MjmlColumn>
-            <MjmlColumn className={columnClassName} backgroundColor="#f5e6cf">
+            <MjmlColumn backgroundColor="#f5e6cf">
                 <MjmlText>Second</MjmlText>
                 <MjmlDivider {...args} />
             </MjmlColumn>
-            <MjmlColumn className={columnClassName} backgroundColor="#d9f5cf">
+            <MjmlColumn backgroundColor="#d9f5cf">
                 <MjmlText>Third</MjmlText>
             </MjmlColumn>
         </MjmlSection>
     ),
     play: async ({ canvasElement }) => {
-        const columns = canvasElement.querySelectorAll(`.${columnClassName}`);
-        await expect(columns).toHaveLength(3);
+        const canvas = within(canvasElement);
+        const columns = ["First", "Second", "Third"].map((text) => canvas.getByText(text).closest("[class*='mj-column-per']"));
+        await expect(new Set(columns).size).toBe(3);
 
-        const containingCells = new Set([...columns].map((column) => column.closest("td")));
+        const containingCells = new Set(columns.map((column) => column?.closest("td")));
         await expect(containingCells.size).toBe(1);
     },
 };
-
-const wrapperClassName = "mjmlDividerStory__wrapper";
 
 /**
  * A wrapper's background has to span every section inside it, including ones after a divider. If the
@@ -130,7 +145,7 @@ const wrapperClassName = "mjmlDividerStory__wrapper";
  */
 export const KeepsTheWrapperBackground: Story = {
     render: (args) => (
-        <MjmlWrapper className={wrapperClassName} backgroundColor="#2d4a6e">
+        <MjmlWrapper backgroundColor="#2d4a6e">
             <MjmlSection indent>
                 <MjmlColumn>
                     <MjmlSpacer height="16px" />
@@ -151,8 +166,7 @@ export const KeepsTheWrapperBackground: Story = {
         </MjmlWrapper>
     ),
     play: async ({ canvasElement }) => {
-        const wrapper = canvasElement.querySelector(`.${wrapperClassName}`);
-        await expect(wrapper).not.toBeNull();
-        await expect(wrapper).toHaveTextContent("After the divider");
+        const wrapperBackground = within(canvasElement).getByText("Above the divider").closest("[style*='#2d4a6e']");
+        await expect(wrapperBackground).toHaveTextContent("After the divider");
     },
 };

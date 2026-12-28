@@ -8,6 +8,9 @@ interface IOptions {
     skipNonEmptyBlocks?: boolean;
 }
 // inspired by https://github.com/thibaudcolas/draftjs-filters/blob/master/src/lib/filters/blocks.js#L127
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 const changeBlockType: (blockTypeList: BlockTypeList, blockType: DraftBlockType, options?: IOptions) => FilterEditorStateFn =
     (blockTypeList, blockType = "unstyled", options = {}) =>
     (nextState) => {

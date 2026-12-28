@@ -88,6 +88,7 @@ class TestPageTreeNodeUpdateInput extends PageTreeNodeBaseUpdateInput {
 const users: Record<string, CurrentUser | string> = {
     editor: { id: "editor", name: "Editor" } as CurrentUser,
     editorWithoutAiMode: { id: "editorWithoutAiMode", name: "Editor without AI Mode" } as CurrentUser,
+    editorWithoutPageTree: { id: "editorWithoutPageTree", name: "Editor without page tree" } as CurrentUser,
     system: "system-user",
 };
 
@@ -110,6 +111,7 @@ const accessControlService = {
         permission === CorePermission.aiMode
             ? user.id !== "editorWithoutAiMode"
             : [CorePermission.pageTree, CorePermission.dam].includes(permission as CorePermission) &&
+              !(permission === CorePermission.pageTree && user.id === "editorWithoutPageTree") &&
               Object.entries(scope ?? {}).every(([dimension, value]) => value === (allowedScope as Record<string, string>)[dimension]),
 };
 

@@ -20,6 +20,9 @@ interface IProps extends ThemedComponentBaseProps<{
     maxVisible?: number;
 }
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export function FeaturesButtonGroup(inProps: IProps) {
     const {
         features,

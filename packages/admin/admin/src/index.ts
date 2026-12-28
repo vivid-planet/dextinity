@@ -332,6 +332,62 @@ export { createDextinityTheme } from "./theme/createDextinityTheme";
 export { paletteOptions } from "./theme/paletteOptions";
 export { shadows } from "./theme/shadows";
 export { createTypographyOptions } from "./theme/typographyOptions";
+export { getTipTapRichTextExtensions } from "./tipTapRichTextEditor/buildExtensions";
+export { createEmptyTipTapRichTextContent, isTipTapRichTextEmpty } from "./tipTapRichTextEditor/content";
+export { translateTipTapRichTextContent } from "./tipTapRichTextEditor/contentTranslation";
+export { createJsonDataAttribute as createTipTapRichTextDataAttribute } from "./tipTapRichTextEditor/extensions/jsonDataAttribute";
+export type { TipTapTextAlign } from "./tipTapRichTextEditor/extensions/textBlockAttributes";
+export type {
+    TipTapInlineStyle,
+    TipTapPlaceholder,
+    TipTapRichTextEditorLink,
+    TipTapRichTextEditorLinkFormProps,
+    TipTapRichTextEditorOptions,
+    TipTapRichTextEditorToolbarItemsProps,
+} from "./tipTapRichTextEditor/options";
+export type {
+    TipTapListOptions,
+    TipTapTextBlock,
+    TipTapTextBlockElement,
+    TipTapTextBlockElementProps,
+    TipTapTextBlockStyle,
+    TipTapTextBlockTag,
+} from "./tipTapRichTextEditor/textBlocks";
+export {
+    TipTapRichTextEditor,
+    type TipTapRichTextEditorClassKey,
+    type TipTapRichTextEditorIconMapping,
+    type TipTapRichTextEditorProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditor";
+export {
+    FinalFormTipTapRichTextEditor,
+    type FinalFormTipTapRichTextEditorProps,
+    TipTapRichTextEditorField,
+    type TipTapRichTextEditorFieldProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditorField";
+export {
+    TipTapRichTextEditorFrame,
+    type TipTapRichTextEditorFrameClassKey,
+    type TipTapRichTextEditorFrameProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditorFrame";
+export {
+    TipTapRichTextEditorToolbar,
+    type TipTapRichTextEditorToolbarClassKey,
+    TipTapRichTextEditorToolbarGroup,
+    type TipTapRichTextEditorToolbarGroupClassKey,
+    type TipTapRichTextEditorToolbarGroupProps,
+    type TipTapRichTextEditorToolbarProps,
+    TipTapRichTextEditorToolbarSelect,
+    type TipTapRichTextEditorToolbarSelectClassKey,
+    type TipTapRichTextEditorToolbarSelectOption,
+    type TipTapRichTextEditorToolbarSelectProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditorToolbar";
+export {
+    TipTapRichTextEditorToolbarButton,
+    type TipTapRichTextEditorToolbarButtonClassKey,
+    type TipTapRichTextEditorToolbarButtonProps,
+} from "./tipTapRichTextEditor/TipTapRichTextEditorToolbarButton";
 export { BaseTranslationDialog } from "./translator/BaseTranslationDialog";
 export { ContentTranslationServiceProvider } from "./translator/ContentTranslationServiceProvider";
 export { useContentTranslationService } from "./translator/useContentTranslationService";
+export type { JSONContent as TipTapRichTextContent } from "@tiptap/core";

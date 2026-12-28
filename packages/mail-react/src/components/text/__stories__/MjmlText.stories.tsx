@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { MjmlColumn } from "../../../index.js";
 import { createTheme } from "../../../theme/createTheme.js";
+import { MjmlMailRoot } from "../../mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../section/MjmlSection.js";
 import { MjmlText } from "../MjmlText.js";
 
@@ -26,8 +27,9 @@ export const Default: Story = {
 };
 
 export const WithVariants: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 variants: {
                     heading: { fontSize: "32px", fontWeight: 700, lineHeight: "40px" },
@@ -35,22 +37,26 @@ export const WithVariants: Story = {
                     caption: { fontSize: "12px", lineHeight: "16px", color: "#666666" },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlText variant="heading">Heading variant</MjmlText>
+                        <MjmlText variant="body">Body variant</MjmlText>
+                        <MjmlText variant="caption">Caption variant</MjmlText>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlText variant="heading">Heading variant</MjmlText>
-                <MjmlText variant="body">Body variant</MjmlText>
-                <MjmlText variant="caption">Caption variant</MjmlText>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const ResponsiveVariants: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 variants: {
                     heading: {
@@ -60,44 +66,52 @@ export const ResponsiveVariants: Story = {
                     },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlText variant="heading">Responsive heading — shrinks on mobile</MjmlText>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlText variant="heading">Responsive heading — shrinks on mobile</MjmlText>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const BottomSpacing: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 bottomSpacing: "20px",
                 variants: {
                     heading: { fontSize: "32px", fontWeight: 700, bottomSpacing: { default: "24px", mobile: "16px" } },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlText variant="heading" bottomSpacing>
+                            Heading with bottom spacing
+                        </MjmlText>
+                        <MjmlText bottomSpacing>Base text with bottom spacing</MjmlText>
+                        <MjmlText>Text without bottom spacing</MjmlText>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlText variant="heading" bottomSpacing>
-                    Heading with bottom spacing
-                </MjmlText>
-                <MjmlText bottomSpacing>Base text with bottom spacing</MjmlText>
-                <MjmlText>Text without bottom spacing</MjmlText>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const DefaultVariant: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 defaultVariant: "body",
                 variants: {
@@ -105,14 +119,17 @@ export const DefaultVariant: Story = {
                     heading: { fontSize: "28px", fontWeight: 700 },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection indent>
+                    <MjmlColumn>
+                        <MjmlText>Uses the default &quot;body&quot; variant automatically</MjmlText>
+                        <MjmlText variant="heading">Explicit heading variant</MjmlText>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection indent>
-            <MjmlColumn>
-                <MjmlText>Uses the default &quot;body&quot; variant automatically</MjmlText>
-                <MjmlText variant="heading">Explicit heading variant</MjmlText>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };

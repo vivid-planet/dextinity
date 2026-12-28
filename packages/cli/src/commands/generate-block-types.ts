@@ -24,16 +24,25 @@ export interface TipTapNode {
 }
 `;
 
-function writeField(field: BlockMetaField, blockNamePostfix: string) {
-    content += `${field.name}: `;
-    writeFieldType(field, blockNamePostfix);
+type FieldOptions = {
+    blockNamePostfix: string;
+    allowNullAndUndefined: boolean;
+};
+
+function writeField(field: BlockMetaField, options: FieldOptions) {
+    content += field.name;
+    if (field.nullable && options.allowNullAndUndefined) {
+        content += "?";
+    }
+    content += ": ";
+    writeFieldType(field, options);
     if (field.nullable) {
         content += " | null";
     }
     content += ";\n";
 }
 
-function writeFieldType(field: BlockMetaField, blockNamePostfix: string) {
+function writeFieldType(field: BlockMetaField, options: FieldOptions) {
     if (field.kind === "String") {
         content += "string";
 
@@ -67,27 +76,27 @@ function writeFieldType(field: BlockMetaField, blockNamePostfix: string) {
         const enumType = `"${field.enum.join('" | "')}"`;
         content += field.array ? `(${enumType})[]` : enumType;
     } else if (field.kind === "Block") {
-        content += `${field.block}${blockNamePostfix}`;
+        content += `${field.block}${options.blockNamePostfix}`;
     } else if (field.kind === "OneOfBlocks") {
         if (Object.values(field.blocks).length < 1) {
             content += "{}";
         } else {
             content += Object.values(field.blocks)
                 .map((i) => {
-                    return `${i}${blockNamePostfix}`;
+                    return `${i}${options.blockNamePostfix}`;
                 })
                 .join(" | ");
         }
     } else if (field.kind === "NestedObject") {
         content += "{\n";
         for (const nestedField of field.object.fields) {
-            writeField(nestedField, blockNamePostfix);
+            writeField(nestedField, options);
         }
         content += "}\n";
     } else if (field.kind === "NestedObjectList") {
         content += "Array<{\n";
         for (const nestedField of field.object.fields) {
-            writeField(nestedField, blockNamePostfix);
+            writeField(nestedField, options);
         }
         content += "}>\n";
     }
@@ -97,6 +106,7 @@ type Options = {
     inputs: boolean;
     inputFile: string;
     outputFile: string;
+    allowNullAndUndefined: boolean;
 };
 
 const generateAllBlockNames = (blockMeta: BlockMeta[]): string => {
@@ -114,6 +124,7 @@ const generateBlockTypes = new Command("generate-block-types")
     .option("--inputs", "include block inputs")
     .option("--input-file <inputFile>", "file to read block meta from", "block-meta.json")
     .option("--output-file <outputFile>", "file to write block types to", "./src/blocks.generated.ts")
+    .option("--allow-null-and-undefined", "generate nullable fields as `field?: T | null`", false)
     .action(async (options: Options) => {
         const blockMeta = await readFile(options.inputFile).then((fileContents) => JSON.parse(fileContents.toString()) as BlockMeta[]);
 
@@ -122,7 +133,7 @@ const generateBlockTypes = new Command("generate-block-types")
         sortedBlockMeta.forEach((block) => {
             content += `export interface ${block.name}BlockData {\n`;
             block.fields.forEach((field) => {
-                writeField(field, "BlockData");
+                writeField(field, { blockNamePostfix: "BlockData", allowNullAndUndefined: options.allowNullAndUndefined });
             });
             content += "}\n";
         });
@@ -131,7 +142,7 @@ const generateBlockTypes = new Command("generate-block-types")
             sortedBlockMeta.forEach((block) => {
                 content += `export interface ${block.name}BlockInput {\n`;
                 block.inputFields.forEach((field) => {
-                    writeField(field, "BlockInput");
+                    writeField(field, { blockNamePostfix: "BlockInput", allowNullAndUndefined: options.allowNullAndUndefined });
                 });
                 content += "}\n";
             });

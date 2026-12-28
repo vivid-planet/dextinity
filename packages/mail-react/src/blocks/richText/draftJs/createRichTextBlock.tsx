@@ -108,6 +108,8 @@ function renderRichTextContent({
  *     },
  * });
  * ```
+ *
+ * @deprecated Use `createTipTapRichTextBlock` instead.
  */
 export function createRichTextBlock<TLinkTypes extends Record<string, unknown> = Record<string, unknown>>(
     options: CreateRichTextBlockOptions<TLinkTypes> = {},

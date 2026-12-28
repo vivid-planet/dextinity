@@ -33,6 +33,12 @@
             "rule": "Documentation must describe what exists now. Flag sentences that promise features or documentation that don't exist yet, e.g. \"will support\", \"is planned\", \"in the future\", \"future versions will\" or \"will be covered by future documentation\". Suggest describing the current state or limitation instead. Announcements of a decided deprecation or removal are fine, as are warnings that an experimental API may change. Migration guides are excluded.",
             "scope": ["docs/docs/**"],
             "severity": "medium"
+        },
+        {
+            "id": "mail-react-story-code-in-render",
+            "rule": "Storybook shows only the `render` function of a story as its code. Flag a story without the `!manifest` tag whose `render` uses a top-level declaration of its file other than an import, or where the story or its meta sets `decorators` or `parameters.theme`. The Storybook section of packages/mail-react/README.md says how to fix it.",
+            "scope": ["packages/mail-react/src/**/*.stories.tsx"],
+            "severity": "medium"
         }
     ]
 }

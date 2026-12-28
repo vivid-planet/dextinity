@@ -119,6 +119,10 @@ export { RootBlockDataScalar } from "./blocks/rootBlocks/root-block-data.scalar.
 export { RootBlockInputScalar } from "./blocks/rootBlocks/root-block-input.scalar.js";
 export { blockToMikroOrmFullText, getSearchTextFromBlock, type SearchText, type WeightedSearchText } from "./blocks/search/get-search-text.js";
 export {
+    createDraftJsToTipTapRichTextConverter,
+    type DraftJsToTipTapRichTextConverterOptions,
+} from "./blocks/tipTap/createDraftJsToTipTapRichTextConverter.js";
+export {
     createTipTapRichTextBlock,
     type CreateTipTapRichTextBlockOptions,
     type TipTapRichTextBlockContent,
@@ -126,6 +130,7 @@ export {
     type TipTapTextBlockStyle,
     type TipTapTextBlockTag,
 } from "./blocks/tipTap/createTipTapRichTextBlock.js";
+export { IsTipTapRichText, type IsTipTapRichTextOptions, type TipTapRichTextContent } from "./blocks/tipTap/isTipTapRichText.js";
 export { transformToBlockSaveIndex } from "./blocks/transformToBlockSaveIndex/transformToBlockSaveIndex.js";
 export { IsLinkTarget } from "./blocks/validator/is-link-target.validator.js";
 export { VimeoVideoBlock } from "./blocks/vimeo-video.block.js";

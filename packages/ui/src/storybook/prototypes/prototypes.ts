@@ -1,6 +1,8 @@
 import { getCmsPageLabel } from "./cmsPrototype/cmsData";
 import { getContentLibraryPageLabel } from "./contentLibraryPrototype/contentLibraryData";
 import { contentLibraryMenus } from "./contentLibraryPrototype/contentLibraryOptions";
+import { getHistoryPageLabel } from "./historyPrototype/historyData";
+import { historyMenus } from "./historyPrototype/historyOptions";
 
 /** A switch between the cases of a prototype, e.g. the user's role, which isn't part of its design. */
 export interface PrototypeMenu {
@@ -79,4 +81,21 @@ export const contentLibraryPrototype: Prototype = {
     ],
     getPageLabel: getContentLibraryPageLabel,
     menus: contentLibraryMenus,
+};
+
+export const historyPrototype: Prototype = {
+    appName: "Product Catalog",
+    startPageId: "history",
+    designedPageIds: [
+        "products",
+        "products/liftwork-pro",
+        "products/desk-lamp",
+        "history",
+        "history/liftwork-pro",
+        "history/desk-lamp",
+        "history/focus-mini",
+        "history/example-woodworks",
+    ],
+    getPageLabel: getHistoryPageLabel,
+    menus: historyMenus,
 };

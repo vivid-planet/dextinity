@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { CmsPrototype } from "../cmsPrototype/CmsPrototype";
 import { ContentLibraryPrototype } from "../contentLibraryPrototype/ContentLibraryPrototype";
+import { HistoryPrototype } from "../historyPrototype/HistoryPrototype";
 
 /**
  * Clickable prototypes of whole apps, to get a feel for the user experience: the navigation opens the pages, which are the live
@@ -35,4 +36,14 @@ export const Cms: Story = {
  */
 export const ContentLibrary: Story = {
     render: () => <ContentLibraryPrototype />,
+};
+
+/**
+ * The history of changes in a product catalog: the overview lists what changed in all products and manufacturers, and a row opens the
+ * history of its item at this change, with the old and the new values. In the form of a product, the same history opens in a dialog;
+ * what is published there appears in the history. Storybook's toolbar, or a menu of the Workbench, switches whether changes that one
+ * person published in quick succession count as one.
+ */
+export const ChangeHistory: Story = {
+    render: () => <HistoryPrototype />,
 };

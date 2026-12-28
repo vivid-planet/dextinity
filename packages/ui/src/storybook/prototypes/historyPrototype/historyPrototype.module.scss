@@ -1,0 +1,339 @@
+@use "../../../theme/forcedColors" as forced-colors;
+
+// Cells
+
+.itemCell {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    line-height: var(--dextinity-typography-body-line-height);
+}
+
+.itemName {
+    color: var(--dextinity-color-text);
+    font-weight: var(--dextinity-font-weight-medium);
+}
+
+.secondLine,
+.assistant {
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.personCell {
+    display: inline-flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    min-inline-size: 0;
+}
+
+.changeCell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-0-5) var(--dextinity-space-2);
+    align-items: baseline;
+}
+
+.changePreview {
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.assistant {
+    display: inline-flex;
+    gap: var(--dextinity-space-1);
+    align-items: center;
+}
+
+// Values before and after
+
+.diff {
+    white-space: pre-wrap;
+}
+
+.diffValues {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-1) var(--dextinity-space-1-5);
+    align-items: center;
+}
+
+.diffArrow {
+    color: var(--dextinity-color-text-subtle);
+}
+
+.removed,
+.added {
+    padding: 1px var(--dextinity-space-1);
+    border-radius: var(--dextinity-radius-small);
+    box-decoration-break: clone;
+}
+
+.removed {
+    background: var(--dextinity-color-danger-soft);
+    color: var(--dextinity-color-danger-text);
+}
+
+.added {
+    background: var(--dextinity-color-success-soft);
+    color: var(--dextinity-color-success-text);
+    text-decoration: none;
+
+    @media (forced-colors: active) {
+        text-decoration: underline;
+    }
+}
+
+.empty {
+    color: var(--dextinity-color-text-subtle);
+    font-style: italic;
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+// Timeline
+
+.dialogBody:focus-visible {
+    outline: none;
+    border-radius: var(--dextinity-radius-item);
+    box-shadow: var(--dextinity-focus-ring);
+
+    @include forced-colors.focus-ring(-2px);
+}
+
+.timeline {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-6);
+    font-size: var(--dextinity-typography-body-size);
+    line-height: var(--dextinity-typography-body-line-height);
+}
+
+.day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+}
+
+.dayTitle {
+    margin: 0;
+    color: var(--dextinity-color-text-subtle);
+    font-family: var(--dextinity-font-family-mono);
+    font-size: var(--dextinity-typography-label-size);
+    font-weight: var(--dextinity-font-weight-regular);
+    letter-spacing: var(--dextinity-typography-label-letter-spacing);
+    text-transform: var(--dextinity-typography-label-text-transform);
+}
+
+.entries,
+.saves {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.entry {
+    --_rail: 28px;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--_rail) minmax(0, 1fr);
+    gap: var(--dextinity-space-3);
+    // The mark reaches a little beyond the content, so that marked and unmarked entries line up
+    margin-inline: calc(-1 * var(--dextinity-space-2));
+    padding: var(--dextinity-space-2);
+    border-radius: var(--dextinity-radius-row);
+
+    // The line from this entry's avatar to the next one's
+    &:not(:last-child)::before {
+        content: "";
+        position: absolute;
+        inset-block: calc(var(--dextinity-space-2) + var(--_rail) + var(--dextinity-space-1)) calc(-1 * var(--dextinity-space-1));
+        inset-inline-start: calc(var(--dextinity-space-2) + var(--_rail) / 2);
+        inline-size: var(--dextinity-line-width);
+        background: var(--dextinity-color-line-strong);
+
+        @include forced-colors.fill;
+    }
+
+    &[data-marked] {
+        background: var(--dextinity-color-accent-soft);
+
+        --dextinity-avatar-background: var(--dextinity-color-surface);
+
+        @media (forced-colors: active) {
+            outline: 2px solid Highlight;
+        }
+    }
+}
+
+.entryBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-1);
+    min-inline-size: 0;
+    padding-block-end: var(--dextinity-space-2);
+}
+
+.entryHead {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    min-block-size: 28px;
+}
+
+.entryTitle {
+    margin: 0;
+    color: var(--dextinity-color-text-subtle);
+}
+
+.person {
+    color: var(--dextinity-color-text);
+    font-weight: var(--dextinity-font-weight-medium);
+}
+
+.verb {
+    font-weight: var(--dextinity-font-weight-medium);
+
+    &[data-type="changed"] {
+        font-weight: inherit;
+    }
+
+    &[data-type="created"] {
+        color: var(--dextinity-color-success-text);
+    }
+
+    &[data-type="deleted"] {
+        color: var(--dextinity-color-danger-text);
+    }
+}
+
+.entryTime,
+.saveTime {
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+    font-variant-numeric: tabular-nums;
+}
+
+.entryTime {
+    margin-inline-start: auto;
+}
+
+.entryMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-1) var(--dextinity-space-3);
+    margin: 0;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+// One width for the field names of all entries, so that the values line up from entry to entry
+.fields {
+    grid-template-columns: 120px minmax(0, 1fr);
+
+    --dextinity-key-value-list-row-padding: var(--dextinity-space-1-5);
+
+    > :first-child,
+    > :nth-child(2) {
+        border-block-start: 0;
+    }
+}
+
+.fieldValue {
+    display: flex;
+    flex: 1;
+    gap: var(--dextinity-space-3);
+    align-items: baseline;
+    justify-content: space-between;
+    min-inline-size: 0;
+}
+
+.fieldPerson {
+    flex: none;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.entryActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dextinity-space-1);
+    // Lines the text of the first button up with the fields
+    margin-inline-start: calc(-1 * var(--dextinity-density-control-padding-small));
+}
+
+.saves {
+    padding-inline: var(--dextinity-space-3);
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+
+    @include forced-colors.edge;
+}
+
+.save {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--dextinity-space-1) var(--dextinity-space-4);
+    align-items: baseline;
+    padding-block: var(--dextinity-space-2);
+
+    // The line separates the saves, not the fields of one
+    --dextinity-key-value-list-divider: 0;
+
+    & + & {
+        border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    }
+}
+
+.people {
+    padding-block-start: var(--dextinity-space-1);
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+}
+
+@container (width < 460px) {
+    .fields {
+        grid-template-columns: minmax(0, 1fr);
+
+        > dt {
+            padding-block-end: 0;
+        }
+
+        > dd {
+            padding-block-start: var(--dextinity-space-0-5);
+            border-block-start: 0;
+        }
+    }
+
+    .save {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fieldValue {
+        flex-wrap: wrap;
+        gap: var(--dextinity-space-1) var(--dextinity-space-3);
+    }
+}
+
+// Product form
+
+.showHistory {
+    margin-block-start: var(--dextinity-space-3);
+}
+
+.formRow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: var(--dextinity-density-form-gap);
+}

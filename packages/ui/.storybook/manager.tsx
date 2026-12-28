@@ -8,6 +8,7 @@ import { colorSchemeSetting } from "../src/storybook/colorScheme";
 import { densitySetting } from "../src/storybook/density";
 import { keyboardPlatformSetting } from "../src/storybook/keyboardPlatform";
 import { contentLibraryMenus, contentLibraryStoryId } from "../src/storybook/prototypes/contentLibraryPrototype/contentLibraryOptions";
+import { historyMenus, historyStoryId } from "../src/storybook/prototypes/historyPrototype/historyOptions";
 import { StyleSourcePanel } from "./StyleSourcePanel";
 
 addons.setConfig({
@@ -37,6 +38,7 @@ const toolbarSettings = [
         setting,
         storyId: contentLibraryStoryId,
     })),
+    ...historyMenus.map(({ key, label, setting }) => ({ id: `history-${key}`, title: label, setting, storyId: historyStoryId })),
 ];
 
 for (const { id, title, setting, storyId } of toolbarSettings) {

@@ -6,7 +6,7 @@ import { useThemePortalContainer } from "../../utils/themePortalContainer";
 import { Icon } from "../icon/Icon";
 import { closestTimeIndex, formatTime, isTimeWithin, parseIsoTime, type TimeOfDay, timesOfDay, timeStepMinutes } from "./dateValues";
 import styles from "./TimePopover.module.scss";
-import { usePopupTabOut } from "./usePopupTabOut";
+import { usePopupCloseFocus } from "./usePopupCloseFocus";
 
 interface TimePopoverProps {
     open: boolean;
@@ -73,7 +73,7 @@ export function TimePopover({
     const [wasOpen, setWasOpen] = useState(false);
     const moveFocusRef = useRef(false);
     const typeAheadRef = useRef({ text: "", timeout: 0 });
-    const tabOut = usePopupTabOut({ trigger: anchor, finalFocus, onClose: () => onOpenChange(false) });
+    const closeFocus = usePopupCloseFocus({ trigger: anchor, finalFocus, onOpenChange });
 
     if (open !== wasOpen) {
         setWasOpen(open);
@@ -145,7 +145,7 @@ export function TimePopover({
     };
 
     return (
-        <BasePopover.Root open={open} onOpenChange={(nextOpen) => onOpenChange(nextOpen)}>
+        <BasePopover.Root open={open} onOpenChange={closeFocus.onOpenChange}>
             <BasePopover.Trigger ref={anchorRef} type="button" className={triggerClassName} aria-label={triggerLabel} disabled={disabled}>
                 <Icon name="clock" />
             </BasePopover.Trigger>
@@ -161,13 +161,13 @@ export function TimePopover({
                     <BasePopover.Popup
                         className={styles.popup}
                         aria-labelledby={labelledBy}
-                        onKeyDown={tabOut.onKeyDown}
+                        onKeyDown={closeFocus.onKeyDown}
                         initialFocus={() => {
                             const option = listRef.current?.querySelector<HTMLElement>("[data-focus-target]");
                             option?.scrollIntoView({ block: "center" });
                             return option ?? true;
                         }}
-                        finalFocus={tabOut.finalFocus}
+                        finalFocus={closeFocus.finalFocus}
                     >
                         <div ref={listRef} role="listbox" aria-labelledby={labelledBy} className={styles.list} onKeyDown={onKeyDown}>
                             {times.map((time, index) => {

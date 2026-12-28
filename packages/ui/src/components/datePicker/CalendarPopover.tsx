@@ -7,7 +7,7 @@ import { FieldContextReset } from "../field/fieldContext";
 import { Icon } from "../icon/Icon";
 import { Calendar, type CalendarProps } from "./Calendar";
 import styles from "./Calendar.module.scss";
-import { usePopupTabOut } from "./usePopupTabOut";
+import { usePopupCloseFocus } from "./usePopupCloseFocus";
 
 interface CalendarPopoverProps extends CalendarProps {
     open: boolean;
@@ -38,10 +38,10 @@ export function CalendarPopover({
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLButtonElement>();
     const fieldBox = anchor?.parentElement ?? null;
     const popupRef = useRef<HTMLDivElement>(null);
-    const tabOut = usePopupTabOut({ trigger: anchor, finalFocus, onClose: () => onOpenChange(false) });
+    const closeFocus = usePopupCloseFocus({ trigger: anchor, finalFocus, onOpenChange });
 
     return (
-        <BasePopover.Root open={open} onOpenChange={(nextOpen) => onOpenChange(nextOpen)}>
+        <BasePopover.Root open={open} onOpenChange={closeFocus.onOpenChange}>
             <BasePopover.Trigger ref={anchorRef} type="button" className={triggerClassName} aria-label={triggerLabel} disabled={disabled}>
                 <Icon name="calendar" />
             </BasePopover.Trigger>
@@ -59,9 +59,9 @@ export function CalendarPopover({
                             ref={popupRef}
                             className={styles.popup}
                             aria-labelledby={labelledBy}
-                            onKeyDown={tabOut.onKeyDown}
+                            onKeyDown={closeFocus.onKeyDown}
                             initialFocus={() => popupRef.current?.querySelector<HTMLElement>("[data-focus-target]") ?? true}
-                            finalFocus={tabOut.finalFocus}
+                            finalFocus={closeFocus.finalFocus}
                         >
                             <Calendar {...calendarProps} />
                         </BasePopover.Popup>

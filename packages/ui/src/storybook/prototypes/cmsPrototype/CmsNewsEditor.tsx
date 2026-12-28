@@ -54,7 +54,7 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
     const status = article?.status === "archived" ? "archived" : published ? "published" : "unpublished";
 
     return (
-        <PageTypeShell currentId="news">
+        <PageTypeShell currentId="news-v4">
             <EditLayout
                 variant="formWithPreview"
                 header={

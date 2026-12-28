@@ -7,12 +7,17 @@ export interface GridState {
     views: NewsView[];
     openArticleId: string | null;
     statusChanges: Record<string, string>;
+    /** The article whose detail page was opened last. */
+    detailArticleId?: string;
 }
+/** What a click on a row opens: the preview beside the list, or the detail page. */
+export type OpenVariant = "preview" | "direct";
 export interface Task {
     id: string;
     topic: string;
     text: string;
     start?: Partial<ViewState>;
+    variant?: OpenVariant;
     solved: (state: GridState) => boolean;
 }
 
@@ -23,7 +28,7 @@ const shows = (state: GridState, view: Pick<ViewState, "filters" | "search">, wa
 const isRecent = (article: NewsArticle) => (Date.now() - new Date(article.date).getTime()) / 86_400_000 <= 90;
 const view = (state: GridState, id: string) => state.views.find((candidate) => candidate.id === id);
 
-export const tasks: Task[] = [
+const gridTasks: Task[] = [
     {
         id: "search",
         topic: "Suche",
@@ -96,13 +101,43 @@ export const tasks: Task[] = [
             return drafts != null && shows(state, drafts, (a) => a.author === currentUser && a.status !== "published");
         },
     },
+];
+
+const opensArticle = (title: string) => (state: GridState) => state.articles.find((article) => article.title.startsWith(title))?.id === state.detailArticleId;
+
+/** Two similar tasks, so that everybody compares the variants with articles they haven't seen yet. */
+const openingRounds: Omit<Task, "id" | "topic">[] = [
     {
-        id: "preview",
-        topic: "Durchsehen und veröffentlichen",
-        text: "Einer der noch nicht veröffentlichten „Events“-Artikel kündigt im Kurztext einen Termin am 12. März an. Schau die Artikel nacheinander an, ohne die Liste zu verlassen, und veröffentliche genau diesen.",
-        solved: (state) => {
-            const wanted = state.articles.find((article) => article.teaser.startsWith("12 March"));
-            return wanted != null && JSON.stringify(state.statusChanges) === JSON.stringify({ [wanted.id]: "published" });
+        text: "Variante 1 von 2: Die Liste zeigt noch nicht veröffentlichte „Events“-Artikel. Eines dieser Events ist schon ausgebucht, das steht aber nur im Kurztext. Finde den Artikel und öffne ihn zum Bearbeiten, damit du es im Titel ergänzen könntest.",
+        start: {
+            filters: [
+                { fieldId: "category", values: ["Events"] },
+                { fieldId: "status", values: ["unpublished"] },
+            ],
         },
+        solved: opensArticle("Breakfast talk"),
+    },
+    {
+        text: "Variante 2 von 2, hier öffnen sich Artikel anders: Die Liste zeigt veröffentlichte „Events“-Artikel. Eines dieser Events wurde verschoben, das steht aber nur im Kurztext. Finde den Artikel und öffne ihn zum Bearbeiten, damit du es im Titel ergänzen könntest.",
+        start: {
+            filters: [
+                { fieldId: "category", values: ["Events"] },
+                { fieldId: "status", values: ["published"] },
+            ],
+        },
+        solved: opensArticle("Training days"),
     },
 ];
+
+const variantLabels: Record<OpenVariant, string> = { preview: "mit Vorschau", direct: "ohne Vorschau" };
+
+function getOpeningTask(variant: OpenVariant, round: number): Task {
+    return { ...openingRounds[round], id: `open-${variant}-${round + 1}`, topic: `Artikel öffnen, ${variantLabels[variant]}`, variant };
+}
+
+/** The tasks of a person, who starts with either of the variants. */
+export function getTasks(firstVariant: OpenVariant): Task[] {
+    return [...gridTasks, getOpeningTask(firstVariant, 0), getOpeningTask(firstVariant === "preview" ? "direct" : "preview", 1)];
+}
+
+export const allTasks = [...getTasks("preview"), ...getTasks("direct")];

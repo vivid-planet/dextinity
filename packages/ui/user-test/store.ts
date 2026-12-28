@@ -22,7 +22,7 @@ declare global {
 }
 
 export type SaveStatus = "connecting" | "saving" | "saved" | "error" | "readonly";
-export interface Response extends Pick<State, "experience" | "answers" | "final" | "priorities" | "startedAt" | "finishedAt"> {
+export interface Response extends Pick<State, "experience" | "answers" | "final" | "priorities" | "firstVariant" | "comparison" | "startedAt" | "finishedAt"> {
     id: string;
     owner: boolean;
 }
@@ -53,13 +53,13 @@ export function useStore(state: State) {
         })().catch(() => setStatus("readonly"));
     }, []);
 
-    const { step, index, experience, answers, final, priorities, startedAt, finishedAt } = state;
+    const { step, index, experience, answers, final, priorities, firstVariant, comparison, startedAt, finishedAt } = state;
     // Typing doesn't save: the answers go out with the step that follows
     useEffect(() => {
         if (person == null || startedAt == null || step === "results") {
             return;
         }
-        const data = { version: 2, owner: person.owner, step, index, experience, answers, final, priorities, startedAt, finishedAt };
+        const data = { version: 3, owner: person.owner, step, index, experience, answers, final, priorities, firstVariant, comparison, startedAt, finishedAt };
         const write = ++latest.current;
         const report = (result: SaveStatus) => write === latest.current && setStatus(result);
         setStatus("saving");

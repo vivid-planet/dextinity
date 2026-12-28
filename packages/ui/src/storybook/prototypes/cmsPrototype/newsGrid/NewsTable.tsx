@@ -27,6 +27,7 @@ import { MenuItem } from "../../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../../components/menu/MenuSeparator";
 import { Popover } from "../../../../components/popover/Popover";
 import { TableRowButton } from "../../../../components/table/TableRowButton";
+import { TableRowLink } from "../../../../components/table/TableRowLink";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { actionsColumn } from "../../../../table/table/actionsColumn";
 import { selectionColumn } from "../../../../table/table/selectionColumn";
@@ -52,7 +53,7 @@ interface NewsTableContextValue {
     onColumnIdsChange: (columnIds: NewsColumnId[]) => void;
     columnSortable: ReturnType<typeof useSortable<NewsColumnId>>;
     openRowId: string | undefined;
-    onOpenRow: (articleId: string) => void;
+    onOpenRow?: (articleId: string) => void;
     onFilterByValue: (fieldId: FilterFieldId, value: string) => void;
 }
 
@@ -68,13 +69,20 @@ function useNewsTableContext() {
 
 function NewsCell({ column, article }: { column: NewsColumn; article: NewsArticle }) {
     const { firstColumnId, openRowId, onOpenRow, onFilterByValue } = useNewsTableContext();
+    if (column.id === firstColumnId && onOpenRow == null) {
+        return (
+            <TableRowLink href={`#news/${article.id}`} data-row-id={article.id}>
+                {column.render(article)}
+            </TableRowLink>
+        );
+    }
     if (column.id === firstColumnId) {
         return (
             <TableRowButton
                 aria-label={`Preview ${article.title}`}
                 aria-expanded={article.id === openRowId}
                 data-row-id={article.id}
-                onClick={() => onOpenRow(article.id)}
+                onClick={() => onOpenRow?.(article.id)}
             >
                 {column.render(article)}
             </TableRowButton>
@@ -391,8 +399,8 @@ interface NewsTableProps {
     emptyState: ReactNode;
     /** The article that is open in the preview, marked in the table. */
     openRowId?: string;
-    /** Opens an article in the preview next to the table. */
-    onOpenRow: (articleId: string) => void;
+    /** Opens an article in the preview next to the table; without it, a row links to the article's detail page. */
+    onOpenRow?: (articleId: string) => void;
     /** Filters by the value of a cell, from the button in the cells of filterable columns. */
     onFilterByValue: (fieldId: FilterFieldId, value: string) => void;
 }

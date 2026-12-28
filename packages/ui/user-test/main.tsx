@@ -8,7 +8,7 @@ import { Button } from "../src/components/button/Button";
 import { ProgressBar } from "../src/components/progressBar/ProgressBar";
 import { Textarea } from "../src/components/textarea/Textarea";
 import { type Response, type SaveStatus, useResponses, useStore } from "./store";
-import { tasks } from "./tasks";
+import { getTasks, type OpenVariant } from "./tasks";
 
 type Step = "intro" | "task" | "feedback" | "final" | "summary" | "results";
 export interface Answer {
@@ -26,18 +26,21 @@ export interface State {
     answers: Record<string, Answer>;
     final: Record<string, string>;
     priorities: string[];
+    /** Drawn once per person, so that neither variant profits from coming second. */
+    firstVariant: OpenVariant;
+    comparison: Partial<Record<"preferred" | "reason" | "doubleClick", string>>;
     startedAt: string | null;
     finishedAt: string | null;
 }
 
-const storageKey = "news-user-test-2";
-const emptyState: State = { step: "intro", index: 0, experience: "", answers: {}, final: {}, priorities: [], startedAt: null, finishedAt: null };
+const storageKey = "news-user-test-3";
+const createState = (): State => ({ step: "intro", index: 0, experience: "", answers: {}, final: {}, priorities: [], firstVariant: Math.random() < 0.5 ? "preview" : "direct", comparison: {}, startedAt: null, finishedAt: null });
 
 function loadState(): State {
     try {
-        return { ...emptyState, ...JSON.parse(localStorage.getItem(storageKey) ?? "{}") };
+        return { ...createState(), ...JSON.parse(localStorage.getItem(storageKey) ?? "{}") };
     } catch {
-        return emptyState;
+        return createState();
     }
 }
 
@@ -61,6 +64,12 @@ const priorities = [
     "Einträge direkt in der Liste bearbeiten",
     "Liste exportieren",
 ];
+const variantDescriptions: Record<OpenVariant, string> = {
+    preview: "Mit Vorschau: Ein Klick zeigt den Artikel neben der Liste",
+    direct: "Ohne Vorschau: Ein Klick öffnet den Artikel gleich zum Bearbeiten",
+};
+const noPreference = "Kein Unterschied für mich";
+const doubleClickOptions = ["Ja, und ich habe es benutzt", "Nein, finde ich aber praktisch", "Nein, brauche ich auch nicht"];
 const maxPriorities = 3;
 const difficulties = ["Sehr leicht", "Eher leicht", "Mittel", "Eher schwer", "Sehr schwer"];
 const experiences = ["Fast täglich", "Ab und zu", "Kaum oder nie"];
@@ -68,6 +77,7 @@ const experiences = ["Fast täglich", "Ab und zu", "Kaum oder nie"];
 function App() {
     const [state, setState] = useState(loadState);
     const { step, index, answers } = state;
+    const tasks = getTasks(state.firstVariant);
     const task = tasks[index];
     const answer = answers[task.id];
     const frameRef = useRef<HTMLIFrameElement>(null);
@@ -75,6 +85,7 @@ function App() {
     const { status, owner, retry } = useStore(state);
     const run = useRef({ solved: false, clicks: [] as string[], startedAt: Date.now() });
     const patch = (change: Partial<State>) => setState((current) => ({ ...current, ...change }));
+    const patchComparison = (change: State["comparison"]) => patch({ comparison: { ...state.comparison, ...change } });
     const patchAnswer = (change: Partial<Answer>) => patch({ answers: { ...answers, [task.id]: { ...answer, ...change } } });
 
     useEffect(() => {
@@ -226,7 +237,7 @@ function App() {
                         <h1>Hilf uns, Filter für Data Grids besser zu machen</h1>
                         <p>
                             Du bekommst {tasks.length} kleine Aufgaben und löst sie direkt in einem Prototyp. Nach jeder Aufgabe fragen wir kurz, wie es dir
-                            ging. Plane dafür etwa 20 Minuten ein, am besten am Laptop oder am großen Bildschirm.
+                            ging. Plane dafür etwa 25 Minuten ein, am besten am Laptop oder am großen Bildschirm.
                         </p>
                         <ul>
                             <li>
@@ -259,7 +270,6 @@ function App() {
                             </p>
                         )}
                         <Button
-                            size="large"
                             disabled={state.experience === "" || status === "readonly"}
                             onClick={() => openTask(0)}
                         >
@@ -276,6 +286,35 @@ function App() {
                         }}
                     >
                         <h1>Geschafft! Zum Schluss noch dein Eindruck</h1>
+                        <h2>Die zwei Varianten aus den letzten beiden Aufgaben</h2>
+                        <Choice
+                            legend="Welche würdest du lieber jeden Tag nutzen?"
+                            name="preferred"
+                            stacked
+                            options={[
+                                ...[state.firstVariant, state.firstVariant === "preview" ? ("direct" as const) : ("preview" as const)].map(
+                                    (variant) => variantDescriptions[variant],
+                                ),
+                                noPreference,
+                            ]}
+                            value={state.comparison.preferred ?? ""}
+                            onChange={(preferred) => patchComparison({ preferred })}
+                        />
+                        <Question
+                            id="reason"
+                            label="Warum?"
+                            value={state.comparison.reason ?? ""}
+                            onChange={(reason) => patchComparison({ reason })}
+                        />
+                        <Choice
+                            legend="In der Variante mit Vorschau öffnet ein Doppelklick den Artikel gleich zum Bearbeiten. Hast du das gemerkt?"
+                            name="doubleClick"
+                            stacked
+                            options={doubleClickOptions}
+                            value={state.comparison.doubleClick ?? ""}
+                            onChange={(doubleClick) => patchComparison({ doubleClick })}
+                        />
+                        <h2>Und insgesamt?</h2>
                         {impressionQuestions.map(renderFinalQuestion)}
                         <h2>Und aus deiner Erfahrung?</h2>
                         <fieldset>
@@ -306,7 +345,7 @@ function App() {
                             </div>
                         </fieldset>
                         {experienceQuestions.map(renderFinalQuestion)}
-                        <Button type="submit" size="large">
+                        <Button type="submit">
                             Absenden
                         </Button>
                     </form>
@@ -316,7 +355,7 @@ function App() {
                         <h1>Danke, das war's!</h1>
                         <SaveNote status={status} state={state} onRetry={retry} />
                         {owner && (
-                            <Button variant="outlined" color="secondary" onClick={() => setState(emptyState)}>
+                            <Button variant="outlined" color="secondary" onClick={() => setState(createState())}>
                                 Neu starten
                             </Button>
                         )}
@@ -376,7 +415,8 @@ function Results() {
 }
 
 function ResponseDetails({ title, response }: { title: string; response: Response }) {
-    const { answers } = response;
+    const { answers, comparison = {} } = response;
+    const tasks = getTasks(response.firstVariant ?? "preview");
     const solved = tasks.filter(({ id }) => answers[id]?.solved).length;
     return (
         <details className="response">
@@ -423,6 +463,18 @@ function ResponseDetails({ title, response }: { title: string; response: Respons
                 </table>
             </div>
             <dl>
+                <div>
+                    <dt>Lieber jeden Tag</dt>
+                    <dd>{comparison.preferred || "–"}</dd>
+                </div>
+                <div>
+                    <dt>Warum?</dt>
+                    <dd>{comparison.reason || "–"}</dd>
+                </div>
+                <div>
+                    <dt>Doppelklick bemerkt</dt>
+                    <dd>{comparison.doubleClick || "–"}</dd>
+                </div>
                 {[...impressionQuestions, ...experienceQuestions].map(({ id, label }) => (
                     <div key={id}>
                         <dt>{label}</dt>
@@ -445,6 +497,7 @@ function Choice({
     value,
     onChange,
     captions,
+    stacked,
 }: {
     legend: string;
     name: string;
@@ -453,11 +506,13 @@ function Choice({
     onChange: (value: string) => void;
     /** What the options mean, in their order. */
     captions?: string[];
+    /** One option per line, for longer ones. */
+    stacked?: boolean;
 }) {
     return (
         <fieldset>
             <legend>{legend}</legend>
-            <div className="choices">
+            <div className={stacked ? "choices stacked" : "choices"}>
                 {options.map((option, position) => (
                     <label key={option}>
                         <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} />

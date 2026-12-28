@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import { useMediaQuery } from "../../../../components/appShell/useMediaQuery";
 import { BulkActionBar } from "../../../../components/bulkActionBar/BulkActionBar";
@@ -17,7 +17,7 @@ import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { ScenarioContent } from "../../../scenario";
 import type { ContentStatus } from "../cmsData";
-import { reportState, task } from "../../../../../user-test/bridge";
+import { opensDirectly, reportState, task } from "../../../../../user-test/bridge";
 import { ArticlePeek } from "./ArticlePeek";
 import { FilterField } from "./FilterField";
 import { type NewsColumnId, sortArticles } from "./newsColumns";
@@ -72,6 +72,32 @@ export function CmsNewsV4() {
     return <NewsWithViews pageId="news-v4" viewSwitcher="direct" />;
 }
 
+// The list stays as it was while the user is on the detail page of an article
+const keptValues = new Map<string, unknown>();
+
+function useKeptState<Value>(key: string, initialValue: Value | (() => Value)) {
+    const [value, setValue] = useState<Value>(() =>
+        keptValues.has(key) ? (keptValues.get(key) as Value) : initialValue instanceof Function ? initialValue() : initialValue,
+    );
+    useLayoutEffect(() => {
+        keptValues.set(key, value);
+    }, [key, value]);
+    return [value, setValue] as const;
+}
+
+/** Scrolls back to where the user left the list. */
+function useKeptScrollPosition(key: string) {
+    useLayoutEffect(() => {
+        const top = keptValues.get(key) as number | undefined;
+        // The prototype scrolls every new page to its top first
+        const timeout = window.setTimeout(() => top != null && window.scrollTo(0, top), 50);
+        return () => {
+            window.clearTimeout(timeout);
+            keptValues.set(key, window.scrollY);
+        };
+    }, [key]);
+}
+
 type PanelKind = ViewsPanelKind | "article";
 
 const panelTitles: Record<PanelKind, string> = { ...viewsPanelTitles, article: "Article" };
@@ -79,20 +105,21 @@ const panelTitles: Record<PanelKind, string> = { ...viewsPanelTitles, article: "
 function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3" | "news-v4"; viewSwitcher: "tabs" | "chips" | "direct" }) {
     const direct = viewSwitcher === "direct";
     const { articles: scenarioArticles, scenario } = useNewsArticles();
-    const [statusChanges, setStatusChanges] = useState<Record<string, ContentStatus>>({});
+    const [statusChanges, setStatusChanges] = useKeptState<Record<string, ContentStatus>>(`${pageId}/statusChanges`, {});
     const articles = scenarioArticles.map((article) => ({ ...article, status: statusChanges[article.id] ?? article.status }));
-    const [openArticleId, setOpenArticleId] = useState<string | null>(null);
-    const [views, setViews] = useState(initialViews);
-    const [tabIds, setTabIds] = useState(initialTabIds);
-    const [defaultViewId, setDefaultViewId] = useState("all");
-    const [activeViewId, setActiveViewId] = useState("all");
+    const [openArticleId, setOpenArticleId] = useKeptState<string | null>(`${pageId}/openArticleId`, null);
+    const [views, setViews] = useKeptState(`${pageId}/views`, initialViews);
+    const [tabIds, setTabIds] = useKeptState(`${pageId}/tabIds`, initialTabIds);
+    const [defaultViewId, setDefaultViewId] = useKeptState(`${pageId}/defaultViewId`, "all");
+    const [activeViewId, setActiveViewId] = useKeptState(`${pageId}/activeViewId`, "all");
     const activeView = views.find((view) => view.id === activeViewId) ?? views[0];
-    const [current, setCurrent] = useState<ViewState>(() => ({ ...getViewState(activeView), ...task?.start }));
-    const [panel, setPanel] = useState<PanelKind | null>(null);
+    const [current, setCurrent] = useKeptState<ViewState>(`${pageId}/current`, () => ({ ...getViewState(activeView), ...task?.start }));
+    const [panel, setPanel] = useKeptState<PanelKind | null>(`${pageId}/panel`, null);
     const [savingAsNew, setSavingAsNew] = useState(false);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(50);
+    const [page, setPage] = useKeptState(`${pageId}/page`, 1);
+    const [pageSize, setPageSize] = useKeptState(`${pageId}/pageSize`, 50);
+    useKeptScrollPosition(`${pageId}/scroll`);
     const { toasts, add: addToast, dismiss } = useToasts();
     const wide = useMediaQuery("(min-width: 1280px)");
     const labelledPanelButtons = useMediaQuery("(min-width: 768px)");
@@ -400,7 +427,7 @@ function NewsWithViews({ pageId, viewSwitcher }: { pageId: "news-v2" | "news-v3"
                                         arrangeable={!listBesidePreview}
                                         emptyState={emptyState}
                                         openRowId={panel === "article" ? (openArticleId ?? undefined) : undefined}
-                                        onOpenRow={openArticle}
+                                        onOpenRow={opensDirectly ? undefined : openArticle}
                                         onFilterByValue={filterByValue}
                                     />
                                 ) : (

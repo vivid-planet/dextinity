@@ -132,6 +132,22 @@ export const FinderShortcutShowsTheEditor: Story = {
     },
 };
 
+export const SpaceHeightIsAPositiveNumber: Story = {
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: /^Space · 48 px/ }));
+        const height = canvas.getByRole("textbox", { name: "Height" });
+        await userEvent.clear(height);
+        await userEvent.type(height, "abc");
+        await userEvent.tab();
+        await expect(height).toHaveValue("");
+
+        await userEvent.type(height, "0");
+        await userEvent.click(canvas.getByRole("tab", { name: /^Blocks/ }));
+        await expect(height).toHaveValue("1");
+        await expect(canvas.getByRole("group", { name: "Space · 1 px" })).toBeVisible();
+    },
+};
+
 export const InvalidStructuredDataStopsSaving: Story = {
     play: async ({ canvas, canvasElement }) => {
         await userEvent.click(canvas.getByRole("button", { name: /^Apply now/ }));

@@ -3,7 +3,7 @@ import { type KeyboardEvent, type PointerEvent, type RefObject, useRef, useState
 
 import { popupCollisionPadding } from "../../utils/popupCollisionPadding";
 import { useThemePortalContainer } from "../../utils/themePortalContainer";
-import { usePopupTabOut } from "../datePicker/usePopupTabOut";
+import { usePopupCloseFocus } from "../datePicker/usePopupCloseFocus";
 import { FieldContextReset } from "../field/fieldContext";
 import type { ColorPickerLabels, ColorPickerPreset } from "./ColorPicker";
 import styles from "./ColorPicker.module.scss";
@@ -201,7 +201,7 @@ export function ColorPickerPopover({
     const { anchor, anchorRef, container } = useThemePortalContainer<HTMLButtonElement>();
     const fieldBox = anchor?.parentElement ?? null;
     const popupRef = useRef<HTMLDivElement>(null);
-    const tabOut = usePopupTabOut({ trigger: anchor, finalFocus, onClose: () => onOpenChange(false) });
+    const closeFocus = usePopupCloseFocus({ trigger: anchor, finalFocus, onOpenChange });
 
     // A gray or black loses its hue in hex, so the picker keeps its own HSV while the color it sent comes back
     const [hsv, setHsv] = useState<HsvColor>(() => (color == null ? colorWithoutValue : hexToHsv(color)));
@@ -224,7 +224,7 @@ export function ColorPickerPopover({
     const presetColors = readPresets(presets);
 
     return (
-        <BasePopover.Root open={open} onOpenChange={(nextOpen) => onOpenChange(nextOpen)}>
+        <BasePopover.Root open={open} onOpenChange={closeFocus.onOpenChange}>
             <BasePopover.Trigger
                 ref={anchorRef}
                 type="button"
@@ -248,9 +248,9 @@ export function ColorPickerPopover({
                             ref={popupRef}
                             className={styles.popup}
                             aria-labelledby={labelledBy}
-                            onKeyDown={tabOut.onKeyDown}
+                            onKeyDown={closeFocus.onKeyDown}
                             initialFocus={() => popupRef.current?.querySelector<HTMLElement>("[data-focus-target]") ?? true}
-                            finalFocus={tabOut.finalFocus}
+                            finalFocus={closeFocus.finalFocus}
                         >
                             <ColorArea hsv={hsv} onChange={changeHsv} labels={labels} />
                             <HueSlider hsv={hsv} onChange={changeHsv} labels={labels} />

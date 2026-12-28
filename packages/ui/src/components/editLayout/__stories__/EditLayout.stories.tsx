@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PageTypeShell } from "../../../storybook/pageTypes/PageTypeShell";
@@ -33,7 +33,7 @@ import { EditLayout, type EditLayoutProps } from "../EditLayout";
 import styles from "./EditLayout.stories.module.scss";
 import pageStyles from "./pageDetail.module.scss";
 import { BlockNavigator, BlockNavigatorTools } from "./pageDetailNavigator";
-import { initialSeoForm, PageSeoFields } from "./pageDetailSeo";
+import { initialSeoForm, PageSeoFields, structuredDataError } from "./pageDetailSeo";
 import {
     AddBlockDrawer,
     type BlockEditorActions,
@@ -41,14 +41,17 @@ import {
     BlockFields,
     BlockLevelList,
     type BlockPlace,
+    copyBlocks,
     createBlock,
-    duplicateBlocks,
     findPath,
     flattenBlocks,
     initialPageBlocks,
+    insertCopies,
     moveBlock,
     outline,
     PagePreview,
+    removeBlocks,
+    restoreBlocks,
     type SampleBlock,
     updateBlocks,
     updateList,
@@ -194,6 +197,7 @@ function useBlockHistory() {
                 future: [],
                 lastKey: key,
             })),
+        endStep: () => setHistory((current) => ({ ...current, lastKey: "" })),
         undo: () =>
             setHistory((current) =>
                 current.past.length === 0
@@ -234,6 +238,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const [hoveredId, setHoveredId] = useState<string | null>(null);
     const [addTarget, setAddTarget] = useState<{ parentId: string | null; index: number } | null>(null);
     const [isFinderOpen, setIsFinderOpen] = useState(false);
+    const openBlockRef = useRef<HTMLDivElement>(null);
     const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast });
@@ -270,7 +275,15 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
             );
             return;
         }
+        if (structuredDataError(seoForm.structuredData) != null) {
+            setTab("seo");
+            setPane("editor");
+            undoToast.block("The structured data is not valid JSON · nothing saved");
+            return;
+        }
         setSavedBlocks(blocks);
+        // Typing on in the same field after saving is a new step, so undo returns to the saved page
+        history.endStep();
         setSavedSeoForm(seoForm);
         setSavedSettingsForm(settingsForm);
         setIsSaving(true);
@@ -283,8 +296,10 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
             save();
         }
     });
-    useKeyboardShortcut("mod+z", history.undo, { enabled: history.canUndo });
-    useKeyboardShortcut("mod+shift+z", history.redo, { enabled: history.canRedo });
+    // The history holds only the blocks, so in the other tabs and in the finder the shortcuts keep the undo of the text field
+    const isEditingBlocks = tab === "blocks" && !isFinderOpen;
+    useKeyboardShortcut("mod+z", history.undo, { enabled: isEditingBlocks && history.canUndo });
+    useKeyboardShortcut("mod+shift+z", history.redo, { enabled: isEditingBlocks && history.canRedo });
 
     const optionsMenu = (
         <Menu
@@ -302,26 +317,36 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
         </Menu>
     );
 
+    function listOf(parentId: string | null) {
+        return parentId == null ? blocks : (findPath(blocks, parentId)?.at(-1)?.children ?? []);
+    }
+
     const actions: BlockEditorActions = {
         open,
         add: (parentId, index) => setAddTarget({ parentId, index }),
         move: (parentId, fromIndex, toIndex) =>
             history.change((current) => updateList(current, parentId, (list) => moveBlock(list, fromIndex, toIndex))),
-        duplicate: (parentId, ids) =>
+        // The toast's Undo reverses only its own action, since the page may have changed again while the toast is shown
+        duplicate: (parentId, ids) => {
+            const copies = copyBlocks(listOf(parentId), ids);
+            const copyIds = [...copies.values()].map((block) => block.id);
             undoToast.perform({
-                run: () => history.change((current) => updateList(current, parentId, (list) => duplicateBlocks(list, ids))),
-                undo: history.undo,
+                run: () => history.change((current) => updateList(current, parentId, (list) => insertCopies(list, copies))),
+                undo: () => history.change((current) => updateList(current, parentId, (list) => removeBlocks(list, copyIds))),
                 message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`,
                 icon: <Icon name="duplicate" />,
-            }),
-        remove: (parentId, ids) =>
+            });
+        },
+        remove: (parentId, ids) => {
+            const previousList = listOf(parentId);
             undoToast.perform({
-                run: () => history.change((current) => updateList(current, parentId, (list) => list.filter((block) => !ids.includes(block.id)))),
-                undo: history.undo,
+                run: () => history.change((current) => updateList(current, parentId, (list) => removeBlocks(list, ids))),
+                undo: () => history.change((current) => updateList(current, parentId, (list) => restoreBlocks(list, previousList, ids))),
                 message: ids.length === 1 ? "Block deleted" : `${ids.length} blocks deleted`,
                 undoneMessage: ids.length === 1 ? "Block restored" : `${ids.length} blocks restored`,
                 icon: <Icon name="trash" />,
-            }),
+            });
+        },
         setVisible: (ids, visible) => history.change((current) => updateBlocks(current, ids, (block) => ({ ...block, visible }))),
         changeField: (id, key, value) =>
             history.change(
@@ -414,6 +439,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                         onHover={setHoveredId}
                                         isOpen={isFinderOpen}
                                         onOpenChange={setIsFinderOpen}
+                                        openBlockRef={openBlockRef}
                                     />
                                     {openBlock == null ? (
                                         <BlockLevelList
@@ -436,6 +462,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                     ) : (
                                         <BlockFields
                                             key={openBlock.id}
+                                            rootRef={openBlockRef}
                                             block={openBlock}
                                             place={openPlace}
                                             isHiddenByParent={openPath.slice(0, -1).some((block) => !block.visible)}
@@ -831,7 +858,7 @@ export const PreviewToggles: Story = {
 /**
  * The SEO tab: how the page appears in search results and as a shared link, the sitemap, its addresses, and structured data. An empty
  * field falls back to another, which its placeholder and the previews show: the shared link takes the search result's title and
- * description, and the page's first image.
+ * description, and the page's first image. Structured data that isn't valid JSON stops saving, like an error in a block.
  */
 export const Seo: Story = {
     args: { variant: "page" },

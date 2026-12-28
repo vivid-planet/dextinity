@@ -125,6 +125,12 @@ export const Empty: Story = {
 
 export const Clearable: Story = {
     args: { clearable: true },
+    play: async ({ args, canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+        await waitFor(() => expect(args.onChange).toHaveBeenCalledWith(null));
+        await expect(canvas.getByRole("textbox", { name: "Opens at" })).toHaveValue("");
+        await expect(canvas.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
+    },
 };
 
 /**

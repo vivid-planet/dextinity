@@ -66,7 +66,7 @@ const meta = {
     },
     args: {
         name: "Max Mustermann",
-        role: "Editor",
+        description: "Editor",
         open: false,
         onOpenChange: fn(),
         children: <UserSettings />,
@@ -126,8 +126,8 @@ export const WithoutSettings: Story = {
  */
 export const Impersonating: Story = {
     args: {
-        role: "max.mustermann@example.com",
-        impersonatedUser: { name: "Alexis Langworth", role: "alexis.langworth@example.com" },
+        description: "max.mustermann@example.com",
+        impersonatedUser: { name: "Alexis Langworth", description: "alexis.langworth@example.com" },
         onStopImpersonation: fn(),
         children: undefined,
     },

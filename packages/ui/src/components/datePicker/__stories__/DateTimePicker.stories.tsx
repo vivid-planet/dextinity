@@ -108,7 +108,9 @@ export const TypingTheTime: Story = {
 export const TimeList: Story = {
     args: { locale: "en-GB" },
     play: async ({ args, canvas }) => {
-        await userEvent.click(canvas.getByRole("button", { name: "Choose time" }));
+        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
+        await userEvent.click(time);
+        await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
         const list = await screen.findByRole("listbox", { name: "Publish at Time" });
         const chosen = within(list).getByRole("option", { name: "08:30" });
         await expect(chosen).toHaveAttribute("aria-selected", "true");
@@ -117,11 +119,10 @@ export const TimeList: Story = {
         await waitFor(() => expect(within(list).getByRole("option", { name: "09:45" })).toHaveFocus());
         await userEvent.keyboard("{Enter}");
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith(localInstant(2026, 10, 6, 9, 45)));
-        const time = canvas.getByRole("textbox", { name: "Publish at Time" });
         await waitFor(() => expect(time).toHaveFocus());
         await expect(time).toHaveValue("09:45");
 
-        await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+        await userEvent.click(canvas.getByRole("button", { name: "Choose time" }));
         await userEvent.click(await screen.findByRole("option", { name: "13:00" }));
         await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(localInstant(2026, 10, 6, 13, 0)));
         await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());

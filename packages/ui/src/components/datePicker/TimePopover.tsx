@@ -66,9 +66,18 @@ export function TimePopover({
     const times = timesOfDay(step, parseIsoTime(min) ?? undefined).filter((time) => isTimeWithin(time, min, max));
     const labels = times.map((time) => formatTime(time, locale));
     const [focusedIndex, setFocusedIndex] = useState(0);
+    const [wasOpen, setWasOpen] = useState(false);
     const moveFocusRef = useRef(false);
     const typeAheadRef = useRef({ text: "", timeout: 0 });
     const tabOut = usePopupTabOut({ trigger: anchor, finalFocus, onClose: () => onOpenChange(false) });
+
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) {
+            const now = new Date();
+            setFocusedIndex(closestTimeIndex(times, value ?? { hours: now.getHours(), minutes: now.getMinutes() }));
+        }
+    }
 
     useEffect(() => () => window.clearTimeout(typeAheadRef.current.timeout), []);
 
@@ -80,14 +89,6 @@ export function TimePopover({
             option?.scrollIntoView({ block: "nearest" });
         }
     }, [focusedIndex]);
-
-    const openChange = (nextOpen: boolean) => {
-        if (nextOpen) {
-            const now = new Date();
-            setFocusedIndex(closestTimeIndex(times, value ?? { hours: now.getHours(), minutes: now.getMinutes() }));
-        }
-        onOpenChange(nextOpen);
-    };
 
     const focusOption = (index: number) => {
         moveFocusRef.current = true;
@@ -137,7 +138,7 @@ export function TimePopover({
     };
 
     return (
-        <BasePopover.Root open={open} onOpenChange={(nextOpen) => openChange(nextOpen)}>
+        <BasePopover.Root open={open} onOpenChange={(nextOpen) => onOpenChange(nextOpen)}>
             <BasePopover.Trigger ref={anchorRef} type="button" className={triggerClassName} aria-label={triggerLabel} disabled={disabled}>
                 <Icon name="clock" />
             </BasePopover.Trigger>

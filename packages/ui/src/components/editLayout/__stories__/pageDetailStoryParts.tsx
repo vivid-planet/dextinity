@@ -14,6 +14,7 @@ import { Input } from "../../input/Input";
 import { Menu } from "../../menu/Menu";
 import { MenuItem } from "../../menu/MenuItem";
 import { MenuSeparator } from "../../menu/MenuSeparator";
+import { NumberInput } from "../../numberInput/NumberInput";
 import { Textarea } from "../../textarea/Textarea";
 import { Tooltip } from "../../tooltip/Tooltip";
 import styles from "./pageDetail.module.scss";
@@ -34,6 +35,8 @@ interface SampleBlockField {
     key: string;
     label: string;
     multiline?: boolean;
+    /** The smallest value of a field for a whole number. */
+    min?: number;
     required?: boolean;
     /** A unit after the input, e.g. px. */
     suffix?: string;
@@ -75,7 +78,11 @@ const blockTypes: Record<SampleBlockType, SampleBlockDefinition> = {
             { key: "link", label: "Link", required: true },
         ],
     },
-    space: { label: "Space", icon: <Icon name="move-vertical" />, fields: [{ key: "height", label: "Height", required: true, suffix: "px" }] },
+    space: {
+        label: "Space",
+        icon: <Icon name="move-vertical" />,
+        fields: [{ key: "height", label: "Height", required: true, min: 1, suffix: "px" }],
+    },
     anchor: {
         label: "Anchor",
         icon: <Icon name="link" />,
@@ -547,6 +554,14 @@ export function BlockFields({
                                 rows={4}
                                 value={value}
                                 onChange={(event) => actions.changeField(block.id, field.key, event.target.value)}
+                            />
+                        ) : field.min != null ? (
+                            <NumberInput
+                                name={name}
+                                min={field.min}
+                                decimals={0}
+                                value={value === "" ? null : Number(value)}
+                                onChange={(next) => actions.changeField(block.id, field.key, next?.toString() ?? "")}
                             />
                         ) : (
                             <Input name={name} value={value} onChange={(event) => actions.changeField(block.id, field.key, event.target.value)} />

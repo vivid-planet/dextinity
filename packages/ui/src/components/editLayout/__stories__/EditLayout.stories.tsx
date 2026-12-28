@@ -438,7 +438,12 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                         onOpen={open}
                                         onHover={setHoveredId}
                                         isOpen={isFinderOpen}
-                                        onOpenChange={setIsFinderOpen}
+                                        onOpenChange={(isOpen) => {
+                                            setIsFinderOpen(isOpen);
+                                            if (isOpen) {
+                                                setPane("editor");
+                                            }
+                                        }}
                                         openBlockRef={openBlockRef}
                                     />
                                     {openBlock == null ? (

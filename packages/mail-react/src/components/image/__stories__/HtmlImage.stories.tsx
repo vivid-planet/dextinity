@@ -1,27 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { MjmlColumn, MjmlRaw } from "../../../index.js";
-import { defaultTheme } from "../../../theme/defaultTheme.js";
-import { getDefaultFromResponsiveValue } from "../../../theme/responsiveValue.js";
 import { MjmlSection } from "../../section/MjmlSection.js";
 import { HtmlImage } from "../HtmlImage.js";
 
 type Story = StoryObj<typeof HtmlImage>;
-
-const sectionIndent = getDefaultFromResponsiveValue(defaultTheme.sizes.contentIndentation);
-const sectionInnerWidth = defaultTheme.sizes.bodyWidth - 2 * sectionIndent;
 
 const config: Meta<typeof HtmlImage> = {
     title: "Components/HtmlImage",
     component: HtmlImage,
     tags: ["autodocs"],
     args: {
-        width: sectionInnerWidth,
+        width: 536,
         height: 268,
         alt: "Placeholder image",
     },
     argTypes: {
         src: { control: false },
+        width: { control: false },
+        height: { control: false },
         borderRadius: { control: "number" },
     },
 };
@@ -35,7 +32,7 @@ export const Default: Story = {
                 <MjmlRaw>
                     <tr>
                         <td>
-                            <HtmlImage {...args} src={`https://picsum.photos/seed/html-image/${args.width}/${args.height}`} />
+                            <HtmlImage {...args} src="https://picsum.photos/seed/html-image/536/268" />
                         </td>
                     </tr>
                 </MjmlRaw>
@@ -46,7 +43,7 @@ export const Default: Story = {
 
 export const FullWidth: Story = {
     args: {
-        width: defaultTheme.sizes.bodyWidth,
+        width: 600,
         height: 300,
     },
     render: (args) => (
@@ -55,7 +52,7 @@ export const FullWidth: Story = {
                 <MjmlRaw>
                     <tr>
                         <td>
-                            <HtmlImage {...args} src={`https://picsum.photos/seed/html-image-full-width/${args.width}/${args.height}`} />
+                            <HtmlImage {...args} src="https://picsum.photos/seed/html-image-full-width/600/300" />
                         </td>
                     </tr>
                 </MjmlRaw>
@@ -81,7 +78,7 @@ export const RoundedCorners: Story = {
                 <MjmlRaw>
                     <tr>
                         <td>
-                            <HtmlImage {...args} src={`https://picsum.photos/seed/html-image-rounded/${args.width}/${args.height}`} />
+                            <HtmlImage {...args} src="https://picsum.photos/seed/html-image-rounded/536/268" />
                         </td>
                     </tr>
                 </MjmlRaw>

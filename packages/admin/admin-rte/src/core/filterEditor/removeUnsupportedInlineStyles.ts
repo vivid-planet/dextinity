@@ -2,6 +2,9 @@ import type { FilterEditorStateBeforeUpdateFn, SupportedThings } from "../Rte";
 import type { InlineStyleType } from "../types";
 import removeInlineStyles from "./utils/removeInlineStyles";
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 const removeUnsupportedInlineStyles: FilterEditorStateBeforeUpdateFn = (newState, { supports }) => {
     // unstyle all core-blocks which are not supported
     const blackListInlineStyles: InlineStyleType[] = ["CODE"]; // these are not supported at all by our rte

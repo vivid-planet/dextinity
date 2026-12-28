@@ -1,6 +1,5 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 import remarkGfm from "remark-gfm";
-import { mergeConfig } from "vite";
 
 const config: StorybookConfig = {
     stories: ["../src/**/*.mdx", "../src/**/*.stories.tsx"],
@@ -20,16 +19,7 @@ const config: StorybookConfig = {
         "@storybook/addon-vitest",
     ],
     framework: "@storybook/react-vite",
-    features: { componentsManifest: true },
-    viteFinal: (viteConfig) =>
-        mergeConfig(viteConfig, {
-            build: {
-                // Minifying renames functions, and none of the components used here —
-                // including `@faire/mjml-react`'s — set a `displayName` to survive that, so
-                // the docs "Show code" snippet would print the mangled names.
-                minify: false,
-            },
-        }),
+    features: { componentsManifest: true, experimentalCodeExamples: true },
 };
 
 export default config;

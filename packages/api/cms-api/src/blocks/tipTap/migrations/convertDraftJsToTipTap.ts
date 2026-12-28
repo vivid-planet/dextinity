@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import type { ClassConstructor } from "class-transformer";
 
 import type { Block } from "../../block.js";
 import type { TipTapResolvedOptions } from "../createTipTapRichTextBlock.js";
@@ -39,6 +40,18 @@ interface DraftJsContent {
     entityMap: Record<string, DraftJsEntity>;
 }
 
+export function isDraftJsContent(value: unknown): value is DraftJsContent {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "blocks" in value &&
+        Array.isArray((value as DraftJsContent).blocks) &&
+        "entityMap" in value &&
+        typeof (value as DraftJsContent).entityMap === "object" &&
+        (value as DraftJsContent).entityMap !== null
+    );
+}
+
 interface TextBlockMapping {
     /**
      * Name of the TipTap text block the DraftJS block is converted to. Naming it explicitly keeps
@@ -67,7 +80,7 @@ interface ListItemMapping {
 
 interface ConvertOptions {
     resolvedOptions: TipTapResolvedOptions;
-    link?: Block;
+    link?: Block | ClassConstructor<object>;
     /**
      * Maps DraftJS block types (e.g. custom `paragraph-small`) to the TipTap text block they are
      * converted to, and to the `textBlockStyle` applied to it. A DraftJS block type that isn't
@@ -395,7 +408,7 @@ interface ListTarget {
     option: "orderedList" | "unorderedList";
 }
 
-export const LIST_TARGETS: Record<ListItemMapping["list"], ListTarget> = {
+const LIST_TARGETS: Record<ListItemMapping["list"], ListTarget> = {
     unordered: { listType: "bulletList", option: "unorderedList" },
     ordered: { listType: "orderedList", option: "orderedList" },
 };
@@ -405,8 +418,45 @@ const LIST_BLOCK_TYPE_TO_LIST: Record<string, ListTarget> = {
     "ordered-list-item": LIST_TARGETS.ordered,
 };
 
-export function isBuiltInDraftJsListBlockType(draftJsBlockType: string): boolean {
+function isBuiltInDraftJsListBlockType(draftJsBlockType: string): boolean {
     return Object.hasOwn(LIST_BLOCK_TYPE_TO_LIST, draftJsBlockType);
+}
+
+/**
+ * Rejects mappings to a text block, list or list style that isn't configured.
+ */
+export function assertDraftJsMappingsMatchOptions({
+    resolvedOptions,
+    textBlockMap = {},
+    listItemMap = {},
+}: Pick<ConvertOptions, "resolvedOptions" | "textBlockMap" | "listItemMap">): void {
+    for (const [draftJsBlockType, { textBlock }] of Object.entries(textBlockMap)) {
+        // A name that doesn't exist would convert the content to whichever text block shares the
+        // DraftJS block's tag instead - silently, and only once, since the DraftJS content is gone afterwards.
+        if (!resolvedOptions.textBlocks.some((configured) => configured.name === textBlock)) {
+            throw new Error(`textBlockMap maps "${draftJsBlockType}" to the text block "${textBlock}", which is not configured`);
+        }
+    }
+
+    for (const [draftJsBlockType, { list, textBlockStyle }] of Object.entries(listItemMap)) {
+        if (isBuiltInDraftJsListBlockType(draftJsBlockType)) {
+            throw new Error(
+                `listItemMap maps the built-in list type "${draftJsBlockType}", which is converted to its list already. Give the list a defaultStyle instead.`,
+            );
+        }
+        if (textBlockMap[draftJsBlockType] !== undefined) {
+            throw new Error(`"${draftJsBlockType}" is mapped in both textBlockMap and listItemMap`);
+        }
+        // Like an unknown text block name, a disabled list or an unknown style would lose the list
+        // item's structure or style silently, and only once.
+        const resolvedList = resolvedOptions[LIST_TARGETS[list].option];
+        if (!resolvedList) {
+            throw new Error(`listItemMap maps "${draftJsBlockType}" to the ${list} list, which is disabled`);
+        }
+        if (!resolvedList.styles.some((style) => style.name === textBlockStyle)) {
+            throw new Error(`listItemMap maps "${draftJsBlockType}" to the style "${textBlockStyle}", which the ${list} list doesn't offer`);
+        }
+    }
 }
 
 interface OpenList {

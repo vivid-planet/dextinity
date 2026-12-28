@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test";
 
 import { MjmlColumn, MjmlRaw } from "../../../index.js";
 import { createTheme } from "../../../theme/createTheme.js";
+import { MjmlMailRoot } from "../../mailRoot/MjmlMailRoot.js";
 import { MjmlSection } from "../../section/MjmlSection.js";
 import { HtmlText } from "../HtmlText.js";
 
@@ -35,8 +36,9 @@ export const Default: Story = {
 };
 
 export const WithVariants: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 variants: {
                     heading: { fontSize: "32px", fontWeight: 700, lineHeight: "40px" },
@@ -44,30 +46,34 @@ export const WithVariants: Story = {
                     caption: { fontSize: "12px", lineHeight: "16px", color: "#666666" },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <HtmlText variant="heading">Heading variant</HtmlText>
+                            </tr>
+                            <tr>
+                                <HtmlText variant="body">Body variant</HtmlText>
+                            </tr>
+                            <tr>
+                                <HtmlText variant="caption">Caption variant</HtmlText>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection>
-            <MjmlColumn>
-                <MjmlRaw>
-                    <tr>
-                        <HtmlText variant="heading">Heading variant</HtmlText>
-                    </tr>
-                    <tr>
-                        <HtmlText variant="body">Body variant</HtmlText>
-                    </tr>
-                    <tr>
-                        <HtmlText variant="caption">Caption variant</HtmlText>
-                    </tr>
-                </MjmlRaw>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const ResponsiveVariants: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 variants: {
                     heading: {
@@ -77,56 +83,64 @@ export const ResponsiveVariants: Story = {
                     },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <HtmlText variant="heading">Responsive heading — shrinks on mobile</HtmlText>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection>
-            <MjmlColumn>
-                <MjmlRaw>
-                    <tr>
-                        <HtmlText variant="heading">Responsive heading — shrinks on mobile</HtmlText>
-                    </tr>
-                </MjmlRaw>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const BottomSpacing: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 bottomSpacing: "20px",
                 variants: {
                     heading: { fontSize: "32px", fontWeight: 700, bottomSpacing: { default: "24px", mobile: "16px" } },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <HtmlText variant="heading" bottomSpacing>
+                                    Heading with bottom spacing
+                                </HtmlText>
+                            </tr>
+                            <tr>
+                                <HtmlText bottomSpacing>Base text with bottom spacing</HtmlText>
+                            </tr>
+                            <tr>
+                                <HtmlText>Text without bottom spacing</HtmlText>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection>
-            <MjmlColumn>
-                <MjmlRaw>
-                    <tr>
-                        <HtmlText variant="heading" bottomSpacing>
-                            Heading with bottom spacing
-                        </HtmlText>
-                    </tr>
-                    <tr>
-                        <HtmlText bottomSpacing>Base text with bottom spacing</HtmlText>
-                    </tr>
-                    <tr>
-                        <HtmlText>Text without bottom spacing</HtmlText>
-                    </tr>
-                </MjmlRaw>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const DefaultVariant: Story = {
-    parameters: {
-        theme: createTheme({
+    parameters: { mailRoot: false },
+    render: () => {
+        const theme = createTheme({
             text: {
                 defaultVariant: "body",
                 variants: {
@@ -134,22 +148,25 @@ export const DefaultVariant: Story = {
                     heading: { fontSize: "28px", fontWeight: 700 },
                 },
             },
-        }),
+        });
+
+        return (
+            <MjmlMailRoot theme={theme}>
+                <MjmlSection>
+                    <MjmlColumn>
+                        <MjmlRaw>
+                            <tr>
+                                <HtmlText>Uses the default &quot;body&quot; variant automatically</HtmlText>
+                            </tr>
+                            <tr>
+                                <HtmlText variant="heading">Explicit heading variant</HtmlText>
+                            </tr>
+                        </MjmlRaw>
+                    </MjmlColumn>
+                </MjmlSection>
+            </MjmlMailRoot>
+        );
     },
-    render: () => (
-        <MjmlSection>
-            <MjmlColumn>
-                <MjmlRaw>
-                    <tr>
-                        <HtmlText>Uses the default &quot;body&quot; variant automatically</HtmlText>
-                    </tr>
-                    <tr>
-                        <HtmlText variant="heading">Explicit heading variant</HtmlText>
-                    </tr>
-                </MjmlRaw>
-            </MjmlColumn>
-        </MjmlSection>
-    ),
 };
 
 export const ElementPropAsDiv: Story = {

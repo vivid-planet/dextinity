@@ -1,5 +1,5 @@
 import type { ContentScope, ContentScopeValues } from "../contentScope/Provider";
-import { isScopePartOf } from "../contentScope/utils/isScopePartOf";
+import { isScopeWithin } from "../contentScope/utils/contentScopeRules";
 
 /**
  * Determines the scope an entry must be opened in, or undefined when the user has access to none.
@@ -23,9 +23,9 @@ export function resolveDependencyScope({
         return scopeInActiveScope;
     }
 
-    if (availableScopes.some(({ scope: availableScope }) => isScopePartOf(scopeInActiveScope, availableScope))) {
+    if (availableScopes.some(({ scope: availableScope }) => isScopeWithin(scopeInActiveScope, availableScope))) {
         return scopeInActiveScope;
     }
 
-    return availableScopes.find(({ scope: availableScope }) => isScopePartOf(scope, availableScope))?.scope;
+    return availableScopes.find(({ scope: availableScope }) => isScopeWithin(scope, availableScope))?.scope;
 }

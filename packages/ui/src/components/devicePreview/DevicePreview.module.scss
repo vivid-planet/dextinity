@@ -169,9 +169,6 @@
     flex: none;
     overflow: hidden;
     background: var(--dextinity-device-preview-frame-background);
-    transition:
-        inline-size var(--dextinity-motion-duration-long) var(--dextinity-motion-easing),
-        block-size var(--dextinity-motion-duration-long) var(--dextinity-motion-easing);
 
     .root[data-fill] & {
         flex: 1;
@@ -226,10 +223,4 @@
     display: grid;
     place-items: center;
     background: var(--dextinity-device-preview-loading-background);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .frame {
-        transition: none;
-    }
 }

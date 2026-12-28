@@ -24,8 +24,8 @@ export interface UserMenuLabels {
 export interface UserMenuImpersonatedUser {
     /** The person's name, shown in the menu and as initials on the avatar. */
     name: string;
-    /** The person's role or e-mail address, shown below the name. */
-    role?: string;
+    /** Shown below the name, e.g. the person's role or e-mail address. */
+    description?: string;
     /** URL of the person's picture; without it, the avatar shows the initials. */
     avatarSrc?: string;
 }
@@ -49,8 +49,8 @@ export type UserMenuOwnerState = {
 export interface UserMenuProps extends Omit<HTMLAttributes<HTMLButtonElement>, "className" | "children"> {
     /** The signed-in person's name, shown in the menu header and, unless they impersonate someone, as initials on the avatar. */
     name: string;
-    /** The person's role or e-mail address, shown below the name. */
-    role?: string;
+    /** Shown below the name, e.g. the person's role or e-mail address. */
+    description?: string;
     /** URL of the person's picture; without it, the avatar shows the initials. */
     avatarSrc?: string;
     /** The person the signed-in person currently acts as. The avatar button shows this person with a badge, and the menu shows both. */
@@ -83,7 +83,7 @@ export interface UserMenuProps extends Omit<HTMLAttributes<HTMLButtonElement>, "
 export const UserMenu = forwardRef<HTMLButtonElement, UserMenuProps>(function UserMenu(
     {
         name,
-        role,
+        description,
         avatarSrc,
         impersonatedUser,
         onStopImpersonation,
@@ -135,7 +135,7 @@ export const UserMenu = forwardRef<HTMLButtonElement, UserMenuProps>(function Us
                 <span className={styles.identity}>
                     {ownerState.impersonating && <span className={styles.identityLabel}>{labels.loggedInAs}</span>}
                     <span className={styles.name}>{name}</span>
-                    {role != null && <span className={styles.role}>{role}</span>}
+                    {description != null && <span className={styles.description}>{description}</span>}
                 </span>
             </div>
             {impersonatedUser != null && (
@@ -149,7 +149,7 @@ export const UserMenu = forwardRef<HTMLButtonElement, UserMenuProps>(function Us
                             <span id={impersonatedNameId} className={styles.name}>
                                 {impersonatedUser.name}
                             </span>
-                            {impersonatedUser.role != null && <span className={styles.role}>{impersonatedUser.role}</span>}
+                            {impersonatedUser.description != null && <span className={styles.description}>{impersonatedUser.description}</span>}
                         </span>
                     </div>
                     {onStopImpersonation != null && (

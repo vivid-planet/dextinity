@@ -33,7 +33,7 @@ export function StoryScopeSwitcher() {
 
 export function StoryUserMenu({ onLogout }: { onLogout?: () => void }) {
     const [open, setOpen] = useState(false);
-    return <UserMenu name="Max Mustermann" role="Editor" open={open} onOpenChange={setOpen} onLogout={onLogout} />;
+    return <UserMenu name="Max Mustermann" description="Editor" open={open} onOpenChange={setOpen} onLogout={onLogout} />;
 }
 
 export const infoMenuContacts: InfoMenuContact[] = [

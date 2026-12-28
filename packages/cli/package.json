@@ -50,6 +50,9 @@
         "typescript": "^5.9.3",
         "vitest": "^5.1.2"
     },
+    "peerDependencies": {
+        "typescript": "^5.9.3"
+    },
     "engines": {
         "node": ">=22.12.0"
     },

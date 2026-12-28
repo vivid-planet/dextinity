@@ -1,6 +1,9 @@
 import { convertFromRaw, convertToRaw, EditorState } from "draft-js";
 import { stateFromHTML } from "draft-js-import-html";
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export function htmlToState({
     html,
     entities,

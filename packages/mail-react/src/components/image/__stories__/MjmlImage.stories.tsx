@@ -1,27 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { MjmlColumn } from "../../../index.js";
-import { defaultTheme } from "../../../theme/defaultTheme.js";
-import { getDefaultFromResponsiveValue } from "../../../theme/responsiveValue.js";
 import { MjmlSection } from "../../section/MjmlSection.js";
 import { MjmlImage } from "../MjmlImage.js";
 
 type Story = StoryObj<typeof MjmlImage>;
-
-const sectionIndent = getDefaultFromResponsiveValue(defaultTheme.sizes.contentIndentation);
-const sectionInnerWidth = defaultTheme.sizes.bodyWidth - 2 * sectionIndent;
 
 const config: Meta<typeof MjmlImage> = {
     title: "Components/MjmlImage",
     component: MjmlImage,
     tags: ["autodocs"],
     args: {
-        width: sectionInnerWidth,
+        width: 536,
         height: 268,
         alt: "Placeholder image",
     },
     argTypes: {
         src: { control: false },
+        width: { control: false },
+        height: { control: false },
         borderRadius: { control: "number" },
     },
 };
@@ -32,7 +29,7 @@ export const Default: Story = {
     render: (args) => (
         <MjmlSection indent>
             <MjmlColumn>
-                <MjmlImage {...args} src={`https://picsum.photos/seed/mjml-image/${args.width}/${args.height}`} />
+                <MjmlImage {...args} src="https://picsum.photos/seed/mjml-image/536/268" />
             </MjmlColumn>
         </MjmlSection>
     ),
@@ -40,13 +37,13 @@ export const Default: Story = {
 
 export const FullWidth: Story = {
     args: {
-        width: defaultTheme.sizes.bodyWidth,
+        width: 600,
         height: 300,
     },
     render: (args) => (
         <MjmlSection>
             <MjmlColumn>
-                <MjmlImage {...args} src={`https://picsum.photos/seed/mjml-image-full-width/${args.width}/${args.height}`} />
+                <MjmlImage {...args} src="https://picsum.photos/seed/mjml-image-full-width/600/300" />
             </MjmlColumn>
         </MjmlSection>
     ),
@@ -66,7 +63,7 @@ export const RoundedCorners: Story = {
     render: (args) => (
         <MjmlSection indent>
             <MjmlColumn>
-                <MjmlImage {...args} src={`https://picsum.photos/seed/mjml-image-rounded/${args.width}/${args.height}`} />
+                <MjmlImage {...args} src="https://picsum.photos/seed/mjml-image-rounded/536/268" />
             </MjmlColumn>
         </MjmlSection>
     ),
@@ -88,7 +85,7 @@ export const Circle: Story = {
     render: (args) => (
         <MjmlSection indent>
             <MjmlColumn>
-                <MjmlImage {...args} src={`https://picsum.photos/seed/mjml-image-circle/${args.width}/${args.height}`} />
+                <MjmlImage {...args} src="https://picsum.photos/seed/mjml-image-circle/240/240" />
             </MjmlColumn>
         </MjmlSection>
     ),

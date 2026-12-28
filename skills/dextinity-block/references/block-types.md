@@ -98,7 +98,7 @@ export const FeatureItemBlock = withPreview(
         <div>
             <SvgImageBlock data={icon} />
             <strong>{title}</strong>
-            {hasRichTextBlockContent(description) && <RichTextBlock data={description} />}
+            {hasTipTapRichTextContent(description.tipTapContent) && <RichTextBlock data={description} />}
         </div>
     ),
     { label: "Feature Item" },

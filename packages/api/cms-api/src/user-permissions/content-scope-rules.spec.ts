@@ -39,6 +39,18 @@ describe("contentScopesAreEqual", () => {
         expect(contentScopesAreEqual({ domain: "main", language: undefined }, { domain: "main" })).toBe(false);
     });
 
+    it("considers a null dimension and an undefined dimension equal", () => {
+        expect(contentScopesAreEqual({ domain: "main", language: null }, { domain: "main", language: undefined })).toBe(true);
+    });
+
+    it("considers a null dimension and a dimension with a value unequal", () => {
+        expect(contentScopesAreEqual({ domain: "main", language: null }, { domain: "main", language: "en" })).toBe(false);
+    });
+
+    it("gives the wildcard no special meaning", () => {
+        expect(contentScopesAreEqual({ domain: "*" }, { domain: "main" })).toBe(false);
+    });
+
     it("ignores the key order", () => {
         expect(contentScopesAreEqual({ domain: "main", language: "en" }, { language: "en", domain: "main" })).toBe(true);
     });

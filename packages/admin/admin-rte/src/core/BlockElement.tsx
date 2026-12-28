@@ -130,6 +130,9 @@ export interface RteBlockElementProps
     component?: ElementType;
 }
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export function BlockElement(inProps: RteBlockElementProps) {
     const { type, slotProps, ...restProps } = useThemeProps({ props: inProps, name: "DextinityAdminRteBlockElement" });
     const ownerState: OwnerState = {

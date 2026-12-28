@@ -34,7 +34,7 @@ const StickyBreadcrumbs = styled("div")(
 
 const ChildrenContainer = styled("div")`
     .DextinityAdminRte-root > .DextinityAdminRteToolbar-root,
-    .DextinityAdminTipTapToolbar-root {
+    .DextinityAdminTipTapRichTextEditorToolbar-root {
         top: 70px;
     }
 `;

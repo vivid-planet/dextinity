@@ -17,6 +17,8 @@ const defaultConfig: IConfig = {};
  * Used to create a Final Form-compatible RTE component.
  *
  * @see {@link createRteField} – preferred for typical form use. Use this only if no Field wrapper is needed.
+ *
+ * @deprecated Use `TipTapRichTextEditorField` or `FinalFormTipTapRichTextEditor` from `@dextinity/admin` instead.
  */
 function createFinalFormRte<T = any>(config: IConfig<T> = defaultConfig) {
     const { rteApiOptions, rteOptions } = config;

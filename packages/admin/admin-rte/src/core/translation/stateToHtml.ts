@@ -4,6 +4,9 @@ import { type RenderConfig, stateToHTML } from "draft-js-export-html";
 import defaultBlocktypeMap from "../defaultBlocktypeMap";
 import type { IOptions } from "../Rte";
 
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export function stateToHtml({ editorState, options }: { editorState: EditorState; options: IOptions }) {
     const contentState = editorState.getCurrentContent();
 

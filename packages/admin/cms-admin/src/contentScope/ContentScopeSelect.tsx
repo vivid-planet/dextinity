@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { findTextMatches, MarkedMatches } from "../common/MarkedMatches";
 import type { ContentScope } from "./Provider";
+import { contentScopesAreEqual } from "./utils/contentScopeRules";
 
 type Option = {
     scope: ContentScope;
@@ -88,7 +89,7 @@ export function ContentScopeSelect({
     }
 
     const selectedOption = options.find((option) => {
-        return valueMatchesOption(value, option);
+        return contentScopesAreEqual(value, option.scope);
     });
 
     if (!selectedOption) {
@@ -315,11 +316,4 @@ export function ContentScopeSelect({
 
 function humanReadableLabel({ label, value }: { label?: string; value: string }) {
     return label ?? capitalCase(value);
-}
-
-function valueMatchesOption(value: ContentScope, option: Option) {
-    const optionMatchesAllValueDimensions = Object.keys(value).every((dimension) => value[dimension] === option.scope[dimension]);
-    const valueMatchesAllOptionDimensions = Object.keys(option.scope).every((dimension) => option.scope[dimension] === value[dimension]);
-
-    return optionMatchesAllValueDimensions && valueMatchesAllOptionDimensions;
 }

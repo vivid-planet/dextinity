@@ -20,6 +20,15 @@ describe("BlockTools", () => {
         expect(JSON.parse(text)).toEqual(["PageContent", "RichText"]);
     });
 
+    it.each([
+        ["list_available_blocks", {}],
+        ["get_block_schema", { name: "RichText" }],
+    ])("answers %s for a user without the pageTree permission", async (name, args) => {
+        const { isError } = await mcpTestApp.callTool(name, args, "editorWithoutPageTree");
+
+        expect(isError).toBe(false);
+    });
+
     it("answers an unknown block name with the reason", async () => {
         const { text, isError } = await mcpTestApp.callTool("get_block_schema", { name: "Unknown" });
 

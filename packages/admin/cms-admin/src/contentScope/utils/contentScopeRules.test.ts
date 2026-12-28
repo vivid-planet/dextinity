@@ -23,8 +23,8 @@ describe("contentScopesAreEqual", () => {
         expect(contentScopesAreEqual(undefined, undefined)).toBe(true);
     });
 
-    it("considers an undefined scope and an empty scope unequal", () => {
-        expect(contentScopesAreEqual(undefined, {})).toBe(false);
+    it("considers an undefined scope and an empty scope equal", () => {
+        expect(contentScopesAreEqual(undefined, {})).toBe(true);
     });
 
     it("considers a null dimension and a missing dimension unequal", () => {
@@ -33,6 +33,18 @@ describe("contentScopesAreEqual", () => {
 
     it("considers an undefined dimension and a missing dimension unequal", () => {
         expect(contentScopesAreEqual({ domain: "main", language: undefined }, { domain: "main" })).toBe(false);
+    });
+
+    it("considers a null dimension and an undefined dimension equal", () => {
+        expect(contentScopesAreEqual({ domain: "main", language: null }, { domain: "main", language: undefined })).toBe(true);
+    });
+
+    it("considers a null dimension and a dimension with a value unequal", () => {
+        expect(contentScopesAreEqual({ domain: "main", language: null }, { domain: "main", language: "en" })).toBe(false);
+    });
+
+    it("gives the wildcard no special meaning", () => {
+        expect(contentScopesAreEqual({ domain: "*" }, { domain: "main" })).toBe(false);
     });
 });
 
@@ -46,6 +58,7 @@ describe("isScopeWithin", () => {
         { scope: { domain: "main", language: "en" }, containingScope: { domain: "main" }, expected: false },
         { scope: {}, containingScope: { domain: "main" }, expected: true },
         { scope: { domain: "main", language: null }, containingScope: { domain: "main" }, expected: true },
+        { scope: { domain: null }, containingScope: { domain: null, language: "de" }, expected: true },
         { scope: { domain: "main", language: undefined }, containingScope: { domain: "main", language: null }, expected: true },
         { scope: { domain: "main" }, containingScope: { domain: "main", language: "*" }, expected: true },
         { scope: { domain: "main", language: null }, containingScope: { domain: "main", language: "*" }, expected: true },

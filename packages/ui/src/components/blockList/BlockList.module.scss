@@ -53,6 +53,8 @@
     place-items: center;
     inline-size: var(--dextinity-block-list-insert-button-size);
     block-size: var(--dextinity-block-list-insert-button-size);
+    // Centers the button on the line: the grid aligns an item taller than its row to the row's start
+    margin-block: calc((var(--dextinity-block-list-insert-height) - var(--dextinity-block-list-insert-button-size)) / 2);
     padding: 0;
     border: 0;
     border-radius: 50%;

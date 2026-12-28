@@ -204,7 +204,7 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
                 disabled={!editable}
                 finalFocus={isStart ? inputRef : endInputRef}
                 labelledBy={clsx(nameId, isStart ? startLabelId : endLabelId)}
-                isAnchoredToTrigger={isStart}
+                align={isStart ? "start" : "end"}
             />
         );
     };

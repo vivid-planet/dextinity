@@ -114,7 +114,7 @@ const sampleSite = { name: "Example Inc.", navigation: ["Jobs", "Company", "Cont
 
 const sampleJobs = ["Senior UX Designer", "Frontend Developer", "Product Owner CMS"];
 
-export function blockTitle(block: SampleBlock) {
+function blockTitle(block: SampleBlock) {
     return block.fields.heading || block.fields.label || blockTypes[block.type].label;
 }
 

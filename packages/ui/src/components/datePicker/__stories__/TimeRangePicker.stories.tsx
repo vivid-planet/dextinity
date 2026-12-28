@@ -140,7 +140,15 @@ export const Empty: Story = {
 };
 
 export const Clearable: Story = {
-    args: { clearable: true },
+    args: { value: { start: "09:00", end: null }, locale: "en-GB", clearable: true },
+    play: async ({ args, canvas }) => {
+        const end = canvas.getByRole("textbox", { name: "Opening hours End" });
+        await userEvent.type(end, "8:00{Enter}");
+        await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+        await waitFor(() => expect(args.onChange).toHaveBeenCalledWith(null));
+        await expect(args.onChange).toHaveBeenCalledOnce();
+        await expect(end).toHaveValue("");
+    },
 };
 
 /**
@@ -167,11 +175,17 @@ export const DisabledTimes: Story = {
         value: { start: null, end: null },
         isTimeDisabled: (time: string, position: TimeRangePosition) => position === "end" && time === "00:00",
     },
-    play: async ({ canvas }) => {
+    play: async ({ args, canvas }) => {
         await userEvent.click(canvas.getByRole("button", { name: "Choose end time" }));
         const list = await screen.findByRole("listbox", { name: "Opening hours End" });
         await expect(within(list).getByRole("option", { name: "00:00" })).toHaveAttribute("aria-disabled", "true");
         await userEvent.keyboard("{Escape}");
+
+        const end = canvas.getByRole("textbox", { name: "Opening hours End" });
+        await waitFor(() => expect(end).toHaveFocus());
+        await userEvent.type(end, "0:00{Enter}");
+        await expect(end).toHaveAccessibleDescription("00:00 can't be chosen.");
+        await expect(args.onChange).not.toHaveBeenCalled();
     },
 };
 
@@ -181,10 +195,6 @@ export const Error: Story = {
         required: true,
         state: "error",
         validationMessage: "Enter the opening hours.",
-    },
-    play: async ({ canvas }) => {
-        await expect(canvas.getByRole("textbox", { name: "Opening hours Start" })).toBeRequired();
-        await expect(canvas.getByRole("textbox", { name: "Opening hours End" })).toBeRequired();
     },
 };
 

@@ -65,15 +65,15 @@ export interface TimeRangePickerProps extends Omit<TimePickerListProps, "isTimeD
     /** Field name. Describes the data, not the UI. */
     name: string;
     /**
-     * The range, or `null` for none. A value that `min`, `max`, or `isTimeDisabled` doesn't allow shows no error; validate it in the form.
-     * Always controlled.
+     * The range, or `null` for none. A range that ends before it starts, or that `min`, `max`, or `isTimeDisabled` doesn't allow, shows no
+     * error; validate it in the form. Always controlled.
      */
     value: TimeRange | null;
-    /** Called with the new range, or `null` when both ends are removed. A range never ends before it starts. */
+    /** Called with the new range, or `null` when both ends are removed. The new range never ends before it starts. */
     onChange: (value: TimeRange | null) => void;
     /**
-     * Disables times in addition to `min` and `max`, e.g. a lunch break. Called with each time as `HH:mm` and the end it would be:
-     * `"start"` or `"end"`.
+     * Disables times as the start or the end, in addition to `min` and `max`. Called with each time as `HH:mm` and `"start"` or `"end"`. A
+     * range can still contain a disabled time between its ends.
      */
     isTimeDisabled?: (time: string, position: TimeRangePosition) => boolean;
     /** Shown in each input while it is empty, e.g. the expected format. */

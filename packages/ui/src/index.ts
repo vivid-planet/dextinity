@@ -79,7 +79,7 @@ export { type DateTimePickerProps } from "./components/datePicker/DateTimePicker
 export { type DateTimeRange, DateTimeRangePicker, type DateTimeRangePickerLabels } from "./components/datePicker/DateTimeRangePicker";
 export { type DateTimeRangePickerOwnerState, type DateTimeRangePickerProps } from "./components/datePicker/DateTimeRangePicker";
 export { type DateInputErrorLabels } from "./components/datePicker/typedDay";
-export type { DevicePreviewDevice, DevicePreviewLabels } from "./components/devicePreview/DevicePreview";
+export type { DevicePreviewDevice, DevicePreviewLabels, DevicePreviewSize } from "./components/devicePreview/DevicePreview";
 export {
     DevicePreview,
     type DevicePreviewOwnerState,

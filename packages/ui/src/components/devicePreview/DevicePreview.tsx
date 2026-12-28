@@ -211,7 +211,7 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         const inline = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
         const block = parseFloat(style.paddingBlockStart) + parseFloat(style.paddingBlockEnd);
         setFrameInset((previous) => (previous.inline === inline && previous.block === block ? previous : { inline, block }));
-    }, [device]);
+    }, [device, ownerState.fill]);
 
     const layoutSize =
         size === "fill" ? (available != null ? { width: Math.round(available.width), height: Math.round(available.height) } : undefined) : size;

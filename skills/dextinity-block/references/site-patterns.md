@@ -1,8 +1,7 @@
 # Site Block Patterns
 
 Dextinity-specific conventions for the site layer.
-All site blocks live in `{BlockName}Block.tsx` (PascalCase) under `site/src/`, typically `documents/pages/blocks/` or `common/blocks/`.
-Their styles go in `{BlockName}Block.module.scss` next to the block file.
+The styles of a block go in `{BlockName}Block.module.scss` next to the block file.
 A nested block that only one block file uses, such as `AccordionContentBlock`, gets a descriptive PascalCase name and is not exported.
 
 Skip site block creation when the project has no site package (see [Step 2](../SKILL.md#step-2--discover-the-project) for how to detect one).

@@ -60,13 +60,16 @@ export type TimeRangePickerOwnerState = FieldOwnerState & {
 export interface TimeRangePickerProps extends Omit<TimePickerListProps, "isTimeDisabled">, PureControlProps {
     /** Field name. Describes the data, not the UI. */
     name: string;
-    /** The range, or `null` for none. Always controlled. */
+    /**
+     * The range, or `null` for none. A value that `min`, `max`, or `isTimeDisabled` doesn't allow shows no error; validate it in the form.
+     * Always controlled.
+     */
     value: TimeRange | null;
-    /** Called with the new range, or `null` when both ends are removed; set `value` from it. A range never ends before it starts. */
+    /** Called with the new range, or `null` when both ends are removed. A range never ends before it starts. */
     onChange: (value: TimeRange | null) => void;
     /**
      * Disables times in addition to `min` and `max`, e.g. a lunch break. Called with each time as `HH:mm` and the end it would be:
-     * `"start"` or `"end"`. A `value` it disables shows no error; validate the value in the form.
+     * `"start"` or `"end"`.
      */
     isTimeDisabled?: (time: string, position: TimeRangePosition) => boolean;
     /** Shown in each input while it is empty, e.g. the expected format. */
@@ -76,11 +79,8 @@ export interface TimeRangePickerProps extends Omit<TimePickerListProps, "isTimeD
 }
 
 /**
- * A range of times of day, typed in the locale's format or chosen in a list of times for each end. Typed text is read on blur or Enter;
- * text that is no valid time, a time that can't be chosen, or an end before the start stays in its input with an error and leaves the
- * value unchanged until it is corrected, or until the other end or the rules change to allow it. In the lists, the times that would end
- * the range before it starts are disabled. Resetting the surrounding form discards the typed text; to discard it from code, render the
- * picker with a new `key`.
+ * A range of times of day, each end typed or chosen from a list of times. Typed text that can't be used, such as an end before the start,
+ * shows an error and leaves the value unchanged. To discard it from code, reset the surrounding form or render the picker with a new `key`.
  */
 export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps>(function TimeRangePicker(
     {
@@ -266,8 +266,8 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
                         onBlur={endDraft.commit}
                         onKeyDown={onKeyDown(endDraft, "end")}
                     />
-                    <input type="hidden" name={`${name}.start`} value={start == null ? "" : toIsoTime(start)} />
-                    <input type="hidden" name={`${name}.end`} value={end == null ? "" : toIsoTime(end)} />
+                    <input type="hidden" name={`${name}.start`} value={start == null ? "" : toIsoTime(start)} disabled={disabled} />
+                    <input type="hidden" name={`${name}.end`} value={end == null ? "" : toIsoTime(end)} disabled={disabled} />
                     {clearable && editable && (start != null || end != null) && (
                         <button
                             type="button"

@@ -84,8 +84,8 @@ export const Default: Story = {
 };
 
 /**
- * The time is typed with or without separator, in 24 hours or with am/pm: `14:45`, `1445`, `2:45 pm`. It is shown in the locale's
- * clock. Text that isn't a time stays in the input with an error until it is corrected.
+ * A time can be typed with or without a separator, in 24 hours or with am/pm: `14:45`, `1445`, `2:45 pm`. It is read on blur or Enter and
+ * then shown in the locale's format. Text that isn't a time stays in the input with an error until it is corrected.
  */
 export const Typing: Story = {
     args: { locale: "en-US" },
@@ -106,9 +106,6 @@ export const Typing: Story = {
     },
 };
 
-/**
- * `timeStep` sets the minutes between two times in the list.
- */
 export const TimeStep: Story = {
     args: { locale: "en-GB", timeStep: 30 },
     play: async ({ canvas }) => {

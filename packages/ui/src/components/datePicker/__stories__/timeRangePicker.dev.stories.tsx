@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { themeDecorator } from "../../../storybook/themeDecorator";
+import { Button } from "../../button/Button";
 import { Field } from "../../field/Field";
 import { TimeRangePicker, type TimeRangePickerProps } from "../TimeRangePicker";
 import styles from "./DatePicker.stories.module.scss";
@@ -10,7 +11,7 @@ import styles from "./DatePicker.stories.module.scss";
 function StatefulTimeRangePicker(props: TimeRangePickerProps) {
     const [value, setValue] = useState(props.value);
     return (
-        <div className={styles.narrow}>
+        <form className={styles.narrow} onReset={() => setValue(props.value)}>
             <Field label="Opening hours">
                 <TimeRangePicker
                     {...props}
@@ -21,7 +22,8 @@ function StatefulTimeRangePicker(props: TimeRangePickerProps) {
                     }}
                 />
             </Field>
-        </div>
+            <Button type="reset">Reset form</Button>
+        </form>
     );
 }
 
@@ -52,5 +54,25 @@ export const SwitchBetweenTheLists: Story = {
         await waitFor(() => expect(startList).not.toBeInTheDocument());
         const endList = await screen.findByRole("listbox", { name: "Opening hours End" });
         await waitFor(() => expect(within(endList).getByRole("option", { name: "17:00" })).toHaveFocus());
+    },
+};
+
+/**
+ * A form reset discards a rejected end, also when the start that comes back would allow it.
+ */
+export const FormReset: Story = {
+    play: async ({ args, canvas }) => {
+        const start = canvas.getByRole("textbox", { name: "Opening hours Start" });
+        const end = canvas.getByRole("textbox", { name: "Opening hours End" });
+        await userEvent.clear(start);
+        await userEvent.type(start, "10:00");
+        await userEvent.clear(end);
+        await userEvent.type(end, "9:30{Tab}");
+        await expect(end).toHaveAccessibleDescription("The end is before the start.");
+
+        await userEvent.click(canvas.getByRole("button", { name: "Reset form" }));
+        await waitFor(() => expect(start).toHaveValue("09:00"));
+        await expect(end).toHaveValue("17:00");
+        await expect(args.onChange).toHaveBeenCalledOnce();
     },
 };

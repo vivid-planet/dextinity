@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, type RefObject, useEffect, useRef, useState } from "react";
 
 /**
  * Why typed text can't be used, or how to use it.
@@ -88,10 +88,18 @@ export function useTextDraft(formatted: string, read: (text: string) => TextRead
 
 /**
  * After each render, reads the rejected text of the drafts again, in order, and stops at the first draft that uses it, as using it also
- * changes what the later drafts read. Calls `onNoRejectedTextUsed` when no draft uses its text.
+ * changes what the later drafts read. Calls `onNoRejectedTextUsed` when no draft uses its text. Does nothing while a form reset is
+ * pending, as the reset discards the text.
  */
-export function useRejectedTextReread(drafts: Array<{ rereadRejectedText: () => boolean }>, onNoRejectedTextUsed?: () => void) {
+export function useRejectedTextReread(
+    drafts: Array<{ rereadRejectedText: () => boolean }>,
+    isResetPendingRef: RefObject<boolean>,
+    onNoRejectedTextUsed?: () => void,
+) {
     useEffect(() => {
+        if (isResetPendingRef.current) {
+            return;
+        }
         const isRejectedTextUsed = drafts.some((draft) => draft.rereadRejectedText());
         if (!isRejectedTextUsed) {
             onNoRejectedTextUsed?.();

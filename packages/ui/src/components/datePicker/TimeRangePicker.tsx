@@ -157,11 +157,11 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
     };
     const startDraft = useTextDraft(start == null ? "" : formatTime(start, locale), (text) => readTime(text, "start", endDraft));
     const endDraft = useTextDraft(end == null ? "" : formatTime(end, locale), (text) => readTime(text, "end", startDraft));
-    useRejectedTextReread([startDraft, endDraft]);
-    useFormReset(inputRef, () => {
+    const isResetPendingRef = useFormReset(inputRef, () => {
         startDraft.reset();
         endDraft.reset();
     });
+    useRejectedTextReread([startDraft, endDraft], isResetPendingRef);
 
     const draftError = startDraft.error ?? endDraft.error;
 

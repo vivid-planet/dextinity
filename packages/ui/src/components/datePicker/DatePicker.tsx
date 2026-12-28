@@ -121,8 +121,8 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
         const typed = readTypedDay(text, { locale, min, max, isDateDisabled, labels });
         return typed.error != null ? { error: typed.error } : { apply: () => onChange(typed.day) };
     });
-    useRejectedTextReread([draft]);
-    useFormReset(inputRef, draft.reset);
+    const isResetPendingRef = useFormReset(inputRef, draft.reset);
+    useRejectedTextReread([draft], isResetPendingRef);
     const { disabled, readOnly } = useControlState(disabledProp, readOnlyProp);
     const editable = !disabled && !readOnly;
 

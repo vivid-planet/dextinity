@@ -143,10 +143,8 @@ export const FeatureListBlock = withPreview(
 
 See [block-types.md](block-types.md) for full usage. Quick reference:
 
-- `OneOfBlock` — renders the selected block from a mutually exclusive set. Returns `null` when nothing is selected.
-- `OptionalBlock` — renders a block with a visibility toggle. Returns `null` when `visible` is `false`.
-
-Both accept a `supportedBlocks` map defined at module level.
+- `OneOfBlock` — renders the selected block from a mutually exclusive set. Returns `null` when nothing is selected. Accepts a `supportedBlocks` map defined at module level.
+- `OptionalBlock` — renders a block with a visibility toggle. Returns `null` when `visible` is `false`. Accepts a `block` render function.
 
 ---
 

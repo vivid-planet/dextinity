@@ -1,5 +1,9 @@
 import { Fragment } from "react";
 
+import { Button } from "../../../components/button/Button";
+import { EmptyState } from "../../../components/emptyState/EmptyState";
+import { Icon } from "../../../components/icon/Icon";
+import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { PrototypeApp } from "../PrototypeApp";
 import { contentLibraryPrototype } from "../prototypes";
 import { ContentLibraryAssets } from "./ContentLibraryAssets";
@@ -9,11 +13,29 @@ import { ContentLibraryPageTree } from "./ContentLibraryPageTree";
 import { ContentLibraryPageView } from "./ContentLibraryPageView";
 import { ContentLibraryScopeSwitcher } from "./ContentLibraryScopeSwitcher";
 
+/** A link to a page that was deleted, or that the library hasn't published and editors therefore don't see. */
+function UnavailablePage() {
+    return (
+        <PageTypeShell currentId="page-tree">
+            <EmptyState
+                icon={<Icon name="page-search" />}
+                title="This page isn’t available"
+                description="It was deleted, or it isn’t published in the Content Library yet."
+                actions={
+                    <Button variant="outlined" color="secondary" href="#page-tree">
+                        Back to the page tree
+                    </Button>
+                }
+            />
+        </PageTypeShell>
+    );
+}
+
 function renderPage(scopeContent: ScopeContent, pageId: string) {
     const [section, id] = pageId.split("/");
     if (section === "page-tree" && id != null) {
         const page = findPageInTree(scopeContent.pages, id);
-        return page != null ? <ContentLibraryPageView page={page} trail={findPageTrail(scopeContent.pages, id) ?? []} /> : undefined;
+        return page != null ? <ContentLibraryPageView page={page} trail={findPageTrail(scopeContent.pages, id) ?? []} /> : <UnavailablePage />;
     }
     switch (pageId) {
         case "page-tree":
@@ -40,9 +62,9 @@ function ContentLibraryApp() {
             }}
             getPageLabel={(pageId) =>
                 pageId.startsWith("page-tree/")
-                    ? Object.values(content)
+                    ? (Object.values(content)
                           .map((candidate) => findPageInTree(candidate.pages, pageId.slice("page-tree/".length))?.label)
-                          .find((label) => label != null)
+                          .find((label) => label != null) ?? "Page not available")
                     : getContentLibraryPageLabel(pageId)
             }
         />

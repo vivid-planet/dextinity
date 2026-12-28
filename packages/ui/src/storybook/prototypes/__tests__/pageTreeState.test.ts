@@ -7,6 +7,7 @@ import {
     duplicatePages,
     findInTree,
     findRedirectedPaths,
+    movePages,
     pastePages,
     redirectsAfterPathChanges,
     slugify,
@@ -266,3 +267,16 @@ const earlierRedirect = {
     created: "Today",
     pageId: "contact",
 };
+
+describe("movePages", () => {
+    it("moves a page to the end of the top level without a target, with its new path", () => {
+        const pages: SitePage[] = [
+            { id: "about", label: "About", path: "/about", children: [{ id: "team", label: "Team", path: "/about/team" }] },
+            { id: "legal", label: "Legal", path: "/legal" },
+        ];
+        const result = movePages(pages, ["team"], null, "inside");
+        expect(result.pages.map((page) => page.path)).toEqual(["/about", "/legal", "/team"]);
+        expect(result.parent).toBeUndefined();
+        expect(result.pathChanges).toEqual([{ pageId: "team", from: "/about/team", to: "/team" }]);
+    });
+});

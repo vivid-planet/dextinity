@@ -72,7 +72,6 @@ export const contentLibraryPrototype: Prototype = {
         "page-tree/liftwork-pro",
         "page-tree/teamblock-4",
         "page-tree/cornerflow-studio",
-        "page-tree/creative-bench",
         "assets",
     ],
     getPageLabel: getContentLibraryPageLabel,

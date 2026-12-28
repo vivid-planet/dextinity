@@ -6,33 +6,14 @@
     gap: var(--dextinity-space-3);
 }
 
-.treeControls {
-    display: flex;
-    gap: var(--dextinity-space-2);
-    align-items: center;
-    justify-content: space-between;
-}
-
 .pageTree :global(.dextinityTreeView__actions) {
     opacity: 1;
-}
-
-.rowButtons {
-    display: inline-flex;
-    gap: var(--dextinity-space-0-5);
 }
 
 .detail {
     display: flex;
     flex-direction: column;
     gap: var(--dextinity-space-4);
-}
-
-.detailHeader {
-    display: flex;
-    gap: var(--dextinity-space-2);
-    align-items: center;
-    justify-content: space-between;
 }
 
 .detailActions {

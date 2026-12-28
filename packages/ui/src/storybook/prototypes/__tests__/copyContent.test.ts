@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type ContentPage, flattenPages, type ScopeContent } from "../contentLibraryPrototype/contentLibraryData";
+import { type ContentPage, flattenPages, getPublishedPages, type ScopeContent } from "../contentLibraryPrototype/contentLibraryData";
 import { copyPages, getAssetFolderName, getPagesToCopy } from "../contentLibraryPrototype/copyContent";
 
 function page(id: string, path: string, children?: ContentPage[], blocks: ContentPage["blocks"] = []): ContentPage {
@@ -47,6 +47,26 @@ describe("copyPages", () => {
         const result = copyPages(source, target, { ...options, pages: getPagesToCopy(source.pages, ["desk", "bench"], false) });
         const [, deskCopy, benchCopy] = result.target.pages[0].children ?? [];
         expect(benchCopy.blocks[0].linkPageId).toBe(deskCopy.id);
+    });
+});
+
+describe("copyPages with link pages", () => {
+    const options = { parentId: "link", copyMissingAssets: true, date: "2026-01-01" };
+    const link: ContentPage = { ...page("link", "https://example.com/shop"), type: "link" };
+
+    it("builds the path below a link page from the nearest page with a local path, and keeps a copied link's URL", () => {
+        const linkTarget: ScopeContent = { pages: [page("home", "/", [link])], assets: [], folders: [] };
+        const result = copyPages({ ...source, pages: [bench, link] }, linkTarget, { ...options, pages: [bench, link] });
+        const copies = result.target.pages[0].children?.[0].children ?? [];
+        expect(copies.map((copy) => copy.path)).toEqual(["/bench", "https://example.com/shop"]);
+    });
+});
+
+describe("getPublishedPages", () => {
+    it("leaves out unpublished and archived pages together with the pages below them", () => {
+        const draft: ContentPage = { ...page("draft", "/draft", [page("draft-child", "/draft/child")]), status: "unpublished" };
+        const archived: ContentPage = { ...page("archived", "/archived"), status: "archived" };
+        expect(ids(getPublishedPages([page("top", "/top", [draft, page("live", "/top/live")]), archived]))).toEqual(["top", "live"]);
     });
 });
 

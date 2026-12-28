@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 
+import { Banner } from "../../../components/banner/Banner";
 import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
 import { EditLayout, type EditLayoutProps } from "../../../components/editLayout/EditLayout";
@@ -46,7 +47,7 @@ function BlockActionsMenu({ block, canCopy, onCopy }: { block: ContentBlock; can
     );
 }
 
-function blockFacts(block: ContentBlock, assets: ScopeAsset[], pageLabel: (id: string) => string | undefined): KeyValueListItem[] {
+function blockFacts(block: ContentBlock, assets: ScopeAsset[], pageLabel: (id: string) => string | undefined, canEdit: boolean): KeyValueListItem[] {
     const facts: KeyValueListItem[] = [{ key: block.type === "callToAction" ? "Button label" : "Heading", value: block.title }];
     if (block.text != null) {
         facts.push({ key: "Text", value: block.text });
@@ -60,7 +61,13 @@ function blockFacts(block: ContentBlock, assets: ScopeAsset[], pageLabel: (id: s
     }
     if (block.linkPageId !== undefined) {
         const label = block.linkPageId != null ? pageLabel(block.linkPageId) : undefined;
-        facts.push({ key: "Link", value: label ?? <StatusIndicator status="warning">No link – choose a page</StatusIndicator> });
+        // Someone who can't edit the page can't fix the link, and doesn't see a linked page that isn't published
+        facts.push({
+            key: "Link",
+            value: label ?? (!canEdit && block.linkPageId != null ? "Page not available" : undefined) ?? (
+                <StatusIndicator status="warning">No link – choose a page</StatusIndicator>
+            ),
+        });
     }
     return facts;
 }
@@ -72,11 +79,12 @@ interface BlockTreeProps {
     expandedIds: string[];
     onExpandedIdsChange: (ids: string[]) => void;
     highlightedBlockId: string | null;
+    canEdit: boolean;
     /** Shows "Copy to…" on each block, in the library. */
     copy?: { canCopy: boolean; onCopy: (block: ContentBlock) => void };
 }
 
-function BlockTree({ blocks, assets, pageLabel, expandedIds, onExpandedIdsChange, highlightedBlockId, copy }: BlockTreeProps) {
+function BlockTree({ blocks, assets, pageLabel, expandedIds, onExpandedIdsChange, highlightedBlockId, canEdit, copy }: BlockTreeProps) {
     return (
         <BlockList aria-label="Blocks">
             {blocks.map((block) => {
@@ -96,7 +104,7 @@ function BlockTree({ blocks, assets, pageLabel, expandedIds, onExpandedIdsChange
                         actions={copy != null && <BlockActionsMenu block={block} canCopy={copy.canCopy} onCopy={() => copy.onCopy(block)} />}
                     >
                         <div className={styles.blockBody}>
-                            <KeyValueList items={blockFacts(block, assets, pageLabel)} />
+                            <KeyValueList items={blockFacts(block, assets, pageLabel, canEdit)} />
                             {block.children != null && (
                                 <BlockTree
                                     blocks={block.children}
@@ -105,6 +113,7 @@ function BlockTree({ blocks, assets, pageLabel, expandedIds, onExpandedIdsChange
                                     expandedIds={expandedIds}
                                     onExpandedIdsChange={onExpandedIdsChange}
                                     highlightedBlockId={highlightedBlockId}
+                                    canEdit={canEdit}
                                     copy={copy}
                                 />
                             )}
@@ -211,11 +220,7 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                         back={{ label: "Back to the page tree", href: "#page-tree" }}
                         eyebrow={[findScope(scopeId).label, ...trail.map((ancestor) => ancestor.label)].join(" · ")}
                         title={page.label}
-                        status={
-                            <StatusIndicator status={page.status ?? "published"}>
-                                {page.status === "unpublished" ? "Draft" : undefined}
-                            </StatusIndicator>
-                        }
+                        status={canEdit ? <StatusIndicator status={page.status ?? "published"} /> : undefined}
                         subtitle={page.path}
                         secondaryActions={
                             isLibrary && canEdit
@@ -236,7 +241,10 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                     />
                 }
                 preview={
-                    <SampleSite url={`example.com${page.path}`} image={stageImage(page.blocks, scopeContent.assets)}>
+                    <SampleSite
+                        url={page.type === "link" ? page.path : `example.com${page.path}`}
+                        image={stageImage(page.blocks, scopeContent.assets)}
+                    >
                         {page.blocks.map((block) => (
                             <PreviewBlock key={block.id} block={block} assets={scopeContent.assets} />
                         ))}
@@ -256,6 +264,9 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                 }
             >
                 <Panel title="Blocks" description={isLibrary && !canEdit ? "Copy a single block with its menu." : undefined}>
+                    {page.type === "link" && (
+                        <Banner color="info">{`This page leads to ${page.path}. Change the link in the page’s settings in the page tree.`}</Banner>
+                    )}
                     <BlockTree
                         blocks={page.blocks}
                         assets={scopeContent.assets}
@@ -263,6 +274,7 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                         expandedIds={expandedIds}
                         onExpandedIdsChange={setExpandedIds}
                         highlightedBlockId={highlightedBlockId}
+                        canEdit={canEdit}
                         copy={
                             isLibrary
                                 ? { canCopy: copyFlow.canCopy, onCopy: (block) => copyFlow.openCopyDialog({ kind: "block", block }) }

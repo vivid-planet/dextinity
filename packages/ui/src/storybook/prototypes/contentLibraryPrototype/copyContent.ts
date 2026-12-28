@@ -1,9 +1,11 @@
+import { localParentPath } from "../cmsPrototype/pageTreeState";
 import {
     type AssetFolder,
     type BlockType,
     blockTypes,
     type ContentBlock,
     type ContentPage,
+    findPageTrail,
     flattenBlocks,
     flattenPages,
     mainContentAccepts,
@@ -21,10 +23,6 @@ let copyCounter = 0;
 function nextCopyId(id: string) {
     copyCounter += 1;
     return `${id}-copy-${copyCounter}`;
-}
-
-export function countSubpages(page: ContentPage): number {
-    return flattenPages(page.children ?? []).length;
 }
 
 /**
@@ -156,9 +154,8 @@ function lastSegment(path: string) {
     return path.split("/").filter(Boolean).at(-1) ?? "page";
 }
 
-/** The page's address under the new parent; an address the parent's subpages have already gets a number, as when adding a page. */
-function uniquePath(siblings: { path: string }[], parentPath: string, segment: string) {
-    const taken = new Set(siblings.map((page) => page.path));
+/** The page's address under the new parent; an address that another page has already gets a number. */
+function getFreePath(taken: Set<string>, parentPath: string, segment: string) {
     let path = joinPath(parentPath, segment);
     for (let number = 2; taken.has(path); number++) {
         path = joinPath(parentPath, `${segment}-${number}`);
@@ -166,22 +163,25 @@ function uniquePath(siblings: { path: string }[], parentPath: string, segment: s
     return path;
 }
 
-/** The copies of the page trees, to add after the parent's existing subpages. */
-function copyPageTrees(pages: ContentPage[], parentPath: string, existing: ContentPage[], pageIdMap: Map<string, string>): ContentPage[] {
-    const copies: ContentPage[] = [];
-    for (const page of pages) {
-        const path = uniquePath([...existing, ...copies], parentPath, lastSegment(page.path));
-        copies.push({
+/** The copies of the page trees. Adds their paths to `takenPaths`; a link page keeps its URL. */
+function copyPageTrees(pages: ContentPage[], parentPath: string, takenPaths: Set<string>, pageIdMap: Map<string, string>): ContentPage[] {
+    return pages.map((page) => {
+        const isLink = page.type === "link";
+        const path = isLink ? page.path : getFreePath(takenPaths, parentPath, lastSegment(page.path));
+        takenPaths.add(path);
+        return {
             ...page,
             id: pageIdMap.get(page.id) ?? page.id,
             icon: undefined,
             path,
             status: "unpublished",
             edited: "Just now",
-            children: page.children != null && page.children.length > 0 ? copyPageTrees(page.children, path, [], pageIdMap) : undefined,
-        });
-    }
-    return copies;
+            children:
+                page.children != null && page.children.length > 0
+                    ? copyPageTrees(page.children, isLink ? parentPath : path, takenPaths, pageIdMap)
+                    : undefined,
+        };
+    });
 }
 
 function mapBlocksInTree(pages: ContentPage[], map: (blocks: ContentBlock[]) => ContentBlock[]): ContentPage[] {
@@ -220,8 +220,11 @@ export function copyPages(
         folderName: getAssetFolderName(target.folders, getCopyName(pages), date),
     });
     const pageIdMap = new Map(copiedPages.map((copied) => [copied.id, nextCopyId(copied.id)]));
-    const parent = flattenPages(target.pages).find((candidate) => candidate.id === parentId);
-    const copies = mapBlocksInTree(copyPageTrees(pages, parent?.path ?? "/", parent?.children ?? [], pageIdMap), (blocks) =>
+    const targetPages = flattenPages(target.pages);
+    const parent = targetPages.find((candidate) => candidate.id === parentId);
+    const parentPath = localParentPath([...(findPageTrail(target.pages, parentId) ?? []), ...(parent != null ? [parent] : [])]);
+    const takenPaths = new Set(targetPages.map((page) => page.path));
+    const copies = mapBlocksInTree(copyPageTrees(pages, parentPath, takenPaths, pageIdMap), (blocks) =>
         copyBlocks(blocks, assetCopy.assetIdMap, pageIdMap),
     );
     return {

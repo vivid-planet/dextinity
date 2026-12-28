@@ -11,6 +11,8 @@ import { flattenPages, type SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { findTrail, localParentPath, removePages } from "./pageTreeState";
 
+const topLevelId = "top-level";
+
 function withoutStatus(pages: SitePage[]): TreeNode[] {
     return pages.map((page) => ({ ...page, status: undefined, children: page.children && withoutStatus(page.children) }));
 }
@@ -24,13 +26,17 @@ export function MovePageDialog({
     onOpenChange,
     pages,
     movingIds,
+    hasTopLevel,
     onMove,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     pages: SitePage[];
     movingIds: string[];
-    onMove: (targetId: string) => void;
+    /** Offers the top level as a target, for a tree without a home page above all others. */
+    hasTopLevel: boolean;
+    /** `null` moves the pages to the top level. */
+    onMove: (targetId: string | null) => void;
 }) {
     const allPages = flattenPages(pages);
     const moving = allPages.filter((page) => movingIds.includes(page.id));
@@ -45,17 +51,22 @@ export function MovePageDialog({
 
     const query = search.trim().toLowerCase();
     const matchesSearch = query !== "" ? (node: TreeNode) => node.label.toLowerCase().includes(query) : undefined;
-    const hasMatch = matchesSearch == null || flattenPages(targetPages).some(matchesSearch);
+    const topLevelNode: TreeNode = { id: topLevelId, label: "Top level", icon: <Icon name="sitemap" /> };
+    const hasMatch = matchesSearch == null || flattenPages(targetPages).some(matchesSearch) || (hasTopLevel && matchesSearch(topLevelNode));
+    const isTopLevel = targetId === topLevelId;
+    const nodes = [...(hasTopLevel ? [topLevelNode] : []), ...withoutStatus(targetPages)];
     const target = flattenPages(targetPages).find((page) => page.id === targetId);
     const targetPath = target == null ? "" : localParentPath([...(findTrail(pages, target.id) ?? []), target]);
     const single = moving.length === 1 ? moving[0] : undefined;
     const title = single != null ? `Move “${single.label}”` : `Move ${moving.length} pages`;
 
     let result = "Choose the new parent page.";
-    if (target != null && single != null && single.type !== "link") {
+    if ((target != null || isTopLevel) && single != null && single.type !== "link") {
         result = `New path: example.com${targetPath}/${single.path?.split("/").pop() ?? ""}`;
     } else if (target != null) {
         result = `${single != null ? `“${single.label}” becomes the last subpage` : `${moving.length} pages become the last subpages`} of “${target.label}”`;
+    } else if (isTopLevel) {
+        result = `${single != null ? `“${single.label}” moves` : `${moving.length} pages move`} to the end of the top level`;
     }
 
     return (
@@ -70,10 +81,10 @@ export function MovePageDialog({
                         Cancel
                     </Button>
                     <Button
-                        disabled={target == null}
+                        disabled={target == null && !isTopLevel}
                         onClick={() => {
-                            if (target != null) {
-                                onMove(target.id);
+                            if (target != null || isTopLevel) {
+                                onMove(target?.id ?? null);
                                 onOpenChange(false);
                             }
                         }}
@@ -96,10 +107,10 @@ export function MovePageDialog({
                     {hasMatch ? (
                         <TreeView
                             aria-label="New parent page"
-                            nodes={withoutStatus(targetPages)}
+                            nodes={nodes}
                             expandedIds={expandedIds}
                             onExpandedChange={setExpandedIds}
-                            selectedId={target?.id}
+                            selectedId={targetId ?? undefined}
                             onSelect={setTargetId}
                             filter={matchesSearch}
                         />

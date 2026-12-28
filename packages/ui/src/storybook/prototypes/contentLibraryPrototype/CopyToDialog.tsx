@@ -10,7 +10,7 @@ import { Select } from "../../../components/select/Select";
 import { type TreeNode, TreeView } from "../../../components/treeView/TreeView";
 import { Typography } from "../../../components/typography/Typography";
 import { useContentLibrary } from "./ContentLibraryContext";
-import { blockName, type ContentBlock, type ContentPage, findScope, flattenPages, libraryScopeId } from "./contentLibraryData";
+import { blockName, type ContentBlock, type ContentPage, findScope, flattenPages, getPublishedPages, libraryScopeId } from "./contentLibraryData";
 import styles from "./contentLibraryPrototype.module.scss";
 import {
     checkAssets,
@@ -144,6 +144,8 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
     // Subpages that are selected themselves are part of the copy in any case
     const subpageCount = flattenPages(getPagesToCopy(source.pages, selectedIds, true)).length - selectedIds.length;
     const assetCheck = target != null ? checkAssets(collectAssetIds(copiedBlocks), source.assets, target) : undefined;
+    const publishedIds = flattenPages(getPublishedPages(source.pages)).map((page) => page.id);
+    const hiddenCount = copiedPages.filter((page) => !publishedIds.includes(page.id)).length;
     const unresolvedLinks = countUnresolvedLinks(
         copiedBlocks,
         copiedPages.map((page) => page.id),
@@ -290,6 +292,13 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                         onCopyMissingChange={setCopyMissingAssets}
                         folderPath={folderPath}
                     />
+                )}
+                {hiddenCount > 0 && (
+                    <Banner color="info">
+                        {copiedPages.length === 1
+                            ? "Editors don’t see this page in the library yet. In the destination, they will see the copy."
+                            : `Editors don’t see ${hiddenCount} of these ${copiedPages.length} pages in the library yet. In the destination, they will see the copies.`}
+                    </Banner>
                 )}
                 {unresolvedLinks > 0 && (
                     <Banner color="info">

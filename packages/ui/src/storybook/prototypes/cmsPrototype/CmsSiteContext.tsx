@@ -38,7 +38,7 @@ function scenarioPages(scenario: Scenario) {
     });
 }
 
-interface CmsSite {
+export interface CmsSite {
     pages: SitePage[];
     /** The pages the scenario started with, before any change in the prototype. */
     initialPages: SitePage[];
@@ -47,7 +47,8 @@ interface CmsSite {
     setRedirects: (redirects: Redirect[] | ((redirects: Redirect[]) => Redirect[])) => void;
 }
 
-const CmsSiteContext = createContext<CmsSite | null>(null);
+/** Provided by `CmsSiteProvider`, or by another prototype that shows its own pages in the CMS's page tree. */
+export const CmsSiteContext = createContext<CmsSite | null>(null);
 
 /**
  * Keeps the page tree and its redirects together while moving between the pages of the prototype, so that a page moved in the tree

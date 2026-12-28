@@ -1,8 +1,8 @@
 import { Icon } from "../../../components/icon/Icon";
 import type { IconName } from "../../../components/icon/iconRegistry";
 import type { SideNavGroup } from "../../../components/sideNav/SideNav";
-import type { TreeNode } from "../../../components/treeView/TreeView";
 import { documentImage, interiorImage, landscapeImage, portraitImage } from "../../sampleImages";
+import type { SitePage } from "../cmsPrototype/cmsData";
 import { productAssets, productsAssetFolderId, productsPage } from "./contentLibraryProducts";
 
 export const contentLibraryNavGroups: SideNavGroup[] = [
@@ -176,11 +176,34 @@ export function blockName(block: ContentBlock) {
     return block.name ?? blockTypes[block.type].label;
 }
 
-export interface ContentPage extends TreeNode {
+export interface ContentPage extends SitePage {
     path: string;
     blocks: ContentBlock[];
-    edited?: string;
     children?: ContentPage[];
+}
+
+interface EditedPage extends SitePage {
+    blocks?: ContentBlock[];
+    children?: EditedPage[];
+}
+
+/** The pages as the page tree returns them after a change: a page added there has no blocks yet, so it starts with a stage, and a link has none. */
+export function toContentPages(pages: EditedPage[]): ContentPage[] {
+    return pages.map((page) => ({
+        ...page,
+        path: page.path ?? "/",
+        blocks: page.type === "link" ? [] : (page.blocks ?? [{ id: `${page.id}-stage`, type: "stage", title: page.label }]),
+        children: page.children && toContentPages(page.children),
+    }));
+}
+
+/** The pages editors see in the library: a page has to be published, and so do the pages above it. */
+export function getPublishedPages(pages: ContentPage[]): ContentPage[] {
+    return pages.filter(isPublished).map((page) => ({ ...page, children: page.children && getPublishedPages(page.children) }));
+}
+
+export function isPublished(page: SitePage) {
+    return page.status == null || page.status === "published";
 }
 
 function teaser(id: string, title: string, assetId: string): ContentBlock {

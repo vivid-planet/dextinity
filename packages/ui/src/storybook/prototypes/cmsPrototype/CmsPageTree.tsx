@@ -1,6 +1,7 @@
 import { type ReactElement, useState } from "react";
 
 import { Avatar } from "../../../components/avatar/Avatar";
+import { Banner } from "../../../components/banner/Banner";
 import { BulkActionBar, type BulkActionBarAction } from "../../../components/bulkActionBar/BulkActionBar";
 import { Button } from "../../../components/button/Button";
 import { Checkbox } from "../../../components/checkbox/Checkbox";
@@ -28,7 +29,7 @@ import { Panel } from "../../../components/panel/Panel";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { Switch } from "../../../components/switch/Switch";
 import { ToastViewport } from "../../../components/toast/ToastViewport";
-import { useToasts } from "../../../components/toast/useToasts";
+import { type NewToast, useToasts } from "../../../components/toast/useToasts";
 import { TreeDetailLayout } from "../../../components/treeDetailLayout/TreeDetailLayout";
 import { getExpandableTreeNodeIds, type TreeNode, TreeView, type TreeViewMove } from "../../../components/treeView/TreeView";
 import { TreeViewExpandButtons } from "../../../components/treeViewExpandButtons/TreeViewExpandButtons";
@@ -71,7 +72,7 @@ const statusFilters: { value: ContentStatus | "all"; label: string }[] = [
 
 const statusLabels: Record<ContentStatus, string> = { published: "Published", unpublished: "Unpublished", archived: "Archived" };
 
-const otherScopes = ["Germany · German", "Switzerland · German", "Switzerland · French"];
+const defaultCopyScopes = ["Germany · German", "Switzerland · German", "Switzerland · French"];
 
 function statusOf(page: TreeNode): ContentStatus {
     return page.status === "archived" || page.status === "unpublished" ? page.status : "published";
@@ -96,6 +97,46 @@ function withRedirectCount(message: string, pathChanges: PathChange[]) {
 
 let newPageCounter = 0;
 
+/** What the page tree of another prototype does differently. By default, it's the CMS's page tree of Austria. */
+export interface CmsPageTreeProps {
+    /** The content to show, instead of the one chosen for all prototypes. */
+    scenario?: Scenario;
+    scopeLabel?: string;
+    title?: string;
+    /** Replaces the counts of unpublished and archived pages below the title. */
+    subtitle?: string;
+    /** Whether the first page is the site's home page, which stays at the top and can't be archived or deleted. */
+    hasHomePage?: boolean;
+    initialExpandedIds?: string[];
+    initialSelectedId?: string;
+    /** Who sees the page, below the detail's "Published" switch. `ancestors` are the pages above it, from the root. */
+    describeVisibility?: (page: SitePage, ancestors: SitePage[]) => string;
+    /** The scopes that the bulk bar's "Copy to scope" offers; none leaves it out. */
+    copyScopes?: string[];
+    /** Adds "Copy to…", which lets the user choose the destination. */
+    copyTo?: CopyTo;
+    /** Shows the tree's messages with the toasts of the page around it, instead of its own. */
+    addToast?: (toast: NewToast) => string;
+}
+
+interface CopyTo {
+    disabled: boolean;
+    disabledReason: string;
+    /** `onCopied` runs once the pages are copied. */
+    onCopy: (pageIds: string[], onCopied?: () => void) => void;
+}
+
+function describeCmsVisibility(page: SitePage) {
+    switch (statusOf(page)) {
+        case "published":
+            return "Live at the address above.";
+        case "unpublished":
+            return "Only visible in the admin.";
+        case "archived":
+            return "Archived – restore it first.";
+    }
+}
+
 /** The actions on one page, in its row's menu and in the detail card's menu. */
 interface PageActions {
     onAddSubpage: (page: SitePage) => void;
@@ -109,6 +150,8 @@ interface PageActions {
     onMenuVisibilityChange: (page: SitePage, hiddenInMenu: boolean) => void;
     onDelete: (page: SitePage) => void;
     copiedCount: number;
+    describeVisibility: (page: SitePage, ancestors: SitePage[]) => string;
+    copyTo?: CopyTo;
     /** The home page stays at the top of the site: it can't be moved, archived or deleted. */
     homePageId: string | undefined;
 }
@@ -144,6 +187,15 @@ function PageActionsMenu({ page, actions, trigger, onShowDetail }: PageActionsMe
                     />
                 )}
                 {!isHomePage && <MenuItem label="Move…" icon={<Icon name="page-move" />} onClick={() => actions.onMove(page)} />}
+                {actions.copyTo != null && (
+                    <MenuItem
+                        label="Copy to…"
+                        icon={<Icon name="copy-right" />}
+                        disabled={actions.copyTo.disabled}
+                        disabledReason={actions.copyTo.disabledReason}
+                        onClick={() => actions.copyTo?.onCopy([page.id])}
+                    />
+                )}
             </MenuGroup>
             <MenuSeparator />
             {status === "published" && (
@@ -236,18 +288,24 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
                     <Button variant="outlined" color="secondary" startIcon={<Icon name="gear" />} onClick={() => actions.onSettings(page)}>
                         Settings
                     </Button>
+                    {actions.copyTo != null && (
+                        <Button
+                            variant="outlined"
+                            color="secondary"
+                            startIcon={<Icon name="copy-right" />}
+                            disabled={actions.copyTo.disabled}
+                            onClick={() => actions.copyTo?.onCopy([page.id])}
+                        >
+                            Copy to…
+                        </Button>
+                    )}
                 </div>
+                {actions.copyTo?.disabled === true && <Banner color="info">{actions.copyTo.disabledReason}</Banner>}
                 <Switch
                     checked={status === "published"}
                     disabled={status === "archived"}
                     onChange={(published) => actions.onStatusChange(page, published ? "published" : "unpublished")}
-                    description={
-                        status === "published"
-                            ? "Live at the address above."
-                            : status === "archived"
-                              ? "Archived – restore it first."
-                              : "Only visible in the admin."
-                    }
+                    description={actions.describeVisibility(page, trail)}
                 >
                     Published
                 </Switch>
@@ -370,7 +428,7 @@ function hasMatch(page: SitePage, matches: (page: SitePage) => boolean): boolean
 }
 
 /** The pages the tree shows, by its rules: while filtering, a matching page shows its children only when it's expanded. */
-function collectVisibleIds(pages: SitePage[], expandedIds: string[], matches: ((page: SitePage) => boolean) | undefined): string[] {
+export function collectVisibleIds(pages: SitePage[], expandedIds: string[], matches: ((page: SitePage) => boolean) | undefined): string[] {
     return pages.flatMap((page) => {
         if (matches != null && !hasMatch(page, matches)) {
             return [];
@@ -391,19 +449,32 @@ function withCounts(nodes: SitePage[]): TreeNode[] {
     }));
 }
 
-export function CmsPageTree() {
-    const scenario = useScenario();
-    return <PageTreeEditor key={scenario} scenario={scenario} />;
+export function CmsPageTree({ scenario: ownScenario, ...props }: CmsPageTreeProps) {
+    const chosenScenario = useScenario();
+    const scenario = ownScenario ?? chosenScenario;
+    return <PageTreeEditor key={scenario} scenario={scenario} {...props} />;
 }
 
-function PageTreeEditor({ scenario }: { scenario: Scenario }) {
+function PageTreeEditor({
+    scenario,
+    scopeLabel = "Austria · German",
+    title = "Page tree",
+    subtitle,
+    hasHomePage = true,
+    initialExpandedIds = ["home", "products"],
+    initialSelectedId = "products",
+    describeVisibility = describeCmsVisibility,
+    copyScopes = defaultCopyScopes,
+    copyTo,
+    addToast: addOuterToast,
+}: Omit<CmsPageTreeProps, "scenario"> & { scenario: Scenario }) {
     const { pages, setPages, redirects, setRedirects } = useCmsSite();
     const [moveDialog, setMoveDialog] = useState<{ key: number; open: boolean; ids: string[] }>({ key: 0, open: false, ids: [] });
     const [settingsDialog, setSettingsDialog] = useState<{ key: number; open: boolean; id: string | null }>({ key: 0, open: false, id: null });
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<ContentStatus | "all">("all");
-    const [expandedIds, setExpandedIds] = useState(["home", "products"]);
-    const [selectedId, setSelectedId] = useState("products");
+    const [expandedIds, setExpandedIds] = useState(initialExpandedIds);
+    const [selectedId, setSelectedId] = useState(initialSelectedId);
     const [detailOpen, setDetailOpen] = useState(false);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     // The checks at the time the row's Details action asked for one page; any change of the checks shows their summary again
@@ -425,7 +496,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     });
     const [openBulkMenu, setOpenBulkMenu] = useState<"status" | "menu" | "copy">();
     const [isCopyToScopeOpen, setIsCopyToScopeOpen] = useState(false);
-    const { toasts, add: addToast, dismiss } = useToasts();
+    const ownToasts = useToasts();
+    const addToast = addOuterToast ?? ownToasts.add;
     const undoToast = useUndoToast({ addToast });
     const apple = useKeyboardShortcutPlatform() === "apple";
 
@@ -486,9 +558,10 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         change(setStatus(pages, [page.id], status), `“${page.label}” ${verb}`);
     }
 
-    const includesRoot = pages.length > 0 && checkedIds.includes(pages[0].id);
-    const rootStaysReason = includesRoot ? `“${pages[0].label}” stays at the top` : undefined;
-    const rootIsUniqueReason = includesRoot ? `There can only be one “${pages[0].label}”` : undefined;
+    const homePage = hasHomePage ? pages.at(0) : undefined;
+    const includesRoot = homePage != null && checkedIds.includes(homePage.id);
+    const rootStaysReason = includesRoot ? `“${homePage.label}” stays at the top` : undefined;
+    const rootIsUniqueReason = includesRoot ? `There can only be one “${homePage.label}”` : undefined;
 
     /**
      * An item of the bulk bar's status menu. Publishing and unpublishing leave archived pages alone; they have to be restored first.
@@ -524,8 +597,8 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
     }
 
     function copyToClipboard(ids: string[]) {
-        if (pages.length > 0 && ids.includes(pages[0].id)) {
-            addToast({ message: `There can only be one “${pages[0].label}”, so it can’t be copied`, color: "info" });
+        if (homePage != null && ids.includes(homePage.id)) {
+            addToast({ message: `There can only be one “${homePage.label}”, so it can’t be copied`, color: "info" });
             return;
         }
         setCopiedIds(ids);
@@ -560,16 +633,15 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
 
     function canDrop({ id, targetId, position }: TreeViewMove) {
         const ids = movingIdsFor(id);
-        const root = pages[0];
-        // The root stays in place, and pages go only into it, not next to it
-        if (ids.includes(root.id) || (targetId === root.id && position !== "inside")) {
+        // The home page stays in place, and pages go only into it, not next to it
+        if (homePage != null && (ids.includes(homePage.id) || (targetId === homePage.id && position !== "inside"))) {
             return false;
         }
         return !withDescendantIds(pages, ids).includes(targetId);
     }
 
     /** Moves the pages, builds their paths anew, and creates a redirect from every old path, all undone together. */
-    function moveTo(ids: string[], targetId: string, position: TreeViewMove["position"], afterRun?: () => void) {
+    function moveTo(ids: string[], targetId: string | null, position: TreeViewMove["position"], afterRun?: () => void) {
         const movedPages = allPages.filter((page) => ids.includes(page.id));
         const { pages: nextPages, parent, pathChanges, takenPaths } = movePages(pages, ids, targetId, position);
         // An address must lead to one page, as when creating a page
@@ -590,7 +662,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
         }
         change(
             nextPages,
-            `${nameOrCount(movedPages)} moved under “${parent?.label ?? "the top level"}”`,
+            `${nameOrCount(movedPages)} moved ${parent != null ? `under “${parent.label}”` : "to the top level"}`,
             () => {
                 if (parent != null) {
                     setExpandedIds((expanded) => (expanded.includes(parent.id) ? expanded : [...expanded, parent.id]));
@@ -629,7 +701,9 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             ),
         onDelete: (page) => deletePages([page.id]),
         copiedCount: copiedIds.filter((id) => findInTree(pages, id) != null).length,
-        homePageId: pages[0]?.id,
+        homePageId: homePage?.id,
+        describeVisibility,
+        copyTo,
     };
 
     const hiddenCount = checkedPages.filter((page) => page.hiddenInMenu === true).length;
@@ -712,18 +786,29 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             change(nextPages, `${describePages(copyIds.length)} duplicated, unpublished`, () => setCheckedIds(copyIds));
                         }}
                     />
-                    <MenuSubmenu label="Copy to scope" icon={<Icon name="globe" />} open={isCopyToScopeOpen} onOpenChange={setIsCopyToScopeOpen}>
-                        {otherScopes.map((scope) => (
-                            <MenuItem
-                                key={scope}
-                                label={scope}
-                                onClick={() => {
-                                    addToast({ message: `${nameOrCount(checkedPages)} copied to ${scope}, unpublished` });
-                                    setCheckedIds([]);
-                                }}
-                            />
-                        ))}
-                    </MenuSubmenu>
+                    {copyScopes.length > 0 && (
+                        <MenuSubmenu label="Copy to scope" icon={<Icon name="globe" />} open={isCopyToScopeOpen} onOpenChange={setIsCopyToScopeOpen}>
+                            {copyScopes.map((scope) => (
+                                <MenuItem
+                                    key={scope}
+                                    label={scope}
+                                    onClick={() => {
+                                        addToast({ message: `${nameOrCount(checkedPages)} copied to ${scope}, unpublished` });
+                                        setCheckedIds([]);
+                                    }}
+                                />
+                            ))}
+                        </MenuSubmenu>
+                    )}
+                    {copyTo != null && (
+                        <MenuItem
+                            label="Copy to…"
+                            icon={<Icon name="copy-right" />}
+                            disabled={copyTo.disabled}
+                            disabledReason={copyTo.disabledReason}
+                            onClick={() => copyTo.onCopy(checkedIds, () => setCheckedIds([]))}
+                        />
+                    )}
                 </>
             ),
         },
@@ -756,9 +841,12 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
             <TreeDetailLayout
                 header={
                     <PageHeader
-                        eyebrow={`Austria · German · ${allPages.length} pages`}
-                        title="Page tree"
-                        subtitle={`${allPages.filter((page) => statusOf(page) === "unpublished").length} unpublished · ${allPages.filter((page) => statusOf(page) === "archived").length} archived`}
+                        eyebrow={`${scopeLabel} · ${allPages.length} pages`}
+                        title={title}
+                        subtitle={
+                            subtitle ??
+                            `${allPages.filter((page) => statusOf(page) === "unpublished").length} unpublished · ${allPages.filter((page) => statusOf(page) === "archived").length} archived`
+                        }
                         primaryAction={{ label: "New page", icon: <Icon name="plus" />, onClick: () => openNewPageDialog(selected?.id ?? null) }}
                     />
                 }
@@ -784,7 +872,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                             <TreeViewExpandButtons
                                 onExpandAll={() => setExpandedIds(expandableIds)}
                                 onCollapseAll={() => setExpandedIds([])}
-                                expandAllDisabled={expandedIds.length === expandableIds.length}
+                                expandAllDisabled={expandableIds.every((id) => expandedIds.includes(id))}
                                 collapseAllDisabled={expandedIds.length === 0}
                             />
                         }
@@ -957,6 +1045,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                 onOpenChange={(open) => setMoveDialog((dialog) => ({ ...dialog, open }))}
                 pages={pages}
                 movingIds={moveDialog.ids}
+                hasTopLevel={!hasHomePage}
                 onMove={(targetId) =>
                     moveTo(moveDialog.ids, targetId, "inside", () => setCheckedIds((current) => current.filter((id) => !moveDialog.ids.includes(id))))
                 }
@@ -971,7 +1060,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                     onSave={(settings) => saveSettings(settingsPage, settings)}
                 />
             )}
-            <ToastViewport toasts={toasts} onDismiss={dismiss} />
+            {addOuterToast == null && <ToastViewport toasts={ownToasts.toasts} onDismiss={ownToasts.dismiss} />}
         </PageTypeShell>
     );
 }

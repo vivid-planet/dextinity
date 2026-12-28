@@ -27,6 +27,7 @@ interface Product {
     lead: string;
     facts: ProductText[];
     subpages: ProductSubpage[];
+    status?: ContentPage["status"];
     /** Another product to look at when this one doesn't fit. */
     alternative: { id: string; title: string };
 }
@@ -224,6 +225,8 @@ const products: Product[] = [
                 detail: { title: "A bench for the whole team", text: "Four people build a model together, with everything in reach." },
             },
         ],
+        // Still being prepared, so editors don't see it, nor its published subpages
+        status: "unpublished",
         alternative: { id: "teamblock-4", title: "Four separate places: TeamBlock 4" },
     },
 ];
@@ -264,11 +267,11 @@ function getSubpage(product: Product, { slug, label, intro, facts, detail, downl
 }
 
 function getProductPage(product: Product): ContentPage {
-    const { id, name, claim, lead, facts, subpages, alternative } = product;
+    const { id, name, claim, lead, facts, subpages, alternative, status = "published" } = product;
     return {
         id,
         label: name,
-        status: "published",
+        status,
         path: `/products/${id}`,
         blocks: [
             { id: `${id}-stage`, type: "stage", title: name, text: claim, assetId: `${id}-room` },
@@ -301,7 +304,9 @@ export const productsPage: ContentPage = {
             type: "teaserList",
             name: "All desks",
             title: "All desks",
-            children: products.map(({ id, name }) => ({ id: `products-teaser-${id}`, type: "teaser", title: name, assetId: `${id}-room` })),
+            children: products
+                .filter(({ status }) => status !== "unpublished")
+                .map(({ id, name }) => ({ id: `products-teaser-${id}`, type: "teaser", title: name, assetId: `${id}-room` })),
         },
     ],
     children: products.map(getProductPage),

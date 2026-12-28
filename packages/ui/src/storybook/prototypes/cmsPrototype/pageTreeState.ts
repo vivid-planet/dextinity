@@ -213,7 +213,8 @@ function findTakenPaths(otherPages: SitePage[], changedPages: SitePage[]) {
 }
 
 /**
- * Moves the pages, with the pages below them, before or after the target or inside it as its last children, and builds their paths
+ * Moves the pages, with the pages below them, before or after the target or inside it as its last children, or to the end of the top
+ * level without a target, and builds their paths
  * anew below their new parent, or below the nearest page above it with a local path when the parent is a link page. Link pages keep
  * their URL. Returns the old and new path of every page whose path changed, for the redirects, and the new paths that other pages
  * already have, in which case the move must not happen.
@@ -221,7 +222,7 @@ function findTakenPaths(otherPages: SitePage[], changedPages: SitePage[]) {
 export function movePages(
     pages: SitePage[],
     ids: string[],
-    targetId: string,
+    targetId: string | null,
     position: "before" | "after" | "inside",
 ): { pages: SitePage[]; parent: SitePage | undefined; pathChanges: PathChange[]; takenPaths: string[] } {
     const topLevelIds = ids.filter((id) => !(findTrail(pages, id) ?? []).some((ancestor) => ids.includes(ancestor.id)));
@@ -230,8 +231,8 @@ export function movePages(
         return page != null ? [page] : [];
     });
     const remaining = removePages(pages, topLevelIds);
-    const targetTrail = findTrail(remaining, targetId) ?? [];
-    const target = findInTree(remaining, targetId);
+    const targetTrail = targetId != null ? (findTrail(remaining, targetId) ?? []) : [];
+    const target = targetId != null ? findInTree(remaining, targetId) : undefined;
     const parentTrail = position === "inside" && target != null ? [...targetTrail, target] : targetTrail;
     const parent = parentTrail.at(-1);
     const pathChanges: PathChange[] = [];
@@ -249,7 +250,7 @@ export function movePages(
             return [page.children ? { ...page, children: insert(page.children) } : page];
         });
 
-    return { pages: insert(remaining), parent, pathChanges, takenPaths };
+    return { pages: targetId != null ? insert(remaining) : [...remaining, ...rebased], parent, pathChanges, takenPaths };
 }
 
 export type DocumentType = "page" | "link" | "predefined";

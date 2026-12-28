@@ -1,6 +1,16 @@
-import { createContext, type PropsWithChildren, useContext, useState } from "react";
+import { createContext, type PropsWithChildren, useContext, useMemo, useState } from "react";
 
-import { getInitialContent, getWritableScopeIds, libraryScopeId, type Role, type ScopeContent } from "./contentLibraryData";
+import type { SitePage } from "../cmsPrototype/cmsData";
+import { type CmsSite, CmsSiteContext, type Redirect } from "../cmsPrototype/CmsSiteContext";
+import {
+    getInitialContent,
+    getPublishedPages,
+    getWritableScopeIds,
+    libraryScopeId,
+    type Role,
+    type ScopeContent,
+    toContentPages,
+} from "./contentLibraryData";
 import { copyResultSetting, roleSetting, writableScopesSetting } from "./contentLibraryOptions";
 
 /** The cases of the concept, as Storybook's toolbar sets them: the role, and how many scopes the editor may write to. */
@@ -17,6 +27,7 @@ interface ContentLibraryState {
     /** The regular scope the user came from, preselected as the destination of a copy. */
     lastRegularScopeId: string;
     recentScopeIds: string[];
+    /** What the user sees of each scope: editors see only the published pages of the library. */
     content: Record<string, ScopeContent>;
     setScopeContent: (scopeId: string, content: ScopeContent) => void;
     settings: ContentLibrarySettings;
@@ -40,11 +51,39 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
     const [lastRegularScopeId, setLastRegularScopeId] = useState("at-de");
     const [recentScopeIds, setRecentScopeIds] = useState(["at-de", libraryScopeId]);
     const [content, setContent] = useState(getInitialContent);
+    const [redirects, setRedirects] = useState<Record<string, Redirect[]>>({});
+    const [initialPages] = useState(() => content[scopeId].pages);
     const role = roleSetting.useValue();
     const writableScopes = writableScopesSetting.useValue();
     const failCopies = copyResultSetting.useValue() === "error";
     const [highlightedBlockId, setHighlightedBlockId] = useState<string | null>(null);
     const [highlightedPageId, setHighlightedPageId] = useState<string | null>(null);
+
+    const visibleContent = useMemo(
+        () =>
+            role === "libraryAdmin"
+                ? content
+                : { ...content, [libraryScopeId]: { ...content[libraryScopeId], pages: getPublishedPages(content[libraryScopeId].pages) } },
+        [content, role],
+    );
+
+    // Lets the CMS's page tree edit the pages of the current scope
+    const site: CmsSite = {
+        pages: visibleContent[scopeId].pages,
+        initialPages,
+        setPages: (update) =>
+            setContent((current) => {
+                const { pages } = current[scopeId];
+                const nextPages: SitePage[] = typeof update === "function" ? update(pages) : update;
+                return { ...current, [scopeId]: { ...current[scopeId], pages: toContentPages(nextPages) } };
+            }),
+        redirects: redirects[scopeId] ?? [],
+        setRedirects: (update) =>
+            setRedirects((current) => ({
+                ...current,
+                [scopeId]: typeof update === "function" ? update(current[scopeId] ?? []) : update,
+            })),
+    };
 
     function setScopeId(nextScopeId: string) {
         setScopeIdState(nextScopeId);
@@ -61,7 +100,7 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
                 setScopeId,
                 lastRegularScopeId,
                 recentScopeIds,
-                content,
+                content: visibleContent,
                 setScopeContent: (changedScopeId, scopeContent) => setContent((current) => ({ ...current, [changedScopeId]: scopeContent })),
                 settings: { role, failCopies },
                 writableScopeIds: getWritableScopeIds(writableScopes),
@@ -71,7 +110,7 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
                 setHighlightedPageId,
             }}
         >
-            {children}
+            <CmsSiteContext.Provider value={site}>{children}</CmsSiteContext.Provider>
         </ContentLibraryContext.Provider>
     );
 }

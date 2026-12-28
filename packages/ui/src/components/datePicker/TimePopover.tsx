@@ -11,8 +11,10 @@ import { usePopupCloseFocus } from "./usePopupCloseFocus";
 interface TimePopoverProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** The chosen time, marked in the list; without one, the list starts at the time closest to now. */
+    /** The chosen time, marked in the list. The list opens at it. */
     value: TimeOfDay | null;
+    /** The time the list opens at while no time is chosen; without one, it opens at the time closest to now. */
+    initialTime?: TimeOfDay | null;
     onSelect: (time: TimeOfDay) => void;
     /** Marks a time in the list that can't be chosen. */
     isTimeDisabled: (time: TimeOfDay) => boolean;
@@ -54,6 +56,7 @@ export function TimePopover({
     open,
     onOpenChange,
     value,
+    initialTime,
     onSelect,
     isTimeDisabled,
     step,
@@ -83,7 +86,7 @@ export function TimePopover({
         setWasOpen(open);
         if (open) {
             const now = new Date();
-            setFocusedTime(value ?? { hours: now.getHours(), minutes: now.getMinutes() });
+            setFocusedTime(value ?? initialTime ?? { hours: now.getHours(), minutes: now.getMinutes() });
         }
     }
 

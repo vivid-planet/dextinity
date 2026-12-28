@@ -19,6 +19,7 @@ import {
     startOfWeek,
     timesOfDay,
     toIsoTime,
+    validTimeLimit,
 } from "../dateValues";
 
 describe("isIsoDate", () => {
@@ -127,13 +128,21 @@ describe("parseTime", () => {
 });
 
 describe("parseIsoTime", () => {
-    it("reads only HH:mm on the 24-hour clock", () => {
+    it("reads HH:mm on the 24-hour clock, also without leading zeros", () => {
         expect(parseIsoTime("08:30")).toStrictEqual({ hours: 8, minutes: 30 });
         expect(parseIsoTime("23:59")).toStrictEqual({ hours: 23, minutes: 59 });
-        expect(parseIsoTime("8:30")).toBeNull();
+        expect(parseIsoTime("8:30")).toStrictEqual({ hours: 8, minutes: 30 });
+        expect(parseIsoTime("8:5")).toStrictEqual({ hours: 8, minutes: 5 });
         expect(parseIsoTime("24:00")).toBeNull();
         expect(parseIsoTime("08:30:00")).toBeNull();
         expect(parseIsoTime(null)).toBeNull();
+    });
+});
+
+describe("validTimeLimit", () => {
+    it("adds leading zeros and drops a limit that is no time", () => {
+        expect(validTimeLimit("8:00")).toBe("08:00");
+        expect(validTimeLimit("noon")).toBeUndefined();
     });
 });
 

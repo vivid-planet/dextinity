@@ -44,6 +44,12 @@
         @include forced-colors.separator(block-end);
     }
 
+    // The surface has no padding of its own, so the page controls keep their distance from its edges, in line with the cells
+    :global(.dextinityPagination) {
+        padding-inline: var(--dextinity-space-4);
+        padding-block-end: var(--dextinity-space-3);
+    }
+
     // The selection and the row menu stay in view while the table scrolls sideways. Over the surface, the row's own fill keeps its
     // tint, and a line marks where the other columns pass below.
     :is(th, td):is(:first-child, :last-child) {

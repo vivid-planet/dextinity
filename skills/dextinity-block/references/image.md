@@ -270,6 +270,7 @@ export const MediaBlock = createOneOfBlock(
             youTubeVideo: YouTubeVideoBlock,
             vimeoVideo: VimeoVideoBlock,
         },
+        allowEmpty: false,
     },
     "Media",
 );

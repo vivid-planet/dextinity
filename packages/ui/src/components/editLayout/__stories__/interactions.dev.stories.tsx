@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { EditLayout } from "../EditLayout";
-import editLayoutMeta from "./EditLayout.stories";
+import editLayoutMeta, { NarrowPaneSwitch } from "./EditLayout.stories";
 
 const meta = {
     component: EditLayout,
@@ -119,6 +119,16 @@ export const FinderScopeIsRemovedWithTheKeyboard: Story = {
         await userEvent.keyboard("{Enter}");
         await expect(canvas.getByRole("combobox", { name: "Find a block" })).toHaveFocus();
         await expect(canvas.getByRole("option", { name: /^Hidden blocks/ })).toBeVisible();
+    },
+};
+
+export const FinderShortcutShowsTheEditor: Story = {
+    render: NarrowPaneSwitch.render,
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("radio", { name: "Preview" }));
+        await userEvent.keyboard("/");
+        await expect(canvas.getByRole("combobox", { name: "Find a block" })).toHaveFocus();
+        await expect(canvas.getByRole("radio", { name: "Edit" })).toBeChecked();
     },
 };
 

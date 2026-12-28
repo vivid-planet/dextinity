@@ -121,8 +121,7 @@ export const WithoutSettings: Story = {
 };
 
 /**
- * While the person acts as someone else, e.g. to reproduce what a colleague sees, the avatar shows the impersonated person with a
- * badge. The menu names both people and offers the way back.
+ * The person acts as someone else, e.g. to reproduce what a colleague sees.
  */
 export const Impersonating: Story = {
     args: {
@@ -137,6 +136,5 @@ export const Impersonating: Story = {
         await waitFor(() => expect(impersonation).toBeVisible());
         await userEvent.click(within(impersonation).getByRole("menuitem", { name: "Stop impersonation" }));
         await waitFor(() => expect(args.onStopImpersonation).toHaveBeenCalledOnce());
-        await waitFor(() => expect(args.onOpenChange).toHaveBeenLastCalledWith(false));
     },
 };

@@ -178,7 +178,7 @@ function containingBlockIds(blocks: ContentBlock[], id: string | null): string[]
 }
 
 /**
- * A page of the current scope with its blocks. In the library, editors view it and copy single blocks; only library editors edit it.
+ * A page of the current scope with its blocks. In the library, editors view it and copy single blocks; only library admins edit it.
  */
 export function ContentLibraryPageView({ page, trail }: { page: ContentPage; trail: ContentPage[] }) {
     const { scopeId, content, settings, highlightedBlockId } = useContentLibrary();
@@ -186,7 +186,7 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
     const [pane, setPane] = useState<Pane>("editor");
     const [expandedIds, setExpandedIds] = useState(() => containingBlockIds(page.blocks, highlightedBlockId));
     const isLibrary = scopeId === libraryScopeId;
-    const canEdit = !isLibrary || settings.role === "libraryEditor";
+    const canEdit = !isLibrary || settings.role === "libraryAdmin";
     const scopeContent = content[scopeId];
     const pageLabel = (id: string) => {
         const find = (pages: ContentPage[]): ContentPage | undefined =>

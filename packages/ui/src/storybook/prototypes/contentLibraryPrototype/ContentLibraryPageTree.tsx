@@ -112,7 +112,7 @@ function PageDetail({ page, assetCount, actions }: { page: ContentPage; assetCou
 
 /**
  * The page tree of the current scope. In the Content Library, every editor can browse it and copy pages into their own scopes; only
- * library editors change it.
+ * library admins change it.
  */
 export function ContentLibraryPageTree() {
     const { scopeId, content, setScopeContent, settings } = useContentLibrary();
@@ -126,7 +126,7 @@ export function ContentLibraryPageTree() {
     const [selectedId, setSelectedId] = useState<string | undefined>(allPages[0]?.id);
     const [detailOpen, setDetailOpen] = useState(false);
     const selected = allPages.find((page) => page.id === selectedId);
-    const canEdit = !isLibrary || settings.role === "libraryEditor";
+    const canEdit = !isLibrary || settings.role === "libraryAdmin";
 
     const actions: PageActions = {
         isLibrary,
@@ -154,7 +154,7 @@ export function ContentLibraryPageTree() {
                 toolbar={
                     isLibrary && settings.role === "editor" ? (
                         <Banner color="info" icon={<Icon name="lock" />}>
-                            You can view and copy the library’s content. Only library editors can change it.
+                            You can view and copy the library’s content. Only Library Admins can change it.
                         </Banner>
                     ) : undefined
                 }

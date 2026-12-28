@@ -80,7 +80,7 @@ export function getWritableScopeIds(setting: WritableScopesSetting) {
     }
 }
 
-export type Role = "editor" | "libraryEditor";
+export type Role = "editor" | "libraryAdmin";
 
 // Assets
 

@@ -8,13 +8,13 @@ const storageKeyPrefix = `workbench-menu-${contentLibraryStoryId}`;
 
 export const roleSetting = createToolbarSetting({
     storageKey: `${storageKeyPrefix}-role`,
-    titles: { editor: "Editor", libraryEditor: "Library editor" },
+    titles: { editor: "Redakteur", libraryAdmin: "Library Admin" },
     defaultValue: "editor",
 });
 
 export const writableScopesSetting = createToolbarSetting({
     storageKey: `${storageKeyPrefix}-writable-scopes`,
-    titles: { several: "Can edit 3 scopes", one: "Can edit 1 scope", none: "Can edit no scope" },
+    titles: { several: "Can copy to 3 scopes", one: "Can copy to 1 scope", none: "Can’t copy to any scope" },
     defaultValue: "several",
 });
 
@@ -27,6 +27,6 @@ export const copyResultSetting = createToolbarSetting({
 /** Not part of the design: the cases of the concept, switched in Storybook's toolbar or in the Workbench. */
 export const contentLibraryMenus: PrototypeMenu[] = [
     { key: "role", label: "Role", setting: roleSetting },
-    { key: "writable-scopes", label: "Scopes the user can edit", setting: writableScopesSetting },
+    { key: "writable-scopes", label: "Copy destinations", setting: writableScopesSetting },
     { key: "copy-result", label: "Copying", setting: copyResultSetting },
 ];

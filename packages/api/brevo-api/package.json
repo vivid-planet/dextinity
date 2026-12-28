@@ -30,7 +30,7 @@
         "lint:fix:prettier": "pnpm run lint:prettier --write",
         "lint:prettier": "npx prettier --check './**/*.{js,json,md,yml,yaml}'",
         "lint:tsc": "tsc --noEmit",
-        "mikro-orm": "dotenv -e .env.secrets -e .env.local -e .env -e .env.site-configs -- mikro-orm",
+        "mikro-orm": "dotenv -e .env.local -e .env.secrets -e .env -e .env.site-configs -- mikro-orm",
         "test": "pnpm run test:unit",
         "test:unit": "vitest --run --passWithNoTests",
         "test:watch": "vitest --watch"

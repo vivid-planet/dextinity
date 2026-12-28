@@ -9,7 +9,7 @@
     "license": "BSD-2-Clause",
     "scripts": {
         "assign-ports": "node assign-ports.mts && pnpm run create-site-configs-env",
-        "create-site-configs-env": "dotenv -e .env.secrets -e .env.local -e .env -- pnpm exec dextinity inject-site-configs -f demo/site-configs/site-configs.ts -i demo/.env.site-configs.tpl -o demo/.env.site-configs --base64",
+        "create-site-configs-env": "dotenv -e .env.local -e .env.secrets -e .env -- pnpm exec dextinity inject-site-configs -f demo/site-configs/site-configs.ts -i demo/.env.site-configs.tpl -o demo/.env.site-configs --base64",
         "build:storybook": "pnpm --recursive --filter '@dextinity/*admin*' --filter '@dextinity/eslint-plugin' --filter '@dextinity/cli' run build && pnpm --filter dextinity-storybook run build-storybook",
         "build:packages": "pnpm --recursive --filter '@dextinity/*' run build",
         "build:docs": "pnpm --filter dextinity-docs run build",

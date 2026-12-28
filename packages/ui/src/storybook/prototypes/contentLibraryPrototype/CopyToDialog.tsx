@@ -16,18 +16,18 @@ import {
     checkAssets,
     collectAssetIds,
     copyBlock,
-    copyPage,
+    copyPages,
     type CopyResult,
-    countSubpages,
     countUnresolvedLinks,
     getAssetFolderName,
     getBlockDestinations,
+    getCopyName,
+    getPagesToCopy,
     libraryFolderName,
-    pagesInCopy,
     todayDate,
 } from "./copyContent";
 
-export type CopySubject = { kind: "page"; page: ContentPage } | { kind: "block"; block: ContentBlock };
+export type CopySubject = { kind: "pages"; pages: ContentPage[] } | { kind: "block"; block: ContentBlock };
 
 /** How long the prototype takes to copy, to show the loading state. */
 const copyDuration = 1200;
@@ -116,7 +116,7 @@ export interface CopyToDialogProps {
 }
 
 /**
- * "Copy page to…" and "Copy block to…": chooses where the copy goes and shows what happens to its assets. Stays mounted while its
+ * "Copy page to…", also for several pages, and "Copy block to…": chooses where the copy goes and shows what happens to its assets. Stays mounted while its
  * subject is the same, so that "Try again" after an error opens it with the same choices.
  */
 export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }: CopyToDialogProps) {
@@ -134,17 +134,21 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
     const target = targetScopeId != null ? content[targetScopeId] : undefined;
     const targetPages = target?.pages ?? [];
     const targetPage = targetPageId != null ? flattenPages(targetPages).find((page) => page.id === targetPageId) : undefined;
-    const isPage = subject.kind === "page";
+    const isPage = subject.kind === "pages";
+    const isSeveral = subject.kind === "pages" && subject.pages.length > 1;
 
-    const copiedPages = subject.kind === "page" ? pagesInCopy(subject.page, includeSubpages) : [];
-    const copiedBlocks = subject.kind === "page" ? copiedPages.flatMap((page) => page.blocks) : [subject.block];
-    const subpageCount = subject.kind === "page" ? countSubpages(subject.page) : 0;
+    const selectedIds = subject.kind === "pages" ? subject.pages.map((page) => page.id) : [];
+    const pagesToCopy = getPagesToCopy(source.pages, selectedIds, includeSubpages);
+    const copiedPages = flattenPages(pagesToCopy);
+    const copiedBlocks = subject.kind === "pages" ? copiedPages.flatMap((page) => page.blocks) : [subject.block];
+    // Subpages that are selected themselves are part of the copy in any case
+    const subpageCount = flattenPages(getPagesToCopy(source.pages, selectedIds, true)).length - selectedIds.length;
     const assetCheck = target != null ? checkAssets(collectAssetIds(copiedBlocks), source.assets, target) : undefined;
     const unresolvedLinks = countUnresolvedLinks(
         copiedBlocks,
         copiedPages.map((page) => page.id),
     );
-    const contentName = subject.kind === "page" ? subject.page.label : blockName(subject.block);
+    const contentName = subject.kind === "pages" ? getCopyName(pagesToCopy) : blockName(subject.block);
     const folderPath = `${libraryFolderName} / ${getAssetFolderName(target?.folders ?? [], contentName, date)}`;
 
     const destinations = subject.kind === "block" ? getBlockDestinations(targetPage, subject.block.type) : [];
@@ -171,8 +175,8 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                 return;
             }
             const result =
-                subject.kind === "page"
-                    ? copyPage(source, target, { page: subject.page, parentId: targetPage.id, includeSubpages, copyMissingAssets, date })
+                subject.kind === "pages"
+                    ? copyPages(source, target, { pages: pagesToCopy, parentId: targetPage.id, copyMissingAssets, date })
                     : copyBlock(source, target, {
                           block: subject.block,
                           targetPageId: targetPage.id,
@@ -198,8 +202,12 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                 }
             }}
             dismissible={!copying}
-            title={isPage ? "Copy page to…" : "Copy block to…"}
-            description={`Create an independent copy of this ${isPage ? "page" : "block"} in another scope.`}
+            title={isSeveral ? `Copy ${selectedIds.length} pages to…` : isPage ? "Copy page to…" : "Copy block to…"}
+            description={
+                isSeveral
+                    ? "Create independent copies of these pages in another scope."
+                    : `Create an independent copy of this ${isPage ? "page" : "block"} in another scope.`
+            }
             footer={
                 <>
                     <Button variant="outlined" color="secondary" disabled={copying} onClick={() => onOpenChange(false)}>
@@ -240,7 +248,9 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                     </div>
                     {isPage && targetPage != null && (
                         <Typography variant="small" aria-live="polite" className={styles.optionDescription}>
-                            {`Becomes the last subpage of “${targetPage.label}”, as a draft.`}
+                            {pagesToCopy.length > 1
+                                ? `Become the last subpages of “${targetPage.label}”, as drafts.`
+                                : `Becomes the last subpage of “${targetPage.label}”, as a draft.`}
                         </Typography>
                     )}
                 </div>
@@ -261,7 +271,7 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
                         )}
                     </Field>
                 )}
-                {subject.kind === "page" && subpageCount > 0 && (
+                {subject.kind === "pages" && subpageCount > 0 && (
                     <div className={styles.option}>
                         <Checkbox checked={includeSubpages} onChange={setIncludeSubpages}>
                             {`Include subpages (${subpageCount})`}

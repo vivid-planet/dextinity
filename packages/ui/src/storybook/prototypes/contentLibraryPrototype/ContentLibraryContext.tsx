@@ -24,6 +24,9 @@ interface ContentLibraryState {
     /** The block to show selected when its page opens, e.g. one just copied. */
     highlightedBlockId: string | null;
     setHighlightedBlockId: (blockId: string | null) => void;
+    /** The page to show selected when the page tree opens, e.g. the first of several just copied. */
+    highlightedPageId: string | null;
+    setHighlightedPageId: (pageId: string | null) => void;
 }
 
 const ContentLibraryContext = createContext<ContentLibraryState | null>(null);
@@ -41,6 +44,7 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
     const writableScopes = writableScopesSetting.useValue();
     const failCopies = copyResultSetting.useValue() === "error";
     const [highlightedBlockId, setHighlightedBlockId] = useState<string | null>(null);
+    const [highlightedPageId, setHighlightedPageId] = useState<string | null>(null);
 
     function setScopeId(nextScopeId: string) {
         setScopeIdState(nextScopeId);
@@ -63,6 +67,8 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
                 writableScopeIds: getWritableScopeIds(writableScopes),
                 highlightedBlockId,
                 setHighlightedBlockId,
+                highlightedPageId,
+                setHighlightedPageId,
             }}
         >
             {children}

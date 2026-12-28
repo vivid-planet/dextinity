@@ -28,8 +28,8 @@ export const Cms: Story = {
 
 /**
  * The Content Library: a scope of centrally provided pages and blocks. Editors browse it with the scope switcher and copy a page, a page
- * with its subpages, or a single block into a scope they can edit, with the assets the copy needs. Storybook's toolbar, or a menu of the Workbench, switches
- * the role, the number of scopes the user can copy to, and whether copying fails.
+ * with its subpages, several pages at once, or a single block into a scope they can edit, with the assets the copy needs. Storybook's
+ * toolbar, or a menu of the Workbench, switches the role, the number of scopes the user can copy to, and whether copying fails.
  */
 export const ContentLibrary: Story = {
     render: () => <ContentLibraryPrototype />,

@@ -13,17 +13,17 @@ export const noWritableScopeReason = "You can’t edit any scope to copy into. A
 
 /**
  * "Copy to…" of the library's pages and blocks: opens the dialog, and reports the result in a snackbar that opens the copy. The user
- * stays in the library, to copy more.
+ * stays in the library, to copy more. `addToast` shows the page's other messages in the same place.
  */
 export function useCopyFlow() {
     const navigation = usePrototypeNavigation();
-    const { setScopeId, setHighlightedBlockId, writableScopeIds } = useContentLibrary();
+    const { setScopeId, setHighlightedBlockId, setHighlightedPageId, writableScopeIds } = useContentLibrary();
     const { toasts, add: addToast, dismiss } = useToasts();
-    const [dialog, setDialog] = useState<{ key: number; open: boolean; subject: CopySubject } | null>(null);
+    const [dialog, setDialog] = useState<{ key: number; open: boolean; subject: CopySubject; onCopied?: () => void } | null>(null);
 
-    function openCopyDialog(subject: CopySubject) {
+    function openCopyDialog(subject: CopySubject, onCopied?: () => void) {
         dialogKey += 1;
-        setDialog({ key: dialogKey, open: true, subject });
+        setDialog({ key: dialogKey, open: true, subject, onCopied });
     }
 
     const element = (
@@ -36,6 +36,7 @@ export function useCopyFlow() {
                     subject={dialog.subject}
                     onCopied={(targetScopeId, result) => {
                         const isBlock = result.blockId != null;
+                        dialog.onCopied?.();
                         addToast({
                             message: isBlock
                                 ? "Block copied successfully."
@@ -45,11 +46,12 @@ export function useCopyFlow() {
                             color: "success",
                             duration: 8000,
                             action: {
-                                label: isBlock ? "View block" : "View page",
+                                label: isBlock ? "View block" : result.hasSeveralTopPages ? "View pages" : "View page",
                                 onClick: () => {
                                     setScopeId(targetScopeId);
                                     setHighlightedBlockId(result.blockId ?? null);
-                                    navigation?.navigate(`page-tree/${result.pageId}`);
+                                    setHighlightedPageId(result.hasSeveralTopPages ? result.pageId : null);
+                                    navigation?.navigate(result.hasSeveralTopPages ? "page-tree" : `page-tree/${result.pageId}`);
                                 },
                             },
                         });
@@ -67,5 +69,5 @@ export function useCopyFlow() {
         </>
     );
 
-    return { openCopyDialog, canCopy: writableScopeIds.length > 0, element };
+    return { openCopyDialog, canCopy: writableScopeIds.length > 0, addToast, element };
 }

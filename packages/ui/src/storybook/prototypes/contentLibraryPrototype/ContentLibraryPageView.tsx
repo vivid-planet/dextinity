@@ -35,7 +35,13 @@ function BlockActionsMenu({ block, canCopy, onCopy }: { block: ContentBlock; can
                 </IconButton>
             }
         >
-            <MenuItem label="Copy to…" icon={<Icon name="copy" />} disabled={!canCopy} disabledReason={noWritableScopeReason} onClick={onCopy} />
+            <MenuItem
+                label="Copy to…"
+                icon={<Icon name="copy-right" />}
+                disabled={!canCopy}
+                disabledReason={noWritableScopeReason}
+                onClick={onCopy}
+            />
         </Menu>
     );
 }
@@ -193,7 +199,7 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
             pages.map((candidate) => (candidate.id === id ? candidate : find(candidate.children ?? []))).find((found) => found != null);
         return find(scopeContent.pages)?.label;
     };
-    const copyPage = () => copyFlow.openCopyDialog({ kind: "page", page });
+    const copyPage = () => copyFlow.openCopyDialog({ kind: "pages", pages: [page] });
 
     return (
         <PageTypeShell currentId="page-tree">
@@ -213,7 +219,7 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                         subtitle={page.path}
                         secondaryActions={
                             isLibrary && canEdit
-                                ? [{ label: "Copy to…", icon: <Icon name="copy" />, onClick: copyPage, disabled: !copyFlow.canCopy }]
+                                ? [{ label: "Copy to…", icon: <Icon name="copy-right" />, onClick: copyPage, disabled: !copyFlow.canCopy }]
                                 : undefined
                         }
                         primaryAction={
@@ -221,7 +227,7 @@ export function ContentLibraryPageView({ page, trail }: { page: ContentPage; tra
                                 ? { label: "Save", icon: <Icon name="check" /> }
                                 : {
                                       label: "Copy to…",
-                                      icon: <Icon name="copy" />,
+                                      icon: <Icon name="copy-right" />,
                                       onClick: copyPage,
                                       disabled: !copyFlow.canCopy,
                                       tooltip: copyFlow.canCopy ? undefined : noWritableScopeReason,

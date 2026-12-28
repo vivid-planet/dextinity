@@ -12,7 +12,7 @@ import {
 } from "./contentLibraryData";
 
 /**
- * Copying from the Content Library into a regular scope, shared by "Copy page to…" and "Copy block to…": the copy gets new ids, its
+ * Copying from the Content Library into a regular scope, shared by "Copy page to…", also for several pages, and "Copy block to…": the copy gets new ids, its
  * assets are matched against the destination's, and nothing in the destination that exists already changes.
  */
 
@@ -27,9 +27,22 @@ export function countSubpages(page: ContentPage): number {
     return flattenPages(page.children ?? []).length;
 }
 
-/** The pages a copy takes: the page, and its subpages when they come along. */
-export function pagesInCopy(page: ContentPage, includeSubpages: boolean) {
-    return includeSubpages ? flattenPages([page]) : [page];
+/**
+ * The page trees a copy of the selected pages creates, in the source's order. A selected page below another selected page stays below
+ * it. Without the subpages, a page between the two that isn't selected is left out, and the lower page moves up.
+ */
+export function getPagesToCopy(sourcePages: ContentPage[], selectedIds: string[], includeSubpages: boolean): ContentPage[] {
+    return sourcePages.flatMap((page) => {
+        if (!selectedIds.includes(page.id)) {
+            return getPagesToCopy(page.children ?? [], selectedIds, includeSubpages);
+        }
+        return [includeSubpages ? page : { ...page, children: getPagesToCopy(page.children ?? [], selectedIds, includeSubpages) }];
+    });
+}
+
+/** What a copy of the pages is called, e.g. in the name of its asset folder: "Focus One", or "Focus One and 2 more". */
+export function getCopyName(pages: ContentPage[]) {
+    return pages.length > 1 ? `${pages[0].label} and ${pages.length - 1} more` : (pages[0]?.label ?? "");
 }
 
 /** The ids of the assets the blocks show, each once. */
@@ -144,7 +157,7 @@ function lastSegment(path: string) {
 }
 
 /** The page's address under the new parent; an address the parent's subpages have already gets a number, as when adding a page. */
-function uniquePath(siblings: ContentPage[], parentPath: string, segment: string) {
+function uniquePath(siblings: { path: string }[], parentPath: string, segment: string) {
     const taken = new Set(siblings.map((page) => page.path));
     let path = joinPath(parentPath, segment);
     for (let number = 2; taken.has(path); number++) {
@@ -153,68 +166,68 @@ function uniquePath(siblings: ContentPage[], parentPath: string, segment: string
     return path;
 }
 
-function copyPageTree(
-    page: ContentPage,
-    { path, includeSubpages, pageIdMap }: { path: string; includeSubpages: boolean; pageIdMap: Map<string, string> },
-): ContentPage {
-    return {
-        ...page,
-        id: pageIdMap.get(page.id) ?? page.id,
-        icon: undefined,
-        path,
-        status: "unpublished",
-        edited: "Just now",
-        blocks: page.blocks,
-        children: includeSubpages
-            ? page.children?.map((child) => copyPageTree(child, { path: joinPath(path, lastSegment(child.path)), includeSubpages, pageIdMap }))
-            : undefined,
-    };
+/** The copies of the page trees, to add after the parent's existing subpages. */
+function copyPageTrees(pages: ContentPage[], parentPath: string, existing: ContentPage[], pageIdMap: Map<string, string>): ContentPage[] {
+    const copies: ContentPage[] = [];
+    for (const page of pages) {
+        const path = uniquePath([...existing, ...copies], parentPath, lastSegment(page.path));
+        copies.push({
+            ...page,
+            id: pageIdMap.get(page.id) ?? page.id,
+            icon: undefined,
+            path,
+            status: "unpublished",
+            edited: "Just now",
+            children: page.children != null && page.children.length > 0 ? copyPageTrees(page.children, path, [], pageIdMap) : undefined,
+        });
+    }
+    return copies;
 }
 
 function mapBlocksInTree(pages: ContentPage[], map: (blocks: ContentBlock[]) => ContentBlock[]): ContentPage[] {
     return pages.map((page) => ({ ...page, blocks: map(page.blocks), children: page.children && mapBlocksInTree(page.children, map) }));
 }
 
-function addChildPage(pages: ContentPage[], parentId: string, child: ContentPage): ContentPage[] {
+function addChildPages(pages: ContentPage[], parentId: string, children: ContentPage[]): ContentPage[] {
     return pages.map((page) =>
         page.id === parentId
-            ? { ...page, children: [...(page.children ?? []), child] }
-            : { ...page, children: page.children && addChildPage(page.children, parentId, child) },
+            ? { ...page, children: [...(page.children ?? []), ...children] }
+            : { ...page, children: page.children && addChildPages(page.children, parentId, children) },
     );
 }
 
 export interface CopyResult {
     target: ScopeContent;
-    /** The copied page, or the page the copied block went to. */
+    /** The copied page, the first of several, or the page the copied block went to. */
     pageId: string;
     blockId?: string;
+    /** Whether the copy adds more than one page below the chosen parent, so that no single page shows all of it. */
+    hasSeveralTopPages: boolean;
     pageCount: number;
     assetFolderPath?: string;
 }
 
-export function copyPage(
+/** Copies page trees, as `getPagesToCopy` returns them, below a page of the destination. */
+export function copyPages(
     source: ScopeContent,
     target: ScopeContent,
-    {
-        page,
-        parentId,
-        includeSubpages,
-        copyMissingAssets,
-        date,
-    }: { page: ContentPage; parentId: string; includeSubpages: boolean; copyMissingAssets: boolean; date: string },
+    { pages, parentId, copyMissingAssets, date }: { pages: ContentPage[]; parentId: string; copyMissingAssets: boolean; date: string },
 ): CopyResult {
-    const copiedPages = pagesInCopy(page, includeSubpages);
+    const copiedPages = flattenPages(pages);
     const check = checkAssets(collectAssetIds(copiedPages.flatMap((copied) => copied.blocks)), source.assets, target);
-    const assetCopy = copyAssets(target, check, { copyMissing: copyMissingAssets, folderName: getAssetFolderName(target.folders, page.label, date) });
+    const assetCopy = copyAssets(target, check, {
+        copyMissing: copyMissingAssets,
+        folderName: getAssetFolderName(target.folders, getCopyName(pages), date),
+    });
     const pageIdMap = new Map(copiedPages.map((copied) => [copied.id, nextCopyId(copied.id)]));
     const parent = flattenPages(target.pages).find((candidate) => candidate.id === parentId);
-    const path = uniquePath(parent?.children ?? [], parent?.path ?? "/", lastSegment(page.path));
-    const [copy] = mapBlocksInTree([copyPageTree(page, { path, includeSubpages, pageIdMap })], (blocks) =>
+    const copies = mapBlocksInTree(copyPageTrees(pages, parent?.path ?? "/", parent?.children ?? [], pageIdMap), (blocks) =>
         copyBlocks(blocks, assetCopy.assetIdMap, pageIdMap),
     );
     return {
-        target: { pages: addChildPage(target.pages, parentId, copy), assets: assetCopy.assets, folders: assetCopy.folders },
-        pageId: copy.id,
+        target: { pages: addChildPages(target.pages, parentId, copies), assets: assetCopy.assets, folders: assetCopy.folders },
+        pageId: copies[0].id,
+        hasSeveralTopPages: copies.length > 1,
         pageCount: copiedPages.length,
         assetFolderPath: assetCopy.folder?.path,
     };
@@ -282,6 +295,7 @@ export function copyBlock(
         },
         pageId: targetPageId,
         blockId: copy.id,
+        hasSeveralTopPages: false,
         pageCount: 0,
         assetFolderPath: assetCopy.folder?.path,
     };

@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useState } from "react";
 
 import { Block } from "../../blockList/Block";
 import { BlockList } from "../../blockList/BlockList";
@@ -241,8 +241,33 @@ export function moveBlock(list: SampleBlock[], fromIndex: number, toIndex: numbe
     return next;
 }
 
-export function duplicateBlocks(list: SampleBlock[], ids: string[]) {
-    return list.flatMap((block) => (ids.includes(block.id) ? [block, copyBlock(block)] : [block]));
+/** Copies of the blocks by the ID of the block they copy. */
+export function copyBlocks(list: SampleBlock[], ids: string[]) {
+    return new Map(list.filter((block) => ids.includes(block.id)).map((block) => [block.id, copyBlock(block)]));
+}
+
+export function insertCopies(list: SampleBlock[], copies: Map<string, SampleBlock>) {
+    return list.flatMap((block) => {
+        const copy = copies.get(block.id);
+        return copy != null ? [block, copy] : [block];
+    });
+}
+
+export function removeBlocks(list: SampleBlock[], ids: string[]) {
+    return list.filter((block) => !ids.includes(block.id));
+}
+
+/** Puts removed blocks back behind the block they followed, and leaves every later change to the list as it is. */
+export function restoreBlocks(list: SampleBlock[], previousList: SampleBlock[], ids: string[]) {
+    const restored = [...list];
+    previousList.forEach((block, previousIndex) => {
+        if (!ids.includes(block.id) || restored.some(({ id }) => id === block.id)) {
+            return;
+        }
+        const idsBefore = previousList.slice(0, previousIndex).map(({ id }) => id);
+        restored.splice(restored.findLastIndex(({ id }) => idsBefore.includes(id)) + 1, 0, block);
+    });
+    return restored;
 }
 
 function BlockMenu({
@@ -482,6 +507,7 @@ function OpenBlockHead({
 
 /** The open block: its head, its fields, then its nested blocks, if its type has any. */
 export function BlockFields({
+    rootRef,
     block,
     place,
     isHiddenByParent,
@@ -489,6 +515,8 @@ export function BlockFields({
     showErrors,
     actions,
 }: {
+    /** Takes the focus when the finder opens the block. */
+    rootRef: RefObject<HTMLDivElement | null>;
     block: SampleBlock;
     place: BlockPlace;
     isHiddenByParent: boolean;
@@ -498,7 +526,7 @@ export function BlockFields({
 }) {
     const definition = blockTypes[block.type];
     return (
-        <div className={styles.blockFields}>
+        <div ref={rootRef} role="group" aria-label={blockTitle(block)} tabIndex={-1} className={styles.blockFields}>
             <OpenBlockHead block={block} place={place} isHiddenByParent={isHiddenByParent} actions={actions} />
             {definition.fields.map((field) => {
                 const value = block.fields[field.key] ?? "";

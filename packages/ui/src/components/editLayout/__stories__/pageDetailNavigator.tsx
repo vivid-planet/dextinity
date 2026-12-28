@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { Breadcrumbs } from "../../breadcrumbs/Breadcrumbs";
 import { Icon } from "../../icon/Icon";
@@ -63,6 +63,8 @@ interface BlockNavigatorProps {
     /** Whether the finder is open, e.g. from `BlockNavigatorTools`. */
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
+    /** The fields of the open block, which take the focus after the finder opened the block. */
+    openBlockRef: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -70,11 +72,14 @@ interface BlockNavigatorProps {
  * `BlockNavigatorTools` and lists the whole page as an outline, with the hidden and the invalid blocks first when there are any. Typing
  * finds blocks on all levels; each result names the blocks it is in, and the arrow keys and Enter open it.
  */
-export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover, isOpen, onOpenChange }: BlockNavigatorProps) {
+export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover, isOpen, onOpenChange, openBlockRef }: BlockNavigatorProps) {
     const [query, setQuery] = useState("");
     const [scope, setScope] = useState<Scope | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
+    const rootRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const openerRef = useRef<HTMLElement | null>(null);
+    const focusAfterClosingRef = useRef<"opener" | "openBlock" | null>(null);
     const listId = useId();
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const counts = countScopes(entries, showErrors);
@@ -96,9 +101,20 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
     useEffect(() => {
         if (isOpen) {
             setActiveIndex(0);
+            openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             inputRef.current?.focus();
+            return;
         }
-    }, [isOpen]);
+        // Only the keyboard and choosing a block move the focus; a click elsewhere has already moved it
+        if (focusAfterClosingRef.current === "openBlock") {
+            openBlockRef.current?.focus();
+        } else if (focusAfterClosingRef.current === "opener") {
+            const opener = openerRef.current;
+            const hasOpener = opener != null && opener !== document.body && opener.isConnected;
+            (hasOpener ? opener : rootRef.current?.querySelector<HTMLElement>("button:not(:disabled), a"))?.focus();
+        }
+        focusAfterClosingRef.current = null;
+    }, [isOpen, openBlockRef]);
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
@@ -124,6 +140,7 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
             setScope(option.scope);
             setActiveIndex(0);
         } else if (option?.kind === "block") {
+            focusAfterClosingRef.current = "openBlock";
             close();
             onOpen(option.entry.block.id);
         }
@@ -138,7 +155,7 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
     }
 
     return (
-        <div className={styles.navigator}>
+        <div ref={rootRef} className={styles.navigator}>
             {isOpen ? (
                 <div className={styles.navigatorField}>
                     <Icon name="search" />
@@ -181,6 +198,7 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
                             } else if (event.key === "Escape") {
                                 event.preventDefault();
                                 event.stopPropagation();
+                                focusAfterClosingRef.current = "opener";
                                 close();
                             } else if (event.key === "Backspace" && query === "" && scope != null) {
                                 setScope(null);

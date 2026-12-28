@@ -114,7 +114,7 @@ function lengthState(length: number, max: number) {
     return length > max ? "warning" : "default";
 }
 
-function structuredDataError(value: string) {
+export function structuredDataError(value: string) {
     if (value.trim() === "") {
         return undefined;
     }
@@ -169,12 +169,15 @@ export function PageSeoFields({ page, form, onChange }: { page: SeoPage; form: S
             form.alternateLinks.map((link) => (link.id === id ? { ...link, ...change } : link)),
         );
 
+    // What each field shows, with the text it falls back to
+    const shownTexts = { metaTitle: shownTitle, metaDescription: form.metaDescription, socialTitle, socialDescription };
+
     const textActions = (key: "metaTitle" | "metaDescription" | "socialTitle" | "socialDescription") => (
         <span className={styles.seoFieldActions}>
             <SuggestButton onSuggest={() => set(key, suggestionFor(page, key))} />
             <FieldActions
                 translate
-                onTranslateSuggest={() => translateToGerman(key, form[key] || (key.startsWith("meta") ? shownTitle : socialTitle))}
+                onTranslateSuggest={() => translateToGerman(key, shownTexts[key])}
                 onTranslateAccept={(translation) => set(key, translation)}
             />
         </span>

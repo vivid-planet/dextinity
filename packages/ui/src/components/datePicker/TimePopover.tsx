@@ -65,10 +65,20 @@ export function TimePopover({
     const listRef = useRef<HTMLDivElement>(null);
     const times = timesOfDay(step, parseIsoTime(min) ?? undefined).filter((time) => isTimeWithin(time, min, max));
     const labels = times.map((time) => formatTime(time, locale));
-    const [focusedIndex, setFocusedIndex] = useState(0);
+    const [focusedTime, setFocusedTime] = useState<TimeOfDay>({ hours: 0, minutes: 0 });
+    const focusedIndex = closestTimeIndex(times, focusedTime);
+    const [wasOpen, setWasOpen] = useState(false);
     const moveFocusRef = useRef(false);
     const typeAheadRef = useRef({ text: "", timeout: 0 });
     const tabOut = usePopupTabOut({ trigger: anchor, finalFocus, onClose: () => onOpenChange(false) });
+
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) {
+            const now = new Date();
+            setFocusedTime(value ?? { hours: now.getHours(), minutes: now.getMinutes() });
+        }
+    }
 
     useEffect(() => () => window.clearTimeout(typeAheadRef.current.timeout), []);
 
@@ -81,17 +91,12 @@ export function TimePopover({
         }
     }, [focusedIndex]);
 
-    const openChange = (nextOpen: boolean) => {
-        if (nextOpen) {
-            const now = new Date();
-            setFocusedIndex(closestTimeIndex(times, value ?? { hours: now.getHours(), minutes: now.getMinutes() }));
-        }
-        onOpenChange(nextOpen);
-    };
-
     const focusOption = (index: number) => {
-        moveFocusRef.current = true;
-        setFocusedIndex(Math.min(times.length - 1, Math.max(0, index)));
+        const time = times.at(Math.min(times.length - 1, Math.max(0, index)));
+        if (time != null) {
+            moveFocusRef.current = true;
+            setFocusedTime(time);
+        }
     };
 
     const typeAhead = (character: string) => {
@@ -137,7 +142,7 @@ export function TimePopover({
     };
 
     return (
-        <BasePopover.Root open={open} onOpenChange={(nextOpen) => openChange(nextOpen)}>
+        <BasePopover.Root open={open} onOpenChange={(nextOpen) => onOpenChange(nextOpen)}>
             <BasePopover.Trigger ref={anchorRef} type="button" className={triggerClassName} aria-label={triggerLabel} disabled={disabled}>
                 <Icon name="clock" />
             </BasePopover.Trigger>
@@ -178,7 +183,7 @@ export function TimePopover({
                                         data-selected={selected ? "" : undefined}
                                         data-disabled={disabled ? "" : undefined}
                                         onClick={() => !disabled && onSelect(time)}
-                                        onFocus={() => setFocusedIndex(index)}
+                                        onFocus={() => setFocusedTime(time)}
                                         onMouseMove={() => index !== focusedIndex && focusOption(index)}
                                     >
                                         <span className={styles.optionText}>{labels[index]}</span>

@@ -3,6 +3,7 @@ import type { IconName } from "../../../components/icon/iconRegistry";
 import type { SideNavGroup } from "../../../components/sideNav/SideNav";
 import type { TreeNode } from "../../../components/treeView/TreeView";
 import { documentImage, interiorImage, landscapeImage, portraitImage } from "../../sampleImages";
+import { productAssets, productsAssetFolderId, productsPage } from "./contentLibraryProducts";
 
 export const contentLibraryNavGroups: SideNavGroup[] = [
     {
@@ -110,6 +111,7 @@ function libraryAsset(id: string, name: string, kind: AssetKind, src: string, fo
 
 const libraryAssetFolders: AssetFolder[] = [
     { id: "lib-company", name: "Company", parentId: null },
+    { id: productsAssetFolderId, name: "Products", parentId: null },
     { id: "lib-people", name: "People", parentId: null },
     { id: "lib-documents", name: "Documents", parentId: null },
     { id: "lib-media", name: "Video", parentId: null },
@@ -130,8 +132,7 @@ const libraryAssets: ScopeAsset[] = [
     libraryAsset("sustainability-stage", "sustainability-stage.jpg", "image", landscapeImage, "lib-company"),
     libraryAsset("sustainability-report", "sustainability-report-2026.pdf", "document", documentImage, "lib-documents"),
     libraryAsset("sustainability-video", "repair-day.mp4", "video", landscapeImage, "lib-media"),
-    libraryAsset("product-stage", "product-stage.jpg", "image", landscapeImage, "lib-company"),
-    libraryAsset("product-datasheet", "datasheet.pdf", "document", documentImage, "lib-documents"),
+    ...productAssets,
 ];
 
 export function findLibraryAsset(id: string) {
@@ -307,28 +308,7 @@ const libraryPages: ContentPage[] = [
             { id: "sustainability-report", type: "download", title: "Report 2026", assetId: "sustainability-report" },
         ],
     },
-    {
-        id: "product",
-        label: "Product page",
-        icon: <Icon name="folder" />,
-        status: "published",
-        path: "/product",
-        edited: "2 weeks ago",
-        blocks: [
-            { id: "product-stage", type: "stage", title: "Product name", text: "One sentence on what it does.", assetId: "product-stage" },
-            {
-                id: "product-columns",
-                type: "columns",
-                name: "Key facts",
-                title: "Key facts",
-                children: [
-                    { id: "product-fact-1", type: "text", title: "Fast", text: "Set up in a day." },
-                    { id: "product-fact-2", type: "text", title: "Secure", text: "Hosted in the EU." },
-                    { id: "product-datasheet", type: "download", title: "Datasheet", assetId: "product-datasheet" },
-                ],
-            },
-        ],
-    },
+    productsPage,
     {
         id: "legal",
         label: "Legal texts",

@@ -62,7 +62,19 @@ export const cmsPrototype: Prototype = {
 export const contentLibraryPrototype: Prototype = {
     appName: "Content Library",
     startPageId: "page-tree",
-    designedPageIds: ["page-tree", "page-tree/about", "page-tree/locations", "page-tree/sustainability", "assets"],
+    designedPageIds: [
+        "page-tree",
+        "page-tree/about",
+        "page-tree/locations",
+        "page-tree/sustainability",
+        "page-tree/products",
+        "page-tree/focus-one",
+        "page-tree/liftwork-pro",
+        "page-tree/teamblock-4",
+        "page-tree/cornerflow-studio",
+        "page-tree/creative-bench",
+        "assets",
+    ],
     getPageLabel: getContentLibraryPageLabel,
     menus: contentLibraryMenus,
 };

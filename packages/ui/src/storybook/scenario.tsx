@@ -12,7 +12,7 @@ export type Scenario = "default" | "empty" | "few" | "many" | "long" | "error" |
  * The content a prototype shows: its sample data, or one of the cases a designer checks a page against, e.g. no entries yet, many,
  * or a failed request.
  */
-export const scenarioSetting = createToolbarSetting<Scenario>({
+const scenarioSetting = createToolbarSetting<Scenario>({
     storageKey: "dextinity-ui-workspace-scenario",
     titles: {
         default: "Sample content",

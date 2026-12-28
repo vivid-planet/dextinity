@@ -50,6 +50,13 @@ A complete list of the admin-icons can be found here: [Storybook](https://cms-st
 
 #### @dextinity/admin-rte
 
+:::warning Deprecated
+
+This package is deprecated and will be removed in a future major version. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+See the [migration guide](../7-migration-guide/migration-from-v10-to-v11.md#optional-replace-draftjs-with-tiptap) for how to replace it.
+
+:::
+
 Provides a customizable rich-text-editor component to allow advanced formatting of text.
 
 #### @dextinity/admin-date-time

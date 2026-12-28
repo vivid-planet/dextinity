@@ -1,7 +1,8 @@
+import { ContentTranslationServiceProvider } from "@dextinity/admin";
 import { Editor, type JSONContent } from "@tiptap/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { act, cleanup, fireEvent, render, waitFor, within } from "../../testing/test-utils";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "../../testing/test-utils";
 import type { BlockContext } from "../context/BlockContext";
 import { createBlockSkeleton } from "../helpers/createBlockSkeleton";
 import { BlockCategory, type BlockInterface, type LinkBlockInterface } from "../types";
@@ -9,7 +10,6 @@ import {
     buildTipTapExtensions,
     createTipTapRichTextBlock,
     isTipTapRichTextEmpty,
-    resolveTipTapOptions,
     type TipTapRichTextBlockFactoryOptions,
     type TipTapRichTextBlockState,
     type TipTapTextBlock,
@@ -104,14 +104,7 @@ describe("createTipTapRichTextBlock", () => {
     describe("editor", () => {
         function createEditor(options: TipTapRichTextBlockFactoryOptions = {}) {
             return new Editor({
-                extensions: buildTipTapExtensions({
-                    resolvedOptions: resolveTipTapOptions(options),
-                    inlineStyles: [],
-                    placeholders: [],
-                    linkBlock: options.link,
-                    childBlocks: options.childBlocks ?? {},
-                    maxTextBlocks: options.maxTextBlocks,
-                }),
+                extensions: buildTipTapExtensions({ ...options, inlineStyles: [], placeholders: [] }),
             });
         }
 
@@ -366,6 +359,20 @@ describe("createTipTapRichTextBlock", () => {
             expect(editor.getText()).toBe("pasted");
             expect(collectLinkData(editor)).toEqual([]);
         });
+    });
+
+    it("should offer non-breaking spaces, soft hyphens and the translate button by default", () => {
+        const block = createTipTapRichTextBlock();
+
+        render(
+            <ContentTranslationServiceProvider enabled showApplyTranslationDialog={false} translate={async (text) => text}>
+                <block.AdminComponent state={block.defaultValues()} updateState={vi.fn()} />
+            </ContentTranslationServiceProvider>,
+        );
+
+        expect(screen.getByRole("button", { name: "Insert a non-breaking space" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Insert a soft hyphen" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Translate" })).toBeTruthy();
     });
 
     describe("listLevelMax", () => {
@@ -926,7 +933,7 @@ describe("createTipTapRichTextBlock", () => {
                             type: "textBlock",
                             content: [
                                 { type: "text", text: "Before " },
-                                // `false` is a valid (if unusual) value for a link mark's `data`: `setCmsLink`'s
+                                // `false` is a valid (if unusual) value for a link mark's `data`: `setLinkData`'s
                                 // `data` is typed as `any`, so nothing rules it out.
                                 { type: "text", marks: [{ type: "link", attrs: { data: false } }], text: "link" },
                                 { type: "text", text: " after" },

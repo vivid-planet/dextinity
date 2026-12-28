@@ -1,5 +1,26 @@
 # @comet/brevo-admin
 
+## 11.0.0-beta.1
+
+### Patch Changes
+
+- Updated dependencies [142b5fe]
+- Updated dependencies [739e789]
+- Updated dependencies [fe2eb9b]
+- Updated dependencies [768eb6b]
+- Updated dependencies [32cd230]
+- Updated dependencies [1b00ebf]
+- Updated dependencies [6d6f0dd]
+- Updated dependencies [389b5d3]
+- Updated dependencies [830c309]
+- Updated dependencies [770050c]
+- Updated dependencies [479ae6e]
+- Updated dependencies [fe2eb9b]
+- Updated dependencies [14fea0e]
+    - @dextinity/cms-admin@11.0.0-beta.1
+    - @dextinity/admin@11.0.0-beta.1
+    - @dextinity/admin-icons@11.0.0-beta.1
+
 ## 11.0.0-beta.0
 
 ### Major Changes

@@ -5,6 +5,9 @@ import type { FilterEditorStateFn, InlineStyleType } from "../../types";
 type StyleBlacklist = InlineStyleType[];
 
 // inspired by export const filterInlineStyles = (
+/**
+ * @deprecated The `@dextinity/admin-rte` package is deprecated. Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 const removeInlineStyles: (blockBlacklist: StyleBlacklist) => FilterEditorStateFn = (blockBlacklist) => (nextState) => {
     const content = nextState.getCurrentContent();
     const blockMap = content.getBlockMap();

@@ -3,6 +3,9 @@ import { gql } from "@apollo/client";
 export const manufacturerFormFragment = gql`
     fragment ManufacturerFormDetails on Manufacturer {
         name
+        description
+        descriptionAsMarkdown
+        descriptionAsHtml
         address {
             street
             streetNumber

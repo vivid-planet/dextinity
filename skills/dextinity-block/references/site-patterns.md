@@ -14,7 +14,7 @@ Skip site block creation when the project has no site package (see [Step 2](../S
 ```tsx
 import {
     BlocksBlock,
-    hasRichTextBlockContent,
+    hasTipTapRichTextContent,
     ListBlock,
     OneOfBlock,
     OptionalBlock,
@@ -75,11 +75,11 @@ Always pass `aspectRatio`. Optionally pass `sizes` for responsive images:
 
 ## Guarding Optional Content
 
-**Rich text** — always use `hasRichTextBlockContent`. Never render a `RichTextBlock` without this guard:
+**Rich text** — always use `hasTipTapRichTextContent`, which takes the block's `tipTapContent`. Never render a `RichTextBlock` without this guard:
 
 ```tsx
 {
-    hasRichTextBlockContent(description) && <RichTextBlock data={description} />;
+    hasTipTapRichTextContent(description.tipTapContent) && <RichTextBlock data={description} />;
 }
 ```
 

@@ -155,6 +155,9 @@ export const styleMap = {
     },
 };
 
+/**
+ * @deprecated Use `TipTapRichTextEditor` from `@dextinity/admin` instead.
+ */
 export const Rte: ForwardRefExoticComponent<PropsWithoutRef<RteProps> & RefAttributes<unknown>> = forwardRef((inProps: RteProps, ref) => {
     const {
         value: editorState,

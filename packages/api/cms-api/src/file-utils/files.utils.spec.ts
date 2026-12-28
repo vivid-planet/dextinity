@@ -4,9 +4,49 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { calculateFileHash, isValidSvg } from "./files.utils.js";
+import { calculateFileHash, createFileUploadInputFromUrl, isValidSvg } from "./files.utils.js";
 
 describe("Files Utils", () => {
+    describe("createFileUploadInputFromUrl", () => {
+        let directory: string;
+
+        beforeAll(async () => {
+            directory = await mkdtemp(join(tmpdir(), "files-utils-"));
+        });
+
+        afterAll(async () => {
+            await rm(directory, { recursive: true, force: true });
+        });
+
+        it("detects the file type of an SVG file by its extension", async () => {
+            const path = join(directory, "logo.svg");
+            writeFileSync(path, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" /></svg>');
+
+            const file = await createFileUploadInputFromUrl(path);
+
+            expect(file.originalname).toBe("logo.svg");
+            expect(file.mimetype).toBe("image/svg+xml");
+        });
+
+        it("detects the file type of a binary file by its content", async () => {
+            const path = join(directory, "image.jpg");
+            // PNG signature followed by an IHDR chunk, saved with a wrong extension
+            writeFileSync(path, Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489", "hex"));
+
+            const file = await createFileUploadInputFromUrl(path);
+
+            expect(file.originalname).toBe("image.png");
+            expect(file.mimetype).toBe("image/png");
+        });
+
+        it("throws if the file type can't be detected", async () => {
+            const path = join(directory, "unknown");
+            writeFileSync(path, "some text");
+
+            await expect(createFileUploadInputFromUrl(path)).rejects.toThrow("Failed to detect the file type");
+        });
+    });
+
     describe("calculateFileHash", () => {
         let directory: string;
 

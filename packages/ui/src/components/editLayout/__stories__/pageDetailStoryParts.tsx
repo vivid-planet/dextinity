@@ -198,8 +198,33 @@ export function moveBlock(list: SampleBlock[], fromIndex: number, toIndex: numbe
     return next;
 }
 
-export function duplicateBlocks(list: SampleBlock[], ids: string[]) {
-    return list.flatMap((block) => (ids.includes(block.id) ? [block, copyBlock(block)] : [block]));
+/** Copies of the blocks by the ID of the block they copy. */
+export function copyBlocks(list: SampleBlock[], ids: string[]) {
+    return new Map(list.filter((block) => ids.includes(block.id)).map((block) => [block.id, copyBlock(block)]));
+}
+
+export function insertCopies(list: SampleBlock[], copies: Map<string, SampleBlock>) {
+    return list.flatMap((block) => {
+        const copy = copies.get(block.id);
+        return copy != null ? [block, copy] : [block];
+    });
+}
+
+export function removeBlocks(list: SampleBlock[], ids: string[]) {
+    return list.filter((block) => !ids.includes(block.id));
+}
+
+/** Puts removed blocks back behind the block they followed, and leaves every later change to the list as it is. */
+export function restoreBlocks(list: SampleBlock[], previousList: SampleBlock[], ids: string[]) {
+    const restored = [...list];
+    previousList.forEach((block, previousIndex) => {
+        if (!ids.includes(block.id) || restored.some(({ id }) => id === block.id)) {
+            return;
+        }
+        const idsBefore = previousList.slice(0, previousIndex).map(({ id }) => id);
+        restored.splice(restored.findLastIndex(({ id }) => idsBefore.includes(id)) + 1, 0, block);
+    });
+    return restored;
 }
 
 function BlockMenu({

@@ -262,17 +262,34 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
 /** How far an arrow key moves the resize handle, in pixels. */
 const resizeStep = 24;
 
-function pixels(element: Element, property: string) {
-    const value = Number.parseFloat(getComputedStyle(element).getPropertyValue(property));
-    return Number.isNaN(value) ? 0 : value;
+/** The length tokens in pixels. An element takes them as its width, because the browser returns a custom property unresolved, e.g. `20rem`. */
+function measureTokens<Token extends string>(root: HTMLElement, tokens: Token[]) {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position: absolute; visibility: hidden; box-sizing: content-box;";
+    root.append(probe);
+    const widths = tokens.map((token) => {
+        probe.style.width = `var(${token})`;
+        return [token, Number.parseFloat(getComputedStyle(probe).width) || 0] as const;
+    });
+    probe.remove();
+    return Object.fromEntries(widths) as Record<Token, number>;
 }
 
 /** The widths the editor panel can take: between its smallest and largest width, and narrow enough for the preview's smallest width. */
 function measureBounds(root: HTMLElement, editor: HTMLElement) {
-    const min = pixels(root, "--dextinity-edit-layout-panel-min-width");
+    const {
+        "--dextinity-edit-layout-panel-min-width": min,
+        "--dextinity-edit-layout-panel-max-width": max,
+        "--dextinity-edit-layout-preview-min-width": previewMin,
+    } = measureTokens(root, [
+        "--dextinity-edit-layout-panel-min-width",
+        "--dextinity-edit-layout-panel-max-width",
+        "--dextinity-edit-layout-preview-min-width",
+    ]);
     const body = editor.parentElement ?? root;
-    const room = body.getBoundingClientRect().width - pixels(body, "column-gap") - pixels(root, "--dextinity-edit-layout-preview-min-width");
-    return { min, max: Math.max(min, Math.min(pixels(root, "--dextinity-edit-layout-panel-max-width"), room)) };
+    const gap = Number.parseFloat(getComputedStyle(body).columnGap) || 0;
+    const room = body.getBoundingClientRect().width - gap - previewMin;
+    return { min, max: Math.max(min, Math.min(max, room)) };
 }
 
 interface PanelResizeHandleProps {

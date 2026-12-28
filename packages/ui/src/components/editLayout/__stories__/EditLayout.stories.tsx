@@ -36,13 +36,16 @@ import {
     BlockFields,
     BlockLevelList,
     BlockNavigation,
+    copyBlocks,
     createBlock,
-    duplicateBlocks,
     findPath,
     flattenBlocks,
     initialPageBlocks,
+    insertCopies,
     moveBlock,
     PagePreview,
+    removeBlocks,
+    restoreBlocks,
     type SampleBlock,
     updateBlocks,
     updateList,
@@ -198,6 +201,7 @@ function useBlockHistory() {
                 future: [],
                 lastKey: key,
             })),
+        endStep: () => setHistory((current) => ({ ...current, lastKey: "" })),
         undo: () =>
             setHistory((current) =>
                 current.past.length === 0
@@ -262,6 +266,8 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
             return;
         }
         setSavedBlocks(blocks);
+        // Typing on in the same field after saving is a new step, so undo returns to the saved page
+        history.endStep();
         setSavedSeoForm(seoForm);
         setSavedSettingsForm(settingsForm);
         setIsSaving(true);
@@ -275,26 +281,36 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
         }
     });
 
+    function listOf(parentId: string | null) {
+        return parentId == null ? blocks : (findPath(blocks, parentId)?.at(-1)?.children ?? []);
+    }
+
     const actions: BlockEditorActions = {
         open,
         add: (parentId, index) => setAddTarget({ parentId, index }),
         move: (parentId, fromIndex, toIndex) =>
             history.change((current) => updateList(current, parentId, (list) => moveBlock(list, fromIndex, toIndex))),
-        duplicate: (parentId, ids) =>
+        // The toast's Undo reverses only its own action, since the page may have changed again while the toast is shown
+        duplicate: (parentId, ids) => {
+            const copies = copyBlocks(listOf(parentId), ids);
+            const copyIds = [...copies.values()].map((block) => block.id);
             undoToast.perform({
-                run: () => history.change((current) => updateList(current, parentId, (list) => duplicateBlocks(list, ids))),
-                undo: history.undo,
+                run: () => history.change((current) => updateList(current, parentId, (list) => insertCopies(list, copies))),
+                undo: () => history.change((current) => updateList(current, parentId, (list) => removeBlocks(list, copyIds))),
                 message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`,
                 icon: <Icon name="duplicate" />,
-            }),
-        remove: (parentId, ids) =>
+            });
+        },
+        remove: (parentId, ids) => {
+            const previousList = listOf(parentId);
             undoToast.perform({
-                run: () => history.change((current) => updateList(current, parentId, (list) => list.filter((block) => !ids.includes(block.id)))),
-                undo: history.undo,
+                run: () => history.change((current) => updateList(current, parentId, (list) => removeBlocks(list, ids))),
+                undo: () => history.change((current) => updateList(current, parentId, (list) => restoreBlocks(list, previousList, ids))),
                 message: ids.length === 1 ? "Block deleted" : `${ids.length} blocks deleted`,
                 undoneMessage: ids.length === 1 ? "Block restored" : `${ids.length} blocks restored`,
                 icon: <Icon name="trash" />,
-            }),
+            });
+        },
         setVisible: (ids, visible) => history.change((current) => updateBlocks(current, ids, (block) => ({ ...block, visible }))),
         changeField: (id, key, value) =>
             history.change(

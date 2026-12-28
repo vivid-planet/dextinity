@@ -65,7 +65,10 @@ export function TimePopover({
     const listRef = useRef<HTMLDivElement>(null);
     const times = timesOfDay(step, parseIsoTime(min) ?? undefined).filter((time) => isTimeWithin(time, min, max));
     const labels = times.map((time) => formatTime(time, locale));
-    const [focusedIndex, setFocusedIndex] = useState(0);
+    // The time instead of its index, which changes when `min`, `max`, or `step` change while the list is open
+    const [focusedTime, setFocusedTime] = useState<TimeOfDay | null>(null);
+    const focusedIndex = focusedTime == null ? 0 : closestTimeIndex(times, focusedTime);
+    const isFocusedTimeRemoved = open && focusedTime != null && times.length > 0 && !isSameTime(focusedTime, times[focusedIndex]);
     const [wasOpen, setWasOpen] = useState(false);
     const moveFocusRef = useRef(false);
     const typeAheadRef = useRef({ text: "", timeout: 0 });
@@ -75,24 +78,25 @@ export function TimePopover({
         setWasOpen(open);
         if (open) {
             const now = new Date();
-            setFocusedIndex(closestTimeIndex(times, value ?? { hours: now.getHours(), minutes: now.getMinutes() }));
+            const start = value ?? { hours: now.getHours(), minutes: now.getMinutes() };
+            setFocusedTime(times[closestTimeIndex(times, start)] ?? null);
         }
     }
 
     useEffect(() => () => window.clearTimeout(typeAheadRef.current.timeout), []);
 
     useEffect(() => {
-        if (moveFocusRef.current) {
+        if (moveFocusRef.current || isFocusedTimeRemoved) {
             moveFocusRef.current = false;
             const option = listRef.current?.querySelector<HTMLElement>("[data-focus-target]");
             option?.focus({ preventScroll: true });
             option?.scrollIntoView({ block: "nearest" });
         }
-    }, [focusedIndex]);
+    }, [focusedIndex, isFocusedTimeRemoved]);
 
     const focusOption = (index: number) => {
         moveFocusRef.current = true;
-        setFocusedIndex(Math.min(times.length - 1, Math.max(0, index)));
+        setFocusedTime(times[Math.min(times.length - 1, Math.max(0, index))] ?? null);
     };
 
     const typeAhead = (character: string) => {
@@ -122,14 +126,14 @@ export function TimePopover({
             End: () => times.length - 1,
         };
         const move = moves[event.key];
-        const focusedTime = times[focusedIndex] as TimeOfDay | undefined;
+        const timeToChoose = times[focusedIndex] as TimeOfDay | undefined;
         if (move) {
             event.preventDefault();
             focusOption(move());
-        } else if ((event.key === "Enter" || (event.key === " " && typeAheadRef.current.text === "")) && focusedTime != null) {
+        } else if ((event.key === "Enter" || (event.key === " " && typeAheadRef.current.text === "")) && timeToChoose != null) {
             event.preventDefault();
-            if (!isTimeDisabled(focusedTime)) {
-                onSelect(focusedTime);
+            if (!isTimeDisabled(timeToChoose)) {
+                onSelect(timeToChoose);
             }
         } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
             event.preventDefault();
@@ -179,7 +183,7 @@ export function TimePopover({
                                         data-selected={selected ? "" : undefined}
                                         data-disabled={disabled ? "" : undefined}
                                         onClick={() => !disabled && onSelect(time)}
-                                        onFocus={() => setFocusedIndex(index)}
+                                        onFocus={() => setFocusedTime(time)}
                                         onMouseMove={() => index !== focusedIndex && focusOption(index)}
                                     >
                                         <span className={styles.optionText}>{labels[index]}</span>

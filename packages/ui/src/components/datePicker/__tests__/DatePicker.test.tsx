@@ -7,6 +7,7 @@ import { DateRangePicker } from "../DateRangePicker";
 import { DateTimePicker } from "../DateTimePicker";
 import { DateTimeRangePicker } from "../DateTimeRangePicker";
 import { TimePicker } from "../TimePicker";
+import { TimeRangePicker } from "../TimeRangePicker";
 
 afterEach(cleanup);
 
@@ -206,6 +207,7 @@ describe("disabled date and time pickers", () => {
         ["DateTimePicker", <DateTimePicker key="picker" name="picker" value={instant} onChange={vi.fn()} />],
         ["DateTimeRangePicker", <DateTimeRangePicker key="picker" name="picker" value={{ start: instant, end: instant }} onChange={vi.fn()} />],
         ["TimePicker", <TimePicker key="picker" name="picker" value="08:30" onChange={vi.fn()} />],
+        ["TimeRangePicker", <TimeRangePicker key="picker" name="picker" value={{ start: "08:30", end: "17:00" }} onChange={vi.fn()} />],
     ])("%s submits no value", (_, picker) => {
         render(
             <form aria-label="Form">

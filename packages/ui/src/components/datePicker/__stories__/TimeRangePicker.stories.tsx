@@ -4,8 +4,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { fieldArgTypes, type FieldStoryArgs, splitFieldArgs, StoryField } from "../../../storybook/fieldStoryArgs";
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
-import type { TimeRangePosition } from "../timeRange";
-import { TimeRangePicker, type TimeRangePickerProps } from "../TimeRangePicker";
+import { TimeRangePicker, type TimeRangePickerProps, type TimeRangePosition } from "../TimeRangePicker";
 import styles from "./DatePicker.stories.module.scss";
 
 type TimeRangePickerStoryArgs = TimeRangePickerProps & FieldStoryArgs;
@@ -57,7 +56,7 @@ type Story = StoryObj<typeof meta>;
 /**
  * **Rules**
  * - Always controlled: `value` + `onChange`. The value has a `start` and an `end` as `HH:mm`; an end is `null` while it isn't set.
- * - A range never ends before it starts: in each end's list, the times that would do so are disabled, and a typed one shows an error.
+ * - A typed or chosen range that ends before it starts shows an error and leaves the value unchanged.
  */
 export const Default: Story = {
     args: { locale: "en-GB" },
@@ -67,17 +66,39 @@ export const Default: Story = {
 
         await userEvent.click(canvas.getByRole("button", { name: "Choose end time" }));
         const list = await screen.findByRole("listbox", { name: "Opening hours End" });
-        await expect(within(list).getByRole("option", { name: "08:45" })).toHaveAttribute("aria-disabled", "true");
-        await expect(within(list).getByRole("option", { name: "09:00" })).not.toHaveAttribute("aria-disabled");
         await userEvent.click(within(list).getByRole("option", { name: "18:00" }));
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "09:00", end: "18:00" }));
         await waitFor(() => expect(canvas.getByRole("textbox", { name: "Opening hours End" })).toHaveFocus());
 
         await userEvent.click(canvas.getByRole("button", { name: "Choose start time" }));
         const startList = await screen.findByRole("listbox", { name: "Opening hours Start" });
-        await expect(within(startList).getByRole("option", { name: "18:15" })).toHaveAttribute("aria-disabled", "true");
         await userEvent.click(within(startList).getByRole("option", { name: "08:00" }));
         await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith({ start: "08:00", end: "18:00" }));
+    },
+};
+
+/**
+ * The ends can be changed in any order. To move the range to the evening, the user can choose the start first, although it is after the
+ * end at that moment: it shows an error until the end is changed too.
+ */
+export const EndsInAnyOrder: Story = {
+    args: { locale: "en-GB" },
+    play: async ({ args, canvas }) => {
+        const start = canvas.getByRole("textbox", { name: "Opening hours Start" });
+        await userEvent.click(canvas.getByRole("button", { name: "Choose start time" }));
+        const startList = await screen.findByRole("listbox", { name: "Opening hours Start" });
+        await userEvent.click(within(startList).getByRole("option", { name: "18:00" }));
+        await expect(start).toHaveValue("18:00");
+        await expect(start).toHaveAccessibleDescription("The end is before the start.");
+        await expect(args.onChange).not.toHaveBeenCalled();
+
+        await waitFor(() => expect(start).toHaveFocus());
+        await userEvent.click(canvas.getByRole("button", { name: "Choose end time" }));
+        const endList = await screen.findByRole("listbox", { name: "Opening hours End" });
+        await userEvent.click(within(endList).getByRole("option", { name: "22:00" }));
+        await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "18:00", end: "22:00" }));
+        await expect(args.onChange).toHaveBeenCalledOnce();
+        await expect(start).toHaveAccessibleDescription("");
     },
 };
 
@@ -100,6 +121,7 @@ export const Typing: Story = {
         await userEvent.type(start, "7:30");
         await userEvent.tab();
         await waitFor(() => expect(args.onChange).toHaveBeenCalledWith({ start: "07:30", end: "08:30" }));
+        await expect(args.onChange).toHaveBeenCalledOnce();
         await expect(end).toHaveValue("08:30");
 
         await userEvent.clear(end);
@@ -107,8 +129,8 @@ export const Typing: Story = {
         await expect(end).toHaveAccessibleDescription("The end is before the start.");
         await userEvent.click(canvas.getByRole("button", { name: "Choose start time" }));
         const startList = await screen.findByRole("listbox", { name: "Opening hours Start" });
-        await userEvent.click(within(startList).getByRole("option", { name: "06:30" }));
-        await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith({ start: "06:30", end: "07:00" }));
+        await userEvent.click(within(startList).getByRole("option", { name: "07:00" }));
+        await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith({ start: "07:00", end: "07:00" }));
         await expect(end).toHaveValue("07:00");
     },
 };

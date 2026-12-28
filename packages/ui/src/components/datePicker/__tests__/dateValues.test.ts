@@ -155,6 +155,11 @@ describe("formatTime", () => {
     it.each(["ko", "zh-TW", "ar-EG", "ms", "sq", "so"])("shows a time in %s that parseTime reads back", (locale) => {
         expect(parseTime(formatTime({ hours: 21, minutes: 5 }, locale))).toStrictEqual({ hours: 21, minutes: 5 });
     });
+
+    it.each(["en-US-u-hc-h24", "en-US-u-hc-h11"])("shows midnight and noon in %s so that parseTime reads them back", (locale) => {
+        expect(parseTime(formatTime({ hours: 0, minutes: 0 }, locale))).toStrictEqual({ hours: 0, minutes: 0 });
+        expect(parseTime(formatTime({ hours: 12, minutes: 0 }, locale))).toStrictEqual({ hours: 12, minutes: 0 });
+    });
 });
 
 describe("toIsoTime", () => {

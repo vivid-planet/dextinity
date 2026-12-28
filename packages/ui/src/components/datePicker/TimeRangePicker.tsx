@@ -5,10 +5,9 @@ import { useMergedRef } from "../../utils/useMergedRef";
 import { ControlFrame, type PureControlProps, useControlState } from "../field/ControlFrame";
 import type { FieldOwnerState } from "../field/Field";
 import { Icon } from "../icon/Icon";
-import { formatTime, parseIsoTime, type TimeOfDay, toIsoTime, validTimeLimit } from "./dateValues";
+import { formatTime, parseIsoTime, parseTime, toIsoTime, validTimeLimit } from "./dateValues";
 import type { TimePickerListProps } from "./TimePicker";
 import { TimePopover } from "./TimePopover";
-import { isTimeInOrder, type TimeRangePosition } from "./timeRange";
 import styles from "./TimeRangePicker.module.scss";
 import { defaultTimeInputErrorLabels, readTypedTime, type TimeInputErrorLabels } from "./typedDay";
 import { useFormReset } from "./useFormReset";
@@ -21,6 +20,11 @@ export interface TimeRange {
     start: string | null;
     end: string | null;
 }
+
+/**
+ * Where a time lies in a range: at the start or at the end.
+ */
+export type TimeRangePosition = "start" | "end";
 
 /**
  * Texts of the time range picker, for translation.
@@ -36,7 +40,7 @@ export interface TimeRangePickerLabels extends TimeInputErrorLabels {
     openEndTimeList: string;
     /** Accessible name of the button that removes the value. */
     clear: string;
-    /** Shown for a typed end before the start. */
+    /** Shown when the end is before the start. */
     endBeforeStart: string;
 }
 
@@ -79,8 +83,9 @@ export interface TimeRangePickerProps extends Omit<TimePickerListProps, "isTimeD
 }
 
 /**
- * A range of times of day, each end typed or chosen from a list of times. Typed text that can't be used, such as an end before the start,
- * shows an error and leaves the value unchanged. To discard it from code, reset the surrounding form or render the picker with a new `key`.
+ * A range of times of day, each end typed or chosen from a list of times. The ends can be changed in any order: when the typed or chosen
+ * range ends before it starts, or typed text can't be used, the picker shows an error and leaves the value unchanged. To discard the
+ * rejected text from code, reset the surrounding form or render the picker with a new `key`.
  */
 export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps>(function TimeRangePicker(
     {
@@ -135,21 +140,18 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
         const otherPosition = position === "start" ? "end" : "start";
         const otherTypedTime = otherDraft.error == null ? undefined : readTypedText(otherDraft.text, otherPosition).time;
         const otherTime = otherTypedTime === undefined ? (position === "start" ? end : start) : otherTypedTime;
-        if (typed.time != null && !isTimeInOrder(typed.time, position, otherTime)) {
+        const typedIsoTime = typed.time && toIsoTime(typed.time);
+        const otherIsoTime = otherTime && toIsoTime(otherTime);
+        const nextRange = position === "start" ? { start: typedIsoTime, end: otherIsoTime } : { start: otherIsoTime, end: typedIsoTime };
+        if (nextRange.start != null && nextRange.end != null && nextRange.end < nextRange.start) {
             return { error: labels.endBeforeStart };
         }
-        const nextStart = position === "start" ? typed.time : otherTime;
-        const nextEnd = position === "start" ? otherTime : typed.time;
         return {
             apply: () => {
                 if (otherTypedTime !== undefined) {
                     otherDraft.reset();
                 }
-                onChange(
-                    nextStart == null && nextEnd == null
-                        ? null
-                        : { start: nextStart == null ? null : toIsoTime(nextStart), end: nextEnd == null ? null : toIsoTime(nextEnd) },
-                );
+                onChange(nextRange.start == null && nextRange.end == null ? null : nextRange);
             },
         };
     };
@@ -176,16 +178,9 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
         }
     };
 
-    const chooseTime = (position: TimeRangePosition, time: TimeOfDay) => {
-        (position === "start" ? startDraft : endDraft).reset();
-        const nextStart = position === "start" ? time : start;
-        const nextEnd = position === "end" ? time : end;
-        onChange({ start: nextStart == null ? null : toIsoTime(nextStart), end: nextEnd == null ? null : toIsoTime(nextEnd) });
-        setOpenList(null);
-    };
-
     const timeList = (position: TimeRangePosition, nameId: string | undefined) => {
         const isStart = position === "start";
+        const draft = isStart ? startDraft : endDraft;
         return (
             <TimePopover
                 open={openList === position}
@@ -194,11 +189,12 @@ export const TimeRangePicker = forwardRef<HTMLInputElement, TimeRangePickerProps
                     endDraft.commit();
                     setOpenList(nextOpen ? position : null);
                 }}
-                value={isStart ? start : end}
-                onSelect={(time) => chooseTime(position, time)}
-                isTimeDisabled={(time) =>
-                    isTimeDisabled?.(toIsoTime(time), position) === true || !isTimeInOrder(time, position, isStart ? end : start)
-                }
+                value={parseTime(draft.text)}
+                onSelect={(time) => {
+                    draft.enter(formatTime(time, locale));
+                    setOpenList(null);
+                }}
+                isTimeDisabled={(time) => isTimeDisabled?.(toIsoTime(time), position) === true}
                 step={timeStep}
                 min={min}
                 max={max}

@@ -46,7 +46,7 @@ function describeLibraryVisibility(page: SitePage, ancestors: SitePage[]) {
 
 /** The page tree of the CMS with the pages of the current scope, for everyone who can edit them. */
 function EditablePageTree() {
-    const { scopeId, content, highlightedPageId } = useContentLibrary();
+    const { scopeId, content, highlightedPageId, user } = useContentLibrary();
     const copyFlow = useCopyFlow();
     const isLibrary = scopeId === libraryScopeId;
     const { pages } = content[scopeId];
@@ -61,6 +61,7 @@ function EditablePageTree() {
         ],
         initialSelectedId: allPages.some((page) => page.id === highlightedPageId) ? (highlightedPageId ?? undefined) : allPages.at(0)?.id,
         copyScopes: [],
+        userName: user.name,
         addToast: copyFlow.addToast,
     };
 

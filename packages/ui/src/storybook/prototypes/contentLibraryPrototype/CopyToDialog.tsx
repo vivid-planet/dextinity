@@ -120,7 +120,7 @@ export interface CopyToDialogProps {
  * subject is the same, so that "Try again" after an error opens it with the same choices.
  */
 export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }: CopyToDialogProps) {
-    const { content, writableScopeIds, lastRegularScopeId, setScopeContent, settings } = useContentLibrary();
+    const { content, writableScopeIds, lastRegularScopeId, setScopeContent, settings, user } = useContentLibrary();
     const [targetScopeId, setTargetScopeId] = useState<string | null>(() => getDefaultTargetScopeId(writableScopeIds, lastRegularScopeId));
     const [targetPageId, setTargetPageId] = useState<string | null>(null);
     const [parentBlockId, setParentBlockId] = useState<string | null>(null);
@@ -178,7 +178,7 @@ export function CopyToDialog({ open, onOpenChange, subject, onCopied, onFailed }
             }
             const result =
                 subject.kind === "pages"
-                    ? copyPages(source, target, { pages: pagesToCopy, parentId: targetPage.id, copyMissingAssets, date })
+                    ? copyPages(source, target, { pages: pagesToCopy, parentId: targetPage.id, copyMissingAssets, date, editor: user.name })
                     : copyBlock(source, target, {
                           block: subject.block,
                           targetPageId: targetPage.id,

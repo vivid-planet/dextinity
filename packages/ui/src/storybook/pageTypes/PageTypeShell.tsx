@@ -67,7 +67,7 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                         scope={prototype?.scopeSwitcher ?? <StoryScopeSwitcher />}
                         assistantSwitch={<AiAssistantSwitch />}
                         infoMenu={<StoryInfoMenu />}
-                        userMenu={<StoryUserMenu />}
+                        userMenu={<StoryUserMenu {...prototype?.user} />}
                     />
                 }
                 assistant={<StoryAssistant onClose={() => setAssistantOpen(false)} />}

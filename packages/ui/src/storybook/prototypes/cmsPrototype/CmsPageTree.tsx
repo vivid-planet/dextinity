@@ -115,6 +115,8 @@ export interface CmsPageTreeProps {
     copyScopes?: string[];
     /** Adds "Copy to…", which lets the user choose the destination. */
     copyTo?: CopyTo;
+    /** Who is signed in, and so the editor of a page created here. */
+    userName?: string;
     /** Shows the tree's messages with the toasts of the page around it, instead of its own. */
     addToast?: (toast: NewToast) => string;
 }
@@ -466,6 +468,7 @@ function PageTreeEditor({
     describeVisibility = describeCmsVisibility,
     copyScopes = defaultCopyScopes,
     copyTo,
+    userName = "Max Mustermann",
     addToast: addOuterToast,
 }: Omit<CmsPageTreeProps, "scenario"> & { scenario: Scenario }) {
     const { pages, setPages, redirects, setRedirects } = useCmsSite();
@@ -1027,7 +1030,7 @@ function PageTreeEditor({
                         path: newPage.path,
                         hiddenInMenu: newPage.hiddenInMenu,
                         template: templateFor(newPage.documentType),
-                        editor: "Max Mustermann",
+                        editor: userName,
                         edited: "Just now",
                     });
                     setPages(nextPages);

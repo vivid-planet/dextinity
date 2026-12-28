@@ -1,5 +1,6 @@
 import { createContext, type PropsWithChildren, useContext, useMemo, useState } from "react";
 
+import type { PrototypeUser } from "../../pageTypes/prototypeNavigation";
 import type { SitePage } from "../cmsPrototype/cmsData";
 import { type CmsSite, CmsSiteContext, type Redirect } from "../cmsPrototype/CmsSiteContext";
 import {
@@ -11,7 +12,7 @@ import {
     type ScopeContent,
     toContentPages,
 } from "./contentLibraryData";
-import { copyResultSetting, roleSetting, writableScopesSetting } from "./contentLibraryOptions";
+import { copyResultSetting, roleSetting, roleTitles, writableScopesSetting } from "./contentLibraryOptions";
 
 /** The cases of the concept, as Storybook's toolbar sets them: the role, and how many scopes the editor may write to. */
 export interface ContentLibrarySettings {
@@ -20,7 +21,12 @@ export interface ContentLibrarySettings {
     failCopies: boolean;
 }
 
+/** Each role is another person, so that the user menu shows whose view it is. */
+const userNames: Record<Role, string> = { editor: "Max Mustermann", libraryAdmin: "Anna Klein" };
+
 interface ContentLibraryState {
+    /** Who is signed in, by the role. */
+    user: PrototypeUser;
     scopeId: string;
     /** Opens another scope, as the scope switcher does. */
     setScopeId: (scopeId: string) => void;
@@ -96,6 +102,7 @@ export function ContentLibraryProvider({ children }: PropsWithChildren) {
     return (
         <ContentLibraryContext.Provider
             value={{
+                user: { name: userNames[role], role: roleTitles[role] },
                 scopeId,
                 setScopeId,
                 lastRegularScopeId,

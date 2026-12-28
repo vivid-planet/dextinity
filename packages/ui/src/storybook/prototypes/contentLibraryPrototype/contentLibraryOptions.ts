@@ -1,14 +1,17 @@
 import { createToolbarSetting } from "../../toolbarSetting";
 import type { PrototypeMenu } from "../prototypes";
+import type { Role } from "./contentLibraryData";
 
 export const contentLibraryStoryId = "prototypes--content-library";
 
 // The Workbench keeps a prototype's menus under this key, so its menus and Storybook's toolbar switch the same settings
 const storageKeyPrefix = `workbench-menu-${contentLibraryStoryId}`;
 
+export const roleTitles: Record<Role, string> = { editor: "Redakteur", libraryAdmin: "Library Admin" };
+
 export const roleSetting = createToolbarSetting({
     storageKey: `${storageKeyPrefix}-role`,
-    titles: { editor: "Redakteur", libraryAdmin: "Library Admin" },
+    titles: roleTitles,
     defaultValue: "editor",
 });
 

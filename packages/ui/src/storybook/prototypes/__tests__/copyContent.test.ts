@@ -32,7 +32,7 @@ describe("getPagesToCopy", () => {
 });
 
 describe("copyPages", () => {
-    const options = { parentId: "home", copyMissingAssets: true, date: "2026-01-01" };
+    const options = { parentId: "home", copyMissingAssets: true, date: "2026-01-01", editor: "Max Mustermann" };
 
     it("adds all pages below the parent as drafts, with free paths", () => {
         const result = copyPages(source, target, { ...options, pages: getPagesToCopy(source.pages, ["desk", "bench"], true) });
@@ -51,7 +51,7 @@ describe("copyPages", () => {
 });
 
 describe("copyPages with link pages", () => {
-    const options = { parentId: "link", copyMissingAssets: true, date: "2026-01-01" };
+    const options = { parentId: "link", copyMissingAssets: true, date: "2026-01-01", editor: "Max Mustermann" };
     const link: ContentPage = { ...page("link", "https://example.com/shop"), type: "link" };
 
     it("builds the path below a link page from the nearest page with a local path, and keeps a copied link's URL", () => {

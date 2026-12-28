@@ -6,6 +6,11 @@ import type { FlowEdgeKind } from "../prototypes/workbenchStorage";
 /** Asks before the prototype leaves a page, e.g. with unsaved changes; `leave` goes on to the page the user chose. */
 export type LeaveGuard = (leave: () => void) => void;
 
+export interface PrototypeUser {
+    name: string;
+    role: string;
+}
+
 export interface PrototypeNavigation {
     /** Opens a page, e.g. `job-ads`: from a link on the page, or with `via` `navigation` from the app's navigation. */
     navigate: (id: string, via?: FlowEdgeKind) => void;
@@ -19,6 +24,8 @@ export interface PrototypeNavigation {
     navGroups?: SideNavGroup[];
     /** The prototype's own scope switcher in the top bar, e.g. one whose scope changes the content; without it, the sample one. */
     scopeSwitcher?: ReactNode;
+    /** Who is signed in, in the top bar's user menu, for a prototype that switches between users; without it, the sample user. */
+    user?: PrototypeUser;
     /** Sets the guard asked before leaving the current page, `null` to leave freely. Ends with the page. */
     setLeaveGuard?: (guard: LeaveGuard | null) => void;
 }

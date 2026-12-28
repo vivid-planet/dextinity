@@ -5,7 +5,7 @@ import { Icon } from "../../components/icon/Icon";
 import type { SideNavGroup } from "../../components/sideNav/SideNav";
 import { densitySetting } from "../density";
 import { PageTypeShell } from "../pageTypes/PageTypeShell";
-import { type LeaveGuard, PrototypeNavigationContext } from "../pageTypes/prototypeNavigation";
+import { type LeaveGuard, PrototypeNavigationContext, type PrototypeUser } from "../pageTypes/prototypeNavigation";
 import { useTextLength } from "../textLength";
 import type { Prototype } from "./prototypes";
 import { addFlowEdge, createPrototypeManifest, type FlowEdgeKind, getPrototypeId, storePrototypeManifest } from "./workbenchStorage";
@@ -32,6 +32,8 @@ interface PrototypeAppProps {
     getPageLabel?: PageLabelGetter;
     /** The scope switcher of the top bar, for a prototype whose scope changes the content; without it, the sample one. */
     scopeSwitcher?: ReactNode;
+    /** Who is signed in, for a prototype that switches between users; without it, the sample user. */
+    user?: PrototypeUser;
 }
 
 type PageLabelGetter = (pageId: string) => string | undefined;
@@ -48,7 +50,7 @@ function readPageId({ startPageId }: Prototype, getPageLabel: PageLabelGetter) {
 /**
  * A clickable prototype of an app: its navigation and links open the pages, which are kept in the location's hash.
  */
-export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel, scopeSwitcher }: PrototypeAppProps) {
+export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel, scopeSwitcher, user }: PrototypeAppProps) {
     const [pageId, setPageId] = useState(() => readPageId(prototype, getPageLabel));
     const getPageLabelRef = useRef(getPageLabel);
     getPageLabelRef.current = getPageLabel;
@@ -157,6 +159,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
                 onAssistantOpenChange: setAssistantOpen,
                 navGroups,
                 scopeSwitcher,
+                user,
                 setLeaveGuard: (guard) => {
                     leaveGuardRef.current = guard;
                 },

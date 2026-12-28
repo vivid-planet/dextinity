@@ -164,7 +164,13 @@ function getFreePath(taken: Set<string>, parentPath: string, segment: string) {
 }
 
 /** The copies of the page trees. Adds their paths to `takenPaths`; a link page keeps its URL. */
-function copyPageTrees(pages: ContentPage[], parentPath: string, takenPaths: Set<string>, pageIdMap: Map<string, string>): ContentPage[] {
+function copyPageTrees(
+    pages: ContentPage[],
+    parentPath: string,
+    takenPaths: Set<string>,
+    pageIdMap: Map<string, string>,
+    editor: string,
+): ContentPage[] {
     return pages.map((page) => {
         const isLink = page.type === "link";
         const path = isLink ? page.path : getFreePath(takenPaths, parentPath, lastSegment(page.path));
@@ -176,9 +182,10 @@ function copyPageTrees(pages: ContentPage[], parentPath: string, takenPaths: Set
             path,
             status: "unpublished",
             edited: "Just now",
+            editor,
             children:
                 page.children != null && page.children.length > 0
-                    ? copyPageTrees(page.children, isLink ? parentPath : path, takenPaths, pageIdMap)
+                    ? copyPageTrees(page.children, isLink ? parentPath : path, takenPaths, pageIdMap, editor)
                     : undefined,
         };
     });
@@ -211,7 +218,13 @@ export interface CopyResult {
 export function copyPages(
     source: ScopeContent,
     target: ScopeContent,
-    { pages, parentId, copyMissingAssets, date }: { pages: ContentPage[]; parentId: string; copyMissingAssets: boolean; date: string },
+    {
+        pages,
+        parentId,
+        copyMissingAssets,
+        date,
+        editor,
+    }: { pages: ContentPage[]; parentId: string; copyMissingAssets: boolean; date: string; editor: string },
 ): CopyResult {
     const copiedPages = flattenPages(pages);
     const check = checkAssets(collectAssetIds(copiedPages.flatMap((copied) => copied.blocks)), source.assets, target);
@@ -224,7 +237,7 @@ export function copyPages(
     const parent = targetPages.find((candidate) => candidate.id === parentId);
     const parentPath = localParentPath([...(findPageTrail(target.pages, parentId) ?? []), ...(parent != null ? [parent] : [])]);
     const takenPaths = new Set(targetPages.map((page) => page.path));
-    const copies = mapBlocksInTree(copyPageTrees(pages, parentPath, takenPaths, pageIdMap), (blocks) =>
+    const copies = mapBlocksInTree(copyPageTrees(pages, parentPath, takenPaths, pageIdMap, editor), (blocks) =>
         copyBlocks(blocks, assetCopy.assetIdMap, pageIdMap),
     );
     return {

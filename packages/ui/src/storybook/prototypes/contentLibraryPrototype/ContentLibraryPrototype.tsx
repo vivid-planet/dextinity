@@ -49,13 +49,14 @@ function renderPage(scopeContent: ScopeContent, pageId: string) {
 
 // The scope decides the content, so a page opens anew in another scope, and a page copied into a scope opens from that scope's content
 function ContentLibraryApp() {
-    const { scopeId, content } = useContentLibrary();
+    const { scopeId, content, user } = useContentLibrary();
     const scopeContent = content[scopeId];
     return (
         <PrototypeApp
             prototype={contentLibraryPrototype}
             navGroups={contentLibraryNavGroups}
             scopeSwitcher={<ContentLibraryScopeSwitcher />}
+            user={user}
             renderPage={(pageId) => {
                 const page = renderPage(scopeContent, pageId);
                 return page != null ? <Fragment key={scopeId}>{page}</Fragment> : undefined;

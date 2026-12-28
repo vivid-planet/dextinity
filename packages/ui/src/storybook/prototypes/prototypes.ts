@@ -1,5 +1,20 @@
 import { getCmsPageLabel } from "./cmsPrototype/cmsData";
 import { getContentLibraryPageLabel } from "./contentLibraryPrototype/contentLibraryData";
+import { contentLibraryMenus } from "./contentLibraryPrototype/contentLibraryOptions";
+
+/** A switch between the cases of a prototype, e.g. the user's role, which isn't part of its design. */
+export interface PrototypeMenu {
+    key: string;
+    label: string;
+    /** Stored as `workbench-menu-<story id>-<key>`, where the Workbench changes it. */
+    setting: {
+        storageKey: string;
+        defaultValue: string;
+        options: { value: string; title: string }[];
+        get: () => string;
+        store: (value: unknown) => void;
+    };
+}
 
 /** A clickable prototype of an app, which `PrototypeApp` shows. */
 export interface Prototype {
@@ -9,6 +24,8 @@ export interface Prototype {
     designedPageIds: string[];
     /** The label of a page the prototype knows, `undefined` for any other id. */
     getPageLabel: (pageId: string) => string | undefined;
+    /** The switches the Workbench shows while the prototype is open. */
+    menus?: PrototypeMenu[];
 }
 
 export const cmsPrototype: Prototype = {
@@ -47,4 +64,5 @@ export const contentLibraryPrototype: Prototype = {
     startPageId: "page-tree",
     designedPageIds: ["page-tree", "page-tree/about", "page-tree/locations", "page-tree/sustainability", "assets"],
     getPageLabel: getContentLibraryPageLabel,
+    menus: contentLibraryMenus,
 };

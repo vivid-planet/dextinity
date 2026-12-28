@@ -28,7 +28,7 @@ export const Cms: Story = {
 
 /**
  * The Content Library: a scope of centrally provided pages and blocks. Editors browse it with the scope switcher and copy a page, a page
- * with its subpages, or a single block into a scope they can edit, with the assets the copy needs. Storybook's toolbar switches
+ * with its subpages, or a single block into a scope they can edit, with the assets the copy needs. Storybook's toolbar, or a menu of the Workbench, switches
  * the role, the number of scopes the user can edit, and whether copying fails.
  */
 export const ContentLibrary: Story = {

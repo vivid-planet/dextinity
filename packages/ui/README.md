@@ -278,6 +278,8 @@ The `@dextinity-ui` group starts `dextinity-ui`. Start `storybook-dextinity-ui` 
 
 `Prototypes` shows clickable prototypes of whole apps, e.g. a website CMS: the navigation and links open the pages, which are the live examples of the page types. The page is kept in the location's hash, so a reload keeps it.
 
+A prototype can have switches for the cases of its concept that aren't part of the design, e.g. the user's role: list them in the `menus` of its `Prototype`, so that the Workbench shows them, and in the toolbar settings of `.storybook/manager.tsx`.
+
 ## Testing
 
 Test the behavior and contracts a consumer depends on, not the implementation. Each test protects one such behavior; anything written only for coverage, or that just restates the type checker or the implementation, is left out.

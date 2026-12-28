@@ -7,6 +7,7 @@ import { brandSetting } from "../src/storybook/brand";
 import { colorSchemeSetting } from "../src/storybook/colorScheme";
 import { densitySetting } from "../src/storybook/density";
 import { keyboardPlatformSetting } from "../src/storybook/keyboardPlatform";
+import { contentLibraryMenus, contentLibraryStoryId } from "../src/storybook/prototypes/contentLibraryPrototype/contentLibraryOptions";
 import { StyleSourcePanel } from "./StyleSourcePanel";
 
 addons.setConfig({
@@ -24,18 +25,26 @@ addons.setConfig({
     ] satisfies TagBadgeParameters,
 });
 
+// With a `storyId`, the setting shows only in the toolbar of that story
 const toolbarSettings = [
     { id: "color-scheme", title: "Color scheme", setting: colorSchemeSetting },
     { id: "brand", title: "Brand", setting: brandSetting },
     { id: "density", title: "Density", setting: densitySetting },
     { id: "keyboard-platform", title: "Keyboard platform", setting: keyboardPlatformSetting },
+    ...contentLibraryMenus.map(({ key, label, setting }) => ({
+        id: `content-library-${key}`,
+        title: label,
+        setting,
+        storyId: contentLibraryStoryId,
+    })),
 ];
 
-for (const { id, title, setting } of toolbarSettings) {
+for (const { id, title, setting, storyId } of toolbarSettings) {
     addons.register(`dextinity-ui/${id}`, () => {
         addons.add(`dextinity-ui/${id}`, {
             type: types.TOOL,
             title,
+            match: (context) => storyId == null || context.storyId === storyId,
             render: () => <Select ariaLabel={title} options={setting.options} defaultOptions={setting.get()} onSelect={setting.store} />,
         });
     });

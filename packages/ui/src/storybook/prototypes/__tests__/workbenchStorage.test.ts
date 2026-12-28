@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { createToolbarSetting } from "../../toolbarSetting";
 import type { Prototype } from "../prototypes";
 import { addFlowEdge, createPrototypeManifest, storePrototypeManifest } from "../workbenchStorage";
 
@@ -29,6 +30,18 @@ describe("createPrototypeManifest", () => {
             },
             templates: [],
         });
+    });
+
+    it("lists the prototype's menus with the values the Workbench offers", () => {
+        const setting = createToolbarSetting({
+            storageKey: "workbench-menu-prototypes--cms-role",
+            titles: { admin: "Administrator", editor: "Editor" },
+            defaultValue: "editor",
+        });
+        const manifest = createPrototypeManifest("prototypes--cms", { ...prototype, menus: [{ key: "role", label: "Role", setting }] });
+        expect(manifest.menus).toEqual([
+            { key: "role", label: "Role", options: { admin: "Administrator", editor: "Editor" }, defaultValue: "editor" },
+        ]);
     });
 });
 

@@ -20,6 +20,7 @@ interface PrototypeManifest {
     designedPageIds: string[];
     pages: Record<string, { label: string; ancestors: PageAncestor[] }>;
     templates: { value: string; label: string }[];
+    menus?: { key: string; label: string; options: Record<string, string>; defaultValue: string }[];
 }
 
 /** How the prototype went from one page to another: a link on the page or the app's navigation. */
@@ -66,6 +67,12 @@ export function createPrototypeManifest(id: string, prototype: Prototype): Proto
             ]),
         ),
         templates: [],
+        menus: prototype.menus?.map(({ key, label, setting }) => ({
+            key,
+            label,
+            options: Object.fromEntries(setting.options.map(({ value, title }) => [value, title])),
+            defaultValue: setting.defaultValue,
+        })),
     };
 }
 

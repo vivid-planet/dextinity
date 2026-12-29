@@ -12,16 +12,19 @@ import { Menu } from "../../../components/menu/Menu";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { NumberInput } from "../../../components/numberInput/NumberInput";
+import { Section } from "../../../components/section/Section";
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../components/select/Select";
 import { Slider } from "../../../components/slider/Slider";
-import { Textarea } from "../../../components/textarea/Textarea";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
+import { findImage, isVectorImage, takeLibraryAsset } from "./blockAssets";
 import { blockTypeDragFormat } from "./BlockGallery";
 import { BlockSelectionActions } from "./BlockSelectionActions";
 import styles from "./cmsPrototype.module.scss";
-import { MediaBlockFields } from "./MediaBlockFields";
+import { useAnchorNameNote } from "./LinkFields";
+import { AssetDropArea, AssetPicker, MediaBlockFields } from "./MediaBlockFields";
+import { CallToActionFields, ColumnsFields, ContentGroupFields } from "./OwnBlockFields";
 import {
     blockError,
     type BlockFieldDefinition,
@@ -46,6 +49,7 @@ import {
     spacingScale,
     takesNewBlock,
 } from "./pageBlocks";
+import { RichTextField } from "./RichTextField";
 
 /** What the block lists and fields change; the editor applies it to the page's blocks. */
 export interface PageBlockActions {
@@ -408,9 +412,10 @@ function BlockFieldControl({
     error?: string;
     onChange: (value: string) => void;
 }) {
-    const { showErrors } = useBlockEditor();
+    const { showErrors, dragAsset } = useBlockEditor();
     const value = block.fields[field.key] ?? "";
     const name = `${block.id}-${field.key}`;
+    const anchorNote = useAnchorNameNote(block.id, block.type === "anchor" ? value : "");
     // Where typing goes on after adding the block
     const needed = field.isNeeded === true ? "" : undefined;
     let control: ReactNode;
@@ -418,35 +423,42 @@ function BlockFieldControl({
         case "text":
             control = <Input name={name} data-needed={needed} value={value} onChange={(event) => onChange(event.target.value)} />;
             break;
-        case "textarea":
-            control = (
-                <Textarea
-                    name={name}
-                    data-needed={needed}
-                    rows={field.key === "text" ? 6 : 3}
-                    value={value}
-                    onChange={(event) => onChange(event.target.value)}
-                />
-            );
+        case "richText":
+            control = <RichTextField name={name} variant={field.variant} value={value} onChange={onChange} />;
+            break;
+        case "icon":
+            control = <AssetPicker kind="image" value={findImage(value)} placeholder="No icon" isPossible={isVectorImage} onChange={onChange} />;
             break;
         case "select":
-            control = <Select name={name} value={value} onChange={(next) => onChange(next ?? "")} options={field.options} />;
+            control = <Select name={name} value={value} onChange={(next) => next != null && onChange(next)} options={field.options} />;
             break;
         case "segmented":
             control = <SegmentedControl aria-label={field.label} value={value} onChange={onChange} options={field.options} />;
             break;
     }
-    return (
+    const labeled = (
         <Field
             label={field.label}
-            description={field.description}
-            layout={field.kind === "segmented" ? "group" : undefined}
-            state={fieldState(error, showErrors)}
-            validationMessage={error}
+            description={field.description ?? (field.kind === "icon" ? "An SVG from the assets." : undefined)}
+            layout={field.kind === "segmented" ? "group" : field.kind === "richText" ? "stacked" : undefined}
+            state={error == null && anchorNote != null ? "warning" : fieldState(error, showErrors)}
+            validationMessage={error ?? anchorNote}
         >
             {control}
         </Field>
     );
+    if (field.kind === "icon") {
+        return (
+            <AssetDropArea
+                isPossible={dragAsset?.kind === "image" && isVectorImage(dragAsset)}
+                onDrop={() => dragAsset != null && onChange(takeLibraryAsset(dragAsset).id)}
+            >
+                {labeled}
+            </AssetDropArea>
+        );
+    }
+    // The editor's own input can't be marked, so the element around it is
+    return field.kind === "richText" ? <div data-needed={needed}>{labeled}</div> : labeled;
 }
 
 const largestSpace = spacingScale.at(-1)?.heights.desktop ?? 1;
@@ -512,12 +524,13 @@ function SpaceFields({ block }: { block: PageBlock }) {
                         aria-label="Size"
                         overflow="wrap"
                         className={styles.spaceSizes}
+                        slotProps={{ group: { className: styles.stackedOptions }, option: { className: styles.stackedOption } }}
                         value={fields.size}
                         onChange={(size) => change({ size })}
-                        options={spacingScale.map(({ value, label, name, heights }) => ({
+                        options={spacingScale.map(({ value, label, heights }) => ({
                             value,
-                            label,
-                            textValue: `${name}, ${heights.desktop} px on desktop`,
+                            label: <span className={styles.spaceSizeLabel}>{label}</span>,
+                            textValue: `${label}, ${heights.desktop} px on desktop`,
                             icon: <span className={styles.spaceSizeBar} style={{ "--bar": heights.desktop / largestSpace } as CSSProperties} />,
                         }))}
                     />
@@ -552,12 +565,31 @@ function visibilityText(block: PageBlock, isHiddenByParent: boolean) {
 /**
  * The open block: a head with its type, visibility, and actions, then its fields and its lists of nested blocks.
  */
-export function PageBlockFields({ block, place, isHiddenByParent }: { block: PageBlock; place: BlockPlace; isHiddenByParent: boolean }) {
+export function PageBlockFields({
+    block,
+    place,
+    isHiddenByParent,
+    isInverted,
+}: {
+    block: PageBlock;
+    place: BlockPlace;
+    isHiddenByParent: boolean;
+    /** Whether the block is inside a dark content group. */
+    isInverted: boolean;
+}) {
     const { actions, showErrors, dragAsset } = useBlockEditor();
     const definition = blockTypes[block.type];
     const errors = getOwnErrors(block);
     const shownFields = definition.fields.filter((field) => field.isShown?.(block.fields) ?? true);
-    const isEmpty = block.type !== "space" && block.type !== "media" && shownFields.length === 0 && (definition.lists ?? []).length === 0;
+    const ownFieldsProps = {
+        id: block.id,
+        fields: block.fields,
+        errors: showErrors ? errors : {},
+        showErrors,
+        dragAsset,
+        onChange: (fields: Record<string, string>) => actions.changeFields(block.id, fields),
+        onChangeUndoable: (fields: Record<string, string>, message: string) => actions.changeFieldsUndoable(block.id, fields, message),
+    };
     return (
         <div className={styles.blockFields}>
             <div className={styles.openBlockHead}>
@@ -613,6 +645,15 @@ export function PageBlockFields({ block, place, isHiddenByParent }: { block: Pag
                 </span>
             </div>
             {block.type === "space" && <SpaceFields block={block} />}
+            {block.type === "columns" && (
+                <ColumnsFields
+                    id={block.id}
+                    fields={block.fields}
+                    onChange={ownFieldsProps.onChange}
+                    unusedBlockCount={block.lists.columns[1]?.lists.content.length ?? 0}
+                />
+            )}
+            {block.type === "callToAction" && <CallToActionFields key={block.id} {...ownFieldsProps} isInverted={isInverted} />}
             {block.type === "media" && (
                 <MediaBlockFields
                     id={block.id}
@@ -636,7 +677,12 @@ export function PageBlockFields({ block, place, isHiddenByParent }: { block: Pag
             {(definition.lists ?? []).map((list) => (
                 <NestedList key={list.key} block={block} list={list} />
             ))}
-            {isEmpty && <p className={styles.insertionHint}>This block has no settings.</p>}
+            {/* The blocks inside are what editors come for, the settings change rarely */}
+            {block.type === "contentGroup" && (
+                <Section title="Settings" gap="fields" slots={{ title: "h3" }} className={styles.groupSettings}>
+                    <ContentGroupFields {...ownFieldsProps} />
+                </Section>
+            )}
         </div>
     );
 }

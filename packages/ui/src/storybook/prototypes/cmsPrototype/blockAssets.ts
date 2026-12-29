@@ -20,6 +20,11 @@ export function isPixelImage({ name }: { name: string }) {
     return !/\.svg$/i.test(name);
 }
 
+/** Whether the image is a drawing that stays sharp at any size, as an icon has to be. */
+export function isVectorImage(asset: { name: string }) {
+    return !isPixelImage(asset);
+}
+
 /** Videos are delivered as they were uploaded, so a larger one loads slowly. */
 export function isLargeVideo({ bytes }: Asset) {
     return bytes != null && bytes > 10_000_000;
@@ -49,14 +54,22 @@ function findLibraryAsset(id: string | undefined) {
     return file != null ? takeLibraryAsset(file) : undefined;
 }
 
-/** The images or videos a block can choose from, in the asset library's current state. */
-export function selectableAssets(libraryFilesNow: LibraryAsset[], kind: "image" | "video") {
+/** The images, videos, or files of any kind a block can choose from, in the asset library's current state. */
+export function selectableAssets(libraryFilesNow: LibraryAsset[], kind: "image" | "video" | "file") {
+    if (kind === "file") {
+        return [...assets, ...libraryFilesNow.filter((asset) => !asset.archived).map(takeLibraryAsset)];
+    }
     const samples = kind === "image" ? assets.filter((asset) => asset.type === "image") : [];
     return [...samples, ...libraryFilesNow.filter((asset) => asset.kind === kind && isMediaAsset(asset)).map(takeLibraryAsset)];
 }
 
+/** The file of any kind, e.g. for a download. */
+export function findFile(id: string | undefined) {
+    return assets.find((sample) => sample.id === id) ?? findLibraryAsset(id) ?? null;
+}
+
 function findAsset(id: string | undefined, type: Asset["type"]) {
-    const asset = assets.find((sample) => sample.id === id) ?? findLibraryAsset(id);
+    const asset = findFile(id);
     return asset?.type === type ? asset : null;
 }
 

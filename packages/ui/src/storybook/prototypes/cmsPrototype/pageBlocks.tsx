@@ -4,11 +4,28 @@ import type { BlockPickerCategory } from "../../../components/blockPicker/BlockP
 import { Icon } from "../../../components/icon/Icon";
 import type { IconName } from "../../../components/icon/iconRegistry";
 import { findImage } from "./blockAssets";
+import { completeCallToAction, createCallToActionFields, linkPrefix, missingCallToAction, validateCallToAction } from "./callToActionBlock";
 import type { Asset } from "./cmsData";
+import { columnCount, columnLayout, defaultColumnLayouts } from "./columnsBlock";
+import { anchorNameError, createContentGroupFields, groupMediaPrefix, groupSummary, groupThumbnail, validateContentGroup } from "./contentGroupBlock";
+import { pickFields, prefixFields } from "./fieldPrefix";
+import { groupAnchorPrefix, linkKeys, linkSummary } from "./linkBlock";
 import { activeMediaType, createMediaFields, mediaSourceKeys, mediaSummary, mediaThumbnail, missingMedia, validateMedia } from "./mediaBlock";
+import { bulletList, paragraphs, plainText } from "./richText";
 
 export type PageBlockType =
-    "contentGroup" | "space" | "heading" | "richText" | "columns" | "column" | "media" | "keyFacts" | "keyFact" | "callToAction" | "anchor";
+    | "contentGroup"
+    | "space"
+    | "heading"
+    | "richText"
+    | "columns"
+    | "column"
+    | "media"
+    | "keyFacts"
+    | "keyFact"
+    | "callToActionList"
+    | "callToAction"
+    | "anchor";
 
 /**
  * A block of the page. Its fields are plain strings, so the editor can render and validate them from the block type's definition;
@@ -32,14 +49,22 @@ interface FieldDefinitionBase {
     isShown?: (fields: Record<string, string>) => boolean;
 }
 
+/** What a rich text allows: a headline is one line with highlights, a text has everything. */
+export type RichTextVariant = "eyebrow" | "headline" | "text" | "description";
+
 export type BlockFieldDefinition = FieldDefinitionBase &
-    ({ kind: "text" | "textarea" } | { kind: "select" | "segmented"; options: { value: string; label: string; icon?: ReactNode }[] });
+    (
+        | { kind: "text" }
+        | { kind: "richText"; variant: RichTextVariant }
+        | { kind: "icon" }
+        | { kind: "select" | "segmented"; options: { value: string; label: string; icon?: ReactNode }[] }
+    );
 
 export interface BlockListDefinition {
     key: string;
     label: string;
-    /** "item" for lists of one kind of block, e.g. key facts; "block" for lists that take several kinds. */
-    itemNoun: "block" | "item";
+    /** What the list's texts call an entry: "block" in lists that take several kinds. */
+    itemNoun: "block" | "column" | "fact" | "button";
     allowedTypes: PageBlockType[];
     /** The blocks are given by the parent, e.g. the columns of a columns block: no adding, moving, or deleting. */
     isFixed?: boolean;
@@ -58,6 +83,10 @@ export interface BlockTypeDefinition {
     fields: BlockFieldDefinition[];
     lists?: BlockListDefinition[];
     create: () => Pick<PageBlock, "fields" | "lists">;
+    /** The block's own text as its title in the block list, instead of its type. */
+    title?: (block: PageBlock) => string | undefined;
+    /** Opens the first item after adding the block, because the block is empty without it. */
+    opensFirstItem?: boolean;
     /** The details below the title in the block list, e.g. the image's file name. */
     summary: (block: PageBlock) => string | undefined;
     /** What a search finds the block by besides its title and summary, instead of all its fields. */
@@ -66,6 +95,8 @@ export interface BlockTypeDefinition {
     missing?: (fields: Record<string, string>) => string | undefined;
     /** Finds wrong values, by field key. Empty fields aren't wrong. */
     validate?: (fields: Record<string, string>) => Record<string, string>;
+    /** Tidies up typed values, as leaving their field does. */
+    complete?: (fields: Record<string, string>) => Record<string, string>;
 }
 
 export type PreviewDevice = "desktop" | "tablet" | "mobile";
@@ -76,24 +107,33 @@ export const previewDevices: { value: PreviewDevice; label: string; icon: IconNa
     { value: "desktop", label: "Desktop", icon: "device-desktop" },
 ];
 
-export type SpaceSize = "xs" | "s" | "m" | "l" | "xl";
+const spaceSteps = [
+    { value: "d100", heights: { mobile: 4, tablet: 6, desktop: 8 } },
+    { value: "d200", heights: { mobile: 8, tablet: 12, desktop: 16 } },
+    { value: "d300", heights: { mobile: 12, tablet: 16, desktop: 20 } },
+    { value: "d400", heights: { mobile: 16, tablet: 24, desktop: 32 } },
+    { value: "d500", heights: { mobile: 24, tablet: 32, desktop: 40 } },
+    { value: "d600", heights: { mobile: 32, tablet: 48, desktop: 64 } },
+    { value: "d700", heights: { mobile: 48, tablet: 64, desktop: 80 } },
+    { value: "d800", heights: { mobile: 64, tablet: 96, desktop: 120 } },
+    { value: "d900", heights: { mobile: 72, tablet: 120, desktop: 180 } },
+] as const;
+
+export type SpaceSize = (typeof spaceSteps)[number]["value"];
 
 /**
  * The spacing scale of the sample site's design system, in px per device. The website applies it through its breakpoints, the
  * editor's preview through the previewed device.
  */
-export const spacingScale: { value: SpaceSize; label: string; name: string; heights: Record<PreviewDevice, number> }[] = [
-    { value: "xs", label: "XS", name: "Extra small", heights: { mobile: 8, tablet: 12, desktop: 16 } },
-    { value: "s", label: "S", name: "Small", heights: { mobile: 16, tablet: 24, desktop: 32 } },
-    { value: "m", label: "M", name: "Medium", heights: { mobile: 24, tablet: 40, desktop: 56 } },
-    { value: "l", label: "L", name: "Large", heights: { mobile: 40, tablet: 64, desktop: 96 } },
-    { value: "xl", label: "XL", name: "Extra large", heights: { mobile: 64, tablet: 96, desktop: 144 } },
-];
+export const spacingScale: { value: SpaceSize; label: string; heights: Record<PreviewDevice, number> }[] = spaceSteps.map((step) => ({
+    ...step,
+    label: step.value.slice(1),
+}));
 
 export const fixedSpaceHeight = { min: 0, sliderMax: 200, max: 400, step: 4 };
 
 export function spaceStep(fields: Record<string, string>) {
-    return spacingScale.find(({ value }) => value === fields.size) ?? spacingScale[2];
+    return spacingScale.find(({ value }) => value === fields.size) ?? spacingScale[4];
 }
 
 export function spaceHeight(fields: Record<string, string>, device: PreviewDevice) {
@@ -120,22 +160,25 @@ export function spaceSummary(fields: Record<string, string>) {
     return `Dynamic · ${label} · ${heights.mobile}–${heights.desktop} px`;
 }
 
-// On the dark one, the website shows the blocks inside in their inverted variant; the blocks themselves have no setting for it
-const backgrounds = [
-    { value: "Background 1", label: "Background 1" },
-    { value: "Background 2", label: "Background 2" },
-    { value: "Background 3", label: "Background 3" },
-    { value: "Background 4", label: "Background 4 · Dark" },
+const textAlignments: { value: string; label: string; icon: ReactNode }[] = [
+    { value: "left", label: "Left", icon: <Icon name="align-left" /> },
+    { value: "center", label: "Center", icon: <Icon name="align-center" /> },
+    { value: "right", label: "Right", icon: <Icon name="align-right" /> },
+    { value: "justify", label: "Justify", icon: <Icon name="align-justify" /> },
 ];
-const columnLayouts = [
-    { value: "weightedLeft", label: "Weighted left · 2:1" },
-    { value: "weightedRight", label: "Weighted right · 1:2" },
-    { value: "sameWidth", label: "Same width · 1:1" },
-];
-const linkPattern = /^(\/|#|https?:\/\/)\S*$/;
 
-const contentTypes: PageBlockType[] = ["space", "heading", "richText", "columns", "media", "keyFacts", "callToAction", "anchor"];
-const columnContentTypes: PageBlockType[] = ["space", "heading", "richText", "media", "callToAction", "anchor"];
+/** The headline's sizes with their font size on desktop. */
+export const headlineSizes = [
+    { value: "size600", label: "600", fontSize: 40 },
+    { value: "size550", label: "550", fontSize: 34 },
+    { value: "size500", label: "500", fontSize: 30 },
+    { value: "size450", label: "450", fontSize: 26 },
+    { value: "size400", label: "400", fontSize: 22 },
+    { value: "size350", label: "350", fontSize: 18 },
+];
+
+const contentTypes: PageBlockType[] = ["space", "heading", "richText", "columns", "media", "keyFacts", "callToActionList", "anchor"];
+const columnContentTypes: PageBlockType[] = ["space", "heading", "richText", "media", "callToActionList", "anchor"];
 
 function newBlock(type: PageBlockType, fields: Record<string, string> = {}, lists: Record<string, PageBlock[]> = {}): PageBlock {
     const base = blockTypes[type].create();
@@ -169,17 +212,13 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         icon: <Icon name="blocks" />,
         category: "layout",
         keywords: ["section"],
-        fields: [
-            {
-                key: "background",
-                label: "Background color",
-                kind: "select",
-                options: backgrounds,
-            },
-        ],
+        // The background decides about the other fields, see ContentGroupFields
+        fields: [],
         lists: [{ key: "content", label: "Content", itemNoun: "block", allowedTypes: contentTypes }],
-        create: () => ({ fields: { background: "Background 1" }, lists: { content: [] } }),
-        summary: (block) => block.fields.background,
+        create: () => ({ fields: createContentGroupFields(), lists: { content: [] } }),
+        summary: (block) => groupSummary(block.fields),
+        validate: validateContentGroup,
+        searchText: (block) => `${groupSummary(block.fields) ?? ""} ${block.fields.anchorName}`,
     },
     space: {
         label: "Space",
@@ -189,7 +228,7 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         keywords: ["spacer", "gap", "distance"],
         // The space edits its fields with its own controls, see SpaceFields
         fields: [],
-        create: () => ({ fields: { mode: "dynamic", size: "m", height: "40" }, lists: {} }),
+        create: () => ({ fields: { mode: "dynamic", size: "d500", height: "40" }, lists: {} }),
         summary: (block) => spaceSummary(block.fields),
     },
     heading: {
@@ -199,21 +238,42 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         category: "text",
         keywords: ["title", "headline"],
         fields: [
-            { key: "eyebrow", label: "Eyebrow", kind: "text" },
-            { key: "headline", label: "Headline", kind: "textarea", isNeeded: true },
+            { key: "eyebrow", label: "Eyebrow", kind: "richText", variant: "eyebrow" },
+            { key: "headline", label: "Headline", kind: "richText", variant: "headline", isNeeded: true },
+            {
+                key: "htmlTag",
+                label: "Level",
+                description: "The outline for screen readers and search engines. It doesn’t change the look.",
+                kind: "select",
+                options: ["1", "2", "3", "4", "5", "6"].map((level) => ({ value: `h${level}`, label: `Heading ${level}` })),
+            },
+            {
+                key: "size",
+                label: "Size",
+                kind: "select",
+                options: headlineSizes.map(({ value, label, fontSize }) => ({ value, label: `${label} · ${fontSize} px on desktop` })),
+            },
+            { key: "textAlignment", label: "Alignment", kind: "segmented", options: textAlignments.slice(0, 2) },
         ],
-        create: () => ({ fields: { eyebrow: "", headline: "" }, lists: {} }),
-        summary: (block) => block.fields.eyebrow || undefined,
+        create: () => ({ fields: { eyebrow: "", headline: "", htmlTag: "h2", size: "size600", textAlignment: "left" }, lists: {} }),
+        title: (block) => firstLine(plainText(block.fields.headline)),
+        summary: (block) => [block.fields.htmlTag.toUpperCase(), plainText(block.fields.eyebrow)].filter(Boolean).join(" · "),
+        searchText: (block) => plainText(block.fields.eyebrow + block.fields.headline),
     },
     richText: {
         label: "Rich text",
-        description: "Paragraphs, lists, and links",
+        description: "Paragraphs, headings, lists, and links",
         icon: <Icon name="paragraph" />,
         category: "text",
-        keywords: ["text", "paragraph"],
-        fields: [{ key: "text", label: "Text", kind: "textarea", isNeeded: true }],
-        create: () => ({ fields: { text: "" }, lists: {} }),
+        keywords: ["text", "paragraph", "list"],
+        fields: [
+            { key: "text", label: "Text", kind: "richText", variant: "text", isNeeded: true },
+            { key: "textAlignment", label: "Alignment", kind: "segmented", options: textAlignments },
+        ],
+        create: () => ({ fields: { text: "", textAlignment: "left" }, lists: {} }),
+        title: (block) => firstLine(plainText(block.fields.text)),
         summary: () => undefined,
+        searchText: (block) => plainText(block.fields.text),
     },
     columns: {
         label: "Columns",
@@ -221,34 +281,23 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         icon: <Icon name="columns-3" />,
         category: "layout",
         keywords: ["grid", "layout"],
-        fields: [
-            {
-                key: "count",
-                label: "Columns",
-                kind: "segmented",
-                options: [
-                    { value: "1", label: "One" },
-                    { value: "2", label: "Two" },
-                ],
-            },
-            { key: "layout", label: "Layout", kind: "select", options: columnLayouts, isShown: (fields) => fields.count === "2" },
-        ],
+        // The layouts are chosen by their picture, see ColumnsFields
+        fields: [],
         lists: [
             {
                 key: "columns",
-                label: "Columns",
-                itemNoun: "item",
+                label: "Content",
+                itemNoun: "column",
                 allowedTypes: ["column"],
                 isFixed: true,
-                shownCount: (fields) => Number(fields.count),
+                shownCount: (fields) => columnCount(fields.layout),
             },
         ],
         create: () => ({
-            fields: { count: "2", layout: "weightedLeft" },
+            fields: { layout: defaultColumnLayouts[2] },
             lists: { columns: [newBlock("column", { name: "Column 1" }), newBlock("column", { name: "Column 2" })] },
         }),
-        summary: (block) =>
-            block.fields.count === "1" ? "One column" : (columnLayouts.find(({ value }) => value === block.fields.layout)?.label ?? "Two columns"),
+        summary: (block) => `${columnCount(block.fields.layout) === 1 ? "One column" : "Two columns"} · ${columnLayout(block.fields.layout).label}`,
     },
     column: {
         label: "Column",
@@ -284,8 +333,9 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         category: "text",
         keywords: ["facts", "numbers", "features"],
         fields: [],
-        lists: [{ key: "facts", label: "Facts", itemNoun: "item", allowedTypes: ["keyFact"], missingMessage: "No finished fact" }],
+        lists: [{ key: "facts", label: "Facts", itemNoun: "fact", allowedTypes: ["keyFact"], missingMessage: "No finished fact" }],
         create: () => ({ fields: {}, lists: { facts: [newBlock("keyFact")] } }),
+        opensFirstItem: true,
         summary: (block) => {
             const count = block.lists.facts.length;
             return count === 1 ? "1 fact" : `${count} facts`;
@@ -296,28 +346,52 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         description: "A fact with an icon and a description",
         icon: <Icon name="badge" />,
         fields: [
-            { key: "label", label: "Label", kind: "text", isNeeded: true },
-            { key: "description", label: "Description", kind: "textarea" },
+            { key: "icon", label: "Icon", kind: "icon" },
+            { key: "fact", label: "Fact", description: "Short and large, e.g. a number", kind: "text", isNeeded: true },
+            { key: "label", label: "Label", kind: "text" },
+            { key: "description", label: "Description", kind: "richText", variant: "description" },
         ],
-        create: () => ({ fields: { label: "", description: "" }, lists: {} }),
-        summary: (block) => firstLine(block.fields.description),
+        create: () => ({ fields: { icon: "", fact: "", label: "", description: "" }, lists: {} }),
+        // A fact without a number has just a label, and the other way round
+        missing: ({ fact, label }) => (fact.trim() === "" && label.trim() === "" ? "Fact or label missing" : undefined),
+        title: (block) => [block.fields.fact, block.fields.label].filter((text) => text.trim() !== "").join(" · ") || undefined,
+        summary: (block) => firstLine(plainText(block.fields.description)),
+        searchText: (block) => `${block.fields.fact} ${block.fields.label} ${plainText(block.fields.description)}`,
     },
-    callToAction: {
-        label: "Call to action",
-        description: "A button that leads to the next step",
+    callToActionList: {
+        label: "Call to Action (Button)",
+        description: "One or more buttons that lead to the next step",
         icon: <Icon name="arrow-right" />,
         category: "navigation",
         keywords: ["button", "link", "cta"],
-        fields: [
-            { key: "label", label: "Button label", kind: "text", isNeeded: true },
-            { key: "link", label: "Link", kind: "text", isNeeded: true, description: "A path on this site, an anchor, or a URL" },
-        ],
-        create: () => ({ fields: { label: "", link: "" }, lists: {} }),
-        summary: (block) => block.fields.link || undefined,
-        validate: (fields): Record<string, string> =>
-            fields.link.trim() !== "" && !linkPattern.test(fields.link.trim())
-                ? { link: "Enter a path like /contact, an anchor like #facts, or a URL starting with https://" }
-                : {},
+        fields: [{ key: "alignment", label: "Alignment", kind: "segmented", options: textAlignments.slice(0, 3) }],
+        lists: [{ key: "callToActions", label: "Buttons", itemNoun: "button", allowedTypes: ["callToAction"], missingMessage: "No finished button" }],
+        create: () => ({ fields: { alignment: "left" }, lists: { callToActions: [newBlock("callToAction")] } }),
+        opensFirstItem: true,
+        title: (block) =>
+            block.lists.callToActions
+                .map((button) => button.fields.text.trim())
+                .filter((text) => text !== "")
+                .join(", ") || undefined,
+        summary: (block) => {
+            const count = block.lists.callToActions.length;
+            return count === 1 ? "1 button" : `${count} buttons`;
+        },
+        searchText: () => "",
+    },
+    callToAction: {
+        label: "Button",
+        description: "A button with a link",
+        icon: <Icon name="arrow-right" />,
+        // The variant and the icon are chosen by their look, see CallToActionFields
+        fields: [],
+        create: () => ({ fields: createCallToActionFields(), lists: {} }),
+        missing: missingCallToAction,
+        validate: validateCallToAction,
+        complete: completeCallToAction,
+        title: (block) => firstLine(block.fields.text),
+        summary: (block) => linkSummary(pickFields(block.fields, linkPrefix)),
+        searchText: (block) => linkSummary(pickFields(block.fields, linkPrefix)) ?? "",
     },
     anchor: {
         label: "Anchor",
@@ -328,7 +402,10 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         fields: [{ key: "name", label: "Name", kind: "text", isNeeded: true, description: "Links point to it as #name" }],
         create: () => ({ fields: { name: "" }, lists: {} }),
         summary: (block) => (block.fields.name ? `#${block.fields.name}` : undefined),
-        validate: (fields): Record<string, string> => (/\s/.test(fields.name.trim()) ? { name: "Use no spaces, e.g. open-source" } : {}),
+        validate: (fields): Record<string, string> => {
+            const error = anchorNameError(fields.name);
+            return error != null ? { name: error } : {};
+        },
     },
 };
 
@@ -336,21 +413,66 @@ export function createBlock(type: PageBlockType): PageBlock {
     return newBlock(type);
 }
 
-export function duplicateBlock(block: PageBlock): PageBlock {
-    return {
-        ...block,
-        id: crypto.randomUUID(),
-        lists: Object.fromEntries(Object.entries(block.lists).map(([key, blocks]) => [key, blocks.map(duplicateBlock)])),
-    };
-}
-
 export function wrapInContentGroup(block: PageBlock) {
     return newBlock("contentGroup", {}, { content: [block] });
 }
 
-/** Copies of the blocks with new IDs, for pasting them. */
-export function copyBlocks(blocks: PageBlock[]) {
-    return blocks.map(duplicateBlock);
+const anchorNameKeys: Partial<Record<PageBlockType, string>> = { anchor: "name", contentGroup: "anchorName" };
+
+function anchorName(block: PageBlock) {
+    const key = anchorNameKeys[block.type];
+    return key != null ? (block.fields[key] ?? "").trim() : "";
+}
+
+export function isAnchorNameTaken(blocks: PageBlock[], blockId: string, name: string) {
+    return name.trim() !== "" && flattenBlocks(blocks).some((block) => block.id !== blockId && anchorName(block) === name.trim());
+}
+
+/**
+ * Copies of the blocks, to add them to the page. They get new IDs, and anchor names the page doesn't have yet. Blocks that were cut keep
+ * their IDs unless the page has them, so links to them still work.
+ */
+export function copyBlocks(blocks: PageBlock[], pageBlocks: PageBlock[], { wereCut = false } = {}): PageBlock[] {
+    const existing = flattenBlocks(pageBlocks);
+    const ids = new Set(existing.map((block) => block.id));
+    const names = new Set(existing.map(anchorName));
+    function freeName(name: string) {
+        let next = name;
+        for (let number = 2; names.has(next); number++) {
+            next = `${name}-${number}`;
+        }
+        names.add(next);
+        return next;
+    }
+    function copy(block: PageBlock): PageBlock {
+        const nameKey = anchorNameKeys[block.type];
+        const name = anchorName(block);
+        return {
+            ...block,
+            id: wereCut && !ids.has(block.id) ? block.id : crypto.randomUUID(),
+            fields: nameKey != null && name !== "" ? { ...block.fields, [nameKey]: freeName(name) } : block.fields,
+            lists: Object.fromEntries(Object.entries(block.lists).map(([key, children]) => [key, children.map(copy)])),
+        };
+    }
+    return blocks.map(copy);
+}
+
+/** The blocks without those with the IDs, at any level. */
+export function withoutBlocks(blocks: PageBlock[], ids: string[]): PageBlock[] {
+    return blocks
+        .filter((block) => !ids.includes(block.id))
+        .map((block) => ({
+            ...block,
+            lists: Object.fromEntries(Object.entries(block.lists).map(([key, children]) => [key, withoutBlocks(children, ids)])),
+        }));
+}
+
+/** The blocks with values still being typed tidied up, for saving. */
+export function completeBlocks(blocks: PageBlock[]) {
+    return mapBlocks(blocks, (block) => {
+        const { complete } = blockTypes[block.type];
+        return complete != null ? { ...block, fields: complete(block.fields) } : block;
+    });
 }
 
 /** The blocks and all blocks inside them, depth first. */
@@ -368,7 +490,7 @@ export function blockLabel(block: PageBlock) {
 
 /** The title in the block list: the block's own text, or the first heading inside it, else its type. */
 export function blockTitle(block: PageBlock): string {
-    const ownTitle = firstLine(block.fields.headline) ?? firstLine(block.fields.label) ?? firstLine(block.fields.text);
+    const ownTitle = blockTypes[block.type].title?.(block);
     if (ownTitle != null) {
         return ownTitle;
     }
@@ -394,6 +516,10 @@ export function blockSummary(block: PageBlock) {
 export function blockThumbnail(block: PageBlock): string | undefined {
     if (block.type === "media") {
         return mediaThumbnail(block.fields);
+    }
+    const groupImage = block.type === "contentGroup" ? groupThumbnail(block.fields) : undefined;
+    if (groupImage != null) {
+        return groupImage;
     }
     for (const child of Object.values(block.lists).flat()) {
         if (child.visible) {
@@ -686,7 +812,8 @@ export function missingContent(block: PageBlock): string | undefined {
         return ownMissing;
     }
     const errors = getOwnErrors(block);
-    for (const { key, label, isNeeded, isShown } of fields) {
+    // A block that says itself what is missing also knows which of its fields it needs
+    for (const { key, label, isNeeded, isShown } of missing == null ? fields : []) {
         const isEmpty = (block.fields[key] ?? "").trim() === "";
         if (isNeeded && isEmpty && (isShown?.(block.fields) ?? true)) {
             return `${label} missing`;
@@ -760,84 +887,154 @@ export function countInvalid(blocks: PageBlock[]): number {
     }, 0);
 }
 
-function contentGroup(background: string, content: PageBlock[]) {
-    return newBlock("contentGroup", { background }, { content });
+/** The groups of the sample page keep their ID, so links from other pages find them. */
+function contentGroup(id: string, fields: Record<string, string>, content: PageBlock[]): PageBlock {
+    return { ...newBlock("contentGroup", fields, { content }), id };
 }
 
 function space(size: SpaceSize) {
     return newBlock("space", { size });
 }
 
-function columns(layout: string, left: PageBlock[], right?: PageBlock[]) {
+function heading(headline: string, { eyebrow = "", ...fields }: Record<string, string> = {}) {
+    return newBlock("heading", { headline: paragraphs(headline), eyebrow: eyebrow !== "" ? paragraphs(eyebrow) : "", ...fields });
+}
+
+function button(text: string, fields: Record<string, string>, link: Record<string, string>) {
+    return newBlock("callToAction", { text, ...fields, ...prefixFields(link, linkPrefix) });
+}
+
+function columns(layout: string, left: PageBlock[], right: PageBlock[] = []) {
     return newBlock(
         "columns",
-        { count: right == null ? "1" : "2", layout },
+        { layout },
         {
-            columns: [
-                newBlock("column", { name: "Column 1" }, { content: left }),
-                newBlock("column", { name: "Column 2" }, { content: right ?? [] }),
-            ],
+            columns: [newBlock("column", { name: "Column 1" }, { content: left }), newBlock("column", { name: "Column 2" }, { content: right })],
         },
     );
+}
+
+function keyFact(icon: string, fact: string, label: string, description: string) {
+    return newBlock("keyFact", { icon, fact, label, description: paragraphs(description) });
 }
 
 export function initialPageBlocks(pageLabel: string): PageBlock[] {
     const hiddenSpace = newBlock("space", { mode: "fixed", height: "40" });
     hiddenSpace.visible = false;
     return [
-        contentGroup("Background 1", [
-            space("xl"),
+        contentGroup("group-introduction", { backgroundColor: "background1" }, [
+            space("d800"),
             columns(
-                "weightedLeft",
+                "12-6",
                 [
-                    newBlock("heading", {
-                        eyebrow: "Enterprise content management",
-                        headline: `${pageLabel}: one content base for all digital channels`,
-                    }),
-                    space("s"),
+                    heading(`${pageLabel}: one content base for all digital channels`, { eyebrow: "Enterprise content management", htmlTag: "h1" }),
+                    space("d400"),
                     newBlock("richText", {
-                        text: "Websites are no longer the only place where content is used. Content flows into apps, portals, shops, internal systems, and AI applications.\n\nOne shared, structured content base serves all of them.",
+                        text: paragraphs(
+                            "Websites are no longer the only place where content is used. Content flows into apps, portals, shops, internal systems, and AI applications.",
+                            "One shared, structured content base serves all of them.",
+                        ),
                     }),
                 ],
                 [
-                    newBlock("heading", { eyebrow: "", headline: "On this page" }),
-                    newBlock("richText", { text: "Open source\nContent & editing\nModules & integrations\nEnterprise" }),
+                    heading("On this page", { size: "size400" }),
+                    newBlock("richText", { text: bulletList("Open source", "Content & editing", "Modules & integrations", "Enterprise") }),
                 ],
             ),
             hiddenSpace,
-            columns("weightedLeft", [newBlock("media", { "image.damFileId": "home-stage" })]),
+            columns("2-20-2", [newBlock("media", { "image.damFileId": "home-stage" })]),
             newBlock("anchor", { name: "facts" }),
         ]),
-        contentGroup("Background 2", [
-            space("xl"),
-            newBlock("heading", { eyebrow: "Our approach", headline: "Product thinking on a structural foundation" }),
-            space("xs"),
+        contentGroup("group-approach", { backgroundColor: "background2" }, [
+            space("d800"),
+            heading("Product thinking on a structural foundation", { eyebrow: "Our approach", size: "size500" }),
+            space("d200"),
             newBlock(
                 "keyFacts",
                 {},
                 {
                     facts: [
-                        newBlock("keyFact", { label: "Clear structure", description: "Architecture instead of workarounds." }),
-                        newBlock("keyFact", { label: "Open source", description: "No lock-in, full insight into the code." }),
-                        newBlock("keyFact", { label: "Built to last", description: "Maintained for many years, not just launched." }),
+                        keyFact("icon-structure", "1", "Content base", "Architecture instead of workarounds."),
+                        keyFact("icon-open", "100 %", "Open source", "No lock-in, full insight into the code."),
+                        keyFact("icon-shield", "10+ years", "Built to last", "Maintained for many years, not just launched."),
                     ],
                 },
             ),
-            space("xl"),
+            space("d800"),
         ]),
-        contentGroup("Background 4", [
-            space("l"),
-            newBlock("heading", { eyebrow: "Product tour", headline: "See it in action" }),
+        contentGroup("group-tour", { backgroundColor: "background4" }, [
+            space("d700"),
+            heading("See it in action", { eyebrow: "Product tour", size: "size500" }),
             newBlock("media", { activeType: "damVideo", "damVideo.damFileId": "library:product-tour" }),
-            space("l"),
+            space("d700"),
         ]),
-        contentGroup("Background 1", [
-            space("l"),
-            newBlock("heading", { eyebrow: "", headline: "Let's talk about your project" }),
-            newBlock("callToAction", { label: "Get in touch", link: "/contact" }),
-            space("l"),
-        ]),
+        contentGroup(
+            "group-contact",
+            {
+                backgroundColor: "media",
+                overlay: "60",
+                anchorName: "contact",
+                ...prefixFields({ "image.damFileId": "home-stage" }, groupMediaPrefix),
+            },
+            [
+                space("d800"),
+                heading("Let's talk about your project", { size: "size500", textAlignment: "center" }),
+                newBlock(
+                    "callToActionList",
+                    { alignment: "center" },
+                    {
+                        callToActions: [
+                            button("Get in touch", { icon: "arrow-right", iconPosition: "Right" }, { [linkKeys.targetPage]: "contact" }),
+                            button(
+                                "Our approach",
+                                { variant: "secondary" },
+                                { [linkKeys.targetPage]: "products", [linkKeys.targetPageAnchor]: `${groupAnchorPrefix}group-approach` },
+                            ),
+                        ],
+                    },
+                ),
+                space("d800"),
+            ],
+        ),
     ];
+}
+
+export interface PageAnchor {
+    /** What a link keeps: the name of an anchor block, or the group's ID, so another heading or name doesn't break the link. */
+    value: string;
+    label: string;
+    type: "contentGroup" | "anchor";
+    /** The part of the URL after the #, if it is a readable one. */
+    name?: string;
+}
+
+/** The blocks the website can show, depth first: without hidden blocks and unused columns, and what is inside them. */
+function visibleBlocks(blocks: PageBlock[]): PageBlock[] {
+    return blocks
+        .filter((block) => block.visible)
+        .flatMap((block) => [block, ...(blockTypes[block.type].lists ?? []).flatMap((list) => visibleBlocks(shownBlocks(block, list)))]);
+}
+
+/** Where links can lead to on the page: every content group, by its own title, and the anchor blocks. */
+export function pageAnchors(blocks: PageBlock[]): PageAnchor[] {
+    const visible = visibleBlocks(blocks);
+    const labels = new Set<string>();
+    const groups = visible
+        .filter((block) => block.type === "contentGroup")
+        .map((block, index): PageAnchor => {
+            const title = blockTitle(block);
+            const name = title === blockLabel(block) ? `${title} ${index + 1}` : title;
+            let label = name;
+            for (let number = 2; labels.has(label); number++) {
+                label = `${name} (${number})`;
+            }
+            labels.add(label);
+            return { value: `${groupAnchorPrefix}${block.id}`, label, type: "contentGroup", name: block.fields.anchorName || undefined };
+        });
+    // A name used twice leads to the first place
+    const names = new Set(visible.filter((block) => block.type === "anchor").map(anchorName));
+    names.delete("");
+    return [...groups, ...[...names].map((name): PageAnchor => ({ value: name, label: `#${name}`, type: "anchor", name }))];
 }
 
 /** A block with the blocks it is in, for the outline and the search over all levels. */
@@ -876,10 +1073,17 @@ export function changedBlockIds(blocks: PageBlock[], savedBlocks: PageBlock[]) {
     );
 }
 
-/** The fields that can be edited right in the preview, by block type. */
-export const inlineTextFields: Partial<Record<PageBlockType, string>> = {
-    heading: "headline",
-    richText: "text",
-    keyFact: "label",
-    callToAction: "label",
+/** The texts that can be edited right in the preview, by block type. A double click beside them edits the first one. */
+export const inlineTextFields: Partial<Record<PageBlockType, { key: string; label: string; richText?: "line" | "blocks" }[]>> = {
+    heading: [
+        { key: "headline", label: "Headline", richText: "line" },
+        { key: "eyebrow", label: "Eyebrow", richText: "line" },
+    ],
+    richText: [{ key: "text", label: "Text", richText: "blocks" }],
+    keyFact: [
+        { key: "fact", label: "Fact" },
+        { key: "label", label: "Label" },
+        { key: "description", label: "Description", richText: "line" },
+    ],
+    callToAction: [{ key: "text", label: "Button text" }],
 };

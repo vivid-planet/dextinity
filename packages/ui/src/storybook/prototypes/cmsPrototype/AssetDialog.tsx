@@ -6,10 +6,16 @@ import { Dialog } from "../../../components/dialog/Dialog";
 import { type Asset, assets } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 
+const kinds = {
+    image: { title: "Choose an image", description: "Images" },
+    video: { title: "Choose a video", description: "MP4 and WebM videos" },
+    file: { title: "Choose a file", description: "Files of any kind" },
+};
+
 const imageAssets = assets.filter((asset) => asset.type === "image");
 
 /**
- * Chooses an image or a video from the assets, for a field of an editor.
+ * Chooses an image, a video, or any file from the assets, for a field of an editor.
  */
 export function AssetDialog({
     open,
@@ -21,7 +27,7 @@ export function AssetDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    kind?: "image" | "video";
+    kind?: keyof typeof kinds;
     /** The files to choose from; without it, the sample images. */
     files?: Asset[];
     value: Asset | null;
@@ -32,8 +38,8 @@ export function AssetDialog({
         <Dialog
             open={open}
             onOpenChange={onOpenChange}
-            title={kind === "image" ? "Choose an image" : "Choose a video"}
-            description={`${kind === "image" ? "Images" : "MP4 and WebM videos"} from the assets, shared by all scopes.`}
+            title={kinds[kind].title}
+            description={`${kinds[kind].description} from the assets, shared by all scopes.`}
             size="large"
             footer={
                 <>
@@ -69,7 +75,7 @@ export function AssetDialog({
                             }}
                         >
                             <AssetThumbnail
-                                type={kind}
+                                type={asset.type}
                                 src={asset.src}
                                 badges={asset.badges}
                                 duration={asset.duration}

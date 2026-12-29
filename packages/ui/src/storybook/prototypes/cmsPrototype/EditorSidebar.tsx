@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
@@ -28,11 +28,6 @@ export function useSidebarRoom(isAssistantOpen: boolean) {
 interface EditorSidebarProps {
     tab: EditorPreferences["sidebarTab"];
     onTabChange: (tab: EditorPreferences["sidebarTab"]) => void;
-    /** The place chosen with a +, e.g. "After “Heading”"; unset, each block goes to its default place. */
-    place?: string;
-    /** The ID of the element with the place, which describes the search that gets the focus. */
-    placeId: string;
-    onPlaceClear: () => void;
     onClose: () => void;
     blocks: ReactNode;
     assets: ReactNode;
@@ -41,41 +36,11 @@ interface EditorSidebarProps {
 /**
  * The blocks and assets beside the preview: they stay while the page is built, and are added with a click or dragged to their place.
  */
-export function EditorSidebar({ tab, onTabChange, place, placeId, onPlaceClear, onClose, blocks, assets }: EditorSidebarProps) {
-    function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-        // In a search with text, Escape clears the text first
-        const hasSearchText = event.target instanceof HTMLInputElement && event.target.value !== "";
-        if (event.key === "Escape" && place != null && !hasSearchText) {
-            event.preventDefault();
-            onPlaceClear();
-        }
-    }
-
-    const content = (children: ReactNode) => (
-        <div className={styles.sidebarContent}>
-            {place != null && (
-                <div className={styles.sidebarPlace}>
-                    <Icon name="plus" />
-                    <span className={styles.sidebarPlaceText} aria-hidden>
-                        {place}
-                    </span>
-                    <Tooltip content="Clear the place">
-                        <IconButton variant="text" color="secondary" size="small" aria-label="Clear the place" onClick={onPlaceClear}>
-                            <Icon name="close" />
-                        </IconButton>
-                    </Tooltip>
-                </div>
-            )}
-            {children}
-        </div>
-    );
+export function EditorSidebar({ tab, onTabChange, onClose, blocks, assets }: EditorSidebarProps) {
+    const content = (children: ReactNode) => <div className={styles.sidebarContent}>{children}</div>;
 
     return (
-        <Panel className={styles.sidebar} aria-label="Blocks and assets" onKeyDown={onKeyDown}>
-            {/* Always there, as screen readers only announce changes of an existing element */}
-            <span id={placeId} role="status" className={styles.visuallyHidden}>
-                {place}
-            </span>
+        <Panel className={styles.sidebar} aria-label="Blocks and assets">
             <div className={styles.sidebarClose}>
                 <Tooltip content="Close the sidebar">
                     <IconButton variant="text" color="secondary" size="small" aria-label="Close the sidebar" onClick={onClose}>

@@ -1,18 +1,7 @@
-import {
-    type CSSProperties,
-    type DragEvent,
-    Fragment,
-    type KeyboardEvent,
-    type MouseEvent,
-    type PointerEvent,
-    type ReactNode,
-    useRef,
-    useState,
-} from "react";
+import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 
 import { Icon } from "../../../components/icon/Icon";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
-import { blockTypeDragFormat } from "./BlockGallery";
 import styles from "./cmsPrototype.module.scss";
 import {
     blockLabel,
@@ -35,8 +24,9 @@ import {
     spaceHeight,
     spaceStep,
     spacingScale,
-    takesNewBlock,
 } from "./pageBlocks";
+import { EmptyList, ImagePlaceholder, TextPlaceholder } from "./PreviewPlaceholders";
+import { type PreviewDrop, usePreviewDrop } from "./usePreviewDrop";
 
 const columnTemplates: Record<string, string> = {
     weightedLeft: "2fr 1fr",
@@ -61,7 +51,7 @@ interface PreviewProps {
     blockRef: (id: string) => (element: HTMLElement | null) => void;
     /** Dims every block but the selected one and the blocks around it. */
     isFocusMode: boolean;
-    /** The type dragged from the sidebar: the lists that take it show where it can be dropped. */
+    /** The type dragged from the sidebar: the preview marks where it goes. */
     dragType: PageBlockType | null;
     /** The image dragged from the sidebar: it can also be dropped on an image block, to replace its image. */
     dragAsset: LibraryAsset | null;
@@ -69,9 +59,9 @@ interface PreviewProps {
     onInsert: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
     /** Where a block is being inserted: its + stays while the menu is open. */
     insertTarget: InsertTarget | null;
-    /** Marks the insert target with a line across the list, for a place chosen for the sidebar. */
-    showInsertMarker: boolean;
     onDropType: (address: ListAddress, index: number, list: BlockListDefinition) => void;
+    /** Describes a place for the dragged type, e.g. "After “Heading”". */
+    getPlace: (target: InsertTarget, type: PageBlockType) => string;
     onTextChange: (id: string, fieldKey: string, text: string) => void;
 }
 
@@ -79,6 +69,8 @@ interface PreviewProps {
 interface RenderState extends PreviewProps {
     editingId: string | null;
     onEditingChange: (id: string | null) => void;
+    /** What dropping the dragged block or image at the pointer does. */
+    drop: PreviewDrop | null;
     selectedPathIds: string[];
     isInsideSelected: boolean;
 }
@@ -225,7 +217,7 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
                 </>
             );
         case "richText":
-            return props.editingId === block.id
+            return props.editingId === block.id || block.fields.text.trim() === ""
                 ? text("text", "p", styles.previewParagraph)
                 : block.fields.text
                       .split(/\n{2,}/)
@@ -248,34 +240,63 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
             return children("content");
         case "image": {
             const image = findImage(block.fields.imageId);
+            if (image?.src == null && props.isLiveView) {
+                return null;
+            }
             return (
                 <figure className={styles.previewFigure}>
                     {props.dragAsset != null && (
-                        <ReplaceImageZone asset={props.dragAsset} onDrop={(asset) => props.onReplaceImage(block.id, asset)} />
+                        <div
+                            className={styles.replaceZone}
+                            data-over={props.drop != null && "replaceId" in props.drop && props.drop.replaceId === block.id ? "" : undefined}
+                        >
+                            <span>{image != null ? "Replace the image" : "Use this image"}</span>
+                        </div>
                     )}
-                    {image?.src != null ? <img src={image.src} alt={image.alt ?? ""} /> : <div className={styles.previewImagePlaceholder} />}
+                    {image?.src != null ? <img src={image.src} alt={image.alt ?? ""} /> : <ImagePlaceholder />}
                     {block.fields.caption !== "" && <figcaption>{block.fields.caption}</figcaption>}
                 </figure>
             );
         }
         case "keyFacts":
-            return <div className={styles.previewFacts}>{children("facts")}</div>;
+            return block.lists.facts.length > 0 ? <div className={styles.previewFacts}>{children("facts")}</div> : children("facts");
         case "keyFact":
+            if (props.isLiveView && block.fields.label === "" && block.fields.description === "") {
+                return null;
+            }
             return (
                 <>
                     <span className={styles.previewFactIcon} aria-hidden>
                         ◆
                     </span>
                     {text("label", "strong", styles.previewFactLabel)}
-                    <span>{block.fields.description}</span>
+                    <span>
+                        {block.fields.description === "" && block.fields.label === "" && !props.isLiveView ? (
+                            <TextPlaceholder widths={["90%", "60%"]} />
+                        ) : (
+                            block.fields.description
+                        )}
+                    </span>
                 </>
             );
         case "callToAction":
             return text("label", "span", styles.siteButton);
         case "anchor":
-            return <span className={styles.previewAnchor}>#{block.fields.name}</span>;
+            return (
+                <span className={styles.previewAnchor}>
+                    #{block.fields.name === "" && !props.isLiveView ? <TextPlaceholder widths={["56px"]} /> : block.fields.name}
+                </span>
+            );
     }
 }
+
+/** The lines that stand in for an empty text, in the shape of a typical one. */
+const textPlaceholderWidths: Partial<Record<PageBlockType, string[]>> = {
+    heading: ["60%"],
+    richText: ["100%", "94%", "55%"],
+    keyFact: ["70%"],
+    callToAction: ["96px"],
+};
 
 /**
  * A text of a block that a double click edits right in the preview. The change is applied when leaving the text; Escape discards it.
@@ -288,16 +309,24 @@ function InlineText({
     editingId,
     onEditingChange,
     onTextChange,
+    isLiveView,
 }: RenderState & { block: PageBlock; fieldKey: string; as: "h2" | "p" | "strong" | "span"; className?: string }) {
     const value = block.fields[fieldKey] ?? "";
     const isEditing = editingId === block.id && inlineTextFields[block.type] === fieldKey;
     const isMultiline = block.type === "richText";
+    const isEmpty = value.trim() === "";
+    if (isEmpty && !isEditing && isLiveView) {
+        return null;
+    }
     return (
         <Tag
             // A new element after editing, so React doesn't reconcile against the text the user typed into the DOM
             key={`${isEditing}-${value}`}
             className={className}
             data-editing={isEditing ? "" : undefined}
+            data-empty={isEmpty && !isEditing ? "" : undefined}
+            data-starting={isEmpty && isEditing ? "" : undefined}
+            data-placeholder={blockTypes[block.type].fields.find(({ key }) => key === fieldKey)?.label}
             contentEditable={isEditing ? "plaintext-only" : undefined}
             suppressContentEditableWarning
             ref={(element: HTMLElement | null) => {
@@ -315,6 +344,12 @@ function InlineText({
                     }
                 }
             }}
+            onInput={(event) => {
+                // Browsers leave a line break in an emptied element, which would hide its placeholder
+                if (event.currentTarget.innerText.trim() === "") {
+                    event.currentTarget.replaceChildren();
+                }
+            }}
             onKeyDown={(event) => {
                 if (event.key === "Escape") {
                     event.currentTarget.innerText = value;
@@ -325,71 +360,8 @@ function InlineText({
                 }
             }}
         >
-            {value}
+            {isEmpty && !isEditing ? <TextPlaceholder widths={textPlaceholderWidths[block.type] ?? ["60%"]} /> : value}
         </Tag>
-    );
-}
-
-function DropZone({
-    address,
-    index,
-    list,
-    blocks,
-    dragType,
-    onDropType,
-}: RenderState & { address: ListAddress; index: number; list: BlockListDefinition; blocks: PageBlock[] }) {
-    const [isOver, setIsOver] = useState(false);
-    if (dragType == null || list.isFixed || !takesNewBlock(address, list, blocks, dragType)) {
-        return null;
-    }
-    const accepts = (event: DragEvent) => event.dataTransfer.types.includes(blockTypeDragFormat);
-    return (
-        <div
-            className={styles.dropZone}
-            data-over={isOver ? "" : undefined}
-            onDragOver={(event) => {
-                if (accepts(event)) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setIsOver(true);
-                }
-            }}
-            onDragLeave={() => setIsOver(false)}
-            onDrop={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                setIsOver(false);
-                onDropType(address, index, list);
-            }}
-        >
-            <span>
-                {blockTypes[dragType].label} · {list.label}
-            </span>
-        </div>
-    );
-}
-
-/** Covers the image of a block while an image is dragged, to replace it. */
-function ReplaceImageZone({ asset, onDrop }: { asset: LibraryAsset; onDrop: (asset: LibraryAsset) => void }) {
-    const [isOver, setIsOver] = useState(false);
-    return (
-        <div
-            className={styles.replaceZone}
-            data-over={isOver ? "" : undefined}
-            onDragOver={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                setIsOver(true);
-            }}
-            onDragLeave={() => setIsOver(false)}
-            onDrop={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onDrop(asset);
-            }}
-        >
-            <span>Replace the image</span>
-        </div>
     );
 }
 
@@ -404,24 +376,12 @@ function PreviewBlocks({
     list,
     ...props
 }: RenderState & { blocks: PageBlock[]; allBlocks: PageBlock[]; address: ListAddress; list: BlockListDefinition }) {
-    const { insertTarget } = props;
-    const markedIndex = props.showInsertMarker && insertTarget != null && isSameList(insertTarget.address, address) ? insertTarget.index : null;
-    return (
-        <>
-            {markedIndex === 0 && <div className={styles.insertMarker} />}
-            <DropZone {...props} address={address} list={list} blocks={allBlocks} index={0} />
-            {blocks.map((block) => {
-                const index = allBlocks.indexOf(block);
-                return (
-                    <Fragment key={block.id}>
-                        <PreviewBlock {...props} block={block} address={address} list={list} index={index} />
-                        {markedIndex === index + 1 && <div className={styles.insertMarker} />}
-                        <DropZone {...props} address={address} list={list} blocks={allBlocks} index={index + 1} />
-                    </Fragment>
-                );
-            })}
-        </>
-    );
+    if (allBlocks.length === 0 && !list.isFixed && !props.isLiveView) {
+        return <EmptyList label={`Add ${list.itemNoun}`} onAdd={(button) => props.onInsert(address, 0, list, button)} />;
+    }
+    return blocks.map((block) => (
+        <PreviewBlock key={block.id} {...props} block={block} address={address} list={list} index={allBlocks.indexOf(block)} />
+    ));
 }
 
 function PreviewBlock({
@@ -435,16 +395,13 @@ function PreviewBlock({
     const isHovered = props.hoveredId === block.id;
     const isDimmed = props.isFocusMode && props.selectedId != null && !props.isInsideSelected && !props.selectedPathIds.includes(block.id);
     const isInsertTarget = props.insertTarget != null && isSameList(props.insertTarget.address, address) && props.insertTarget.index === index + 1;
-    const canInsert =
-        (isInsertTarget || (isHovered && (props.insertTarget == null || props.showInsertMarker))) &&
-        !props.isLiveView &&
-        !list.isFixed &&
-        props.dragType == null;
+    const canInsert = (isInsertTarget || (isHovered && props.insertTarget == null)) && !props.isLiveView && !list.isFixed && props.dragType == null;
     return (
         // The preview stands in for the website in an iframe: a click picks the innermost block, the block list is the accessible way
         <div
             ref={props.blockRef(block.id)}
             className={styles.previewBlock}
+            data-preview-block={block.id}
             data-type={block.type}
             data-background={block.type === "contentGroup" ? block.fields.background : undefined}
             data-selected={isSelected ? "" : undefined}
@@ -497,16 +454,27 @@ function PreviewBlock({
  */
 export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewProps & { blocks: PageBlock[]; selectedPathIds: string[] }) {
     const [editingId, setEditingId] = useState<string | null>(null);
+    const pageRef = useRef<HTMLDivElement>(null);
+    const { dragType } = props;
+    const drop = usePreviewDrop({
+        pageRef,
+        blocks,
+        dragType,
+        dragAsset: props.dragAsset,
+        onInsert: ({ address, index, list }) => props.onDropType(address, index, list),
+        onReplaceImage: props.onReplaceImage,
+    });
     return (
         <div
+            ref={pageRef}
             className={styles.previewPage}
             data-live={props.isLiveView ? "" : undefined}
             data-highlights={props.showLayoutHighlights ? "" : undefined}
-            data-dragging={props.dragType != null ? "" : undefined}
             onMouseLeave={() => props.onHover(null)}
         >
             <PreviewBlocks
                 {...props}
+                drop={drop}
                 editingId={editingId}
                 onEditingChange={setEditingId}
                 selectedPathIds={selectedPathIds}
@@ -516,6 +484,26 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
                 allBlocks={blocks}
                 blocks={blocks.filter((block) => block.visible || !props.isLiveView)}
             />
+            {dragType != null && drop != null && "insert" in drop && (
+                <div
+                    className={styles.dropMark}
+                    data-shape={drop.mark.height == null ? "line" : "box"}
+                    style={
+                        {
+                            insetBlockStart: drop.mark.top,
+                            insetInlineStart: drop.mark.left,
+                            inlineSize: drop.mark.width,
+                            blockSize: drop.mark.height,
+                            "--_preview-scale": drop.mark.scale,
+                        } as CSSProperties
+                    }
+                >
+                    <span>
+                        {blockTypes[dragType].label}
+                        {drop.mark.height != null && ` · ${props.getPlace(drop.insert, dragType)}`}
+                    </span>
+                </div>
+            )}
         </div>
     );
 }

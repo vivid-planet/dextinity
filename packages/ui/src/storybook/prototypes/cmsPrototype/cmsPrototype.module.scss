@@ -395,6 +395,7 @@
 }
 
 .previewPage {
+    position: relative;
     margin: -22px -26px;
 }
 
@@ -438,6 +439,11 @@
     &[data-type="contentGroup"] {
         padding-inline: 26px;
         background-color: #fff;
+
+        // The empty list's margin stays inside the group's background
+        &:has(> .emptyList) {
+            display: flow-root;
+        }
     }
 
     &[data-background="Background 2"] {
@@ -599,6 +605,11 @@
 .previewParagraph {
     margin: 0 0 0.8em;
     white-space: pre-line;
+
+    // As high as its placeholder
+    &[data-starting] {
+        min-block-size: 3lh;
+    }
 }
 
 .previewColumns {
@@ -625,8 +636,18 @@
 }
 
 .previewImagePlaceholder {
+    display: grid;
+    place-items: center;
     aspect-ratio: 16 / 7;
-    background: repeating-linear-gradient(45deg, #eceae4 0 10px, #f5f3ee 10px 20px);
+    background: color-mix(in srgb, currentcolor 10%, transparent);
+
+    --dextinity-icon-size: 40px;
+
+    @include forced-colors.edge($color: GrayText);
+
+    > * {
+        opacity: 0.35;
+    }
 }
 
 .previewFacts {
@@ -667,6 +688,13 @@
     color: #fff;
     font-family: system-ui, sans-serif;
     font-size: 14px;
+
+    &[data-empty] {
+        background: color-mix(in srgb, currentcolor 14%, transparent);
+        color: inherit;
+
+        @include forced-colors.edge($color: GrayText);
+    }
 }
 
 .siteArticle {
@@ -1093,11 +1121,6 @@
         }
     }
 
-    // Doesn't fit at the place chosen with a +, but can still be dragged
-    &[aria-disabled] > * {
-        opacity: var(--dextinity-opacity-disabled);
-    }
-
     .galleryItems[data-view="list"] & {
         flex-direction: row;
         gap: var(--dextinity-space-3);
@@ -1277,7 +1300,7 @@
     border-radius: 4px;
 }
 
-// Preview: insert points, drop zones, focus mode and editing text in place
+// Preview: insert points, the drop mark, focus mode and editing text in place
 .previewInsert {
     position: absolute;
     z-index: 3;
@@ -1309,33 +1332,116 @@
     }
 }
 
-.dropZone {
-    display: grid;
-    place-items: center;
-    min-block-size: 16px;
-    margin-block: 2px;
-    border: 1.5px dashed var(--dextinity-color-accent);
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--dextinity-color-accent) 6%, transparent);
-    color: var(--dextinity-color-accent-text);
-    font:
-        12px/1.4 system-ui,
-        sans-serif;
-    transition: min-block-size var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+// Marks where a dragged block goes, over the page instead of in it, so the page doesn't move while dragging
+.dropMark {
+    position: absolute;
+    z-index: 4;
+    block-size: 0;
+    pointer-events: none;
 
-    span {
-        opacity: 0;
-        pointer-events: none;
+    &[data-shape="line"]::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: -2px;
+        block-size: 4px;
+        border-radius: 2px;
+        background: var(--dextinity-color-accent);
     }
 
-    &[data-over] {
-        min-block-size: 56px;
-        border-style: solid;
+    &[data-shape="box"] {
+        box-sizing: border-box;
+        border: 2px solid var(--dextinity-color-accent);
+        border-radius: 6px;
         background: color-mix(in srgb, var(--dextinity-color-accent) 16%, transparent);
+    }
 
-        span {
-            opacity: 1;
-        }
+    span {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 50%;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--dextinity-color-accent);
+        color: var(--dextinity-color-accent-foreground);
+        font:
+            12px/1.5 system-ui,
+            sans-serif;
+        white-space: nowrap;
+        // Stays readable while the preview is scaled down
+        transform: translate(-50%, -50%) scale(calc(1 / var(--_preview-scale)));
+    }
+}
+
+// Placeholders keep the room of content that is still missing
+.textPlaceholder {
+    display: block;
+
+    .previewAnchor & {
+        display: inline-block;
+        vertical-align: bottom;
+    }
+}
+
+.textPlaceholderLine {
+    display: flex;
+    align-items: center;
+    block-size: 1lh;
+
+    > span {
+        max-inline-size: 100%;
+        block-size: 0.7em;
+        border-radius: 0.2em;
+        background: color-mix(in srgb, currentcolor 14%, transparent);
+
+        @include forced-colors.fill(GrayText);
+    }
+}
+
+// Its colors come from the previewed site, which stays light in a dark admin
+.emptyList {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-block-size: 88px;
+    padding: 12px;
+    border: 1.5px dashed color-mix(in srgb, currentcolor 40%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, currentcolor 4%, transparent);
+
+    .previewBlock[data-type="contentGroup"] > & {
+        margin-block: 20px;
+    }
+
+    .previewPage > & {
+        margin: 22px 26px;
+    }
+}
+
+.emptyListButton {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 12px 6px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font:
+        500 13px/1.4 system-ui,
+        sans-serif;
+    cursor: pointer;
+
+    --dextinity-icon-size: 16px;
+
+    &:hover {
+        background: color-mix(in srgb, currentcolor 10%, transparent);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
     }
 }
 
@@ -1355,6 +1461,11 @@
     outline: 2px solid var(--dextinity-color-accent);
     outline-offset: 2px;
     cursor: text;
+
+    &:empty::before {
+        content: attr(data-placeholder);
+        opacity: 0.5;
+    }
 }
 
 // One bar above the blocks, with a finder that jumps to any block
@@ -1719,8 +1830,7 @@
 
 // The sidebar with the blocks and assets, between the main menu and the preview
 .withSidebar {
-    --_sidebar-width: 272px;
-    --dextinity-edit-layout-preview-min-width: calc(360px + var(--_sidebar-width) + var(--dextinity-edit-layout-gap));
+    --dextinity-edit-layout-preview-min-width: calc(var(--_phone-width) + var(--_sidebar-width) + var(--dextinity-edit-layout-gap));
 }
 
 .previewWithSidebar {
@@ -1736,7 +1846,8 @@
 .sidebarColumn {
     display: flex;
     flex: none;
-    inline-size: var(--_sidebar-width);
+    // Keeps at least a phone's width for the preview
+    inline-size: clamp(var(--_sidebar-min-width), var(--_sidebar-width), 100% - var(--_phone-width) - var(--dextinity-edit-layout-gap));
 }
 
 .sidebar {
@@ -1793,37 +1904,47 @@
     padding-block-end: var(--dextinity-space-2);
 }
 
-.sidebarPlace {
-    position: sticky;
-    z-index: 2;
-    inset-block-start: 0;
+// In the middle of the gap between the sidebar and the preview, like the edit layout's handle
+.sidebarResizeHandle {
     display: flex;
-    gap: var(--dextinity-space-2);
+    flex: none;
     align-items: center;
-    padding-inline: var(--dextinity-space-2) var(--dextinity-space-1);
-    border-radius: var(--dextinity-radius-item);
-    background: linear-gradient(var(--dextinity-color-accent-soft) 0 0), var(--dextinity-color-surface);
-    color: var(--dextinity-color-accent-text);
-    font-size: var(--dextinity-typography-small-size);
+    justify-content: center;
+    inline-size: var(--dextinity-edit-layout-resize-handle-width);
+    margin-inline: calc(-1 * (var(--dextinity-edit-layout-gap) + var(--dextinity-edit-layout-resize-handle-width)) / 2);
+    border-radius: var(--dextinity-edit-layout-resize-handle-radius);
+    cursor: col-resize;
+    touch-action: none;
 
-    > .sidebarPlaceText {
-        flex: 1;
-        min-inline-size: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+    &::after {
+        content: "";
+        inline-size: var(--dextinity-edit-layout-resize-grip-width);
+        block-size: var(--dextinity-edit-layout-resize-grip-height);
+        border-radius: var(--dextinity-edit-layout-resize-handle-radius);
+        background: var(--dextinity-edit-layout-resize-grip-color);
+        transition: background var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+        @include forced-colors.fill;
     }
 
-    > svg {
-        flex: none;
-        inline-size: 14px;
-        block-size: 14px;
+    &:hover::after,
+    &:focus-visible::after {
+        background: var(--dextinity-edit-layout-resize-grip-color-active);
+
+        @include forced-colors.fill(Highlight);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+
+        @include forced-colors.focus-ring(0px);
     }
 }
 
 .gallery[data-placement="sidebar"] {
     .galleryItems[data-view="grid"] {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     }
 
     .galleryItems[data-view="list"] .sketch {
@@ -1862,7 +1983,7 @@
 }
 
 .assetImages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 
     [data-asset-item] {
         cursor: grab;
@@ -1927,14 +2048,6 @@
         outline-style: solid;
         background: var(--dextinity-color-accent-soft);
     }
-}
-
-.insertMarker {
-    position: relative;
-    z-index: 3;
-    block-size: 2px;
-    margin-block: -1px;
-    background: var(--dextinity-color-accent);
 }
 
 .replaceZone {

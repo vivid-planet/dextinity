@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { Banner } from "../../../components/banner/Banner";
 import { ConfirmDialog } from "../../../components/confirmDialog/ConfirmDialog";
@@ -98,14 +98,15 @@ import {
     templateFor,
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
-import { useEditorPreferences } from "./useEditorPreferences";
+import { minPreviewWidth, SidebarResizeHandle, sidebarWidths } from "./SidebarResizeHandle";
+import { type EditorPreferences, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
 /** The place chosen with a +, and what shows the blocks to add there. */
 interface PickerTarget extends InsertTarget {
     anchor: HTMLElement;
-    picker: "drawer" | "quickMenu" | "sidebar";
+    picker: EditorPreferences["addBlockWith"];
 }
 
 function isEqual(first: unknown, second: unknown) {
@@ -236,13 +237,12 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
     const sidebarRoom = useSidebarRoom(prototype?.assistantOpen === true);
     const isSidebarOpen = preferences.isSidebarOpen && sidebarRoom.isEnough;
-    const placeId = useId();
+    const sidebarWidth = preferences.sidebarWidth ?? sidebarWidths.default;
     const sidebarRef = useRef<HTMLDivElement>(null);
+    const gallerySearchRef = useRef<HTMLInputElement>(null);
     const sidebarButtonRef = useRef<HTMLButtonElement>(null);
     const fieldsRef = useRef<HTMLDivElement>(null);
     const shouldFocusFields = useRef(false);
-    // Unset, the editor has the layout's default width
-    const [editorWidth, setEditorWidth] = useState<number>();
     const [leave, setLeave] = useState<(() => void) | null>(null);
     const [seoForm, setSeoForm] = useState<SeoForm>(() => initialSeoForm(page));
     const [savedSeoForm, setSavedSeoForm] = useState(seoForm);
@@ -335,20 +335,6 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     });
 
     useEffect(() => {
-        // The + stays visible as the chosen place; the quick menu marks its + itself
-        if (pickerTarget?.picker === "sidebar") {
-            const { anchor } = pickerTarget;
-            anchor.setAttribute("data-menu-open", "");
-            return () => anchor.removeAttribute("data-menu-open");
-        }
-    }, [pickerTarget]);
-
-    useEffect(() => {
-        // The place may be gone or have moved
-        setPickerTarget((current) => (current?.picker === "sidebar" ? null : current));
-    }, [blocks, openId, isSidebarOpen]);
-
-    useEffect(() => {
         prototype?.setLeaveGuard?.(isDirty ? (leavePage) => setLeave(() => leavePage) : null);
     }, [isDirty, prototype]);
 
@@ -413,31 +399,15 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setDragAsset(null);
     }
 
-    /** Where the sidebar adds a type with a click: at the place chosen with a +, or at the type's default place. */
-    function sidebarTarget(type: PageBlockType) {
-        if (pickerTarget?.picker === "sidebar") {
-            return pickerTypes.includes(type) ? pickerTarget : null;
-        }
-        return defaultInsertTarget(blocks, openId, type);
-    }
-
     function insertFromSidebar(type: PageBlockType) {
-        const target = sidebarTarget(type);
-        if (target != null) {
-            insertBlock(type, target);
-        }
+        insertBlock(type, defaultInsertTarget(blocks, openId, type));
     }
 
     function selectAsset(asset: LibraryAsset) {
-        if (openBlock?.type === "image" && pickerTarget == null) {
+        if (openBlock?.type === "image") {
             replaceImage(openBlock.id, asset);
-            return;
-        }
-        const target = sidebarTarget("image");
-        if (target != null) {
-            insertBlock("image", target, { imageId: takeLibraryImage(asset) });
         } else {
-            undoToast.block("An image doesn’t fit at the chosen place");
+            insertBlock("image", defaultInsertTarget(blocks, openId, "image"), { imageId: takeLibraryImage(asset) });
         }
     }
 
@@ -504,11 +474,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             } else if (anchor === pickerTarget?.anchor) {
                 closePicker();
             } else {
-                setPickerTarget({ address, index, list, anchor, picker: isSidebarOpen ? "sidebar" : preferences.addBlockWith });
-                if (isSidebarOpen) {
-                    updatePreferences({ sidebarTab: "blocks" });
-                    requestAnimationFrame(() => sidebarRef.current?.querySelector<HTMLElement>("input[type='search']")?.focus());
-                }
+                setPickerTarget({ address, index, list, anchor, picker: preferences.addBlockWith });
             }
         },
         insertDragged,
@@ -673,7 +639,6 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const pickerPastable = pickerTarget != null ? clipboard.filter((block) => pickerTarget.list.allowedTypes.includes(block.type)) : [];
     const pickerPlace = pickerTarget != null ? insertionPlace(blocks, pickerTarget) : "";
     const isGalleryOpen = pickerTarget?.picker === "drawer";
-    const isSidebarTarget = pickerTarget?.picker === "sidebar";
 
     function pasteAtPicker() {
         if (pickerTarget != null) {
@@ -726,46 +691,28 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         </button>
     );
 
-    const sidebarPlace = (type: PageBlockType) => {
-        const target = sidebarTarget(type);
-        return target != null ? insertionPlace(blocks, target, type) : undefined;
-    };
-    const imagePlace = sidebarPlace("image");
+    const sidebarPlace = (type: PageBlockType) => insertionPlace(blocks, defaultInsertTarget(blocks, openId, type), type);
 
     const sidebar = isSidebarOpen && (
         <div ref={sidebarRef} className={styles.sidebarColumn}>
             <EditorSidebar
                 tab={preferences.sidebarTab}
                 onTabChange={(sidebarTab) => updatePreferences({ sidebarTab })}
-                placeId={placeId}
-                place={isSidebarTarget ? pickerPlace : undefined}
-                onPlaceClear={() => {
-                    pickerTarget?.anchor.focus();
-                    closePicker();
-                }}
                 onClose={toggleSidebar}
                 blocks={
                     <BlockGallery
                         placement="sidebar"
-                        searchDescribedBy={placeId}
                         types={insertableTypes}
-                        disabledTypes={insertableTypes.filter((type) => sidebarTarget(type) == null)}
                         getPlace={sidebarPlace}
                         preferences={preferences}
                         onPreferencesChange={updatePreferences}
                         onSelect={insertFromSidebar}
                         onDragTypeChange={setDragType}
-                    >
-                        {isSidebarTarget && pasteOption}
-                    </BlockGallery>
+                    />
                 }
                 assets={
                     <AssetBrowser
-                        actionHint={
-                            openBlock?.type === "image" && !isSidebarTarget
-                                ? "Use in the open image block"
-                                : `Add as an image block${imagePlace != null ? ` · ${imagePlace}` : ""}`
-                        }
+                        actionHint={openBlock?.type === "image" ? "Use in the open image block" : `Add as an image block · ${sidebarPlace("image")}`}
                         onSelect={selectAsset}
                         onDragAssetChange={(asset) => {
                             setDragAsset(asset);
@@ -846,8 +793,15 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             <EditLayout
                 variant="page"
                 className={isSidebarOpen ? styles.withSidebar : undefined}
-                panelWidth={editorWidth}
-                onPanelWidthChange={setEditorWidth}
+                panelWidth={preferences.editorWidth}
+                onPanelWidthChange={(editorWidth) => updatePreferences({ editorWidth })}
+                style={
+                    {
+                        "--_sidebar-width": `${sidebarWidth}px`,
+                        "--_sidebar-min-width": `${sidebarWidths.min}px`,
+                        "--_phone-width": `${minPreviewWidth}px`,
+                    } as CSSProperties
+                }
                 header={
                     <PageHeader
                         variant="compact"
@@ -882,6 +836,13 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 preview={
                     <div className={styles.previewWithSidebar}>
                         {sidebar}
+                        {isSidebarOpen && (
+                            <SidebarResizeHandle
+                                sidebarRef={sidebarRef}
+                                width={sidebarWidth}
+                                onWidthChange={(width) => updatePreferences({ sidebarWidth: width })}
+                            />
+                        )}
                         <SampleSite
                             url={`example.com${page.path ?? ""}`}
                             hideStage
@@ -908,11 +869,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 isFocusMode={preferences.isFocusMode}
                                 dragType={dragType}
                                 onInsert={actions.add}
-                                insertTarget={isGalleryOpen ? null : pickerTarget}
-                                showInsertMarker={isSidebarTarget}
+                                insertTarget={pickerTarget}
                                 dragAsset={dragAsset}
                                 onReplaceImage={replaceImage}
                                 onDropType={insertDragged}
+                                getPlace={(target, type) => insertionPlace(blocks, target, type)}
                                 onTextChange={changeText}
                             />
                         </SampleSite>
@@ -1054,6 +1015,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 }}
                 title={`Add ${pickerTarget?.list.itemNoun ?? "block"}`}
                 description={pickerPlace}
+                initialFocus={gallerySearchRef}
             >
                 {isGalleryOpen && (
                     <BlockGallery
@@ -1062,6 +1024,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                         onPreferencesChange={updatePreferences}
                         onSelect={(type) => insertBlock(type, pickerTarget)}
                         placement="drawer"
+                        searchRef={gallerySearchRef}
                     >
                         {pasteOption}
                     </BlockGallery>

@@ -1,4 +1,4 @@
-import { type DragEvent, type KeyboardEvent, type PropsWithChildren, useEffect, useRef, useState } from "react";
+import { type DragEvent, type KeyboardEvent, type PropsWithChildren, type RefObject, useEffect, useRef, useState } from "react";
 
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
@@ -69,10 +69,7 @@ interface BlockGalleryProps {
     onSelect: (type: PageBlockType) => void;
     /** `sidebar` fits the narrow sidebar, where blocks can be dragged to their place. */
     placement: "drawer" | "sidebar";
-    /** The ID of the element that says where the block goes, for the search. */
-    searchDescribedBy?: string;
-    /** The types that don't fit at the place the user chose. */
-    disabledTypes?: PageBlockType[];
+    searchRef?: RefObject<HTMLInputElement | null>;
     /** Where a click adds the type, e.g. "After “Heading”". */
     getPlace?: (type: PageBlockType) => string | undefined;
     /** Called while a type is dragged, to show where it can be dropped. Without it, blocks can't be dragged. */
@@ -89,8 +86,7 @@ export function BlockGallery({
     onPreferencesChange,
     onSelect,
     placement,
-    searchDescribedBy,
-    disabledTypes = [],
+    searchRef,
     getPlace,
     onDragTypeChange,
     children,
@@ -109,7 +105,7 @@ export function BlockGallery({
 
     const isSearching = query.trim() !== "";
     const matches = matchBlockTypes(types, query);
-    const firstResult = isSearching ? matches.find((type) => !disabledTypes.includes(type)) : undefined;
+    const firstResult = isSearching ? matches[0] : undefined;
     const groups = isSearching
         ? [{ title: matches.length === 1 ? "1 block" : `${matches.length} blocks`, types: matches }]
         : groupBlockTypes(types, preferences.favoriteTypes);
@@ -143,12 +139,11 @@ export function BlockGallery({
                 <Input
                     type="search"
                     aria-label="Search blocks"
-                    aria-describedby={searchDescribedBy}
                     placeholder={placement === "sidebar" ? "Search" : "Search blocks"}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     startAdornment={<Icon name="search" />}
-                    autoFocus={placement === "drawer"}
+                    ref={searchRef}
                 />
                 <SegmentedControl
                     size="small"
@@ -174,7 +169,6 @@ export function BlockGallery({
                                     type={type}
                                     view={preferences.galleryView}
                                     place={getPlace?.(type)}
-                                    isDisabled={disabledTypes.includes(type)}
                                     isFirstResult={type === firstResult}
                                     isFavorite={preferences.favoriteTypes.includes(type)}
                                     onToggleFavorite={() => {
@@ -197,7 +191,6 @@ function GalleryItem({
     type,
     view,
     place,
-    isDisabled,
     isFirstResult,
     isFavorite,
     onToggleFavorite,
@@ -207,7 +200,6 @@ function GalleryItem({
     type: PageBlockType;
     view: EditorPreferences["galleryView"];
     place?: string;
-    isDisabled: boolean;
     /** Whether Enter in the search adds this block. */
     isFirstResult: boolean;
     isFavorite: boolean;
@@ -216,14 +208,13 @@ function GalleryItem({
     onDragTypeChange?: (type: PageBlockType | null) => void;
 }) {
     const { label, description } = blockTypes[type];
-    const hint = [view === "grid" ? description : undefined, isDisabled ? "Doesn’t fit at the chosen place" : place].filter(Boolean).join(" · ");
+    const hint = [view === "grid" ? description : undefined, place].filter(Boolean).join(" · ");
     const button = (
         <button
             type="button"
             className={styles.galleryButton}
             data-gallery-item
             data-active={isFirstResult ? "" : undefined}
-            aria-disabled={isDisabled || undefined}
             draggable={onDragTypeChange != null}
             onDragStart={(event: DragEvent<HTMLButtonElement>) => {
                 event.dataTransfer.setData(blockTypeDragFormat, type);
@@ -231,7 +222,7 @@ function GalleryItem({
                 onDragTypeChange?.(type);
             }}
             onDragEnd={() => onDragTypeChange?.(null)}
-            onClick={isDisabled ? undefined : onSelect}
+            onClick={onSelect}
         >
             <BlockTypeSketch type={type} />
             <span className={styles.galleryText}>

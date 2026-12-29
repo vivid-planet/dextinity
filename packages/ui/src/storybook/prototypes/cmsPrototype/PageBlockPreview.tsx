@@ -444,12 +444,13 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
     const [editingId, setEditingId] = useState<string | null>(null);
     const { insertTarget } = props;
     const [keptInsertTarget, setKeptInsertTarget] = useState(insertTarget);
-    const [keptForBlocks, setKeptForBlocks] = useState(blocks);
+    const selectedPath = selectedPathIds.join();
+    const [keptForPath, setKeptForPath] = useState(selectedPath);
     if (insertTarget != null && insertTarget !== keptInsertTarget) {
         setKeptInsertTarget(insertTarget);
-        setKeptForBlocks(blocks);
-    } else if (insertTarget == null && keptInsertTarget != null && blocks !== keptForBlocks) {
-        // A block was inserted, so the focus isn't given back
+        setKeptForPath(selectedPath);
+    } else if (insertTarget == null && keptInsertTarget != null && selectedPath !== keptForPath) {
+        // The new block was opened, so the focus isn't given back
         setKeptInsertTarget(null);
     }
 

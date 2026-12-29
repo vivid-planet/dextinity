@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { Banner } from "../../../components/banner/Banner";
-import { BlockPicker } from "../../../components/blockPicker/BlockPicker";
 import { ConfirmDialog } from "../../../components/confirmDialog/ConfirmDialog";
 import type { DevicePreviewDevice } from "../../../components/devicePreview/DevicePreview";
 import { Drawer } from "../../../components/drawer/Drawer";
@@ -12,6 +11,10 @@ import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
 import { useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
 import { MenuCheckboxItem } from "../../../components/menu/MenuCheckboxItem";
+import { MenuGroup } from "../../../components/menu/MenuGroup";
+import { MenuRadioGroup } from "../../../components/menu/MenuRadioGroup";
+import { MenuRadioItem } from "../../../components/menu/MenuRadioItem";
+import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../components/saveState/SaveState";
@@ -25,16 +28,16 @@ import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
+import { BlockGallery } from "./BlockGallery";
 import { BlockNavigator, BlockNavigatorTools, type FinderScope, useFinderShortcut } from "./BlockNavigator";
+import { BlockQuickInsert } from "./BlockQuickInsert";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
 import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
 import { PageBlockPreview, type SpaceChangeSource } from "./PageBlockPreview";
 import {
-    blockCategories,
     blockTitle,
-    blockTypes,
     changedBlockIds,
     copyBlocks,
     countHidden,
@@ -94,13 +97,14 @@ import {
     templateFor,
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
-import { useEditorPreferences } from "./useEditorPreferences";
+import { type EditorPreferences, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
-/** The place chosen with a +, for which the drawer shows the blocks to add. */
+/** The place chosen with a +, and what shows the blocks to add there. */
 interface PickerTarget extends InsertTarget {
     anchor: HTMLElement;
+    picker: EditorPreferences["addBlockWith"];
 }
 
 function isEqual(first: unknown, second: unknown) {
@@ -217,9 +221,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [isLiveView, setIsLiveView] = useState(false);
     const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
     const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
-    const [pickerQuery, setPickerQuery] = useState("");
-    const [pickerCategory, setPickerCategory] = useState<string | null>(null);
-    const pickerSearchRef = useRef<HTMLInputElement>(null);
+    const gallerySearchRef = useRef<HTMLInputElement>(null);
     const fieldsRef = useRef<HTMLDivElement>(null);
     const shouldFocusFields = useRef(false);
     const [leave, setLeave] = useState<(() => void) | null>(null);
@@ -366,6 +368,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             shouldFocusFields.current = true;
             open(block.id);
             setPane("editor");
+        } else {
+            pickerTarget?.anchor.focus();
         }
         closePicker();
     }
@@ -404,10 +408,10 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         add: (address, index, list, anchor) => {
             if (list.allowedTypes.length === 1) {
                 insertBlock(list.allowedTypes[0], { address, index, list });
+            } else if (anchor === pickerTarget?.anchor) {
+                closePicker();
             } else {
-                setPickerQuery("");
-                setPickerCategory(null);
-                setPickerTarget({ address, index, list, anchor });
+                setPickerTarget({ address, index, list, anchor, picker: preferences.addBlockWith });
             }
         },
         reorder: (address, fromIndex, toIndex) => {
@@ -585,6 +589,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
 
     const pickerPastable = pickerTarget != null ? clipboard.filter((block) => pickerTarget.list.allowedTypes.includes(block.type)) : [];
     const pickerPlace = pickerTarget != null ? insertionPlace(blocks, pickerTarget) : "";
+    const isGalleryOpen = pickerTarget?.picker === "drawer";
 
     function pasteAtPicker() {
         if (pickerTarget != null) {
@@ -613,6 +618,16 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 checked={preferences.isFocusMode}
                 onChange={(checked) => updatePreferences({ isFocusMode: checked })}
             />
+            <MenuSeparator />
+            <MenuGroup label="Add blocks with">
+                <MenuRadioGroup
+                    value={preferences.addBlockWith}
+                    onChange={(value) => updatePreferences({ addBlockWith: value === "quickMenu" ? "quickMenu" : "drawer" })}
+                >
+                    <MenuRadioItem value="drawer" label="Drawer" closeOnClick={false} />
+                    <MenuRadioItem value="quickMenu" label="Quick menu" closeOnClick={false} />
+                </MenuRadioGroup>
+            </MenuGroup>
         </>
     );
 
@@ -850,9 +865,24 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     />
                 </Panel>
             </EditLayout>
+            <BlockQuickInsert
+                anchor={pickerTarget?.picker === "quickMenu" ? pickerTarget.anchor : null}
+                place={pickerPlace}
+                types={pickerTypes}
+                preferences={preferences}
+                pasteLabel={pickerPastable.length > 0 ? blocksNoun(pickerPastable.length, blockTitle(pickerPastable[0])) : undefined}
+                onPaste={pasteAtPicker}
+                onSelect={(type) => {
+                    if (pickerTarget != null) {
+                        insertBlock(type, pickerTarget);
+                    }
+                }}
+                onPreferencesChange={updatePreferences}
+                onClose={closePicker}
+            />
             <Drawer
                 closeOnOutsideClick
-                open={pickerTarget != null}
+                open={isGalleryOpen}
                 onOpenChange={(open) => {
                     if (!open) {
                         closePicker();
@@ -860,24 +890,18 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 }}
                 title={`Add ${pickerTarget?.list.itemNoun ?? "block"}`}
                 description={pickerPlace}
-                initialFocus={pickerSearchRef}
+                initialFocus={gallerySearchRef}
             >
-                {pickerTarget != null && (
-                    <BlockPicker
-                        items={pickerTypes.map((type) => {
-                            const { label, description, icon, category, keywords } = blockTypes[type];
-                            return { value: type, label, description, icon, category, keywords };
-                        })}
-                        onSelect={(value) => insertBlock(value as PageBlockType, pickerTarget)}
-                        query={pickerQuery}
-                        onQueryChange={setPickerQuery}
-                        categories={blockCategories.filter(({ value }) => pickerTypes.some((type) => blockTypes[type].category === value))}
-                        category={pickerCategory}
-                        onCategoryChange={setPickerCategory}
-                        slotProps={{ search: { ref: pickerSearchRef } }}
+                {isGalleryOpen && (
+                    <BlockGallery
+                        types={pickerTypes}
+                        preferences={preferences}
+                        onPreferencesChange={updatePreferences}
+                        onSelect={(type) => insertBlock(type, pickerTarget)}
+                        searchRef={gallerySearchRef}
                     >
                         {pasteOption}
-                    </BlockPicker>
+                    </BlockGallery>
                 )}
             </Drawer>
             <ConfirmDialog

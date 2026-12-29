@@ -118,8 +118,8 @@ export const WithBrowseActions: Story = {
 };
 
 /**
- * On narrow bars the search becomes an icon; the scope shows its short form, then only the icon. On
- * narrow windows, `onMenuClick` shows the menu button that opens the navigation.
+ * On narrow bars the search becomes an icon; the scope shows its short form, then only its last two
+ * dimensions without the icon. On narrow windows, `onMenuClick` shows the menu button that opens the navigation.
  */
 export const Narrow: Story = {
     args: {

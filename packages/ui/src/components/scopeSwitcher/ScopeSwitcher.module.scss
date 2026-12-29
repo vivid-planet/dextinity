@@ -53,7 +53,7 @@
     display: none;
 }
 
-// The top bar is a size container: narrower bars show the short form, then only the icon
+// The top bar is a size container: narrower bars show the short form, then only its last dimensions without the icons
 @container dextinity-shell-bar (max-width: 1100px) {
     .longText {
         display: none;
@@ -65,7 +65,14 @@
 }
 
 @container dextinity-shell-bar (max-width: 600px) {
-    .text {
+    .icon,
+    .leadingText {
+        display: none;
+    }
+}
+
+@container dextinity-shell-bar (max-width: 345px) {
+    .chevron {
         display: none;
     }
 }
@@ -74,10 +81,22 @@
     inline-size: min(calc(var(--dextinity-scope-switcher-columns) * var(--dextinity-scope-switcher-column-width)), calc(100vw - 24px));
     max-inline-size: none;
     padding: var(--dextinity-space-2-5);
+}
 
-    &[data-stepbystep] {
-        inline-size: calc(100vw - 24px);
-    }
+// Turns the drawer at the edge into a screen of its own, with rows large enough for a finger
+.drawer {
+    --dextinity-drawer-inset: 0px;
+    --dextinity-drawer-radius: 0;
+    --dextinity-drawer-shadow: none;
+    --dextinity-drawer-width-default: 100%;
+    --dextinity-drawer-background: var(--dextinity-scope-switcher-screen-background);
+    --dextinity-scope-switcher-option-height: var(--dextinity-scope-switcher-screen-option-height);
+    --dextinity-scope-switcher-option-font-size: var(--dextinity-scope-switcher-screen-option-font-size);
+    --dextinity-icon-size: var(--dextinity-icon-size-small);
+}
+
+.drawerBody {
+    gap: var(--dextinity-space-4);
 }
 
 .search {
@@ -113,46 +132,130 @@
     }
 }
 
-.step {
+.levels {
     display: flex;
+    flex: none;
     flex-direction: column;
+    border-radius: var(--dextinity-scope-switcher-levels-radius);
+    box-shadow: inset 0 0 0 var(--dextinity-line-width) var(--dextinity-scope-switcher-separator-color);
+    overflow: hidden;
+
+    @include forced-colors.edge;
 }
 
-.stepHeader {
+.level,
+.recentRow {
     display: flex;
     align-items: center;
-    gap: var(--dextinity-space-1);
-    min-block-size: var(--dextinity-scope-switcher-option-height);
-    padding-block-end: var(--dextinity-space-1);
+    gap: var(--dextinity-space-3);
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: var(--dextinity-space-2-5) var(--dextinity-space-4);
+    border: 0;
+    background: transparent;
+    color: var(--dextinity-color-text);
+    font: inherit;
+    font-size: var(--dextinity-scope-switcher-option-font-size);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--dextinity-scope-switcher-option-background-hover);
+    }
+
+    // Inside the edge, as the card cuts off what overflows it
+    &:focus-visible {
+        outline: var(--dextinity-focus-outline);
+        outline-offset: calc(-1 * var(--dextinity-focus-ring-width));
+    }
+
+    & + & {
+        box-shadow: inset 0 var(--dextinity-line-width) 0 var(--dextinity-scope-switcher-separator-color);
+
+        @include forced-colors.separator(block-start);
+    }
 }
 
-.stepTitle {
+.level {
+    min-block-size: var(--dextinity-scope-switcher-level-height);
+}
+
+.recentRow {
+    min-block-size: var(--dextinity-scope-switcher-option-height);
+}
+
+.levelText {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-inline-size: 0;
+}
 
-    > .columnLabel {
-        padding-block-end: 0;
+.levelLabel,
+.recentHeading {
+    color: var(--dextinity-scope-switcher-label-color);
+    font-size: var(--dextinity-typography-ui-size);
+}
+
+.levelValue {
+    font-size: var(--dextinity-scope-switcher-level-font-size);
+    font-weight: var(--dextinity-font-weight-semibold);
+}
+
+.levelIcon {
+    flex: none;
+    color: var(--dextinity-scope-switcher-icon-color);
+}
+
+.recentHeading {
+    display: block;
+    padding-block-end: var(--dextinity-space-2);
+}
+
+.levelOptions {
+    display: flex;
+    flex-direction: column;
+}
+
+.back {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--dextinity-space-1-5);
+    min-block-size: var(--dextinity-scope-switcher-option-height);
+    margin-block: calc(-1 * var(--dextinity-space-3));
+    padding: 0 var(--dextinity-space-2) 0 0;
+    border: 0;
+    border-radius: var(--dextinity-scope-switcher-option-radius);
+    background: transparent;
+    color: var(--dextinity-color-accent-text);
+    font: inherit;
+    font-size: var(--dextinity-scope-switcher-option-font-size);
+    font-weight: var(--dextinity-font-weight-medium);
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--dextinity-focus-ring);
+        @include forced-colors.focus-ring;
     }
 }
 
-.stepPicked,
-.stepCount {
-    color: var(--dextinity-scope-switcher-label-color);
-    font-size: var(--dextinity-typography-caption-size);
-}
+// Long scopes wrap instead of overflowing the button
+.apply {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: var(--dextinity-scope-switcher-option-height);
+    block-size: auto;
+    padding-block: var(--dextinity-space-2);
+    line-height: var(--dextinity-typography-body-line-height);
+    white-space: normal;
 
-.stepPicked {
-    padding-inline: var(--dextinity-space-2-5);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.stepCount {
-    flex: none;
-    padding-inline-end: var(--dextinity-space-2-5);
+    // Chromium draws the glow in wrong colors when the button is translucent inside the drawer
+    &[data-disabled] {
+        box-shadow: none;
+    }
 }
 
 .columnLabel,
@@ -169,6 +272,12 @@
     max-block-size: var(--dextinity-scope-switcher-column-max-height);
     overflow-y: auto;
     scrollbar-width: thin;
+}
+
+// The screen scrolls as a whole
+.drawer .results {
+    max-block-size: none;
+    overflow-y: visible;
 }
 
 .option {

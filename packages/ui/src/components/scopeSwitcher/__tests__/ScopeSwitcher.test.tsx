@@ -1,5 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ScopeSwitcher, type ScopeSwitcherDimension } from "../ScopeSwitcher";
@@ -59,49 +58,87 @@ function phoneMatchMedia(query: string) {
     } as unknown as MediaQueryList;
 }
 
+function pickOption(level: RegExp, option: RegExp) {
+    act(() => screen.getByRole("button", { name: level }).click());
+    act(() => screen.getByRole("button", { name: option }).click());
+}
+
 describe("ScopeSwitcher on phones", () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    it("shows one dimension at a time and changes the scope only after the last", () => {
+    it("collects the changes of all dimensions and applies them together", () => {
         vi.stubGlobal("matchMedia", phoneMatchMedia);
         const onChange = vi.fn();
         const onOpenChange = vi.fn();
         render(<ScopeSwitcher dimensions={phoneDimensions} value={["at", "de"]} onChange={onChange} open onOpenChange={onOpenChange} />);
 
-        expect(screen.getByRole("button", { name: "Change scope: Austria · German" }).dataset.stepbystep).toBe("");
-        expect(screen.queryByRole("group", { name: "Language" })).toBeNull();
-        act(() => screen.getByRole("button", { name: "Switzerland" }).click());
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "Switch" }).disabled).toBe(true);
+        pickOption(/Country/, /Switzerland/);
+        expect(screen.getByRole("button", { name: /Country/ }).textContent).toContain("Changed");
+        expect(screen.getByRole("button", { name: /Language/ }).textContent).not.toContain("Changed");
+        pickOption(/Language/, /French/);
         expect(onChange).not.toHaveBeenCalled();
 
-        act(() => screen.getByRole("button", { name: "Back" }).click());
-        expect(screen.getByRole("group", { name: "Country" })).toBeTruthy();
-        act(() => screen.getByRole("button", { name: "Switzerland" }).click());
-        act(() => screen.getByRole("button", { name: "French" }).click());
+        act(() => screen.getByRole("button", { name: "Switch to Switzerland · French" }).click());
         expect(onChange).toHaveBeenCalledExactlyOnceWith(["ch", "fr"]);
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
-    it("starts a reopened picker from the scope picked last", () => {
-        vi.stubGlobal("matchMedia", phoneMatchMedia);
-        function StatefulScopeSwitcher() {
-            const [value, setValue] = useState(["at", "de"]);
-            const [open, setOpen] = useState(true);
-            return <ScopeSwitcher dimensions={phoneDimensions} value={value} onChange={setValue} open={open} onOpenChange={setOpen} />;
-        }
-        render(<StatefulScopeSwitcher />);
 
-        act(() => screen.getByRole("button", { name: "Switzerland" }).click());
-        act(() => screen.getByRole("button", { name: "French" }).click());
-        act(() => screen.getByRole("button", { name: "Change scope: Switzerland · French" }).click());
-        expect(screen.getByRole("button", { name: "Switzerland" }).getAttribute("aria-current")).toBe("true");
-        expect(screen.getByRole("button", { name: "Austria" }).hasAttribute("aria-current")).toBe(false);
-    });
-
-    it("moves the focus to the options of the first dimension when going back to it", () => {
+    it("goes back to all dimensions without a change", () => {
         vi.stubGlobal("matchMedia", phoneMatchMedia);
         render(<ScopeSwitcher dimensions={phoneDimensions} value={["at", "de"]} onChange={vi.fn()} open onOpenChange={vi.fn()} />);
 
-        act(() => screen.getByRole("button", { name: "Switzerland" }).click());
-        act(() => screen.getByRole("button", { name: "Back" }).click());
-        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Switzerland" }));
+        act(() => screen.getByRole("button", { name: /Language/ }).click());
+        expect(screen.getByRole("dialog", { name: "Language" })).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "German" }));
+        act(() => screen.getByRole("button", { name: "All levels" }).click());
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: /Language/ }));
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "Switch" }).disabled).toBe(true);
+    });
+
+    it("discards the changes when it closes", () => {
+        vi.stubGlobal("matchMedia", phoneMatchMedia);
+        const onChange = vi.fn();
+        function picker(open: boolean) {
+            return <ScopeSwitcher dimensions={phoneDimensions} value={["at", "de"]} onChange={onChange} open={open} onOpenChange={vi.fn()} />;
+        }
+        const { rerender } = render(picker(true));
+
+        pickOption(/Country/, /Switzerland/);
+        rerender(picker(false));
+        rerender(picker(true));
+        expect(screen.getByRole("button", { name: /Country/ }).textContent).toContain("Austria");
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("switches to a recent scope at once", () => {
+        vi.stubGlobal("matchMedia", phoneMatchMedia);
+        const onChange = vi.fn();
+        render(
+            <ScopeSwitcher
+                dimensions={phoneDimensions}
+                value={["at", "de"]}
+                onChange={onChange}
+                open
+                onOpenChange={vi.fn()}
+                recent={[["ch", "fr"]]}
+            />,
+        );
+
+        act(() => screen.getByRole("button", { name: "Switzerland · French" }).click());
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(["ch", "fr"]);
+    });
+
+    it("returns the focus to the trigger when it closes, also when the tap didn't focus it", async () => {
+        vi.stubGlobal("matchMedia", phoneMatchMedia);
+        function picker(open: boolean) {
+            return <ScopeSwitcher dimensions={phoneDimensions} value={["at", "de"]} onChange={vi.fn()} open={open} onOpenChange={vi.fn()} />;
+        }
+        const { rerender } = render(picker(false));
+
+        rerender(picker(true));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+        rerender(picker(false));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /Change scope/ })));
     });
 });

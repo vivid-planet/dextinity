@@ -97,6 +97,7 @@ const meta = {
         children: { control: false },
         footer: { control: false },
         initialFocus: { control: false },
+        finalFocus: { control: false },
         labels: { control: false },
         className: { control: false },
         slotProps: { control: false },

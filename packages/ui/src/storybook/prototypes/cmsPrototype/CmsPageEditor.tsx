@@ -32,7 +32,7 @@ import { useAssetLibrary } from "./assetLibrary/AssetLibraryContext";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import { setCurrentLibraryAssets } from "./blockAssets";
 import { BlockGallery } from "./BlockGallery";
-import { BlockNavigator, BlockNavigatorTools, type FinderScope } from "./BlockNavigator";
+import { BlockNavigator, BlockNavigatorTools, type FinderScope, useFinderShortcut } from "./BlockNavigator";
 import { BlockQuickInsert } from "./BlockQuickInsert";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
@@ -349,7 +349,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }, [openId]);
 
     useEffect(() => {
-        // After adding a block, typing goes on in the first field the website needs, e.g. the headline and not the eyebrow
+        // After adding a block or finding one, typing goes on in the first field the website needs, e.g. the headline and not the eyebrow
         if (openId != null && shouldFocusFields.current) {
             shouldFocusFields.current = false;
             const frame = requestAnimationFrame(() => {
@@ -358,7 +358,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 const field =
                     fieldsRef.current?.querySelector<HTMLElement>(`:is(${controls})[data-needed], [data-needed] :is(${controls})`) ??
                     fieldsRef.current?.querySelector<HTMLElement>("[data-needed] button") ??
-                    fieldsRef.current?.querySelector<HTMLElement>(controls);
+                    fieldsRef.current?.querySelector<HTMLElement>(controls) ??
+                    fieldsRef.current?.querySelector<HTMLElement>("button:not(:disabled)");
                 field?.focus({ preventScroll: true });
             });
             return () => cancelAnimationFrame(frame);
@@ -430,6 +431,18 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setOpenId(id);
         setTab("blocks");
     }
+
+    function openFromNavigator(id: string | null) {
+        // The finder, which had the focus, is gone once a block is chosen
+        shouldFocusFields.current = isFinderOpen && id !== openId;
+        open(id);
+    }
+
+    useFinderShortcut(() => {
+        setTab("blocks");
+        setPane("editor");
+        setIsFinderOpen(true);
+    });
 
     /** The tab of the blocks shows again what was open there. */
     function changeTab(next: string) {
@@ -946,7 +959,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                         showErrors={isBlocksSubmitted}
                         openPath={isStageOpen ? openPath.slice(1) : openPath}
                         root={isStageOpen ? { label: "Stage", id: stageId } : { label: "Page", id: null }}
-                        onOpen={open}
+                        onOpen={openFromNavigator}
                         onHover={setHoveredId}
                         isOpen={isFinderOpen}
                         onOpenChange={setIsFinderOpen}

@@ -1838,11 +1838,6 @@
     border-radius: var(--dextinity-radius-item);
     color: var(--dextinity-color-text-subtle);
 
-    svg {
-        inline-size: 16px;
-        block-size: 16px;
-    }
-
     &:hover {
         background: var(--dextinity-color-fill-hover);
     }

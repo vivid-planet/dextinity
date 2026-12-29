@@ -356,6 +356,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             shouldFocusFields.current = true;
             open(block.id);
             setPane("editor");
+        } else {
+            pickerTarget?.anchor.focus();
         }
         closePicker();
     }

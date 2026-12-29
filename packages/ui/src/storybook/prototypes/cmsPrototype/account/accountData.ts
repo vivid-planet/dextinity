@@ -12,10 +12,7 @@ export interface McpConnection {
 
 export const mcpServerUrl = "https://cms.pixelwerk.example/mcp";
 
-export const mcpAccessLabels: Record<McpAccess, { label: string; description: string }> = {
-    read: { label: "Read only", description: "Finds and reads pages, news, and assets." },
-    write: { label: "Read and edit drafts", description: "Also changes drafts. Publishing stays with you." },
-};
+export const mcpAccessLabels: Record<McpAccess, string> = { read: "Read only", write: "Read and edit drafts" };
 
 export const initialMcpConnections: McpConnection[] = [
     { id: "claude-desktop", client: "Claude Desktop", device: "MacBook Pro", access: "write", connected: "3 Dec 2026", lastUsed: "2 hours ago" },

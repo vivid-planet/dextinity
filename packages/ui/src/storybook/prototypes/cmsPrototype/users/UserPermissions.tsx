@@ -85,9 +85,11 @@ export function UserPermissions({ user, readOnly = false }: { user: CmsUser; rea
         <Panel
             title={`What ${name} can do`}
             description={
-                readOnly
+                user.source === "entra"
                     ? "Combined from all accesses. Individual rights are set in Microsoft Entra ID, too."
-                    : "Combined from all accesses. To change a right, edit the access it belongs to."
+                    : readOnly
+                      ? "Combined from all accesses."
+                      : "Combined from all accesses. To change a right, edit the access it belongs to."
             }
             actions={
                 <Switch size="small" checked={showRules} onChange={setShowRules}>

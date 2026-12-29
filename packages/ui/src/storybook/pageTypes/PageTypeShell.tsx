@@ -2,6 +2,7 @@ import { type PropsWithChildren, type ReactNode, useState } from "react";
 
 import { AiAssistantSwitch } from "../../components/aiAssistantSwitch/AiAssistantSwitch";
 import { AppShell } from "../../components/appShell/AppShell";
+import { ScopeSwitcher } from "../../components/scopeSwitcher/ScopeSwitcher";
 import { sideNavGroups } from "../../components/sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav } from "../../components/sideNav/SideNav";
 import { SideNavHeader } from "../../components/sideNavHeader/SideNavHeader";
@@ -11,7 +12,7 @@ import { ProductLogo, ProductSign } from "../ProductLogo";
 import { StoryAssistant } from "../StoryAssistant";
 import styles from "./PageTypeShell.module.scss";
 import { usePrototypeNavigation } from "./prototypeNavigation";
-import { usePrototypeSession } from "./prototypeSession";
+import { type PrototypeSession, usePrototypeSession } from "./prototypeSession";
 import { ShellCommandPalette } from "./ShellCommandPalette";
 
 function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
@@ -37,6 +38,11 @@ function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
             }}
         />
     );
+}
+
+function SessionScopeSwitcher({ scope }: { scope: NonNullable<PrototypeSession["scope"]> }) {
+    const [open, setOpen] = useState(false);
+    return <ScopeSwitcher {...scope} open={open} onOpenChange={setOpen} />;
 }
 
 export interface PageTypeShellProps {
@@ -66,13 +72,7 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                 topBar={
                     <TopBar
                         onSearchClick={() => setCommandPaletteOpen(true)}
-                        scope={
-                            <StoryScopeSwitcher
-                                key={`scope-${session?.userName}`}
-                                dimensions={session?.scope?.dimensions}
-                                initialValue={session?.scope?.initialValue}
-                            />
-                        }
+                        scope={session?.scope != null ? <SessionScopeSwitcher scope={session.scope} /> : <StoryScopeSwitcher />}
                         assistantSwitch={<AiAssistantSwitch />}
                         infoMenu={<StoryInfoMenu />}
                         userMenu={<StoryUserMenu key={`user-${session?.userName}`} name={session?.userName} role={session?.userRole} />}

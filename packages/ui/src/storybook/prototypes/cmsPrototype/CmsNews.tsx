@@ -23,6 +23,8 @@ import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { applyScenario, getCopyId, lengthen, ScenarioContent, useScenario } from "../../scenario";
 import { type ContentStatus, type NewsArticle, newsArticles, newsCategories } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
+import { useCmsAccess } from "./users/CmsAccessContext";
+import { formatSite } from "./users/contentScope";
 
 const statusFilters: { value: ContentStatus | undefined; label: string }[] = [
     { value: undefined, label: "All" },
@@ -38,12 +40,23 @@ export function formatArticleDate(isoDate: string) {
 function ArticleActionsCell({ article }: { article: NewsArticle }) {
     const [open, setOpen] = useState(false);
     const prototype = usePrototypeNavigation();
+    const { can } = useCmsAccess();
+    const canEdit = can("News.update");
+    const canPublish = can("News.publish");
     return (
         <TableActionsCell label={`Actions for ${article.title}`} open={open} onOpenChange={setOpen}>
-            <MenuItem label="Edit" icon={<Icon name="edit" />} onClick={() => prototype?.navigate(`news/${article.id}`)} />
-            <MenuItem label="Duplicate" icon={<Icon name="copy" />} />
-            <MenuSeparator />
-            <MenuItem label="Archive" icon={<Icon name="archive" />} />
+            <MenuItem
+                label={canEdit ? "Edit" : "Open"}
+                icon={<Icon name={canEdit ? "edit" : "arrow-right"} />}
+                onClick={() => prototype?.navigate(`news/${article.id}`)}
+            />
+            {canEdit && <MenuItem label="Duplicate" icon={<Icon name="copy" />} />}
+            {canPublish && (
+                <>
+                    <MenuSeparator />
+                    <MenuItem label="Archive" icon={<Icon name="archive" />} />
+                </>
+            )}
         </TableActionsCell>
     );
 }
@@ -92,8 +105,14 @@ const columns = columnHelper.columns([
     }),
     columnHelper.display({ ...actionsColumn(), cell: ({ row }) => <ArticleActionsCell article={row.original} /> }),
 ]);
+// Without the right to publish, there is nothing to select articles for. Without any right to change them, the title already opens them
+const readOnlyColumns = columns.slice(1, -1);
+const columnsWithoutSelection = columns.slice(1);
 
 export function CmsNews() {
+    const { can, site } = useCmsAccess();
+    const canEdit = can("News.update");
+    const canPublish = can("News.publish");
     const [globalFilter, setGlobalFilter] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -111,7 +130,7 @@ export function CmsNews() {
     );
 
     const table = useTable({
-        columns,
+        columns: canPublish ? columns : canEdit ? columnsWithoutSelection : readOnlyColumns,
         data: articles,
         getRowId: (article) => article.id,
         state: { globalFilter, columnFilters, rowSelection, sorting, pagination },
@@ -136,9 +155,9 @@ export function CmsNews() {
                     <PageHeader
                         eyebrow="Structured data"
                         title="News"
-                        subtitle={`${articles.length} articles in Austria · German`}
+                        subtitle={`${articles.length} articles in ${formatSite(site)}`}
                         secondaryActions={[{ label: "Export", icon: <Icon name="download" /> }]}
-                        primaryAction={{ label: "New article", icon: <Icon name="plus" />, href: "#news/new" }}
+                        primaryAction={canEdit ? { label: "New article", icon: <Icon name="plus" />, href: "#news/new" } : undefined}
                     />
                 }
                 toolbar={
@@ -189,9 +208,11 @@ export function CmsNews() {
                                         title="No articles yet"
                                         description="Articles appear here once they are created, newest first."
                                         actions={
-                                            <Button size="small" startIcon={<Icon name="plus" />} href="#news/new">
-                                                New article
-                                            </Button>
+                                            canEdit && (
+                                                <Button size="small" startIcon={<Icon name="plus" />} href="#news/new">
+                                                    New article
+                                                </Button>
+                                            )
                                         }
                                     />
                                 ) : (
@@ -208,14 +229,16 @@ export function CmsNews() {
                                 )
                             }
                         />
-                        <BulkActionBar
-                            count={Object.keys(rowSelection).length}
-                            onClear={() => setRowSelection({})}
-                            actions={[
-                                { label: "Publish", icon: <Icon name="check" />, onClick: () => setRowSelection({}) },
-                                { label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) },
-                            ]}
-                        />
+                        {canPublish && (
+                            <BulkActionBar
+                                count={Object.keys(rowSelection).length}
+                                onClear={() => setRowSelection({})}
+                                actions={[
+                                    { label: "Publish", icon: <Icon name="check" />, onClick: () => setRowSelection({}) },
+                                    { label: "Archive", icon: <Icon name="archive" />, onClick: () => setRowSelection({}) },
+                                ]}
+                            />
+                        )}
                     </>
                 )}
             </ListLayout>

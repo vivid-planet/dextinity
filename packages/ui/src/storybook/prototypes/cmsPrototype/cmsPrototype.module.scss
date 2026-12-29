@@ -382,19 +382,23 @@
 }
 
 // One width for every status, so the dots and words line up in a column whatever the status
-.statusTrigger {
+.statusTrigger,
+.statusLabel {
     display: inline-flex;
     align-items: center;
     gap: var(--dextinity-space-2);
     inline-size: 124px;
     block-size: 26px;
     padding-inline: var(--dextinity-space-2) var(--dextinity-space-1);
-    border: 0;
-    border-radius: var(--dextinity-radius-item);
-    background: transparent;
     color: var(--dextinity-color-text-subtle);
     font: inherit;
     font-size: var(--dextinity-typography-small-size);
+}
+
+.statusTrigger {
+    border: 0;
+    border-radius: var(--dextinity-radius-item);
+    background: transparent;
     cursor: pointer;
 
     --dextinity-icon-size: var(--dextinity-icon-size-xxsmall);
@@ -458,7 +462,8 @@
 // On a phone the names need the room: the status shows as its dot, the button still names it, and only the active or focused row
 // keeps its actions menu, which also holds "Add subpage" and, for keyboard users, the only way to the detail without opening the editor
 @media (width < 600px) {
-    .statusTrigger {
+    .statusTrigger,
+    .statusLabel {
         inline-size: auto;
     }
 

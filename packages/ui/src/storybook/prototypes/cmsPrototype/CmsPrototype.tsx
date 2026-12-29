@@ -1,7 +1,9 @@
 import { Banner } from "../../../components/banner/Banner";
 import { Button } from "../../../components/button/Button";
+import { EmptyState } from "../../../components/emptyState/EmptyState";
 import { Icon } from "../../../components/icon/Icon";
 import type { SideNavGroup, SideNavItem } from "../../../components/sideNav/SideNav";
+import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { type PrototypeSession, PrototypeSessionContext } from "../../pageTypes/prototypeSession";
 import { useScenario } from "../../scenario";
@@ -19,11 +21,12 @@ import { CmsPageTree } from "./CmsPageTree";
 import { CmsRedirects } from "./CmsRedirects";
 import { CmsSiteProvider, useCmsSite } from "./CmsSiteContext";
 import { findInTree, findTrail } from "./pageTreeState";
+import { CmsAccessProvider, useCmsAccess } from "./users/CmsAccessContext";
 import { CmsUserDetail } from "./users/CmsUserDetail";
 import { CmsUsers } from "./users/CmsUsers";
 import { CmsUsersProvider, useCmsUsers } from "./users/CmsUsersContext";
-import { getScopeSites, scopeDimensions, sites } from "./users/contentScope";
-import { can, type CmsUser, getRoleLabels } from "./users/usersData";
+import { getSiteValue, scopeDimensions } from "./users/contentScope";
+import { type CmsUser, getRoleLabels } from "./users/usersData";
 
 function findTreePage(pages: SitePage[], pageId: string) {
     const [section, id] = pageId.split("/");
@@ -74,32 +77,29 @@ function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string)
     }
 }
 
-/** The right a user needs to see an entry of the navigation. */
-const navPermissions: Record<string, string> = {
-    "page-tree": "Page.read",
-    "structured-data": "News.read",
-    assets: "Asset.read",
-    "main-navigation": "MainNavigation.update",
-    redirects: "Redirect.read",
-    translations: "Translation.update",
-    users: "User.read",
-    settings: "Settings.manage",
-};
-
-function filterNavItems(items: SideNavItem[], user: CmsUser): SideNavItem[] {
+function filterNavItems(items: SideNavItem[], canOpen: (pageId: string) => boolean): SideNavItem[] {
     return items
-        .filter((item) => navPermissions[item.id] == null || can(user, navPermissions[item.id]))
-        .map((item) => (item.children ? { ...item, children: filterNavItems(item.children, user) } : item));
+        .filter((item) => canOpen(item.id))
+        .map((item) => (item.children ? { ...item, children: filterNavItems(item.children, canOpen) } : item));
 }
 
 /** The navigation as a user sees it: only the entries their rights allow. */
-function getNavGroups(user: CmsUser): SideNavGroup[] {
-    return cmsNavGroups.map((group) => ({ ...group, items: filterNavItems(group.items, user) })).filter((group) => group.items.length > 0);
+function getNavGroups(canOpen: (pageId: string) => boolean): SideNavGroup[] {
+    return cmsNavGroups.map((group) => ({ ...group, items: filterNavItems(group.items, canOpen) })).filter((group) => group.items.length > 0);
 }
 
-/** The site the scope switcher starts in: the first one the user has a role for. */
-function getFirstSite(user: CmsUser) {
-    return user.roles.flatMap((assignment) => getScopeSites(assignment.scope))[0] ?? sites[0];
+/** Doesn't say whether the page exists, so that users don't learn about parts of the CMS they have no access to. */
+function PageNotAvailable() {
+    return (
+        <PageTypeShell currentId="">
+            <EmptyState
+                icon={<Icon name="page-search" />}
+                title="This page isn’t available"
+                description="It doesn’t exist, or you don’t have access to it in this scope."
+                actions={<Button href="#dashboard">Go to the overview</Button>}
+            />
+        </PageTypeShell>
+    );
 }
 
 function ImpersonationBanner({ user }: { user: CmsUser }) {
@@ -131,20 +131,30 @@ function ImpersonationBanner({ user }: { user: CmsUser }) {
 // The page tree and the users change while the prototype runs, so their pages, e.g. of a user just invited, open from the current state
 function CmsApp() {
     const { pages, initialPages } = useCmsSite();
-    const { users, currentUser, impersonatedUser } = useCmsUsers();
-    const user = impersonatedUser ?? currentUser;
+    const { users, impersonatedUser } = useCmsUsers();
+    const { user, site, sites, setSite, canOpen } = useCmsAccess();
     const session: PrototypeSession = {
         userName: user.name,
         userRole: getRoleLabels(user),
         banner: impersonatedUser && <ImpersonationBanner user={impersonatedUser} />,
-        scope: { dimensions: scopeDimensions, initialValue: Object.values(getFirstSite(user).values) },
+        scope: {
+            dimensions: scopeDimensions,
+            scopes: sites.map(getSiteValue),
+            value: getSiteValue(site),
+            onChange: (value) => {
+                const nextSite = sites.find((candidate) => getSiteValue(candidate).join() === value.join());
+                if (nextSite != null) {
+                    setSite(nextSite.id);
+                }
+            },
+        },
     };
     return (
         <PrototypeSessionContext.Provider value={session}>
             <PrototypeApp
                 prototype={cmsPrototype}
-                navGroups={getNavGroups(user)}
-                renderPage={(pageId) => renderPage(pages, initialPages, pageId)}
+                navGroups={getNavGroups(canOpen)}
+                renderPage={(pageId) => (canOpen(pageId) ? renderPage(pages, initialPages, pageId) : <PageNotAvailable />)}
                 getPageLabel={(pageId) => {
                     const [section, id] = pageId.split("/");
                     if (section === "page-tree" && id != null) {
@@ -170,7 +180,9 @@ export function CmsPrototype() {
         <CmsSiteProvider key={scenario} scenario={scenario}>
             <AssetLibraryProvider key={scenario} scenario={scenario}>
                 <CmsUsersProvider>
-                    <CmsApp />
+                    <CmsAccessProvider>
+                        <CmsApp />
+                    </CmsAccessProvider>
                 </CmsUsersProvider>
             </AssetLibraryProvider>
         </CmsSiteProvider>

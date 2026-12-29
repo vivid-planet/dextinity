@@ -1,5 +1,5 @@
 import type { IconName } from "../../../../components/icon/iconRegistry";
-import { allSites, type ContentScope, formatCaslCondition, formatScope, layers, pickedSites } from "./contentScope";
+import { allSites, type ContentScope, formatCaslCondition, formatScope, getScopeSites, layers, pickedSites, type Site } from "./contentScope";
 
 /** A CASL subject, as the API checks it. */
 type PermissionSubject = "Page" | "News" | "Asset" | "Redirect" | "MainNavigation" | "Translation" | "User" | "Settings";
@@ -350,9 +350,16 @@ export function getPermissionGrant(user: CmsUser, permission: Permission): Permi
     return { permission, allowed, fromAssignments, adjusted: grants.some((grant) => grant.override != null) && allowed !== allowedByRoles };
 }
 
-export function can(user: CmsUser, permissionId: string) {
-    const permission = findPermission(permissionId);
-    return permission != null && getPermissionGrant(user, permission).allowed;
+// Assets, users, and settings belong to the whole project, not to a site
+const projectWideSubjects: PermissionSubject[] = ["Asset", "User", "Settings"];
+
+/** Whether a user has a right on a site: through an access that covers the site, or through any access for what the sites share. */
+export function canOnSite(user: CmsUser, permissionId: string, site: Site) {
+    const subject = findPermission(permissionId)?.subject;
+    const isProjectWide = subject != null && projectWideSubjects.includes(subject);
+    return user.roles.some(
+        (assignment) => getAssignmentGrant(assignment, permissionId).allowed && (isProjectWide || getScopeSites(assignment.scope).includes(site)),
+    );
 }
 
 function caslConditions(scope: ContentScope) {
@@ -382,6 +389,9 @@ export function getImpersonationBlocker(user: CmsUser) {
     }
     if (user.status !== "active") {
         return user.status === "invited" ? `${user.name} hasn’t accepted the invitation yet.` : `${user.name} is deactivated.`;
+    }
+    if (user.roles.length === 0) {
+        return `${user.name} has no access yet.`;
     }
     if (user.roles.some((assignment) => assignment.roleId === "administrator")) {
         return "Administrators can't be viewed as, to keep their rights protected.";

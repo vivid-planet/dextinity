@@ -169,16 +169,16 @@ export function BlockGallery({ types, preferences, onPreferencesChange, onSelect
 function GalleryItem({
     type,
     view,
-    isFirstResult,
-    isFavorite,
+    isFirstResult = false,
+    isFavorite = false,
     onToggleFavorite,
     onSelect,
 }: {
     type: PageBlockType;
     view: EditorPreferences["galleryView"];
     /** Whether Enter in the search adds this block. */
-    isFirstResult: boolean;
-    isFavorite: boolean;
+    isFirstResult?: boolean;
+    isFavorite?: boolean;
     onToggleFavorite: () => void;
     onSelect: () => void;
 }) {

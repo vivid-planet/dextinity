@@ -12,9 +12,10 @@ import { findFile } from "./blockAssets";
 import { flattenPages, type SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
-import { activeLinkType, completeLink, linkKeys, type LinkType, linkTypes, validateLink } from "./linkBlock";
+import { activeLinkType, completeLink, linkKeys, linkTitleKey, type LinkType, linkTypes, validateLink } from "./linkBlock";
 import { AssetPicker } from "./MediaBlockFields";
 import { initialPageBlocks, isAnchorNameTaken, pageAnchors, type PageBlock } from "./pageBlocks";
+import { PagePicker } from "./PagePicker";
 
 /** The page being edited, whose anchors are those of its current, unsaved blocks. */
 export const LinkingPageContext = createContext<{ page: SitePage; blocks: PageBlock[] } | null>(null);
@@ -66,44 +67,39 @@ function InternalLinkFields({ id, fields, onChange }: LinkFieldsProps) {
                 state={isUnpublished ? "warning" : "default"}
                 validationMessage={isUnpublished ? "This page isn’t published, so the link leads nowhere until it is." : undefined}
             >
-                <Select
-                    name={`${id}-page`}
-                    searchable
-                    placeholder="Choose a page"
-                    value={page?.id ?? null}
+                <PagePicker
+                    pages={pages}
+                    value={page}
+                    linkingPageId={linkingPage?.page.id}
                     onChange={(targetPage) =>
                         // The anchors belong to the page
                         onChange({
                             ...fields,
-                            [linkKeys.targetPage]: targetPage ?? "",
+                            [linkKeys.targetPage]: targetPage,
                             [linkKeys.targetPageAnchor]: "",
                             [linkKeys.anchorOffset]: "",
                         })
                     }
-                    options={allPages.map(({ id: value, label, path = "" }) => ({
-                        value,
-                        textValue: `${label} ${path}`,
-                        label: (
-                            <span className={styles.linkOption}>
-                                <span>{value === linkingPage?.page.id ? `${label} (this page)` : label}</span>
-                                <span>{path}</span>
-                            </span>
-                        ),
-                    }))}
                 />
             </Field>
-            {(anchors.length > 0 || isAnchorMissing) && (
+            {page != null && (
                 <Field
-                    label="Jump to"
+                    label="Anchor"
                     state={isAnchorMissing ? "warning" : "default"}
+                    description={
+                        anchors.length > 0
+                            ? "Jumps to this place on the page: a content group or an anchor block."
+                            : "This page has no content groups or anchor blocks to jump to."
+                    }
                     validationMessage={
-                        isAnchorMissing ? "This place isn’t on the page anymore, so the link leads to the top of the page." : undefined
+                        isAnchorMissing ? "This anchor isn’t on the page anymore, so the link leads to the top of the page." : undefined
                     }
                 >
                     <Select
                         name={`${id}-anchor`}
                         value={isAnchorMissing ? null : anchor}
-                        placeholder="Choose a place"
+                        placeholder="Choose an anchor"
+                        disabled={anchors.length === 0 && !isAnchorMissing}
                         onChange={(next) =>
                             onChange({
                                 ...fields,
@@ -112,11 +108,11 @@ function InternalLinkFields({ id, fields, onChange }: LinkFieldsProps) {
                             })
                         }
                         options={[
-                            { value: topOfPage, label: "Top of the page", icon: <Icon name="arrow-up" /> },
+                            { value: topOfPage, label: "No anchor · top of the page", icon: <Icon name="arrow-up" /> },
                             ...anchors.map(({ value, label, type }) => ({
                                 value,
                                 label,
-                                group: type === "contentGroup" ? "Content groups" : "Anchors",
+                                group: type === "contentGroup" ? "Content groups" : "Anchor blocks",
                                 icon: <Icon name={type === "contentGroup" ? "blocks" : "link"} />,
                             })),
                         ]}
@@ -125,9 +121,9 @@ function InternalLinkFields({ id, fields, onChange }: LinkFieldsProps) {
             )}
             {anchor !== "" && !isAnchorMissing && (
                 <Field
-                    label="Offset"
+                    label="Anchor offset"
                     suffix="px"
-                    description="Space above the target. Empty, it’s the height of the header, so the header covers nothing. Only for clicks on this link."
+                    description="Space above the anchor. Empty, it’s the height of the header, so the header covers nothing. Only for clicks on this link."
                 >
                     <NumberInput
                         name={`${id}-offset`}
@@ -255,6 +251,14 @@ export function LinkFields(props: LinkFieldsProps) {
                     inputMode="tel"
                 />
             )}
+            <Field label="Title" description="Optional: a tooltip that says more than the link’s text.">
+                <Input
+                    name={`${id}-title`}
+                    autoComplete="off"
+                    value={fields[linkTitleKey] ?? ""}
+                    onChange={(event) => onChange({ ...fields, [linkTitleKey]: event.target.value })}
+                />
+            </Field>
         </>
     );
 }

@@ -12,6 +12,7 @@ import { Menu } from "../../../components/menu/Menu";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { NumberInput } from "../../../components/numberInput/NumberInput";
+import { Section } from "../../../components/section/Section";
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../components/select/Select";
 import { Slider } from "../../../components/slider/Slider";
@@ -644,10 +645,9 @@ export function PageBlockFields({
                 </span>
             </div>
             {block.type === "space" && <SpaceFields block={block} />}
-            {block.type === "contentGroup" && <ContentGroupFields {...ownFieldsProps} />}
             {block.type === "columns" && (
                 <ColumnsFields
-                    key={block.id}
+                    id={block.id}
                     fields={block.fields}
                     onChange={ownFieldsProps.onChange}
                     unusedBlockCount={block.lists.columns[1]?.lists.content.length ?? 0}
@@ -677,6 +677,12 @@ export function PageBlockFields({
             {(definition.lists ?? []).map((list) => (
                 <NestedList key={list.key} block={block} list={list} />
             ))}
+            {/* The blocks inside are what editors come for, the settings change rarely */}
+            {block.type === "contentGroup" && (
+                <Section title="Settings" gap="fields" slots={{ title: "h3" }} className={styles.groupSettings}>
+                    <ContentGroupFields {...ownFieldsProps} />
+                </Section>
+            )}
         </div>
     );
 }

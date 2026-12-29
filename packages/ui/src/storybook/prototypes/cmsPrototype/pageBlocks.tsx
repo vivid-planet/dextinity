@@ -357,7 +357,7 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         searchText: (block) => `${block.fields.fact} ${block.fields.label} ${plainText(block.fields.description)}`,
     },
     callToActionList: {
-        label: "Call to action",
+        label: "Call to Action (Button)",
         description: "One or more buttons that lead to the next step",
         icon: <Icon name="arrow-right" />,
         category: "navigation",

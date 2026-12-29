@@ -66,6 +66,7 @@ describe("links of a rich text", () => {
             "internal.targetPage": "contact",
             "internal.targetPageAnchor": "group:a&b",
             "internal.anchorOffset": "40",
+            title: "Opening hours",
         });
         expect(hrefToLink(linkToHref(fields))).toEqual(fields);
     });

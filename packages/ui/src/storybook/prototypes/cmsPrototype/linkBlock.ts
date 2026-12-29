@@ -25,6 +25,9 @@ export const linkKeys = {
     phone: "phone.phone",
 } as const;
 
+/** Belongs to the link itself, not to one of its targets. */
+export const linkTitleKey = "title";
+
 export const groupAnchorPrefix = "group:";
 
 let linkablePages: SitePage[] = flattenPages(siteTree);
@@ -41,6 +44,7 @@ export function findLinkedPage(fields: Fields) {
 export function createLinkFields(): Fields {
     return {
         activeType: "internal",
+        [linkTitleKey]: "",
         ...Object.fromEntries(Object.values(linkKeys).map((key) => [key, ""])),
         [linkKeys.openFileType]: "Download",
     };
@@ -176,7 +180,7 @@ const linkHrefPrefix = "#link?";
 /** The link as the target of a rich text's link, which holds a single string. */
 export function linkToHref(fields: Fields) {
     const type = activeLinkType(fields);
-    const used = Object.entries(fields).filter(([key, value]) => key.startsWith(`${type}.`) && value !== "");
+    const used = Object.entries(fields).filter(([key, value]) => (key === linkTitleKey || key.startsWith(`${type}.`)) && value !== "");
     return `${linkHrefPrefix}${new URLSearchParams([["activeType", type], ...used])}`;
 }
 

@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
 
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
@@ -8,14 +8,14 @@ import { Slider } from "../../../components/slider/Slider";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import { ButtonIconPicker } from "./ButtonIconPicker";
 import { buttonVariants, linkPrefix } from "./callToActionBlock";
-import { ChoiceTiles } from "./ChoiceTiles";
 import styles from "./cmsPrototype.module.scss";
-import { columnCount, columnLayouts, defaultColumnLayouts } from "./columnsBlock";
+import { columnCount, columnLayouts } from "./columnsBlock";
 import { changeGroupBackground, groupBackgrounds, groupMedia, groupMediaPrefix, hasGroupMedia, isInverted, overlayRange } from "./contentGroupBlock";
 import { pickFields, prefixFields } from "./fieldPrefix";
 import { LinkFields, useAnchorNameNote } from "./LinkFields";
 import { mediaFieldsFor } from "./mediaBlock";
 import { MediaBlockFields } from "./MediaBlockFields";
+import { PreviewSelect } from "./PreviewSelect";
 
 interface OwnFieldsProps {
     id: string;
@@ -38,7 +38,6 @@ export function ContentGroupFields({ id, fields, errors, showErrors, onChange, o
         <>
             <Field
                 label="Background"
-                layout="group"
                 description={
                     fields.backgroundColor === "media" && !hasGroupMedia(fields)
                         ? "Without an image or video, the website shows Background 1."
@@ -47,8 +46,8 @@ export function ContentGroupFields({ id, fields, errors, showErrors, onChange, o
                           : undefined
                 }
             >
-                <ChoiceTiles
-                    aria-label="Background"
+                <PreviewSelect
+                    name={`${id}-background`}
                     value={fields.backgroundColor}
                     onChange={(backgroundColor) => onChange(changeGroupBackground(fields, backgroundColor))}
                     options={groupBackgrounds.map(({ value, label }) => ({
@@ -105,67 +104,41 @@ export function ContentGroupFields({ id, fields, errors, showErrors, onChange, o
 }
 
 export function ColumnsFields({
+    id,
     fields,
     unusedBlockCount,
     onChange,
-}: Pick<OwnFieldsProps, "fields" | "onChange"> & {
+}: Pick<OwnFieldsProps, "id" | "fields" | "onChange"> & {
     /** The blocks in the second column while the layout has just one. */
     unusedBlockCount: number;
 }) {
-    const count = columnCount(fields.layout);
-    // The layout of the other number of columns comes back when switching there again
-    const [lastLayouts, setLastLayouts] = useState<Record<1 | 2, string>>({ ...defaultColumnLayouts, [count]: fields.layout });
-    const change = (layout: string) => {
-        setLastLayouts((current) => ({ ...current, [columnCount(layout)]: layout }));
-        onChange({ ...fields, layout });
-    };
     return (
-        <>
-            <Field
-                label="Columns"
-                layout="group"
-                description={
-                    count === 1 && unusedBlockCount > 0
-                        ? `The second column has ${unusedBlockCount === 1 ? "1 block" : `${unusedBlockCount} blocks`}. They stay saved and come back with two columns.`
-                        : undefined
-                }
-            >
-                <SegmentedControl
-                    aria-label="Columns"
-                    value={String(count)}
-                    onChange={(value) => change(lastLayouts[value === "1" ? 1 : 2])}
-                    options={[
-                        { value: "1", label: "One" },
-                        { value: "2", label: "Two" },
-                    ]}
-                />
-            </Field>
-            <Field label="Layout" layout="group">
-                <ChoiceTiles
-                    aria-label="Layout"
-                    minTileSize={96}
-                    value={fields.layout}
-                    onChange={change}
-                    options={columnLayouts
-                        .filter(({ value }) => columnCount(value) === count)
-                        .map(({ value, label, tracks }) => ({
-                            value,
-                            label,
-                            sample: (
-                                <span className={styles.layoutSample}>
-                                    {tracks.map((track, index) => (
-                                        <span
-                                            key={index}
-                                            data-column={index % 2 === 1 ? "" : undefined}
-                                            style={{ flexGrow: track } as CSSProperties}
-                                        />
-                                    ))}
-                                </span>
-                            ),
-                        }))}
-                />
-            </Field>
-        </>
+        <Field
+            label="Layout"
+            description={
+                columnCount(fields.layout) === 1 && unusedBlockCount > 0
+                    ? `The second column has ${unusedBlockCount === 1 ? "1 block" : `${unusedBlockCount} blocks`}. They stay saved and come back with two columns.`
+                    : undefined
+            }
+        >
+            <PreviewSelect
+                name={`${id}-layout`}
+                value={fields.layout}
+                onChange={(layout) => onChange({ ...fields, layout })}
+                options={columnLayouts.map(({ value, label, tracks }) => ({
+                    value,
+                    label,
+                    group: columnCount(value) === 1 ? "One column" : "Two columns",
+                    sample: (
+                        <span className={styles.layoutSample}>
+                            {tracks.map((track, index) => (
+                                <span key={index} data-column={index % 2 === 1 ? "" : undefined} style={{ flexGrow: track } as CSSProperties} />
+                            ))}
+                        </span>
+                    ),
+                }))}
+            />
+        </Field>
     );
 }
 
@@ -195,11 +168,10 @@ export function CallToActionFields({
                 showErrors={showErrors}
                 onChange={(link) => onChange({ ...fields, ...prefixFields(link, linkPrefix) })}
             />
-            <Field label="Look" layout="group">
-                <ChoiceTiles
-                    aria-label="Look"
+            <Field label="Look">
+                <PreviewSelect
+                    name={`${id}-variant`}
                     isInverted={isShownInverted}
-                    minTileSize={96}
                     value={fields.variant}
                     onChange={(variant) => onChange({ ...fields, variant })}
                     options={buttonVariants.map(({ value, label }) => ({

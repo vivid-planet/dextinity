@@ -74,7 +74,7 @@ describe("texts of a block", () => {
 
     it("names a list of buttons by their texts", () => {
         const list = createBlock("callToActionList");
-        expect(blockTitle(list)).toBe("Call to action");
+        expect(blockTitle(list)).toBe("Call to Action (Button)");
         list.lists.callToActions = [button({ text: "Buy" }), button({}), button({ text: "Try it" })];
         expect(blockTitle(list)).toBe("Buy, Try it");
     });

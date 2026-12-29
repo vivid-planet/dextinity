@@ -53,6 +53,21 @@ function highlight(text: string, words: string[]): ReactNode {
     return text.split(pattern).map((part, index) => (index % 2 === 1 ? <mark key={index}>{part}</mark> : part));
 }
 
+/** Opens the finder with `/`, also from the other tabs, where the `BlockNavigator` isn't rendered. */
+export function useFinderShortcut(onOpen: () => void) {
+    useEffect(() => {
+        function onKeyDown(event: KeyboardEvent) {
+            const isShortcut = event.key === "/" && !isEditableTarget(event.target);
+            if (isShortcut && document.querySelector("[role='dialog'], [role='menu']") == null) {
+                event.preventDefault();
+                onOpen();
+            }
+        }
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    });
+}
+
 interface BlockNavigatorProps {
     entries: OutlineEntry[];
     /** Whether the blocks' errors are shown, i.e. after saving was tried. */
@@ -129,18 +144,6 @@ export function BlockNavigator({
         }
         focusAfterClosingRef.current = null;
     }, [isOpen, openBlockRef]);
-
-    useEffect(() => {
-        function onKeyDown(event: KeyboardEvent) {
-            const isShortcut = event.key === "/" && !isEditableTarget(event.target);
-            if (isShortcut && document.querySelector("[role='dialog'], [role='menu']") == null) {
-                event.preventDefault();
-                onOpenChange(true);
-            }
-        }
-        document.addEventListener("keydown", onKeyDown);
-        return () => document.removeEventListener("keydown", onKeyDown);
-    });
 
     function close() {
         onOpenChange(false);

@@ -56,6 +56,11 @@ const titleLength = 60;
 const descriptionLength = 160;
 const siteUrl = "https://example.com";
 
+/** The page's address; a link in the page tree has one of its own, e.g. another website. */
+function pageUrl({ path }: SitePage) {
+    return new URL(path ?? "/", siteUrl).href;
+}
+
 const priorities = ["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0"].map((value) => ({
     value,
     label: value === "0.5" ? "0.5 · default" : value,
@@ -124,7 +129,7 @@ function structuredDataExample(page: SitePage, form: SeoForm) {
             "@type": "WebPage",
             name: form.metaTitle || page.label,
             description: form.metaDescription,
-            url: `${siteUrl}${page.path}`,
+            url: pageUrl(page),
         },
         null,
         2,
@@ -160,8 +165,7 @@ export function PageSeoFields({
 }) {
     const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false);
     const set = <Key extends keyof SeoForm>(key: Key, value: SeoForm[Key]) => onChange({ ...form, [key]: value });
-    const path = page.path ?? "/";
-    const pageUrl = `${siteUrl}${path}`;
+    const { host, pathname } = new URL(pageUrl(page));
     const shownTitle = form.metaTitle || page.label;
     const socialTitle = form.socialTitle || shownTitle;
     const socialDescription = form.socialDescription || form.metaDescription;
@@ -220,7 +224,10 @@ export function PageSeoFields({
                     />
                 </Field>
                 <div className={styles.searchResult} aria-label="Search result preview">
-                    <span className={styles.searchResultUrl}>example.com{path === "/" ? "" : ` › ${path.slice(1).split("/").join(" › ")}`}</span>
+                    <span className={styles.searchResultUrl}>
+                        {host}
+                        {pathname === "/" ? "" : ` › ${pathname.slice(1).split("/").join(" › ")}`}
+                    </span>
                     <span className={styles.searchResultTitle}>{shownTitle}</span>
                     <span className={styles.searchResultDescription}>{form.metaDescription || "Search engines pick a text from the page."}</span>
                 </div>
@@ -260,7 +267,7 @@ export function PageSeoFields({
                         {socialImage?.src != null ? <img src={socialImage.src} alt="" /> : <Icon name="image" />}
                     </div>
                     <div className={styles.socialCardText}>
-                        <span className={styles.socialCardDomain}>example.com</span>
+                        <span className={styles.socialCardDomain}>{host}</span>
                         <strong>{socialTitle}</strong>
                         <span>{socialDescription}</span>
                     </div>
@@ -305,7 +312,7 @@ export function PageSeoFields({
                         name="canonicalUrl"
                         type="url"
                         value={form.canonicalUrl}
-                        placeholder={pageUrl}
+                        placeholder={pageUrl(page)}
                         onChange={(event) => set("canonicalUrl", event.target.value)}
                     />
                 </Field>

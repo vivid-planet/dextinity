@@ -147,7 +147,7 @@ function firstLine(text: string | undefined) {
         ?.trim();
 }
 
-export const blockCategories: BlockPickerCategory[] = [
+const blockCategories: BlockPickerCategory[] = [
     { value: "layout", label: "Layout" },
     { value: "text", label: "Text" },
     { value: "media", label: "Media" },

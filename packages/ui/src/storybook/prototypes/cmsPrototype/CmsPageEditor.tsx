@@ -13,6 +13,7 @@ import { MenuCheckboxItem } from "../../../components/menu/MenuCheckboxItem";
 import { MenuGroup } from "../../../components/menu/MenuGroup";
 import { MenuRadioGroup } from "../../../components/menu/MenuRadioGroup";
 import { MenuRadioItem } from "../../../components/menu/MenuRadioItem";
+import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../components/saveState/SaveState";
@@ -27,7 +28,9 @@ import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { AssetBrowser } from "./AssetBrowser";
+import { useAssetLibrary } from "./assetLibrary/AssetLibraryContext";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
+import { setCurrentLibraryAssets } from "./blockAssets";
 import { BlockGallery } from "./BlockGallery";
 import { BlockNavigator, BlockNavigatorTools, type FinderScope } from "./BlockNavigator";
 import { BlockQuickInsert } from "./BlockQuickInsert";
@@ -63,6 +66,7 @@ import {
     type ListAddress,
     listDefinition,
     mapBlocks,
+    moveAfter,
     moveInList,
     needsContentGroup,
     outline,
@@ -81,7 +85,7 @@ import {
     withoutBlocks,
     wrapInContentGroup,
 } from "./pageBlocks";
-import { initialSeoForm, PageSeoFields, type SeoForm } from "./PageSeoFields";
+import { hasSeoErrors, initialSeoForm, PageSeoFields, type SeoForm } from "./PageSeoFields";
 import {
     getInitialPageSettingsForm,
     getPageSettingsErrors,
@@ -230,6 +234,8 @@ function changeOf(fields: Record<string, string>, nextFields: Record<string, str
  */
 export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
     const prototype = usePrototypeNavigation();
+    // Before the blocks are read, so they show the files as they are now
+    setCurrentLibraryAssets(useAssetLibrary().assets);
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
     const [blocks, setBlocks] = useState(() => initialPageBlocks(page.label));
@@ -306,7 +312,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         if (leftBlockId.current != null) {
             const row = rowElements.current.get(leftBlockId.current);
             row?.scrollIntoView({ block: "nearest" });
-            row?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+            row?.querySelector<HTMLElement>("button[data-open-block]")?.focus({ preventScroll: true });
             leftBlockId.current = null;
         }
     }, [openId]);
@@ -330,12 +336,13 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
 
     const setNavYields = prototype?.setNavYields;
     useEffect(() => {
-        // The sidebar takes the room of the main menu, which returns to its former state with the sidebar's end
+        // The sidebar takes the room of the main menu, which returns to its former state with the sidebar's end. It takes it again when an
+        // expanded main menu no longer fits, e.g. after opening the AI assistant.
         if (isSidebarOpen) {
             setNavYields?.(true);
             return () => setNavYields?.(false);
         }
-    }, [isSidebarOpen, setNavYields]);
+    }, [isSidebarOpen, sidebarRoom.isEnoughWithNavigation, setNavYields]);
 
     const isNavCollapsed = prototype?.navCollapsed === true;
     const wasNavCollapsed = useRef(isNavCollapsed);
@@ -511,10 +518,13 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         replaceMedia,
         changeFieldsUndoable,
         reorder: (address, fromIndex, toIndex) => {
-            const moved = listBlocks(blocks, address)[fromIndex];
+            const list = listBlocks(blocks, address);
+            const moved = list[fromIndex];
+            const previousId = fromIndex > 0 ? list[fromIndex - 1].id : undefined;
             undoToast.perform({
                 run: () => setBlocks((current) => moveInList(current, address, fromIndex, toIndex)),
-                undo: () => setBlocks((current) => moveInList(current, address, toIndex, fromIndex)),
+                // Blocks may have been added or deleted meanwhile, so the indexes may be other ones
+                undo: () => setBlocks((current) => moveAfter(current, address, moved.id, previousId)),
                 message: `“${blockTitle(moved)}” moved ${toIndex < fromIndex ? "up" : "down"}`,
                 undoneMessage: `“${blockTitle(moved)}” moved back`,
                 icon: <Icon name={toIndex < fromIndex ? "arrow-up" : "arrow-down"} />,
@@ -655,6 +665,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             setPane("editor");
             return false;
         }
+        if (hasSeoErrors(seoForm)) {
+            setTab("seo");
+            setPane("editor");
+            return false;
+        }
         if (hasSettingsChanges) {
             setPages(settingsChange.pages);
             setRedirects(
@@ -667,6 +682,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         }
         setBlocks(completedBlocks);
         setSavedBlocks(completedBlocks);
+        setIsBlocksSubmitted(false);
+        setIsSettingsSubmitted(false);
         setSavedSeoForm(seoForm);
         setIsSaving(true);
         window.setTimeout(() => setIsSaving(false), 800);
@@ -712,6 +729,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 checked={preferences.isFocusMode}
                 onChange={(checked) => updatePreferences({ isFocusMode: checked })}
             />
+            <MenuSeparator />
             <MenuGroup label="Add blocks with">
                 <MenuRadioGroup
                     value={preferences.addBlockWith}
@@ -957,7 +975,6 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                 device: previewDevice,
                                                 showErrors: isBlocksSubmitted,
                                                 changedIds,
-                                                showHiddenInside: true,
                                                 rowRef: trackElement(rowElements.current),
                                             }}
                                         >
@@ -1056,6 +1073,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 onClose={closePicker}
             />
             <Drawer
+                closeOnOutsideClick
                 open={isGalleryOpen}
                 onOpenChange={(open) => {
                     if (!open) {

@@ -80,6 +80,24 @@ describe("BlockList", () => {
 
         expect(onInsertDrop.mock.calls).toStrictEqual([[2], [2], [1]]);
     });
+
+    it("keeps showing where a block lands while the drag is over a nested list that doesn't take it", () => {
+        const { container } = render(
+            <BlockList aria-label="Blocks" acceptsDrop={() => true} onInsertDrop={vi.fn()}>
+                <Block title="Columns" visible expanded>
+                    <BlockList aria-label="Column">
+                        <Block title="Text" visible />
+                    </BlockList>
+                </Block>
+            </BlockList>,
+        );
+        const [columns, text] = container.querySelectorAll<HTMLElement>(".dextinityBlock");
+
+        fireEvent.dragOver(text, { dataTransfer: { types: ["application/x-block"] } });
+        expect(columns.dataset.drop).toBe("after");
+        fireEvent.dragOver(text, { dataTransfer: { types: ["application/x-block"] } });
+        expect(columns.dataset.drop).toBe("after");
+    });
 });
 
 describe("Block", () => {

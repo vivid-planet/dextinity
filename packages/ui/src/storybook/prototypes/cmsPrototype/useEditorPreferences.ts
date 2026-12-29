@@ -54,9 +54,9 @@ function readPreferences(): EditorPreferences {
 export function useEditorPreferences() {
     const [preferences, setPreferences] = useState(readPreferences);
 
-    function update(change: Partial<EditorPreferences> | ((current: EditorPreferences) => Partial<EditorPreferences>)) {
+    function update(change: Partial<EditorPreferences>) {
         setPreferences((current) => {
-            const next = { ...current, ...(typeof change === "function" ? change(current) : change) };
+            const next = { ...current, ...change };
             localStorage.setItem(storageKey, JSON.stringify(next));
             return next;
         });

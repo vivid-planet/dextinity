@@ -3,8 +3,12 @@ import { type Asset, assets } from "./cmsData";
 
 const libraryIdPrefix = "library:";
 
-// The files taken from the asset library, which may have been uploaded or duplicated while the prototype runs
-const libraryFiles = new Map<string, Asset>();
+let currentLibraryAssets = libraryAssets;
+
+/** Lets `findImage` and `findVideo` find the files as they are in the asset library now, e.g. renamed, uploaded, or deleted. */
+export function setCurrentLibraryAssets(assetsNow: LibraryAsset[]) {
+    currentLibraryAssets = assetsNow;
+}
 
 /** The files a media block can show: images, and videos every browser plays. */
 export function isMediaAsset(asset: LibraryAsset) {
@@ -26,9 +30,9 @@ export function isLargeVideo({ bytes }: Asset) {
     return bytes != null && bytes > 10_000_000;
 }
 
-/** Makes a file of the asset library available to `findImage` and `findVideo`, and returns it as the blocks use it. */
+/** A file of the asset library as the blocks use it. */
 export function takeLibraryAsset(asset: LibraryAsset): Asset {
-    const taken: Asset = {
+    return {
         id: `${libraryIdPrefix}${asset.id}`,
         name: asset.name,
         folderId: asset.folderId,
@@ -42,13 +46,10 @@ export function takeLibraryAsset(asset: LibraryAsset): Asset {
         captions: asset.captions,
         usedOn: [],
     };
-    libraryFiles.set(taken.id, taken);
-    return taken;
 }
 
-/** A file of the library that wasn't taken since the page was loaded, e.g. of a block copied before. */
-function findUntaken(id: string | undefined) {
-    const file = libraryAssets.find((asset) => `${libraryIdPrefix}${asset.id}` === id);
+function findLibraryAsset(id: string | undefined) {
+    const file = currentLibraryAssets.find((asset) => `${libraryIdPrefix}${asset.id}` === id);
     return file != null ? takeLibraryAsset(file) : undefined;
 }
 
@@ -63,7 +64,7 @@ export function selectableAssets(libraryFilesNow: LibraryAsset[], kind: "image" 
 
 /** The file of any kind, e.g. for a download. */
 export function findFile(id: string | undefined) {
-    return assets.find((sample) => sample.id === id) ?? libraryFiles.get(id ?? "") ?? findUntaken(id) ?? null;
+    return assets.find((sample) => sample.id === id) ?? findLibraryAsset(id) ?? null;
 }
 
 function findAsset(id: string | undefined, type: Asset["type"]) {

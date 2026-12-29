@@ -37,8 +37,13 @@ interface BlockQuickInsertProps {
  * The menu at a +: all blocks that fit there, the favorites first, with the focus in the search. Enter adds the first result, or the
  * block chosen with the arrow keys; without either, it does nothing, so no block is added by accident.
  */
-export function BlockQuickInsert({ anchor, onClose, ...props }: BlockQuickInsertProps) {
-    // Keeps the content while the menu fades out
+export function BlockQuickInsert({ anchor, onClose, place, types, pasteLabel, ...props }: BlockQuickInsertProps) {
+    // The menu fades out at its place and with its content, which are gone once it is closed
+    const lastContent = useRef({ place, types, pasteLabel });
+    if (anchor != null) {
+        lastContent.current = { place, types, pasteLabel };
+    }
+    const content = lastContent.current;
     const [lastAnchor, setLastAnchor] = useState(anchor);
     // Set once on opening, so the menu doesn't change sides when the results get fewer
     const [side, setSide] = useState<"top" | "bottom">("bottom");
@@ -81,7 +86,7 @@ export function BlockQuickInsert({ anchor, onClose, ...props }: BlockQuickInsert
                 >
                     <Popover.Popup
                         className={styles.quickInsert}
-                        aria-label={`Add block · ${props.place}`}
+                        aria-label={`Add block · ${content.place}`}
                         initialFocus={inputRef}
                         finalFocus={() => {
                             const shouldReturn = isDismissed.current;
@@ -89,7 +94,7 @@ export function BlockQuickInsert({ anchor, onClose, ...props }: BlockQuickInsert
                             return shouldReturn ? lastAnchor : false;
                         }}
                     >
-                        <QuickInsertContent {...props} inputRef={inputRef} />
+                        <QuickInsertContent {...props} types={content.types} pasteLabel={content.pasteLabel} inputRef={inputRef} />
                     </Popover.Popup>
                 </Popover.Positioner>
             </Popover.Portal>

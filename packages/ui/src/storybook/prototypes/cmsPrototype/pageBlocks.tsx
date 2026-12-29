@@ -679,6 +679,19 @@ export function moveInList(blocks: PageBlock[], address: ListAddress, fromIndex:
     });
 }
 
+/** Moves the block behind another one of its list, or to the top without one. */
+export function moveAfter(blocks: PageBlock[], address: ListAddress, id: string, previousId: string | undefined) {
+    return updateList(blocks, address, (list) => {
+        const moved = list.find((block) => block.id === id);
+        if (moved == null) {
+            return list;
+        }
+        const next = list.filter((block) => block !== moved);
+        next.splice(next.findIndex((block) => block.id === previousId) + 1, 0, moved);
+        return next;
+    });
+}
+
 export function insertIntoList(blocks: PageBlock[], address: ListAddress, index: number, inserted: PageBlock[]) {
     return updateList(blocks, address, (list) => [...list.slice(0, index), ...inserted, ...list.slice(index)]);
 }

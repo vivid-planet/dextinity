@@ -7,6 +7,7 @@ import {
     type MouseEvent,
     type PointerEvent,
     type ReactNode,
+    useEffect,
     useMemo,
     useRef,
     useState,
@@ -71,7 +72,7 @@ interface PreviewProps {
     dragAsset: LibraryAsset | null;
     onReplaceMedia: (id: string, asset: LibraryAsset) => void;
     onInsert: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
-    /** Where a block is being inserted: its + stays while the menu is open. */
+    /** Where a block is being inserted: its + stays until the block is chosen. */
     insertTarget: InsertTarget | null;
     onDropType: (address: ListAddress, index: number, list: BlockListDefinition) => void;
     /** Describes a place for the dragged type, e.g. "After “Heading”". */
@@ -97,6 +98,9 @@ interface RenderState extends PreviewProps {
     drop: PreviewDrop | null;
     selectedPathIds: string[];
     isInsideSelected: boolean;
+    /** Where the last block was to be inserted: its + stays until the focus is back on it and has moved on. */
+    keptInsertTarget: InsertTarget | null;
+    onInsertBlur: () => void;
 }
 
 function previewChildren(block: PageBlock, listKey: string, isLiveView: boolean) {
@@ -326,9 +330,7 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
         }
         case "anchor":
             return (
-                <span className={styles.previewAnchor}>
-                    #{block.fields.name === "" && !props.isLiveView ? <TextPlaceholder widths={["56px"]} /> : block.fields.name}
-                </span>
+                <span className={styles.previewAnchor}>#{block.fields.name === "" ? <TextPlaceholder widths={["56px"]} /> : block.fields.name}</span>
             );
     }
 }
@@ -470,6 +472,10 @@ function isSameList(first: ListAddress, second: ListAddress) {
     return first.parentId === second.parentId && first.listKey === second.listKey;
 }
 
+function isTarget(target: InsertTarget | null, address: ListAddress, index: number) {
+    return target != null && isSameList(target.address, address) && target.index === index;
+}
+
 function PreviewBlocks({
     blocks,
     allBlocks,
@@ -496,7 +502,7 @@ function PreviewBlock({
     const isHovered = props.hoveredId === block.id;
     const missing = block.visible ? missingContent(block) : undefined;
     const isDimmed = props.isFocusMode && props.selectedId != null && !props.isInsideSelected && !props.selectedPathIds.includes(block.id);
-    const isInsertTarget = props.insertTarget != null && isSameList(props.insertTarget.address, address) && props.insertTarget.index === index + 1;
+    const isInsertTarget = isTarget(props.insertTarget ?? props.keptInsertTarget, address, index + 1);
     const canInsert = (isInsertTarget || (isHovered && props.insertTarget == null)) && !props.isLiveView && !list.isFixed && props.dragType == null;
     return (
         // The preview stands in for the website in an iframe: a click picks the innermost block, the block list is the accessible way
@@ -553,6 +559,7 @@ function PreviewBlock({
                         event.stopPropagation();
                         props.onInsert(address, index + 1, list, event.currentTarget);
                     }}
+                    onBlur={props.onInsertBlur}
                 >
                     +
                 </button>
@@ -568,6 +575,30 @@ function PreviewBlock({
  */
 export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewProps & { blocks: PageBlock[]; selectedPathIds: string[] }) {
     const [editing, setEditing] = useState<EditedText | null>(null);
+    const { insertTarget } = props;
+    const [keptInsertTarget, setKeptInsertTarget] = useState(insertTarget);
+    const [keptForBlocks, setKeptForBlocks] = useState(blocks);
+    if (insertTarget != null && insertTarget !== keptInsertTarget) {
+        setKeptInsertTarget(insertTarget);
+        setKeptForBlocks(blocks);
+    } else if (insertTarget == null && keptInsertTarget != null && blocks !== keptForBlocks) {
+        // A block was inserted, so the focus isn't given back
+        setKeptInsertTarget(null);
+    }
+
+    useEffect(() => {
+        if (insertTarget != null || keptInsertTarget == null) {
+            return;
+        }
+        // The drawer gives the focus back to the + only once it has faded out
+        const timeout = window.setTimeout(() => {
+            if (document.activeElement?.classList.contains(styles.previewInsert) !== true) {
+                setKeptInsertTarget(null);
+            }
+        }, 1000);
+        return () => window.clearTimeout(timeout);
+    }, [insertTarget, keptInsertTarget]);
+
     const pageRef = useRef<HTMLDivElement>(null);
     const { dragType } = props;
     const drop = usePreviewDrop({
@@ -591,6 +622,12 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
                 drop={drop}
                 editing={editing}
                 onEditingChange={setEditing}
+                keptInsertTarget={keptInsertTarget}
+                onInsertBlur={() => {
+                    if (insertTarget == null) {
+                        setKeptInsertTarget(null);
+                    }
+                }}
                 selectedPathIds={selectedPathIds}
                 isInsideSelected={false}
                 address={pageListAddress}

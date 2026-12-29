@@ -1,4 +1,5 @@
 import { getCmsPageLabel } from "./cmsPrototype/cmsData";
+import { getHistoryPageLabel } from "./historyPrototype/historyData";
 
 /** A clickable prototype of an app, which `PrototypeApp` shows. */
 export interface Prototype {
@@ -39,4 +40,20 @@ export const cmsPrototype: Prototype = {
         "assets/audio-0-34",
     ],
     getPageLabel: getCmsPageLabel,
+};
+
+export const historyPrototype: Prototype = {
+    appName: "Product Catalog",
+    startPageId: "history",
+    designedPageIds: [
+        "products",
+        "products/liftwork-pro",
+        "products/desk-lamp",
+        "history",
+        "history/liftwork-pro",
+        "history/desk-lamp",
+        "history/focus-mini",
+        "history/example-woodworks",
+    ],
+    getPageLabel: getHistoryPageLabel,
 };

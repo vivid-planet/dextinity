@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { CmsPrototype } from "../cmsPrototype/CmsPrototype";
+import { HistoryPrototype } from "../historyPrototype/HistoryPrototype";
 
 /**
  * Clickable prototypes of whole apps, to get a feel for the user experience.
@@ -22,4 +23,13 @@ type Story = StoryObj<typeof meta>;
 export const Cms: Story = {
     name: "CMS",
     render: () => <CmsPrototype />,
+};
+
+/**
+ * The history of changes in a product catalog: the overview lists what changed in all products and manufacturers, and a row opens the
+ * history of its item at this change, with the old and the new values. In the form of a product, the same history opens in a dialog;
+ * what is published there appears in the history. Changes that one person published in quick succession count as one.
+ */
+export const ChangeHistory: Story = {
+    render: () => <HistoryPrototype />,
 };

@@ -9,6 +9,7 @@ import {
     blockTypes,
     contentBlocks,
     type InsertTarget,
+    mediaItemType,
     mediaPrefix,
     type PageBlock,
     type PageBlockType,
@@ -45,7 +46,7 @@ function findElement(root: HTMLElement, id: string) {
 }
 
 /** The lists that take the type, outer lists before the lists inside them. */
-function findDropLists(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlockType): DropList[] {
+function findDropLists(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlockType, isAsset: boolean): DropList[] {
     const nested = (blocks: PageBlock[]): DropList[] =>
         blocks.flatMap((block) => {
             const element = findElement(root, block.id);
@@ -55,8 +56,12 @@ function findDropLists(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlo
             return (blockTypes[block.type].lists ?? []).flatMap((list) => {
                 const children = shownBlocks(block, list);
                 const address = { parentId: block.id, listKey: list.key };
+                // An empty gallery makes an item of the file; on a filled one, the file replaces an item's image
+                const takesAsset = isAsset && children.length === 0 && mediaItemType(list) != null;
                 const own =
-                    !list.isFixed && takesNewBlock(address, list, children, type) ? [{ target: { address, list }, blocks: children, element }] : [];
+                    !list.isFixed && (takesAsset || takesNewBlock(address, list, children, type))
+                        ? [{ target: { address, list }, blocks: children, element }]
+                        : [];
                 return [...own, ...nested(children)];
             });
         });
@@ -74,8 +79,11 @@ function distance({ left, right, top, bottom }: DOMRect, x: number, y: number) {
  * The place for a block of the type closest to the pointer, so every point of the page is a drop target: the innermost list under the
  * pointer that takes the type, or the closest one.
  */
-function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlockType, x: number, y: number): PreviewDrop | null {
-    const lists = findDropLists(root, pageBlocks, type).map((list) => ({ ...list, distance: distance(list.element.getBoundingClientRect(), x, y) }));
+function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlockType, isAsset: boolean, x: number, y: number): PreviewDrop | null {
+    const lists = findDropLists(root, pageBlocks, type, isAsset).map((list) => ({
+        ...list,
+        distance: distance(list.element.getBoundingClientRect(), x, y),
+    }));
     if (lists.length === 0) {
         return null;
     }
@@ -133,7 +141,8 @@ function findReplacement(root: HTMLElement, blocks: PageBlock[], x: number, y: n
         }
         const prefix = mediaPrefix(block);
         if (prefix != null) {
-            const edge = missingMedia(pickFields(block.fields, prefix)) != null ? outerEdge : rect.height / 4;
+            // Nothing goes beside the stage
+            const edge = block.type === "stage" ? 0 : missingMedia(pickFields(block.fields, prefix)) != null ? outerEdge : rect.height / 4;
             return Math.min(y - rect.top, rect.bottom - y) >= edge ? { replaceId: block.id } : null;
         }
     }
@@ -177,7 +186,7 @@ export function usePreviewDrop({ pageRef, ...options }: PreviewDropOptions) {
             const { clientX, clientY } = event;
             return (
                 (dragAsset != null ? findReplacement(page, blocks, clientX, clientY) : null) ??
-                findInsertion(page, contentBlocks(blocks), dragType, clientX, clientY)
+                findInsertion(page, contentBlocks(blocks), dragType, dragAsset != null, clientX, clientY)
             );
         }
 

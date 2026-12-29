@@ -18,6 +18,7 @@ import {
     removeLine,
     tableRecords,
     tableTitle,
+    undoTableChange,
     withoutUnusedCells,
 } from "../cmsPrototype/tableBlock";
 
@@ -74,6 +75,27 @@ describe("table lines", () => {
     });
 });
 
+describe("undoTableChange", () => {
+    it("brings a deleted row back and keeps the rows added since", () => {
+        const before = table();
+        const after = removeLine(before, "row", readTable(before).rows[0].id);
+        const added = insertLine(after, "row", 1);
+        const key = cellKeys(added)[3];
+        const undone = undoTableChange({ ...added, [key]: "<p>New</p>" }, before, after);
+        expect(texts(undone)).toEqual([
+            ["", "Free", "Pro"],
+            ["Users", "3", "50"],
+            ["New", "", ""],
+        ]);
+    });
+
+    it("leaves nothing of pasted cells", () => {
+        const before = table();
+        const after = pasteCells(before, 1, 2, [["1", "2"]]);
+        expect(undoTableChange(after, before, after)).toEqual(before);
+    });
+});
+
 describe("cells of a spreadsheet", () => {
     it("reads quoted cells with tabs, line breaks, and quotes", () => {
         expect(parseCells('a\tb\r\n"two\nlines"\t"say ""hi"""\r\n')).toEqual([
@@ -81,6 +103,10 @@ describe("cells of a spreadsheet", () => {
             ["two\nlines", 'say "hi"'],
         ]);
         expect(parseCells('5" pipe\tx')).toEqual([['5" pipe', "x"]]);
+        expect(parseCells('"Best" of\t"the year\n\tc\t')).toEqual([
+            ['"Best" of', '"the year'],
+            ["", "c", ""],
+        ]);
     });
 
     it("fills the cells from the selected one on and grows the table", () => {

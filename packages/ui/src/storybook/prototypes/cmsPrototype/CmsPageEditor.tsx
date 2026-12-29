@@ -89,6 +89,7 @@ import {
     updateBlock,
     updateList,
     withoutBlocks,
+    withUsedFields,
     wrapInContentGroup,
 } from "./pageBlocks";
 import { hasSeoErrors, initialSeoForm, PageSeoFields, type SeoForm } from "./PageSeoFields";
@@ -113,6 +114,7 @@ import {
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
 import { minPreviewWidth, SidebarResizeHandle, sidebarWidths } from "./SidebarResizeHandle";
+import { undoTableChange } from "./tableBlock";
 import { type EditorPreferences, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
@@ -227,6 +229,11 @@ function SettingsFields({
     );
 }
 
+function createWithAsset(type: PageBlockType, asset: LibraryAsset): PageBlock {
+    const block = createBlock(type);
+    return { ...block, fields: { ...block.fields, ...prefixFields(mediaFieldsFor(asset), mediaPrefix(block) ?? "") } };
+}
+
 /** The changed fields with their values before and after, so undoing keeps what was edited elsewhere in the block since. */
 function changeOf(fields: Record<string, string>, nextFields: Record<string, string>) {
     const keys = Object.keys(nextFields).filter((key) => nextFields[key] !== fields[key]);
@@ -280,6 +287,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const rowElements = useRef(new Map<string, HTMLElement>());
     const previewElements = useRef(new Map<string, HTMLElement>());
     const leftBlockId = useRef<string | null>(null);
+    const openPathIds = useRef<string[]>([]);
     /** The block that was open before the stage. */
     const leftOpenId = useRef<string | null>(null);
     const { pages, setPages, redirects, setRedirects, blockClipboard, setBlockClipboard } = useCmsSite();
@@ -298,15 +306,17 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const redirectedPaths = findRedirectedPaths(redirects, settingsChange.newPaths);
     const settingsErrors = getPageSettingsErrors(settingsForm, { isSubmitted: isSettingsSubmitted, isPathTaken, redirectedPaths, isHomePage });
     const hasSettingsChanges = !isEqual(settingsForm, savedSettingsForm);
-    const isDirty = hasSettingsChanges || !isEqual(blocks, savedBlocks) || !isEqual(seoForm, savedSeoForm);
+    const isDirty = hasSettingsChanges || !isEqual(withUsedFields(blocks), withUsedFields(savedBlocks)) || !isEqual(seoForm, savedSeoForm);
     const saveState: SaveStateValue = isSaving ? "saving" : isDirty ? "dirty" : "saved";
     const openPath = openId != null ? (findPath(blocks, openId) ?? []) : [];
     const openBlock = openPath.at(-1);
     const stageId = pageStage(blocks)?.id;
     const isStageOpen = stageId != null && openPath[0]?.id === stageId;
+    /** The stage is a block like any other, so what is open decides between its tab and that of the blocks. */
+    const shownTab = tab === "blocks" && isStageOpen ? "stage" : tab;
     const openLocation = openBlock != null ? findLocation(blocks, openBlock.id) : null;
     const openMediaList = (openBlock != null ? (blockTypes[openBlock.type].lists ?? []) : []).flatMap((list) => {
-        const itemType = mediaItemType(list);
+        const itemType = (list.isShown?.(openBlock?.fields ?? {}) ?? true) ? mediaItemType(list) : undefined;
         return itemType != null ? [{ list, itemType }] : [];
     })[0];
     const hiddenCount = countHidden(blocks);
@@ -317,8 +327,15 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const outlineEntries: OutlineEntry[] = outline(blocks);
 
     useEffect(() => {
-        if (openId != null && findPath(blocks, openId) == null) {
-            setOpenId(null);
+        if (openId == null) {
+            return;
+        }
+        const path = findPath(blocks, openId);
+        if (path != null) {
+            openPathIds.current = path.map((block) => block.id);
+        } else {
+            // The open block was deleted, so the one around it opens
+            setOpenId(openPathIds.current.findLast((id) => findPath(blocks, id) != null) ?? null);
         }
     }, [blocks, openId]);
 
@@ -411,29 +428,28 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         const targetIndex = id == null ? -1 : openPath.findIndex((block) => block.id === id);
         const isGoingUp = id == null ? openPath.length > 0 : targetIndex >= 0 && targetIndex < openPath.length - 1;
         leftBlockId.current = isGoingUp ? openPath[targetIndex + 1].id : null;
+        if (!isStageOpen && id != null && findPath(blocks, id)?.[0].id === stageId) {
+            leftOpenId.current = openId;
+        }
         setDirection(id === openId ? null : isGoingUp ? "back" : "forward");
         setOpenId(id);
-        setTab(stageId != null && (id === stageId || (id != null && findPath(blocks, id)?.[0].id === stageId)) ? "stage" : "blocks");
+        setTab("blocks");
     }
 
     /** The tab of the blocks shows again what was open there. */
     function changeTab(next: string) {
-        if (next === "stage") {
-            if (!isStageOpen) {
-                leftOpenId.current = openId;
-                open(stageId ?? null);
-            }
+        if (next === "stage" && !isStageOpen) {
+            open(stageId ?? null);
         } else if (next === "blocks" && isStageOpen) {
             open(leftOpenId.current);
+        } else {
+            setTab(next === "stage" ? "blocks" : next);
         }
-        setTab(next);
     }
 
     /** Adds a block of the type, which shows the file of the asset library if there is one. */
     function insertBlock(type: PageBlockType, { address, index }: Pick<InsertTarget, "address" | "index">, asset?: LibraryAsset | null) {
-        const created = createBlock(type);
-        const mediaFields = asset != null ? prefixFields(mediaFieldsFor(asset), mediaPrefix(created) ?? "") : {};
-        const block = { ...created, fields: { ...created.fields, ...mediaFields } };
+        const block = asset != null ? createWithAsset(type, asset) : createBlock(type);
         const inserted = needsContentGroup(address, type) ? wrapInContentGroup(block) : block;
         setBlocks((current) => insertIntoList(current, address, index, [inserted]));
         if (preferences.shouldEditAfterAdding) {
@@ -462,8 +478,16 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         if (openBlock != null && mediaPrefix(openBlock) != null) {
             replaceMedia(openBlock.id, asset);
         } else if (openBlock != null && openMediaList != null) {
-            const index = openBlock.lists[openMediaList.list.key].length;
-            insertBlock(openMediaList.itemType, { address: { parentId: openBlock.id, listKey: openMediaList.list.key }, index }, asset);
+            // The list stays open, so the next click adds another item
+            const address = { parentId: openBlock.id, listKey: openMediaList.list.key };
+            const item = createWithAsset(openMediaList.itemType, asset);
+            undoToast.perform({
+                run: () => setBlocks((current) => updateList(current, address, (items) => [...items, item])),
+                undo: () => setBlocks((current) => removeFromList(current, address, [item.id]).blocks),
+                message: `“${asset.name}” added`,
+                undoneMessage: `“${asset.name}” removed`,
+                icon: <Icon name="plus" />,
+            });
         } else {
             insertBlock("media", defaultInsertTarget(blocks, openId, "media"), asset);
         }
@@ -474,11 +498,17 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     function changeFieldsUndoable(id: string, fields: Record<string, string>, message: string) {
-        const change = changeOf(findPath(blocks, id)?.at(-1)?.fields ?? {}, fields);
-        if (change != null) {
+        const block = findPath(blocks, id)?.at(-1);
+        const change = block != null ? changeOf(block.fields, fields) : null;
+        if (block != null && change != null) {
             undoToast.perform({
                 run: () => mergeFields(id, change.next),
-                undo: () => mergeFields(id, change.previous),
+                undo: () =>
+                    block.type === "table"
+                        ? setBlocks((current) =>
+                              updateBlock(current, id, (table) => ({ ...table, fields: undoTableChange(table.fields, block.fields, fields) })),
+                          )
+                        : mergeFields(id, change.previous),
                 message,
                 undoneMessage: "Change undone",
                 icon: <Icon name="edit" />,
@@ -1039,6 +1069,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                     open(id);
                                     setPane("editor");
                                 }}
+                                onFollow={open}
                                 onHover={setHoveredId}
                                 onSpaceChange={changeSpace}
                                 blockRef={trackElement(previewElements.current)}
@@ -1072,14 +1103,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 <Panel>
                     <Tabs
                         aria-label="Editor"
-                        value={tab}
+                        value={shownTab}
                         onChange={changeTab}
                         items={[
-                            { value: "stage", label: "Stage", panel: tab === "stage" ? blocksPanel : null },
+                            { value: "stage", label: "Stage", panel: shownTab === "stage" ? blocksPanel : null },
                             {
                                 value: "blocks",
                                 label: "Blocks",
-                                panel: tab === "blocks" ? blocksPanel : null,
+                                panel: shownTab === "blocks" ? blocksPanel : null,
                             },
                             { value: "seo", label: "SEO", panel: <PageSeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
                             {

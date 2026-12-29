@@ -2769,6 +2769,8 @@
         &:focus-visible {
             outline: none;
             box-shadow: var(--dextinity-focus-ring);
+
+            @include forced-colors.focus-ring;
         }
     }
 
@@ -3065,14 +3067,37 @@
 }
 
 .tableGridScroll {
-    overflow-x: auto;
+    overflow: auto;
+    // The editor of the cell stays in view below a long table
+    max-block-size: min(50vh, 420px);
     border: var(--dextinity-line-width) solid var(--dextinity-color-line);
     border-radius: var(--dextinity-radius-item);
 }
 
 .tableGrid {
     inline-size: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
+
+    thead > tr > *,
+    tbody th {
+        position: sticky;
+        z-index: 1;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+    }
+
+    thead > tr > :first-child {
+        z-index: 2;
+    }
+
+    thead th {
+        inset-inline-start: auto;
+    }
+
+    tbody th {
+        inset-block-start: auto;
+    }
 
     th {
         padding: 0;
@@ -3097,9 +3122,12 @@
     [data-cell] {
         min-inline-size: 72px;
         padding: 6px 8px;
-        border: var(--dextinity-line-width) solid var(--dextinity-color-line);
+        border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+        border-inline-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
         cursor: cell;
         vertical-align: top;
+        // Below the numbers, which stay in view
+        scroll-margin: 40px;
 
         &[data-highlighted] {
             background: var(--dextinity-color-fill-subtle);
@@ -3113,6 +3141,11 @@
 
         &:focus-visible {
             background: var(--dextinity-color-accent-soft);
+
+            // Without the background, only the outline can tell a focused cell from a selected one
+            @media (forced-colors: active) {
+                outline: 3px dashed Highlight;
+            }
         }
 
         span {

@@ -36,6 +36,7 @@ import {
     isInvertedInside,
     isOnWebsite,
     type ListAddress,
+    mediaItemType,
     mediaPrefix,
     missingContent,
     nearestSpaceSize,
@@ -71,6 +72,8 @@ interface PreviewProps {
     /** Shows spaces as hatched areas and anchors by their name; without, both are left as empty as on the website. */
     showLayoutHighlights: boolean;
     onSelect: (id: string) => void;
+    /** Opens a block in the editor without leaving the preview. */
+    onFollow: (id: string) => void;
     onHover: (id: string | null) => void;
     onSpaceChange: (id: string, fields: Record<string, string>, source: SpaceChangeSource) => void;
     blockRef: (id: string) => (element: HTMLElement | null) => void;
@@ -498,7 +501,12 @@ function GalleryPreview({ block, ...props }: RenderState & { block: PageBlock })
     );
     const go = (step: number) => (event: MouseEvent) => {
         event.stopPropagation();
-        setShownId(items[(index + step + items.length) % items.length].id);
+        const { id } = items[(index + step + items.length) % items.length];
+        setShownId(id);
+        // The open item follows, so the fields never belong to one that isn't shown
+        if (selectedItemId != null) {
+            props.onFollow(id);
+        }
     };
     return (
         <>
@@ -533,8 +541,12 @@ function TablePreview({ block, ...props }: RenderState & { block: PageBlock }) {
     const { columns, rows } = readTable(fields);
     const isEmpty = isTableEmpty(fields);
     const { responsiveBehavior } = fields;
-    const cell = (key: string) => {
+    const cell = (key: string, isRepeated = false) => {
         const isEditing = props.editing?.id === block.id && props.editing.fieldKey === key;
+        if (isRepeated) {
+            // Only the first one can be edited, as the focus can't be in all of them
+            return <div data-text-field={key} className={styles.previewRichText} dangerouslySetInnerHTML={{ __html: cleanRichText(fields[key]) }} />;
+        }
         // An empty cell is nothing unusual, so only a new table has placeholders
         return !isEmpty && !isEditing && plainText(fields[key]) === "" ? (
             <div data-text-field={key} className={styles.previewEmptyCell} />
@@ -547,11 +559,11 @@ function TablePreview({ block, ...props }: RenderState & { block: PageBlock }) {
         if (records.length > 0) {
             return (
                 <div className={styles.previewRecords}>
-                    {records.map(({ id, entries }) => (
+                    {records.map(({ id, entries }, recordIndex) => (
                         <dl key={id}>
                             {entries.map(({ label, value }) => (
                                 <div key={value.key} data-highlighted={value.highlighted ? "" : undefined}>
-                                    <dt>{cell(label.key)}</dt>
+                                    <dt>{cell(label.key, recordIndex > 0)}</dt>
                                     <dd>{cell(value.key)}</dd>
                                 </div>
                             ))}
@@ -914,7 +926,7 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
                     }
                 >
                     <span>
-                        {blockTypes[dragType].label}
+                        {blockTypes[(props.dragAsset != null ? mediaItemType(drop.insert.list) : undefined) ?? dragType].label}
                         {drop.mark.height != null && ` · ${props.getPlace(drop.insert, dragType)}`}
                     </span>
                 </div>

@@ -109,34 +109,18 @@ export function setColumnSize(fields: Fields, id: string, size: ColumnSize): Fie
 
 /** The cells of copied spreadsheet cells: tabs between columns, line breaks between rows, and quotes around cells with either. */
 export function parseCells(text: string): string[][] {
-    const rows: string[][] = [[]];
-    let cell = "";
-    let isQuoted = false;
     const source = text.replace(/\r\n?/g, "\n").replace(/\n$/, "");
-    for (let index = 0; index < source.length; index++) {
-        const character = source[index];
-        if (isQuoted) {
-            if (character !== '"') {
-                cell += character;
-            } else if (source[index + 1] === '"') {
-                cell += '"';
-                index++;
-            } else {
-                isQuoted = false;
-            }
-        } else if (character === '"' && cell === "") {
-            isQuoted = true;
-        } else if (character === "\t" || character === "\n") {
-            rows[rows.length - 1].push(cell);
-            cell = "";
-            if (character === "\n") {
-                rows.push([]);
-            }
-        } else {
-            cell += character;
+    const rows: string[][] = [[]];
+    // Quotes belong to the text unless they enclose the whole cell
+    for (const [, quoted, plain, end] of source.matchAll(/(?:"((?:[^"]|"")*)"(?=[\t\n]|$)|([^\t\n]*))(\t|\n|$)/g)) {
+        rows[rows.length - 1].push(quoted?.replace(/""/g, '"') ?? plain);
+        if (end === "") {
+            break;
+        }
+        if (end === "\n") {
+            rows.push([]);
         }
     }
-    rows[rows.length - 1].push(cell);
     return rows;
 }
 
@@ -178,13 +162,39 @@ export function pasteLine(fields: Fields, index: number, { axis, line, cells }: 
     return { ...changeOrder(fields, axis, (items) => items.toSpliced(index, 0, { ...line, id })), ...Object.fromEntries(texts) };
 }
 
+/** The text of a cell as a spreadsheet takes it. */
+export function cellText(cell: string | undefined) {
+    const text = plainText(cell);
+    return /[\t\n"]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
 /** The row or column as a spreadsheet takes it. */
 export function lineText({ axis, cells }: CopiedLine) {
-    const texts = cells.map((cell) => {
-        const text = plainText(cell);
-        return /[\t\n"]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-    });
-    return texts.join(axis === "row" ? "\t" : "\n");
+    return cells.map(cellText).join(axis === "row" ? "\t" : "\n");
+}
+
+/** Takes a change back in the table as it is now, so rows, columns, and texts from after the change stay. */
+export function undoTableChange(current: Fields, before: Fields, after: Fields): Fields {
+    const order = (key: "rows" | "columns") => {
+        const [now, old, changed] = [current, before, after].map((fields) => JSON.parse(fields[key]) as { id: string }[]);
+        const has = (lines: { id: string }[], id: string) => lines.some((line) => line.id === id);
+        const kept = now.filter(({ id }) => has(old, id) || !has(changed, id));
+        const restored = old.reduce(
+            (lines, line, index) => (has(changed, line.id) || has(lines, line.id) ? lines : lines.toSpliced(index, 0, line)),
+            kept,
+        );
+        return JSON.stringify(restored);
+    };
+    const changedCells = Object.keys(after).filter((key) => isCellKey(key) && after[key] !== before[key]);
+    const undone: Fields = { ...current, rows: order("rows"), columns: order("columns") };
+    for (const key of changedCells) {
+        if (before[key] == null) {
+            delete undone[key];
+        } else {
+            undone[key] = before[key];
+        }
+    }
+    return undone;
 }
 
 /** The table without the texts of deleted cells, which stay until saving to undo the deletion. */

@@ -1,4 +1,4 @@
-import { type ClipboardEvent, type KeyboardEvent, useId, useRef, useState } from "react";
+import { type ClipboardEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "../../../components/button/Button";
 import { Dialog } from "../../../components/dialog/Dialog";
@@ -18,6 +18,7 @@ import { plainText } from "./richText";
 import { RichTextField } from "./RichTextField";
 import {
     cellKey,
+    cellText,
     columnSizes,
     type CopiedLine,
     copyLine,
@@ -35,6 +36,7 @@ import {
     type TableColumn,
     tableSummary,
     toggleHighlight,
+    undoTableChange,
 } from "./tableBlock";
 
 interface TableFieldsProps {
@@ -66,10 +68,14 @@ function LineMenu({
     index,
     fields,
     onChange,
-    onChangeUndoable,
-}: Omit<TableFieldsProps, "id"> & {
+    onInsert,
+    onDelete,
+}: Pick<TableFieldsProps, "fields" | "onChange"> & {
     axis: TableAxis;
     index: number;
+    /** After adding a row or column at the index. */
+    onInsert: (fields: Record<string, string>, axis: TableAxis, index: number) => void;
+    onDelete: (axis: TableAxis, index: number) => void;
 }) {
     const [open, setOpen] = useState(false);
     const [isSizeOpen, setIsSizeOpen] = useState(false);
@@ -87,6 +93,9 @@ function LineMenu({
                 <button
                     type="button"
                     className={styles.tableLineButton}
+                    // The arrow keys lead here from the cells
+                    tabIndex={-1}
+                    data-line={`${axis}.${index}`}
                     data-highlighted={line.highlighted ? "" : undefined}
                     aria-label={`${texts.name} ${index + 1}`}
                 >
@@ -121,12 +130,12 @@ function LineMenu({
             <MenuItem
                 label={`Insert ${noun} ${texts.before}`}
                 icon={<Icon name="plus" />}
-                onClick={() => onChange(insertLine(fields, axis, index))}
+                onClick={() => onInsert(insertLine(fields, axis, index), axis, index)}
             />
             <MenuItem
                 label={`Insert ${noun} ${texts.after}`}
                 icon={<Icon name="plus" />}
-                onClick={() => onChange(insertLine(fields, axis, index + 1))}
+                onClick={() => onInsert(insertLine(fields, axis, index + 1), axis, index + 1)}
             />
             <MenuSeparator />
             <MenuItem
@@ -142,7 +151,11 @@ function LineMenu({
                 onClick={() => onChange(moveLine(fields, axis, index, index + 1))}
             />
             <MenuSeparator />
-            <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} onClick={() => onChange(duplicateLine(fields, axis, line.id))} />
+            <MenuItem
+                label="Duplicate"
+                icon={<Icon name="duplicate" />}
+                onClick={() => onInsert(duplicateLine(fields, axis, line.id), axis, index + 1)}
+            />
             <MenuItem
                 label="Copy"
                 icon={<Icon name="copy" />}
@@ -157,7 +170,7 @@ function LineMenu({
                 icon={<Icon name="paste-add" />}
                 disabled={!canPaste}
                 disabledReason={`Copy a ${noun} first`}
-                onClick={() => copiedLine != null && onChange(pasteLine(fields, index + 1, copiedLine))}
+                onClick={() => copiedLine != null && onInsert(pasteLine(fields, index + 1, copiedLine), axis, index + 1)}
             />
             <MenuSeparator />
             <MenuItem
@@ -166,7 +179,7 @@ function LineMenu({
                 color="error"
                 disabled={lines.length === 1}
                 disabledReason={`A table has at least one ${noun}`}
-                onClick={() => onChangeUndoable(removeLine(fields, axis, line.id), `${texts.name} ${index + 1} deleted`)}
+                onClick={() => onDelete(axis, index)}
             />
         </Menu>
     );
@@ -193,27 +206,104 @@ function TableEditor({ id, fields, onChange, onChangeUndoable }: TableFieldsProp
     );
     const selectedKey = cellKey(rows[rowIndex].id, columns[columnIndex].id);
 
-    function select(nextRow: number, nextColumn: number) {
-        const row = rows[Math.min(rows.length - 1, Math.max(0, nextRow))];
-        const column = columns[Math.min(columns.length - 1, Math.max(0, nextColumn))];
-        setSelected({ rowId: row.id, columnId: column.id });
-        gridRef.current?.querySelector<HTMLElement>(`[data-cell="${cellKey(row.id, column.id)}"]`)?.focus();
+    // A deleted row or column takes the focused button with it, and a new one can be out of view
+    const afterRender = useRef<"focus" | "scroll" | null>(null);
+    useEffect(() => {
+        const cell = gridRef.current?.querySelector<HTMLElement>("[aria-selected='true']");
+        if (afterRender.current === "focus") {
+            cell?.focus();
+        } else if (afterRender.current === "scroll") {
+            cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+        afterRender.current = null;
+    });
+
+    /** Selects a cell, or goes to the number of a row or column with -1 for the other one. */
+    function focusAt(nextRow: number, nextColumn: number) {
+        const row = Math.min(rows.length - 1, nextRow);
+        const column = Math.min(columns.length - 1, nextColumn);
+        if (row < 0 && column < 0) {
+            return;
+        }
+        const target = row < 0 ? `[data-line="column.${column}"]` : column < 0 ? `[data-line="row.${row}"]` : null;
+        if (target == null) {
+            setSelected({ rowId: rows[row].id, columnId: columns[column].id });
+        }
+        gridRef.current?.querySelector<HTMLElement>(target ?? `[data-cell="${cellKey(rows[row].id, columns[column].id)}"]`)?.focus();
     }
 
-    function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    /** Shows the first cell of a new row or column in the editor. */
+    function insert(nextFields: Record<string, string>, axis: TableAxis, index: number) {
+        const next = readTable(nextFields);
+        setSelected({ rowId: next.rows[axis === "row" ? index : 0].id, columnId: next.columns[axis === "column" ? index : 0].id });
+        afterRender.current = "scroll";
+        onChange(nextFields);
+    }
+
+    function remove(axis: TableAxis, index: number) {
+        const line = (axis === "row" ? rows : columns)[index];
+        const next = removeLine(fields, axis, line.id);
+        const left = readTable(next);
+        const neighbor = (lines: { id: string }[]) => lines[Math.min(index, lines.length - 1)].id;
+        setSelected({
+            rowId: axis === "row" ? neighbor(left.rows) : rows[rowIndex].id,
+            columnId: axis === "column" ? neighbor(left.columns) : columns[columnIndex].id,
+        });
+        afterRender.current = "focus";
+        onChangeUndoable(next, `${axisTexts[axis].name} ${index + 1} deleted`);
+    }
+
+    function focusEditor() {
+        const editor = editorRef.current?.querySelector<HTMLElement>("[contenteditable='true']");
+        if (editor != null) {
+            editor.focus();
+            window.getSelection()?.selectAllChildren(editor);
+            window.getSelection()?.collapseToEnd();
+        }
+    }
+
+    /** Before the numbers' menus, which would open with an arrow key. */
+    function onArrowKey(event: KeyboardEvent<HTMLElement>) {
         const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key];
-        if (step != null) {
+        // The open menus are inside the grid for React only
+        if (step == null || !(event.target instanceof HTMLElement) || !event.currentTarget.contains(event.target)) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        const [axis, index] = event.target.dataset.line?.split(".") ?? [];
+        const row = axis === "row" ? Number(index) : axis === "column" ? -1 : rowIndex;
+        const column = axis === "column" ? Number(index) : axis === "row" ? -1 : columnIndex;
+        focusAt(Math.max(-1, row + step[0]), Math.max(-1, column + step[1]));
+    }
+
+    function onCellKeyDown(event: KeyboardEvent<HTMLElement>) {
+        if (event.key === "Home" || event.key === "End") {
             event.preventDefault();
-            select(rowIndex + step[0], columnIndex + step[1]);
-        } else if (event.key === "Home" || event.key === "End") {
-            event.preventDefault();
-            select(rowIndex, event.key === "Home" ? 0 : columns.length - 1);
+            focusAt(rowIndex, event.key === "Home" ? 0 : columns.length - 1);
         } else if (event.key === "Enter" || event.key === "F2") {
             event.preventDefault();
-            editorRef.current?.querySelector<HTMLElement>("[contenteditable='true']")?.focus();
-        } else if ((event.key === "Delete" || event.key === "Backspace") && plainText(fields[selectedKey]) !== "") {
+            focusEditor();
+        } else if (event.key === "Delete" || event.key === "Backspace") {
             event.preventDefault();
-            onChangeUndoable({ ...fields, [selectedKey]: "" }, "Cell emptied");
+            empty("Cell emptied");
+        } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            // The character goes on to the editor
+            focusEditor();
+        }
+    }
+
+    function empty(message: string) {
+        if (plainText(fields[selectedKey]) !== "") {
+            onChangeUndoable({ ...fields, [selectedKey]: "" }, message);
+        }
+    }
+
+    function onCopy(event: ClipboardEvent<HTMLElement>) {
+        event.preventDefault();
+        event.clipboardData.setData("text/plain", cellText(fields[selectedKey]));
+        if (event.type === "cut") {
+            empty("Cell cut");
         }
     }
 
@@ -221,38 +311,42 @@ function TableEditor({ id, fields, onChange, onChangeUndoable }: TableFieldsProp
         const text = event.clipboardData.getData("text/plain");
         if (text !== "") {
             event.preventDefault();
+            event.stopPropagation();
             const cells = parseCells(text);
             const count = cells.flat().length;
             onChangeUndoable(pasteCells(fields, rowIndex, columnIndex, cells), count === 1 ? "Cell pasted" : `${count} cells pasted`);
         }
     }
 
+    const lineMenuProps = { fields, onChange, onInsert: insert, onDelete: remove };
+
     return (
         <div className={styles.tableEditor}>
             <div className={styles.tableGridArea}>
                 <div className={styles.tableGridScroll}>
-                    <table ref={gridRef} role="grid" aria-label="Cells" aria-describedby={hintId} className={styles.tableGrid}>
+                    <table
+                        onKeyDownCapture={onArrowKey}
+                        ref={gridRef}
+                        role="grid"
+                        aria-label="Cells"
+                        aria-describedby={hintId}
+                        className={styles.tableGrid}
+                    >
                         <thead>
                             <tr>
                                 <td />
                                 {columns.map((column, index) => (
                                     <th key={column.id} scope="col" data-size={column.size}>
-                                        <LineMenu
-                                            axis="column"
-                                            index={index}
-                                            fields={fields}
-                                            onChange={onChange}
-                                            onChangeUndoable={onChangeUndoable}
-                                        />
+                                        <LineMenu axis="column" index={index} {...lineMenuProps} />
                                     </th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody onKeyDown={onKeyDown} onPaste={onPaste}>
+                        <tbody>
                             {rows.map((row, index) => (
                                 <tr key={row.id}>
-                                    <th scope="row" onKeyDown={(event) => event.stopPropagation()}>
-                                        <LineMenu axis="row" index={index} fields={fields} onChange={onChange} onChangeUndoable={onChangeUndoable} />
+                                    <th scope="row">
+                                        <LineMenu axis="row" index={index} {...lineMenuProps} />
                                     </th>
                                     {columns.map((column) => {
                                         const key = cellKey(row.id, column.id);
@@ -265,9 +359,11 @@ function TableEditor({ id, fields, onChange, onChangeUndoable }: TableFieldsProp
                                                 aria-selected={isSelected}
                                                 data-highlighted={row.highlighted || column.highlighted ? "" : undefined}
                                                 onFocus={() => setSelected({ rowId: row.id, columnId: column.id })}
-                                                onDoubleClick={() =>
-                                                    editorRef.current?.querySelector<HTMLElement>("[contenteditable='true']")?.focus()
-                                                }
+                                                onDoubleClick={focusEditor}
+                                                onKeyDown={onCellKeyDown}
+                                                onCopy={onCopy}
+                                                onCut={onCopy}
+                                                onPaste={onPaste}
                                             >
                                                 <span>{plainText(fields[key])}</span>
                                             </td>
@@ -284,7 +380,7 @@ function TableEditor({ id, fields, onChange, onChangeUndoable }: TableFieldsProp
                         className={styles.tableAdd}
                         data-axis="column"
                         aria-label="Add column"
-                        onClick={() => onChange(insertLine(fields, "column", columns.length))}
+                        onClick={() => insert(insertLine(fields, "column", columns.length), "column", columns.length)}
                     >
                         <Icon name="plus" />
                     </button>
@@ -295,16 +391,34 @@ function TableEditor({ id, fields, onChange, onChangeUndoable }: TableFieldsProp
                         className={styles.tableAdd}
                         data-axis="row"
                         aria-label="Add row"
-                        onClick={() => onChange(insertLine(fields, "row", rows.length))}
+                        onClick={() => insert(insertLine(fields, "row", rows.length), "row", rows.length)}
                     >
                         <Icon name="plus" />
                     </button>
                 </Tooltip>
             </div>
             <p id={hintId} className={styles.insertionHint}>
-                Tip: copy cells in a spreadsheet and paste them here. The numbers open the actions of a row or column.
+                Tip: type or press Enter to edit the cell, or paste cells copied from a spreadsheet. The numbers open the actions of a row or column.
             </p>
-            <div ref={editorRef}>
+            <div
+                ref={editorRef}
+                onPasteCapture={(event) => {
+                    const isRange =
+                        event.clipboardData.getData("text/plain").includes("\t") || /<table/i.test(event.clipboardData.getData("text/html"));
+                    if (isRange) {
+                        onPaste(event);
+                    }
+                }}
+                onKeyDown={(event) => {
+                    const isInText = event.target instanceof HTMLElement && event.target.isContentEditable;
+                    // The editor always prevents the default of Escape
+                    if (event.key === "Escape" && isInText) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        focusAt(rowIndex, columnIndex);
+                    }
+                }}
+            >
                 <Field label={`Row ${rowIndex + 1}, column ${columnIndex + 1}`} layout="stacked">
                     <RichTextField
                         key={selectedKey}
@@ -316,6 +430,53 @@ function TableEditor({ id, fields, onChange, onChangeUndoable }: TableFieldsProp
                 </Field>
             </div>
         </div>
+    );
+}
+
+/** The table with more room. Undoing is in the dialog, as the page's toasts lie behind it. */
+function TableDialog({ onClose, ...props }: TableFieldsProps & { onClose: () => void }) {
+    const [lastChange, setLastChange] = useState<{ before: Record<string, string>; after: Record<string, string>; message: string } | null>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
+    return (
+        <Dialog
+            open
+            size="large"
+            title="Table"
+            onOpenChange={(open) => !open && onClose()}
+            footer={
+                <>
+                    {lastChange != null && (
+                        <>
+                            <span role="status">{lastChange.message}</span>
+                            <Button
+                                variant="outlined"
+                                color="secondary"
+                                onClick={() => {
+                                    props.onChange(undoTableChange(props.fields, lastChange.before, lastChange.after));
+                                    setLastChange(null);
+                                    // The button disappears
+                                    contentRef.current?.querySelector<HTMLElement>("[role='grid'] [aria-selected='true']")?.focus();
+                                }}
+                            >
+                                Undo
+                            </Button>
+                        </>
+                    )}
+                    <Button onClick={onClose}>Done</Button>
+                </>
+            }
+        >
+            <div ref={contentRef}>
+                <TableEditor
+                    {...props}
+                    id={`${props.id}-large`}
+                    onChangeUndoable={(after, message) => {
+                        setLastChange({ before: props.fields, after, message });
+                        props.onChange(after);
+                    }}
+                />
+            </div>
+        </Dialog>
     );
 }
 
@@ -340,17 +501,7 @@ export function TableBlockFields(props: TableFieldsProps) {
                 </Tooltip>
             </div>
             <TableEditor {...props} />
-            {isLarge && (
-                <Dialog
-                    open
-                    size="large"
-                    title="Table"
-                    onOpenChange={(open) => !open && setIsLarge(false)}
-                    footer={<Button onClick={() => setIsLarge(false)}>Done</Button>}
-                >
-                    <TableEditor {...props} id={`${props.id}-large`} />
-                </Dialog>
-            )}
+            {isLarge && <TableDialog {...props} onClose={() => setIsLarge(false)} />}
         </div>
     );
 }

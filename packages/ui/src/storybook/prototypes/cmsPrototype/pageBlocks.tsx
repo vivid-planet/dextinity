@@ -978,7 +978,7 @@ export function takesNewBlock(address: ListAddress, list: BlockListDefinition, b
 export function defaultInsertTarget(blocks: PageBlock[], openId: string | null, type: PageBlockType): InsertTarget {
     const fits = (list: BlockListDefinition) => !list.isFixed && list.allowedTypes.includes(type);
     const endOf = (block: PageBlock): InsertTarget | null => {
-        const list = blockTypes[block.type].lists?.find(fits);
+        const list = blockTypes[block.type].lists?.find((candidate) => fits(candidate) && (candidate.isShown?.(block.fields) ?? true));
         return list == null ? null : { address: { parentId: block.id, listKey: list.key }, index: block.lists[list.key]?.length ?? 0, list };
     };
     const path = openId != null ? (findPath(blocks, openId) ?? []) : [];
@@ -1537,11 +1537,22 @@ export function changedBlockIds(blocks: PageBlock[], savedBlocks: PageBlock[]) {
             .filter((block) => {
                 const savedBlock = saved.get(block.id);
                 return (
-                    savedBlock == null || savedBlock.visible !== block.visible || JSON.stringify(savedBlock.fields) !== JSON.stringify(block.fields)
+                    savedBlock == null ||
+                    savedBlock.visible !== block.visible ||
+                    JSON.stringify(usedFields(savedBlock)) !== JSON.stringify(usedFields(block))
                 );
             })
             .map((block) => block.id),
     );
+}
+
+/** The fields without what only undoing needs, e.g. the texts of deleted cells. */
+function usedFields({ type, fields }: PageBlock) {
+    return type === "table" ? withoutUnusedCells(fields) : fields;
+}
+
+export function withUsedFields(blocks: PageBlock[]) {
+    return mapBlocks(blocks, (block) => ({ ...block, fields: usedFields(block) }));
 }
 
 interface InlineTextField {

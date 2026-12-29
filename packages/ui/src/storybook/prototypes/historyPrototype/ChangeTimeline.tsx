@@ -35,7 +35,7 @@ export function AssistantHint() {
     );
 }
 
-export function formatDuration(saves: readonly Change[]) {
+function formatDuration(saves: readonly Change[]) {
     const milliseconds = new Date(saves[0].at).getTime() - new Date(saves[saves.length - 1].at).getTime();
     const minutes = Math.max(1, Math.round(milliseconds / 60_000));
     return `${minutes} min`;

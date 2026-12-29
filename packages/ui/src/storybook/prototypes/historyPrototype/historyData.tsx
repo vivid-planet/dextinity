@@ -18,7 +18,7 @@ export interface Product {
 
 export type ItemType = "product" | "manufacturer";
 export type ChangeType = "created" | "changed" | "deleted";
-export type ChangeChannel = "app" | "assistant";
+type ChangeChannel = "app" | "assistant";
 
 export interface FieldChange {
     /** The field's label, e.g. "Price (net)". */

@@ -64,7 +64,7 @@ export interface AssetLibraryStore {
 }
 
 /** "Copy to…" of files and folders, for a library whose assets go into other scopes. */
-export interface CopyAssetsTo {
+interface CopyAssetsTo {
     disabled: boolean;
     disabledReason: string;
     /** `onCopied` runs once the copy is done, e.g. to clear the selection. */

@@ -326,7 +326,7 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
                         finalFocus={timeInputRef}
                         labelledBy={clsx(nameId, timeLabelId)}
                     />
-                    <input type="hidden" name={name} value={current == null ? "" : (value ?? "")} />
+                    <input type="hidden" name={name} value={current == null ? "" : (value ?? "")} disabled={disabled} />
                     {clearable && editable && current != null && (
                         <button
                             type="button"

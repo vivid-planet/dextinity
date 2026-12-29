@@ -5,6 +5,8 @@ import { Field } from "../../field/Field";
 import { DatePicker } from "../DatePicker";
 import { DateRangePicker } from "../DateRangePicker";
 import { DateTimePicker } from "../DateTimePicker";
+import { DateTimeRangePicker } from "../DateTimeRangePicker";
+import { TimePicker } from "../TimePicker";
 
 afterEach(cleanup);
 
@@ -192,5 +194,27 @@ describe("DateRangePicker", () => {
 
         expect(screen.getByRole("textbox", { name: "Period Start" })).toBeInTheDocument();
         expect(screen.getByRole("textbox", { name: "Period End" })).toBeInTheDocument();
+    });
+});
+
+describe("disabled date and time pickers", () => {
+    const instant = "2026-11-06T08:30:00.000Z";
+
+    it.each([
+        ["DatePicker", <DatePicker key="picker" name="picker" value="2026-11-06" onChange={vi.fn()} />],
+        ["DateRangePicker", <DateRangePicker key="picker" name="picker" value={{ start: "2026-11-06", end: "2026-11-07" }} onChange={vi.fn()} />],
+        ["DateTimePicker", <DateTimePicker key="picker" name="picker" value={instant} onChange={vi.fn()} />],
+        ["DateTimeRangePicker", <DateTimeRangePicker key="picker" name="picker" value={{ start: instant, end: instant }} onChange={vi.fn()} />],
+        ["TimePicker", <TimePicker key="picker" name="picker" value="08:30" onChange={vi.fn()} />],
+    ])("%s submits no value", (_, picker) => {
+        render(
+            <form aria-label="Form">
+                <Field label="Picker" disabled>
+                    {picker}
+                </Field>
+            </form>,
+        );
+
+        expect([...new FormData(screen.getByRole<HTMLFormElement>("form"))]).toEqual([]);
     });
 });

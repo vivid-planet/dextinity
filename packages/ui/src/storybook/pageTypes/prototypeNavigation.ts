@@ -15,8 +15,7 @@ export interface PrototypeNavigation {
     /** The AI assistant is open; kept across pages, as in the app. */
     assistantOpen?: boolean;
     onAssistantOpenChange?: (open: boolean) => void;
-    /** The prototype's own navigation; without it, `PageTypeShell` shows the career portal's. */
-    navGroups?: SideNavGroup[];
+    navGroups: SideNavGroup[];
     /** The prototype's own scope switcher in the top bar, e.g. one whose scope changes the content; without it, the sample one. */
     scopeSwitcher?: ReactNode;
     /** Sets the guard asked before leaving the current page, `null` to leave freely. Ends with the page. */

@@ -206,6 +206,7 @@
     @include segmentedControl.dark-tokens;
     @include sideNav.dark-tokens;
     @include toast.dark-tokens;
+    @include userMenu.dark-tokens;
 }
 
 @include scope.high-contrast-component-tokens {

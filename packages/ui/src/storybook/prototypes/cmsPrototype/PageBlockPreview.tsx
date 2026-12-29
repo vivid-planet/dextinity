@@ -19,24 +19,32 @@ import { findImage } from "./blockAssets";
 import { buttonIcons } from "./callToActionBlock";
 import styles from "./cmsPrototype.module.scss";
 import { columnTemplate } from "./columnsBlock";
-import { groupMedia, hasGroupMedia, isInverted } from "./contentGroupBlock";
+import { groupMedia, hasGroupMedia } from "./contentGroupBlock";
+import { pickFields } from "./fieldPrefix";
+import { hasStage, heroMediaPrefix } from "./heroBlock";
+import { linkKeys, missingLink } from "./linkBlock";
 import { MediaBlockPreview } from "./MediaBlockPreview";
 import {
     blockLabel,
     type BlockListDefinition,
     blockTypes,
+    contentBlocks,
     fixedSpaceHeight,
     headlineSizes,
-    inlineTextFields,
+    inlineTexts,
     type InsertTarget,
+    isInvertedInside,
     isOnWebsite,
     type ListAddress,
+    mediaItemType,
+    mediaPrefix,
     missingContent,
     nearestSpaceSize,
     type PageBlock,
     type PageBlockType,
     pageListAddress,
     pageListDefinition,
+    pageStage,
     type PreviewDevice,
     previewDevices,
     shownBlocks,
@@ -44,9 +52,12 @@ import {
     spaceHeight,
     spaceStep,
     spacingScale,
+    stageListAddress,
+    stageListDefinition,
 } from "./pageBlocks";
 import { EmptyList, TextPlaceholder } from "./PreviewPlaceholders";
 import { cleanRichText, inlineContent, plainText } from "./richText";
+import { cellKey, columnSizes, isTableEmpty, readTable, tableRecords } from "./tableBlock";
 import { type PreviewDrop, usePreviewDrop } from "./usePreviewDrop";
 
 /** How a change of a space came about: dragging confirms it with a toast, the arrow keys change it step by step without one. */
@@ -61,6 +72,8 @@ interface PreviewProps {
     /** Shows spaces as hatched areas and anchors by their name; without, both are left as empty as on the website. */
     showLayoutHighlights?: boolean;
     onSelect: (id: string) => void;
+    /** Opens a block in the editor without leaving the preview. */
+    onFollow: (id: string) => void;
     onHover: (id: string | null) => void;
     onSpaceChange: (id: string, fields: Record<string, string>, source: SpaceChangeSource) => void;
     blockRef: (id: string) => (element: HTMLElement | null) => void;
@@ -101,6 +114,8 @@ interface RenderState extends PreviewProps {
     /** Where the last block was to be inserted: its + stays until the focus is back on it and has moved on. */
     keptInsertTarget: InsertTarget | null;
     onInsertBlur: () => void;
+    /** The aspect ratio of the gallery around the block. */
+    galleryAspectRatio?: string;
 }
 
 function previewChildren(block: PageBlock, listKey: string, isLiveView = false) {
@@ -232,6 +247,19 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
     const text = (fieldKey: string, as: TextTag, className?: string, attributes?: Record<string, string | undefined>) => (
         <InlineText block={block} fieldKey={fieldKey} as={as} className={className} attributes={attributes} {...props} />
     );
+    const isEditingText = (key: string) => props.editing?.id === block.id && props.editing.fieldKey === key;
+    /** An empty optional text has no place of its own. */
+    const hasText = (key: string) => plainText(block.fields[key]) !== "" || isEditingText(key);
+    const prefix = mediaPrefix(block);
+    const media = prefix != null ? pickFields(block.fields, prefix) : null;
+    const replaceZone = props.dragAsset != null && prefix != null && (
+        <div
+            className={styles.replaceZone}
+            data-over={props.drop != null && "replaceId" in props.drop && props.drop.replaceId === block.id ? "" : undefined}
+        >
+            <span>{props.dragAsset.kind === "video" ? "Show this video here" : "Show this image here"}</span>
+        </div>
+    );
     switch (block.type) {
         case "contentGroup":
             return (
@@ -249,12 +277,11 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
             return <SpacePreview block={block} device={props.device} onChange={props.onSpaceChange} />;
         case "heading": {
             const { eyebrow, htmlTag, size, textAlignment } = block.fields;
-            const fontSize = headlineSizes.find(({ value }) => value === size)?.fontSize ?? 40;
             const isEditingEyebrow = props.editing?.id === block.id && props.editing.fieldKey === "eyebrow";
             return (
                 <div
                     className={styles.previewHeading}
-                    style={{ "--headline-size": `${props.device === "mobile" ? 14 + (fontSize - 14) / 2 : fontSize}px` } as CSSProperties}
+                    style={{ "--headline-size": `${headlineFontSize(size, props.device)}px` } as CSSProperties}
                     data-align={textAlignment}
                 >
                     {(plainText(eyebrow) !== "" || isEditingEyebrow) && text("eyebrow", "p", styles.previewEyebrow)}
@@ -279,14 +306,7 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
         case "media":
             return (
                 <>
-                    {props.dragAsset != null && (
-                        <div
-                            className={styles.replaceZone}
-                            data-over={props.drop != null && "replaceId" in props.drop && props.drop.replaceId === block.id ? "" : undefined}
-                        >
-                            <span>{props.dragAsset.kind === "video" ? "Show this video here" : "Show this image here"}</span>
-                        </div>
-                    )}
+                    {replaceZone}
                     <MediaBlockPreview fields={block.fields} />
                 </>
             );
@@ -328,11 +348,262 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
                 </span>
             );
         }
+        case "accordion":
+            return <div className={styles.previewAccordion}>{children("items")}</div>;
+        case "accordionItem": {
+            // The selected item opens, so its content can be seen and edited
+            const isOpen = block.fields.openByDefault === "true" || props.selectedPathIds.includes(block.id);
+            return (
+                <>
+                    <div className={styles.previewAccordionHead}>
+                        {text("title", headlineTag(block.fields.titleHtmlTag), styles.previewItemTitle)}
+                        <Icon name={isOpen ? "minus" : "plus"} />
+                    </div>
+                    {isOpen && <div className={styles.previewAccordionContent}>{children("content")}</div>}
+                </>
+            );
+        }
+        case "mediaGallery":
+            return <GalleryPreview {...props} block={block} />;
+        case "mediaGalleryItem":
+            return (
+                <>
+                    <div className={styles.previewMediaArea}>
+                        {replaceZone}
+                        <MediaBlockPreview fields={media ?? {}} aspectRatio={props.galleryAspectRatio} />
+                    </div>
+                    {hasText("caption") && text("caption", "p", styles.previewCaption)}
+                </>
+            );
+        case "quote": {
+            const image = findImage(block.fields.image);
+            const isEmpty = !hasText("text") && !hasText("author") && !hasText("role");
+            return (
+                <figure className={styles.previewQuote}>
+                    <span className={styles.quoteMark} aria-hidden>
+                        “
+                    </span>
+                    {text("text", "div", styles.previewQuoteText)}
+                    {(image != null || isEmpty || hasText("author") || hasText("role")) && (
+                        <figcaption>
+                            {image != null && <img src={image.src} alt="" />}
+                            <span className={styles.previewQuoteAuthor}>
+                                {(isEmpty || hasText("author")) && text("author", "strong")}
+                                {(isEmpty || hasText("role")) && text("role", "span")}
+                            </span>
+                        </figcaption>
+                    )}
+                </figure>
+            );
+        }
+        case "table":
+            return <TablePreview {...props} block={block} />;
+        case "teaser":
+            return block.lists.items.length > 0 ? (
+                <div className={styles.previewTeasers} data-device={props.device}>
+                    {children("items")}
+                </div>
+            ) : (
+                children("items")
+            );
+        case "teaserItem": {
+            const isEmpty = !hasText("title") && !hasText("description");
+            const link = pickFields(block.fields, "link.");
+            const hasLink = missingLink(link) == null;
+            return (
+                <>
+                    <div className={styles.previewMediaArea}>
+                        {replaceZone}
+                        <MediaBlockPreview fields={media ?? {}} aspectRatio="16x9" />
+                    </div>
+                    {text("title", headlineTag(block.fields.titleHtmlTag), styles.previewItemTitle)}
+                    {(isEmpty || hasText("description")) && text("description", "p", styles.previewTeaserText)}
+                    {hasLink && hasText("linkText") && (
+                        <span className={styles.previewTeaserLink}>
+                            <Icon
+                                name={link.activeType === "external" && link[linkKeys.openInNewWindow] === "true" ? "external-link" : "arrow-right"}
+                            />
+                            {text("linkText", "span")}
+                        </span>
+                    )}
+                </>
+            );
+        }
+        case "billboardTeaser":
+        case "stage": {
+            if (!hasStage(block.fields)) {
+                return null;
+            }
+            const { htmlTag, size, overlay, alignment = "center", displayMode, activeType } = block.fields;
+            return (
+                <div className={styles.previewHero} data-mode={block.type === "stage" ? "stage" : displayMode} data-device={props.device}>
+                    <div className={styles.previewGroupMedia} aria-hidden>
+                        <MediaBlockPreview fields={pickFields(block.fields, heroMediaPrefix)} isBackground />
+                        <span style={{ opacity: Number(overlay) / 100 }} />
+                    </div>
+                    {replaceZone}
+                    <div
+                        className={styles.previewHeading}
+                        data-align={alignment}
+                        style={{ "--headline-size": `${headlineFontSize(size, props.device)}px` } as CSSProperties}
+                    >
+                        {hasText("eyebrow") && text("eyebrow", "p", styles.previewEyebrow)}
+                        {(hasText("headline") || !hasText("text")) && text("headline", headlineTag(htmlTag), styles.previewHeadline)}
+                        {hasText("text") && text("text", "div", styles.previewRichText)}
+                    </div>
+                    {block.lists.callToActions.length > 0 && (
+                        <div className={styles.previewButtons} data-align={alignment}>
+                            {children("callToActions")}
+                        </div>
+                    )}
+                    {activeType === "logoStage" && (
+                        <div className={styles.previewLogoArea}>
+                            {hasText("logoText") && text("logoText", "p", styles.previewEyebrow)}
+                            {block.lists.logos.length > 0 ? <div className={styles.previewLogos}>{children("logos")}</div> : children("logos")}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+        case "logo":
+            return (
+                <>
+                    {replaceZone}
+                    <MediaBlockPreview fields={media ?? {}} isBackground />
+                </>
+            );
         case "anchor":
             return (
                 <span className={styles.previewAnchor}>#{block.fields.name === "" ? <TextPlaceholder widths={["56px"]} /> : block.fields.name}</span>
             );
     }
+}
+
+function headlineFontSize(size: string, device: PreviewDevice) {
+    const fontSize = headlineSizes.find(({ value }) => value === size)?.fontSize ?? 40;
+    return device === "mobile" ? 14 + (fontSize - 14) / 2 : fontSize;
+}
+
+/** A gallery with one item at a time, as on the website. It follows the selection, so the opened item is the one to see. */
+function GalleryPreview({ block, ...props }: RenderState & { block: PageBlock }) {
+    const [list] = blockTypes.mediaGallery.lists ?? [];
+    const items = previewChildren(block, list.key, props.isLiveView);
+    const selectedItemId = items.find(({ id }) => props.selectedPathIds.includes(id))?.id;
+    const [shownId, setShownId] = useState(selectedItemId);
+    const [followedId, setFollowedId] = useState(selectedItemId);
+    if (selectedItemId !== followedId) {
+        setFollowedId(selectedItemId);
+        setShownId(selectedItemId ?? shownId);
+    }
+    const index = Math.max(
+        0,
+        items.findIndex(({ id }) => id === shownId),
+    );
+    const go = (step: number) => (event: MouseEvent) => {
+        event.stopPropagation();
+        const { id } = items[(index + step + items.length) % items.length];
+        setShownId(id);
+        // The open item follows, so the fields never belong to one that isn't shown
+        if (selectedItemId != null) {
+            props.onFollow(id);
+        }
+    };
+    return (
+        <>
+            <PreviewBlocks
+                {...props}
+                galleryAspectRatio={block.fields.aspectRatio}
+                address={{ parentId: block.id, listKey: list.key }}
+                list={list}
+                allBlocks={shownBlocks(block, list)}
+                blocks={items.slice(index, index + 1)}
+            />
+            {items.length > 1 && (
+                <div className={styles.previewGalleryControls}>
+                    <button type="button" aria-label="Previous item" onClick={go(-1)}>
+                        <Icon name="chevron-left" />
+                    </button>
+                    <span>
+                        {index + 1} of {items.length}
+                    </span>
+                    <button type="button" aria-label="Next item" onClick={go(1)}>
+                        <Icon name="chevron-right" />
+                    </button>
+                </div>
+            )}
+        </>
+    );
+}
+
+/** A table, or on small screens what was chosen for them, whose cells can be edited in place. */
+function TablePreview({ block, ...props }: RenderState & { block: PageBlock }) {
+    const { fields } = block;
+    const { columns, rows } = readTable(fields);
+    const isEmpty = isTableEmpty(fields);
+    const { responsiveBehavior } = fields;
+    const cell = (key: string, isRepeated = false) => {
+        const isEditing = props.editing?.id === block.id && props.editing.fieldKey === key;
+        if (isRepeated) {
+            // Only the first one can be edited, as the focus can't be in all of them
+            return (
+                <div
+                    data-text-field={key}
+                    className={styles.previewRichText}
+                    dangerouslySetInnerHTML={{ __html: cleanRichText(fields[key] ?? "") }}
+                />
+            );
+        }
+        // An empty cell is nothing unusual, so only a new table has placeholders
+        return !isEmpty && !isEditing && plainText(fields[key]) === "" ? (
+            <div data-text-field={key} className={styles.previewEmptyCell} />
+        ) : (
+            <InlineText {...props} block={block} fieldKey={key} as="div" className={styles.previewRichText} />
+        );
+    };
+    if (props.device === "mobile" && (responsiveBehavior === "listByRow" || responsiveBehavior === "listByColumn")) {
+        const records = tableRecords(fields, responsiveBehavior === "listByRow" ? "row" : "column");
+        if (records.length > 0) {
+            return (
+                <div className={styles.previewRecords}>
+                    {records.map(({ id, entries }, recordIndex) => (
+                        <dl key={id}>
+                            {entries.map(({ label, value }) => (
+                                <div key={value.key} data-highlighted={value.highlighted ? "" : undefined}>
+                                    <dt>{cell(label.key, recordIndex > 0)}</dt>
+                                    <dd>{cell(value.key)}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    ))}
+                </div>
+            );
+        }
+    }
+    const isSqueezed = props.device === "mobile" && responsiveBehavior === "none";
+    const widths = columns.map(({ size }) => columnSizes.find(({ value }) => value === size)?.minWidth ?? 150);
+    const totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    return (
+        <div className={styles.previewTable}>
+            <table style={{ minInlineSize: isSqueezed ? undefined : totalWidth }}>
+                <colgroup>
+                    {columns.map(({ id }, index) => (
+                        <col key={id} style={{ inlineSize: `${(widths[index] / totalWidth) * 100}%` }} />
+                    ))}
+                </colgroup>
+                <tbody>
+                    {rows.map((row) => (
+                        <tr key={row.id}>
+                            {columns.map((column) => (
+                                <td key={column.id} data-highlighted={row.highlighted || column.highlighted ? "" : undefined}>
+                                    {cell(cellKey(row.id, column.id))}
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
 }
 
 type TextTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "div" | "strong" | "span";
@@ -349,6 +620,9 @@ const textPlaceholderWidths: Record<string, string[]> = {
     fact: ["50%"],
     label: ["70%"],
     description: ["90%", "60%"],
+    title: ["60%"],
+    author: ["120px"],
+    role: ["80px"],
 };
 
 /**
@@ -370,7 +644,7 @@ function InlineText({
     const isEditing = editing?.id === block.id && editing.fieldKey === fieldKey;
     // While typing, the element keeps the text it started with, so React doesn't touch what the user changed in it
     const value = isEditing ? editing.startText : (block.fields[fieldKey] ?? "");
-    const definition = inlineTextFields[block.type]?.find(({ key }) => key === fieldKey);
+    const definition = inlineTexts(block)?.find(({ key }) => key === fieldKey);
     const richText = definition?.richText;
     const isEmpty = (richText != null ? plainText(value) : value.trim()) === "";
     const html = richText === "blocks" ? cleanRichText(value) : richText === "line" ? inlineContent(value) : null;
@@ -513,13 +787,13 @@ function PreviewBlock({
             data-type={block.type}
             data-column={block.type === "column" ? index + 1 : undefined}
             data-background={block.type === "contentGroup" ? block.fields.backgroundColor : undefined}
-            data-inverted={block.type === "contentGroup" && isInverted(block.fields) ? "" : undefined}
+            data-inverted={isInvertedInside(block) ? "" : undefined}
             data-selected={isSelected ? "" : undefined}
             data-hovered={isHovered ? "" : undefined}
             data-hidden={!block.visible ? "" : undefined}
             data-incomplete={missing != null ? "" : undefined}
             data-dimmed={isDimmed ? "" : undefined}
-            title={inlineTextFields[block.type] != null && !props.isLiveView ? "Double-click to edit the text" : undefined}
+            title={inlineTexts(block) != null && !props.isLiveView ? "Double-click to edit the text" : undefined}
             onClick={(event: MouseEvent) => {
                 event.stopPropagation();
                 // Links lead nowhere here
@@ -529,7 +803,7 @@ function PreviewBlock({
                 props.onSelect(block.id);
             }}
             onDoubleClick={(event: MouseEvent) => {
-                const texts = inlineTextFields[block.type];
+                const texts = inlineTexts(block);
                 if (texts != null && !props.isLiveView && props.editing?.id !== block.id) {
                     event.stopPropagation();
                     const clicked =
@@ -602,6 +876,8 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
 
     const pageRef = useRef<HTMLDivElement>(null);
     const { dragType } = props;
+    const stage = pageStage(blocks);
+    const pageBlocks = contentBlocks(blocks);
     const drop = usePreviewDrop({
         pageRef,
         blocks,
@@ -610,6 +886,20 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
         onInsert: ({ address, index, list }) => props.onDropType(address, index, list),
         onReplaceMedia: props.onReplaceMedia,
     });
+    const renderState: RenderState = {
+        ...props,
+        drop,
+        editing,
+        onEditingChange: setEditing,
+        keptInsertTarget,
+        onInsertBlur: () => {
+            if (insertTarget == null) {
+                setKeptInsertTarget(null);
+            }
+        },
+        selectedPathIds,
+        isInsideSelected: false,
+    };
     return (
         <div
             ref={pageRef}
@@ -618,23 +908,15 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
             data-highlights={props.showLayoutHighlights ? "" : undefined}
             onMouseLeave={() => props.onHover(null)}
         >
+            {stage != null && hasStage(stage.fields) && (isOnWebsite(stage) || !props.isLiveView) && (
+                <PreviewBlock {...renderState} block={stage} address={stageListAddress} list={stageListDefinition} index={0} />
+            )}
             <PreviewBlocks
-                {...props}
-                drop={drop}
-                editing={editing}
-                onEditingChange={setEditing}
-                keptInsertTarget={keptInsertTarget}
-                onInsertBlur={() => {
-                    if (insertTarget == null) {
-                        setKeptInsertTarget(null);
-                    }
-                }}
-                selectedPathIds={selectedPathIds}
-                isInsideSelected={false}
+                {...renderState}
                 address={pageListAddress}
                 list={pageListDefinition}
-                allBlocks={blocks}
-                blocks={blocks.filter((block) => isOnWebsite(block) || !props.isLiveView)}
+                allBlocks={pageBlocks}
+                blocks={pageBlocks.filter((block) => isOnWebsite(block) || !props.isLiveView)}
             />
             {dragType != null && drop != null && "insert" in drop && (
                 <div
@@ -651,7 +933,7 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
                     }
                 >
                     <span>
-                        {blockTypes[dragType].label}
+                        {blockTypes[(props.dragAsset != null ? mediaItemType(drop.insert.list) : undefined) ?? dragType].label}
                         {drop.mark.height != null && ` · ${props.getPlace(drop.insert, dragType)}`}
                     </span>
                 </div>

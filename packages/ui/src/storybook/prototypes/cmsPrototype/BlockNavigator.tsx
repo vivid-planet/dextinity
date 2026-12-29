@@ -97,8 +97,10 @@ interface BlockNavigatorProps {
     changedIds: Set<string>;
     /** Whether the blocks' errors are shown, i.e. after saving was tried. */
     showErrors?: boolean;
-    /** The open block and the blocks it is in, outermost first; empty on the page's level. */
+    /** The open block and the blocks it is in below the root, outermost first; empty on the root's level. */
     openPath: PageBlock[];
+    /** Where the open block's path starts: the page, or the stage with its own blocks. */
+    root: { label: string; id: string | null };
     onOpen: (id: string | null) => void;
     onHover: (id: string | null) => void;
     /** Whether the finder is open, e.g. from `BlockNavigatorTools`. */
@@ -119,6 +121,7 @@ export function BlockNavigator({
     changedIds,
     showErrors,
     openPath,
+    root,
     onOpen,
     onHover,
     isOpen,
@@ -243,7 +246,7 @@ export function BlockNavigator({
                             size="small"
                             aria-label="Up one level"
                             disabled={openPath.length === 0}
-                            onClick={() => onOpen(openPath.at(-2)?.id ?? null)}
+                            onClick={() => onOpen(openPath.at(-2)?.id ?? root.id)}
                         >
                             <Icon name="arrow-up" />
                         </IconButton>
@@ -254,7 +257,7 @@ export function BlockNavigator({
                             maxItems={4}
                             labels={{ breadcrumbs: "Open block" }}
                             items={[
-                                { label: "Page", onClick: () => onOpen(null) },
+                                { label: root.label, onClick: () => onOpen(root.id) },
                                 ...openPath.map((block) => ({ label: blockLabel(block), onClick: () => onOpen(block.id) })),
                             ]}
                         />

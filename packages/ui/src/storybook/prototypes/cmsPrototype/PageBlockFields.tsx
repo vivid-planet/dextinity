@@ -1,4 +1,4 @@
-import { createContext, type CSSProperties, type KeyboardEvent, type ReactNode, useContext, useRef, useState } from "react";
+import { createContext, type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, useContext, useRef, useState } from "react";
 
 import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
@@ -16,15 +16,18 @@ import { Section } from "../../../components/section/Section";
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../components/select/Select";
 import { Slider } from "../../../components/slider/Slider";
+import { Switch } from "../../../components/switch/Switch";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
-import { findImage, isVectorImage, takeLibraryAsset } from "./blockAssets";
+import { findImage, isPixelImage, isVectorImage, takeLibraryAsset } from "./blockAssets";
 import { blockTypeDragFormat } from "./BlockGallery";
 import { BlockSelectionActions } from "./BlockSelectionActions";
 import styles from "./cmsPrototype.module.scss";
-import { useAnchorNameNote } from "./LinkFields";
+import { pickFields, prefixFields } from "./fieldPrefix";
+import { hasStage } from "./heroBlock";
+import { LinkFields, useAnchorNameNote } from "./LinkFields";
 import { AssetDropArea, AssetPicker, MediaBlockFields } from "./MediaBlockFields";
-import { CallToActionFields, ColumnsFields, ContentGroupFields } from "./OwnBlockFields";
+import { CallToActionFields, ColumnsFields, ContentGroupFields, OverlayField } from "./OwnBlockFields";
 import {
     blockError,
     type BlockFieldDefinition,
@@ -39,6 +42,7 @@ import {
     getOwnErrors,
     isOnWebsite,
     type ListAddress,
+    mediaItemType,
     missingContent,
     type PageBlock,
     type PageBlockType,
@@ -50,6 +54,7 @@ import {
     takesNewBlock,
 } from "./pageBlocks";
 import { RichTextField } from "./RichTextField";
+import { TableBlockFields } from "./TableBlockFields";
 
 /** What the block lists and fields change; the editor applies it to the page's blocks. */
 export interface PageBlockActions {
@@ -256,7 +261,7 @@ export function BlockListEditor({
     /** Shown in the list's header while no block is checked, e.g. the editor's tools on the page's level. */
     headerActions?: ReactNode;
 }) {
-    const { actions, clipboard, hoveredIds, showErrors, changedIds, rowRef, dragType } = useBlockEditor();
+    const { actions, clipboard, hoveredIds, showErrors, changedIds, rowRef, dragType, dragAsset } = useBlockEditor();
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
     const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -352,7 +357,10 @@ export function BlockListEditor({
             }
             onReorder={canChange ? (fromIndex, toIndex) => actions.reorder(address, fromIndex, toIndex) : undefined}
             acceptsDrop={({ types }) =>
-                canChange && dragType != null && takesNewBlock(address, list, blocks, dragType) && types.includes(blockTypeDragFormat)
+                canChange &&
+                dragType != null &&
+                (takesNewBlock(address, list, blocks, dragType) || (dragAsset != null && mediaItemType(list) != null)) &&
+                types.includes(blockTypeDragFormat)
             }
             onInsertDrop={(index) => actions.insertDragged(address, index, list)}
             onClickCapture={(event) => {
@@ -435,6 +443,17 @@ function BlockFieldControl({
         case "segmented":
             control = <SegmentedControl aria-label={field.label} value={value} onChange={onChange} options={field.options} />;
             break;
+        case "image":
+            control = <AssetPicker kind="image" value={findImage(value)} placeholder="No image" isPossible={isPixelImage} onChange={onChange} />;
+            break;
+        case "switch":
+            return (
+                <Switch name={name} description={field.description} checked={value === "true"} onChange={(isOn) => onChange(isOn ? "true" : "")}>
+                    {field.label}
+                </Switch>
+            );
+        case "overlay":
+            return <OverlayField value={value} onChange={onChange} />;
     }
     const labeled = (
         <Field
@@ -447,10 +466,11 @@ function BlockFieldControl({
             {control}
         </Field>
     );
-    if (field.kind === "icon") {
+    if (field.kind === "icon" || field.kind === "image") {
+        const isPossible = field.kind === "icon" ? isVectorImage : isPixelImage;
         return (
             <AssetDropArea
-                isPossible={dragAsset?.kind === "image" && isVectorImage(dragAsset)}
+                isPossible={dragAsset?.kind === "image" && isPossible(dragAsset)}
                 onDrop={() => dragAsset != null && onChange(takeLibraryAsset(dragAsset).id)}
             >
                 {labeled}
@@ -552,6 +572,9 @@ function SpaceFields({ block }: { block: PageBlock }) {
 
 /** The state of a block's visibility, with its ancestors in mind. */
 function visibilityText(block: PageBlock, isHiddenByParent: boolean) {
+    if (block.type === "stage" && !hasStage(block.fields)) {
+        return "The page has no stage";
+    }
     if (isHiddenByParent) {
         return "Hidden by a parent block";
     }
@@ -574,13 +597,14 @@ export function PageBlockFields({
     block: PageBlock;
     place: BlockPlace;
     isHiddenByParent: boolean;
-    /** Whether the block is inside a dark content group. */
+    /** Whether the block is on something dark, e.g. a dark content group. */
     isInverted?: boolean;
 }) {
     const { actions, showErrors, dragAsset } = useBlockEditor();
     const definition = blockTypes[block.type];
     const errors = getOwnErrors(block);
-    const shownFields = definition.fields.filter((field) => field.isShown?.(block.fields) ?? true);
+    const lists = definition.lists ?? [];
+    const sections = definition.sections ?? [{ keys: [...definition.fields, ...lists].map(({ key }) => key) }];
     const ownFieldsProps = {
         id: block.id,
         fields: block.fields,
@@ -590,6 +614,51 @@ export function PageBlockFields({
         onChange: (fields: Record<string, string>) => actions.changeFields(block.id, fields),
         onChangeUndoable: (fields: Record<string, string>, message: string) => actions.changeFieldsUndoable(block.id, fields, message),
     };
+
+    /** Fields of another kind of block keep the names they have there, so they change together. */
+    function renderField(field: BlockFieldDefinition) {
+        const { key } = field;
+        const fieldId = `${block.id}-${key}`;
+        const part = pickFields(block.fields, key);
+        const withPart = (changed: Record<string, string>) => ({ ...block.fields, ...prefixFields(changed, key) });
+        switch (field.kind) {
+            case "media":
+                return (
+                    <MediaBlockFields
+                        id={fieldId}
+                        isBackground
+                        fields={part}
+                        showErrors={showErrors}
+                        dragAsset={dragAsset}
+                        onChange={(changed) => actions.changeFields(block.id, withPart(changed))}
+                        onDropMedia={(asset) => actions.replaceMedia(block.id, asset)}
+                        onMoveVideo={(changed, message) => actions.changeFieldsUndoable(block.id, withPart(changed), message)}
+                    />
+                );
+            case "link":
+                return (
+                    <LinkFields
+                        id={fieldId}
+                        isExternal={field.isExternal}
+                        fields={part}
+                        showErrors={showErrors}
+                        onChange={(changed) => actions.changeFields(block.id, withPart(changed))}
+                    />
+                );
+            case "table":
+                return <TableBlockFields key={block.id} {...ownFieldsProps} />;
+            default:
+                return (
+                    <BlockFieldControl
+                        block={block}
+                        field={field}
+                        error={errors[key]}
+                        onChange={(value) => actions.changeFields(block.id, { ...block.fields, [key]: value })}
+                    />
+                );
+        }
+    }
+
     return (
         <div className={styles.blockFields}>
             <div className={styles.openBlockHead}>
@@ -602,47 +671,50 @@ export function PageBlockFields({
                         {visibilityText(block, isHiddenByParent)}
                     </span>
                 </span>
-                <span className={styles.openBlockActions}>
-                    <Tooltip content={block.visible ? "Hide · not shown on the website" : "Show on the website"}>
-                        <IconButton
-                            variant="text"
-                            color="secondary"
-                            size="small"
-                            aria-label="Hide"
-                            aria-pressed={!block.visible}
-                            onClick={() => actions.setVisible([block.id], !block.visible)}
-                        >
-                            <Icon name={block.visible ? "eye" : "eye-off"} />
-                        </IconButton>
-                    </Tooltip>
-                    <span className={styles.siblingNavigation}>
-                        <Tooltip content="Previous block · ⌥↑">
+                {/* The page has its stage at a fixed place, or none */}
+                {block.type !== "stage" && (
+                    <span className={styles.openBlockActions}>
+                        <Tooltip content={block.visible ? "Hide · not shown on the website" : "Show on the website"}>
                             <IconButton
                                 variant="text"
                                 color="secondary"
                                 size="small"
-                                aria-label="Previous block"
-                                disabled={place.previousId == null}
-                                onClick={() => place.previousId != null && actions.open(place.previousId)}
+                                aria-label="Hide"
+                                aria-pressed={!block.visible}
+                                onClick={() => actions.setVisible([block.id], !block.visible)}
                             >
-                                <Icon name="chevron-up" />
+                                <Icon name={block.visible ? "eye" : "eye-off"} />
                             </IconButton>
                         </Tooltip>
-                        <Tooltip content="Next block · ⌥↓">
-                            <IconButton
-                                variant="text"
-                                color="secondary"
-                                size="small"
-                                aria-label="Next block"
-                                disabled={place.nextId == null}
-                                onClick={() => place.nextId != null && actions.open(place.nextId)}
-                            >
-                                <Icon name="chevron-down" />
-                            </IconButton>
-                        </Tooltip>
+                        <span className={styles.siblingNavigation}>
+                            <Tooltip content="Previous block · ⌥↑">
+                                <IconButton
+                                    variant="text"
+                                    color="secondary"
+                                    size="small"
+                                    aria-label="Previous block"
+                                    disabled={place.previousId == null}
+                                    onClick={() => place.previousId != null && actions.open(place.previousId)}
+                                >
+                                    <Icon name="chevron-up" />
+                                </IconButton>
+                            </Tooltip>
+                            <Tooltip content="Next block · ⌥↓">
+                                <IconButton
+                                    variant="text"
+                                    color="secondary"
+                                    size="small"
+                                    aria-label="Next block"
+                                    disabled={place.nextId == null}
+                                    onClick={() => place.nextId != null && actions.open(place.nextId)}
+                                >
+                                    <Icon name="chevron-down" />
+                                </IconButton>
+                            </Tooltip>
+                        </span>
+                        <BlockMenu block={block} place={place} />
                     </span>
-                    <BlockMenu block={block} place={place} />
-                </span>
+                )}
             </div>
             {block.type === "space" && <SpaceFields block={block} />}
             {block.type === "columns" && (
@@ -665,18 +737,29 @@ export function PageBlockFields({
                     onMoveVideo={(fields, message) => actions.changeFieldsUndoable(block.id, fields, message)}
                 />
             )}
-            {shownFields.map((field) => (
-                <BlockFieldControl
-                    key={field.key}
-                    block={block}
-                    field={field}
-                    error={errors[field.key]}
-                    onChange={(value) => actions.changeFields(block.id, { ...block.fields, [field.key]: value })}
-                />
-            ))}
-            {(definition.lists ?? []).map((list) => (
-                <NestedList key={list.key} block={block} list={list} />
-            ))}
+            {sections.map(({ title, keys }) => {
+                const contents = keys.flatMap((key) => {
+                    const field = definition.fields.find((candidate) => candidate.key === key);
+                    const list = lists.find((candidate) => candidate.key === key);
+                    if (!((field ?? list)?.isShown?.(block.fields) ?? true)) {
+                        return [];
+                    }
+                    return [
+                        <Fragment key={key}>
+                            {field != null && renderField(field)}
+                            {list != null && <NestedList block={block} list={list} />}
+                        </Fragment>,
+                    ];
+                });
+                if (title == null || contents.length === 0) {
+                    return contents;
+                }
+                return (
+                    <Section key={title} title={title} gap="fields" slots={{ title: "h3" }} className={styles.groupSettings}>
+                        {contents}
+                    </Section>
+                );
+            })}
             {/* The blocks inside are what editors come for, the settings change rarely */}
             {block.type === "contentGroup" && (
                 <Section title="Settings" gap="fields" slots={{ title: "h3" }} className={styles.groupSettings}>
@@ -688,9 +771,11 @@ export function PageBlockFields({
 }
 
 function NestedList({ block, list }: { block: PageBlock; list: BlockListDefinition }) {
+    const blocks = shownBlocks(block, list);
+    const note = list.note?.(blocks);
     return (
-        <Field label={list.label} layout="group">
-            <BlockListEditor key={block.id} address={{ parentId: block.id, listKey: list.key }} list={list} blocks={shownBlocks(block, list)} />
+        <Field label={list.label} layout="group" state={note != null ? "warning" : "default"} validationMessage={note}>
+            <BlockListEditor key={block.id} address={{ parentId: block.id, listKey: list.key }} list={list} blocks={blocks} />
         </Field>
     );
 }

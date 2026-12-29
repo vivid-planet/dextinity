@@ -7,11 +7,40 @@ import { findImage } from "./blockAssets";
 import { completeCallToAction, createCallToActionFields, linkPrefix, missingCallToAction, validateCallToAction } from "./callToActionBlock";
 import type { Asset } from "./cmsData";
 import { columnCount, columnLayout, defaultColumnLayouts } from "./columnsBlock";
-import { anchorNameError, createContentGroupFields, groupMediaPrefix, groupSummary, groupThumbnail, validateContentGroup } from "./contentGroupBlock";
+import {
+    anchorNameError,
+    createContentGroupFields,
+    groupMediaPrefix,
+    groupSummary,
+    groupThumbnail,
+    isInverted,
+    validateContentGroup,
+} from "./contentGroupBlock";
 import { pickFields, prefixFields } from "./fieldPrefix";
-import { groupAnchorPrefix, linkKeys, linkSummary } from "./linkBlock";
-import { activeMediaType, createMediaFields, mediaSourceKeys, mediaSummary, mediaThumbnail, missingMedia, validateMedia } from "./mediaBlock";
+import { createHeroFields, hasStage, heroMediaPrefix, minLogoCount, missingHero, stageTypes } from "./heroBlock";
+import { completeLink, createLinkFields, groupAnchorPrefix, linkKeys, linkSummary, validateLink } from "./linkBlock";
+import {
+    activeMediaType,
+    aspectRatioLabel,
+    aspectRatios,
+    createMediaFields,
+    mediaSourceKeys,
+    mediaSummary,
+    mediaThumbnail,
+    missingMedia,
+    validateMedia,
+} from "./mediaBlock";
 import { bulletList, paragraphs, plainText } from "./richText";
+import {
+    cellKeys,
+    createTable,
+    createTableFields,
+    isTableEmpty,
+    responsiveBehaviors,
+    tableSummary,
+    tableTitle,
+    withoutUnusedCells,
+} from "./tableBlock";
 
 export type PageBlockType =
     | "contentGroup"
@@ -25,7 +54,18 @@ export type PageBlockType =
     | "keyFact"
     | "callToActionList"
     | "callToAction"
-    | "anchor";
+    | "anchor"
+    | "accordion"
+    | "accordionItem"
+    | "mediaGallery"
+    | "mediaGalleryItem"
+    | "quote"
+    | "table"
+    | "teaser"
+    | "teaserItem"
+    | "billboardTeaser"
+    | "stage"
+    | "logo";
 
 /**
  * A block of the page. Its fields are plain strings, so the editor can render and validate them from the block type's definition;
@@ -50,26 +90,33 @@ interface FieldDefinitionBase {
 }
 
 /** What a rich text allows: a headline is one line with highlights, a text has everything. */
-export type RichTextVariant = "eyebrow" | "headline" | "text" | "description";
+export type RichTextVariant = "eyebrow" | "headline" | "text" | "description" | "quote" | "cell";
 
 export type BlockFieldDefinition = FieldDefinitionBase &
     (
         | { kind: "text" }
         | { kind: "richText"; variant: RichTextVariant }
-        | { kind: "icon" }
+        | { kind: "icon" | "image" | "switch" | "overlay" | "table" }
         | { kind: "select" | "segmented"; options: { value: string; label: string; icon?: ReactNode }[] }
+        /** Fields of another kind of block, whose keys start with this field's key. */
+        | { kind: "media" }
+        | { kind: "link"; isExternal?: boolean }
     );
 
 export interface BlockListDefinition {
     key: string;
     label: string;
     /** What the list's texts call an entry: "block" in lists that take several kinds. */
-    itemNoun: "block" | "column" | "fact" | "button";
+    itemNoun: "block" | "column" | "fact" | "button" | "item" | "teaser" | "logo" | "stage";
     allowedTypes: PageBlockType[];
     /** The blocks are given by the parent, e.g. the columns of a columns block: no adding, moving, or deleting. */
     isFixed?: boolean;
     /** How many of the blocks are in use, e.g. one of two columns; the others keep their content but aren't shown. */
     shownCount?: (fields: Record<string, string>) => number;
+    /** Shows the list only while this returns `true`, e.g. the logos of a stage with logos. */
+    isShown?: (fields: Record<string, string>) => boolean;
+    /** What to consider about the blocks, e.g. that there are too few. */
+    note?: (blocks: PageBlock[]) => string | undefined;
     /** Says that the website leaves the block out while no block of the list is shown there. */
     missingMessage?: string;
 }
@@ -82,6 +129,8 @@ export interface BlockTypeDefinition {
     keywords?: string[];
     fields: BlockFieldDefinition[];
     lists?: BlockListDefinition[];
+    /** The order of the fields and lists by their keys, in parts with a title. Without it, the lists follow the fields. */
+    sections?: { title?: string; keys: string[] }[];
     create: () => Pick<PageBlock, "fields" | "lists">;
     /** The block's own text as its title in the block list, instead of its type. */
     title?: (block: PageBlock) => string | undefined;
@@ -177,8 +226,84 @@ export const headlineSizes = [
     { value: "size350", label: "350", fontSize: 18 },
 ];
 
-const contentTypes: PageBlockType[] = ["space", "heading", "richText", "columns", "media", "keyFacts", "callToActionList", "anchor"];
-const columnContentTypes: PageBlockType[] = ["space", "heading", "richText", "media", "callToActionList", "anchor"];
+const contentTypes: PageBlockType[] = [
+    "space",
+    "heading",
+    "richText",
+    "columns",
+    "accordion",
+    "quote",
+    "table",
+    "media",
+    "mediaGallery",
+    "teaser",
+    "keyFacts",
+    "callToActionList",
+    "anchor",
+];
+const columnContentTypes: PageBlockType[] = [
+    "space",
+    "heading",
+    "richText",
+    "accordion",
+    "quote",
+    "media",
+    "mediaGallery",
+    "callToActionList",
+    "anchor",
+];
+const accordionContentTypes: PageBlockType[] = ["richText", "space", "heading", "callToActionList"];
+
+const headingLevels = ["1", "2", "3", "4", "5", "6"].map((level) => ({ value: `h${level}`, label: `Heading ${level}` }));
+
+const levelField: BlockFieldDefinition = {
+    key: "htmlTag",
+    label: "Level",
+    description: "The outline for screen readers and search engines. It doesn’t change the look.",
+    kind: "select",
+    options: headingLevels,
+};
+
+const sizeField: BlockFieldDefinition = {
+    key: "size",
+    label: "Size",
+    kind: "select",
+    options: headlineSizes.map(({ value, label, fontSize }) => ({ value, label: `${label} · ${fontSize} px on desktop` })),
+};
+
+const titleTagField: BlockFieldDefinition = { ...levelField, key: "titleHtmlTag", label: "Title level" };
+
+const heroFields: BlockFieldDefinition[] = [
+    { key: heroMediaPrefix, label: "Media", kind: "media", isNeeded: true },
+    { key: "overlay", label: "Overlay", kind: "overlay" },
+    { key: "eyebrow", label: "Eyebrow", kind: "richText", variant: "eyebrow" },
+    { key: "headline", label: "Headline", kind: "richText", variant: "headline", isNeeded: true },
+    { key: "text", label: "Text", kind: "richText", variant: "text" },
+    levelField,
+    sizeField,
+];
+
+const buttonsList: BlockListDefinition = { key: "callToActions", label: "Buttons", itemNoun: "button", allowedTypes: ["callToAction"] };
+
+const heroContentKeys = ["eyebrow", "headline", "text", buttonsList.key];
+
+function heroText({ fields }: PageBlock) {
+    return `${plainText(fields.eyebrow)} ${plainText(fields.headline)} ${plainText(fields.text)} ${mediaSummary(pickFields(fields, heroMediaPrefix))}`;
+}
+
+function countLabel(count: number, noun: string) {
+    return `${count} ${count === 1 ? noun : `${noun}s`}`;
+}
+
+/** The titles of a block's parts as its own title, e.g. of the teasers. */
+function joinTexts(blocks: PageBlock[], key: string) {
+    return (
+        blocks
+            .map((block) => block.fields[key].trim())
+            .filter((text) => text !== "")
+            .join(", ") || undefined
+    );
+}
 
 function newBlock(type: PageBlockType, fields: Record<string, string> = {}, lists: Record<string, PageBlock[]> = {}): PageBlock {
     const base = blockTypes[type].create();
@@ -203,7 +328,7 @@ const blockCategories: BlockPickerCategory[] = [
 ];
 
 /** The types that can be added on their own, i.e. not the parts of another block like a column. */
-export const insertableTypes: PageBlockType[] = ["contentGroup", ...contentTypes];
+export const insertableTypes: PageBlockType[] = ["contentGroup", "billboardTeaser", ...contentTypes];
 
 export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
     contentGroup: {
@@ -240,19 +365,8 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         fields: [
             { key: "eyebrow", label: "Eyebrow", kind: "richText", variant: "eyebrow" },
             { key: "headline", label: "Headline", kind: "richText", variant: "headline", isNeeded: true },
-            {
-                key: "htmlTag",
-                label: "Level",
-                description: "The outline for screen readers and search engines. It doesn’t change the look.",
-                kind: "select",
-                options: ["1", "2", "3", "4", "5", "6"].map((level) => ({ value: `h${level}`, label: `Heading ${level}` })),
-            },
-            {
-                key: "size",
-                label: "Size",
-                kind: "select",
-                options: headlineSizes.map(({ value, label, fontSize }) => ({ value, label: `${label} · ${fontSize} px on desktop` })),
-            },
+            levelField,
+            sizeField,
             { key: "textAlignment", label: "Alignment", kind: "segmented", options: textAlignments.slice(0, 2) },
         ],
         create: () => ({ fields: { eyebrow: "", headline: "", htmlTag: "h2", size: "size600", textAlignment: "left" }, lists: {} }),
@@ -365,7 +479,7 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
         category: "navigation",
         keywords: ["button", "link", "cta"],
         fields: [{ key: "alignment", label: "Alignment", kind: "segmented", options: textAlignments.slice(0, 3) }],
-        lists: [{ key: "callToActions", label: "Buttons", itemNoun: "button", allowedTypes: ["callToAction"], missingMessage: "No finished button" }],
+        lists: [{ ...buttonsList, missingMessage: "No finished button" }],
         create: () => ({ fields: { alignment: "left" }, lists: { callToActions: [newBlock("callToAction")] } }),
         opensFirstItem: true,
         title: (block) =>
@@ -407,7 +521,289 @@ export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
             return error != null ? { name: error } : {};
         },
     },
+    accordion: {
+        label: "Accordion",
+        description: "Titles that open to show more, e.g. questions and answers",
+        icon: <Icon name="list-check" />,
+        category: "text",
+        keywords: ["faq", "questions", "collapse", "expand"],
+        fields: [],
+        lists: [{ key: "items", label: "Items", itemNoun: "item", allowedTypes: ["accordionItem"], missingMessage: "No finished item" }],
+        create: () => ({ fields: {}, lists: { items: [newBlock("accordionItem")] } }),
+        opensFirstItem: true,
+        title: (block) => joinTexts(block.lists.items, "title"),
+        summary: (block) => countLabel(block.lists.items.length, "item"),
+        searchText: () => "",
+    },
+    accordionItem: {
+        label: "Accordion item",
+        description: "A title that opens to show its content",
+        icon: <Icon name="plus" />,
+        fields: [
+            { key: "title", label: "Title", kind: "text", isNeeded: true },
+            titleTagField,
+            { key: "openByDefault", label: "Open by default", description: "Visitors see the content without a click.", kind: "switch" },
+        ],
+        lists: [{ key: "content", label: "Content", itemNoun: "block", allowedTypes: accordionContentTypes }],
+        sections: [{ keys: ["title", "content"] }, { title: "Settings", keys: ["openByDefault", "titleHtmlTag"] }],
+        create: () => ({ fields: { title: "", titleHtmlTag: "h3", openByDefault: "" }, lists: { content: [newBlock("richText")] } }),
+        title: (block) => firstLine(block.fields.title),
+        summary: (block) =>
+            [countLabel(block.lists.content.length, "block"), block.fields.openByDefault === "true" ? "open by default" : undefined]
+                .filter(Boolean)
+                .join(" · "),
+        searchText: (block) => block.fields.title,
+    },
+    mediaGallery: {
+        label: "Media gallery",
+        description: "Images and videos to go through one by one",
+        icon: <Icon name="images" />,
+        category: "media",
+        keywords: ["slider", "carousel", "pictures", "photos"],
+        fields: [
+            {
+                key: "aspectRatio",
+                label: "Aspect ratio",
+                description: "The same for all items, so the page doesn’t jump.",
+                kind: "select",
+                options: aspectRatios.map(({ value }) => ({ value, label: aspectRatioLabel(value) })),
+            },
+        ],
+        lists: [{ key: "items", label: "Items", itemNoun: "item", allowedTypes: ["mediaGalleryItem"], missingMessage: "No finished item" }],
+        sections: [{ keys: ["items"] }, { title: "Settings", keys: ["aspectRatio"] }],
+        create: () => ({ fields: { aspectRatio: "16x9" }, lists: { items: [newBlock("mediaGalleryItem")] } }),
+        opensFirstItem: true,
+        summary: (block) => `${countLabel(block.lists.items.length, "item")} · ${aspectRatioLabel(block.fields.aspectRatio)}`,
+        searchText: () => "",
+    },
+    mediaGalleryItem: {
+        label: "Gallery item",
+        description: "An image or a video with a caption",
+        icon: <Icon name="image" />,
+        fields: [
+            { key: "media.", label: "Media", kind: "media", isNeeded: true },
+            { key: "caption", label: "Caption", kind: "text" },
+        ],
+        create: () => ({ fields: { ...prefixFields(createMediaFields(), "media."), caption: "" }, lists: {} }),
+        title: (block) => firstLine(block.fields.caption),
+        summary: (block) => mediaSummary(pickFields(block.fields, "media.")),
+        searchText: (block) => `${block.fields.caption} ${mediaSummary(pickFields(block.fields, "media."))}`,
+    },
+    quote: {
+        label: "Quote",
+        description: "What someone said, with their name and picture",
+        icon: <Icon name="blockquote" />,
+        category: "text",
+        keywords: ["testimonial", "citation", "statement"],
+        fields: [
+            { key: "text", label: "Text", kind: "richText", variant: "quote", isNeeded: true },
+            { key: "author", label: "Author", kind: "text" },
+            { key: "role", label: "Role", kind: "text" },
+            { key: "image", label: "Image", description: "Shown as a small circle beside the author.", kind: "image" },
+        ],
+        create: () => ({ fields: { text: "", author: "", role: "", image: "" }, lists: {} }),
+        title: (block) => firstLine(plainText(block.fields.text)),
+        summary: (block) => [block.fields.author, block.fields.role].filter((text) => text.trim() !== "").join(", ") || undefined,
+        searchText: (block) => `${plainText(block.fields.text)} ${block.fields.author} ${block.fields.role}`,
+    },
+    table: {
+        label: "Table",
+        description: "Texts in rows and columns, e.g. from a spreadsheet",
+        icon: <Icon name="grid" />,
+        category: "text",
+        keywords: ["spreadsheet", "excel", "rows", "columns", "comparison"],
+        fields: [
+            { key: "table", label: "Table", kind: "table" },
+            {
+                key: "responsiveBehavior",
+                label: "On small screens",
+                description: "Choose the phone above the preview to see it.",
+                kind: "select",
+                options: responsiveBehaviors,
+            },
+        ],
+        sections: [{ keys: ["table"] }, { title: "Settings", keys: ["responsiveBehavior"] }],
+        create: () => ({ fields: createTableFields(), lists: {} }),
+        missing: (fields) => (isTableEmpty(fields) ? "All cells empty" : undefined),
+        complete: withoutUnusedCells,
+        title: (block) => tableTitle(block.fields),
+        summary: (block) => tableSummary(block.fields),
+        searchText: (block) =>
+            cellKeys(block.fields)
+                .map((key) => plainText(block.fields[key]))
+                .join(" "),
+    },
+    teaser: {
+        label: "Teaser",
+        description: "Images with a title and a link, side by side",
+        icon: <Icon name="columns-3" />,
+        category: "teaser",
+        keywords: ["cards", "slider", "links"],
+        fields: [],
+        lists: [{ key: "items", label: "Teasers", itemNoun: "teaser", allowedTypes: ["teaserItem"], missingMessage: "No finished teaser" }],
+        create: () => ({ fields: {}, lists: { items: [newBlock("teaserItem")] } }),
+        opensFirstItem: true,
+        title: (block) => joinTexts(block.lists.items, "title"),
+        summary: (block) => countLabel(block.lists.items.length, "teaser"),
+        searchText: () => "",
+    },
+    teaserItem: {
+        label: "Teaser item",
+        description: "An image with a title, a description, and a link",
+        icon: <Icon name="image" />,
+        fields: [
+            { key: "media.", label: "Media", kind: "media" },
+            { key: "title", label: "Title", kind: "text", isNeeded: true },
+            { key: "description", label: "Description", kind: "richText", variant: "description" },
+            { key: "linkText", label: "Link text", description: "Shown once the link has a target. The whole teaser is clickable.", kind: "text" },
+            { key: "link.", label: "Link", kind: "link" },
+            titleTagField,
+        ],
+        sections: [
+            { keys: ["title", "description"] },
+            { title: "Media", keys: ["media."] },
+            { title: "Link", keys: ["linkText", "link."] },
+            { title: "Settings", keys: ["titleHtmlTag"] },
+        ],
+        create: () => ({
+            fields: {
+                ...prefixFields(createMediaFields(), "media."),
+                title: "",
+                description: "",
+                titleHtmlTag: "h3",
+                linkText: "",
+                ...prefixFields(createLinkFields(), "link."),
+            },
+            lists: {},
+        }),
+        title: (block) => firstLine(block.fields.title),
+        summary: (block) => linkSummary(pickFields(block.fields, "link.")) ?? "No link",
+        searchText: (block) => `${block.fields.title} ${plainText(block.fields.description)} ${block.fields.linkText}`,
+    },
+    billboardTeaser: {
+        label: "Billboard teaser",
+        description: "Text and buttons on a large image or video",
+        icon: <Icon name="format-landscape" />,
+        category: "teaser",
+        keywords: ["hero", "banner", "fullscreen"],
+        fields: [
+            ...heroFields,
+            {
+                key: "displayMode",
+                label: "Display mode",
+                description: "Fullscreen fills the screen and keeps the media in place while scrolling.",
+                kind: "segmented",
+                options: [
+                    { value: "contained", label: "Contained" },
+                    { value: "fullscreen", label: "Fullscreen" },
+                ],
+            },
+        ],
+        lists: [buttonsList],
+        sections: [
+            { keys: heroContentKeys },
+            { title: "Media", keys: [heroMediaPrefix, "overlay"] },
+            { title: "Settings", keys: ["displayMode", "htmlTag", "size"] },
+        ],
+        create: () => ({ fields: { ...createHeroFields(), htmlTag: "h2", displayMode: "contained" }, lists: { callToActions: [] } }),
+        missing: missingHero,
+        title: (block) => firstLine(plainText(block.fields.headline)),
+        summary: (block) => mediaSummary(pickFields(block.fields, heroMediaPrefix)),
+        searchText: heroText,
+    },
+    stage: {
+        label: "Stage",
+        description: "The large opening of the page",
+        icon: <Icon name="window" />,
+        fields: [
+            { key: "activeType", label: "Type", kind: "segmented", options: stageTypes },
+            ...heroFields.map((field) => ({ ...field, isShown: hasStage })),
+            { key: "alignment", label: "Alignment", kind: "segmented", options: textAlignments.slice(0, 2), isShown: hasStage },
+            {
+                key: "logoText",
+                label: "Text above the logos",
+                kind: "text",
+                isShown: ({ activeType }) => activeType === "logoStage",
+            },
+        ],
+        lists: [
+            { ...buttonsList, isShown: hasStage },
+            {
+                key: "logos",
+                label: "Logos",
+                itemNoun: "logo",
+                allowedTypes: ["logo"],
+                isShown: ({ activeType }) => activeType === "logoStage",
+                note: (logos) => {
+                    const count = logos.filter(isOnWebsite).length;
+                    return count < minLogoCount
+                        ? `The moving row of logos needs at least ${minLogoCount} logos to fill the screen. Now there ${count === 1 ? "is" : "are"} ${count}.`
+                        : undefined;
+                },
+            },
+        ],
+        sections: [
+            { keys: ["activeType", ...heroContentKeys] },
+            { title: "Media", keys: [heroMediaPrefix, "overlay"] },
+            { title: "Logos", keys: ["logoText", "logos"] },
+            { title: "Settings", keys: ["alignment", "htmlTag", "size"] },
+        ],
+        create: () => ({
+            fields: { activeType: "", ...createHeroFields(), htmlTag: "h1", alignment: "left", logoText: "" },
+            lists: { callToActions: [], logos: [] },
+        }),
+        missing: (fields) => (hasStage(fields) ? missingHero(fields) : undefined),
+        title: (block) => (hasStage(block.fields) ? firstLine(plainText(block.fields.headline)) : undefined),
+        summary: (block) =>
+            hasStage(block.fields) ? mediaSummary(pickFields(block.fields, heroMediaPrefix)) : "None, the page starts with its blocks",
+        searchText: heroText,
+    },
+    logo: {
+        label: "Logo",
+        description: "A logo with an optional link",
+        icon: <Icon name="company" />,
+        fields: [
+            { key: "media.", label: "Media", kind: "media", isNeeded: true },
+            { key: "link.", label: "Link", kind: "link", isExternal: true },
+        ],
+        create: () => ({
+            fields: { ...prefixFields(createMediaFields(), "media."), ...prefixFields({ ...createLinkFields(), activeType: "external" }, "link.") },
+            lists: {},
+        }),
+        summary: (block) =>
+            [mediaSummary(pickFields(block.fields, "media.")), linkSummary(pickFields(block.fields, "link."))].filter(Boolean).join(" · "),
+        searchText: (block) => `${mediaSummary(pickFields(block.fields, "media."))} ${linkSummary(pickFields(block.fields, "link.")) ?? ""}`,
+    },
 };
+
+/** Where the keys of the block's image or video start, for the blocks that show one. A background isn't what a content group shows. */
+export function mediaPrefix({ type, fields }: PageBlock): string | undefined {
+    if (type === "media") {
+        return "";
+    }
+    const field = blockTypes[type].fields.find(({ kind }) => kind === "media");
+    return field != null && (field.isShown?.(fields) ?? true) ? field.key : undefined;
+}
+
+/** The type that shows an image or video in the list, e.g. an item of a gallery, for lists that take nothing else. */
+export function mediaItemType(list: BlockListDefinition): PageBlockType | undefined {
+    const [type] = list.allowedTypes;
+    return !list.isFixed && list.allowedTypes.length === 1 && blockTypes[type].fields.some(({ kind }) => kind === "media") ? type : undefined;
+}
+
+/** Whether what is inside the block is shown inverted, as it lies on something dark. */
+export function isInvertedInside({ type, fields }: PageBlock) {
+    return type === "stage" || type === "billboardTeaser" || (type === "contentGroup" && isInverted(fields));
+}
+
+/** The page's blocks without the stage, which has a place of its own above them. */
+export function contentBlocks(blocks: PageBlock[]) {
+    return blocks.filter((block) => block.type !== "stage");
+}
+
+export function pageStage(blocks: PageBlock[]) {
+    return blocks.find((block) => block.type === "stage");
+}
 
 export function createBlock(type: PageBlockType): PageBlock {
     return newBlock(type);
@@ -470,8 +866,13 @@ export function withoutBlocks(blocks: PageBlock[], ids: string[]): PageBlock[] {
 /** The blocks with values still being typed tidied up, for saving. */
 export function completeBlocks(blocks: PageBlock[]) {
     return mapBlocks(blocks, (block) => {
-        const { complete } = blockTypes[block.type];
-        return complete != null ? { ...block, fields: complete(block.fields) } : block;
+        const { complete, fields } = blockTypes[block.type];
+        const links = fields.filter(({ kind }) => kind === "link");
+        if (complete == null && links.length === 0) {
+            return block;
+        }
+        const completed = links.map(({ key }) => prefixFields(completeLink(pickFields(block.fields, key)), key));
+        return { ...block, fields: { ...(complete?.(block.fields) ?? block.fields), ...Object.assign({}, ...completed) } };
     });
 }
 
@@ -514,8 +915,12 @@ export function blockSummary(block: PageBlock) {
 
 /** The image or video the block shows, for its thumbnail in the block list. */
 export function blockThumbnail(block: PageBlock): string | undefined {
-    if (block.type === "media") {
-        return mediaThumbnail(block.fields);
+    const prefix = mediaPrefix(block);
+    if (prefix != null) {
+        return mediaThumbnail(pickFields(block.fields, prefix));
+    }
+    if (block.type === "quote") {
+        return findImage(block.fields.image)?.src;
     }
     const groupImage = block.type === "contentGroup" ? groupThumbnail(block.fields) : undefined;
     if (groupImage != null) {
@@ -537,10 +942,10 @@ export function firstImage(blocks: PageBlock[]): Asset | null {
     for (const block of blocks) {
         if (isOnWebsite(block)) {
             const lists = blockTypes[block.type].lists ?? [];
-            const image =
-                block.type === "media" && activeMediaType(block.fields) === "image"
-                    ? findImage(block.fields[mediaSourceKeys.image])
-                    : firstImage(lists.flatMap((list) => shownBlocks(block, list)));
+            const prefix = block.type === "logo" ? undefined : mediaPrefix(block);
+            const media = prefix != null ? pickFields(block.fields, prefix) : null;
+            const ownImage = media != null && activeMediaType(media) === "image" ? findImage(media[mediaSourceKeys.image]) : null;
+            const image = ownImage ?? firstImage(lists.flatMap((list) => shownBlocks(block, list)));
             if (image != null) {
                 return image;
             }
@@ -550,7 +955,7 @@ export function firstImage(blocks: PageBlock[]): Asset | null {
 }
 
 export function shownBlocks(block: PageBlock, list: BlockListDefinition) {
-    const blocks = block.lists[list.key] ?? [];
+    const blocks = (list.isShown?.(block.fields) ?? true) ? (block.lists[list.key] ?? []) : [];
     return list.shownCount ? blocks.slice(0, list.shownCount(block.fields)) : blocks;
 }
 
@@ -566,8 +971,13 @@ export const pageListDefinition: BlockListDefinition = {
     key: "blocks",
     label: "Blocks",
     itemNoun: "block",
-    allowedTypes: ["contentGroup", "space", "anchor"],
+    allowedTypes: ["contentGroup", "billboardTeaser", "space", "anchor"],
 };
+
+export const stageListAddress: ListAddress = { parentId: null, listKey: "stage" };
+
+/** The stage's own list: a page has exactly one, which may be empty. */
+export const stageListDefinition: BlockListDefinition = { key: "stage", label: "Stage", itemNoun: "stage", allowedTypes: ["stage"], isFixed: true };
 
 /** A place for a new block. */
 export interface InsertTarget {
@@ -596,7 +1006,7 @@ export function takesNewBlock(address: ListAddress, list: BlockListDefinition, b
 export function defaultInsertTarget(blocks: PageBlock[], openId: string | null, type: PageBlockType): InsertTarget {
     const fits = (list: BlockListDefinition) => !list.isFixed && list.allowedTypes.includes(type);
     const endOf = (block: PageBlock): InsertTarget | null => {
-        const list = blockTypes[block.type].lists?.find(fits);
+        const list = blockTypes[block.type].lists?.find((candidate) => fits(candidate) && (candidate.isShown?.(block.fields) ?? true));
         return list == null ? null : { address: { parentId: block.id, listKey: list.key }, index: block.lists[list.key]?.length ?? 0, list };
     };
     const path = openId != null ? (findPath(blocks, openId) ?? []) : [];
@@ -612,13 +1022,14 @@ export function defaultInsertTarget(blocks: PageBlock[], openId: string | null, 
             return { address: location.address, index: location.index + 1, list };
         }
     }
-    const pageIndex = path.length > 0 ? blocks.indexOf(path[0]) + 1 : blocks.length;
+    const pageBlocks = contentBlocks(blocks);
+    const pageIndex = path.length > 0 ? pageBlocks.indexOf(path[0]) + 1 : pageBlocks.length;
     const pageTarget = { address: pageListAddress, index: pageIndex, list: pageListDefinition };
     if (fits(pageListDefinition)) {
         return pageTarget;
     }
     const isGroup = (block: PageBlock) => block.type === "contentGroup";
-    const group = blocks.slice(0, pageIndex).findLast(isGroup) ?? blocks.find(isGroup);
+    const group = pageBlocks.slice(0, pageIndex).findLast(isGroup) ?? pageBlocks.find(isGroup);
     return (group != null ? endOf(group) : null) ?? pageTarget;
 }
 
@@ -633,7 +1044,7 @@ export function mapBlocks(blocks: PageBlock[], update: (block: PageBlock) => Pag
 
 export function updateList(blocks: PageBlock[], { parentId, listKey }: ListAddress, update: (list: PageBlock[]) => PageBlock[]) {
     if (parentId == null) {
-        return update(blocks);
+        return [...blocks.filter((block) => block.type === "stage"), ...update(contentBlocks(blocks))];
     }
     return mapBlocks(blocks, (block) =>
         block.id === parentId ? { ...block, lists: { ...block.lists, [listKey]: update(block.lists[listKey] ?? []) } } : block,
@@ -666,7 +1077,10 @@ export function findLocation(
     id: string,
     address: ListAddress = pageListAddress,
 ): { address: ListAddress; index: number } | null {
-    const index = blocks.findIndex((block) => block.id === id);
+    if (pageStage(blocks)?.id === id) {
+        return { address: stageListAddress, index: 0 };
+    }
+    const index = contentBlocks(blocks).findIndex((block) => block.id === id);
     if (index >= 0) {
         return { address, index };
     }
@@ -683,7 +1097,7 @@ export function findLocation(
 
 export function listDefinition({ parentId, listKey }: ListAddress, blocks: PageBlock[]): BlockListDefinition {
     if (parentId == null) {
-        return pageListDefinition;
+        return listKey === stageListAddress.listKey ? stageListDefinition : pageListDefinition;
     }
     const parent = findPath(blocks, parentId)?.at(-1);
     return (parent != null ? blockTypes[parent.type].lists?.find(({ key }) => key === listKey) : undefined) ?? pageListDefinition;
@@ -701,7 +1115,7 @@ export function moveInList(blocks: PageBlock[], address: ListAddress, fromIndex:
 /** Moves the block behind another one of its list, or to the top without one. */
 export function listBlocks(blocks: PageBlock[], { parentId, listKey }: ListAddress) {
     if (parentId == null) {
-        return blocks;
+        return blocks.filter((block) => (block.type === "stage") === (listKey === stageListAddress.listKey));
     }
     return findPath(blocks, parentId)?.at(-1)?.lists[listKey] ?? [];
 }
@@ -797,7 +1211,15 @@ export function restoreRemoved(blocks: PageBlock[], removed: RemovedBlock[]) {
 
 /** The wrong values that keep the page from being saved, by field key. Empty fields are fine, see `missingContent`. */
 export function getOwnErrors(block: PageBlock): Record<string, string> {
-    return blockTypes[block.type].validate?.(block.fields) ?? {};
+    const { validate, fields } = blockTypes[block.type];
+    const parts = fields.map(({ key, kind, isShown }): Record<string, string> => {
+        if (!(isShown?.(block.fields) ?? true)) {
+            return {};
+        }
+        const values = pickFields(block.fields, key);
+        return kind === "media" ? prefixFields(validateMedia(values), key) : kind === "link" ? prefixFields(validateLink(values), key) : {};
+    });
+    return Object.assign({}, ...parts, validate?.(block.fields));
 }
 
 function firstOwnError(block: PageBlock) {
@@ -813,7 +1235,15 @@ export function missingContent(block: PageBlock): string | undefined {
     }
     const errors = getOwnErrors(block);
     // A block that says itself what is missing also knows which of its fields it needs
-    for (const { key, label, isNeeded, isShown } of missing == null ? fields : []) {
+    for (const { key, label, kind, isNeeded, isShown } of missing == null ? fields : []) {
+        if (kind === "media" || kind === "link") {
+            const missingPart = kind === "media" && isNeeded ? missingMedia(pickFields(block.fields, key)) : undefined;
+            const isWrong = Object.keys(errors).some((errorKey) => errorKey.startsWith(key));
+            if (missingPart != null || isWrong) {
+                return missingPart ?? `${label} not valid`;
+            }
+            continue;
+        }
         const isEmpty = (block.fields[key] ?? "").trim() === "";
         if (isNeeded && isEmpty && (isShown?.(block.fields) ?? true)) {
             return `${label} missing`;
@@ -918,16 +1348,48 @@ function keyFact(icon: string, fact: string, label: string, description: string)
     return newBlock("keyFact", { icon, fact, label, description: paragraphs(description) });
 }
 
+function teaserItem(title: string, description: string, image: string, targetPage: string) {
+    return newBlock("teaserItem", {
+        title,
+        description: paragraphs(description),
+        linkText: "Learn more",
+        ...prefixFields({ "image.damFileId": image }, "media."),
+        ...prefixFields({ [linkKeys.targetPage]: targetPage }, "link."),
+    });
+}
+
+function galleryItem(caption: string, image: string) {
+    return newBlock("mediaGalleryItem", { caption, ...prefixFields({ "image.damFileId": image }, "media.") });
+}
+
+function accordionItem(title: string, text: string, fields: Record<string, string> = {}) {
+    return newBlock("accordionItem", { title, ...fields }, { content: [newBlock("richText", { text: paragraphs(text) })] });
+}
+
 export function initialPageBlocks(pageLabel: string): PageBlock[] {
     const hiddenSpace = newBlock("space", { mode: "fixed", height: "40" });
     hiddenSpace.visible = false;
     return [
+        {
+            ...newBlock(
+                "stage",
+                {
+                    activeType: "basicStage",
+                    eyebrow: paragraphs("Enterprise content management"),
+                    headline: paragraphs(pageLabel),
+                    text: paragraphs("Everything you need to run your digital channels from one place."),
+                    ...prefixFields({ "image.damFileId": "home-stage" }, heroMediaPrefix),
+                },
+                { callToActions: [button("Get in touch", {}, { [linkKeys.targetPage]: "contact" })] },
+            ),
+            id: "stage",
+        },
         contentGroup("group-introduction", { backgroundColor: "background1" }, [
             space("d800"),
             columns(
                 "12-6",
                 [
-                    heading(`${pageLabel}: one content base for all digital channels`, { eyebrow: "Enterprise content management", htmlTag: "h1" }),
+                    heading(`${pageLabel}: one content base for all digital channels`, { eyebrow: "What we do" }),
                     space("d400"),
                     newBlock("richText", {
                         text: paragraphs(
@@ -962,10 +1424,73 @@ export function initialPageBlocks(pageLabel: string): PageBlock[] {
             ),
             space("d800"),
         ]),
+        contentGroup("group-solutions", { backgroundColor: "background1" }, [
+            space("d800"),
+            heading("What you can build with it", { eyebrow: "Solutions", size: "size500" }),
+            space("d400"),
+            newBlock(
+                "teaser",
+                {},
+                {
+                    items: [
+                        teaserItem("Websites and portals", "One editor for every site of the group.", "product-1", "cms"),
+                        teaserItem("Online shops", "Content and products in the same place.", "product-2", "commerce"),
+                        teaserItem("Consulting", "We plan and build the first site together.", "office", "consulting"),
+                    ],
+                },
+            ),
+            space("d700"),
+            newBlock("table", {
+                ...createTable([
+                    ["", "Community", "Enterprise"],
+                    ["Projects", "Unlimited", "Unlimited"],
+                    ["Support", "Forum", "Personal contact"],
+                    ["Updates", "Every release", "Planned with you"],
+                ]),
+                responsiveBehavior: "listByColumn",
+            }),
+            space("d700"),
+            newBlock("quote", {
+                text: paragraphs("Our editors publish in minutes what used to take us days."),
+                author: "Maria Muster",
+                role: "Head of Digital, Example Inc.",
+                image: "portrait",
+            }),
+            space("d800"),
+        ]),
         contentGroup("group-tour", { backgroundColor: "background4" }, [
             space("d700"),
             heading("See it in action", { eyebrow: "Product tour", size: "size500" }),
             newBlock("media", { activeType: "damVideo", "damVideo.damFileId": "library:product-tour" }),
+            space("d600"),
+            newBlock(
+                "mediaGallery",
+                {},
+                {
+                    items: [
+                        galleryItem("The office in Vienna", "office"),
+                        galleryItem("Out and about with the team", "team-offsite"),
+                        galleryItem("Where ideas come from", "home-stage"),
+                    ],
+                },
+            ),
+            space("d700"),
+        ]),
+        contentGroup("group-questions", { backgroundColor: "background1" }, [
+            space("d700"),
+            heading("Frequently asked questions", { size: "size500" }),
+            space("d300"),
+            newBlock(
+                "accordion",
+                {},
+                {
+                    items: [
+                        accordionItem("Can we move our existing content?", "Yes. Most of it is migrated automatically.", { openByDefault: "true" }),
+                        accordionItem("How long does a project take?", "The first site usually goes live after three to six months."),
+                        accordionItem("Who hosts the platform?", "You decide: in your own cloud or with us."),
+                    ],
+                },
+            ),
             space("d700"),
         ]),
         contentGroup(
@@ -1066,15 +1591,45 @@ export function changedBlockIds(blocks: PageBlock[], savedBlocks: PageBlock[]) {
             .filter((block) => {
                 const savedBlock = saved.get(block.id);
                 return (
-                    savedBlock == null || savedBlock.visible !== block.visible || JSON.stringify(savedBlock.fields) !== JSON.stringify(block.fields)
+                    savedBlock == null ||
+                    savedBlock.visible !== block.visible ||
+                    JSON.stringify(usedFields(savedBlock)) !== JSON.stringify(usedFields(block))
                 );
             })
             .map((block) => block.id),
     );
 }
 
-/** The texts that can be edited right in the preview, by block type. A double click beside them edits the first one. */
-export const inlineTextFields: Partial<Record<PageBlockType, { key: string; label: string; richText?: "line" | "blocks" }[]>> = {
+/** The fields without what only undoing needs, e.g. the texts of deleted cells. */
+function usedFields({ type, fields }: PageBlock) {
+    return type === "table" ? withoutUnusedCells(fields) : fields;
+}
+
+export function withUsedFields(blocks: PageBlock[]) {
+    return mapBlocks(blocks, (block) => ({ ...block, fields: usedFields(block) }));
+}
+
+interface InlineTextField {
+    key: string;
+    label: string;
+    richText?: "line" | "blocks";
+}
+
+const heroInlineFields: InlineTextField[] = [
+    { key: "headline", label: "Headline", richText: "line" },
+    { key: "eyebrow", label: "Eyebrow", richText: "line" },
+    { key: "text", label: "Text", richText: "blocks" },
+];
+
+/** The texts that can be edited right in the preview. A double click beside them edits the first one. */
+export function inlineTexts(block: PageBlock): InlineTextField[] | undefined {
+    if (block.type === "table") {
+        return cellKeys(block.fields).map((key) => ({ key, label: "Cell", richText: "blocks" }));
+    }
+    return inlineTextFields[block.type];
+}
+
+const inlineTextFields: Partial<Record<PageBlockType, InlineTextField[]>> = {
     heading: [
         { key: "headline", label: "Headline", richText: "line" },
         { key: "eyebrow", label: "Eyebrow", richText: "line" },
@@ -1086,4 +1641,18 @@ export const inlineTextFields: Partial<Record<PageBlockType, { key: string; labe
         { key: "description", label: "Description", richText: "line" },
     ],
     callToAction: [{ key: "text", label: "Button text" }],
+    accordionItem: [{ key: "title", label: "Title" }],
+    mediaGalleryItem: [{ key: "caption", label: "Caption" }],
+    quote: [
+        { key: "text", label: "Quote", richText: "blocks" },
+        { key: "author", label: "Author" },
+        { key: "role", label: "Role" },
+    ],
+    teaserItem: [
+        { key: "title", label: "Title" },
+        { key: "description", label: "Description", richText: "line" },
+        { key: "linkText", label: "Link text" },
+    ],
+    billboardTeaser: heroInlineFields,
+    stage: [...heroInlineFields, { key: "logoText", label: "Text above the logos" }],
 };

@@ -3,10 +3,14 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import { blockTypeDragFormat } from "./BlockGallery";
 import styles from "./cmsPrototype.module.scss";
+import { pickFields } from "./fieldPrefix";
 import { missingMedia } from "./mediaBlock";
 import {
     blockTypes,
+    contentBlocks,
     type InsertTarget,
+    mediaItemType,
+    mediaPrefix,
     type PageBlock,
     type PageBlockType,
     pageListAddress,
@@ -42,7 +46,7 @@ function findElement(root: HTMLElement, id: string) {
 }
 
 /** The lists that take the type, outer lists before the lists inside them. */
-function findDropLists(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlockType): DropList[] {
+function findDropLists(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlockType, isAsset: boolean): DropList[] {
     const nested = (blocks: PageBlock[]): DropList[] =>
         blocks.flatMap((block) => {
             const element = findElement(root, block.id);
@@ -52,8 +56,12 @@ function findDropLists(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlo
             return (blockTypes[block.type].lists ?? []).flatMap((list) => {
                 const children = shownBlocks(block, list);
                 const address = { parentId: block.id, listKey: list.key };
+                // An empty gallery makes an item of the file; on a filled one, the file replaces an item's image
+                const takesAsset = isAsset && children.length === 0 && mediaItemType(list) != null;
                 const own =
-                    !list.isFixed && takesNewBlock(address, list, children, type) ? [{ target: { address, list }, blocks: children, element }] : [];
+                    !list.isFixed && (takesAsset || takesNewBlock(address, list, children, type))
+                        ? [{ target: { address, list }, blocks: children, element }]
+                        : [];
                 return [...own, ...nested(children)];
             });
         });
@@ -71,8 +79,11 @@ function distance({ left, right, top, bottom }: DOMRect, x: number, y: number) {
  * The place for a block of the type closest to the pointer, so every point of the page is a drop target: the innermost list under the
  * pointer that takes the type, or the closest one.
  */
-function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlockType, x: number, y: number): PreviewDrop | null {
-    const lists = findDropLists(root, pageBlocks, type).map((list) => ({ ...list, distance: distance(list.element.getBoundingClientRect(), x, y) }));
+function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlockType, isAsset: boolean, x: number, y: number): PreviewDrop | null {
+    const lists = findDropLists(root, pageBlocks, type, isAsset).map((list) => ({
+        ...list,
+        distance: distance(list.element.getBoundingClientRect(), x, y),
+    }));
     if (lists.length === 0) {
         return null;
     }
@@ -101,7 +112,8 @@ function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlo
         width: rect.width / scale,
         scale,
     });
-    const insert = { ...target, index: previous != null ? previous.index + 1 : 0 };
+    // A list may show none of its blocks, e.g. a closed item of an accordion, which takes the new one at the end
+    const insert = { ...target, index: previous != null ? previous.index + 1 : next != null ? 0 : blocks.length };
     if (previous == null && next == null) {
         const slot = (element.querySelector("[data-empty-list]") ?? element).getBoundingClientRect();
         return { insert, mark: { ...toPage(slot), height: slot.height / scale } };
@@ -114,22 +126,24 @@ function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlo
     return { insert, mark: toPage({ top, left, width: right - left }) };
 }
 
-/** The media block under the pointer whose image or video the dragged file replaces. The edges of a filled one stay for adding a block beside it. */
+/** The block under the pointer whose image or video the dragged file replaces. The edges of a filled one stay for adding a block beside it. */
 function findReplacement(root: HTMLElement, blocks: PageBlock[], x: number, y: number): PreviewDrop | null {
     for (const block of blocks) {
         const rect = findElement(root, block.id)?.getBoundingClientRect();
         if (rect == null || distance(rect, x, y) > 0) {
             continue;
         }
-        if (block.type === "media") {
-            const edge = missingMedia(block.fields) != null ? outerEdge : rect.height / 4;
-            return Math.min(y - rect.top, rect.bottom - y) >= edge ? { replaceId: block.id } : null;
-        }
         for (const list of blockTypes[block.type].lists ?? []) {
             const found = findReplacement(root, shownBlocks(block, list), x, y);
             if (found != null) {
                 return found;
             }
+        }
+        const prefix = mediaPrefix(block);
+        if (prefix != null) {
+            // Nothing goes beside the stage
+            const edge = block.type === "stage" ? 0 : missingMedia(pickFields(block.fields, prefix)) != null ? outerEdge : rect.height / 4;
+            return Math.min(y - rect.top, rect.bottom - y) >= edge ? { replaceId: block.id } : null;
         }
     }
     return null;
@@ -172,7 +186,7 @@ export function usePreviewDrop({ pageRef, ...options }: PreviewDropOptions) {
             const { clientX, clientY } = event;
             return (
                 (dragAsset != null ? findReplacement(page, blocks, clientX, clientY) : null) ??
-                findInsertion(page, blocks, dragType, clientX, clientY)
+                findInsertion(page, contentBlocks(blocks), dragType, dragAsset != null, clientX, clientY)
             );
         }
 

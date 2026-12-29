@@ -53,6 +53,48 @@ function BlockTypeSketch({ type }: { type: PageBlockType }) {
                     ))}
                 </span>
             )}
+            {type === "mediaGallery" && (
+                <span className={styles.sketchImage}>
+                    <Icon name="images" />
+                </span>
+            )}
+            {type === "accordion" &&
+                [1, 2, 3].map((item) => (
+                    <span key={item} className={styles.sketchItem}>
+                        <span className={styles.sketchLine} data-size="short" />
+                        <Icon name="plus" />
+                    </span>
+                ))}
+            {type === "quote" && (
+                <span className={styles.sketchQuote}>
+                    <span className={styles.quoteMark}>“</span>
+                    <span className={styles.sketchLine} />
+                    <span className={styles.sketchLine} data-size="short" />
+                </span>
+            )}
+            {type === "table" && (
+                <span className={styles.sketchTable}>
+                    {Array.from({ length: 9 }, (_, index) => (
+                        <span key={index} data-head={index < 3 ? "" : undefined} />
+                    ))}
+                </span>
+            )}
+            {type === "teaser" && (
+                <span className={styles.sketchColumns} data-count="3">
+                    {[1, 2, 3].map((item) => (
+                        <span key={item} className={styles.sketchTeaser}>
+                            <span className={styles.sketchImage} />
+                            <span className={styles.sketchLine} data-size="short" />
+                        </span>
+                    ))}
+                </span>
+            )}
+            {type === "billboardTeaser" && (
+                <span className={styles.sketchImage} data-has-text="">
+                    <span className={styles.sketchLine} data-size="title" />
+                    <span className={styles.sketchButton} />
+                </span>
+            )}
             {type === "callToActionList" && <span className={styles.sketchButton} />}
             {type === "anchor" && <span className={styles.sketchAnchor}>#</span>}
             {type === "space" && <span className={styles.sketchSpace} />}

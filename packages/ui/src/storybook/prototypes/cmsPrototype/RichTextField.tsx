@@ -41,6 +41,11 @@ const variants: Record<RichTextVariant, Pick<RichTextEditorProps, "toolbar" | "i
         minRows: 8,
     },
     description: { toolbar: lineToolbar, maxBlocks: 1, minRows: 3 },
+    quote: { toolbar: lineToolbar, minRows: 3 },
+    cell: {
+        toolbar: ["bold", "italic", "subscript", "superscript", "bulletList", "orderedList", "link", "nonBreakingSpace", "softHyphen"],
+        minRows: 3,
+    },
 };
 
 interface LinkRequest {

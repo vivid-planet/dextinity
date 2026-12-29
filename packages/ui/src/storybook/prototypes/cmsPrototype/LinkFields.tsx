@@ -43,6 +43,8 @@ interface LinkFieldsProps {
     id: string;
     fields: Record<string, string>;
     showErrors: boolean;
+    /** The link leads to a URL and nothing else, so there is no type to choose. */
+    isExternal?: boolean;
     onChange: (fields: Record<string, string>) => void;
 }
 
@@ -180,22 +182,24 @@ function TypedTargetField({
 
 /** Where a link leads: a page, a URL, a file, an email address, or a phone number. Each target keeps its fields while another one is shown. */
 export function LinkFields(props: LinkFieldsProps) {
-    const { id, fields, onChange } = props;
+    const { id, fields, isExternal = false, onChange } = props;
     const type = activeLinkType(fields);
     const file = findFile(fields[linkKeys.file]);
     return (
         <>
-            <Field label="Link to" layout="group">
-                <SegmentedControl
-                    aria-label="Link to"
-                    overflow="wrap"
-                    className={styles.stackedChoice}
-                    slotProps={{ group: { className: styles.stackedOptions }, option: { className: styles.stackedOption } }}
-                    value={type}
-                    onChange={(activeType) => onChange({ ...fields, activeType })}
-                    options={linkTypes.map((value) => ({ value, label: targets[value].label, icon: <Icon name={targets[value].icon} /> }))}
-                />
-            </Field>
+            {!isExternal && (
+                <Field label="Link to" layout="group">
+                    <SegmentedControl
+                        aria-label="Link to"
+                        overflow="wrap"
+                        className={styles.stackedChoice}
+                        slotProps={{ group: { className: styles.stackedOptions }, option: { className: styles.stackedOption } }}
+                        value={type}
+                        onChange={(activeType) => onChange({ ...fields, activeType })}
+                        options={linkTypes.map((value) => ({ value, label: targets[value].label, icon: <Icon name={targets[value].icon} /> }))}
+                    />
+                </Field>
+            )}
             {type === "internal" && <InternalLinkFields {...props} />}
             {type === "external" && (
                 <>

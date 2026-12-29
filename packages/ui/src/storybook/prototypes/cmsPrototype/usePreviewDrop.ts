@@ -3,10 +3,13 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import { blockTypeDragFormat } from "./BlockGallery";
 import styles from "./cmsPrototype.module.scss";
+import { pickFields } from "./fieldPrefix";
 import { missingMedia } from "./mediaBlock";
 import {
     blockTypes,
+    contentBlocks,
     type InsertTarget,
+    mediaPrefix,
     type PageBlock,
     type PageBlockType,
     pageListAddress,
@@ -101,7 +104,8 @@ function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlo
         width: rect.width / scale,
         scale,
     });
-    const insert = { ...target, index: previous != null ? previous.index + 1 : 0 };
+    // A list may show none of its blocks, e.g. a closed item of an accordion, which takes the new one at the end
+    const insert = { ...target, index: previous != null ? previous.index + 1 : next != null ? 0 : blocks.length };
     if (previous == null && next == null) {
         const slot = (element.querySelector("[data-empty-list]") ?? element).getBoundingClientRect();
         return { insert, mark: { ...toPage(slot), height: slot.height / scale } };
@@ -114,22 +118,23 @@ function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlo
     return { insert, mark: toPage({ top, left, width: right - left }) };
 }
 
-/** The media block under the pointer whose image or video the dragged file replaces. The edges of a filled one stay for adding a block beside it. */
+/** The block under the pointer whose image or video the dragged file replaces. The edges of a filled one stay for adding a block beside it. */
 function findReplacement(root: HTMLElement, blocks: PageBlock[], x: number, y: number): PreviewDrop | null {
     for (const block of blocks) {
         const rect = findElement(root, block.id)?.getBoundingClientRect();
         if (rect == null || distance(rect, x, y) > 0) {
             continue;
         }
-        if (block.type === "media") {
-            const edge = missingMedia(block.fields) != null ? outerEdge : rect.height / 4;
-            return Math.min(y - rect.top, rect.bottom - y) >= edge ? { replaceId: block.id } : null;
-        }
         for (const list of blockTypes[block.type].lists ?? []) {
             const found = findReplacement(root, shownBlocks(block, list), x, y);
             if (found != null) {
                 return found;
             }
+        }
+        const prefix = mediaPrefix(block);
+        if (prefix != null) {
+            const edge = missingMedia(pickFields(block.fields, prefix)) != null ? outerEdge : rect.height / 4;
+            return Math.min(y - rect.top, rect.bottom - y) >= edge ? { replaceId: block.id } : null;
         }
     }
     return null;
@@ -172,7 +177,7 @@ export function usePreviewDrop({ pageRef, ...options }: PreviewDropOptions) {
             const { clientX, clientY } = event;
             return (
                 (dragAsset != null ? findReplacement(page, blocks, clientX, clientY) : null) ??
-                findInsertion(page, blocks, dragType, clientX, clientY)
+                findInsertion(page, contentBlocks(blocks), dragType, clientX, clientY)
             );
         }
 

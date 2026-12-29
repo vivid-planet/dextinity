@@ -79,6 +79,7 @@ const meta = {
         placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end"] },
         dimensions: { control: false },
         recent: { control: false },
+        scopes: { control: false },
         labels: { control: false },
         className: { control: false },
     },
@@ -149,6 +150,36 @@ export const ThreeDimensions: Story = {
         open: true,
         dimensions: [areas, countries, languages],
         value: ["careers", "at", "de"],
+    },
+};
+
+/**
+ * With `scopes`, the picker shows only what exists or what the user has access to, here Austria in German and Switzerland in German and
+ * French. The languages follow the picked country.
+ */
+export const LimitedScopes: Story = {
+    args: {
+        open: true,
+        scopes: [
+            ["at", "de"],
+            ["ch", "de"],
+            ["ch", "fr"],
+        ],
+        recent: [
+            ["ch", "fr"],
+            ["de", "de"],
+        ],
+    },
+    play: async ({ args }) => {
+        await expect(await screen.findByRole("radio", { name: /Austria/ })).toBeVisible();
+        await expect(screen.queryByRole("radio", { name: /Germany/ })).not.toBeInTheDocument();
+        await expect(screen.queryByRole("radio", { name: /French/ })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole("radio", { name: /Switzerland/ }));
+        await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(["ch", "de"]));
+        await userEvent.click(await screen.findByRole("radio", { name: /French/ }));
+        await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(["ch", "fr"]));
+        await userEvent.click(screen.getByRole("radio", { name: /Austria/ }));
+        await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith(["at", "de"]));
     },
 };
 

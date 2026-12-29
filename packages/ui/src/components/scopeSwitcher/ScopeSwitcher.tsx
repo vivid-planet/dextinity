@@ -81,6 +81,11 @@ export interface ScopeSwitcherProps extends Omit<HTMLAttributes<HTMLButtonElemen
     value: string[];
     /** Called with the new scope. The app then reloads the content in place. */
     onChange: (value: string[]) => void;
+    /**
+     * The scopes to choose from, each with one value per dimension in the order of `dimensions`, e.g. the ones the user has access to.
+     * Options that none of them combines with the dimensions before aren't shown. Without it, every combination is a scope.
+     */
+    scopes?: string[][];
     /** Whether the picker is open. */
     open: boolean;
     /** Called when the picker opens or closes. */
@@ -126,6 +131,32 @@ function combinations(dimensions: ScopeSwitcherDimension[]): ScopeSwitcherOption
     );
 }
 
+function isSameScope(scope: string[], other: string[]) {
+    return scope.every((optionValue, index) => optionValue === other[index]);
+}
+
+/** The options of a dimension that exist together with the values of the dimensions before it. */
+function availableOptions(dimension: ScopeSwitcherDimension, index: number, value: string[], scopes: string[][] | undefined) {
+    if (scopes == null) {
+        return dimension.options;
+    }
+    const matching = scopes.filter((scope) => isSameScope(scope.slice(0, index), value));
+    return dimension.options.filter((option) => matching.some((scope) => scope[index] === option.value));
+}
+
+/** The scope after picking an option: keeps the other values, or takes the closest scope when they don't exist together. */
+function changeOption(value: string[], index: number, optionValue: string, scopes: string[][] | undefined) {
+    const changed = value.map((current, i) => (i === index ? optionValue : current));
+    if (scopes == null) {
+        return changed;
+    }
+    const countSame = (scope: string[]) => scope.filter((candidate, i) => candidate === changed[i]).length;
+    const [closest] = scopes
+        .filter((scope) => isSameScope(scope.slice(0, index + 1), changed))
+        .sort((scope, other) => countSame(other) - countSame(scope));
+    return closest ?? changed;
+}
+
 function matchesQuery(combo: ScopeSwitcherOption[], terms: string[]) {
     const words = combo.flatMap((option) => [option.label, option.shortLabel ?? "", option.value].map((word) => word.toLowerCase()));
     return terms.every((term) => words.some((word) => word.startsWith(term)));
@@ -140,9 +171,10 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
         dimensions,
         value,
         onChange,
+        scopes,
         open,
         onOpenChange,
-        recent,
+        recent: recentProp,
         searchable = true,
         placement = "bottom-end",
         labels: labelsProp,
@@ -162,10 +194,21 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
     const previousStep = useRef(step);
     const stepOptionsRef = useRef<HTMLDivElement>(null);
     const columnId = useId();
+    const recent = scopes == null ? recentProp : recentProp?.filter((scope) => scopes.some((candidate) => isSameScope(candidate, scope)));
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const results =
         terms.length > 0
             ? combinations(dimensions)
+                  .filter(
+                      (combo) =>
+                          scopes == null ||
+                          scopes.some((scope) =>
+                              isSameScope(
+                                  scope,
+                                  combo.map((option) => option.value),
+                              ),
+                          ),
+                  )
                   .filter((combo) => matchesQuery(combo, terms))
                   .slice(0, maxSearchResults)
             : [];
@@ -181,7 +224,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
     }
 
     function pickStepOption(optionValue: string) {
-        const nextDraft = draft.map((current, index) => (index === step ? optionValue : current));
+        const nextDraft = changeOption(draft, step, optionValue, scopes);
         if (step === dimensions.length - 1) {
             pick(nextDraft);
             resetSteps();
@@ -293,7 +336,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
                         <span className={styles.stepCount}>{labels.step(step + 1, dimensions.length)}</span>
                     </div>
                     <div ref={stepOptionsRef} role="group" aria-labelledby={`${columnId}-step`} className={styles.columnOptions}>
-                        {dimensions[step].options.map((option) => (
+                        {availableOptions(dimensions[step], step, draft, scopes).map((option) => (
                             <button
                                 key={option.value}
                                 type="button"
@@ -317,10 +360,10 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
                             <BaseRadioGroup
                                 aria-labelledby={`${columnId}-${dimension.key}`}
                                 value={value[index] ?? null}
-                                onValueChange={(optionValue) => onChange(value.map((current, i) => (i === index ? String(optionValue) : current)))}
+                                onValueChange={(optionValue) => onChange(changeOption(value, index, String(optionValue), scopes))}
                                 className={styles.columnOptions}
                             >
-                                {dimension.options.map((option) => (
+                                {availableOptions(dimension, index, value, scopes).map((option) => (
                                     <BaseRadio.Root key={option.value} value={option.value} className={styles.option}>
                                         <span className={styles.optionLabel}>{option.label}</span>
                                         {option.shortLabel != null && <span className={styles.optionShortLabel}>{option.shortLabel}</span>}

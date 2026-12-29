@@ -44,6 +44,7 @@ import {
     findFirstInvalid,
     findLocation,
     findPath,
+    firstImage,
     flattenBlocks,
     initialPageBlocks,
     insertableTypes,
@@ -812,7 +813,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                     </BlockEditorContext.Provider>
                                 ),
                             },
-                            { value: "seo", label: "SEO", panel: <PageSeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
+                            {
+                                value: "seo",
+                                label: "SEO",
+                                panel: <PageSeoFields page={page} pageImage={firstImage(blocks)} form={seoForm} onChange={setSeoForm} />,
+                            },
                             {
                                 value: "settings",
                                 label: "Settings",

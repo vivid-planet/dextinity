@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { BlockPickerCategory } from "../../../components/blockPicker/BlockPicker";
 import { Icon } from "../../../components/icon/Icon";
 import type { IconName } from "../../../components/icon/iconRegistry";
-import { assets } from "./cmsData";
+import { type Asset, assets } from "./cmsData";
 
 export type PageBlockType =
     "contentGroup" | "space" | "heading" | "richText" | "columns" | "column" | "image" | "keyFacts" | "keyFact" | "callToAction" | "anchor";
@@ -390,6 +390,20 @@ export function blockThumbnail(block: PageBlock): string | undefined {
         }
     }
     return undefined;
+}
+
+/** The first image the website shows on the page, which shared links use unless the page sets another one. */
+export function firstImage(blocks: PageBlock[]): Asset | null {
+    for (const block of blocks) {
+        if (block.visible) {
+            const lists = blockTypes[block.type].lists ?? [];
+            const image = block.type === "image" ? findImage(block.fields.imageId) : firstImage(lists.flatMap((list) => shownBlocks(block, list)));
+            if (image != null) {
+                return image;
+            }
+        }
+    }
+    return null;
 }
 
 export function shownBlocks(block: PageBlock, list: BlockListDefinition) {

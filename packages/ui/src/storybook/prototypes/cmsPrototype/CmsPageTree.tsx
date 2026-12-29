@@ -336,13 +336,13 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
 function SelectionDetail({
     selected,
     pages,
-    canDelete,
+    canDelete = false,
     onRemove,
     onClear,
 }: {
     selected: SitePage[];
     pages: SitePage[];
-    canDelete: boolean;
+    canDelete?: boolean;
     onRemove: (id: string) => void;
     onClear: () => void;
 }) {

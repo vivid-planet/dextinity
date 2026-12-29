@@ -24,6 +24,7 @@ import { type Asset, assets, type NewsArticle, newsCategories } from "./cmsData"
 import { formatArticleDate } from "./CmsNews";
 import styles from "./cmsPrototype.module.scss";
 import { SampleSite } from "./SampleSite";
+import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
 import { useCmsAccess } from "./users/CmsAccessContext";
 import { formatSite } from "./users/contentScope";
 import { ViewOnlyChip } from "./ViewOnlyChip";
@@ -122,12 +123,22 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
     const [published, setPublished] = useState(article?.status === "published");
     const [assetDialogOpen, setAssetDialogOpen] = useState(false);
     const [saveState, setSaveState] = useState<SaveStateValue>(isNew ? "dirty" : "saved");
+    // Unlike the save state, not set for a new article that nobody has written anything in yet
+    const [hasChanges, setHasChanges] = useState(false);
 
     function change<Value>(setValue: (value: Value) => void) {
         return (value: Value) => {
             setValue(value);
             setSaveState("dirty");
+            setHasChanges(true);
         };
+    }
+
+    function save() {
+        setHasChanges(false);
+        setSaveState("saving");
+        window.setTimeout(() => setSaveState((current) => (current === "saving" ? "saved" : current)), 800);
+        return true;
     }
 
     const status = article?.status === "archived" ? "archived" : published ? "published" : "unpublished";
@@ -164,10 +175,7 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                                 ? {
                                       label: "Save",
                                       icon: <Icon name="check" />,
-                                      onClick: () => {
-                                          setSaveState("saving");
-                                          window.setTimeout(() => setSaveState("saved"), 800);
-                                      },
+                                      onClick: save,
                                   }
                                 : undefined
                         }
@@ -280,6 +288,7 @@ export function CmsNewsEditor({ article }: { article?: NewsArticle }) {
                     </div>
                 </Panel>
             </EditLayout>
+            <UnsavedChangesDialog dirty={hasChanges} description="This article has changes that aren’t saved." onSave={save} />
             {assetDialogOpen && <AssetDialog open={assetDialogOpen} onOpenChange={setAssetDialogOpen} value={image} onChange={change(setImage)} />}
         </PageTypeShell>
     );

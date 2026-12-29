@@ -145,6 +145,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
     return (
         <PrototypeNavigationContext.Provider
             value={{
+                pageId,
                 navigate: (id, via = "link") => {
                     if (id !== pageIdRef.current) {
                         nextViaRef.current = { via };
@@ -167,6 +168,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
                         leave();
                     };
                     if (leaveGuardRef.current != null) {
+                        setScopeSwitcherOpen(false);
                         leaveGuardRef.current(leaveAndEndGuard);
                     } else {
                         leaveAndEndGuard();

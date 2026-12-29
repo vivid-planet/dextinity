@@ -40,6 +40,7 @@ import {
     templateFor,
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
+import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
 import { useCmsAccess } from "./users/CmsAccessContext";
 import { ViewOnlyChip } from "./ViewOnlyChip";
 
@@ -133,20 +134,30 @@ function PreviewBlock({ block, selected, onSelect }: { block: PageBlock; selecte
     );
 }
 
-function SeoFields({ page, readOnly = false }: { page: SitePage; readOnly?: boolean }) {
+function SeoFields({ page, onChange, readOnly = false }: { page: SitePage; onChange: () => void; readOnly?: boolean }) {
     const [metaTitle, setMetaTitle] = useState(`${page.label} · Example Inc.`);
     const [metaDescription, setMetaDescription] = useState("Software that lasts: content management, commerce, and analytics from Vienna.");
     return (
         <div className={styles.tabFields}>
             <Field label="Meta title" description="Shown as the title in search results." readOnly={readOnly}>
-                <Input name="metaTitle" value={metaTitle} onChange={(event) => setMetaTitle(event.target.value)} />
+                <Input
+                    name="metaTitle"
+                    value={metaTitle}
+                    onChange={(event) => {
+                        setMetaTitle(event.target.value);
+                        onChange();
+                    }}
+                />
             </Field>
             <Field label="Meta description" readOnly={readOnly}>
                 <Textarea
                     name="metaDescription"
                     rows={3}
                     value={metaDescription}
-                    onChange={(event) => setMetaDescription(event.target.value)}
+                    onChange={(event) => {
+                        setMetaDescription(event.target.value);
+                        onChange();
+                    }}
                     showCount
                     maxLength={160}
                 />
@@ -244,13 +255,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setSaveState("dirty");
     }
 
-    // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state
+    // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state.
+    // Returns whether the page was saved
     function save() {
         if (hasSettingsChanges) {
             if (hasPageSettingsErrors(getPageSettingsErrors(settingsForm, { isSubmitted: true, isPathTaken, redirectedPaths, isHomePage }))) {
                 setIsSettingsSubmitted(true);
                 setTab("settings");
-                return;
+                return false;
             }
             setPages(settingsChange.pages);
             setRedirects(
@@ -262,7 +274,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             setHasSettingsChanges(false);
         }
         setSaveState("saving");
-        window.setTimeout(() => setSaveState("saved"), 800);
+        window.setTimeout(() => setSaveState((current) => (current === "saving" ? "saved" : current)), 800);
+        return true;
     }
 
     function updateBlock(updated: PageBlock) {
@@ -385,7 +398,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                     </BlockList>
                                 ),
                             },
-                            { value: "seo", label: "SEO", panel: <SeoFields page={page} readOnly={!canEdit} /> },
+                            {
+                                value: "seo",
+                                label: "SEO",
+                                panel: <SeoFields page={page} onChange={() => setSaveState("dirty")} readOnly={!canEdit} />,
+                            },
                             {
                                 value: "settings",
                                 label: "Settings",
@@ -407,6 +424,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     />
                 </Panel>
             </EditLayout>
+            <UnsavedChangesDialog dirty={saveState === "dirty"} description="This page has changes that aren’t saved." onSave={save} />
         </PageTypeShell>
     );
 }

@@ -91,7 +91,9 @@ export function AssetLibraryProvider({
     const [toastUserId, setToastUserId] = useState(user.id);
     if (user.id !== toastUserId) {
         setToastUserId(user.id);
-        toasts.forEach((toast) => dismiss(toast.id));
+        for (const toast of toasts) {
+            dismiss(toast.id);
+        }
     }
 
     const updateAsset = (id: string, changes: Partial<LibraryAsset>) =>

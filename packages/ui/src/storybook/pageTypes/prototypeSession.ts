@@ -10,7 +10,10 @@ export interface PrototypeSession {
     /** A notice above every page, e.g. that the signed-in user views the app as someone else. */
     banner?: ReactNode;
     /** The content scope the top bar's scope switcher shows and changes. */
-    scope?: Pick<ScopeSwitcherProps, "dimensions" | "scopes" | "value" | "onChange">;
+    scope?: Pick<ScopeSwitcherProps, "dimensions" | "scopes" | "value" | "onChange"> & {
+        /** Whether another scope replaces the open page, which then asks about its unsaved changes first. */
+        replacesPage?: (value: string[], pageId: string) => boolean;
+    };
     /** What the AI assistant knows; without it, the assistant shows the career portal's conversation. */
     assistant?: StoryAssistantContext;
 }

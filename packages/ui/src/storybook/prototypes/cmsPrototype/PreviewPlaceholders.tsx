@@ -17,10 +17,10 @@ export function TextPlaceholder({ widths }: { widths: string[] }) {
     );
 }
 
-export function ImagePlaceholder() {
+export function MediaPlaceholder({ kind }: { kind: "image" | "video" }) {
     return (
-        <div className={styles.previewImagePlaceholder} aria-hidden>
-            <Icon name="image" />
+        <div className={styles.previewMediaPlaceholder} aria-hidden>
+            <Icon name={kind} />
         </div>
     );
 }

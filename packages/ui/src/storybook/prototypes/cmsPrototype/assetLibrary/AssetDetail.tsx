@@ -311,6 +311,7 @@ function InfoTab({ asset }: { asset: LibraryAsset }) {
                 { key: "File name", value: <span className={styles.mono}>{asset.name}</span> },
                 { key: "Type", value: `${kindLabels[asset.kind]} (${getExtension(asset.name)})` },
                 measure,
+                ...(asset.kind === "video" ? [{ key: "Captions", value: asset.captions?.join(", ") ?? "None" }] : []),
                 { key: "Size", value: formatBytes(asset.bytes) },
                 {
                     key: "Folder",

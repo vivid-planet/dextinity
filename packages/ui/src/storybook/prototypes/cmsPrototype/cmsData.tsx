@@ -182,9 +182,12 @@ export interface Asset {
     duration?: string;
     badges?: AssetThumbnailBadge[];
     size: string;
+    bytes?: number;
     dimensions?: string;
     uploaded: string;
     alt?: string;
+    /** The languages of the captions, for a video. */
+    captions?: string[];
     usedOn: { label: string; href: string }[];
 }
 

@@ -29,7 +29,9 @@ import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { AssetBrowser } from "./AssetBrowser";
+import { useAssetLibrary } from "./assetLibrary/AssetLibraryContext";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
+import { setCurrentLibraryAssets } from "./blockAssets";
 import { BlockGallery } from "./BlockGallery";
 import { BlockNavigator, BlockNavigatorTools, type FinderScope } from "./BlockNavigator";
 import { BlockQuickInsert } from "./BlockQuickInsert";
@@ -37,6 +39,7 @@ import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
 import { EditorSidebar, useSidebarRoom } from "./EditorSidebar";
+import { mediaFieldsFor, mediaSummary, missingMedia } from "./mediaBlock";
 import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
 import { PageBlockPreview, type SpaceChangeSource } from "./PageBlockPreview";
 import {
@@ -45,12 +48,12 @@ import {
     changedBlockIds,
     copyBlocks,
     countHidden,
+    countIncomplete,
     countInvalid,
     createBlock,
     defaultInsertTarget,
     duplicateBlock,
     findFirstInvalid,
-    findImage,
     findLocation,
     findPath,
     flattenBlocks,
@@ -74,7 +77,6 @@ import {
     removeFromList,
     restoreRemoved,
     spaceSummary,
-    takeLibraryImage,
     takesNewBlock,
     updateBlock,
     updateList,
@@ -216,12 +218,21 @@ function SettingsFields({
     );
 }
 
+/** The changed fields with their values before and after, so undoing keeps what was edited elsewhere in the block since. */
+function changeOf(fields: Record<string, string>, nextFields: Record<string, string>) {
+    const keys = Object.keys(nextFields).filter((key) => nextFields[key] !== fields[key]);
+    const pick = (source: Record<string, string>) => Object.fromEntries(keys.map((key) => [key, source[key] ?? ""]));
+    return keys.length > 0 ? { previous: pick(fields), next: pick(nextFields) } : null;
+}
+
 /**
  * The page editor: above the blocks, one row tells where the editor is, and a finder jumps to any block; the tools beside the checkbox
  * find blocks and show the hidden and invalid ones. New blocks come from a + or from the sidebar beside the preview.
  */
 export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
     const prototype = usePrototypeNavigation();
+    // Before the blocks are read, so they show the files as they are now
+    setCurrentLibraryAssets(useAssetLibrary().assets);
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
     const [blocks, setBlocks] = useState(() => initialPageBlocks(page.label));
@@ -277,6 +288,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const openBlock = openPath.at(-1);
     const openLocation = openBlock != null ? findLocation(blocks, openBlock.id) : null;
     const hiddenCount = countHidden(blocks);
+    const unfinishedCount = countIncomplete(blocks);
+    const leftOut = [hiddenCount > 0 && `${hiddenCount} hidden`, unfinishedCount > 0 && `${unfinishedCount} unfinished`].filter(Boolean).join(", ");
     const previewDevice = toPreviewDevice(device);
     const changedIds = preferences.showChanges ? changedBlockIds(blocks, savedBlocks) : new Set<string>();
     const outlineEntries: OutlineEntry[] = outline(blocks);
@@ -302,16 +315,15 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }, [openId]);
 
     useEffect(() => {
-        // After adding a block, typing goes on in its first required field, e.g. the headline and not the eyebrow
+        // After adding a block, typing goes on in the first field the website needs, e.g. the headline and not the eyebrow
         if (openId != null && shouldFocusFields.current) {
             shouldFocusFields.current = false;
             const frame = requestAnimationFrame(() => {
-                const fields = [
-                    ...(fieldsRef.current?.querySelectorAll<HTMLElement>(
-                        "input:not([type='hidden'], [type='checkbox'], [type='radio']), textarea, [contenteditable='true'], [role='combobox']",
-                    ) ?? []),
-                ];
-                const field = fields.find((element) => element.matches("[required], [aria-required='true']")) ?? fields[0];
+                const controls =
+                    "input:not([type='hidden'], [type='checkbox'], [type='radio']), textarea, [contenteditable='true'], [role='combobox']";
+                const field =
+                    fieldsRef.current?.querySelector<HTMLElement>(`:is(${controls})[data-needed], [data-needed] :is(${controls}, button)`) ??
+                    fieldsRef.current?.querySelector<HTMLElement>(controls);
                 field?.focus({ preventScroll: true });
             });
             return () => cancelAnimationFrame(frame);
@@ -417,34 +429,54 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     function selectAsset(asset: LibraryAsset) {
-        if (openBlock?.type === "image") {
-            replaceImage(openBlock.id, asset);
+        if (openBlock?.type === "media") {
+            replaceMedia(openBlock.id, asset);
         } else {
-            insertBlock("image", defaultInsertTarget(blocks, openId, "image"), { imageId: takeLibraryImage(asset) });
+            insertBlock("media", defaultInsertTarget(blocks, openId, "media"), mediaFieldsFor(asset));
         }
     }
 
-    function replaceImage(id: string, asset: LibraryAsset) {
-        const previousId = findPath(blocks, id)?.at(-1)?.fields.imageId ?? "";
-        const imageId = takeLibraryImage(asset);
-        const setImage = (nextId: string) =>
-            setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields: { ...block.fields, imageId: nextId } })));
+    function mergeFields(id: string, changed: Record<string, string>) {
+        setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields: { ...block.fields, ...changed } })));
+    }
+
+    function changeFieldsUndoable(id: string, fields: Record<string, string>, message: string) {
+        const change = changeOf(findPath(blocks, id)?.at(-1)?.fields ?? {}, fields);
+        if (change != null) {
+            undoToast.perform({
+                run: () => mergeFields(id, change.next),
+                undo: () => mergeFields(id, change.previous),
+                message,
+                undoneMessage: "Change undone",
+                icon: <Icon name="edit" />,
+            });
+        }
+    }
+
+    function replaceMedia(id: string, asset: LibraryAsset) {
+        const previousFields = findPath(blocks, id)?.at(-1)?.fields;
         endDrag();
-        if (imageId === previousId) {
+        if (previousFields == null) {
             return;
         }
+        const change = changeOf(previousFields, mediaFieldsFor(asset));
+        if (change == null) {
+            return;
+        }
+        const wasEmpty = missingMedia(previousFields) != null;
+        const kind = asset.kind === "video" ? "Video" : "Image";
         undoToast.perform({
-            run: () => setImage(imageId),
-            undo: () => setImage(previousId),
-            message: previousId === "" ? `“${asset.name}” chosen` : `Image replaced with “${asset.name}”`,
-            undoneMessage: previousId === "" ? "Image removed" : `“${findImage(previousId)?.name ?? "Image"}” restored`,
-            icon: <Icon name="image" />,
+            run: () => mergeFields(id, change.next),
+            undo: () => mergeFields(id, change.previous),
+            message: wasEmpty ? `“${asset.name}” chosen` : `Replaced with “${asset.name}”`,
+            undoneMessage: wasEmpty ? `${kind} removed` : `“${mediaSummary(previousFields)}” restored`,
+            icon: <Icon name={asset.kind === "video" ? "video" : "image"} />,
         });
     }
 
     function insertDragged(address: ListAddress, index: number, list: BlockListDefinition) {
         if (dragType != null) {
-            insertBlock(dragType, { address, index, list }, dragAsset != null ? { imageId: takeLibraryImage(dragAsset) } : {});
+            insertBlock(dragType, { address, index, list }, dragAsset != null ? mediaFieldsFor(dragAsset) : {});
         }
         endDrag();
     }
@@ -493,7 +525,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             }
         },
         insertDragged,
-        replaceImage,
+        replaceMedia,
+        changeFieldsUndoable,
         reorder: (address, fromIndex, toIndex) => {
             const list = listBlocks(blocks, address);
             const moved = list[fromIndex];
@@ -663,7 +696,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setSavedSeoForm(seoForm);
         setIsSaving(true);
         window.setTimeout(() => setIsSaving(false), 800);
-        addToast({ message: isPublished ? "Saved · the changes are live" : "Saved · the page stays unpublished", icon: <Icon name="check" /> });
+        const incompleteNote =
+            unfinishedCount > 0
+                ? ` · ${unfinishedCount} unfinished ${unfinishedCount === 1 ? "block isn’t" : "blocks aren’t"} shown on the website`
+                : "";
+        addToast({
+            message: `${isPublished ? "Saved · the changes are live" : "Saved · the page stays unpublished"}${incompleteNote}`,
+            icon: <Icon name="check" />,
+        });
         return true;
     }
 
@@ -744,11 +784,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 }
                 assets={
                     <AssetBrowser
-                        actionHint={openBlock?.type === "image" ? "Use in the open image block" : `Add as an image block · ${sidebarPlace("image")}`}
+                        actionHint={openBlock?.type === "media" ? "Show in the open media block" : `Add as a media block · ${sidebarPlace("media")}`}
                         onSelect={selectAsset}
                         onDragAssetChange={(asset) => {
                             setDragAsset(asset);
-                            setDragType(asset != null ? "image" : null);
+                            setDragType(asset != null ? "media" : null);
                         }}
                     />
                 }
@@ -777,17 +817,15 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             <Tooltip
                 content={
                     isLiveView
-                        ? "Show hidden blocks too"
-                        : hiddenCount > 0
-                          ? `Show only visible blocks · ${hiddenCount} hidden`
-                          : "Show only visible blocks"
+                        ? "Show hidden and unfinished blocks too"
+                        : `Show the page as on the website${leftOut !== "" ? ` · without ${leftOut}` : ""}`
                 }
             >
                 <IconButton
                     variant="text"
                     color="secondary"
                     size="small"
-                    aria-label="Show only visible blocks"
+                    aria-label="Show the page as on the website"
                     aria-pressed={isLiveView}
                     onClick={() => setIsLiveView(!isLiveView)}
                 >
@@ -903,7 +941,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 onInsert={actions.add}
                                 insertTarget={pickerTarget}
                                 dragAsset={dragAsset}
-                                onReplaceImage={replaceImage}
+                                onReplaceMedia={replaceMedia}
                                 onDropType={insertDragged}
                                 getPlace={(target, type) => insertionPlace(blocks, target, type)}
                                 onTextChange={changeText}

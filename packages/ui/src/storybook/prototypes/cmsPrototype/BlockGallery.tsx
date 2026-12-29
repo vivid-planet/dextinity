@@ -38,7 +38,11 @@ function BlockTypeSketch({ type }: { type: PageBlockType }) {
                     <span className={styles.sketchBox} />
                 </span>
             )}
-            {type === "image" && <span className={styles.sketchImage} />}
+            {type === "media" && (
+                <span className={styles.sketchImage}>
+                    <Icon name="play" />
+                </span>
+            )}
             {type === "keyFacts" && (
                 <span className={styles.sketchColumns} data-count="3">
                     {[1, 2, 3].map((fact) => (

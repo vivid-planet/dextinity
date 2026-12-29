@@ -5,22 +5,28 @@ import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import styles from "./cmsPrototype.module.scss";
-import { blockLabel, blockSearchText, blockTitle, blockTypes, getOwnErrors, type OutlineEntry, type PageBlock } from "./pageBlocks";
+import { blockLabel, blockSearchText, blockTitle, blockTypes, getOwnErrors, missingContent, type OutlineEntry, type PageBlock } from "./pageBlocks";
 
 /** The blocks the finder is limited to. */
-export type FinderScope = "hidden" | "errors" | "changed";
+export type FinderScope = "hidden" | "incomplete" | "errors" | "changed";
+
+function isHidden({ block, ancestors }: OutlineEntry) {
+    return !block.visible || ancestors.some((ancestor) => !ancestor.visible);
+}
+
+/** Whether the website leaves the block out because something is missing. */
+function isIncomplete(entry: OutlineEntry) {
+    return !isHidden(entry) && missingContent(entry.block) != null;
+}
 
 /** Whether a live block has an error in its own fields; the errors of hidden blocks don't keep the page from being saved. */
-function hasOwnError({ block, ancestors }: OutlineEntry) {
-    if (!block.visible || ancestors.some((ancestor) => !ancestor.visible)) {
-        return false;
-    }
-    const { fields, lists } = getOwnErrors(block);
-    return Object.keys(fields).length > 0 || Object.keys(lists).length > 0;
+function hasOwnError(entry: OutlineEntry) {
+    return !isHidden(entry) && Object.keys(getOwnErrors(entry.block)).length > 0;
 }
 
 const scopes: { value: FinderScope; label: string; icon: ReactNode }[] = [
     { value: "hidden", label: "Hidden blocks", icon: <Icon name="eye-off" /> },
+    { value: "incomplete", label: "Unfinished, not on the website", icon: <Icon name="pencil-line" /> },
     { value: "errors", label: "Blocks with errors", icon: <span className={styles.navigatorErrorDot} /> },
     { value: "changed", label: "Changed since saving", icon: <span className={styles.changedDot} /> },
 ];
@@ -30,6 +36,7 @@ type ScopeCounts = Record<FinderScope, number>;
 function scopeFilters(changedIds: Set<string>): Record<FinderScope, (entry: OutlineEntry) => boolean> {
     return {
         hidden: ({ block }) => !block.visible,
+        incomplete: isIncomplete,
         errors: hasOwnError,
         changed: ({ block }) => changedIds.has(block.id),
     };
@@ -39,6 +46,7 @@ function countScopes({ entries, changedIds, showErrors }: Pick<BlockNavigatorPro
     const inScope = scopeFilters(changedIds);
     return {
         hidden: entries.filter(inScope.hidden).length,
+        incomplete: entries.filter(inScope.incomplete).length,
         errors: showErrors ? entries.filter(inScope.errors).length : 0,
         changed: entries.filter(inScope.changed).length,
     };
@@ -57,6 +65,16 @@ function highlight(text: string, words: string[]): ReactNode {
     }
     const pattern = new RegExp(`(${words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
     return text.split(pattern).map((part, index) => (index % 2 === 1 ? <mark key={index}>{part}</mark> : part));
+}
+
+/** A mark at the end of a block's row, with its meaning for screen readers. */
+function NavigatorMark({ icon, label }: { icon: ReactNode; label: string }) {
+    return (
+        <>
+            {icon}
+            <span className={styles.visuallyHidden}>{label}</span>
+        </>
+    );
 }
 
 interface BlockNavigatorProps {
@@ -78,7 +96,7 @@ interface BlockNavigatorProps {
 
 /**
  * The row above the blocks that tells where the editor is, and the finder that jumps to any block. The finder opens with `/` or from
- * `BlockNavigatorTools` and lists the whole page as an outline. It offers the hidden, invalid, and changed blocks only when there are
+ * `BlockNavigatorTools` and lists the whole page as an outline. It offers the hidden, unfinished, invalid, and changed blocks only when there are
  * any. Typing finds blocks on all levels; each result names the blocks it is in, and the arrow keys and Enter open it.
  */
 export function BlockNavigator({
@@ -276,7 +294,13 @@ export function BlockNavigator({
                             const { block, ancestors } = option.entry;
                             const title = blockTitle(block);
                             const label = blockLabel(block);
+                            const missing = isIncomplete(option.entry) ? missingContent(block) : undefined;
                             const isHiddenByParent = ancestors.some((ancestor) => !ancestor.visible);
+                            const details = isBrowsing
+                                ? title !== label
+                                    ? label
+                                    : blockTypes[block.type].summary(block)
+                                : ["Page", ...ancestors.map(blockLabel), label].join(" › ");
                             return (
                                 <Fragment key={block.id}>
                                     {heading}
@@ -297,16 +321,22 @@ export function BlockNavigator({
                                         <span className={styles.navigatorText}>
                                             <strong>{highlight(title, words)}</strong>
                                             <span>
-                                                {isBrowsing
-                                                    ? title !== label
-                                                        ? label
-                                                        : (blockTypes[block.type].summary(block) ?? "")
-                                                    : ["Page", ...ancestors.map(blockLabel), label].join(" › ")}
+                                                {missing != null && (
+                                                    <span className={styles.navigatorMissing}>
+                                                        <span className={styles.visuallyHidden}>Not on the website: </span>
+                                                        {missing}
+                                                    </span>
+                                                )}
+                                                {missing != null && details != null && " · "}
+                                                {details}
                                             </span>
                                         </span>
-                                        {!block.visible && <Icon name="eye-off" />}
-                                        {showErrors && hasOwnError(option.entry) && <span className={styles.navigatorErrorDot} />}
-                                        {changedIds.has(block.id) && <span className={styles.changedDot} />}
+                                        {!block.visible && <NavigatorMark icon={<Icon name="eye-off" />} label="Hidden" />}
+                                        {missing != null && <Icon name="pencil-line" />}
+                                        {showErrors && hasOwnError(option.entry) && (
+                                            <NavigatorMark icon={<span className={styles.navigatorErrorDot} />} label="Has errors" />
+                                        )}
+                                        {changedIds.has(block.id) && <NavigatorMark icon={<span className={styles.changedDot} />} label="Changed" />}
                                     </li>
                                 </Fragment>
                             );
@@ -335,7 +365,7 @@ interface BlockNavigatorToolsProps extends Pick<BlockNavigatorProps, "entries" |
     onOpenFinder: (scope: FinderScope | null) => void;
 }
 
-/** The finder's button, and the number of hidden, invalid, and changed blocks, each opening the finder limited to them. */
+/** The finder's button, and the number of hidden, unfinished, invalid, and changed blocks, each opening the finder limited to them. */
 export function BlockNavigatorTools({ entries, changedIds, showErrors, onOpenFinder }: BlockNavigatorToolsProps) {
     const counts = countScopes({ entries, changedIds, showErrors });
     const statusScopes = scopes.filter(({ value }) => counts[value] > 0);

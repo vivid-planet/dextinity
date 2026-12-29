@@ -174,6 +174,8 @@ function CmsApp() {
                 prototype={cmsPrototype}
                 navGroups={getNavGroups(canOpen)}
                 canOpen={canOpen}
+                // The account's sections are tabs of one page, so the focus stays on the tab
+                getPageKey={(pageId) => (pageId.startsWith("account/") ? "account" : pageId)}
                 renderPage={(pageId) => {
                     if (!canOpen(pageId)) {
                         return <PageNotAvailable />;

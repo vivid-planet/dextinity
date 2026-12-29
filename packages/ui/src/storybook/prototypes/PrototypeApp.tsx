@@ -31,6 +31,8 @@ interface PrototypeAppProps {
     getPageLabel?: PageLabelGetter;
     /** Whether the current user has access to a page; without it, to all of them. */
     canOpen?: (pageId: string) => boolean;
+    /** Pages with the same key stay mounted between each other, e.g. the tabs of one page; without it, every page starts afresh. */
+    getPageKey?: (pageId: string) => string;
 }
 
 type PageLabelGetter = (pageId: string) => string | undefined;
@@ -47,7 +49,14 @@ function readPageId({ startPageId }: Prototype, getPageLabel: PageLabelGetter) {
 /**
  * A clickable prototype of an app: its navigation and links open the pages, which are kept in the location's hash.
  */
-export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel, canOpen = () => true }: PrototypeAppProps) {
+export function PrototypeApp({
+    prototype,
+    navGroups,
+    renderPage,
+    getPageLabel = prototype.getPageLabel,
+    canOpen = () => true,
+    getPageKey = (pageId) => pageId,
+}: PrototypeAppProps) {
     const [pageId, setPageId] = useState(() => readPageId(prototype, getPageLabel));
     const getPageLabelRef = useRef(getPageLabel);
     getPageLabelRef.current = getPageLabel;
@@ -176,7 +185,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
                 },
             }}
         >
-            <Fragment key={pageId}>
+            <Fragment key={getPageKey(pageId)}>
                 {page ?? (
                     <PageNotInPrototype getPageLabel={getPageLabel} designedPageIds={prototype.designedPageIds.filter(canOpen)} pageId={pageId} />
                 )}

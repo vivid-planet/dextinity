@@ -50,7 +50,7 @@ import {
 /** What the block lists and fields change; the editor applies it to the page's blocks. */
 export interface PageBlockActions {
     open: (id: string) => void;
-    /** Asks for the type of the new block, e.g. in a menu at the button that was clicked. */
+    /** Asks for the type of the new block, e.g. in a drawer, which gives the focus back to the button that was clicked. */
     add: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
     /** Adds the block or file dragged from the sidebar. */
     insertDragged: (address: ListAddress, index: number, list: BlockListDefinition) => void;
@@ -85,21 +85,20 @@ interface BlockEditorState {
     showErrors: boolean;
     /** The blocks changed since saving, marked while the user wants to see them. */
     changedIds: Set<string>;
-    /** Whether a block's summary counts the hidden blocks inside it, so they can be found without opening it. */
-    showHiddenInside?: boolean;
     /** Keeps the rows by block ID, to scroll the block selected in the preview into view. */
     rowRef: (id: string) => (element: HTMLElement | null) => void;
 }
 
+/** Counts the hidden blocks inside a block, so they can be found without opening it. */
 function withHiddenInside(block: PageBlock) {
     const hiddenCount = countHidden(Object.values(block.lists).flat());
     return [hiddenCount > 0 ? `${hiddenCount} hidden inside` : undefined, blockSummary(block)].filter(Boolean).join(" · ") || undefined;
 }
 
 /** The details of a row, first of all what keeps the block off the website. */
-function RowSummary({ block, showHiddenInside }: { block: PageBlock; showHiddenInside?: boolean }) {
+function RowSummary({ block }: { block: PageBlock }) {
     const missing = block.visible ? missingContent(block) : undefined;
-    const summary = showHiddenInside ? withHiddenInside(block) : blockSummary(block);
+    const summary = withHiddenInside(block);
     return (
         <>
             {missing != null && <span className={styles.missingContent}>{missing}</span>}
@@ -138,7 +137,16 @@ export interface BlockPlace {
     nextId?: string;
 }
 
-function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPlace; hasEdit?: boolean }) {
+function BlockMenu({
+    block,
+    place,
+    hasEdit,
+}: {
+    block: PageBlock;
+    place: BlockPlace;
+    /** In a row of the list, where the block isn't open yet and the shortcuts work. */
+    hasEdit?: boolean;
+}) {
     const { actions, clipboard } = useBlockEditor();
     const [open, setOpen] = useState(false);
     const { address, list, index, count } = place;
@@ -170,11 +178,18 @@ function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPl
             />
             <MenuSeparator />
             <MenuItem label="Duplicate" icon={<Icon name="duplicate" />} disabled={isFixed} onClick={() => actions.duplicate(address, [block.id])} />
-            <MenuItem label="Copy" icon={<Icon name="copy" />} keyboardShortcut="mod+c" onClick={() => actions.copy([block])} />
+            <MenuItem
+                label="Copy"
+                icon={<Icon name="copy" />}
+                keyboardShortcut={hasEdit ? "mod+c" : undefined}
+                disabled={isFixed}
+                disabledReason="Only fits into this list, which has a fixed number of items"
+                onClick={() => actions.copy([block])}
+            />
             <MenuItem
                 label="Cut"
                 icon={<Icon name="cut" />}
-                keyboardShortcut="mod+x"
+                keyboardShortcut={hasEdit ? "mod+x" : undefined}
                 disabled={isFixed}
                 disabledReason="This list has a fixed number of items"
                 onClick={() => actions.cut(address, [block])}
@@ -182,7 +197,7 @@ function BlockMenu({ block, place, hasEdit }: { block: PageBlock; place: BlockPl
             <MenuItem
                 label={pastable.length > 0 ? `Paste below (${pastable.length})` : "Paste below"}
                 icon={<Icon name="paste-add" />}
-                keyboardShortcut="mod+v"
+                keyboardShortcut={hasEdit ? "mod+v" : undefined}
                 disabled={pastable.length === 0}
                 disabledReason={isFixed ? "This list has a fixed number of items" : "Copy a block that fits here first"}
                 onClick={() => actions.paste(address, index + 1, list)}
@@ -210,6 +225,9 @@ function BlockIcon({ block }: { block: PageBlock }) {
     return thumbnail != null ? <img className={styles.blockThumbnail} src={thumbnail} alt="" /> : blockTypes[block.type].icon;
 }
 
+// The editor focuses this button when it goes back to the list
+const openButtonProps = { type: "button" as const, "data-open-block": "" };
+
 function isCopyOrPasteTarget(event: KeyboardEvent) {
     const target = event.target;
     if (!(target instanceof HTMLElement) || target.closest("input, textarea, [contenteditable='true']") != null) {
@@ -234,7 +252,7 @@ export function BlockListEditor({
     /** Shown in the list's header while no block is checked, e.g. the editor's tools on the page's level. */
     headerActions?: ReactNode;
 }) {
-    const { actions, clipboard, hoveredIds, showErrors, changedIds, showHiddenInside, rowRef, dragType } = useBlockEditor();
+    const { actions, clipboard, hoveredIds, showErrors, changedIds, rowRef, dragType } = useBlockEditor();
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
     const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -270,7 +288,7 @@ export function BlockListEditor({
         const focusedId = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-block-id]")?.dataset.blockId : undefined;
         if (isCopy || isCut) {
             const copied = hasSelection ? selectedBlocks : blocks.filter((block) => block.id === focusedId);
-            if (copied.length > 0 && !(isCut && list.isFixed)) {
+            if (copied.length > 0 && !list.isFixed) {
                 event.preventDefault();
                 if (isCut) {
                     actions.cut(address, copied);
@@ -279,7 +297,7 @@ export function BlockListEditor({
                     actions.copy(copied);
                 }
             }
-        } else if (pastable.length > 0) {
+        } else if (clipboard.length > 0 && !list.isFixed) {
             event.preventDefault();
             actions.paste(address, focusedId != null ? blockIds.indexOf(focusedId) + 1 : pasteIndex, list);
         }
@@ -359,9 +377,10 @@ export function BlockListEditor({
                         onMouseEnter={() => actions.hover(block.id)}
                         onMouseLeave={() => actions.hover(null)}
                         title={blockTitle(block)}
-                        summary={<RowSummary block={block} showHiddenInside={showHiddenInside} />}
+                        summary={<RowSummary block={block} />}
                         icon={<BlockIcon block={block} />}
                         onSelect={() => actions.open(block.id)}
+                        slotProps={{ main: openButtonProps }}
                         visible={block.visible}
                         onVisibleChange={(visible) => actions.setVisible([block.id], visible)}
                         invalid={showErrors && error != null}

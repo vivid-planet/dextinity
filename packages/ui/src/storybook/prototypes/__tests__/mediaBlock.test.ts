@@ -48,12 +48,15 @@ describe("video links", () => {
         expect(youTubeId(source)).toBe("dQw4w9WgXcQ");
     });
 
-    it.each(["https://vimeo.com/76979871", "https://player.vimeo.com/video/76979871?h=8272103f6e", "76979871"])(
-        "finds the Vimeo ID in %s",
-        (source) => {
-            expect(vimeoId(source)).toBe("76979871");
-        },
-    );
+    it.each([
+        "https://vimeo.com/76979871",
+        "https://vimeo.com/76979871/8272103f6e",
+        "https://vimeo.com/showcase/7008490/video/76979871",
+        "https://player.vimeo.com/video/76979871?h=8272103f6e",
+        "76979871",
+    ])("finds the Vimeo ID in %s", (source) => {
+        expect(vimeoId(source)).toBe("76979871");
+    });
 
     it("rejects links to anything else", () => {
         expect(youTubeId("https://www.youtube.com/")).toBeNull();

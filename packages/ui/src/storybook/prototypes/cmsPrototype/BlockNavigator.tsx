@@ -296,6 +296,11 @@ export function BlockNavigator({
                             const label = blockLabel(block);
                             const missing = isIncomplete(option.entry) ? missingContent(block) : undefined;
                             const isHiddenByParent = ancestors.some((ancestor) => !ancestor.visible);
+                            const details = isBrowsing
+                                ? title !== label
+                                    ? label
+                                    : blockTypes[block.type].summary(block)
+                                : ["Page", ...ancestors.map(blockLabel), label].join(" › ");
                             return (
                                 <Fragment key={block.id}>
                                     {heading}
@@ -319,14 +324,11 @@ export function BlockNavigator({
                                                 {missing != null && (
                                                     <span className={styles.navigatorMissing}>
                                                         <span className={styles.visuallyHidden}>Not on the website: </span>
-                                                        {missing} ·{" "}
+                                                        {missing}
                                                     </span>
                                                 )}
-                                                {isBrowsing
-                                                    ? title !== label
-                                                        ? label
-                                                        : (blockTypes[block.type].summary(block) ?? "")
-                                                    : ["Page", ...ancestors.map(blockLabel), label].join(" › ")}
+                                                {missing != null && details != null && " · "}
+                                                {details}
                                             </span>
                                         </span>
                                         {!block.visible && <NavigatorMark icon={<Icon name="eye-off" />} label="Hidden" />}

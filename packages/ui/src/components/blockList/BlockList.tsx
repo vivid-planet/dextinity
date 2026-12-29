@@ -53,7 +53,8 @@ export interface BlockListProps extends Omit<HTMLAttributes<HTMLUListElement>, "
     onAdd?: (index: number) => void;
     /**
      * Whether something dragged from outside the list can be dropped in it, e.g. a new block from a palette. While dragging, the browser
-     * only reveals the formats in `dataTransfer.types`, not the data. Needs `onInsertDrop`.
+     * only reveals the formats in `dataTransfer.types`, not the data. Needs `onInsertDrop`, and `onAdd` to take the first block of an
+     * empty list, which is dropped on the add button.
      */
     acceptsDrop?: (dataTransfer: DataTransfer) => boolean;
     /** Called when something `acceptsDrop` takes is dropped, with the index it should go to. */
@@ -113,9 +114,8 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
             event.stopPropagation();
             event.dataTransfer.dropEffect = isNew ? "copy" : "move";
             const target = getTarget(event);
-            if (dropTarget?.index !== target.index || dropTarget.position !== target.position) {
-                setDropTarget(target);
-            }
+            // Compares with the current state, as `onDragOverCapture` may have just cleared the target for a nested list that takes nothing
+            setDropTarget((current) => (current?.index === target.index && current.position === target.position ? current : target));
         },
         onDrop: (event: DragEvent<HTMLElement>) => {
             const isNew = accepts(event);

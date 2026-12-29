@@ -34,7 +34,7 @@ interface BlockSelectionActionsProps {
     hasVisible: boolean;
     /** Some of the selected blocks are hidden. */
     hasHidden: boolean;
-    /** The list's blocks are given by the parent, so they can only be shown, hidden, and copied. */
+    /** The list's blocks are given by the parent, so they can only be shown and hidden. */
     isFixed?: boolean;
     /** How many of the copied blocks fit into the list. */
     pastableCount: number;
@@ -69,9 +69,9 @@ export function BlockSelectionActions({
     return (
         <div role="group" aria-label="Actions for the selected blocks" className={styles.selectionActions}>
             <ActionButton label={hasVisible ? "Hide" : "Show"} icon={hasVisible ? "eye-off" : "eye"} onClick={() => onVisibleChange(!hasVisible)} />
-            <ActionButton label="Copy" icon="copy" onClick={onCopy} />
             {!isFixed && (
                 <>
+                    <ActionButton label="Copy" icon="copy" onClick={onCopy} />
                     <ActionButton label="Duplicate" icon="duplicate" onClick={onDuplicate} />
                     <ActionButton label="Delete" icon="trash" color="error" onClick={onRemove} />
                 </>

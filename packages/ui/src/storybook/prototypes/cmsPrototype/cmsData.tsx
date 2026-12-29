@@ -271,7 +271,6 @@ export const assets: Asset[] = [
         type: "video",
         src: landscapeImage,
         duration: "1:24",
-        captions: ["English", "German"],
         size: "38 MB",
         dimensions: "1920 × 1080",
         uploaded: "20.08.2026 by Max Mustermann",

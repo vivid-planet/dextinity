@@ -73,13 +73,14 @@ const languages = [
 ];
 
 const translations: Record<string, string> = {
-    metaTitle: "Startseite · Example Inc.",
-    metaDescription: "Software, die bleibt: Content-Management, Commerce und Analytics aus Wien.",
+    "Home · Example Inc.": "Startseite · Example Inc.",
+    "Software that lasts: content management, commerce, and analytics from Vienna.":
+        "Software, die bleibt: Content-Management, Commerce und Analytics aus Wien.",
 };
 
-async function translateToGerman(key: keyof SeoForm, value: string) {
+async function translateToGerman(value: string) {
     await new Promise((resolve) => window.setTimeout(resolve, 700));
-    return translations[key] ?? `${value} (DE)`;
+    return translations[value] ?? `${value} (DE)`;
 }
 
 function suggestionFor(page: SitePage, key: "metaTitle" | "metaDescription" | "socialTitle" | "socialDescription") {
@@ -109,6 +110,11 @@ function structuredDataError(value: string) {
     } catch (error) {
         return `Not valid JSON: ${(error as Error).message}`;
     }
+}
+
+/** Whether something in the form stops the page from being saved. */
+export function hasSeoErrors(form: SeoForm) {
+    return structuredDataError(form.structuredData) != null;
 }
 
 function structuredDataExample(page: SitePage, form: SeoForm) {
@@ -156,12 +162,14 @@ export function PageSeoFields({ page, form, onChange }: { page: SitePage; form: 
             form.alternateLinks.map((link) => (link.id === id ? { ...link, ...change } : link)),
         );
 
-    const textActions = (key: "metaTitle" | "metaDescription" | "socialTitle" | "socialDescription") => (
+    // An empty field is translated from the text it falls back to
+    const shownTexts = { metaTitle: shownTitle, metaDescription: form.metaDescription, socialTitle, socialDescription };
+    const textActions = (key: keyof typeof shownTexts) => (
         <span className={styles.seoFieldActions}>
             <SuggestButton onSuggest={() => set(key, suggestionFor(page, key))} />
             <FieldActions
-                translate
-                onTranslateSuggest={() => translateToGerman(key, form[key] || (key.startsWith("meta") ? shownTitle : socialTitle))}
+                translate={shownTexts[key] !== ""}
+                onTranslateSuggest={() => translateToGerman(shownTexts[key])}
                 onTranslateAccept={(translation) => set(key, translation)}
             />
         </span>
@@ -364,13 +372,12 @@ export function PageSeoFields({ page, form, onChange }: { page: SitePage; form: 
                     )
                 }
             >
-                <Field label="JSON-LD" state={jsonError != null ? "error" : "default"} validationMessage={jsonError}>
+                <Field label="JSON-LD" className={styles.codeTextarea} state={jsonError != null ? "error" : "default"} validationMessage={jsonError}>
                     <Textarea
                         name="structuredData"
                         rows={4}
                         autoResize
                         maxRows={16}
-                        className={styles.codeTextarea}
                         value={form.structuredData}
                         placeholder='{ "@context": "https://schema.org", … }'
                         onChange={(event) => set("structuredData", event.target.value)}

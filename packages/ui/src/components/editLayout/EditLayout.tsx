@@ -231,7 +231,11 @@ export const EditLayout = forwardRef<HTMLDivElement, EditLayoutProps>(function E
             data-sticky-header={ownerState.stickyHeader ? "" : undefined}
             data-resizable={ownerState.resizable ? "" : undefined}
             className={clsx(styles.root, className)}
-            style={resizable && panelWidth != null ? ({ ...style, "--_panel-width": `${panelWidth}px` } as CSSProperties) : style}
+            style={
+                variant === "page" && showsPreview && panelWidth != null
+                    ? ({ ...style, "--_panel-width": `${panelWidth}px` } as CSSProperties)
+                    : style
+            }
         >
             <div {...headerProps} ref={setHeaderRef} data-stuck={headerStuck ? "" : undefined}>
                 <StuckHeaderContext.Provider value={headerStuck}>{header}</StuckHeaderContext.Provider>

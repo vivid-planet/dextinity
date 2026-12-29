@@ -5,7 +5,11 @@ import type { PageBlockType } from "./pageBlocks";
 /** The editor's personal settings, kept in the browser like a user's preferences. */
 export interface EditorPreferences {
     favoriteTypes: PageBlockType[];
-    recentTypes: PageBlockType[];
+    /** What a + opens while the sidebar with the blocks is closed. */
+    addBlockWith: "drawer" | "quickMenu";
+    /** Shows the blocks and assets in a sidebar beside the preview, to drag them to their place. */
+    isSidebarOpen: boolean;
+    sidebarTab: "blocks" | "assets";
     shouldEditAfterAdding: boolean;
     galleryView: "grid" | "list";
     /** Dims all but the selected block in the preview. */
@@ -18,7 +22,9 @@ export interface EditorPreferences {
 
 const defaultPreferences: EditorPreferences = {
     favoriteTypes: ["heading", "richText"],
-    recentTypes: ["contentGroup", "heading", "richText", "image", "space"],
+    addBlockWith: "drawer",
+    isSidebarOpen: false,
+    sidebarTab: "blocks",
     shouldEditAfterAdding: true,
     galleryView: "grid",
     isFocusMode: false,
@@ -31,9 +37,7 @@ const storageKey = "dextinity-cms-prototype-editor-preferences";
 function readPreferences(): EditorPreferences {
     try {
         const stored = localStorage.getItem(storageKey);
-        const preferences: EditorPreferences = stored != null ? { ...defaultPreferences, ...JSON.parse(stored) } : defaultPreferences;
-        // An editor who hasn't added a block yet still gets the latest blocks, from the types most pages start with
-        return preferences.recentTypes.length > 0 ? preferences : { ...preferences, recentTypes: defaultPreferences.recentTypes };
+        return stored != null ? { ...defaultPreferences, ...JSON.parse(stored) } : defaultPreferences;
     } catch {
         return defaultPreferences;
     }

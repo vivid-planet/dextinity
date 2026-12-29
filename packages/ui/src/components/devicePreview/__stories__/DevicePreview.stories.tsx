@@ -50,6 +50,7 @@ const meta = {
         children: { control: false },
         overlay: { control: false },
         loadingIndicator: { control: false },
+        startActions: { control: false },
         actions: { control: false },
         deviceSizes: { control: "object" },
         labels: { control: false },

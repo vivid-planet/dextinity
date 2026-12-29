@@ -2,17 +2,15 @@ import { Popover } from "@base-ui/react/popover";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { Icon } from "../../../components/icon/Icon";
+import { KeyboardShortcut } from "../../../components/keyboardShortcut/KeyboardShortcut";
+import { matchesKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
 import { popupCollisionPadding } from "../../../utils/popupCollisionPadding";
 import styles from "./cmsPrototype.module.scss";
-import { blockTypes, matchBlockTypes, type PageBlockType } from "./pageBlocks";
+import { blockTypes, groupBlockTypes, matchBlockTypes, type PageBlockType, toggleFavoriteType } from "./pageBlocks";
 import type { EditorPreferences } from "./useEditorPreferences";
 
-/** Up to this number, the menu lists every type instead of the favorites and the last used ones. */
-const maxListedTypes = 5;
-const maxRecentTypes = 3;
-
 /** The room the menu needs below the +; with less, it opens on the side with more room. */
-const menuHeight = 400;
+const menuHeight = 460;
 
 function chooseSide(anchor: HTMLElement) {
     const { top, bottom } = anchor.getBoundingClientRect();
@@ -31,13 +29,13 @@ interface BlockQuickInsertProps {
     pasteLabel?: string;
     onPaste: () => void;
     onSelect: (type: PageBlockType) => void;
-    onShowAll: () => void;
+    onPreferencesChange: (change: Partial<EditorPreferences>) => void;
     onClose: () => void;
 }
 
 /**
- * The menu at a +: the favorites and the last used blocks, with the focus in the search. Typing searches all blocks and Enter adds the
- * first result. Without a search, Enter shows all blocks in the drawer.
+ * The menu at a +: all blocks that fit there, the favorites first, with the focus in the search. Enter adds the first result, or the
+ * block chosen with the arrow keys; without either, it does nothing, so no block is added by accident.
  */
 export function BlockQuickInsert({ anchor, onClose, ...props }: BlockQuickInsertProps) {
     // Keeps the content while the menu fades out
@@ -99,67 +97,59 @@ export function BlockQuickInsert({ anchor, onClose, ...props }: BlockQuickInsert
     );
 }
 
-type QuickInsertOption = { kind: "paste" } | { kind: "type"; type: PageBlockType } | { kind: "all" };
+type QuickInsertOption = "paste" | PageBlockType;
 
 function QuickInsertContent({
     types,
     preferences,
+    onPreferencesChange,
     pasteLabel,
     onPaste,
     onSelect,
-    onShowAll,
     inputRef,
 }: Omit<BlockQuickInsertProps, "anchor" | "place" | "onClose"> & { inputRef: RefObject<HTMLInputElement | null> }) {
     const [query, setQuery] = useState("");
     // Unset until an arrow key is used, so Enter doesn't add a block nobody chose
-    const [activeIndex, setActiveIndex] = useState<number | null>(null);
+    const [activeOption, setActiveOption] = useState<QuickInsertOption | null>(null);
+    const [announcement, setAnnouncement] = useState("");
     const listId = useId();
     const isSearching = query.trim() !== "";
-    const favorites = preferences.favoriteTypes.filter((type) => types.includes(type)).slice(0, maxListedTypes);
-    const recent = preferences.recentTypes.filter((type) => types.includes(type) && !favorites.includes(type)).slice(0, maxRecentTypes);
-    const typeGroups = isSearching
-        ? [{ title: "Results", types: matchBlockTypes(types, query) }]
-        : types.length <= maxListedTypes
-          ? [{ title: "Blocks", types }]
-          : [
-                { title: "Favorites", types: favorites },
-                { title: "Last used", types: recent },
-            ];
+    const typeGroups = isSearching ? [{ title: "Results", types: matchBlockTypes(types, query) }] : groupBlockTypes(types, preferences.favoriteTypes);
     const groups: { title: string; options: QuickInsertOption[] }[] = [
-        { title: "Clipboard", options: !isSearching && pasteLabel != null ? [{ kind: "paste" as const }] : [] },
-        ...typeGroups.map(({ title, types: groupTypes }) => ({ title, options: groupTypes.map((type) => ({ kind: "type" as const, type })) })),
+        { title: "Clipboard", options: !isSearching && pasteLabel != null ? ["paste" as const] : [] },
+        ...typeGroups.map((group) => ({ title: group.title, options: group.types })),
     ].filter(({ options }) => options.length > 0);
-    const allOption: QuickInsertOption = { kind: "all" };
-    const options = [...groups.flatMap((group) => group.options), allOption];
-    // Enter takes the first result, or shows all blocks when nothing is searched or found
-    const enterIndex = activeIndex ?? (isSearching ? 0 : options.length - 1);
-    const markedIndex = activeIndex ?? (isSearching ? 0 : null);
-    const optionId = (index: number) => `${listId}-${index}`;
+    const options = groups.flatMap((group) => group.options);
+    const markedOption = activeOption ?? (isSearching ? options.at(0) : undefined);
+    const optionId = (option: QuickInsertOption) => `${listId}-${option}`;
+
+    useEffect(() => {
+        // Also after the marked block moved to another group as a favorite
+        if (activeOption != null) {
+            document.getElementById(`${listId}-${activeOption}`)?.scrollIntoView({ block: "nearest" });
+        }
+    }, [activeOption, listId, preferences.favoriteTypes]);
 
     function choose(option: QuickInsertOption) {
-        if (option.kind === "paste") {
+        if (option === "paste") {
             onPaste();
-        } else if (option.kind === "type") {
-            onSelect(option.type);
         } else {
-            onShowAll();
+            onSelect(option);
         }
     }
 
     function moveActive(step: 1 | -1) {
-        const start = markedIndex ?? (step === 1 ? -1 : options.length);
-        const next = (start + step + options.length) % options.length;
-        setActiveIndex(next);
-        document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" });
+        if (options.length > 0) {
+            const start = markedOption != null ? options.indexOf(markedOption) : step === 1 ? -1 : options.length;
+            setActiveOption(options[(start + step + options.length) % options.length]);
+        }
     }
 
-    const optionProps = (option: QuickInsertOption, index: number) => ({
-        id: optionId(index),
-        role: "option",
-        "aria-selected": markedIndex === index,
-        className: styles.navigatorOption,
-        onClick: () => choose(option),
-    });
+    function toggleFavorite(type: PageBlockType) {
+        const isFavorite = preferences.favoriteTypes.includes(type);
+        setAnnouncement(`${blockTypes[type].label} ${isFavorite ? "removed from" : "added to"} favorites`);
+        onPreferencesChange({ favoriteTypes: toggleFavoriteType(preferences.favoriteTypes, type) });
+    }
 
     return (
         <>
@@ -171,9 +161,9 @@ function QuickInsertContent({
                     aria-expanded
                     aria-autocomplete="list"
                     aria-controls={listId}
-                    aria-activedescendant={markedIndex != null ? optionId(markedIndex) : undefined}
+                    aria-activedescendant={markedOption != null ? optionId(markedOption) : undefined}
                     aria-label="Search blocks"
-                    aria-describedby={isSearching ? undefined : `${listId}-hint`}
+                    aria-describedby={`${listId}-keys`}
                     placeholder="Search blocks"
                     autoComplete="off"
                     value={query}
@@ -184,7 +174,7 @@ function QuickInsertContent({
                             popup.style.minBlockSize = `${popup.offsetHeight}px`;
                         }
                         setQuery(event.target.value);
-                        setActiveIndex(null);
+                        setActiveOption(null);
                     }}
                     onKeyDown={(event) => {
                         if (event.nativeEvent.isComposing) {
@@ -195,61 +185,88 @@ function QuickInsertContent({
                             moveActive(event.key === "ArrowDown" ? 1 : -1);
                         } else if (event.key === "Enter") {
                             event.preventDefault();
-                            choose(options[enterIndex]);
+                            if (markedOption != null) {
+                                choose(markedOption);
+                            }
+                        } else if (matchesKeyboardShortcut(event, "mod+d")) {
+                            event.preventDefault();
+                            if (markedOption != null && markedOption !== "paste") {
+                                toggleFavorite(markedOption);
+                            }
                         }
                     }}
                 />
-                <span id={`${listId}-hint`} hidden>
-                    Enter shows all blocks
-                </span>
             </div>
             {/* The focus stays in the search */}
-            <div id={listId} role="listbox" aria-label="Blocks" className={styles.quickInsertList} onMouseDown={(event) => event.preventDefault()}>
-                <div role="presentation" className={styles.quickInsertScroll}>
-                    {groups.map(({ title, options: groupOptions }) => (
-                        <div key={title} role="group" aria-label={title}>
-                            {!isSearching && (
-                                <div role="presentation" className={styles.navigatorHeading}>
-                                    {title}
-                                </div>
-                            )}
-                            {groupOptions.map((option) => {
-                                const { icon, label, description } =
-                                    option.kind === "type"
-                                        ? blockTypes[option.type]
-                                        : { icon: <Icon name="paste-add" />, label: `Paste ${pasteLabel}`, description: "Copied blocks" };
-                                const index = options.indexOf(option);
-                                return (
-                                    <div key={option.kind === "type" ? option.type : option.kind} {...optionProps(option, index)}>
-                                        <span className={styles.navigatorIcon}>{icon}</span>
-                                        <span className={styles.navigatorText}>
-                                            <strong>{label}</strong>
-                                            <span>{description}</span>
-                                        </span>
-                                        {enterIndex === index && <kbd className={styles.navigatorKey}>↵</kbd>}
-                                    </div>
-                                );
-                            })}
+            <div id={listId} role="listbox" aria-label="Blocks" className={styles.quickInsertScroll} onMouseDown={(event) => event.preventDefault()}>
+                {groups.map(({ title, options: groupOptions }) => (
+                    <div key={title} role="group" aria-label={title}>
+                        <div role="presentation" className={styles.navigatorHeading}>
+                            {title}
                         </div>
-                    ))}
-                    {isSearching && groups.length === 0 && (
-                        <p role="presentation" className={styles.navigatorEmpty}>
-                            No block matches “{query.trim()}”.
-                        </p>
-                    )}
-                </div>
-                <div role="presentation" className={styles.quickInsertFooter}>
-                    <div {...optionProps(allOption, options.length - 1)}>
-                        <span className={styles.navigatorIcon}>
-                            <Icon name="grid" />
-                        </span>
-                        <span className={styles.navigatorText}>
-                            <strong>All blocks</strong>
-                        </span>
-                        {enterIndex === options.length - 1 && <kbd className={styles.navigatorKey}>↵</kbd>}
+                        {groupOptions.map((option) => {
+                            const { icon, label, description } =
+                                option !== "paste"
+                                    ? blockTypes[option]
+                                    : { icon: <Icon name="paste-add" />, label: `Paste ${pasteLabel}`, description: "Copied blocks" };
+                            const isFavorite = option !== "paste" && preferences.favoriteTypes.includes(option);
+                            return (
+                                <div
+                                    key={option}
+                                    id={optionId(option)}
+                                    role="option"
+                                    aria-selected={markedOption === option}
+                                    className={styles.navigatorOption}
+                                    onClick={() => choose(option)}
+                                >
+                                    <span className={styles.navigatorIcon}>{icon}</span>
+                                    <span className={styles.navigatorText}>
+                                        <strong>{label}</strong>
+                                        <span>{description}</span>
+                                        {isFavorite && <span className={styles.visuallyHidden}>Favorite</span>}
+                                    </span>
+                                    {markedOption === option && <kbd className={styles.navigatorKey}>↵</kbd>}
+                                    {option !== "paste" && (
+                                        // For the mouse only: an option can't contain a button, so the keyboard has its own shortcut
+                                        <span
+                                            aria-hidden
+                                            className={styles.quickInsertStar}
+                                            data-favorite={isFavorite ? "" : undefined}
+                                            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                toggleFavorite(option);
+                                            }}
+                                        >
+                                            <Icon name={isFavorite ? "star-fill" : "star-add"} />
+                                        </span>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
-                </div>
+                ))}
+                {isSearching && groups.length === 0 && (
+                    <p role="presentation" className={styles.navigatorEmpty}>
+                        No block matches “{query.trim()}”.
+                    </p>
+                )}
             </div>
+            <span role="status" className={styles.visuallyHidden}>
+                {announcement}
+            </span>
+            <p id={`${listId}-keys`} className={styles.navigatorFooter}>
+                <span>
+                    <kbd>↑</kbd>
+                    <kbd>↓</kbd> choose
+                </span>
+                <span>
+                    <kbd>↵</kbd> add
+                </span>
+                <span>
+                    <KeyboardShortcut shortcut="mod+d" /> favorite
+                </span>
+            </p>
         </>
     );
 }

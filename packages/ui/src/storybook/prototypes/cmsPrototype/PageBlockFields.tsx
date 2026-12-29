@@ -20,6 +20,8 @@ import { Slider } from "../../../components/slider/Slider";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { AssetDialog } from "./AssetDialog";
+import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
+import { blockTypeDragFormat } from "./BlockGallery";
 import type { Asset } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import {
@@ -37,18 +39,24 @@ import {
     getOwnErrors,
     type ListAddress,
     type PageBlock,
+    type PageBlockType,
     type PreviewDevice,
     previewDevices,
     shownBlocks,
     spaceHeight,
     spacingScale,
+    takesNewBlock,
 } from "./pageBlocks";
 
 /** What the block lists and fields change; the editor applies it to the page's blocks. */
 export interface PageBlockActions {
     open: (id: string) => void;
-    /** Asks for the type of the new block in a menu at the button that was clicked. */
+    /** Asks for the type of the new block, e.g. in a menu at the button that was clicked. */
     add: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
+    /** Adds the block or image dragged from the sidebar. */
+    insertDragged: (address: ListAddress, index: number, list: BlockListDefinition) => void;
+    /** Uses an image of the asset library in an image block. */
+    replaceImage: (id: string, asset: LibraryAsset) => void;
     reorder: (address: ListAddress, fromIndex: number, toIndex: number) => void;
     duplicate: (address: ListAddress, ids: string[]) => void;
     copy: (blocks: PageBlock[]) => void;
@@ -67,6 +75,10 @@ interface BlockEditorState {
     clipboard: PageBlock[];
     /** The block under the pointer, in the preview or in the list, and the blocks it is in, so its row lights up at any level. */
     hoveredIds: string[];
+    /** The type dragged from the sidebar, which the lists that take it accept. */
+    dragType: PageBlockType | null;
+    /** The image dragged from the sidebar, which an image field accepts. */
+    dragAsset: LibraryAsset | null;
     /** The device of the preview, for values that depend on it. */
     device: PreviewDevice;
     showErrors: boolean;
@@ -208,7 +220,7 @@ export function BlockListEditor({
     /** Shown in the list's header while no block is checked, e.g. the editor's tools on the page's level. */
     headerActions?: ReactNode;
 }) {
-    const { actions, clipboard, hoveredIds, showErrors, changedIds, showHiddenInside, rowRef } = useBlockEditor();
+    const { actions, clipboard, hoveredIds, showErrors, changedIds, showHiddenInside, rowRef, dragType } = useBlockEditor();
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
     const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -296,6 +308,10 @@ export function BlockListEditor({
                     />
                 }
                 onReorder={canChange ? (fromIndex, toIndex) => actions.reorder(address, fromIndex, toIndex) : undefined}
+                acceptsDrop={({ types }) =>
+                    canChange && dragType != null && takesNewBlock(address, list, blocks, dragType) && types.includes(blockTypeDragFormat)
+                }
+                onInsertDrop={(index) => actions.insertDragged(address, index, list)}
                 onClickCapture={(event) => {
                     addButtonRef.current = event.target instanceof Element ? event.target.closest("button") : null;
                 }}
@@ -359,7 +375,8 @@ function BlockFieldControl({
     error?: string;
     onChange: (value: string) => void;
 }) {
-    const { showErrors } = useBlockEditor();
+    const { showErrors, dragAsset, actions } = useBlockEditor();
+    const [isOver, setIsOver] = useState(false);
     const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false);
     const value = block.fields[field.key] ?? "";
     const name = `${block.id}-${field.key}`;
@@ -402,7 +419,7 @@ function BlockFieldControl({
             break;
         }
     }
-    return (
+    const fieldElement = (
         <Field
             label={field.label}
             description={field.description}
@@ -413,6 +430,31 @@ function BlockFieldControl({
         >
             {control}
         </Field>
+    );
+    if (field.kind !== "image") {
+        return fieldElement;
+    }
+    return (
+        <div
+            className={styles.imageField}
+            data-drop={dragAsset != null ? (isOver ? "over" : "possible") : undefined}
+            onDragOver={(event) => {
+                if (dragAsset != null) {
+                    event.preventDefault();
+                    setIsOver(true);
+                }
+            }}
+            onDragLeave={() => setIsOver(false)}
+            onDrop={(event) => {
+                if (dragAsset != null) {
+                    event.preventDefault();
+                    setIsOver(false);
+                    actions.replaceImage(block.id, dragAsset);
+                }
+            }}
+        >
+            {fieldElement}
+        </div>
     );
 }
 

@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { Icon } from "../../../components/icon/Icon";
+import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import { blockTypeDragFormat } from "./BlockGallery";
 import styles from "./cmsPrototype.module.scss";
 import {
@@ -20,6 +21,7 @@ import {
     findImage,
     fixedSpaceHeight,
     inlineTextFields,
+    type InsertTarget,
     type ListAddress,
     nearestSpaceSize,
     type PageBlock,
@@ -33,6 +35,7 @@ import {
     spaceHeight,
     spaceStep,
     spacingScale,
+    takesNewBlock,
 } from "./pageBlocks";
 
 const columnTemplates: Record<string, string> = {
@@ -58,12 +61,17 @@ interface PreviewProps {
     blockRef: (id: string) => (element: HTMLElement | null) => void;
     /** Dims every block but the selected one and the blocks around it. */
     isFocusMode: boolean;
-    /** The type dragged from the block gallery: the lists that take it show where it can be dropped. */
+    /** The type dragged from the sidebar: the lists that take it show where it can be dropped. */
     dragType: PageBlockType | null;
+    /** The image dragged from the sidebar: it can also be dropped on an image block, to replace its image. */
+    dragAsset: LibraryAsset | null;
+    onReplaceImage: (id: string, asset: LibraryAsset) => void;
     onInsert: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
     /** Where a block is being inserted: its + stays while the menu is open. */
-    insertTarget: { address: ListAddress; index: number } | null;
-    onDropType: (address: ListAddress, index: number, list: BlockListDefinition, type: PageBlockType) => void;
+    insertTarget: InsertTarget | null;
+    /** Marks the insert target with a line across the list, for a place chosen for the sidebar. */
+    showInsertMarker: boolean;
+    onDropType: (address: ListAddress, index: number, list: BlockListDefinition) => void;
     onTextChange: (id: string, fieldKey: string, text: string) => void;
 }
 
@@ -242,6 +250,9 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
             const image = findImage(block.fields.imageId);
             return (
                 <figure className={styles.previewFigure}>
+                    {props.dragAsset != null && (
+                        <ReplaceImageZone asset={props.dragAsset} onDrop={(asset) => props.onReplaceImage(block.id, asset)} />
+                    )}
                     {image?.src != null ? <img src={image.src} alt={image.alt ?? ""} /> : <div className={styles.previewImagePlaceholder} />}
                     {block.fields.caption !== "" && <figcaption>{block.fields.caption}</figcaption>}
                 </figure>
@@ -319,9 +330,16 @@ function InlineText({
     );
 }
 
-function DropZone({ address, index, list, dragType, onDropType }: RenderState & { address: ListAddress; index: number; list: BlockListDefinition }) {
+function DropZone({
+    address,
+    index,
+    list,
+    blocks,
+    dragType,
+    onDropType,
+}: RenderState & { address: ListAddress; index: number; list: BlockListDefinition; blocks: PageBlock[] }) {
     const [isOver, setIsOver] = useState(false);
-    if (dragType == null || list.isFixed || !list.allowedTypes.includes(dragType)) {
+    if (dragType == null || list.isFixed || !takesNewBlock(address, list, blocks, dragType)) {
         return null;
     }
     const accepts = (event: DragEvent) => event.dataTransfer.types.includes(blockTypeDragFormat);
@@ -341,7 +359,7 @@ function DropZone({ address, index, list, dragType, onDropType }: RenderState & 
                 event.preventDefault();
                 event.stopPropagation();
                 setIsOver(false);
-                onDropType(address, index, list, dragType);
+                onDropType(address, index, list);
             }}
         >
             <span>
@@ -351,6 +369,34 @@ function DropZone({ address, index, list, dragType, onDropType }: RenderState & 
     );
 }
 
+/** Covers the image of a block while an image is dragged, to replace it. */
+function ReplaceImageZone({ asset, onDrop }: { asset: LibraryAsset; onDrop: (asset: LibraryAsset) => void }) {
+    const [isOver, setIsOver] = useState(false);
+    return (
+        <div
+            className={styles.replaceZone}
+            data-over={isOver ? "" : undefined}
+            onDragOver={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setIsOver(true);
+            }}
+            onDragLeave={() => setIsOver(false)}
+            onDrop={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                onDrop(asset);
+            }}
+        >
+            <span>Replace the image</span>
+        </div>
+    );
+}
+
+function isSameList(first: ListAddress, second: ListAddress) {
+    return first.parentId === second.parentId && first.listKey === second.listKey;
+}
+
 function PreviewBlocks({
     blocks,
     allBlocks,
@@ -358,15 +404,19 @@ function PreviewBlocks({
     list,
     ...props
 }: RenderState & { blocks: PageBlock[]; allBlocks: PageBlock[]; address: ListAddress; list: BlockListDefinition }) {
+    const { insertTarget } = props;
+    const markedIndex = props.showInsertMarker && insertTarget != null && isSameList(insertTarget.address, address) ? insertTarget.index : null;
     return (
         <>
-            <DropZone {...props} address={address} list={list} index={0} />
+            {markedIndex === 0 && <div className={styles.insertMarker} />}
+            <DropZone {...props} address={address} list={list} blocks={allBlocks} index={0} />
             {blocks.map((block) => {
                 const index = allBlocks.indexOf(block);
                 return (
                     <Fragment key={block.id}>
                         <PreviewBlock {...props} block={block} address={address} list={list} index={index} />
-                        <DropZone {...props} address={address} list={list} index={index + 1} />
+                        {markedIndex === index + 1 && <div className={styles.insertMarker} />}
+                        <DropZone {...props} address={address} list={list} blocks={allBlocks} index={index + 1} />
                     </Fragment>
                 );
             })}
@@ -384,12 +434,12 @@ function PreviewBlock({
     const isSelected = props.selectedId === block.id;
     const isHovered = props.hoveredId === block.id;
     const isDimmed = props.isFocusMode && props.selectedId != null && !props.isInsideSelected && !props.selectedPathIds.includes(block.id);
-    const isInsertTarget =
-        props.insertTarget != null &&
-        props.insertTarget.address.parentId === address.parentId &&
-        props.insertTarget.address.listKey === address.listKey &&
-        props.insertTarget.index === index + 1;
-    const canInsert = (isInsertTarget || (isHovered && props.insertTarget == null)) && !props.isLiveView && !list.isFixed && props.dragType == null;
+    const isInsertTarget = props.insertTarget != null && isSameList(props.insertTarget.address, address) && props.insertTarget.index === index + 1;
+    const canInsert =
+        (isInsertTarget || (isHovered && (props.insertTarget == null || props.showInsertMarker))) &&
+        !props.isLiveView &&
+        !list.isFixed &&
+        props.dragType == null;
     return (
         // The preview stands in for the website in an iframe: a click picks the innermost block, the block list is the accessible way
         <div

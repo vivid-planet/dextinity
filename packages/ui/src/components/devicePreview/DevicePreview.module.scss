@@ -18,6 +18,7 @@
 }
 
 .toolbar {
+    container-type: inline-size;
     display: flex;
     flex: none;
     align-items: center;
@@ -58,6 +59,11 @@
     font-size: var(--dextinity-typography-small-size);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+
+    // Next to a narrow address, the size would run into the actions
+    @container (width < 420px) {
+        display: none;
+    }
 }
 
 .actions {

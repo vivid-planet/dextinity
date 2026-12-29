@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import type { BlockPickerCategory } from "../../../components/blockPicker/BlockPicker";
 import { Icon } from "../../../components/icon/Icon";
 import type { IconName } from "../../../components/icon/iconRegistry";
-import { assets } from "./cmsData";
+import { formatBytes, type LibraryAsset } from "./assetLibrary/assetLibraryData";
+import { type Asset, assets } from "./cmsData";
 
 export type PageBlockType =
     "contentGroup" | "space" | "heading" | "richText" | "columns" | "column" | "image" | "keyFacts" | "keyFact" | "callToAction" | "anchor";
@@ -142,6 +143,9 @@ export const blockCategories: BlockPickerCategory[] = [
     { value: "media", label: "Media" },
     { value: "actions", label: "Actions" },
 ];
+
+/** The types that can be added on their own, i.e. not the parts of another block like a column. */
+export const insertableTypes: PageBlockType[] = ["contentGroup", ...contentTypes];
 
 export const blockTypes: Record<PageBlockType, BlockTypeDefinition> = {
     contentGroup: {
@@ -323,6 +327,10 @@ export function duplicateBlock(block: PageBlock): PageBlock {
     };
 }
 
+export function wrapInContentGroup(block: PageBlock) {
+    return newBlock("contentGroup", {}, { content: [block] });
+}
+
 /** Copies of the blocks with new IDs, for pasting them. */
 export function copyBlocks(blocks: PageBlock[]) {
     return blocks.map(duplicateBlock);
@@ -337,8 +345,28 @@ export function countHidden(blocks: PageBlock[]) {
     return flattenBlocks(blocks).filter((block) => !block.visible).length;
 }
 
+// The images taken from the asset library, which may have been uploaded or duplicated while the prototype runs
+const libraryImages = new Map<string, Asset>();
+
+/** Makes an image of the asset library available to `findImage` and returns the ID to use in a block. */
+export function takeLibraryImage(asset: LibraryAsset) {
+    const id = `library:${asset.id}`;
+    libraryImages.set(id, {
+        id,
+        name: asset.name,
+        folderId: asset.folderId,
+        type: "image",
+        src: asset.src,
+        size: formatBytes(asset.bytes),
+        uploaded: `${asset.modified} by ${asset.uploadedBy}`,
+        alt: asset.alt,
+        usedOn: [],
+    });
+    return id;
+}
+
 export function findImage(imageId: string | undefined) {
-    return assets.find((asset) => asset.id === imageId && asset.type === "image") ?? null;
+    return libraryImages.get(imageId ?? "") ?? assets.find((asset) => asset.id === imageId && asset.type === "image") ?? null;
 }
 
 export function blockLabel(block: PageBlock) {
@@ -404,6 +432,59 @@ export const pageListDefinition: BlockListDefinition = {
     itemNoun: "block",
     allowedTypes: ["contentGroup", "space", "anchor"],
 };
+
+/** A place for a new block. */
+export interface InsertTarget {
+    address: ListAddress;
+    index: number;
+    list: BlockListDefinition;
+}
+
+/** Whether a new block at the page's level gets a content group around it, because the page doesn't take its type directly. */
+export function needsContentGroup({ parentId }: ListAddress, type: PageBlockType) {
+    return parentId == null && !pageListDefinition.allowedTypes.includes(type);
+}
+
+/**
+ * Whether the list takes a new block of the type. A page without a content group takes every type, so a page can start with any block.
+ */
+export function takesNewBlock(address: ListAddress, list: BlockListDefinition, blocks: PageBlock[], type: PageBlockType) {
+    const startsPage = address.parentId == null && insertableTypes.includes(type) && !blocks.some((block) => block.type === "contentGroup");
+    return list.allowedTypes.includes(type) || startsPage;
+}
+
+/**
+ * Where a block of the type goes when the user picks no place: into the open block, else after it or after the closest block around it.
+ * With no open block, it goes to the end of the page. A type the page doesn't take goes into the content group closest above.
+ */
+export function defaultInsertTarget(blocks: PageBlock[], openId: string | null, type: PageBlockType): InsertTarget {
+    const fits = (list: BlockListDefinition) => !list.isFixed && list.allowedTypes.includes(type);
+    const endOf = (block: PageBlock): InsertTarget | null => {
+        const list = blockTypes[block.type].lists?.find(fits);
+        return list == null ? null : { address: { parentId: block.id, listKey: list.key }, index: block.lists[list.key]?.length ?? 0, list };
+    };
+    const path = openId != null ? (findPath(blocks, openId) ?? []) : [];
+    const openBlock = path.at(-1);
+    const inside = openBlock != null ? endOf(openBlock) : null;
+    if (inside != null) {
+        return inside;
+    }
+    for (const block of path.toReversed()) {
+        const location = findLocation(blocks, block.id);
+        const list = location != null ? listDefinition(location.address, blocks) : null;
+        if (location != null && list != null && fits(list)) {
+            return { address: location.address, index: location.index + 1, list };
+        }
+    }
+    const pageIndex = path.length > 0 ? blocks.indexOf(path[0]) + 1 : blocks.length;
+    const pageTarget = { address: pageListAddress, index: pageIndex, list: pageListDefinition };
+    if (fits(pageListDefinition)) {
+        return pageTarget;
+    }
+    const isGroup = (block: PageBlock) => block.type === "contentGroup";
+    const group = blocks.slice(0, pageIndex).findLast(isGroup) ?? blocks.find(isGroup);
+    return (group != null ? endOf(group) : null) ?? pageTarget;
+}
 
 export function mapBlocks(blocks: PageBlock[], update: (block: PageBlock) => PageBlock): PageBlock[] {
     return blocks.map((block) =>
@@ -489,6 +570,21 @@ export interface RemovedBlock {
     address: ListAddress;
     index: number;
     block: PageBlock;
+}
+
+/** The types in the groups every view of the blocks shows: the favorites, then the other types by category, each type once. */
+export function groupBlockTypes(types: PageBlockType[], favoriteTypes: PageBlockType[]) {
+    const favorites = favoriteTypes.filter((type) => types.includes(type));
+    const others = types.filter((type) => !favorites.includes(type));
+    return [
+        { title: "Favorites", types: favorites },
+        ...blockCategories.map(({ value, label }) => ({ title: label, types: others.filter((type) => blockTypes[type].category === value) })),
+        { title: "Other", types: others.filter((type) => !blockCategories.some(({ value }) => blockTypes[type].category === value)) },
+    ].filter((group) => group.types.length > 0);
+}
+
+export function toggleFavoriteType(favoriteTypes: PageBlockType[], type: PageBlockType) {
+    return favoriteTypes.includes(type) ? favoriteTypes.filter((favorite) => favorite !== type) : [...favoriteTypes, type];
 }
 
 /** The types whose name, description, or keywords contain every word. Types whose name starts with the search come first. */

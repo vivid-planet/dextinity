@@ -51,6 +51,13 @@ export interface BlockListProps extends Omit<HTMLAttributes<HTMLUListElement>, "
      * there are none.
      */
     onAdd?: (index: number) => void;
+    /**
+     * Whether something dragged from outside the list can be dropped in it, e.g. a new block from a palette. While dragging, the browser
+     * only reveals the formats in `dataTransfer.types`, not the data. Needs `onInsertDrop`.
+     */
+    acceptsDrop?: (dataTransfer: DataTransfer) => boolean;
+    /** Called when something `acceptsDrop` takes is dropped, with the index it should go to. */
+    onInsertDrop?: (index: number, dataTransfer: DataTransfer) => void;
     /** The built-in texts. */
     labels?: Partial<BlockListLabels>;
     /** The blocks, as `Block` elements in their order. */
@@ -71,7 +78,7 @@ interface DropTarget {
  * block's fields can hold a nested `BlockList`, e.g. the blocks of a column; each list moves only its own blocks.
  */
 export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function BlockList(
-    { children, header, onReorder, onAdd, labels: labelsProp, className, slotProps, ...restProps },
+    { children, header, onReorder, onAdd, acceptsDrop, onInsertDrop, labels: labelsProp, className, slotProps, ...restProps },
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
@@ -82,6 +89,10 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
 
     const blocks = Children.toArray(children).filter(isValidElement);
     const count = blocks.length;
+    // Past the last block, the drop goes to the row of the add button
+    const isOverAdd = dropTarget?.index === count;
+
+    const accepts = (event: DragEvent) => draggedIndex == null && onInsertDrop != null && acceptsDrop?.(event.dataTransfer) === true;
 
     const move = (fromIndex: number, toIndex: number) => {
         if (onReorder == null || toIndex < 0 || toIndex >= count || toIndex === fromIndex) {
@@ -90,6 +101,40 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
         onReorder(fromIndex, toIndex);
         setFocusGripIndex(toIndex);
     };
+
+    // A drag that is neither one of the list's own blocks nor accepted from outside, e.g. from a list nested in a block, is left alone
+    const getDropProps = (getTarget: (event: DragEvent<HTMLElement>) => DropTarget) => ({
+        onDragOver: (event: DragEvent<HTMLElement>) => {
+            const isNew = accepts(event);
+            if (draggedIndex == null && !isNew) {
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            event.dataTransfer.dropEffect = isNew ? "copy" : "move";
+            const target = getTarget(event);
+            if (dropTarget?.index !== target.index || dropTarget.position !== target.position) {
+                setDropTarget(target);
+            }
+        },
+        onDrop: (event: DragEvent<HTMLElement>) => {
+            const isNew = accepts(event);
+            if (draggedIndex == null && !isNew) {
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            const { index, position } = getTarget(event);
+            const insertionIndex = index + (position === "after" ? 1 : 0);
+            if (isNew) {
+                onInsertDrop?.(insertionIndex, event.dataTransfer);
+            } else if (draggedIndex != null) {
+                move(draggedIndex, insertionIndex > draggedIndex ? insertionIndex - 1 : insertionIndex);
+            }
+            setDraggedIndex(undefined);
+            setDropTarget(undefined);
+        },
+    });
 
     const createItemContext = (index: number): BlockListItemContextValue => ({
         index,
@@ -123,33 +168,10 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
             setDraggedIndex(undefined);
             setDropTarget(undefined);
         },
-        onDragOver: (event: DragEvent<HTMLElement>) => {
-            // A drag from another list, e.g. one nested in a block, is left to that list
-            if (draggedIndex == null) {
-                return;
-            }
-            event.preventDefault();
-            event.stopPropagation();
-            event.dataTransfer.dropEffect = "move";
+        ...getDropProps((event) => {
             const rect = event.currentTarget.getBoundingClientRect();
-            const position = event.clientY - rect.top < rect.height / 2 ? "before" : "after";
-            if (dropTarget?.index !== index || dropTarget.position !== position) {
-                setDropTarget({ index, position });
-            }
-        },
-        onDrop: (event: DragEvent<HTMLElement>) => {
-            if (draggedIndex == null) {
-                return;
-            }
-            event.preventDefault();
-            event.stopPropagation();
-            if (dropTarget != null) {
-                const insertionIndex = dropTarget.index + (dropTarget.position === "after" ? 1 : 0);
-                move(draggedIndex, insertionIndex > draggedIndex ? insertionIndex - 1 : insertionIndex);
-            }
-            setDraggedIndex(undefined);
-            setDropTarget(undefined);
-        },
+            return { index, position: event.clientY - rect.top < rect.height / 2 ? "before" : "after" };
+        }),
     });
 
     const getInsertButtonProps = (index: number) =>
@@ -176,6 +198,13 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
             data-reorderable={ownerState.reorderable ? "" : undefined}
             data-addable={ownerState.addable ? "" : undefined}
             className={clsx(styles.root, className)}
+            onDragOverCapture={(event) => {
+                restProps.onDragOverCapture?.(event);
+                // Over a nested list, only that list shows where the block lands
+                if (dropTarget != null && event.target instanceof Element && event.target.closest(`.${styles.root}`) !== event.currentTarget) {
+                    setDropTarget(undefined);
+                }
+            }}
             onDragLeave={(event) => {
                 restProps.onDragLeave?.(event);
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -187,7 +216,7 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
             {blocks.map((block, index) => (
                 <BlockListItemContext.Provider key={block.key} value={createItemContext(index)}>
                     {ownerState.addable && (
-                        <li role="none" className={styles.insert}>
+                        <li role="none" className={styles.insert} {...getDropProps(() => ({ index, position: "before" }))}>
                             <Tooltip content={labels.insert}>
                                 <button {...getInsertButtonProps(index)}>
                                     <Icon name="plus" />
@@ -199,7 +228,7 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
                 </BlockListItemContext.Provider>
             ))}
             {ownerState.addable && (
-                <li className={styles.add}>
+                <li className={styles.add} data-drop={isOverAdd ? "" : undefined} {...getDropProps(() => ({ index: count, position: "before" }))}>
                     <button {...addButtonProps}>
                         <Icon name="plus" />
                         {labels.add}

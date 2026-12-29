@@ -138,6 +138,8 @@ export interface DevicePreviewProps extends Omit<HTMLAttributes<HTMLDivElement>,
      * @defaultValue `{ responsive: "fill", desktop: { width: 1440, height: 900 }, tablet: { width: 820, height: 1180 }, mobile: { width: 390, height: 844 } }`
      */
     deviceSizes?: Partial<Record<DevicePreviewDevice, DevicePreviewSize>>;
+    /** Actions before the device switch, e.g. a button that opens a sidebar next to the preview. */
+    startActions?: ReactNode;
     /** Further actions at the end of the toolbar, e.g. opening the page in a new tab. */
     actions?: ReactNode;
     /** The built-in texts. */
@@ -166,6 +168,7 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
         loadingIndicator,
         overlay,
         deviceSizes: deviceSizesProp,
+        startActions,
         actions,
         labels: labelsProp,
         className,
@@ -295,6 +298,7 @@ export const DevicePreview = forwardRef<HTMLDivElement, DevicePreviewProps>(func
             className={clsx(styles.root, className)}
         >
             <div {...toolbarProps}>
+                {startActions != null && <span className={styles.actions}>{startActions}</span>}
                 <SegmentedControl<DevicePreviewDevice>
                     size="small"
                     aria-label={labels.device}

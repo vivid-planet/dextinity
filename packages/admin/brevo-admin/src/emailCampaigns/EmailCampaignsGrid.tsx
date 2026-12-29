@@ -145,7 +145,7 @@ export function EmailCampaignsGrid({
             field: "createdAt",
             headerName: intl.formatMessage({ id: "dextinity.emailCampaign.createdAt", defaultMessage: "Created At" }),
             type: "dateTime",
-            valueGetter: (params, row) => row.updatedAt && new Date(row.updatedAt),
+            valueGetter: (params, row) => row.createdAt && new Date(row.createdAt),
             width: 150,
             filterable: false,
         },
@@ -168,7 +168,7 @@ export function EmailCampaignsGrid({
             field: "scheduledAt",
             headerName: intl.formatMessage({ id: "dextinity.emailCampaign.scheduledAt", defaultMessage: "Scheduled At" }),
             type: "dateTime",
-            valueGetter: (params, row) => row.updatedAt && new Date(row.updatedAt),
+            valueGetter: (params, row) => row.scheduledAt && new Date(row.scheduledAt),
             width: 200,
         },
         {

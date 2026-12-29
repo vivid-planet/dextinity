@@ -29,7 +29,7 @@ import { useUndoToast } from "../../undoToast/useUndoToast";
 import { EditLayout, type EditLayoutProps } from "../EditLayout";
 import styles from "./EditLayout.stories.module.scss";
 import pageStyles from "./pageDetail.module.scss";
-import { BlockNavigator, BlockNavigatorTools, type FinderScope } from "./pageDetailNavigator";
+import { BlockNavigator, BlockNavigatorTools, type FinderScope, useFinderShortcut } from "./pageDetailNavigator";
 import { initialSeoForm, PageSeoFields, structuredDataError } from "./pageDetailSeo";
 import {
     AddBlockDrawer,
@@ -224,6 +224,12 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
         setTab("blocks");
     }
 
+    useFinderShortcut(() => {
+        setTab("blocks");
+        setPane("editor");
+        setIsFinderOpen(true);
+    });
+
     function save() {
         const invalid = flattenBlocks(blocks).filter((block) => blockError(block) != null);
         if (invalid.length > 0) {
@@ -371,12 +377,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                         onOpen={open}
                                         onHover={setHoveredId}
                                         isOpen={isFinderOpen}
-                                        onOpenChange={(isOpen) => {
-                                            setIsFinderOpen(isOpen);
-                                            if (isOpen) {
-                                                setPane("editor");
-                                            }
-                                        }}
+                                        onOpenChange={setIsFinderOpen}
                                         scope={finderScope}
                                         onScopeChange={setFinderScope}
                                         openBlockRef={openBlockRef}

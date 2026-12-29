@@ -131,7 +131,10 @@ export function createEmailCampaignsResolver({
             input: Partial<EmailCampaignInputInterface>,
             @Args("lastUpdatedAt", { type: () => Date, nullable: true }) lastUpdatedAt?: Date,
         ): Promise<EmailCampaignInterface> {
-            const campaign = await this.repository.findOneOrFail(id);
+            const campaign = await this.repository.findOneOrFail(id, {
+                // MikroORM only stores an empty selection if the previous one is loaded.
+                populate: ["targetGroups"],
+            });
 
             if (lastUpdatedAt) {
                 validateNotModified(campaign, lastUpdatedAt);

@@ -29,10 +29,20 @@ interface OwnFieldsProps {
     dragAsset: LibraryAsset | null;
 }
 
+export function OverlayField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+    return (
+        <Field label="Overlay" layout="group" description="Darkens the image or video, so the text on it is easier to read.">
+            <span className={styles.overlaySlider}>
+                <Slider aria-label="Overlay" {...overlayRange} value={Number(value)} onChange={(next) => onChange(String(next))} />
+                <output>{value} %</output>
+            </span>
+        </Field>
+    );
+}
+
 export function ContentGroupFields({ id, fields, errors, showErrors, onChange, onChangeUndoable, dragAsset }: OwnFieldsProps) {
     const media = groupMedia(fields);
     const changeMedia = (changed: Record<string, string>) => ({ ...fields, ...prefixFields(changed, groupMediaPrefix) });
-    const overlay = Number(fields.overlay);
     const nameNote = useAnchorNameNote(id, fields.anchorName);
     return (
         <>
@@ -73,17 +83,7 @@ export function ContentGroupFields({ id, fields, errors, showErrors, onChange, o
                         onDropMedia={(asset) => onChangeUndoable(changeMedia({ ...media, ...mediaFieldsFor(asset) }), `“${asset.name}” chosen`)}
                         onMoveVideo={(changed, message) => onChangeUndoable(changeMedia(changed), message)}
                     />
-                    <Field label="Overlay" layout="group" description="Darkens the image or video, so the text on it is easier to read.">
-                        <span className={styles.overlaySlider}>
-                            <Slider
-                                aria-label="Overlay"
-                                {...overlayRange}
-                                value={overlay}
-                                onChange={(value) => onChange({ ...fields, overlay: String(value) })}
-                            />
-                            <output>{overlay} %</output>
-                        </span>
-                    </Field>
+                    <OverlayField value={fields.overlay} onChange={(value) => onChange({ ...fields, overlay: value })} />
                 </>
             )}
             <Field
@@ -149,7 +149,7 @@ export function CallToActionFields({
     onChange,
     isInverted: isShownInverted,
 }: OwnFieldsProps & {
-    /** Whether the button is inside a dark content group. */
+    /** Whether the button is on something dark, e.g. a dark content group. */
     isInverted: boolean;
 }) {
     return (

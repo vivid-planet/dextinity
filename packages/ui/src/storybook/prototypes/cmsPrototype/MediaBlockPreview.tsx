@@ -62,14 +62,24 @@ function VideoPreview({ fields, type }: { fields: Record<string, string>; type: 
  * A media block as the website shows it. Videos don't play here, as in the preview of the CMS; the play button and the controls show how
  * the video starts.
  */
-export function MediaBlockPreview({ fields, isBackground = false }: { fields: Record<string, string>; isBackground?: boolean }) {
+export function MediaBlockPreview({
+    fields,
+    isBackground = false,
+    aspectRatio = fields.aspectRatio,
+}: {
+    fields: Record<string, string>;
+    /** Fills the area around it. */
+    isBackground?: boolean;
+    /** The aspect ratio the block around it gives, in place of its own. */
+    aspectRatio?: string;
+}) {
     const type = activeMediaType(fields);
     const image = findImage(fields[mediaSourceKeys.image]);
     return (
         <div
             className={styles.previewMedia}
             data-fill={isBackground ? "" : undefined}
-            style={{ "--ratio": cssAspectRatio(fields.aspectRatio) } as CSSProperties}
+            style={{ "--ratio": cssAspectRatio(aspectRatio) } as CSSProperties}
         >
             {type !== "image" && <VideoPreview fields={fields} type={type} />}
             {type === "image" &&

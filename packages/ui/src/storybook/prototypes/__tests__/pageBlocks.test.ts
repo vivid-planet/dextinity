@@ -7,12 +7,19 @@ import {
     blockTitle,
     changedBlockIds,
     completeBlocks,
+    contentBlocks,
     copyBlocks,
     countIncomplete,
     createBlock,
+    findLocation,
     initialPageBlocks,
+    inlineTexts,
     insertIntoList,
+    isInvertedInside,
     isOnWebsite,
+    listDefinition,
+    mediaItemType,
+    mediaPrefix,
     missingContent,
     nearestSpaceSize,
     outline,
@@ -20,9 +27,12 @@ import {
     type PageBlock,
     type PageBlockType,
     pageListAddress,
+    pageStage,
     removeFromList,
     restoreRemoved,
     spacingScale,
+    stageListAddress,
+    updateList,
 } from "../cmsPrototype/pageBlocks";
 
 function block(type: PageBlockType, fields: Record<string, string>): PageBlock {
@@ -165,6 +175,77 @@ describe("changedBlockIds", () => {
         const changed = { ...saved, fields: { ...saved.fields, "link.internal.targetPageAnchor": "facts" } };
         expect([...changedBlockIds([changed], [saved])]).toEqual([saved.id]);
     });
+});
+
+describe("stage", () => {
+    const page = () => initialPageBlocks("About us");
+
+    it("has a place of its own beside the page's blocks", () => {
+        const blocks = page();
+        const stage = pageStage(blocks);
+        expect(findLocation(blocks, "stage")).toEqual({ address: stageListAddress, index: 0 });
+        expect(findLocation(blocks, contentBlocks(blocks)[0].id)).toEqual({ address: pageListAddress, index: 0 });
+        const added = insertIntoList(blocks, pageListAddress, 0, [createBlock("space")]);
+        expect(added[0]).toBe(stage);
+        expect(contentBlocks(added)[0].type).toBe("space");
+        expect(pageStage(updateList(blocks, pageListAddress, () => []))).toBe(stage);
+    });
+
+    it("needs nothing while the page has none", () => {
+        const stage = createBlock("stage");
+        expect(isOnWebsite(stage)).toBe(true);
+        expect(mediaPrefix(stage)).toBeUndefined();
+        expect(missingContent(block("stage", { activeType: "basicStage" }))).toBe("Headline or text missing");
+        expect(missingContent(block("stage", { activeType: "basicStage", text: "<p>Hello</p>" }))).toBe("Image missing");
+    });
+
+    it("tells when too few logos are finished", () => {
+        const [, logos] = ["callToActions", "logos"].map((listKey) => listDefinition({ parentId: "stage", listKey }, page()));
+        const finished = Array.from({ length: 10 }, () => block("logo", { "media.image.damFileId": "logo" }));
+        expect(logos.note?.(finished)).toBeUndefined();
+        expect(logos.note?.([...finished.slice(1), createBlock("logo")])).toContain("Now there are 9");
+    });
+});
+
+describe("blocks with items", () => {
+    it.each([
+        ["accordion", "No finished item"],
+        ["mediaGallery", "No finished item"],
+        ["teaser", "No finished teaser"],
+    ] as const)("leaves out an %s without a finished item", (type, missing) => {
+        expect(missingContent(createBlock(type))).toBe(missing);
+    });
+
+    it("lets files of the asset library go into galleries and teasers", () => {
+        const [items] = [createBlock("mediaGallery")].map(({ id, ...gallery }) =>
+            listDefinition({ parentId: id, listKey: "items" }, [{ id, ...gallery }]),
+        );
+        expect(mediaItemType(items)).toBe("mediaGalleryItem");
+        expect(mediaItemType(listDefinition(pageListAddress, []))).toBeUndefined();
+        expect(mediaPrefix(createBlock("mediaGalleryItem"))).toBe("media.");
+        expect(mediaPrefix(createBlock("media"))).toBe("");
+        expect(mediaPrefix(createBlock("contentGroup"))).toBeUndefined();
+    });
+
+    it("shows a teaser without a link, but not one with a wrong link", () => {
+        expect(isOnWebsite(block("teaserItem", { title: "News" }))).toBe(true);
+        const wrong = block("teaserItem", { title: "News", "link.activeType": "external", "link.external.targetUrl": "news" });
+        expect(blockError(wrong)).toMatch(/^Enter a URL/);
+    });
+});
+
+it("inverts what is inside a billboard teaser", () => {
+    expect(isInvertedInside(createBlock("billboardTeaser"))).toBe(true);
+    expect(isInvertedInside(createBlock("quote"))).toBe(false);
+});
+
+it("edits each cell of a table on its own", () => {
+    const table = createBlock("table");
+    expect(missingContent(table)).toBe("All cells empty");
+    expect(inlineTexts(table)).toHaveLength(9);
+    table.fields[inlineTexts(table)?.[4].key ?? ""] = "<p>Yes</p>";
+    expect(isOnWebsite(table)).toBe(true);
+    expect(blockTitle(table)).toBe("Yes");
 });
 
 describe("restoreRemoved", () => {

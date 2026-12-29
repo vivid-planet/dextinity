@@ -37,8 +37,8 @@ import { BlockQuickInsert } from "./BlockQuickInsert";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
-import { isInverted } from "./contentGroupBlock";
 import { EditorSidebar, useSidebarRoom } from "./EditorSidebar";
+import { pickFields, prefixFields } from "./fieldPrefix";
 import { LinkingPageContext } from "./LinkFields";
 import { mediaFieldsFor, mediaSummary, missingMedia } from "./mediaBlock";
 import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
@@ -49,6 +49,7 @@ import {
     blockTypes,
     changedBlockIds,
     completeBlocks,
+    contentBlocks,
     copyBlocks,
     countHidden,
     countIncomplete,
@@ -64,10 +65,13 @@ import {
     insertableTypes,
     insertIntoList,
     type InsertTarget,
+    isInvertedInside,
     type ListAddress,
     listBlocks,
     listDefinition,
     mapBlocks,
+    mediaItemType,
+    mediaPrefix,
     moveAfter,
     moveInList,
     needsContentGroup,
@@ -77,6 +81,7 @@ import {
     type PageBlockType,
     pageListAddress,
     pageListDefinition,
+    pageStage,
     type PreviewDevice,
     removeFromList,
     restoreRemoved,
@@ -86,6 +91,7 @@ import {
     updateBlock,
     updateList,
     withoutBlocks,
+    withUsedFields,
     wrapInContentGroup,
 } from "./pageBlocks";
 import { hasSeoErrors, initialSeoForm, PageSeoFields, type SeoForm } from "./PageSeoFields";
@@ -110,6 +116,7 @@ import {
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
 import { minPreviewWidth, SidebarResizeHandle, sidebarWidths } from "./SidebarResizeHandle";
+import { undoTableChange } from "./tableBlock";
 import { type EditorPreferences, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
@@ -217,6 +224,11 @@ function SettingsFields({
     );
 }
 
+function createWithAsset(type: PageBlockType, asset: LibraryAsset): PageBlock {
+    const block = createBlock(type);
+    return { ...block, fields: { ...block.fields, ...prefixFields(mediaFieldsFor(asset), mediaPrefix(block) ?? "") } };
+}
+
 /** The changed fields with their values before and after, so undoing keeps what was edited elsewhere in the block since. */
 function changeOf(fields: Record<string, string>, nextFields: Record<string, string>) {
     const keys = Object.keys(nextFields).filter((key) => nextFields[key] !== fields[key]);
@@ -248,6 +260,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [isLiveView, setIsLiveView] = useState(false);
     const [isBlocksSubmitted, setIsBlocksSubmitted] = useState(false);
     const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
+    // The drawer keeps its content while it fades out: without the clicked button, it would take the focus from the new block's fields
+    const [shownTarget, setShownTarget] = useState(pickerTarget);
+    if (pickerTarget != null && pickerTarget !== shownTarget) {
+        setShownTarget(pickerTarget);
+    }
     const sidebarRoom = useSidebarRoom(prototype?.assistantOpen === true);
     const isSidebarOpen = preferences.isSidebarOpen && sidebarRoom.isEnough;
     const sidebarWidth = preferences.sidebarWidth ?? sidebarWidths.default;
@@ -265,6 +282,9 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const rowElements = useRef(new Map<string, HTMLElement>());
     const previewElements = useRef(new Map<string, HTMLElement>());
     const leftBlockId = useRef<string | null>(null);
+    const openPathIds = useRef<string[]>([]);
+    /** The block that was open before the stage. */
+    const leftOpenId = useRef<string | null>(null);
     const { pages, setPages, redirects, setRedirects, blockClipboard, setBlockClipboard } = useCmsSite();
     const clipboard = blockClipboard?.blocks ?? [];
     const pastedFrom = blockClipboard != null && blockClipboard.sourcePageLabel !== page.label ? ` from “${blockClipboard.sourcePageLabel}”` : "";
@@ -281,11 +301,19 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const redirectedPaths = findRedirectedPaths(redirects, settingsChange.newPaths);
     const settingsErrors = getPageSettingsErrors(settingsForm, { isSubmitted: isSettingsSubmitted, isPathTaken, redirectedPaths, isHomePage });
     const hasSettingsChanges = !isEqual(settingsForm, savedSettingsForm);
-    const isDirty = hasSettingsChanges || !isEqual(blocks, savedBlocks) || !isEqual(seoForm, savedSeoForm);
+    const isDirty = hasSettingsChanges || !isEqual(withUsedFields(blocks), withUsedFields(savedBlocks)) || !isEqual(seoForm, savedSeoForm);
     const saveState: SaveStateValue = isSaving ? "saving" : isDirty ? "dirty" : "saved";
     const openPath = openId != null ? (findPath(blocks, openId) ?? []) : [];
     const openBlock = openPath.at(-1);
+    const stageId = pageStage(blocks)?.id;
+    const isStageOpen = stageId != null && openPath[0]?.id === stageId;
+    /** The stage is a block like any other, so what is open decides between its tab and that of the blocks. */
+    const shownTab = tab === "blocks" && isStageOpen ? "stage" : tab;
     const openLocation = openBlock != null ? findLocation(blocks, openBlock.id) : null;
+    const openMediaList = (openBlock != null ? (blockTypes[openBlock.type].lists ?? []) : []).flatMap((list) => {
+        const itemType = (list.isShown?.(openBlock?.fields ?? {}) ?? true) ? mediaItemType(list) : undefined;
+        return itemType != null ? [{ list, itemType }] : [];
+    })[0];
     const hiddenCount = countHidden(blocks);
     const unfinishedCount = countIncomplete(blocks);
     const leftOut = [hiddenCount > 0 && `${hiddenCount} hidden`, unfinishedCount > 0 && `${unfinishedCount} unfinished`].filter(Boolean).join(", ");
@@ -294,8 +322,15 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const outlineEntries: OutlineEntry[] = outline(blocks);
 
     useEffect(() => {
-        if (openId != null && findPath(blocks, openId) == null) {
-            setOpenId(null);
+        if (openId == null) {
+            return;
+        }
+        const path = findPath(blocks, openId);
+        if (path != null) {
+            openPathIds.current = path.map((block) => block.id);
+        } else {
+            // The open block was deleted, so the one around it opens
+            setOpenId(openPathIds.current.findLast((id) => findPath(blocks, id) != null) ?? null);
         }
     }, [blocks, openId]);
 
@@ -389,6 +424,9 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         const targetIndex = id == null ? -1 : openPath.findIndex((block) => block.id === id);
         const isGoingUp = id == null ? openPath.length > 0 : targetIndex >= 0 && targetIndex < openPath.length - 1;
         leftBlockId.current = isGoingUp ? openPath[targetIndex + 1].id : null;
+        if (!isStageOpen && id != null && findPath(blocks, id)?.[0].id === stageId) {
+            leftOpenId.current = openId;
+        }
         setDirection(id === openId ? null : isGoingUp ? "back" : "forward");
         setOpenId(id);
         setTab("blocks");
@@ -406,9 +444,20 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setIsFinderOpen(true);
     });
 
-    function insertBlock(type: PageBlockType, { address, index }: InsertTarget, fields: Record<string, string> = {}) {
-        const created = createBlock(type);
-        const block = { ...created, fields: { ...created.fields, ...fields } };
+    /** The tab of the blocks shows again what was open there. */
+    function changeTab(next: string) {
+        if (next === "stage" && !isStageOpen) {
+            open(stageId ?? null);
+        } else if (next === "blocks" && isStageOpen) {
+            open(leftOpenId.current);
+        } else {
+            setTab(next === "stage" ? "blocks" : next);
+        }
+    }
+
+    /** Adds a block of the type, which shows the file of the asset library if there is one. */
+    function insertBlock(type: PageBlockType, { address, index }: Pick<InsertTarget, "address" | "index">, asset?: LibraryAsset | null) {
+        const block = asset != null ? createWithAsset(type, asset) : createBlock(type);
         const inserted = needsContentGroup(address, type) ? wrapInContentGroup(block) : block;
         setBlocks((current) => insertIntoList(current, address, index, [inserted]));
         if (preferences.shouldEditAfterAdding) {
@@ -436,10 +485,21 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     function selectAsset(asset: LibraryAsset) {
-        if (openBlock?.type === "media") {
+        if (openBlock != null && mediaPrefix(openBlock) != null) {
             replaceMedia(openBlock.id, asset);
+        } else if (openBlock != null && openMediaList != null) {
+            // The list stays open, so the next click adds another item
+            const address = { parentId: openBlock.id, listKey: openMediaList.list.key };
+            const item = createWithAsset(openMediaList.itemType, asset);
+            undoToast.perform({
+                run: () => setBlocks((current) => updateList(current, address, (items) => [...items, item])),
+                undo: () => setBlocks((current) => removeFromList(current, address, [item.id]).blocks),
+                message: `“${asset.name}” added`,
+                undoneMessage: `“${asset.name}” removed`,
+                icon: <Icon name="plus" />,
+            });
         } else {
-            insertBlock("media", defaultInsertTarget(blocks, openId, "media"), mediaFieldsFor(asset));
+            insertBlock("media", defaultInsertTarget(blocks, openId, "media"), asset);
         }
     }
 
@@ -448,11 +508,17 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     function changeFieldsUndoable(id: string, fields: Record<string, string>, message: string) {
-        const change = changeOf(findPath(blocks, id)?.at(-1)?.fields ?? {}, fields);
-        if (change != null) {
+        const block = findPath(blocks, id)?.at(-1);
+        const change = block != null ? changeOf(block.fields, fields) : null;
+        if (block != null && change != null) {
             undoToast.perform({
                 run: () => mergeFields(id, change.next),
-                undo: () => mergeFields(id, change.previous),
+                undo: () =>
+                    block.type === "table"
+                        ? setBlocks((current) =>
+                              updateBlock(current, id, (table) => ({ ...table, fields: undoTableChange(table.fields, block.fields, fields) })),
+                          )
+                        : mergeFields(id, change.previous),
                 message,
                 undoneMessage: "Change undone",
                 icon: <Icon name="edit" />,
@@ -461,29 +527,32 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     function replaceMedia(id: string, asset: LibraryAsset) {
-        const previousFields = findPath(blocks, id)?.at(-1)?.fields;
+        const block = findPath(blocks, id)?.at(-1);
+        const prefix = block != null ? mediaPrefix(block) : undefined;
         endDrag();
-        if (previousFields == null) {
+        if (block == null || prefix == null) {
             return;
         }
-        const change = changeOf(previousFields, mediaFieldsFor(asset));
+        const previousMedia = pickFields(block.fields, prefix);
+        const change = changeOf(block.fields, prefixFields(mediaFieldsFor(asset), prefix));
         if (change == null) {
             return;
         }
-        const wasEmpty = missingMedia(previousFields) != null;
+        const wasEmpty = missingMedia(previousMedia) != null;
         const kind = asset.kind === "video" ? "Video" : "Image";
         undoToast.perform({
             run: () => mergeFields(id, change.next),
             undo: () => mergeFields(id, change.previous),
             message: wasEmpty ? `“${asset.name}” chosen` : `Replaced with “${asset.name}”`,
-            undoneMessage: wasEmpty ? `${kind} removed` : `“${mediaSummary(previousFields)}” restored`,
+            undoneMessage: wasEmpty ? `${kind} removed` : `“${mediaSummary(previousMedia)}” restored`,
             icon: <Icon name={asset.kind === "video" ? "video" : "image"} />,
         });
     }
 
     function insertDragged(address: ListAddress, index: number, list: BlockListDefinition) {
         if (dragType != null) {
-            insertBlock(dragType, { address, index, list }, dragAsset != null ? mediaFieldsFor(dragAsset) : {});
+            const itemType = dragAsset != null ? mediaItemType(list) : undefined;
+            insertBlock(itemType ?? dragType, { address, index }, dragAsset);
         }
         endDrag();
     }
@@ -510,15 +579,15 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     const pickerTypes =
-        pickerTarget != null
-            ? insertableTypes.filter((type) => takesNewBlock(pickerTarget.address, pickerTarget.list, listBlocks(blocks, pickerTarget.address), type))
+        shownTarget != null
+            ? insertableTypes.filter((type) => takesNewBlock(shownTarget.address, shownTarget.list, listBlocks(blocks, shownTarget.address), type))
             : [];
 
     const actions: PageBlockActions = {
         open,
         add: (address, index, list, anchor) => {
             if (list.allowedTypes.length === 1) {
-                insertBlock(list.allowedTypes[0], { address, index, list });
+                insertBlock(list.allowedTypes[0], { address, index });
             } else if (anchor === pickerTarget?.anchor) {
                 closePicker();
             } else {
@@ -709,8 +778,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         return true;
     }
 
-    const pickerPastable = pickerTarget != null ? clipboard.filter((block) => pickerTarget.list.allowedTypes.includes(block.type)) : [];
-    const pickerPlace = pickerTarget != null ? insertionPlace(blocks, pickerTarget) : "";
+    const pickerPastable = shownTarget != null ? clipboard.filter((block) => shownTarget.list.allowedTypes.includes(block.type)) : [];
+    const pickerPlace = shownTarget != null ? insertionPlace(blocks, shownTarget) : "";
     const isGalleryOpen = pickerTarget?.picker === "drawer";
 
     function pasteAtPicker() {
@@ -767,6 +836,13 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
 
     const sidebarPlace = (type: PageBlockType) => insertionPlace(blocks, defaultInsertTarget(blocks, openId, type), type);
 
+    const assetHint =
+        openBlock != null && mediaPrefix(openBlock) != null
+            ? "Show in the open block"
+            : openBlock != null && openMediaList != null
+              ? `Add to “${blockTitle(openBlock)}”`
+              : `Add as a media block · ${sidebarPlace("media")}`;
+
     const sidebar = isSidebarOpen && (
         <div ref={sidebarRef} className={styles.sidebarColumn}>
             <EditorSidebar
@@ -786,7 +862,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 }
                 assets={
                     <AssetBrowser
-                        actionHint={openBlock?.type === "media" ? "Show in the open media block" : `Add as a media block · ${sidebarPlace("media")}`}
+                        actionHint={assetHint}
                         onSelect={selectAsset}
                         onDragAssetChange={(asset) => {
                             setDragAsset(asset);
@@ -858,6 +934,74 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 </IconButton>
             </Tooltip>
         </>
+    );
+
+    // The stage and the blocks have the same editor, each in its own tab
+    const blocksPanel = (
+        <LinkingPageContext.Provider value={{ page, blocks }}>
+            <BlockEditorContext.Provider
+                value={{
+                    actions,
+                    clipboard,
+                    dragType,
+                    dragAsset,
+                    hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
+                    device: previewDevice,
+                    showErrors: isBlocksSubmitted,
+                    changedIds,
+                    rowRef: trackElement(rowElements.current),
+                }}
+            >
+                <div className={styles.blockLevel}>
+                    <BlockNavigator
+                        entries={outlineEntries}
+                        changedIds={changedIds}
+                        showErrors={isBlocksSubmitted}
+                        openPath={isStageOpen ? openPath.slice(1) : openPath}
+                        root={isStageOpen ? { label: "Stage", id: stageId } : { label: "Page", id: null }}
+                        onOpen={openFromNavigator}
+                        onHover={setHoveredId}
+                        isOpen={isFinderOpen}
+                        onOpenChange={setIsFinderOpen}
+                        scope={finderScope}
+                        onScopeChange={setFinderScope}
+                    />
+                    <div ref={fieldsRef} key={openId ?? "page"} className={styles.blockLevelContent} data-direction={direction ?? undefined}>
+                        {openBlock == null || openLocation == null ? (
+                            <BlockListEditor
+                                address={pageListAddress}
+                                list={pageListDefinition}
+                                blocks={contentBlocks(blocks)}
+                                headerActions={
+                                    <BlockNavigatorTools
+                                        entries={outlineEntries}
+                                        changedIds={changedIds}
+                                        showErrors={isBlocksSubmitted}
+                                        onOpenFinder={(scope) => {
+                                            setFinderScope(scope);
+                                            setIsFinderOpen(true);
+                                        }}
+                                    />
+                                }
+                            />
+                        ) : (
+                            <PageBlockFields
+                                block={openBlock}
+                                isInverted={openPath.slice(0, -1).some(isInvertedInside)}
+                                isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
+                                place={{
+                                    address: openLocation.address,
+                                    list: listDefinition(openLocation.address, blocks),
+                                    index: openLocation.index,
+                                    count: shownListBlocks(blocks, openLocation.address).length,
+                                    ...siblingIds(blocks, openLocation.address, openLocation.index),
+                                }}
+                            />
+                        )}
+                    </div>
+                </div>
+            </BlockEditorContext.Provider>
+        </LinkingPageContext.Provider>
     );
 
     return (
@@ -935,6 +1079,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                     open(id);
                                     setPane("editor");
                                 }}
+                                onFollow={open}
                                 onHover={setHoveredId}
                                 onSpaceChange={changeSpace}
                                 blockRef={trackElement(previewElements.current)}
@@ -968,84 +1113,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 <Panel>
                     <Tabs
                         aria-label="Editor"
-                        value={tab}
-                        onChange={setTab}
+                        value={shownTab}
+                        onChange={changeTab}
                         items={[
+                            { value: "stage", label: "Stage", panel: shownTab === "stage" ? blocksPanel : null },
                             {
                                 value: "blocks",
                                 label: "Blocks",
-                                panel: (
-                                    <LinkingPageContext.Provider value={{ page, blocks }}>
-                                        <BlockEditorContext.Provider
-                                            value={{
-                                                actions,
-                                                clipboard,
-                                                dragType,
-                                                dragAsset,
-                                                hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
-                                                device: previewDevice,
-                                                showErrors: isBlocksSubmitted,
-                                                changedIds,
-                                                rowRef: trackElement(rowElements.current),
-                                            }}
-                                        >
-                                            <div className={styles.blockLevel}>
-                                                <BlockNavigator
-                                                    entries={outlineEntries}
-                                                    changedIds={changedIds}
-                                                    showErrors={isBlocksSubmitted}
-                                                    openPath={openPath}
-                                                    onOpen={openFromNavigator}
-                                                    onHover={setHoveredId}
-                                                    isOpen={isFinderOpen}
-                                                    onOpenChange={setIsFinderOpen}
-                                                    scope={finderScope}
-                                                    onScopeChange={setFinderScope}
-                                                />
-                                                <div
-                                                    ref={fieldsRef}
-                                                    key={openId ?? "page"}
-                                                    className={styles.blockLevelContent}
-                                                    data-direction={direction ?? undefined}
-                                                >
-                                                    {openBlock == null || openLocation == null ? (
-                                                        <BlockListEditor
-                                                            address={pageListAddress}
-                                                            list={pageListDefinition}
-                                                            blocks={blocks}
-                                                            headerActions={
-                                                                <BlockNavigatorTools
-                                                                    entries={outlineEntries}
-                                                                    changedIds={changedIds}
-                                                                    showErrors={isBlocksSubmitted}
-                                                                    onOpenFinder={(scope) => {
-                                                                        setFinderScope(scope);
-                                                                        setIsFinderOpen(true);
-                                                                    }}
-                                                                />
-                                                            }
-                                                        />
-                                                    ) : (
-                                                        <PageBlockFields
-                                                            block={openBlock}
-                                                            isInverted={openPath
-                                                                .slice(0, -1)
-                                                                .some(({ type, fields }) => type === "contentGroup" && isInverted(fields))}
-                                                            isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
-                                                            place={{
-                                                                address: openLocation.address,
-                                                                list: listDefinition(openLocation.address, blocks),
-                                                                index: openLocation.index,
-                                                                count: shownListBlocks(blocks, openLocation.address).length,
-                                                                ...siblingIds(blocks, openLocation.address, openLocation.index),
-                                                            }}
-                                                        />
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </BlockEditorContext.Provider>
-                                    </LinkingPageContext.Provider>
-                                ),
+                                panel: shownTab === "blocks" ? blocksPanel : null,
                             },
                             {
                                 value: "seo",
@@ -1095,16 +1170,16 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                         closePicker();
                     }
                 }}
-                title={`Add ${pickerTarget?.list.itemNoun ?? "block"}`}
+                title={`Add ${shownTarget?.list.itemNoun ?? "block"}`}
                 description={pickerPlace}
                 initialFocus={gallerySearchRef}
             >
-                {isGalleryOpen && (
+                {shownTarget != null && (
                     <BlockGallery
                         types={pickerTypes}
                         preferences={preferences}
                         onPreferencesChange={updatePreferences}
-                        onSelect={(type) => insertBlock(type, pickerTarget)}
+                        onSelect={(type) => pickerTarget != null && insertBlock(type, pickerTarget)}
                         placement="drawer"
                         searchRef={gallerySearchRef}
                     >

@@ -2752,3 +2752,541 @@
         background: color-mix(in srgb, var(--dextinity-color-accent) 30%, transparent);
     }
 }
+
+// Preview of the accordion, media gallery, quote, table, teaser, billboard teaser, and stage
+.previewItemTitle {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+
+    .previewPage & {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+}
+
+.previewAccordion > .previewBlock {
+    border-block-end: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+
+    &:first-child {
+        border-block-start: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+    }
+}
+
+.previewAccordionHead {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 14px;
+
+    > :first-child {
+        flex: 1;
+    }
+
+    --dextinity-icon-size: 20px;
+    > svg,
+    > :last-child {
+        flex: none;
+    }
+}
+
+.previewAccordionContent {
+    padding-block-end: 16px;
+}
+
+.previewMediaArea {
+    position: relative;
+}
+
+.previewCaption {
+    margin: 0;
+    padding-block-start: 8px;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+}
+
+.previewGalleryControls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: flex-end;
+    padding-block-start: 8px;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+
+    button {
+        display: grid;
+        place-items: center;
+        inline-size: 32px;
+        block-size: 32px;
+        padding: 0;
+        border: 1px solid color-mix(in srgb, currentcolor 35%, transparent);
+        border-radius: 50%;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+
+        &:hover {
+            background: color-mix(in srgb, currentcolor 10%, transparent);
+        }
+
+        &:focus-visible {
+            outline: none;
+            box-shadow: var(--dextinity-focus-ring);
+
+            @include forced-colors.focus-ring;
+        }
+    }
+
+    --dextinity-icon-size: 16px;
+}
+
+.previewQuote {
+    margin: 0;
+    padding: 28px;
+    background: color-mix(in srgb, currentcolor 6%, transparent);
+    font-family: system-ui, sans-serif;
+
+    .quoteMark {
+        color: #0f8f89;
+        font-size: 64px;
+
+        .previewBlock[data-inverted] & {
+            color: #4fdcd5;
+        }
+    }
+
+    figcaption {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        margin-block-start: 18px;
+        padding-block-start: 18px;
+        border-block-start: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+        font-size: 14px;
+    }
+
+    img {
+        flex: none;
+        inline-size: 48px;
+        block-size: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+}
+
+// As high as the drawn part of the character
+.quoteMark {
+    display: block;
+    block-size: 0.5em;
+    font-family: Georgia, serif;
+    line-height: 1;
+}
+
+.previewQuoteText {
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.4;
+
+    p {
+        margin: 0 0 0.5em;
+
+        &:last-child {
+            margin: 0;
+        }
+    }
+}
+
+.previewQuoteAuthor {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+}
+
+.previewTable {
+    overflow-x: auto;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+
+    table {
+        inline-size: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    td {
+        padding: 10px 12px;
+        border-block-end: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+        overflow-wrap: anywhere;
+        vertical-align: top;
+
+        &[data-highlighted] {
+            background: color-mix(in srgb, currentcolor 8%, transparent);
+            font-weight: 600;
+        }
+    }
+}
+
+:is(.previewTable, .previewRecords) .previewRichText {
+    :last-child {
+        margin-block-end: 0;
+    }
+
+    &[data-starting] {
+        min-block-size: 1lh;
+    }
+}
+
+.previewEmptyCell {
+    min-block-size: 1lh;
+}
+
+.previewRecords {
+    display: grid;
+    gap: 16px;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+
+    dl {
+        margin: 0;
+        border-block-start: 2px solid currentcolor;
+    }
+
+    dl > div {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        gap: 12px;
+        padding: 8px;
+        border-block-end: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+
+        &[data-highlighted] {
+            background: color-mix(in srgb, currentcolor 8%, transparent);
+        }
+    }
+
+    dt {
+        font-weight: 600;
+    }
+
+    dd {
+        margin: 0;
+    }
+}
+
+.previewTeasers {
+    --_teasers: 3.3;
+
+    display: grid;
+    grid-auto-columns: calc((100% - 40px) / var(--_teasers));
+    grid-auto-flow: column;
+    gap: 20px;
+    overflow-x: auto;
+    font-family: system-ui, sans-serif;
+
+    &[data-device="tablet"] {
+        --_teasers: 2.3;
+    }
+
+    &[data-device="mobile"] {
+        --_teasers: 1.3;
+    }
+
+    .previewItemTitle {
+        padding-block-start: 12px;
+    }
+}
+
+.previewTeaserText {
+    margin: 6px 0 0;
+    font-size: 14px;
+}
+
+.previewTeaserLink {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    padding-block-start: 10px;
+    font-size: 14px;
+    font-weight: 600;
+
+    --dextinity-icon-size: 16px;
+}
+
+.previewHero {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    justify-content: center;
+    box-sizing: border-box;
+    min-block-size: 320px;
+    padding: 40px 26px;
+
+    &[data-mode="fullscreen"] {
+        min-block-size: 620px;
+    }
+
+    // The text is at the bottom of the large image
+    &[data-mode="stage"] {
+        justify-content: flex-end;
+        min-block-size: 440px;
+        padding-block-start: 120px;
+    }
+
+    .previewHeading > :last-child,
+    .previewRichText > :last-child {
+        margin-block-end: 0;
+    }
+}
+
+.previewLogoArea {
+    display: grid;
+    gap: 6px;
+    padding-block-start: 20px;
+}
+
+.previewLogos {
+    display: flex;
+    gap: 24px;
+    overflow: hidden;
+
+    > .previewBlock {
+        flex: none;
+        inline-size: 96px;
+        block-size: 48px;
+
+        img {
+            object-fit: contain;
+        }
+    }
+}
+
+// Sketches of these blocks
+.sketchItem {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+
+    --dextinity-icon-size: 10px;
+}
+
+.sketchQuote {
+    display: grid;
+    gap: 5px;
+
+    .quoteMark {
+        color: var(--dextinity-color-accent);
+        font-size: 36px;
+    }
+}
+
+.sketchTable {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    block-size: 100%;
+
+    > span {
+        border-radius: 2px;
+        background: var(--dextinity-color-fill-strong);
+
+        &[data-head] {
+            background: var(--dextinity-color-accent);
+        }
+    }
+}
+
+.sketchTeaser {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 5px;
+}
+
+.sketchImage[data-has-text] {
+    gap: 5px;
+    align-content: center;
+}
+
+// The cells of a table in the editor
+.tableField,
+.tableEditor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+}
+
+.tableHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--dextinity-color-text-subtle);
+}
+
+.tableGridArea {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+}
+
+.tableGridScroll {
+    overflow: auto;
+    // The editor of the cell stays in view below a long table
+    max-block-size: min(50vh, 420px);
+    border: var(--dextinity-line-width) solid var(--dextinity-color-line);
+    border-radius: var(--dextinity-radius-item);
+}
+
+.tableGrid {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+
+    thead > tr > *,
+    tbody th {
+        position: sticky;
+        z-index: 1;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+    }
+
+    thead > tr > :first-child {
+        z-index: 2;
+    }
+
+    thead th {
+        inset-inline-start: auto;
+    }
+
+    tbody th {
+        inset-block-start: auto;
+    }
+
+    th {
+        padding: 0;
+        background: var(--dextinity-color-surface-sunken);
+        font-weight: inherit;
+    }
+
+    thead td {
+        inline-size: 28px;
+        background: var(--dextinity-color-surface-sunken);
+    }
+
+    tbody th {
+        inline-size: 28px;
+    }
+
+    // As tall as the row, so all of the row's head opens the menu
+    tr {
+        block-size: 34px;
+    }
+
+    [data-cell] {
+        min-inline-size: 72px;
+        padding: 6px 8px;
+        border-block-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+        border-inline-start: var(--dextinity-line-width) solid var(--dextinity-color-line);
+        cursor: cell;
+        vertical-align: top;
+        // Below the numbers, which stay in view
+        scroll-margin: 40px;
+
+        &[data-highlighted] {
+            background: var(--dextinity-color-fill-subtle);
+            font-weight: 600;
+        }
+
+        &[aria-selected="true"] {
+            outline: 2px solid var(--dextinity-color-accent);
+            outline-offset: -2px;
+        }
+
+        &:focus-visible {
+            background: var(--dextinity-color-accent-soft);
+
+            // Without the background, only the outline can tell a focused cell from a selected one
+            @media (forced-colors: active) {
+                outline: 3px dashed Highlight;
+            }
+        }
+
+        span {
+            display: -webkit-box;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+    }
+}
+
+.tableLineButton,
+.tableAdd {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--dextinity-color-text-subtle);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background: var(--dextinity-color-fill-strong);
+        color: var(--dextinity-color-text);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--dextinity-color-accent);
+        outline-offset: -2px;
+    }
+}
+
+.tableLineButton {
+    inline-size: 100%;
+    min-inline-size: 28px;
+    min-block-size: 28px;
+
+    &[data-highlighted] {
+        font-weight: 700;
+        color: var(--dextinity-color-accent);
+    }
+}
+
+.tableAdd {
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+
+    &[data-axis="column"] {
+        inline-size: 24px;
+    }
+
+    &[data-axis="row"] {
+        block-size: 24px;
+    }
+
+    --dextinity-icon-size: 14px;
+}
+
+// The logos are too small for the words
+.previewLogos .previewHiddenBadge {
+    display: none;
+}
+
+// Above the text
+.previewHero .previewMediaPlaceholder {
+    align-content: start;
+    padding-block-start: 56px;
+}
+
+.previewHeading[data-align="center"] .textPlaceholderLine {
+    justify-content: center;
+}

@@ -40,7 +40,7 @@ const typeIcons: Record<MediaType, IconName> = { image: "image", damVideo: "vide
 interface MediaBlockFieldsProps {
     id: string;
     fields: Record<string, string>;
-    showErrors: boolean;
+    showErrors?: boolean;
     onChange: (fields: Record<string, string>) => void;
     /** The file dragged from the sidebar: it can be dropped on the fields that take it. */
     dragAsset: LibraryAsset | null;
@@ -54,12 +54,12 @@ interface MediaBlockFieldsProps {
 
 /** Marks its content as a place for the dragged file. */
 export function AssetDropArea({
-    isPossible,
+    isPossible = false,
     isNeeded = false,
     onDrop,
     children,
 }: {
-    isPossible: boolean;
+    isPossible?: boolean;
     /** Whether the website shows the block only with this file. */
     isNeeded?: boolean;
     onDrop: () => void;
@@ -196,7 +196,7 @@ function ImageField({ id, fields, onChange, dragAsset, onDropMedia }: MediaBlock
 function EmbeddedVideoField({
     type,
     fields,
-    showErrors,
+    showErrors = false,
     onChange,
     onMoveVideo,
 }: Pick<MediaBlockFieldsProps, "fields" | "showErrors" | "onChange" | "onMoveVideo"> & { type: "youTubeVideo" | "vimeoVideo" }) {

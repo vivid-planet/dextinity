@@ -42,7 +42,7 @@ interface LinkFieldsProps {
     /** Unique among the links on the screen. */
     id: string;
     fields: Record<string, string>;
-    showErrors: boolean;
+    showErrors?: boolean;
     onChange: (fields: Record<string, string>) => void;
 }
 
@@ -143,7 +143,7 @@ function InternalLinkFields({ id, fields, onChange }: LinkFieldsProps) {
 function TypedTargetField({
     id,
     fields,
-    showErrors,
+    showErrors = false,
     onChange,
     fieldKey,
     label,

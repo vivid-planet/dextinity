@@ -96,7 +96,7 @@ interface BlockNavigatorProps {
     entries: OutlineEntry[];
     changedIds: Set<string>;
     /** Whether the blocks' errors are shown, i.e. after saving was tried. */
-    showErrors: boolean;
+    showErrors?: boolean;
     /** The open block and the blocks it is in, outermost first; empty on the page's level. */
     openPath: PageBlock[];
     onOpen: (id: string | null) => void;

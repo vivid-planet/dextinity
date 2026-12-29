@@ -195,8 +195,8 @@ function GalleryItem({
     type,
     view,
     place,
-    isFirstResult,
-    isFavorite,
+    isFirstResult = false,
+    isFavorite = false,
     onToggleFavorite,
     onSelect,
     onDragTypeChange,
@@ -205,8 +205,8 @@ function GalleryItem({
     view: EditorPreferences["galleryView"];
     place?: string;
     /** Whether Enter in the search adds this block. */
-    isFirstResult: boolean;
-    isFavorite: boolean;
+    isFirstResult?: boolean;
+    isFavorite?: boolean;
     onToggleFavorite: () => void;
     onSelect: () => void;
     onDragTypeChange?: (type: PageBlockType | null) => void;

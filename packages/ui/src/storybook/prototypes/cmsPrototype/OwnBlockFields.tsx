@@ -22,14 +22,14 @@ interface OwnFieldsProps {
     fields: Record<string, string>;
     /** The wrong values by field key, once they should be shown. */
     errors: Record<string, string>;
-    showErrors: boolean;
+    showErrors?: boolean;
     onChange: (fields: Record<string, string>) => void;
     /** Changes several fields at once, with a toast to undo it. */
     onChangeUndoable: (fields: Record<string, string>, message: string) => void;
     dragAsset: LibraryAsset | null;
 }
 
-export function ContentGroupFields({ id, fields, errors, showErrors, onChange, onChangeUndoable, dragAsset }: OwnFieldsProps) {
+export function ContentGroupFields({ id, fields, errors, showErrors = false, onChange, onChangeUndoable, dragAsset }: OwnFieldsProps) {
     const media = groupMedia(fields);
     const changeMedia = (changed: Record<string, string>) => ({ ...fields, ...prefixFields(changed, groupMediaPrefix) });
     const overlay = Number(fields.overlay);
@@ -145,12 +145,12 @@ export function ColumnsFields({
 export function CallToActionFields({
     id,
     fields,
-    showErrors,
+    showErrors = false,
     onChange,
-    isInverted: isShownInverted,
+    isInverted: isShownInverted = false,
 }: OwnFieldsProps & {
     /** Whether the button is inside a dark content group. */
-    isInverted: boolean;
+    isInverted?: boolean;
 }) {
     return (
         <>

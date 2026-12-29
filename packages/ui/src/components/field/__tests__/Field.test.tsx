@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Input } from "../../input/Input";
@@ -160,5 +161,27 @@ describe("Field layouts and reports", () => {
         );
         expect(container.querySelector("[aria-live='polite']")).toBe(liveRegion);
         expect(liveRegion).toHaveTextContent("Not a date.");
+    });
+});
+
+describe("Field box", () => {
+    it("focuses the control on a press beside it, but not on one in a dialog the control opened", () => {
+        const { container } = render(
+            <Field label="Page">
+                {(control) => (
+                    <>
+                        <input {...control} />
+                        {createPortal(<p>In the dialog</p>, document.body)}
+                    </>
+                )}
+            </Field>,
+        );
+        const input = screen.getByRole("textbox");
+
+        fireEvent.mouseDown(screen.getByText("In the dialog"));
+        expect(input).not.toHaveFocus();
+
+        fireEvent.mouseDown(container.querySelector(".dextinityField__box") ?? container);
+        expect(input).toHaveFocus();
     });
 });

@@ -58,7 +58,13 @@ const siteUrl = "https://example.com";
 
 /** The page's address; a link in the page tree has one of its own, e.g. another website. */
 function pageUrl({ path }: SitePage) {
-    return new URL(path ?? "/", siteUrl).href;
+    const address = path ?? "/";
+    if (!URL.canParse(address, siteUrl)) {
+        // The page settings accept any address, so a mistyped one is shown as it was entered
+        return { href: address, host: address, pathname: "/" };
+    }
+    const { href, host, pathname } = new URL(address, siteUrl);
+    return { href, host, pathname };
 }
 
 const priorities = ["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0"].map((value) => ({
@@ -129,7 +135,7 @@ function structuredDataExample(page: SitePage, form: SeoForm) {
             "@type": "WebPage",
             name: form.metaTitle || page.label,
             description: form.metaDescription,
-            url: pageUrl(page),
+            url: pageUrl(page).href,
         },
         null,
         2,
@@ -165,7 +171,7 @@ export function PageSeoFields({
 }) {
     const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false);
     const set = <Key extends keyof SeoForm>(key: Key, value: SeoForm[Key]) => onChange({ ...form, [key]: value });
-    const { host, pathname } = new URL(pageUrl(page));
+    const { href, host, pathname } = pageUrl(page);
     const shownTitle = form.metaTitle || page.label;
     const socialTitle = form.socialTitle || shownTitle;
     const socialDescription = form.socialDescription || form.metaDescription;
@@ -312,7 +318,7 @@ export function PageSeoFields({
                         name="canonicalUrl"
                         type="url"
                         value={form.canonicalUrl}
-                        placeholder={pageUrl(page)}
+                        placeholder={href}
                         onChange={(event) => set("canonicalUrl", event.target.value)}
                     />
                 </Field>

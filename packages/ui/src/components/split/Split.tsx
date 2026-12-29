@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes } from "react";
 
 import type { LayoutSpace } from "../../theme/types";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -17,14 +17,32 @@ export type SplitOwnerState = {
     gap: LayoutSpace;
 };
 
-export interface SplitSlotProps {
-    /** Props for the `main` slot, which holds the main content. */
-    main?: SlotPropsValue<SplitOwnerState, "div">;
-    /** Props for the `aside` slot. */
-    aside?: SlotPropsValue<SplitOwnerState, "div">;
+export interface SplitSlots<Main extends ElementType = "div", Aside extends ElementType = "div"> {
+    /**
+     * Element for the `main` slot.
+     *
+     * @defaultValue `div`
+     */
+    main?: Main;
+    /**
+     * Element for the `aside` slot.
+     *
+     * @defaultValue `div`
+     */
+    aside?: Aside;
 }
 
-export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface SplitSlotProps<Main extends ElementType = "div", Aside extends ElementType = "div"> {
+    /** Props for the `main` slot, which holds the main content. */
+    main?: SlotPropsValue<SplitOwnerState, Main>;
+    /** Props for the `aside` slot. */
+    aside?: SlotPropsValue<SplitOwnerState, Aside>;
+}
+
+export interface SplitProps<Main extends ElementType = "div", Aside extends ElementType = "div"> extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    "className" | "children"
+> {
     /** The main content, which takes the remaining width. */
     children?: ReactNode;
     /** The secondary content of a fixed width beside the main content, e.g. properties, a summary, or filters. */
@@ -50,8 +68,10 @@ export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "classN
     gap?: LayoutSpace;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: SplitSlots<Main, Aside>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: SplitSlotProps;
+    slotProps?: SplitSlotProps<Main, Aside>;
 }
 
 /**
@@ -59,18 +79,33 @@ export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "classN
  * the container gets too narrow. Use it inside a page or a section, e.g. for a form with its properties beside it; page
  * layouts such as `EditLayout` bring their own columns.
  */
-export const Split = forwardRef<HTMLDivElement, SplitProps>(function Split(
-    { children, aside, asidePosition = "end", asideWidth = "default", gap = "block", className, slotProps, ...restProps },
-    ref,
+export const Split: <Main extends ElementType = "div", Aside extends ElementType = "div">(
+    props: SplitProps<Main, Aside> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Split<Main extends ElementType = "div", Aside extends ElementType = "div">(
+    {
+        children,
+        aside,
+        asidePosition = "end",
+        asideWidth = "default",
+        gap = "block",
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: SplitProps<Main, Aside>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: SplitOwnerState = { asidePosition, asideWidth, gap };
 
-    const mainProps = resolveSlotProps<SplitOwnerState, "div", "div">({
+    const MainSlot: ElementType = slots?.main ?? "div";
+    const AsideSlot: ElementType = slots?.aside ?? "div";
+
+    const mainProps = resolveSlotProps<SplitOwnerState, Main, "div">({
         ownProps: { className: styles.main },
         slotProps: slotProps?.main,
         ownerState,
     });
-    const asideProps = resolveSlotProps<SplitOwnerState, "div", "div">({
+    const asideProps = resolveSlotProps<SplitOwnerState, Aside, "div">({
         ownProps: { className: styles.aside },
         slotProps: slotProps?.aside,
         ownerState,
@@ -78,14 +113,14 @@ export const Split = forwardRef<HTMLDivElement, SplitProps>(function Split(
 
     // Keyed, so that switching the side moves both columns with their state instead of swapping their content
     const main = (
-        <div key="main" {...mainProps}>
+        <MainSlot key="main" {...mainProps}>
             {children}
-        </div>
+        </MainSlot>
     );
     const asideElement = (
-        <div key="aside" {...asideProps}>
+        <AsideSlot key="aside" {...asideProps}>
             {aside}
-        </div>
+        </AsideSlot>
     );
 
     return (

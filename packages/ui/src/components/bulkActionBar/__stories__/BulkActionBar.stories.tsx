@@ -54,7 +54,7 @@ const meta = {
         labels: { control: false },
     },
     render: (args, context) => <BulkActionBarWithArgs {...args} storyId={context.id} />,
-} satisfies Meta<typeof BulkActionBar>;
+} satisfies Meta<BulkActionBarProps>;
 
 export default meta;
 

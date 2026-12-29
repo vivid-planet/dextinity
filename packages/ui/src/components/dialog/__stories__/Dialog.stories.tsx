@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type ComponentProps, type FormEvent, useId, useRef, useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { recordArgsUpdates, updateStoryArgs, useControlledArg } from "../../../storybook/storyArgs";
@@ -7,9 +7,11 @@ import { themeDecorator } from "../../../storybook/themeDecorator";
 import { Button } from "../../button/Button";
 import { Field } from "../../field/Field";
 import { Input } from "../../input/Input";
-import { Dialog, type DialogProps } from "../Dialog";
+import { Dialog } from "../Dialog";
 import { DialogFormActions } from "../DialogFormActions";
 import styles from "./Dialog.stories.module.scss";
+
+type DialogProps = ComponentProps<typeof Dialog>;
 
 /** Binds the dialog's `open` to the story's `open` arg, so the Controls panel opens and closes it. */
 function useOpenArgProps(args: DialogProps, context: { id: string }): Pick<DialogProps, "open" | "onOpenChange"> {

@@ -3,9 +3,11 @@ import type { BaseUIEvent } from "@base-ui/react/types";
 import { clsx } from "clsx";
 import {
     type ComponentPropsWithoutRef,
+    type ComponentPropsWithRef,
     type ElementType,
     type ForwardedRef,
     forwardRef,
+    type JSXElementConstructor,
     type MouseEvent,
     type ReactNode,
     type RefAttributes,
@@ -17,6 +19,9 @@ import { Icon } from "../icon/Icon";
 import styles from "./Tabs.module.scss";
 
 type TabsItemColor = "default" | "error";
+type TabsListElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseTabs.List>>;
+type TabsIndicatorElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseTabs.Indicator>>;
+type TabsPanelElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseTabs.Panel>>;
 
 export interface TabsLabels {
     /** Added to the accessible name of a tab with `color="error"`. */
@@ -59,7 +64,19 @@ export type TabsOwnerState = {
     hasPanels: boolean;
 };
 
-export interface TabsSlots {
+export interface TabsSlots<
+    List extends TabsListElement = typeof BaseTabs.List,
+    ErrorMarker extends ElementType = "span",
+    Count extends ElementType = "span",
+    Indicator extends TabsIndicatorElement = typeof BaseTabs.Indicator,
+    Panel extends TabsPanelElement = typeof BaseTabs.Panel,
+> {
+    /**
+     * Element for the `list` slot.
+     *
+     * @defaultValue base-ui `Tabs.List`
+     */
+    list?: List;
     /**
      * Element for the tabs with an `href`, e.g. a router's link component. It receives `href`, `className`, `role`, the ARIA attributes
      * of a tab, the event handlers, and `children`.
@@ -67,27 +84,61 @@ export interface TabsSlots {
      * @defaultValue `a`
      */
     tab?: ElementType;
+    /**
+     * Element for the `errorMarker` slot.
+     *
+     * @defaultValue `span`
+     */
+    errorMarker?: ErrorMarker;
+    /**
+     * Element for the `count` slot.
+     *
+     * @defaultValue `span`
+     */
+    count?: Count;
+    /**
+     * Element for the `indicator` slot.
+     *
+     * @defaultValue base-ui `Tabs.Indicator`
+     */
+    indicator?: Indicator;
+    /**
+     * Element for the `panel` slot.
+     *
+     * @defaultValue base-ui `Tabs.Panel`
+     */
+    panel?: Panel;
 }
 
-export interface TabsSlotProps {
+export interface TabsSlotProps<
+    List extends TabsListElement = typeof BaseTabs.List,
+    ErrorMarker extends ElementType = "span",
+    Count extends ElementType = "span",
+    Indicator extends TabsIndicatorElement = typeof BaseTabs.Indicator,
+    Panel extends TabsPanelElement = typeof BaseTabs.Panel,
+> {
     /** Props for the `list` slot, which holds the tabs and the indicator. */
-    list?: SlotPropsValue<TabsOwnerState, typeof BaseTabs.List>;
+    list?: SlotPropsValue<TabsOwnerState, List>;
     /** Props for the `tab` slot, each tab's button, or its link with an `href`. */
     tab?: SlotPropsValue<TabsOwnerState, "button">;
     /** Props for the `errorMarker` slot, the icon on a tab with `color="error"`. */
-    errorMarker?: SlotPropsValue<TabsOwnerState, "span">;
+    errorMarker?: SlotPropsValue<TabsOwnerState, ErrorMarker>;
     /** Props for the `count` slot. */
-    count?: SlotPropsValue<TabsOwnerState, "span">;
+    count?: SlotPropsValue<TabsOwnerState, Count>;
     /** Props for the `indicator` slot, the line under the active tab. */
-    indicator?: SlotPropsValue<TabsOwnerState, typeof BaseTabs.Indicator>;
+    indicator?: SlotPropsValue<TabsOwnerState, Indicator>;
     /** Props for the `panel` slot, the active item's `panel`. */
-    panel?: SlotPropsValue<TabsOwnerState, typeof BaseTabs.Panel>;
+    panel?: SlotPropsValue<TabsOwnerState, Panel>;
 }
 
-export interface TabsProps<Value extends string = string> extends Omit<
-    ComponentPropsWithoutRef<typeof BaseTabs.Root>,
-    "className" | "children" | "value" | "defaultValue" | "onValueChange" | "onChange"
-> {
+export interface TabsProps<
+    Value extends string = string,
+    List extends TabsListElement = typeof BaseTabs.List,
+    ErrorMarker extends ElementType = "span",
+    Count extends ElementType = "span",
+    Indicator extends TabsIndicatorElement = typeof BaseTabs.Indicator,
+    Panel extends TabsPanelElement = typeof BaseTabs.Panel,
+> extends Omit<ComponentPropsWithoutRef<typeof BaseTabs.Root>, "className" | "children" | "value" | "defaultValue" | "onValueChange" | "onChange"> {
     /** The tabs, for equal-ranking sections of one view. Not for the steps of a flow. */
     items: ReadonlyArray<TabsItem<Value>>;
     /** The active tab's value. */
@@ -101,23 +152,45 @@ export interface TabsProps<Value extends string = string> extends Omit<
     /** Added alongside the component's own classes. */
     className?: string;
     /** Sets which element a named inner part renders as. */
-    slots?: TabsSlots;
+    slots?: TabsSlots<List, ErrorMarker, Count, Indicator, Panel>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TabsSlotProps;
+    slotProps?: TabsSlotProps<List, ErrorMarker, Count, Indicator, Panel>;
 }
 
 /**
  * Switches between equal-ranking sections of one view, e.g. the content, SEO, and settings of a page.
  */
-export const Tabs = forwardRef(function Tabs<Value extends string = string>(
-    { items, value, onChange, "aria-label": ariaLabel, labels: labelsProp, className, slots, slotProps, ...restProps }: TabsProps<Value>,
+export const Tabs = forwardRef(function Tabs<
+    Value extends string = string,
+    List extends TabsListElement = typeof BaseTabs.List,
+    ErrorMarker extends ElementType = "span",
+    Count extends ElementType = "span",
+    Indicator extends TabsIndicatorElement = typeof BaseTabs.Indicator,
+    Panel extends TabsPanelElement = typeof BaseTabs.Panel,
+>(
+    {
+        items,
+        value,
+        onChange,
+        "aria-label": ariaLabel,
+        labels: labelsProp,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: TabsProps<Value, List, ErrorMarker, Count, Indicator, Panel>,
     ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const TabSlot: ElementType = slots?.tab ?? "a";
+    const ListSlot: ElementType = slots?.list ?? BaseTabs.List;
+    const ErrorMarkerSlot: ElementType = slots?.errorMarker ?? "span";
+    const CountSlot: ElementType = slots?.count ?? "span";
+    const IndicatorSlot: ElementType = slots?.indicator ?? BaseTabs.Indicator;
+    const PanelSlot: ElementType = slots?.panel ?? BaseTabs.Panel;
     const ownerState: TabsOwnerState = { hasPanels: items.some((item) => item.panel != null) };
 
-    const listProps = resolveSlotProps<TabsOwnerState, typeof BaseTabs.List, typeof BaseTabs.List>({
+    const listProps = resolveSlotProps<TabsOwnerState, List, typeof BaseTabs.List>({
         ownProps: { className: styles.list, "aria-label": ariaLabel },
         slotProps: slotProps?.list,
         ownerState,
@@ -127,22 +200,22 @@ export const Tabs = forwardRef(function Tabs<Value extends string = string>(
         slotProps: slotProps?.tab,
         ownerState,
     });
-    const errorMarkerProps = resolveSlotProps<TabsOwnerState, "span", "span">({
+    const errorMarkerProps = resolveSlotProps<TabsOwnerState, ErrorMarker, "span">({
         ownProps: { className: styles.errorMarker },
         slotProps: slotProps?.errorMarker,
         ownerState,
     });
-    const countProps = resolveSlotProps<TabsOwnerState, "span", "span">({
+    const countProps = resolveSlotProps<TabsOwnerState, Count, "span">({
         ownProps: { className: styles.count },
         slotProps: slotProps?.count,
         ownerState,
     });
-    const indicatorProps = resolveSlotProps<TabsOwnerState, typeof BaseTabs.Indicator, typeof BaseTabs.Indicator>({
+    const indicatorProps = resolveSlotProps<TabsOwnerState, Indicator, typeof BaseTabs.Indicator>({
         ownProps: { className: styles.indicator },
         slotProps: slotProps?.indicator,
         ownerState,
     });
-    const panelProps = resolveSlotProps<TabsOwnerState, typeof BaseTabs.Panel, "div">({
+    const panelProps = resolveSlotProps<TabsOwnerState, Panel, "div">({
         ownProps: { className: styles.panel },
         slotProps: slotProps?.panel,
         ownerState,
@@ -157,7 +230,7 @@ export const Tabs = forwardRef(function Tabs<Value extends string = string>(
             data-haspanels={ownerState.hasPanels ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <BaseTabs.List {...listProps}>
+            <ListSlot {...listProps}>
                 {items.map((item) => (
                     <BaseTabs.Tab
                         key={item.value}
@@ -183,30 +256,39 @@ export const Tabs = forwardRef(function Tabs<Value extends string = string>(
                         {item.color === "error" && (
                             <>
                                 {" "}
-                                <span {...errorMarkerProps}>
+                                <ErrorMarkerSlot {...errorMarkerProps}>
                                     <Icon name="alert" />
                                     <span className={styles.visuallyHidden}>{labels.error}</span>
-                                </span>
+                                </ErrorMarkerSlot>
                             </>
                         )}
                         {item.count != null && (
                             <>
                                 {" "}
-                                <span {...countProps}>{item.count}</span>
+                                <CountSlot {...countProps}>{item.count}</CountSlot>
                             </>
                         )}
                     </BaseTabs.Tab>
                 ))}
-                <BaseTabs.Indicator {...indicatorProps} />
-            </BaseTabs.List>
+                <IndicatorSlot {...indicatorProps} />
+            </ListSlot>
             {items.map(
                 (item) =>
                     item.panel != null && (
-                        <BaseTabs.Panel key={item.value} {...panelProps} value={item.value}>
+                        <PanelSlot key={item.value} {...panelProps} value={item.value}>
                             {item.panel}
-                        </BaseTabs.Panel>
+                        </PanelSlot>
                     ),
             )}
         </BaseTabs.Root>
     );
-}) as <Value extends string = string>(props: TabsProps<Value> & RefAttributes<HTMLDivElement>) => ReactNode;
+}) as <
+    Value extends string = string,
+    List extends TabsListElement = typeof BaseTabs.List,
+    ErrorMarker extends ElementType = "span",
+    Count extends ElementType = "span",
+    Indicator extends TabsIndicatorElement = typeof BaseTabs.Indicator,
+    Panel extends TabsPanelElement = typeof BaseTabs.Panel,
+>(
+    props: TabsProps<Value, List, ErrorMarker, Count, Indicator, Panel> & RefAttributes<HTMLDivElement>,
+) => ReactNode;

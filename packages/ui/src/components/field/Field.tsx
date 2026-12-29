@@ -1,8 +1,19 @@
 import { clsx } from "clsx";
-import { type ElementType, forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode, useCallback, useId, useState } from "react";
+import {
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type MouseEvent,
+    type ReactNode,
+    type RefAttributes,
+    useCallback,
+    useId,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
-import { defaultInfoButtonLabel, InfoButton } from "../fieldLabel/InfoButton";
+import { defaultInfoButtonLabel, InfoButton, type InfoButtonSlotElement } from "../fieldLabel/InfoButton";
 import { Icon } from "../icon/Icon";
 import { Spinner } from "../spinner/Spinner";
 import styles from "./Field.module.scss";
@@ -11,6 +22,8 @@ import { type ControlReport, FieldContext, type FieldContextValue } from "./fiel
 export type FieldState = "default" | "success" | "warning" | "error";
 export type FieldSize = "small" | "default" | "large";
 export type FieldLayout = "inline" | "stacked" | "group";
+
+type FieldLabelElement = ElementType<{ htmlFor?: string }>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -54,30 +67,80 @@ export interface FieldLabels {
     required: string;
 }
 
-interface FieldSlots {
+interface FieldSlots<
+    Label extends FieldLabelElement,
+    InfoButtonElement extends InfoButtonSlotElement,
+    Box extends ElementType,
+    Prefix extends ElementType,
+    Suffix extends ElementType,
+    Message extends ElementType,
+> {
+    /**
+     * Element for the `label` slot.
+     *
+     * @defaultValue `label`, or `span` with `layout="group"`
+     */
+    label?: Label;
+    /**
+     * Element for the `infoButton` slot.
+     *
+     * @defaultValue `button`
+     */
+    infoButton?: InfoButtonElement;
     /**
      * Element for the `infoIcon` slot, the icon of the button that shows the `info`.
      *
      * @defaultValue `Icon` named `info`
      */
     infoIcon?: ElementType;
+    /**
+     * Element for the `box` slot.
+     *
+     * @defaultValue `div`
+     */
+    box?: Box;
+    /**
+     * Element for the `prefix` slot.
+     *
+     * @defaultValue `span`
+     */
+    prefix?: Prefix;
+    /**
+     * Element for the `suffix` slot.
+     *
+     * @defaultValue `span`
+     */
+    suffix?: Suffix;
+    /**
+     * Element for the `message` slot.
+     *
+     * @defaultValue `div`
+     */
+    message?: Message;
 }
 
-interface FieldSlotProps {
+interface FieldSlotProps<
+    Label extends FieldLabelElement,
+    InfoButtonElement extends InfoButtonSlotElement,
+    Box extends ElementType,
+    Prefix extends ElementType,
+    Suffix extends ElementType,
+    Message extends ElementType,
+> {
     /** Props for the `label` slot. */
-    label?: SlotPropsValue<FieldOwnerState, "label">;
+    label?: SlotPropsValue<FieldOwnerState, Label>;
     /** Props for the `infoButton` slot, the info button after the label that shows the `info`. */
-    infoButton?: SlotPropsValue<FieldOwnerState, "button">;
+    infoButton?: SlotPropsValue<FieldOwnerState, InfoButtonElement>;
     /** Props for the `infoIcon` slot, e.g. another icon `name`. */
     infoIcon?: SlotPropsValue<FieldOwnerState, typeof Icon>;
     /** Props for the `box` slot, the bordered area around the control. */
-    box?: SlotPropsValue<FieldOwnerState, "div">;
+    box?: SlotPropsValue<FieldOwnerState, Box>;
     /** Props for the `prefix` slot. */
-    prefix?: SlotPropsValue<FieldOwnerState, "span">;
+    prefix?: SlotPropsValue<FieldOwnerState, Prefix>;
     /** Props for the `suffix` slot. */
-    suffix?: SlotPropsValue<FieldOwnerState, "span">;
+    suffix?: SlotPropsValue<FieldOwnerState, Suffix>;
     /** Props for the `message` slot. */
-    message?: SlotPropsValue<FieldOwnerState, "div">;
+    message?: SlotPropsValue<FieldOwnerState, Message>;
 }
 
 /**
@@ -150,7 +213,15 @@ export interface FieldBaseProps {
     actions?: ReactNode;
 }
 
-export interface FieldProps extends FieldBaseProps, Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "prefix"> {
+export interface FieldProps<
+    Label extends FieldLabelElement = "label",
+    InfoButtonElement extends InfoButtonSlotElement = "button",
+    Box extends ElementType = "div",
+    Prefix extends ElementType = "span",
+    Suffix extends ElementType = "span",
+    Message extends ElementType = "div",
+>
+    extends FieldBaseProps, Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "prefix"> {
     /**
      * How the field holds its control: `inline` draws a box with prefix, control, and suffix in a row of the field's height; `stacked`
      * lets a multi-line control fill the box from edge to edge, e.g. `RichTextEditor` with its toolbar above the text; `group` draws no
@@ -178,9 +249,9 @@ export interface FieldProps extends FieldBaseProps, Omit<HTMLAttributes<HTMLDivE
     /** Added alongside the component's own classes. */
     className?: string;
     /** Sets which element a named inner part renders as. */
-    slots?: FieldSlots;
+    slots?: FieldSlots<Label, InfoButtonElement, Box, Prefix, Suffix, Message>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: FieldSlotProps;
+    slotProps?: FieldSlotProps<Label, InfoButtonElement, Box, Prefix, Suffix, Message>;
 }
 
 const interactiveSelector = "input, textarea, select, button, a, [contenteditable='true'], [role='button']";
@@ -195,7 +266,23 @@ function hasContent(node: ReactNode) {
  * and state. Wrap a custom control in it to get the same look and accessible connections, e.g. a third-party editor with
  * `layout="stacked"`.
  */
-export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
+export const Field: <
+    Label extends FieldLabelElement = "label",
+    InfoButtonElement extends InfoButtonSlotElement = "button",
+    Box extends ElementType = "div",
+    Prefix extends ElementType = "span",
+    Suffix extends ElementType = "span",
+    Message extends ElementType = "div",
+>(
+    props: FieldProps<Label, InfoButtonElement, Box, Prefix, Suffix, Message> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Field<
+    Label extends FieldLabelElement = "label",
+    InfoButtonElement extends InfoButtonSlotElement = "button",
+    Box extends ElementType = "div",
+    Prefix extends ElementType = "span",
+    Suffix extends ElementType = "span",
+    Message extends ElementType = "div",
+>(
     {
         label,
         required = false,
@@ -219,8 +306,8 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
         slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: FieldProps<Label, InfoButtonElement, Box, Prefix, Suffix, Message>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const generatedId = useId();
     const controlId = controlIdProp ?? `${generatedId}control`;
@@ -290,14 +377,16 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
         [controlId, disabled],
     );
 
-    const { htmlFor, form, ...labelProps } = resolveSlotProps<FieldOwnerState, "label", "label">({
+    const LabelSlot: ElementType = slots?.label ?? (layout === "group" ? "span" : "label");
+    const InfoButtonSlot: ElementType = slots?.infoButton ?? "button";
+    const BoxSlot: ElementType = slots?.box ?? "div";
+    const PrefixSlot: ElementType = slots?.prefix ?? "span";
+    const SuffixSlot: ElementType = slots?.suffix ?? "span";
+    const MessageSlot: ElementType = slots?.message ?? "div";
+
+    const labelProps = resolveSlotProps<FieldOwnerState, Label, "label">({
         ownProps: { className: styles.label, id: labelId, htmlFor: controlId },
         slotProps: slotProps?.label,
-        ownerState,
-    });
-    const infoButtonProps = resolveSlotProps<FieldOwnerState, "button", "button">({
-        ownProps: { className: styles.infoButton, "aria-label": labels.infoButton },
-        slotProps: slotProps?.infoButton,
         ownerState,
     });
     const infoIconProps = resolveSlotProps<FieldOwnerState, typeof Icon, typeof Icon>({
@@ -305,22 +394,22 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
         slotProps: slotProps?.infoIcon,
         ownerState,
     });
-    const boxProps = resolveSlotProps<FieldOwnerState, "div", "div">({
+    const boxProps = resolveSlotProps<FieldOwnerState, Box, "div">({
         ownProps: { className: styles.box, onMouseDown: focusControl },
         slotProps: slotProps?.box,
         ownerState,
     });
-    const prefixProps = resolveSlotProps<FieldOwnerState, "span", "span">({
+    const prefixProps = resolveSlotProps<FieldOwnerState, Prefix, "span">({
         ownProps: { className: styles.prefix },
         slotProps: slotProps?.prefix,
         ownerState,
     });
-    const suffixProps = resolveSlotProps<FieldOwnerState, "span", "span">({
+    const suffixProps = resolveSlotProps<FieldOwnerState, Suffix, "span">({
         ownProps: { className: styles.suffix },
         slotProps: slotProps?.suffix,
         ownerState,
     });
-    const messageProps = resolveSlotProps<FieldOwnerState, "div", "div">({
+    const messageProps = resolveSlotProps<FieldOwnerState, Message, "div">({
         ownProps: { className: styles.message, id: messageId },
         slotProps: slotProps?.message,
         ownerState,
@@ -353,17 +442,20 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
                     <div className={styles.labelRow}>
                         {hasLabel &&
                             (layout === "group" ? (
-                                <span {...labelProps}>{labelContent}</span>
-                            ) : (
-                                <label {...labelProps} htmlFor={htmlFor} form={form}>
+                                <LabelSlot {...labelProps} htmlFor={undefined} form={undefined}>
                                     {labelContent}
-                                </label>
+                                </LabelSlot>
+                            ) : (
+                                <LabelSlot {...labelProps}>{labelContent}</LabelSlot>
                             ))}
                         {hasInfo && (
                             <InfoButton
                                 info={info}
                                 infoId={infoId}
-                                buttonProps={infoButtonProps}
+                                ButtonSlot={InfoButtonSlot}
+                                buttonOwnProps={{ className: styles.infoButton, "aria-label": labels.infoButton }}
+                                buttonSlotProps={slotProps?.infoButton}
+                                ownerState={ownerState}
                                 IconSlot={slots?.infoIcon ?? Icon}
                                 iconProps={infoIconProps}
                             />
@@ -380,20 +472,20 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
                 {layout === "group" ? (
                     controlContent
                 ) : (
-                    <div {...boxProps}>
-                        {prefix != null && <span {...prefixProps}>{prefix}</span>}
+                    <BoxSlot {...boxProps}>
+                        {prefix != null && <PrefixSlot {...prefixProps}>{prefix}</PrefixSlot>}
                         {controlContent}
                         {ownerState.loading ? (
-                            <span {...suffixProps}>
+                            <SuffixSlot {...suffixProps}>
                                 <Spinner className={styles.spinner} />
-                            </span>
+                            </SuffixSlot>
                         ) : (
-                            suffix != null && <span {...suffixProps}>{suffix}</span>
+                            suffix != null && <SuffixSlot {...suffixProps}>{suffix}</SuffixSlot>
                         )}
-                    </div>
+                    </BoxSlot>
                 )}
                 {actionContent}
-                {hasMessage && <div {...messageProps}>{message}</div>}
+                {hasMessage && <MessageSlot {...messageProps}>{message}</MessageSlot>}
                 <div className={styles.visuallyHidden} aria-live="polite">
                     {controlError}
                 </div>

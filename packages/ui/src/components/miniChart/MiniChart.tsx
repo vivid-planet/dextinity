@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes } from "react";
 
 import { keysByContent } from "../../utils/keysByContent";
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
@@ -14,14 +14,32 @@ export type MiniChartOwnerState = {
     variant: MiniChartVariant;
 };
 
-export interface MiniChartSlotProps {
-    /** Props for the `plot` slot, the area that holds the bars or the line. */
-    plot?: SlotPropsValue<MiniChartOwnerState, "div">;
-    /** Props for the `labels` slot, the row with `startLabel` and `endLabel`. */
-    labels?: SlotPropsValue<MiniChartOwnerState, "div">;
+export interface MiniChartSlots<Plot extends ElementType = "div", Labels extends ElementType = "div"> {
+    /**
+     * Element for the `plot` slot.
+     *
+     * @defaultValue `div`
+     */
+    plot?: Plot;
+    /**
+     * Element for the `labels` slot.
+     *
+     * @defaultValue `div`
+     */
+    labels?: Labels;
 }
 
-export interface MiniChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface MiniChartSlotProps<Plot extends ElementType = "div", Labels extends ElementType = "div"> {
+    /** Props for the `plot` slot, the area that holds the bars or the line. */
+    plot?: SlotPropsValue<MiniChartOwnerState, Plot>;
+    /** Props for the `labels` slot, the row with `startLabel` and `endLabel`. */
+    labels?: SlotPropsValue<MiniChartOwnerState, Labels>;
+}
+
+export interface MiniChartProps<Plot extends ElementType = "div", Labels extends ElementType = "div"> extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    "className" | "children"
+> {
     /** The values, oldest first. Bars start at zero, so negative values count as zero; a line spans the lowest to the highest value. */
     data: readonly number[];
     /** The summary for assistive technology, as a sentence, e.g. "79 changes in 30 days". */
@@ -46,8 +64,10 @@ export interface MiniChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "cl
     endLabel?: string;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: MiniChartSlots<Plot, Labels>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: MiniChartSlotProps;
+    slotProps?: MiniChartSlotProps<Plot, Labels>;
 }
 
 const minimumBarShare = 0.04;
@@ -67,9 +87,22 @@ function toLineShares(data: readonly number[]) {
 /**
  * A trend at a glance: bars or a line without axes or grid. Only the last value and deviations stand out.
  */
-export const MiniChart = forwardRef<HTMLDivElement, MiniChartProps>(function MiniChart(
-    { data, variant = "bars", highlightLast = true, highlighted = [], startLabel, endLabel, className, slotProps, ...restProps },
-    ref,
+export const MiniChart: <Plot extends ElementType = "div", Labels extends ElementType = "div">(
+    props: MiniChartProps<Plot, Labels> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function MiniChart<Plot extends ElementType = "div", Labels extends ElementType = "div">(
+    {
+        data,
+        variant = "bars",
+        highlightLast = true,
+        highlighted = [],
+        startLabel,
+        endLabel,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: MiniChartProps<Plot, Labels>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const ownerState: MiniChartOwnerState = { variant };
     const shares = variant === "bars" ? toBarShares(data) : toLineShares(data);
@@ -77,12 +110,15 @@ export const MiniChart = forwardRef<HTMLDivElement, MiniChartProps>(function Min
     const isMarked = (index: number) => highlighted.includes(index);
     const isLast = (index: number) => highlightLast && index === lastIndex;
 
-    const plotProps = resolveSlotProps<MiniChartOwnerState, "div", "div">({
+    const PlotSlot: ElementType = slots?.plot ?? "div";
+    const LabelsSlot: ElementType = slots?.labels ?? "div";
+
+    const plotProps = resolveSlotProps<MiniChartOwnerState, Plot, "div">({
         ownProps: { className: styles.plot, "aria-hidden": true },
         slotProps: slotProps?.plot,
         ownerState,
     });
-    const labelsProps = resolveSlotProps<MiniChartOwnerState, "div", "div">({
+    const labelsProps = resolveSlotProps<MiniChartOwnerState, Labels, "div">({
         ownProps: { className: styles.labels, "aria-hidden": true },
         slotProps: slotProps?.labels,
         ownerState,
@@ -96,7 +132,7 @@ export const MiniChart = forwardRef<HTMLDivElement, MiniChartProps>(function Min
 
     return (
         <div role="img" {...restProps} ref={ref} data-variant={ownerState.variant} className={clsx(styles.root, className)}>
-            <div {...plotProps}>
+            <PlotSlot {...plotProps}>
                 {variant === "bars" ? (
                     shares.map((share, index) => (
                         <span
@@ -125,12 +161,12 @@ export const MiniChart = forwardRef<HTMLDivElement, MiniChartProps>(function Min
                         )}
                     </>
                 )}
-            </div>
+            </PlotSlot>
             {(startLabel != null || endLabel != null) && (
-                <div {...labelsProps}>
+                <LabelsSlot {...labelsProps}>
                     <span>{startLabel}</span>
                     <span>{endLabel}</span>
-                </div>
+                </LabelsSlot>
             )}
         </div>
     );

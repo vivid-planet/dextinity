@@ -1,11 +1,27 @@
-import { forwardRef } from "react";
+import type { Slider as BaseSlider } from "@base-ui/react/slider";
+import { type ElementType, type ForwardedRef, forwardRef, type ReactNode, type RefAttributes } from "react";
 
 import { type ControlAriaProps, useGroupControl } from "../field/ControlFrame";
-import { type SliderBaseProps, SliderFrame } from "./SliderFrame";
+import {
+    type SliderBaseProps,
+    type SliderControlElement,
+    SliderFrame,
+    type SliderIndicatorElement,
+    type SliderThumbElement,
+    type SliderTrackElement,
+} from "./SliderFrame";
 
-export type { SliderOwnerState, SliderSlotProps } from "./SliderFrame";
+export type { SliderOwnerState, SliderSlotProps, SliderSlots } from "./SliderFrame";
 
-export interface SliderProps extends ControlAriaProps, Omit<SliderBaseProps, keyof ControlAriaProps> {
+export interface SliderProps<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends SliderControlElement = typeof BaseSlider.Control,
+    Track extends SliderTrackElement = typeof BaseSlider.Track,
+    Indicator extends SliderIndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends SliderThumbElement = typeof BaseSlider.Thumb,
+>
+    extends ControlAriaProps, Omit<SliderBaseProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb>, keyof ControlAriaProps> {
     /** The current value. */
     value: number;
     /** Called with the new value while the thumb moves. */
@@ -29,7 +45,23 @@ export interface SliderProps extends ControlAriaProps, Omit<SliderBaseProps, key
  * Picks a value in a range, e.g. the size of thumbnails. For a visible label, description, or a validation message, put it in a `Field`
  * with `layout="group"`; on its own, name it with `aria-label`. For a range with a start and an end, use `RangeSlider`.
  */
-export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
+export const Slider: <
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends SliderControlElement = typeof BaseSlider.Control,
+    Track extends SliderTrackElement = typeof BaseSlider.Track,
+    Indicator extends SliderIndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends SliderThumbElement = typeof BaseSlider.Thumb,
+>(
+    props: SliderProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Slider<
+    StartIcon extends ElementType = "span",
+    EndIcon extends ElementType = "span",
+    Control extends SliderControlElement = typeof BaseSlider.Control,
+    Track extends SliderTrackElement = typeof BaseSlider.Track,
+    Indicator extends SliderIndicatorElement = typeof BaseSlider.Indicator,
+    Thumb extends SliderThumbElement = typeof BaseSlider.Thumb,
+>(
     {
         value,
         onChange,
@@ -40,8 +72,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
         disabled,
         readOnly,
         ...restProps
-    },
-    ref,
+    }: SliderProps<StartIcon, EndIcon, Control, Track, Indicator, Thumb>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const { control } = useGroupControl({
         controlName: "Slider",

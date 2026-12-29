@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, useId } from "react";
+import { type ElementType, type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, type RefAttributes, useId } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import styles from "./Card.module.scss";
@@ -11,29 +11,68 @@ type CardTitleElement = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
  */
 export type CardOwnerState = Record<string, never>;
 
-export interface CardSlots {
+export interface CardSlots<
+    Header extends ElementType = "header",
+    Meta extends ElementType = "span",
+    Actions extends ElementType = "div",
+    Body extends ElementType = "div",
+> {
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `header`
+     */
+    header?: Header;
     /**
      * Element for the `title` slot: a heading of the level that fits the page's outline.
      *
      * @defaultValue `h2`
      */
     title?: CardTitleElement;
+    /**
+     * Element for the `meta` slot.
+     *
+     * @defaultValue `span`
+     */
+    meta?: Meta;
+    /**
+     * Element for the `actions` slot.
+     *
+     * @defaultValue `div`
+     */
+    actions?: Actions;
+    /**
+     * Element for the `body` slot.
+     *
+     * @defaultValue `div`
+     */
+    body?: Body;
 }
 
-export interface CardSlotProps {
+export interface CardSlotProps<
+    Header extends ElementType = "header",
+    Meta extends ElementType = "span",
+    Actions extends ElementType = "div",
+    Body extends ElementType = "div",
+> {
     /** Props for the `header` slot. */
-    header?: SlotPropsValue<CardOwnerState, "header">;
+    header?: SlotPropsValue<CardOwnerState, Header>;
     /** Props for the `title` slot. */
     title?: SlotPropsValue<CardOwnerState, "h2">;
     /** Props for the `meta` slot. */
-    meta?: SlotPropsValue<CardOwnerState, "span">;
+    meta?: SlotPropsValue<CardOwnerState, Meta>;
     /** Props for the `actions` slot. */
-    actions?: SlotPropsValue<CardOwnerState, "div">;
+    actions?: SlotPropsValue<CardOwnerState, Actions>;
     /** Props for the `body` slot. */
-    body?: SlotPropsValue<CardOwnerState, "div">;
+    body?: SlotPropsValue<CardOwnerState, Body>;
 }
 
-export interface CardProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "children" | "title"> {
+export interface CardProps<
+    Header extends ElementType = "header",
+    Meta extends ElementType = "span",
+    Actions extends ElementType = "div",
+    Body extends ElementType = "div",
+> extends Omit<HTMLAttributes<HTMLElement>, "className" | "children" | "title"> {
     /** The heading of the card, which also names it for assistive technology. */
     title: string;
     /** An addition after the title, e.g. the number of entries: "12 pages". */
@@ -49,24 +88,40 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLElement>, "className"
     /** Added alongside the component's own classes. */
     className?: string;
     /** Sets which element a named inner part renders as. */
-    slots?: CardSlots;
+    slots?: CardSlots<Header, Meta, Actions, Body>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: CardSlotProps;
+    slotProps?: CardSlotProps<Header, Meta, Actions, Body>;
 }
 
 /**
  * A card on an overview: a header with the title and the card's actions, set apart from the content by a line, then a short
  * excerpt of the content.
  */
-export const Card = forwardRef<HTMLElement, CardProps>(function Card(
-    { title, children, meta, actions, className, slots, slotProps, ...restProps },
-    ref,
+export const Card: <
+    Header extends ElementType = "header",
+    Meta extends ElementType = "span",
+    Actions extends ElementType = "div",
+    Body extends ElementType = "div",
+>(
+    props: CardProps<Header, Meta, Actions, Body> & RefAttributes<HTMLElement>,
+) => ReactNode = forwardRef(function Card<
+    Header extends ElementType = "header",
+    Meta extends ElementType = "span",
+    Actions extends ElementType = "div",
+    Body extends ElementType = "div",
+>(
+    { title, children, meta, actions, className, slots, slotProps, ...restProps }: CardProps<Header, Meta, Actions, Body>,
+    ref: ForwardedRef<HTMLElement>,
 ) {
     const ownerState: CardOwnerState = {};
     const titleId = useId();
+    const HeaderSlot: ElementType = slots?.header ?? "header";
     const TitleSlot = slots?.title ?? "h2";
+    const MetaSlot: ElementType = slots?.meta ?? "span";
+    const ActionsSlot: ElementType = slots?.actions ?? "div";
+    const BodySlot: ElementType = slots?.body ?? "div";
 
-    const headerProps = resolveSlotProps<CardOwnerState, "header", "header">({
+    const headerProps = resolveSlotProps<CardOwnerState, Header, "header">({
         ownProps: { className: styles.header },
         slotProps: slotProps?.header,
         ownerState,
@@ -76,17 +131,17 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
         slotProps: slotProps?.title,
         ownerState,
     });
-    const metaProps = resolveSlotProps<CardOwnerState, "span", "span">({
+    const metaProps = resolveSlotProps<CardOwnerState, Meta, "span">({
         ownProps: { className: styles.meta },
         slotProps: slotProps?.meta,
         ownerState,
     });
-    const actionsProps = resolveSlotProps<CardOwnerState, "div", "div">({
+    const actionsProps = resolveSlotProps<CardOwnerState, Actions, "div">({
         ownProps: { className: styles.actions },
         slotProps: slotProps?.actions,
         ownerState,
     });
-    const bodyProps = resolveSlotProps<CardOwnerState, "div", "div">({
+    const bodyProps = resolveSlotProps<CardOwnerState, Body, "div">({
         ownProps: { className: styles.body },
         slotProps: slotProps?.body,
         ownerState,
@@ -94,12 +149,12 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
 
     return (
         <section aria-labelledby={titleProps.id} {...restProps} ref={ref} className={clsx(styles.root, className)}>
-            <header {...headerProps}>
+            <HeaderSlot {...headerProps}>
                 <TitleSlot {...titleProps}>{title}</TitleSlot>
-                {meta != null && <span {...metaProps}>{meta}</span>}
-                {actions != null && <div {...actionsProps}>{actions}</div>}
-            </header>
-            <div {...bodyProps}>{children}</div>
+                {meta != null && <MetaSlot {...metaProps}>{meta}</MetaSlot>}
+                {actions != null && <ActionsSlot {...actionsProps}>{actions}</ActionsSlot>}
+            </HeaderSlot>
+            <BodySlot {...bodyProps}>{children}</BodySlot>
         </section>
     );
 });

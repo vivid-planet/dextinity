@@ -1,10 +1,23 @@
 import { clsx } from "clsx";
-import { forwardRef, type KeyboardEvent, type MouseEvent, type ReactNode, type ThHTMLAttributes, useId } from "react";
+import {
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type KeyboardEvent,
+    type MouseEvent,
+    type ReactNode,
+    type RefAttributes,
+    type ThHTMLAttributes,
+    useId,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
 import { Tooltip, type TooltipProps } from "../tooltip/Tooltip";
 import styles from "./TableHeaderCell.module.scss";
+
+type TableHeaderCellSortButtonElement = ElementType<{ type?: "button" }>;
+type TableHeaderCellSortIconElement = ElementType<{ name: "arrow-up" | "arrow-down" }>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -19,13 +32,42 @@ export type TableHeaderCellOwnerState = {
     sortPosition: number | undefined;
 };
 
-export interface TableHeaderCellSlotProps {
+export interface TableHeaderCellSlots<
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+    SortPosition extends ElementType = "span",
+> {
+    /**
+     * Element for the `sortButton` slot.
+     *
+     * @defaultValue `button`
+     */
+    sortButton?: SortButton;
+    /**
+     * Element for the `sortIcon` slot.
+     *
+     * @defaultValue `Icon`
+     */
+    sortIcon?: SortIcon;
+    /**
+     * Element for the `sortPosition` slot.
+     *
+     * @defaultValue `span`
+     */
+    sortPosition?: SortPosition;
+}
+
+export interface TableHeaderCellSlotProps<
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+    SortPosition extends ElementType = "span",
+> {
     /** Props for the `sortButton` slot, the button that holds the title of a sortable column. */
-    sortButton?: SlotPropsValue<TableHeaderCellOwnerState, "button">;
+    sortButton?: SlotPropsValue<TableHeaderCellOwnerState, SortButton>;
     /** Props for the `sortIcon` slot, e.g. another icon `name`. */
-    sortIcon?: SlotPropsValue<TableHeaderCellOwnerState, typeof Icon>;
+    sortIcon?: SlotPropsValue<TableHeaderCellOwnerState, SortIcon>;
     /** Props for the `sortPosition` slot, the number after the arrow while several columns are sorted. */
-    sortPosition?: SlotPropsValue<TableHeaderCellOwnerState, "span">;
+    sortPosition?: SlotPropsValue<TableHeaderCellOwnerState, SortPosition>;
 }
 
 export interface TableHeaderCellLabels {
@@ -37,7 +79,11 @@ const defaultLabels: TableHeaderCellLabels = {
     sortPosition: (position, sort) => `Sort level ${position}, ${sort}`,
 };
 
-export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "align" | "className" | "children"> {
+export interface TableHeaderCellProps<
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+    SortPosition extends ElementType = "span",
+> extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "align" | "className" | "children"> {
     /**
      * Horizontal alignment of the content, e.g. `end` for numbers.
      *
@@ -65,8 +111,10 @@ export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCel
     labels?: Partial<TableHeaderCellLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: TableHeaderCellSlots<SortButton, SortIcon, SortPosition>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: TableHeaderCellSlotProps;
+    slotProps?: TableHeaderCellSlotProps<SortButton, SortIcon, SortPosition>;
 }
 
 function addsToSort(event: MouseEvent | KeyboardEvent) {
@@ -76,9 +124,31 @@ function addsToSort(event: MouseEvent | KeyboardEvent) {
 /**
  * The title of a column, in the header row.
  */
-export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellProps>(function TableHeaderCell(
-    { align = "start", sort = "none", sortPosition, onSort, sortTooltip, children, labels: labelsProp, className, slotProps, ...restProps },
-    ref,
+export const TableHeaderCell: <
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+    SortPosition extends ElementType = "span",
+>(
+    props: TableHeaderCellProps<SortButton, SortIcon, SortPosition> & RefAttributes<HTMLTableCellElement>,
+) => ReactNode = forwardRef(function TableHeaderCell<
+    SortButton extends TableHeaderCellSortButtonElement = "button",
+    SortIcon extends TableHeaderCellSortIconElement = typeof Icon,
+    SortPosition extends ElementType = "span",
+>(
+    {
+        align = "start",
+        sort = "none",
+        sortPosition,
+        onSort,
+        sortTooltip,
+        children,
+        labels: labelsProp,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: TableHeaderCellProps<SortButton, SortIcon, SortPosition>,
+    ref: ForwardedRef<HTMLTableCellElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const sortable = onSort != null;
@@ -93,7 +163,11 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
     const sortDescription =
         ownerState.sortPosition != null && ownerState.sort !== "none" ? labels.sortPosition(ownerState.sortPosition, ownerState.sort) : undefined;
 
-    const sortButtonProps = resolveSlotProps<TableHeaderCellOwnerState, "button", "button">({
+    const SortButtonSlot: ElementType = slots?.sortButton ?? "button";
+    const SortIconSlot: ElementType = slots?.sortIcon ?? Icon;
+    const SortPositionSlot: ElementType = slots?.sortPosition ?? "span";
+
+    const sortButtonProps = resolveSlotProps<TableHeaderCellOwnerState, SortButton, "button">({
         ownProps: {
             type: "button",
             className: styles.sortButton,
@@ -110,12 +184,12 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
         slotProps: slotProps?.sortButton,
         ownerState,
     });
-    const sortIconProps = resolveSlotProps<TableHeaderCellOwnerState, typeof Icon, typeof Icon>({
+    const sortIconProps = resolveSlotProps<TableHeaderCellOwnerState, SortIcon, typeof Icon>({
         ownProps: { name: ownerState.sort === "descending" ? "arrow-down" : "arrow-up", className: styles.sortIcon },
         slotProps: slotProps?.sortIcon,
         ownerState,
     });
-    const sortPositionProps = resolveSlotProps<TableHeaderCellOwnerState, "span", "span">({
+    const sortPositionProps = resolveSlotProps<TableHeaderCellOwnerState, SortPosition, "span">({
         ownProps: { "aria-hidden": true, className: styles.sortPosition },
         slotProps: slotProps?.sortPosition,
         ownerState,
@@ -123,19 +197,19 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
 
     function renderSortButton() {
         return (
-            <button {...sortButtonProps}>
+            <SortButtonSlot {...sortButtonProps}>
                 {children}
-                <Icon {...sortIconProps} />
+                <SortIconSlot {...sortIconProps} />
                 {sortDescription != null && (
                     <>
-                        <span {...sortPositionProps}>{ownerState.sortPosition}</span>
+                        <SortPositionSlot {...sortPositionProps}>{ownerState.sortPosition}</SortPositionSlot>
                         {/* Hidden, so that the description stays out of the column's name, which screen readers read in each of its cells */}
                         <span id={sortDescriptionId} hidden>
                             {sortDescription}
                         </span>
                     </>
                 )}
-            </button>
+            </SortButtonSlot>
         );
     }
 

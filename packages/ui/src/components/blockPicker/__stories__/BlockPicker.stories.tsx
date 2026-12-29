@@ -80,7 +80,7 @@ const meta = {
             </div>
         );
     },
-} satisfies Meta<typeof BlockPicker>;
+} satisfies Meta<BlockPickerProps>;
 
 export default meta;
 

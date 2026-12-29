@@ -1,16 +1,21 @@
-import { mergeProps } from "@base-ui/react/merge-props";
 import { type ComponentPropsWithRef, type ElementType, type ReactNode, useRef, useState } from "react";
 
+import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Tooltip, type TooltipOpenChangeReason } from "../tooltip/Tooltip";
 
 export const defaultInfoButtonLabel = "More information";
 
-interface InfoButtonProps {
+export type InfoButtonSlotElement = ElementType<{ type?: "button" }>;
+
+interface InfoButtonProps<OwnerState, ButtonElement extends InfoButtonSlotElement> {
     info: ReactNode;
     /** Id of the hidden copy of the info, for the control's `aria-describedby`. */
     infoId: string;
+    ButtonSlot: ElementType;
     /** Props of the button, including the class of the caller's `infoButton` slot, which styles it with the `infoButton` mixin. */
-    buttonProps: ComponentPropsWithRef<"button">;
+    buttonOwnProps: ComponentPropsWithRef<"button">;
+    buttonSlotProps: SlotPropsValue<OwnerState, ButtonElement> | undefined;
+    ownerState: OwnerState;
     IconSlot: ElementType;
     iconProps: object;
 }
@@ -19,7 +24,16 @@ interface InfoButtonProps {
  * The info button after a label. Hover, keyboard focus, and a tap show the info in a tooltip; a hidden copy of the text describes
  * the control and the button for assistive technology.
  */
-export function InfoButton({ info, infoId, buttonProps, IconSlot, iconProps }: InfoButtonProps) {
+export function InfoButton<OwnerState, ButtonElement extends InfoButtonSlotElement>({
+    info,
+    infoId,
+    ButtonSlot,
+    buttonOwnProps,
+    buttonSlotProps,
+    ownerState,
+    IconSlot,
+    iconProps,
+}: InfoButtonProps<OwnerState, ButtonElement>) {
     const [open, setOpen] = useState(false);
     const pointerTypeRef = useRef<string | undefined>(undefined);
     const openedByTapRef = useRef(false);
@@ -45,13 +59,18 @@ export function InfoButton({ info, infoId, buttonProps, IconSlot, iconProps }: I
             setOpen(true);
         },
     };
+    const buttonProps = resolveSlotProps<OwnerState, ButtonElement, "button">({
+        ownProps: { ...buttonOwnProps, ...ownProps },
+        slotProps: buttonSlotProps,
+        ownerState,
+    });
 
     return (
         <>
             <Tooltip content={info} open={open} onOpenChange={handleOpenChange} closeOnClick={false}>
-                <button {...mergeProps<"button">(ownProps, buttonProps)}>
+                <ButtonSlot {...buttonProps}>
                     <IconSlot {...iconProps} />
-                </button>
+                </ButtonSlot>
             </Tooltip>
             <span id={infoId} hidden>
                 {info}

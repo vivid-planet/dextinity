@@ -1,5 +1,17 @@
 import { clsx } from "clsx";
-import { Children, type DragEvent, forwardRef, type HTMLAttributes, isValidElement, type KeyboardEvent, type ReactNode, useState } from "react";
+import {
+    Children,
+    type DragEvent,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    isValidElement,
+    type KeyboardEvent,
+    type ReactNode,
+    type RefAttributes,
+    useState,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { Icon } from "../icon/Icon";
@@ -27,16 +39,51 @@ export type BlockListOwnerState = {
     addable: boolean;
 };
 
-export interface BlockListSlotProps {
-    /** Props for the `header` slot, the row that holds `header`. */
-    header?: SlotPropsValue<BlockListOwnerState, "li">;
-    /** Props for each `insertButton` slot, the button before the first block and between two blocks. */
-    insertButton?: SlotPropsValue<BlockListOwnerState, "button">;
-    /** Props for the `addButton` slot, the button at the end of the list. */
-    addButton?: SlotPropsValue<BlockListOwnerState, "button">;
+type BlockListButtonElement = ElementType<{ type?: "button" }>;
+
+export interface BlockListSlots<
+    Header extends ElementType = "li",
+    InsertButton extends BlockListButtonElement = "button",
+    AddButton extends BlockListButtonElement = "button",
+> {
+    /**
+     * Element for the `header` slot.
+     *
+     * @defaultValue `li`
+     */
+    header?: Header;
+    /**
+     * Element for the `insertButton` slot.
+     *
+     * @defaultValue `button`
+     */
+    insertButton?: InsertButton;
+    /**
+     * Element for the `addButton` slot.
+     *
+     * @defaultValue `button`
+     */
+    addButton?: AddButton;
 }
 
-export interface BlockListProps extends Omit<HTMLAttributes<HTMLUListElement>, "className" | "children"> {
+export interface BlockListSlotProps<
+    Header extends ElementType = "li",
+    InsertButton extends BlockListButtonElement = "button",
+    AddButton extends BlockListButtonElement = "button",
+> {
+    /** Props for the `header` slot, the row that holds `header`. */
+    header?: SlotPropsValue<BlockListOwnerState, Header>;
+    /** Props for each `insertButton` slot, the button before the first block and between two blocks. */
+    insertButton?: SlotPropsValue<BlockListOwnerState, InsertButton>;
+    /** Props for the `addButton` slot, the button at the end of the list. */
+    addButton?: SlotPropsValue<BlockListOwnerState, AddButton>;
+}
+
+export interface BlockListProps<
+    Header extends ElementType = "li",
+    InsertButton extends BlockListButtonElement = "button",
+    AddButton extends BlockListButtonElement = "button",
+> extends Omit<HTMLAttributes<HTMLUListElement>, "className" | "children"> {
     /** A row above the blocks, e.g. a `BlockListHeader` with the select-all checkbox and the bulk actions. */
     header?: ReactNode;
     /** The accessible name of the list, e.g. "Blocks". */
@@ -57,8 +104,10 @@ export interface BlockListProps extends Omit<HTMLAttributes<HTMLUListElement>, "
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: BlockListSlots<Header, InsertButton, AddButton>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: BlockListSlotProps;
+    slotProps?: BlockListSlotProps<Header, InsertButton, AddButton>;
 }
 
 interface DropTarget {
@@ -70,9 +119,29 @@ interface DropTarget {
  * The blocks of a page in their order: move them by dragging or with the keyboard, and add new ones before, between, or after them. A
  * block's fields can hold a nested `BlockList`, e.g. the blocks of a column; each list moves only its own blocks.
  */
-export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function BlockList(
-    { children, header, onReorder, onAdd, labels: labelsProp, className, slotProps, ...restProps },
-    ref,
+export const BlockList: <
+    Header extends ElementType = "li",
+    InsertButton extends BlockListButtonElement = "button",
+    AddButton extends BlockListButtonElement = "button",
+>(
+    props: BlockListProps<Header, InsertButton, AddButton> & RefAttributes<HTMLUListElement>,
+) => ReactNode = forwardRef(function BlockList<
+    Header extends ElementType = "li",
+    InsertButton extends BlockListButtonElement = "button",
+    AddButton extends BlockListButtonElement = "button",
+>(
+    {
+        children,
+        header,
+        onReorder,
+        onAdd,
+        labels: labelsProp,
+        className,
+        slots,
+        slotProps,
+        ...restProps
+    }: BlockListProps<Header, InsertButton, AddButton>,
+    ref: ForwardedRef<HTMLUListElement>,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
     const ownerState: BlockListOwnerState = { reorderable: onReorder != null, addable: onAdd != null };
@@ -152,18 +221,22 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
         },
     });
 
+    const HeaderSlot: ElementType = slots?.header ?? "li";
+    const InsertButtonSlot: ElementType = slots?.insertButton ?? "button";
+    const AddButtonSlot: ElementType = slots?.addButton ?? "button";
+
     const getInsertButtonProps = (index: number) =>
-        resolveSlotProps<BlockListOwnerState, "button", "button">({
+        resolveSlotProps<BlockListOwnerState, InsertButton, "button">({
             ownProps: { className: styles.insertButton, type: "button", "aria-label": labels.insert, onClick: () => onAdd?.(index) },
             slotProps: slotProps?.insertButton,
             ownerState,
         });
-    const headerProps = resolveSlotProps<BlockListOwnerState, "li", "li">({
+    const headerProps = resolveSlotProps<BlockListOwnerState, Header, "li">({
         ownProps: { className: styles.header, role: "none" },
         slotProps: slotProps?.header,
         ownerState,
     });
-    const addButtonProps = resolveSlotProps<BlockListOwnerState, "button", "button">({
+    const addButtonProps = resolveSlotProps<BlockListOwnerState, AddButton, "button">({
         ownProps: { className: styles.addButton, type: "button", onClick: () => onAdd?.(count) },
         slotProps: slotProps?.addButton,
         ownerState,
@@ -183,15 +256,15 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
                 }
             }}
         >
-            {header != null && <li {...headerProps}>{header}</li>}
+            {header != null && <HeaderSlot {...headerProps}>{header}</HeaderSlot>}
             {blocks.map((block, index) => (
                 <BlockListItemContext.Provider key={block.key} value={createItemContext(index)}>
                     {ownerState.addable && (
                         <li role="none" className={styles.insert}>
                             <Tooltip content={labels.insert}>
-                                <button {...getInsertButtonProps(index)}>
+                                <InsertButtonSlot {...getInsertButtonProps(index)}>
                                     <Icon name="plus" />
-                                </button>
+                                </InsertButtonSlot>
                             </Tooltip>
                         </li>
                     )}
@@ -200,10 +273,10 @@ export const BlockList = forwardRef<HTMLUListElement, BlockListProps>(function B
             ))}
             {ownerState.addable && (
                 <li className={styles.add}>
-                    <button {...addButtonProps}>
+                    <AddButtonSlot {...addButtonProps}>
                         <Icon name="plus" />
                         {labels.add}
-                    </button>
+                    </AddButtonSlot>
                 </li>
             )}
         </ul>

@@ -1,6 +1,19 @@
 import { Toolbar } from "@base-ui/react/toolbar";
 import { clsx } from "clsx";
-import { forwardRef, Fragment, type HTMLAttributes, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    Fragment,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type KeyboardEvent,
+    type ReactNode,
+    type RefAttributes,
+    useId,
+    useState,
+} from "react";
 import { createPortal } from "react-dom";
 
 import type { ThemeDensity } from "../../theme/types";
@@ -93,16 +106,51 @@ export const defaultBulkActionBarLabels: BulkActionBarLabels = {
     toolbar: "Bulk actions",
 };
 
-export interface BulkActionBarSlotProps {
-    /** Props for the `count` slot, the number of selected items. */
-    count?: SlotPropsValue<BulkActionBarOwnerState, "span">;
-    /** Props for each `action` slot, the buttons of the actions, including the ones that open a menu. */
-    action?: SlotPropsValue<BulkActionBarOwnerState, typeof Toolbar.Button>;
-    /** Props for the `clear` slot, the button that clears the selection. */
-    clear?: SlotPropsValue<BulkActionBarOwnerState, typeof Toolbar.Button>;
+type BulkActionBarButtonElement = JSXElementConstructor<ComponentPropsWithRef<typeof Toolbar.Button>>;
+
+export interface BulkActionBarSlots<
+    Count extends ElementType = "span",
+    Action extends BulkActionBarButtonElement = typeof Toolbar.Button,
+    Clear extends BulkActionBarButtonElement = typeof Toolbar.Button,
+> {
+    /**
+     * Element for the `count` slot.
+     *
+     * @defaultValue `span`
+     */
+    count?: Count;
+    /**
+     * Element for the `action` slot.
+     *
+     * @defaultValue base-ui `Toolbar.Button`
+     */
+    action?: Action;
+    /**
+     * Element for the `clear` slot.
+     *
+     * @defaultValue base-ui `Toolbar.Button`
+     */
+    clear?: Clear;
 }
 
-export interface BulkActionBarProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface BulkActionBarSlotProps<
+    Count extends ElementType = "span",
+    Action extends BulkActionBarButtonElement = typeof Toolbar.Button,
+    Clear extends BulkActionBarButtonElement = typeof Toolbar.Button,
+> {
+    /** Props for the `count` slot, the number of selected items. */
+    count?: SlotPropsValue<BulkActionBarOwnerState, Count>;
+    /** Props for each `action` slot, the buttons of the actions, including the ones that open a menu. */
+    action?: SlotPropsValue<BulkActionBarOwnerState, Action>;
+    /** Props for the `clear` slot, the button that clears the selection. */
+    clear?: SlotPropsValue<BulkActionBarOwnerState, Clear>;
+}
+
+export interface BulkActionBarProps<
+    Count extends ElementType = "span",
+    Action extends BulkActionBarButtonElement = typeof Toolbar.Button,
+    Clear extends BulkActionBarButtonElement = typeof Toolbar.Button,
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The number of selected items. The bar shows while it is greater than 0. */
     count: number;
     /** The actions that apply to all selected items. */
@@ -113,8 +161,10 @@ export interface BulkActionBarProps extends Omit<HTMLAttributes<HTMLDivElement>,
     labels?: Partial<BulkActionBarLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: BulkActionBarSlots<Count, Action, Clear>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: BulkActionBarSlotProps;
+    slotProps?: BulkActionBarSlotProps<Count, Action, Clear>;
 }
 
 /**
@@ -122,9 +172,19 @@ export interface BulkActionBarProps extends Omit<HTMLAttributes<HTMLDivElement>,
  * window, centered over the page, so it stays in reach however far the list scrolls. Render it anywhere inside the `AppShell`, which
  * keeps its place.
  */
-export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(function BulkActionBar(
-    { count, actions, onClear, labels: labelsProp, className, slotProps, onKeyDown, ...restProps },
-    ref,
+export const BulkActionBar: <
+    Count extends ElementType = "span",
+    Action extends BulkActionBarButtonElement = typeof Toolbar.Button,
+    Clear extends BulkActionBarButtonElement = typeof Toolbar.Button,
+>(
+    props: BulkActionBarProps<Count, Action, Clear> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function BulkActionBar<
+    Count extends ElementType = "span",
+    Action extends BulkActionBarButtonElement = typeof Toolbar.Button,
+    Clear extends BulkActionBarButtonElement = typeof Toolbar.Button,
+>(
+    { count, actions, onClear, labels: labelsProp, className, slots, slotProps, onKeyDown, ...restProps }: BulkActionBarProps<Count, Action, Clear>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const shell = useAppShellContext();
     if (shell == null) {
@@ -140,12 +200,16 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
         setShownCount(count);
     }
 
-    const countProps = resolveSlotProps<BulkActionBarOwnerState, "span", "span">({
+    const CountSlot: ElementType = slots?.count ?? "span";
+    const ActionSlot: ElementType = slots?.action ?? Toolbar.Button;
+    const ClearSlot: ElementType = slots?.clear ?? Toolbar.Button;
+
+    const countProps = resolveSlotProps<BulkActionBarOwnerState, Count, "span">({
         ownProps: { className: styles.count, role: "status" },
         slotProps: slotProps?.count,
         ownerState,
     });
-    const clearProps = resolveSlotProps<BulkActionBarOwnerState, typeof Toolbar.Button, typeof Toolbar.Button>({
+    const clearProps = resolveSlotProps<BulkActionBarOwnerState, Clear, typeof Toolbar.Button>({
         ownProps: { className: styles.clear, "aria-label": labels.clear, onClick: onClear },
         slotProps: slotProps?.clear,
         ownerState,
@@ -169,9 +233,9 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
                 }
             }}
         >
-            <span {...countProps}>{labels.count(shownCount)}</span>
+            <CountSlot {...countProps}>{labels.count(shownCount)}</CountSlot>
             {actions.map((action, index) => {
-                const actionProps = resolveSlotProps<BulkActionBarOwnerState, typeof Toolbar.Button, typeof Toolbar.Button>({
+                const actionProps = resolveSlotProps<BulkActionBarOwnerState, Action, typeof Toolbar.Button>({
                     ownProps: {
                         className: styles.action,
                         disabled: action.disabled,
@@ -184,7 +248,7 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
                 const disabledReason = action.disabled === true ? action.disabledReason : undefined;
                 const reasonId = `${reasonIdPrefix}-${index}`;
                 const button = (
-                    <Toolbar.Button
+                    <ActionSlot
                         key={action.label}
                         data-color={action.color ?? "default"}
                         aria-describedby={disabledReason != null ? reasonId : undefined}
@@ -201,7 +265,7 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
                                 <Icon name="chevron-up" />
                             </span>
                         )}
-                    </Toolbar.Button>
+                    </ActionSlot>
                 );
                 if (action.menu != null && action.disabled !== true) {
                     return (
@@ -222,9 +286,9 @@ export const BulkActionBar = forwardRef<HTMLDivElement, BulkActionBarProps>(func
                 );
             })}
             <Tooltip content={labels.clear}>
-                <Toolbar.Button {...clearProps}>
+                <ClearSlot {...clearProps}>
                     <Icon name="close" />
-                </Toolbar.Button>
+                </ClearSlot>
             </Tooltip>
         </Toolbar.Root>
     );

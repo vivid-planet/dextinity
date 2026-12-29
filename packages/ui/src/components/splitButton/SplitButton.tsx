@@ -1,8 +1,17 @@
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
-import { Button } from "../button/Button";
+import { Button, type ButtonProps } from "../button/Button";
 import { Icon } from "../icon/Icon";
 import { Menu, type MenuPlacement, type MenuProps } from "../menu/Menu";
 import { MenuItem } from "../menu/MenuItem";
@@ -11,6 +20,10 @@ import styles from "./SplitButton.module.scss";
 type SplitButtonVariant = "contained" | "outlined";
 type SplitButtonColor = "primary" | "secondary" | "error" | "success";
 type SplitButtonSize = "default" | "small";
+type SplitButtonButtonElement = ElementType<
+    Pick<ButtonProps, "variant" | "color" | "size" | "loading" | "disabled" | "startIcon" | "onClick" | "children">
+>;
+type SplitButtonMenuElement = ElementType<Pick<MenuProps, "trigger" | "open" | "onOpenChange" | "placement" | "disabled" | "children">>;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
@@ -51,16 +64,49 @@ export const defaultSplitButtonLabels: SplitButtonLabels = {
     menuTrigger: "More actions",
 };
 
-export interface SplitButtonSlotProps {
-    /** Props for the `mainButton` slot, the button that runs the main action. */
-    mainButton?: SlotPropsValue<SplitButtonOwnerState, typeof Button>;
-    /** Props for the `menuTrigger` slot, the button that opens the menu. */
-    menuTrigger?: SlotPropsValue<SplitButtonOwnerState, typeof Button>;
-    /** Props for the menu, e.g. its `className`. */
-    menu?: Partial<Omit<MenuProps, "trigger" | "children" | "open" | "onOpenChange" | "placement" | "disabled">>;
+export interface SplitButtonSlots<
+    MainButton extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuTrigger extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuElement extends SplitButtonMenuElement = JSXElementConstructor<MenuProps>,
+> {
+    /**
+     * Element for the `mainButton` slot.
+     *
+     * @defaultValue `Button`
+     */
+    mainButton?: MainButton;
+    /**
+     * Element for the `menuTrigger` slot.
+     *
+     * @defaultValue `Button`
+     */
+    menuTrigger?: MenuTrigger;
+    /**
+     * Element for the `menu` slot.
+     *
+     * @defaultValue `Menu`
+     */
+    menu?: MenuElement;
 }
 
-export interface SplitButtonProps extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
+export interface SplitButtonSlotProps<
+    MainButton extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuTrigger extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuElement extends SplitButtonMenuElement = JSXElementConstructor<MenuProps>,
+> {
+    /** Props for the `mainButton` slot, the button that runs the main action. */
+    mainButton?: SlotPropsValue<SplitButtonOwnerState, MainButton>;
+    /** Props for the `menuTrigger` slot, the button that opens the menu. */
+    menuTrigger?: SlotPropsValue<SplitButtonOwnerState, MenuTrigger>;
+    /** Props for the menu, e.g. its `className`. */
+    menu?: Partial<Omit<ComponentPropsWithRef<MenuElement>, "trigger" | "children" | "open" | "onOpenChange" | "placement" | "disabled">>;
+}
+
+export interface SplitButtonProps<
+    MainButton extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuTrigger extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuElement extends SplitButtonMenuElement = JSXElementConstructor<MenuProps>,
+> extends Omit<HTMLAttributes<HTMLDivElement>, "className" | "children"> {
     /** The actions. The main action is on the button, the others are in the menu. */
     actions: SplitButtonAction[];
     /**
@@ -117,14 +163,26 @@ export interface SplitButtonProps extends Omit<HTMLAttributes<HTMLDivElement>, "
     labels?: Partial<SplitButtonLabels>;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: SplitButtonSlots<MainButton, MenuTrigger, MenuElement>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: SplitButtonSlotProps;
+    slotProps?: SplitButtonSlotProps<MainButton, MenuTrigger, MenuElement>;
 }
 
 /**
  * A button for a main action with a menu of alternative actions next to it, e.g. "Save" with "Save and close".
  */
-export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function SplitButton(
+export const SplitButton: <
+    MainButton extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuTrigger extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuElement extends SplitButtonMenuElement = JSXElementConstructor<MenuProps>,
+>(
+    props: SplitButtonProps<MainButton, MenuTrigger, MenuElement> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function SplitButton<
+    MainButton extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuTrigger extends SplitButtonButtonElement = JSXElementConstructor<ButtonProps>,
+    MenuElement extends SplitButtonMenuElement = JSXElementConstructor<MenuProps>,
+>(
     {
         actions,
         mainActionId,
@@ -139,10 +197,11 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
         placement = "bottom-end",
         labels: labelsProp,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: SplitButtonProps<MainButton, MenuTrigger, MenuElement>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const labels = { ...defaultSplitButtonLabels, ...labelsProp };
     const mainAction = actions.find((action) => action.id === mainActionId) ?? actions[0];
@@ -150,7 +209,11 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
     const menuDisabled = disabled || loading;
     const ownerState: SplitButtonOwnerState = { variant, color, size, disabled, loading, open: open && !menuDisabled };
 
-    const mainButtonProps = resolveSlotProps<SplitButtonOwnerState, typeof Button, typeof Button>({
+    const MainButtonSlot: ElementType = slots?.mainButton ?? Button;
+    const MenuTriggerSlot: ElementType = slots?.menuTrigger ?? Button;
+    const MenuSlot: ElementType = slots?.menu ?? Menu;
+
+    const mainButtonProps = resolveSlotProps<SplitButtonOwnerState, MainButton, typeof Button>({
         ownProps: {
             className: styles.mainButton,
             variant,
@@ -164,7 +227,7 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
         slotProps: slotProps?.mainButton,
         ownerState,
     });
-    const menuTriggerProps = resolveSlotProps<SplitButtonOwnerState, typeof Button, typeof Button>({
+    const menuTriggerProps = resolveSlotProps<SplitButtonOwnerState, MenuTrigger, typeof Button>({
         ownProps: {
             className: styles.menuTrigger,
             variant,
@@ -195,15 +258,15 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
             data-open={ownerState.open ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <Button {...mainButtonProps}>{mainAction.label}</Button>
+            <MainButtonSlot {...mainButtonProps}>{mainAction.label}</MainButtonSlot>
             {otherActions.length > 0 && (
-                <Menu
+                <MenuSlot
                     {...slotProps?.menu}
                     open={ownerState.open}
-                    onOpenChange={(nextOpen) => onOpenChange(nextOpen && !menuDisabled)}
+                    onOpenChange={(nextOpen: boolean) => onOpenChange(nextOpen && !menuDisabled)}
                     placement={placement}
                     disabled={menuDisabled}
-                    trigger={<Button {...menuTriggerProps} />}
+                    trigger={<MenuTriggerSlot {...menuTriggerProps} />}
                 >
                     {otherActions.map((action) => (
                         <MenuItem
@@ -218,7 +281,7 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
                             }}
                         />
                     ))}
-                </Menu>
+                </MenuSlot>
             )}
         </div>
     );

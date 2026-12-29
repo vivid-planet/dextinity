@@ -75,7 +75,7 @@ const meta = {
         slotProps: { control: false },
         style: { control: false },
     },
-} satisfies Meta<typeof LogViewer>;
+} satisfies Meta<LogViewerProps>;
 
 export default meta;
 

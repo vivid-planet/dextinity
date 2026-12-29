@@ -1,6 +1,16 @@
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type ReactNode, useId } from "react";
+import {
+    type ComponentPropsWithRef,
+    type ElementType,
+    type ForwardedRef,
+    forwardRef,
+    type HTMLAttributes,
+    type JSXElementConstructor,
+    type ReactNode,
+    type RefAttributes,
+    useId,
+} from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
 import { type ControlAriaProps, isAriaInvalid, useSingleChoiceFieldWarning } from "../field/ControlFrame";
@@ -21,22 +31,85 @@ export type SwitchOwnerState = {
     invalid: boolean;
 };
 
-export interface SwitchSlotProps {
-    /** Props for the `row` slot, the clickable row of the text and the track. */
-    row?: SlotPropsValue<SwitchOwnerState, "label">;
-    /** Props for the `control` slot, the track that holds the switch's role and focus. */
-    control?: SlotPropsValue<SwitchOwnerState, typeof BaseSwitch.Root>;
-    /** Props for the `thumb` slot. */
-    thumb?: SlotPropsValue<SwitchOwnerState, typeof BaseSwitch.Thumb>;
-    /** Props for the `text` slot, which holds the label and the description. */
-    text?: SlotPropsValue<SwitchOwnerState, "span">;
-    /** Props for the `label` slot. */
-    label?: SlotPropsValue<SwitchOwnerState, "span">;
-    /** Props for the `description` slot. */
-    description?: SlotPropsValue<SwitchOwnerState, "span">;
+type SwitchControlElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseSwitch.Root>>;
+type SwitchThumbElement = JSXElementConstructor<ComponentPropsWithRef<typeof BaseSwitch.Thumb>>;
+
+export interface SwitchSlots<
+    Row extends ElementType = "label",
+    Control extends SwitchControlElement = typeof BaseSwitch.Root,
+    Thumb extends SwitchThumbElement = typeof BaseSwitch.Thumb,
+    Text extends ElementType = "span",
+    Label extends ElementType = "span",
+    Description extends ElementType = "span",
+> {
+    /**
+     * Element for the `row` slot.
+     *
+     * @defaultValue `label`
+     */
+    row?: Row;
+    /**
+     * Element for the `control` slot.
+     *
+     * @defaultValue base-ui `Switch.Root`
+     */
+    control?: Control;
+    /**
+     * Element for the `thumb` slot.
+     *
+     * @defaultValue base-ui `Switch.Thumb`
+     */
+    thumb?: Thumb;
+    /**
+     * Element for the `text` slot.
+     *
+     * @defaultValue `span`
+     */
+    text?: Text;
+    /**
+     * Element for the `label` slot.
+     *
+     * @defaultValue `span`
+     */
+    label?: Label;
+    /**
+     * Element for the `description` slot.
+     *
+     * @defaultValue `span`
+     */
+    description?: Description;
 }
 
-export interface SwitchProps
+export interface SwitchSlotProps<
+    Row extends ElementType = "label",
+    Control extends SwitchControlElement = typeof BaseSwitch.Root,
+    Thumb extends SwitchThumbElement = typeof BaseSwitch.Thumb,
+    Text extends ElementType = "span",
+    Label extends ElementType = "span",
+    Description extends ElementType = "span",
+> {
+    /** Props for the `row` slot, the clickable row of the text and the track. */
+    row?: SlotPropsValue<SwitchOwnerState, Row>;
+    /** Props for the `control` slot, the track that holds the switch's role and focus. */
+    control?: SlotPropsValue<SwitchOwnerState, Control>;
+    /** Props for the `thumb` slot. */
+    thumb?: SlotPropsValue<SwitchOwnerState, Thumb>;
+    /** Props for the `text` slot, which holds the label and the description. */
+    text?: SlotPropsValue<SwitchOwnerState, Text>;
+    /** Props for the `label` slot. */
+    label?: SlotPropsValue<SwitchOwnerState, Label>;
+    /** Props for the `description` slot. */
+    description?: SlotPropsValue<SwitchOwnerState, Description>;
+}
+
+export interface SwitchProps<
+    Row extends ElementType = "label",
+    Control extends SwitchControlElement = typeof BaseSwitch.Root,
+    Thumb extends SwitchThumbElement = typeof BaseSwitch.Thumb,
+    Text extends ElementType = "span",
+    Label extends ElementType = "span",
+    Description extends ElementType = "span",
+>
     extends ControlAriaProps, Omit<HTMLAttributes<HTMLDivElement>, "className" | "children" | "onChange" | keyof ControlAriaProps> {
     /**
      * A second line under the label, e.g. what the setting does or why it is disabled. It stays when the `Field` around the switch shows
@@ -71,8 +144,10 @@ export interface SwitchProps
     children?: ReactNode;
     /** Added alongside the component's own classes. */
     className?: string;
+    /** Sets which element a named inner part renders as. */
+    slots?: SwitchSlots<Row, Control, Thumb, Text, Label, Description>;
     /** Props for each slot, merged with the slot's own props rather than replacing them. */
-    slotProps?: SwitchSlotProps;
+    slotProps?: SwitchSlotProps<Row, Control, Thumb, Text, Label, Description>;
 }
 
 /**
@@ -80,7 +155,23 @@ export interface SwitchProps
  * be on, put it in a `Field` with `layout="group"` and without `label`: the switch takes the field's message, state, `required`,
  * `disabled`, and `readOnly`, and its own text names it.
  */
-export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
+export const Switch: <
+    Row extends ElementType = "label",
+    Control extends SwitchControlElement = typeof BaseSwitch.Root,
+    Thumb extends SwitchThumbElement = typeof BaseSwitch.Thumb,
+    Text extends ElementType = "span",
+    Label extends ElementType = "span",
+    Description extends ElementType = "span",
+>(
+    props: SwitchProps<Row, Control, Thumb, Text, Label, Description> & RefAttributes<HTMLDivElement>,
+) => ReactNode = forwardRef(function Switch<
+    Row extends ElementType = "label",
+    Control extends SwitchControlElement = typeof BaseSwitch.Root,
+    Thumb extends SwitchThumbElement = typeof BaseSwitch.Thumb,
+    Text extends ElementType = "span",
+    Label extends ElementType = "span",
+    Description extends ElementType = "span",
+>(
     {
         children,
         description,
@@ -95,10 +186,11 @@ export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
         "aria-describedby": ariaDescribedBy,
         "aria-invalid": ariaInvalid,
         className,
+        slots,
         slotProps,
         ...restProps
-    },
-    ref,
+    }: SwitchProps<Row, Control, Thumb, Text, Label, Description>,
+    ref: ForwardedRef<HTMLDivElement>,
 ) {
     const fieldControl = useFieldContext()?.control;
     useSingleChoiceFieldWarning("Switch", children != null);
@@ -117,7 +209,14 @@ export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
     // The switch's own text names it; the field's label names it only without text
     const labelledBy = ariaLabelledBy ?? (hasLabel ? labelId : fieldControl?.["aria-labelledby"]);
 
-    const controlProps = resolveSlotProps<SwitchOwnerState, typeof BaseSwitch.Root, typeof BaseSwitch.Root>({
+    const RowSlot: ElementType = slots?.row ?? "label";
+    const ControlSlot: ElementType = slots?.control ?? BaseSwitch.Root;
+    const ThumbSlot: ElementType = slots?.thumb ?? BaseSwitch.Thumb;
+    const TextSlot: ElementType = slots?.text ?? "span";
+    const LabelSlot: ElementType = slots?.label ?? "span";
+    const DescriptionSlot: ElementType = slots?.description ?? "span";
+
+    const controlProps = resolveSlotProps<SwitchOwnerState, Control, typeof BaseSwitch.Root>({
         ownProps: {
             className: styles.control,
             id: fieldControl?.id,
@@ -135,27 +234,27 @@ export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
         slotProps: slotProps?.control,
         ownerState,
     });
-    const rowProps = resolveSlotProps<SwitchOwnerState, "label", "label">({
+    const rowProps = resolveSlotProps<SwitchOwnerState, Row, "label">({
         ownProps: { className: styles.row },
         slotProps: slotProps?.row,
         ownerState,
     });
-    const thumbProps = resolveSlotProps<SwitchOwnerState, typeof BaseSwitch.Thumb, typeof BaseSwitch.Thumb>({
+    const thumbProps = resolveSlotProps<SwitchOwnerState, Thumb, typeof BaseSwitch.Thumb>({
         ownProps: { className: styles.thumb },
         slotProps: slotProps?.thumb,
         ownerState,
     });
-    const textProps = resolveSlotProps<SwitchOwnerState, "span", "span">({
+    const textProps = resolveSlotProps<SwitchOwnerState, Text, "span">({
         ownProps: { className: styles.text },
         slotProps: slotProps?.text,
         ownerState,
     });
-    const labelProps = resolveSlotProps<SwitchOwnerState, "span", "span">({
+    const labelProps = resolveSlotProps<SwitchOwnerState, Label, "span">({
         ownProps: { id: labelId, className: styles.label },
         slotProps: slotProps?.label,
         ownerState,
     });
-    const descriptionProps = resolveSlotProps<SwitchOwnerState, "span", "span">({
+    const descriptionProps = resolveSlotProps<SwitchOwnerState, Description, "span">({
         ownProps: { id: descriptionId, className: styles.description },
         slotProps: slotProps?.description,
         ownerState,
@@ -173,22 +272,22 @@ export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
             data-invalid={ownerState.invalid ? "" : undefined}
             className={clsx(styles.root, className)}
         >
-            <label {...rowProps}>
+            <RowSlot {...rowProps}>
                 {(hasLabel || hasDescription) && (
-                    <span {...textProps}>
+                    <TextSlot {...textProps}>
                         {hasLabel && (
-                            <span {...labelProps}>
+                            <LabelSlot {...labelProps}>
                                 {children}
                                 {ownerState.required && fieldControl?.["aria-labelledby"] == null && <span className={styles.required} aria-hidden />}
-                            </span>
+                            </LabelSlot>
                         )}
-                        {hasDescription && <span {...descriptionProps}>{description}</span>}
-                    </span>
+                        {hasDescription && <DescriptionSlot {...descriptionProps}>{description}</DescriptionSlot>}
+                    </TextSlot>
                 )}
-                <BaseSwitch.Root {...controlProps}>
-                    <BaseSwitch.Thumb {...thumbProps} />
-                </BaseSwitch.Root>
-            </label>
+                <ControlSlot {...controlProps}>
+                    <ThumbSlot {...thumbProps} />
+                </ControlSlot>
+            </RowSlot>
         </div>
     );
 });

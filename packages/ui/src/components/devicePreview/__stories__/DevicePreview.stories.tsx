@@ -129,6 +129,19 @@ export const WithActions: Story = {
 };
 
 /**
+ * `startActions` go before the device switch, e.g. a button that opens a sidebar next to the preview.
+ */
+export const WithStartActions: Story = {
+    args: {
+        startActions: (
+            <IconButton variant="text" color="secondary" size="small" aria-label="Open the sidebar">
+                <Icon name="sidebar-open" />
+            </IconButton>
+        ),
+    },
+};
+
+/**
  * An `iframe` filling the screen previews a real page.
  */
 export const WithIframe: Story = {

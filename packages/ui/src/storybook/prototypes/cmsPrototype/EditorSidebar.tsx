@@ -37,8 +37,6 @@ interface EditorSidebarProps {
  * The blocks and assets beside the preview: they stay while the page is built, and are added with a click or dragged to their place.
  */
 export function EditorSidebar({ tab, onTabChange, onClose, blocks, assets }: EditorSidebarProps) {
-    const content = (children: ReactNode) => <div className={styles.sidebarContent}>{children}</div>;
-
     return (
         <Panel className={styles.sidebar} aria-label="Blocks and assets">
             <div className={styles.sidebarClose}>
@@ -54,8 +52,8 @@ export function EditorSidebar({ tab, onTabChange, onClose, blocks, assets }: Edi
                 value={tab}
                 onChange={onTabChange}
                 items={[
-                    { value: "blocks", label: "Blocks", panel: content(blocks) },
-                    { value: "assets", label: "Assets", panel: content(assets) },
+                    { value: "blocks", label: "Blocks", panel: <div className={styles.sidebarContent}>{blocks}</div> },
+                    { value: "assets", label: "Assets", panel: <div className={styles.sidebarContent}>{assets}</div> },
                 ]}
             />
         </Panel>

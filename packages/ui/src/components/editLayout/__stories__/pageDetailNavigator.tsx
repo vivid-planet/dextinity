@@ -7,20 +7,21 @@ import { Tooltip } from "../../tooltip/Tooltip";
 import styles from "./pageDetail.module.scss";
 import { blockError, blockIcon, blockSearchText, blockTitle, blockTypeLabel, type OutlineEntry, type SampleBlock } from "./pageDetailStoryParts";
 
-type Scope = "hidden" | "errors";
+/** The blocks the finder is limited to. */
+export type FinderScope = "hidden" | "errors";
 
-const scopes: { value: Scope; label: string; icon: ReactNode }[] = [
+const scopes: { value: FinderScope; label: string; icon: ReactNode }[] = [
     { value: "hidden", label: "Hidden blocks", icon: <Icon name="eye-off" /> },
     { value: "errors", label: "Blocks with errors", icon: <span className={styles.navigatorErrorDot} /> },
 ];
 
-const inScope: Record<Scope, (entry: OutlineEntry) => boolean> = {
+const inScope: Record<FinderScope, (entry: OutlineEntry) => boolean> = {
     hidden: ({ block }) => !block.visible,
     errors: ({ block }) => blockError(block) != null,
 };
 
 /** The number of blocks in each scope; errors count only once they are shown, after saving was tried. */
-function countScopes(entries: OutlineEntry[], showErrors: boolean): Record<Scope, number> {
+function countScopes(entries: OutlineEntry[], showErrors: boolean): Record<FinderScope, number> {
     return {
         hidden: entries.filter(inScope.hidden).length,
         errors: showErrors ? entries.filter(inScope.errors).length : 0,
@@ -37,7 +38,7 @@ const finderTexts = {
     ],
 };
 
-type NavigatorOption = { kind: "scope"; scope: Scope; count: number } | { kind: "block"; entry: OutlineEntry; indent: number };
+type NavigatorOption = { kind: "scope"; scope: FinderScope; count: number } | { kind: "block"; entry: OutlineEntry; indent: number };
 
 function isEditableTarget(target: EventTarget | null) {
     return target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [role='textbox']") != null);
@@ -63,18 +64,31 @@ interface BlockNavigatorProps {
     /** Whether the finder is open, e.g. from `BlockNavigatorTools`. */
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
+    /** The blocks the finder is limited to, `null` for all. */
+    scope: FinderScope | null;
+    onScopeChange: (scope: FinderScope | null) => void;
     /** The fields of the open block, which take the focus after the finder opened the block. */
     openBlockRef: RefObject<HTMLElement | null>;
 }
 
 /**
  * The row above the blocks that tells where the editor is, and the finder that jumps to any block. The finder opens with `/` or from
- * `BlockNavigatorTools` and lists the whole page as an outline, with the hidden and the invalid blocks first when there are any. Typing
+ * `BlockNavigatorTools`, there also limited to the hidden or the invalid blocks, and lists the whole page as an outline, with the hidden and the invalid blocks first when there are any. Typing
  * finds blocks on all levels; each result names the blocks it is in, and the arrow keys and Enter open it.
  */
-export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover, isOpen, onOpenChange, openBlockRef }: BlockNavigatorProps) {
+export function BlockNavigator({
+    entries,
+    showErrors,
+    openPath,
+    onOpen,
+    onHover,
+    isOpen,
+    onOpenChange,
+    scope,
+    onScopeChange,
+    openBlockRef,
+}: BlockNavigatorProps) {
     const [query, setQuery] = useState("");
-    const [scope, setScope] = useState<Scope | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const rootRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -131,13 +145,13 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
     function close() {
         onOpenChange(false);
         setQuery("");
-        setScope(null);
+        onScopeChange(null);
         onHover(null);
     }
 
     function choose(option: NavigatorOption | undefined) {
         if (option?.kind === "scope") {
-            setScope(option.scope);
+            onScopeChange(option.scope);
             setActiveIndex(0);
         } else if (option?.kind === "block") {
             focusAfterClosingRef.current = "openBlock";
@@ -182,7 +196,7 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => {
                                 inputRef.current?.focus();
-                                setScope(null);
+                                onScopeChange(null);
                             }}
                         >
                             {scopeLabel}
@@ -213,7 +227,7 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
                                 event.preventDefault();
                                 choose(active);
                             } else if (event.key === "Backspace" && query === "" && scope != null) {
-                                setScope(null);
+                                onScopeChange(null);
                             }
                         }}
                     />
@@ -335,35 +349,35 @@ export function BlockNavigator({ entries, showErrors, openPath, onOpen, onHover,
 }
 
 interface BlockNavigatorToolsProps extends Pick<BlockNavigatorProps, "entries" | "showErrors"> {
-    onOpenFinder: () => void;
+    onOpenFinder: (scope: FinderScope | null) => void;
     /** The editor's own options, e.g. undo and redo. */
     menu: ReactNode;
 }
 
-/** Beside the checkbox of the page's blocks: the finder's button, the number of hidden and invalid blocks if any, and the editor's menu. */
+/** Beside the checkbox of the page's blocks: the finder's button, the number of hidden and of invalid blocks, each opening the finder limited to them, and the editor's menu. */
 export function BlockNavigatorTools({ entries, showErrors, onOpenFinder, menu }: BlockNavigatorToolsProps) {
     const counts = countScopes(entries, showErrors);
     const statusScopes = scopes.filter(({ value }) => counts[value] > 0);
-    const status = statusScopes.map(({ value, label }) => `${label}: ${counts[value]}`);
     return (
         <>
             <Tooltip content="Find a block or jump to it · /">
-                <IconButton variant="text" color="secondary" size="small" aria-label="Find a block" onClick={onOpenFinder}>
+                <IconButton variant="text" color="secondary" size="small" aria-label="Find a block" onClick={() => onOpenFinder(null)}>
                     <Icon name="search" />
                 </IconButton>
             </Tooltip>
-            {statusScopes.length > 0 && (
-                <Tooltip content={status.join(" · ")}>
-                    <button type="button" className={styles.navigatorStatus} aria-label={status.join(", ")} onClick={onOpenFinder}>
-                        {statusScopes.map(({ value, icon }) => (
-                            <span key={value} className={styles.navigatorStatusItem}>
-                                {icon}
-                                {counts[value]}
-                            </span>
-                        ))}
+            {statusScopes.map(({ value, label, icon }) => (
+                <Tooltip key={value} content={`${label}: ${counts[value]}`}>
+                    <button
+                        type="button"
+                        className={styles.navigatorStatus}
+                        aria-label={`${label}: ${counts[value]}`}
+                        onClick={() => onOpenFinder(value)}
+                    >
+                        {icon}
+                        {counts[value]}
                     </button>
                 </Tooltip>
-            )}
+            ))}
             {menu}
         </>
     );

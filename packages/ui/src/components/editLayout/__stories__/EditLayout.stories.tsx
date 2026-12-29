@@ -32,7 +32,7 @@ import { useUndoToast } from "../../undoToast/useUndoToast";
 import { EditLayout, type EditLayoutProps } from "../EditLayout";
 import styles from "./EditLayout.stories.module.scss";
 import pageStyles from "./pageDetail.module.scss";
-import { BlockNavigator, BlockNavigatorTools } from "./pageDetailNavigator";
+import { BlockNavigator, BlockNavigatorTools, type FinderScope } from "./pageDetailNavigator";
 import { initialSeoForm, PageSeoFields, structuredDataError } from "./pageDetailSeo";
 import {
     AddBlockDrawer,
@@ -238,6 +238,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const [hoveredId, setHoveredId] = useState<string | null>(null);
     const [addTarget, setAddTarget] = useState<{ parentId: string | null; index: number } | null>(null);
     const [isFinderOpen, setIsFinderOpen] = useState(false);
+    const [finderScope, setFinderScope] = useState<FinderScope | null>(null);
     const openBlockRef = useRef<HTMLDivElement>(null);
     const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
@@ -428,7 +429,6 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                         {
                             value: "blocks",
                             label: "Blocks",
-                            count: blocks.length,
                             panel: (
                                 <div className={pageStyles.blockLevel}>
                                     <BlockNavigator
@@ -444,6 +444,8 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                                 setPane("editor");
                                             }
                                         }}
+                                        scope={finderScope}
+                                        onScopeChange={setFinderScope}
                                         openBlockRef={openBlockRef}
                                     />
                                     {openBlock == null ? (
@@ -459,7 +461,10 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                                 <BlockNavigatorTools
                                                     entries={entries}
                                                     showErrors={showErrors}
-                                                    onOpenFinder={() => setIsFinderOpen(true)}
+                                                    onOpenFinder={(scope) => {
+                                                        setFinderScope(scope);
+                                                        setIsFinderOpen(true);
+                                                    }}
                                                     menu={optionsMenu}
                                                 />
                                             }
@@ -812,8 +817,8 @@ export const NestedBlocksAndBulkActions: Story = {
 
 /**
  * The finder jumps to any block on the page: `/` or the search button beside the checkbox opens it. Without a search, it lists the
- * page as an outline, with the hidden blocks and, after saving was tried, the blocks with errors first. Typing finds blocks on all
- * levels; Enter opens the chosen one, with the blocks it is in in the breadcrumbs.
+ * page as an outline, with the hidden blocks and, after saving was tried, the blocks with errors first. Their counts beside the
+ * search button open the finder with only these blocks. Typing finds blocks on all levels; Enter opens the chosen one, with the blocks it is in in the breadcrumbs.
  */
 export const FindABlock: Story = {
     args: { variant: "page" },

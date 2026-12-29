@@ -122,6 +122,30 @@ export const FinderScopeIsRemovedWithTheKeyboard: Story = {
     },
 };
 
+export const StatusOpensTheFinderWithItsBlocks: Story = {
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: /^Why us/ }));
+        await userEvent.type(canvas.getByRole("textbox", { name: "Heading" }), "!");
+        await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+        await userEvent.click(canvas.getByRole("button", { name: "Page" }));
+
+        await userEvent.click(canvas.getByRole("button", { name: "Hidden blocks: 1" }));
+        await expect(canvas.getByRole("combobox", { name: "Find a block" })).toHaveFocus();
+        await expect(canvas.getAllByRole("option")).toHaveLength(1);
+        await expect(canvas.getByRole("option", { name: /^Remote days/ })).toBeVisible();
+        await userEvent.keyboard("{Escape}");
+        await expect(canvas.getByRole("button", { name: "Hidden blocks: 1" })).toHaveFocus();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Blocks with errors: 1" }));
+        await expect(canvas.getAllByRole("option")).toHaveLength(1);
+        await expect(canvas.getByRole("option", { name: /^Apply now/ })).toBeVisible();
+        await userEvent.keyboard("{Escape}");
+
+        await userEvent.click(canvas.getByRole("button", { name: "Find a block" }));
+        await expect(canvas.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    },
+};
+
 export const FinderShortcutShowsTheEditor: Story = {
     render: NarrowPaneSwitch.render,
     play: async ({ canvas }) => {

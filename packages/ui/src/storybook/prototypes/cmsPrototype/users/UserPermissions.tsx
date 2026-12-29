@@ -77,7 +77,7 @@ function PermissionState({ grant }: { grant: PermissionGrant }) {
 }
 
 /** What a user can do, combined from all their accesses, area by area; the rights themselves are changed on an access. */
-export function UserPermissions({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
+export function UserPermissions({ user, readOnly = false }: { user: CmsUser; readOnly?: boolean }) {
     const [showRules, setShowRules] = useState(false);
     const name = firstName(user);
 

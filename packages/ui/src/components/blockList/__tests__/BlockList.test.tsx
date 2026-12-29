@@ -44,6 +44,60 @@ describe("BlockList", () => {
         expect(screen.queryByRole("button", { name: "Insert block here" })).toBeNull();
         expect(screen.getByRole("button", { name: "Add block" })).toBeTruthy();
     });
+
+    it("takes what is dragged from outside between blocks and at the end, and leaves everything else alone", () => {
+        const onInsertDrop = vi.fn();
+        const { container } = render(
+            <BlockList
+                aria-label="Blocks"
+                onAdd={vi.fn()}
+                acceptsDrop={({ types }) => types.includes("application/x-block")}
+                onInsertDrop={(index) => onInsertDrop(index)}
+            >
+                <Block title="Hero" visible />
+                <Block title="Form" visible />
+            </BlockList>,
+        );
+        const form = container.querySelectorAll<HTMLElement>(".dextinityBlock")[1];
+        const addRow = screen.getByRole("button", { name: "Add block" }).parentElement as HTMLElement;
+
+        // Without a layout, every pointer position is in the lower half of the block
+        fireEvent.dragOver(form, { dataTransfer: { types: ["application/x-block"] } });
+        expect(form.dataset.drop).toBe("after");
+        fireEvent.drop(form, { dataTransfer: { types: ["application/x-block"] } });
+        expect(form.hasAttribute("data-drop")).toBe(false);
+
+        fireEvent.dragOver(addRow, { dataTransfer: { types: ["application/x-block"] } });
+        expect(addRow.dataset.drop).toBe("");
+        fireEvent.drop(addRow, { dataTransfer: { types: ["application/x-block"] } });
+
+        fireEvent.dragOver(form, { dataTransfer: { types: ["Files"] } });
+        expect(form.hasAttribute("data-drop")).toBe(false);
+        fireEvent.drop(form, { dataTransfer: { types: ["Files"] } });
+
+        const gap = screen.getAllByRole("button", { name: "Insert block here" })[1].parentElement as HTMLElement;
+        fireEvent.drop(gap, { dataTransfer: { types: ["application/x-block"] } });
+
+        expect(onInsertDrop.mock.calls).toStrictEqual([[2], [2], [1]]);
+    });
+
+    it("keeps showing where a block lands while the drag is over a nested list that doesn't take it", () => {
+        const { container } = render(
+            <BlockList aria-label="Blocks" acceptsDrop={() => true} onInsertDrop={vi.fn()}>
+                <Block title="Columns" visible expanded>
+                    <BlockList aria-label="Column">
+                        <Block title="Text" visible />
+                    </BlockList>
+                </Block>
+            </BlockList>,
+        );
+        const [columns, text] = container.querySelectorAll<HTMLElement>(".dextinityBlock");
+
+        fireEvent.dragOver(text, { dataTransfer: { types: ["application/x-block"] } });
+        expect(columns.dataset.drop).toBe("after");
+        fireEvent.dragOver(text, { dataTransfer: { types: ["application/x-block"] } });
+        expect(columns.dataset.drop).toBe("after");
+    });
 });
 
 describe("Block", () => {

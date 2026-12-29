@@ -143,6 +143,7 @@ function CmsApp() {
     const { pages, initialPages } = useCmsSite();
     const { users, impersonatedUser } = useCmsUsers();
     const { user, site, sites, setSite, canOpen, getAccessKey } = useCmsAccess();
+    const findSite = (value: string[]) => sites.find((candidate) => getSiteValue(candidate).join() === value.join());
     const session: PrototypeSession = {
         userName: user.name,
         userRole: getRoleLabels(user),
@@ -152,11 +153,12 @@ function CmsApp() {
             scopes: sites.map(getSiteValue),
             value: getSiteValue(site),
             onChange: (value) => {
-                const nextSite = sites.find((candidate) => getSiteValue(candidate).join() === value.join());
+                const nextSite = findSite(value);
                 if (nextSite != null) {
                     setSite(nextSite.id);
                 }
             },
+            replacesPage: (value, pageId) => getAccessKey(pageId) !== getAccessKey(pageId, findSite(value)),
         },
         assistant: {
             app: "website",

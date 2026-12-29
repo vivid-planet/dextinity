@@ -7,6 +7,8 @@ import type { FlowEdgeKind } from "../prototypes/workbenchStorage";
 export type LeaveGuard = (leave: () => void) => void;
 
 export interface PrototypeNavigation {
+    /** The page that is open. */
+    pageId?: string;
     /** Opens a page, e.g. `job-ads`: from a link on the page, or with `via` `navigation` from the app's navigation. */
     navigate: (id: string, via?: FlowEdgeKind) => void;
     /** The navigation shows only icons; kept across pages, as in the app. */

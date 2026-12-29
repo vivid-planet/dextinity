@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Avatar } from "../../../../components/avatar/Avatar";
 import { Breadcrumbs } from "../../../../components/breadcrumbs/Breadcrumbs";
 import { Button } from "../../../../components/button/Button";
-import { ConfirmDialog } from "../../../../components/confirmDialog/ConfirmDialog";
 import { EmptyState } from "../../../../components/emptyState/EmptyState";
 import { Field } from "../../../../components/field/Field";
 import { FocalPointPicker } from "../../../../components/focalPointPicker/FocalPointPicker";
@@ -21,6 +20,7 @@ import { Textarea } from "../../../../components/textarea/Textarea";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
+import { UnsavedChangesDialog } from "../UnsavedChangesDialog";
 import { useCmsAccess } from "../users/CmsAccessContext";
 import { ViewOnlyChip } from "../ViewOnlyChip";
 import styles from "./assetDetail.module.scss";
@@ -427,7 +427,6 @@ export function AssetDetail({ assetId }: { assetId: string }) {
     const [draft, setDraft] = useState<Draft | undefined>(saved);
     const [saveState, setSaveState] = useState<SaveStateValue>("saved");
     const [tab, setTab] = useState("settings");
-    const [leave, setLeave] = useState<(() => void) | null>(null);
     const dirty = draft != null && JSON.stringify(draft) !== JSON.stringify(saved);
 
     function save() {
@@ -439,10 +438,6 @@ export function AssetDetail({ assetId }: { assetId: string }) {
         setSaveState("saved");
         addToast({ message: "Saved, applies to all scopes" });
     }
-
-    useEffect(() => {
-        prototype?.setLeaveGuard?.(dirty ? (leavePage) => setLeave(() => leavePage) : null);
-    }, [dirty, prototype]);
 
     useEffect(() => {
         const handleKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -628,27 +623,14 @@ export function AssetDetail({ assetId }: { assetId: string }) {
                     </Panel>
                 </div>
             </div>
-            <ConfirmDialog
-                open={leave != null}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setLeave(null);
-                    }
-                }}
-                title="Unsaved changes"
+            <UnsavedChangesDialog
+                dirty={dirty}
                 description="Saving applies to all scopes."
-                confirmLabel="Save and continue"
-                onConfirm={() => {
+                onSave={() => {
                     save();
-                    leave?.();
-                    setLeave(null);
+                    return true;
                 }}
-                secondaryLabel="Discard"
-                onSecondary={() => {
-                    addToast({ message: "Changes discarded", color: "info" });
-                    leave?.();
-                    setLeave(null);
-                }}
+                onDiscard={() => addToast({ message: "Changes discarded", color: "info" })}
             />
         </PageTypeShell>
     );

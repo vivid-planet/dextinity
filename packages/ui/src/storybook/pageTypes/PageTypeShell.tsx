@@ -42,11 +42,22 @@ function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
     );
 }
 
-function SessionScopeSwitcher({ scope }: { scope: NonNullable<PrototypeSession["scope"]> }) {
+function SessionScopeSwitcher({ scope: { replacesPage, onChange, ...scope } }: { scope: NonNullable<PrototypeSession["scope"]> }) {
     const prototype = usePrototypeNavigation();
     const [ownOpen, setOwnOpen] = useState(false);
     return (
-        <ScopeSwitcher {...scope} open={prototype?.scopeSwitcherOpen ?? ownOpen} onOpenChange={prototype?.onScopeSwitcherOpenChange ?? setOwnOpen} />
+        <ScopeSwitcher
+            {...scope}
+            onChange={(value) => {
+                if (prototype?.confirmLeave != null && prototype.pageId != null && replacesPage?.(value, prototype.pageId)) {
+                    prototype.confirmLeave(() => onChange(value));
+                } else {
+                    onChange(value);
+                }
+            }}
+            open={prototype?.scopeSwitcherOpen ?? ownOpen}
+            onOpenChange={prototype?.onScopeSwitcherOpenChange ?? setOwnOpen}
+        />
     );
 }
 

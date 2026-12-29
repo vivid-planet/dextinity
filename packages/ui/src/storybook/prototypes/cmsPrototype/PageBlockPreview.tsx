@@ -43,16 +43,16 @@ interface PreviewProps {
     selectedId: string | null;
     hoveredId: string | null;
     device: PreviewDevice;
-    /** Leaves out hidden and unfinished blocks and the editor's marks, so the page looks as it does live. */
-    isLiveView: boolean;
+    /** Leaves out the blocks the website doesn't show. A click still opens a block. */
+    isLiveView?: boolean;
     /** Shows spaces as hatched areas and anchors by their name; without, both are left as empty as on the website. */
-    showLayoutHighlights: boolean;
+    showLayoutHighlights?: boolean;
     onSelect: (id: string) => void;
     onHover: (id: string | null) => void;
     onSpaceChange: (id: string, fields: Record<string, string>, source: SpaceChangeSource) => void;
     blockRef: (id: string) => (element: HTMLElement | null) => void;
     /** Dims every block but the selected one and the blocks around it. */
-    isFocusMode: boolean;
+    isFocusMode?: boolean;
     /** The type dragged from the sidebar: the preview marks where it goes. */
     dragType: PageBlockType | null;
     /** The file dragged from the sidebar: it can also be dropped on a media block, to replace what it shows. */
@@ -74,13 +74,13 @@ interface RenderState extends PreviewProps {
     /** What dropping the dragged block or image at the pointer does. */
     drop: PreviewDrop | null;
     selectedPathIds: string[];
-    isInsideSelected: boolean;
+    isInsideSelected?: boolean;
     /** Where the last block was to be inserted: its + stays until the focus is back on it and has moved on. */
     keptInsertTarget: InsertTarget | null;
     onInsertBlur: () => void;
 }
 
-function previewChildren(block: PageBlock, listKey: string, isLiveView: boolean) {
+function previewChildren(block: PageBlock, listKey: string, isLiveView = false) {
     const list = blockTypes[block.type].lists?.find(({ key }) => key === listKey);
     return list == null ? [] : shownBlocks(block, list).filter((child) => isOnWebsite(child) || !isLiveView);
 }

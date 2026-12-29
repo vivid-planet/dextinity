@@ -106,6 +106,10 @@ export interface TableInlineEditProps<Value> extends Omit<HTMLAttributes<HTMLDiv
 
 const focusableSelector = "input, textarea, select, button, [tabindex]:not([tabindex='-1']), [contenteditable='true']";
 
+function findControl(root: HTMLElement | null, controlId: string) {
+    return root?.ownerDocument.getElementById(controlId) ?? root?.querySelector<HTMLElement>(focusableSelector);
+}
+
 function hasOpenPopup(element: Element) {
     return element.matches("[aria-expanded='true']") || element.querySelector("[aria-expanded='true']") != null;
 }
@@ -186,8 +190,7 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
 
     useLayoutEffect(() => {
         if (editing) {
-            const root = rootRef.current;
-            const control = root?.ownerDocument.getElementById(controlId) ?? root?.querySelector<HTMLElement>(focusableSelector);
+            const control = findControl(rootRef.current, controlId);
             control?.focus();
             if (control instanceof HTMLInputElement) {
                 control.select();
@@ -255,6 +258,10 @@ export const TableInlineEdit = forwardRef(function TableInlineEdit<Value>(
             return;
         }
         if (event.key === "Enter" && !(target instanceof HTMLTextAreaElement)) {
+            // Enter presses the additional buttons of an editor, e.g. the ones that remove a chip of a `Select`
+            if (target.closest("button") != null && target !== findControl(rootRef.current, controlId)) {
+                return;
+            }
             event.preventDefault();
             void save({ focusTrigger: true });
         } else if (event.key === "Escape") {

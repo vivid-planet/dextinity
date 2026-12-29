@@ -3,6 +3,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Input } from "../../input/Input";
+import { Select } from "../../select/Select";
 import { TableInlineEdit, type TableInlineEditProps } from "../TableInlineEdit";
 
 afterEach(cleanup);
@@ -68,5 +69,47 @@ describe("TableInlineEdit", () => {
 
         expect(container.firstElementChild).toHaveAttribute("data-disabled", "");
         expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("leaves Enter to the additional buttons of the editor and saves on Enter on its control", () => {
+        const onSave = vi.fn();
+        function SkillsInlineEdit() {
+            const [draft, setDraft] = useState(["figma", "react"]);
+            const [editing, setEditing] = useState(false);
+            return (
+                <TableInlineEdit
+                    value={["figma"]}
+                    draft={draft}
+                    onDraftChange={setDraft}
+                    editing={editing}
+                    onEditingChange={setEditing}
+                    label="Skills"
+                    renderEditor={(editorProps) => (
+                        <Select
+                            {...editorProps}
+                            name="skills"
+                            multiple
+                            options={[
+                                { value: "figma", label: "Figma" },
+                                { value: "react", label: "React" },
+                            ]}
+                        />
+                    )}
+                    onSave={onSave}
+                >
+                    Figma
+                </TableInlineEdit>
+            );
+        }
+        render(<SkillsInlineEdit />);
+        fireEvent.click(screen.getByRole("button"));
+
+        // `fireEvent` returns false when the default action, here the click of the button, is prevented
+        expect(fireEvent.keyDown(screen.getByRole("button", { name: "Remove Figma" }), { key: "Enter" })).toBe(true);
+        expect(onSave).not.toHaveBeenCalled();
+        expect(screen.getByRole("combobox")).toBeInTheDocument();
+
+        fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+        expect(onSave).toHaveBeenCalledOnce();
     });
 });

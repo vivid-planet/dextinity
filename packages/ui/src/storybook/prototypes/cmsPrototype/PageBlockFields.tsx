@@ -592,13 +592,13 @@ export function PageBlockFields({
     block,
     place,
     isHiddenByParent,
-    isInverted,
+    isInverted = false,
 }: {
     block: PageBlock;
     place: BlockPlace;
     isHiddenByParent: boolean;
     /** Whether the block is on something dark, e.g. a dark content group. */
-    isInverted: boolean;
+    isInverted?: boolean;
 }) {
     const { actions, showErrors, dragAsset } = useBlockEditor();
     const definition = blockTypes[block.type];

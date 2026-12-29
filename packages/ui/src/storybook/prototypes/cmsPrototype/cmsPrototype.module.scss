@@ -1829,6 +1829,22 @@
     transform: none;
 }
 
+// The header of the block list while blocks are checked; it stays in view, so the actions are in reach in a long list
+.selectionHeader {
+    position: sticky;
+    z-index: 2;
+    inset-block-start: calc(var(--dextinity-layout-sticky-offset) + var(--dextinity-layout-sticky-stack, 0px));
+    border-radius: var(--dextinity-radius-field);
+    background: linear-gradient(var(--dextinity-color-accent-soft) 0 0), var(--dextinity-color-surface);
+
+    @include forced-colors.edge;
+}
+
+.selectionActions {
+    display: flex;
+    gap: var(--dextinity-space-0-5);
+}
+
 // The sidebar with the blocks and assets, between the main menu and the preview
 .withSidebar {
     --dextinity-edit-layout-preview-min-width: calc(var(--_phone-width) + var(--_sidebar-width) + var(--dextinity-edit-layout-gap));

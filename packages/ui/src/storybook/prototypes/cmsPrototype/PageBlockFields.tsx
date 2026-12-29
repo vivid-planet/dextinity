@@ -3,7 +3,6 @@ import { createContext, type CSSProperties, type KeyboardEvent, type ReactNode, 
 import { Block } from "../../../components/blockList/Block";
 import { BlockList } from "../../../components/blockList/BlockList";
 import { BlockListHeader } from "../../../components/blockList/BlockListHeader";
-import { BulkActionBar, type BulkActionBarAction } from "../../../components/bulkActionBar/BulkActionBar";
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
@@ -22,6 +21,7 @@ import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { AssetDialog } from "./AssetDialog";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import { blockTypeDragFormat } from "./BlockGallery";
+import { BlockSelectionActions } from "./BlockSelectionActions";
 import type { Asset } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import {
@@ -224,6 +224,7 @@ export function BlockListEditor({
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const blockIds = blocks.map((block) => block.id);
     const addButtonRef = useRef<HTMLButtonElement>(null);
+    const headerRef = useRef<HTMLDivElement>(null);
     const selectedIds = checkedIds.filter((id) => blockIds.includes(id));
     const selectedBlocks = blocks.filter((block) => selectedIds.includes(block.id));
     const hasSelection = selectedIds.length > 0;
@@ -232,12 +233,20 @@ export function BlockListEditor({
     const pastable = pastableBlocks(clipboard, list);
     const pasteIndex = hasSelection ? Math.max(...selectedIds.map((id) => blockIds.indexOf(id))) + 1 : blocks.length;
 
-    function removeSelected() {
-        actions.remove(address, selectedIds);
+    /** The buttons of the selection are gone afterwards, so the focus goes to the checkbox beside them. */
+    function clearSelection() {
         setCheckedIds([]);
+        headerRef.current?.querySelector<HTMLElement>("[role='checkbox'], input")?.focus({ preventScroll: true });
     }
 
     function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+        // The menus are inside the list for React only; Escape there just closes them
+        const isInList = event.target instanceof Node && event.currentTarget.contains(event.target);
+        if (event.key === "Escape" && hasSelection && isInList && !event.defaultPrevented) {
+            event.preventDefault();
+            clearSelection();
+            return;
+        }
         const isCopy = matchesKeyboardShortcut(event, "mod+c");
         const isCut = matchesKeyboardShortcut(event, "mod+x");
         const isPaste = matchesKeyboardShortcut(event, "mod+v");
@@ -262,105 +271,96 @@ export function BlockListEditor({
         }
     }
 
-    const bulkActions: BulkActionBarAction[] = [
-        { label: "Show", icon: <Icon name="eye" />, onClick: () => actions.setVisible(selectedIds, true) },
-        { label: "Hide", icon: <Icon name="eye-off" />, onClick: () => actions.setVisible(selectedIds, false) },
-        { label: "Copy", icon: <Icon name="copy" />, onClick: () => actions.copy(selectedBlocks) },
-        ...(canChange
-            ? [
-                  {
-                      label: pastable.length > 0 ? `Paste below (${pastable.length})` : "Paste below",
-                      icon: <Icon name="paste-add" />,
-                      disabled: pastable.length === 0,
-                      disabledReason: "Copy a block that fits here first",
-                      onClick: () => actions.paste(address, pasteIndex, list),
-                  },
-                  { label: "Duplicate", icon: <Icon name="duplicate" />, onClick: () => actions.duplicate(address, selectedIds) },
-                  {
-                      label: "Cut",
-                      icon: <Icon name="cut" />,
-                      onClick: () => {
-                          actions.cut(address, selectedBlocks);
-                          setCheckedIds([]);
-                      },
-                  },
-                  { label: "Delete", icon: <Icon name="trash" />, color: "error" as const, onClick: removeSelected },
-              ]
-            : []),
-    ];
-
     return (
-        <>
-            <BlockList
-                aria-label={list.label}
-                labels={{ add: `Add ${noun}`, insert: `Insert ${noun} here` }}
-                onKeyDown={onKeyDown}
-                header={
-                    <BlockListHeader
-                        count={blocks.length}
-                        selectedCount={selectedIds.length}
-                        onSelectAllChange={(selected) => setCheckedIds(selected ? blockIds : [])}
-                        actions={selectedIds.length === 0 ? headerActions : undefined}
-                        labels={{
-                            selectAll: `Select all ${noun}s`,
-                            count: (count) => `${count} ${count === 1 ? noun : `${noun}s`}`,
-                        }}
-                    />
-                }
-                onReorder={canChange ? (fromIndex, toIndex) => actions.reorder(address, fromIndex, toIndex) : undefined}
-                acceptsDrop={({ types }) =>
-                    canChange && dragType != null && takesNewBlock(address, list, blocks, dragType) && types.includes(blockTypeDragFormat)
-                }
-                onInsertDrop={(index) => actions.insertDragged(address, index, list)}
-                onClickCapture={(event) => {
-                    addButtonRef.current = event.target instanceof Element ? event.target.closest("button") : null;
-                }}
-                onAdd={
-                    canChange
-                        ? (index) => {
-                              if (addButtonRef.current != null) {
-                                  actions.add(address, index, list, addButtonRef.current);
-                              }
+        <BlockList
+            aria-label={list.label}
+            labels={{ add: `Add ${noun}`, insert: `Insert ${noun} here` }}
+            onKeyDown={onKeyDown}
+            slotProps={{ header: { className: hasSelection ? styles.selectionHeader : undefined } }}
+            header={
+                <BlockListHeader
+                    ref={headerRef}
+                    count={blocks.length}
+                    selectedCount={selectedIds.length}
+                    onSelectAllChange={(selected) => setCheckedIds(selected ? blockIds : [])}
+                    actions={
+                        hasSelection ? (
+                            <BlockSelectionActions
+                                hasVisible={selectedBlocks.some((block) => block.visible)}
+                                hasHidden={selectedBlocks.some((block) => !block.visible)}
+                                isFixed={list.isFixed}
+                                pastableCount={pastable.length}
+                                onVisibleChange={(visible) => actions.setVisible(selectedIds, visible)}
+                                onCopy={() => actions.copy(selectedBlocks)}
+                                onDuplicate={() => actions.duplicate(address, selectedIds)}
+                                onCut={() => {
+                                    actions.cut(address, selectedBlocks);
+                                    clearSelection();
+                                }}
+                                onPaste={() => actions.paste(address, pasteIndex, list)}
+                                onRemove={() => {
+                                    actions.remove(address, selectedIds);
+                                    clearSelection();
+                                }}
+                                onClear={clearSelection}
+                            />
+                        ) : (
+                            headerActions
+                        )
+                    }
+                    labels={{
+                        selectAll: `Select all ${noun}s`,
+                        count: (count) => `${count} ${count === 1 ? noun : `${noun}s`}`,
+                    }}
+                />
+            }
+            onReorder={canChange ? (fromIndex, toIndex) => actions.reorder(address, fromIndex, toIndex) : undefined}
+            acceptsDrop={({ types }) =>
+                canChange && dragType != null && takesNewBlock(address, list, blocks, dragType) && types.includes(blockTypeDragFormat)
+            }
+            onInsertDrop={(index) => actions.insertDragged(address, index, list)}
+            onClickCapture={(event) => {
+                addButtonRef.current = event.target instanceof Element ? event.target.closest("button") : null;
+            }}
+            onAdd={
+                canChange
+                    ? (index) => {
+                          if (addButtonRef.current != null) {
+                              actions.add(address, index, list, addButtonRef.current);
                           }
-                        : undefined
-                }
-            >
-                {blocks.map((block, index) => {
-                    const error = blockError(block);
-                    return (
-                        <Block
-                            key={block.id}
-                            ref={rowRef(block.id)}
-                            data-block-id={block.id}
-                            data-hovered={hoveredIds.includes(block.id) ? "" : undefined}
-                            data-changed={changedIds.has(block.id) ? "" : undefined}
-                            className={styles.blockRow}
-                            onMouseEnter={() => actions.hover(block.id)}
-                            onMouseLeave={() => actions.hover(null)}
-                            title={blockTitle(block)}
-                            summary={showHiddenInside ? withHiddenInside(block) : blockSummary(block)}
-                            icon={<BlockIcon block={block} />}
-                            onSelect={() => actions.open(block.id)}
-                            visible={block.visible}
-                            onVisibleChange={(visible) => actions.setVisible([block.id], visible)}
-                            invalid={showErrors && error != null}
-                            invalidReason={error}
-                            checked={selectedIds.includes(block.id)}
-                            onCheckedChange={(checked) =>
-                                setCheckedIds((current) => (checked ? [...current, block.id] : current.filter((id) => id !== block.id)))
-                            }
-                            actions={<BlockMenu block={block} place={{ address, list, index, count: blocks.length }} hasEdit />}
-                        />
-                    );
-                })}
-            </BlockList>
-            <BulkActionBar
-                count={selectedIds.length}
-                onClear={() => setCheckedIds([])}
-                actions={bulkActions}
-                labels={{ count: (count) => `${count} ${count === 1 ? noun : `${noun}s`} selected` }}
-            />
-        </>
+                      }
+                    : undefined
+            }
+        >
+            {blocks.map((block, index) => {
+                const error = blockError(block);
+                return (
+                    <Block
+                        key={block.id}
+                        ref={rowRef(block.id)}
+                        data-block-id={block.id}
+                        data-hovered={hoveredIds.includes(block.id) ? "" : undefined}
+                        data-changed={changedIds.has(block.id) ? "" : undefined}
+                        className={styles.blockRow}
+                        onMouseEnter={() => actions.hover(block.id)}
+                        onMouseLeave={() => actions.hover(null)}
+                        title={blockTitle(block)}
+                        summary={showHiddenInside ? withHiddenInside(block) : blockSummary(block)}
+                        icon={<BlockIcon block={block} />}
+                        onSelect={() => actions.open(block.id)}
+                        visible={block.visible}
+                        onVisibleChange={(visible) => actions.setVisible([block.id], visible)}
+                        invalid={showErrors && error != null}
+                        invalidReason={error}
+                        checked={selectedIds.includes(block.id)}
+                        onCheckedChange={(checked) =>
+                            setCheckedIds((current) => (checked ? [...current, block.id] : current.filter((id) => id !== block.id)))
+                        }
+                        actions={<BlockMenu block={block} place={{ address, list, index, count: blocks.length }} hasEdit />}
+                    />
+                );
+            })}
+        </BlockList>
     );
 }
 

@@ -52,7 +52,11 @@ export function useEditorPreferences() {
     function update(change: Partial<EditorPreferences>) {
         setPreferences((current) => {
             const next = { ...current, ...change };
-            localStorage.setItem(storageKey, JSON.stringify(next));
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(next));
+            } catch {
+                // Without storage, e.g. when it is blocked or full, the settings last until the page is reloaded
+            }
             return next;
         });
     }

@@ -13,7 +13,7 @@ import { Switch } from "../../../components/switch/Switch";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { AssetDialog } from "./AssetDialog";
-import { type Asset, assets, type SitePage } from "./cmsData";
+import type { Asset, SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 
 interface AlternateLink {
@@ -146,7 +146,18 @@ function SuggestButton({ onSuggest }: { onSuggest: () => void }) {
  * The page's SEO, grouped by where it shows: search results, shared links, the sitemap, the page's other addresses, and the structured
  * data. Empty texts fall back to the ones above them, as the placeholders show, so a page needs only what differs.
  */
-export function PageSeoFields({ page, form, onChange }: { page: SitePage; form: SeoForm; onChange: (form: SeoForm) => void }) {
+export function PageSeoFields({
+    page,
+    pageImage,
+    form,
+    onChange,
+}: {
+    page: SitePage;
+    /** The page's first image, which shared links show while the field for their image is empty. */
+    pageImage: Asset | null;
+    form: SeoForm;
+    onChange: (form: SeoForm) => void;
+}) {
     const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false);
     const set = <Key extends keyof SeoForm>(key: Key, value: SeoForm[Key]) => onChange({ ...form, [key]: value });
     const path = page.path ?? "/";
@@ -155,7 +166,7 @@ export function PageSeoFields({ page, form, onChange }: { page: SitePage; form: 
     const socialTitle = form.socialTitle || shownTitle;
     const socialDescription = form.socialDescription || form.metaDescription;
     const jsonError = structuredDataError(form.structuredData);
-    const socialImage = form.socialImage ?? assets[0];
+    const socialImage = form.socialImage ?? pageImage;
     const changeLink = (id: string, change: Partial<AlternateLink>) =>
         set(
             "alternateLinks",
@@ -239,14 +250,14 @@ export function PageSeoFields({ page, form, onChange }: { page: SitePage; form: 
                         value={form.socialImage}
                         renderValue={(asset) => asset.name}
                         icon={<Icon name="image" />}
-                        placeholder={`${assets[0].name} · the page’s first image`}
+                        placeholder={pageImage != null ? `${pageImage.name} · the page’s first image` : "No image"}
                         onOpen={() => setIsAssetDialogOpen(true)}
                         onClear={() => set("socialImage", null)}
                     />
                 </Field>
                 <div className={styles.socialCard} aria-label="Shared link preview">
                     <div className={styles.socialCardImage}>
-                        {socialImage.src != null ? <img src={socialImage.src} alt="" /> : <Icon name="image" />}
+                        {socialImage?.src != null ? <img src={socialImage.src} alt="" /> : <Icon name="image" />}
                     </div>
                     <div className={styles.socialCardText}>
                         <span className={styles.socialCardDomain}>example.com</span>

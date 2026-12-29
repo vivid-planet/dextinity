@@ -598,11 +598,6 @@
     box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
     user-select: none;
 
-    svg {
-        inline-size: 14px;
-        block-size: 14px;
-    }
-
     .previewSpaceHandle:focus-visible > & {
         box-shadow: var(--dextinity-focus-ring);
     }
@@ -1622,11 +1617,6 @@
         outline: none;
         box-shadow: var(--dextinity-focus-ring);
     }
-
-    svg {
-        inline-size: 14px;
-        block-size: 14px;
-    }
 }
 
 .navigatorErrorDot {
@@ -1678,11 +1668,6 @@
     font: inherit;
     font-size: var(--dextinity-typography-small-size);
     cursor: pointer;
-
-    svg {
-        inline-size: 14px;
-        block-size: 14px;
-    }
 }
 
 .navigatorKey,
@@ -1750,13 +1735,6 @@
 
     &[data-hidden] .navigatorText {
         opacity: 0.55;
-    }
-
-    > svg {
-        flex: none;
-        inline-size: 16px;
-        block-size: 16px;
-        color: var(--dextinity-color-text-subtle);
     }
 }
 
@@ -1908,11 +1886,6 @@
     padding: var(--dextinity-space-1);
     border-radius: var(--dextinity-radius-item);
     color: var(--dextinity-color-text-subtle);
-
-    svg {
-        inline-size: 16px;
-        block-size: 16px;
-    }
 
     &:hover {
         background: var(--dextinity-color-fill-hover);

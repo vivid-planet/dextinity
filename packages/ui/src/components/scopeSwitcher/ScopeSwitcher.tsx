@@ -1,14 +1,27 @@
 import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import { clsx } from "clsx";
-import { forwardRef, type HTMLAttributes, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import {
+    type ButtonHTMLAttributes,
+    forwardRef,
+    type HTMLAttributes,
+    type KeyboardEvent,
+    useEffect,
+    useId,
+    useImperativeHandle,
+    useRef,
+    useState,
+} from "react";
 
 import { useMediaQuery } from "../appShell/useMediaQuery";
+import { Button } from "../button/Button";
+import { Chip } from "../chip/Chip";
+import { Drawer } from "../drawer/Drawer";
 import { Field } from "../field/Field";
 import { Icon } from "../icon/Icon";
-import { IconButton } from "../iconButton/IconButton";
 import { Input } from "../input/Input";
 import { Popover, type PopoverPlacement } from "../popover/Popover";
+import { TopBarContextReset } from "../topBar/topBarPopupPositioning";
 import styles from "./ScopeSwitcher.module.scss";
 
 /**
@@ -17,7 +30,7 @@ import styles from "./ScopeSwitcher.module.scss";
 export interface ScopeSwitcherOption {
     value: string;
     label: string;
-    /** Short form for narrow top bars and the recent scopes, e.g. "AT". Also found by the search. */
+    /** Short form where a whole scope has little room, e.g. "AT" in a narrow top bar. Also found by the search. */
     shortLabel?: string;
 }
 
@@ -27,13 +40,13 @@ export interface ScopeSwitcherOption {
 export interface ScopeSwitcherDimension {
     /** Stable key of the dimension. */
     key: string;
-    /** Shown above the dimension's column, or above its options on phones. */
+    /** Shown above the dimension's column, or as the name of its level on phones. */
     label: string;
     options: ScopeSwitcherOption[];
 }
 
 export interface ScopeSwitcherLabels {
-    /** Accessible name of the trigger, followed by the current scope. */
+    /** Accessible name of the trigger, followed by the current scope. Also the title of the picker on phones. */
     trigger: string;
     /** Accessible name of the search field. */
     search: string;
@@ -43,10 +56,16 @@ export interface ScopeSwitcherLabels {
     recent: string;
     /** Shown when the search finds no scope. */
     noResults: string;
-    /** Accessible name of the button that goes back to the previous dimension on phones, where the picker shows one at a time. */
+    /** The button that goes from the options of one dimension back to all dimensions, on phones. */
     back: string;
-    /** The position of the shown dimension on phones, e.g. "1 of 3". */
-    step: (current: number, total: number) => string;
+    /** Marks a dimension whose picked option isn't applied yet, on phones. */
+    changed: string;
+    /** The button that applies the picked options, on phones, while nothing is changed. */
+    apply: string;
+    /** The button that applies the picked options, on phones, e.g. "Switch to Germany · German". */
+    applyScope: (scope: string) => string;
+    /** Accessible name of the button that closes the picker, on phones. */
+    close: string;
 }
 
 const defaultLabels: ScopeSwitcherLabels = {
@@ -55,23 +74,28 @@ const defaultLabels: ScopeSwitcherLabels = {
     searchPlaceholder: "Search, e.g. ch fr",
     recent: "Recent",
     noResults: "No matching scope",
-    back: "Back",
-    step: (current, total) => `${current} of ${total}`,
+    back: "All levels",
+    changed: "Changed",
+    apply: "Switch",
+    applyScope: (scope) => `Switch to ${scope}`,
+    close: "Close",
 };
 
-// Below this width the popup has no room for a column per dimension, so it shows one dimension at a time
-const stepByStepQuery = "(width < 600px)";
+// Below this width a popup has no room for a column per dimension, so the picker fills the screen
+const fullscreenQuery = "(width < 600px)";
 
 const separator = " · ";
 const maxSearchResults = 30;
+// The trigger names as many dimensions on phones; the picker shows all of them
+const compactDimensionCount = 2;
 
 /**
  * The resolved configuration that influences the component's appearance or behavior.
  */
 export type ScopeSwitcherOwnerState = {
     searchable: boolean;
-    /** Whether the picker shows one dimension at a time, on phones. */
-    stepByStep: boolean;
+    /** Whether the picker fills the screen and lists the dimensions as levels, on phones. */
+    fullscreen: boolean;
 };
 
 export interface ScopeSwitcherProps extends Omit<HTMLAttributes<HTMLButtonElement>, "className" | "children" | "onChange"> {
@@ -88,7 +112,7 @@ export interface ScopeSwitcherProps extends Omit<HTMLAttributes<HTMLButtonElemen
     /** Recently used scopes, listed at the bottom for a quick switch. */
     recent?: string[][];
     /**
-     * Shows a search across all dimensions above the columns, e.g. "ch fr" finds Switzerland · French. Picking a result closes the picker.
+     * Shows a search across all dimensions above them, e.g. "ch fr" finds Switzerland · French. Picking a result closes the picker.
      *
      * @defaultValue `true`
      */
@@ -133,7 +157,8 @@ function matchesQuery(combo: ScopeSwitcherOption[], terms: string[]) {
 
 /**
  * Picks the global scope, e.g. country · language: a search across all dimensions, a column per dimension, and the recently used
- * scopes. On phones, where the columns don't fit, it shows one dimension after the other and changes the scope after the last.
+ * scopes. On phones, where the columns don't fit, it fills the screen: it lists every dimension with its current option, and one button
+ * applies all changes together.
  */
 export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(function ScopeSwitcher(
     {
@@ -152,15 +177,23 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
     ref,
 ) {
     const labels = { ...defaultLabels, ...labelsProp };
-    const narrow = useMediaQuery(stepByStepQuery);
-    const ownerState: ScopeSwitcherOwnerState = { searchable, stepByStep: narrow && dimensions.length > 1 };
+    const narrow = useMediaQuery(fullscreenQuery);
+    const ownerState: ScopeSwitcherOwnerState = { searchable, fullscreen: narrow && dimensions.length > 1 };
     const [query, setQuery] = useState("");
-    const [step, setStep] = useState(0);
-    // The values picked in the steps so far; the other dimensions show the current scope, so a reopened picker starts from it
-    const [stepPicks, setStepPicks] = useState<string[]>([]);
-    const draft = value.map((current, index) => stepPicks[index] ?? current);
-    const previousStep = useRef(step);
-    const stepOptionsRef = useRef<HTMLDivElement>(null);
+    // The dimension whose options the fullscreen picker shows; without one it shows all dimensions
+    const [level, setLevel] = useState<number | null>(null);
+    // The options picked in the fullscreen picker but not applied yet, by the dimension's index
+    const [picks, setPicks] = useState<Record<number, string>>({});
+    const draft = dimensions.map((_, index) => picks[index] ?? value[index]);
+    const draftChanged = draft.some((optionValue, index) => optionValue !== value[index]);
+    const [wasOpen, setWasOpen] = useState(open);
+    const [wasFullscreen, setWasFullscreen] = useState(ownerState.fullscreen);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    useImperativeHandle(ref, () => triggerRef.current as HTMLButtonElement);
+    const drawerRef = useRef<HTMLDivElement>(null);
+    const levelsRef = useRef<HTMLDivElement>(null);
+    const optionsRef = useRef<HTMLDivElement>(null);
+    const previousLevel = useRef(level);
     const columnId = useId();
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const results =
@@ -175,30 +208,33 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
         onOpenChange(false);
     }
 
-    function resetSteps() {
-        setStep(0);
-        setStepPicks([]);
-    }
-
-    function pickStepOption(optionValue: string) {
-        const nextDraft = draft.map((current, index) => (index === step ? optionValue : current));
-        if (step === dimensions.length - 1) {
-            pick(nextDraft);
-            resetSteps();
-        } else {
-            setStepPicks(nextDraft.slice(0, step + 1));
-            setStep(step + 1);
+    // Resets when the picker opens, not when it closes, so the content doesn't change while the closing picker is still visible
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) {
+            setQuery("");
+            setLevel(null);
+            setPicks({});
         }
     }
 
-    // Each step replaces the options, so the focus moves to the new ones instead of falling back to the popup
+    // The popover applies each pick at once, so picks left from the fullscreen picker would override them after the window narrows again
+    if (ownerState.fullscreen !== wasFullscreen) {
+        setWasFullscreen(ownerState.fullscreen);
+        setLevel(null);
+        setPicks({});
+    }
+
+    // A level replaces the content, so the focus moves to its options, and back to the level it came from
     useEffect(() => {
-        if (previousStep.current !== step) {
-            const options = stepOptionsRef.current;
+        if (level != null) {
+            const options = optionsRef.current;
             (options?.querySelector<HTMLElement>('[aria-current="true"]') ?? options?.querySelector<HTMLElement>("button"))?.focus();
+        } else if (previousLevel.current != null) {
+            levelsRef.current?.querySelectorAll<HTMLElement>("button")[previousLevel.current]?.focus();
         }
-        previousStep.current = step;
-    }, [step]);
+        previousLevel.current = level;
+    }, [level]);
 
     function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
         if (event.key === "Enter" && results.length > 0) {
@@ -209,104 +245,202 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
 
     const longText = scopeText(dimensions, value, false);
 
+    const compactStart = Math.max(dimensions.length - compactDimensionCount, 0);
+    const compactLeadingText = scopeText(dimensions.slice(0, compactStart), value, true);
+
+    // The popover adds these to its trigger itself
+    const drawerTriggerProps: ButtonHTMLAttributes<HTMLButtonElement> = {
+        "aria-haspopup": "dialog",
+        "aria-expanded": open,
+        onClick: (event) => {
+            restProps.onClick?.(event);
+            onOpenChange(true);
+        },
+    };
+    const trigger = (
+        <button
+            type="button"
+            aria-label={`${labels.trigger}: ${longText}`}
+            {...restProps}
+            {...(ownerState.fullscreen ? drawerTriggerProps : undefined)}
+            ref={triggerRef}
+            data-searchable={ownerState.searchable ? "" : undefined}
+            data-fullscreen={ownerState.fullscreen ? "" : undefined}
+            className={clsx(styles.root, className)}
+        >
+            <Icon name="globe" className={styles.icon} />
+            <span className={styles.text}>
+                <span className={styles.longText}>{longText}</span>
+                <span className={styles.shortText}>
+                    {compactLeadingText !== "" && (
+                        <span className={styles.leadingText}>
+                            {compactLeadingText}
+                            {separator}
+                        </span>
+                    )}
+                    {scopeText(dimensions.slice(compactStart), value.slice(compactStart), true)}
+                </span>
+            </span>
+            <Icon name="chevron-down" className={styles.chevron} />
+        </button>
+    );
+
+    const search = ownerState.searchable && (
+        <Field label={labels.search} prefix={<Icon name="search" />} size={ownerState.fullscreen ? "default" : "small"} className={styles.search}>
+            <Input
+                name="scope-search"
+                type="search"
+                placeholder={labels.searchPlaceholder}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={handleSearchKeyDown}
+                autoComplete="off"
+            />
+        </Field>
+    );
+
+    const searchResults = (
+        <div className={styles.results}>
+            {results.length === 0 ? (
+                <p className={styles.noResults}>{labels.noResults}</p>
+            ) : (
+                results.map((combo) => {
+                    const comboValue = combo.map((option) => option.value);
+                    return (
+                        <button
+                            key={comboValue.join("/")}
+                            type="button"
+                            className={styles.option}
+                            aria-current={comboValue.every((optionValue, index) => optionValue === value[index]) ? "true" : undefined}
+                            onClick={() => pick(comboValue)}
+                        >
+                            {combo.map((option) => option.label).join(separator)}
+                        </button>
+                    );
+                })
+            )}
+        </div>
+    );
+
+    const showRecent = recent != null && recent.length > 0 && terms.length === 0;
+
+    if (ownerState.fullscreen) {
+        const levelDimension = level != null ? dimensions[level] : undefined;
+        return (
+            <>
+                {trigger}
+                <TopBarContextReset>
+                    <Drawer
+                        ref={drawerRef}
+                        modal
+                        // Not the search field, whose on-screen keyboard would cover the levels
+                        initialFocus={drawerRef}
+                        finalFocus={triggerRef}
+                        open={open}
+                        onOpenChange={onOpenChange}
+                        title={levelDimension?.label ?? labels.trigger}
+                        labels={{ close: labels.close }}
+                        className={styles.drawer}
+                        slotProps={{ body: { className: styles.drawerBody } }}
+                        footer={
+                            levelDimension == null && terms.length === 0 ? (
+                                <Button className={styles.apply} disabled={!draftChanged} onClick={() => pick(draft)}>
+                                    {draftChanged ? labels.applyScope(scopeText(dimensions, draft, dimensions.length > 2)) : labels.apply}
+                                </Button>
+                            ) : undefined
+                        }
+                    >
+                        {levelDimension != null && level != null ? (
+                            <>
+                                <button type="button" className={styles.back} onClick={() => setLevel(null)}>
+                                    <Icon name="chevron-left" />
+                                    {labels.back}
+                                </button>
+                                <div ref={optionsRef} role="group" aria-label={levelDimension.label} className={styles.levelOptions}>
+                                    {levelDimension.options.map((option) => (
+                                        <button
+                                            key={option.value}
+                                            type="button"
+                                            className={styles.option}
+                                            aria-current={option.value === draft[level] ? "true" : undefined}
+                                            onClick={() => {
+                                                setPicks({ ...picks, [level]: option.value });
+                                                setLevel(null);
+                                            }}
+                                        >
+                                            <span className={styles.optionLabel}>{option.label}</span>
+                                            {option.value === draft[level] ? (
+                                                <Icon name="check" />
+                                            ) : (
+                                                option.shortLabel != null && <span className={styles.optionShortLabel}>{option.shortLabel}</span>
+                                            )}
+                                        </button>
+                                    ))}
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                {search}
+                                {terms.length > 0 ? (
+                                    searchResults
+                                ) : (
+                                    <div ref={levelsRef} className={styles.levels}>
+                                        {dimensions.map((dimension, index) => (
+                                            <button key={dimension.key} type="button" className={styles.level} onClick={() => setLevel(index)}>
+                                                <span className={styles.levelText}>
+                                                    <span className={styles.levelLabel}>{dimension.label}</span>
+                                                    <span className={styles.levelValue}>{optionOf(dimension, draft[index])?.label}</span>
+                                                </span>
+                                                {draft[index] !== value[index] && (
+                                                    <Chip variant="outlined" color="info" size="small">
+                                                        {labels.changed}
+                                                    </Chip>
+                                                )}
+                                                <Icon name="chevron-right" className={styles.levelIcon} />
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                                {showRecent && (
+                                    <div role="group" aria-labelledby={`${columnId}-recent`}>
+                                        <span id={`${columnId}-recent`} className={styles.recentHeading}>
+                                            {labels.recent}
+                                        </span>
+                                        <div className={styles.levels}>
+                                            {recent.map((recentValue) => (
+                                                <button
+                                                    key={recentValue.join("/")}
+                                                    type="button"
+                                                    className={styles.recentRow}
+                                                    onClick={() => pick(recentValue)}
+                                                >
+                                                    <Icon name="clock" className={styles.levelIcon} />
+                                                    {scopeText(dimensions, recentValue, false)}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </Drawer>
+                </TopBarContextReset>
+            </>
+        );
+    }
+
     return (
         <Popover
             open={open}
-            onOpenChange={(nextOpen) => {
-                onOpenChange(nextOpen);
-                if (!nextOpen) {
-                    setQuery("");
-                    resetSteps();
-                }
-            }}
+            onOpenChange={onOpenChange}
             placement={placement}
             className={styles.popup}
-            data-stepbystep={ownerState.stepByStep ? "" : undefined}
-            style={{ "--dextinity-scope-switcher-columns": ownerState.stepByStep ? 1 : dimensions.length }}
-            trigger={
-                <button
-                    type="button"
-                    aria-label={`${labels.trigger}: ${longText}`}
-                    {...restProps}
-                    ref={ref}
-                    data-searchable={ownerState.searchable ? "" : undefined}
-                    data-stepbystep={ownerState.stepByStep ? "" : undefined}
-                    className={clsx(styles.root, className)}
-                >
-                    <Icon name="globe" className={styles.icon} />
-                    <span className={styles.text}>
-                        <span className={styles.longText}>{longText}</span>
-                        <span className={styles.shortText}>{scopeText(dimensions, value, true)}</span>
-                    </span>
-                    <Icon name="chevron-down" className={styles.chevron} />
-                </button>
-            }
+            style={{ "--dextinity-scope-switcher-columns": dimensions.length }}
+            trigger={trigger}
         >
-            {ownerState.searchable && (
-                <Field label={labels.search} prefix={<Icon name="search" />} size="small" className={styles.search}>
-                    <Input
-                        name="scope-search"
-                        type="search"
-                        placeholder={labels.searchPlaceholder}
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                        onKeyDown={handleSearchKeyDown}
-                        autoComplete="off"
-                    />
-                </Field>
-            )}
+            {search}
             {terms.length > 0 ? (
-                <div className={styles.results}>
-                    {results.length === 0 ? (
-                        <p className={styles.noResults}>{labels.noResults}</p>
-                    ) : (
-                        results.map((combo) => {
-                            const comboValue = combo.map((option) => option.value);
-                            return (
-                                <button
-                                    key={comboValue.join("/")}
-                                    type="button"
-                                    className={styles.option}
-                                    aria-current={comboValue.every((optionValue, index) => optionValue === value[index]) ? "true" : undefined}
-                                    onClick={() => pick(comboValue)}
-                                >
-                                    {combo.map((option) => option.label).join(separator)}
-                                </button>
-                            );
-                        })
-                    )}
-                </div>
-            ) : ownerState.stepByStep ? (
-                <div className={styles.step}>
-                    <div className={styles.stepHeader}>
-                        {step > 0 && (
-                            <IconButton variant="text" color="secondary" size="small" aria-label={labels.back} onClick={() => setStep(step - 1)}>
-                                <Icon name="chevron-left" />
-                            </IconButton>
-                        )}
-                        <span className={styles.stepTitle}>
-                            <span id={`${columnId}-step`} className={styles.columnLabel}>
-                                {dimensions[step].label}
-                            </span>
-                            {step > 0 && <span className={styles.stepPicked}>{scopeText(dimensions.slice(0, step), draft, false)}</span>}
-                        </span>
-                        <span className={styles.stepCount}>{labels.step(step + 1, dimensions.length)}</span>
-                    </div>
-                    <div ref={stepOptionsRef} role="group" aria-labelledby={`${columnId}-step`} className={styles.columnOptions}>
-                        {dimensions[step].options.map((option) => (
-                            <button
-                                key={option.value}
-                                type="button"
-                                className={styles.option}
-                                aria-current={option.value === draft[step] ? "true" : undefined}
-                                onClick={() => pickStepOption(option.value)}
-                            >
-                                <span className={styles.optionLabel}>{option.label}</span>
-                                {option.shortLabel != null && <span className={styles.optionShortLabel}>{option.shortLabel}</span>}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                searchResults
             ) : (
                 <div className={styles.columns}>
                     {dimensions.map((dimension, index) => (
@@ -331,7 +465,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
                     ))}
                 </div>
             )}
-            {recent != null && recent.length > 0 && terms.length === 0 && (
+            {showRecent && (
                 <div className={styles.recent} role="group" aria-label={labels.recent}>
                     <span className={styles.recentLabel}>{labels.recent}</span>
                     {recent.map((recentValue) => (

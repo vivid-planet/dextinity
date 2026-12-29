@@ -38,8 +38,21 @@
     --dextinity-scope-switcher-option-current-shadow: 0 0 transparent;
     // Text color of the column and "recent" labels above the options
     --dextinity-scope-switcher-label-color: var(--dextinity-color-text-subtle);
-    // Color of the line between the dimension columns
+    // Color of the lines between the dimension columns, and around and between the rows on phones
     --dextinity-scope-switcher-separator-color: var(--dextinity-color-line);
+
+    // Fill of the picker on phones, where it covers the whole screen
+    --dextinity-scope-switcher-screen-background: var(--dextinity-color-surface);
+    // Height of a scope option on phones, large enough for a finger at every density
+    --dextinity-scope-switcher-screen-option-height: 48px;
+    // Text size of a scope's name on phones
+    --dextinity-scope-switcher-screen-option-font-size: 15px;
+    // Height of a dimension's row on phones
+    --dextinity-scope-switcher-level-height: 64px;
+    // Text size of a dimension's current option on phones
+    --dextinity-scope-switcher-level-font-size: 16px;
+    // Corner radius of the card around the dimensions and the recent scopes on phones
+    --dextinity-scope-switcher-levels-radius: var(--dextinity-radius-panel);
 }
 
 @mixin high-contrast-tokens {

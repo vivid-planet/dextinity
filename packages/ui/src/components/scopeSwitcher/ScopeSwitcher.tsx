@@ -144,9 +144,12 @@ function availableOptions(dimension: ScopeSwitcherDimension, index: number, valu
     return dimension.options.filter((option) => matching.some((scope) => scope[index] === option.value));
 }
 
-/** The scope after picking an option: keeps the other values, or takes the closest scope when they don't exist together. */
-function changeOption(value: string[], index: number, optionValue: string, scopes: string[][] | undefined) {
-    const changed = value.map((current, i) => (i === index ? optionValue : current));
+/**
+ * The scope after picking an option: keeps the values before it and the preferred ones after it, or takes the closest scope when they
+ * don't exist together.
+ */
+function changeOption(value: string[], index: number, optionValue: string, scopes: string[][] | undefined, preferred = value) {
+    const changed = value.map((current, i) => (i === index ? optionValue : i < index ? current : preferred[i]));
     if (scopes == null) {
         return changed;
     }
@@ -191,6 +194,9 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
     // The values picked in the steps so far; the other dimensions show the current scope, so a reopened picker starts from it
     const [stepPicks, setStepPicks] = useState<string[]>([]);
     const draft = value.map((current, index) => stepPicks[index] ?? current);
+    // The values the user had or picked since the picker opened. Moving through a column with the arrow keys passes scopes that lack
+    // them, which must not replace them
+    const preferredRef = useRef<string[] | null>(null);
     const previousStep = useRef(step);
     const stepOptionsRef = useRef<HTMLDivElement>(null);
     const columnId = useId();
@@ -213,21 +219,35 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
                   .slice(0, maxSearchResults)
             : [];
 
+    useEffect(() => {
+        if (!open) {
+            preferredRef.current = null;
+        }
+    }, [open]);
+
+    function reset() {
+        setQuery("");
+        setStep(0);
+        setStepPicks([]);
+    }
+
     function pick(nextValue: string[]) {
         onChange(nextValue);
         onOpenChange(false);
+        reset();
     }
 
-    function resetSteps() {
-        setStep(0);
-        setStepPicks([]);
+    function pickColumnOption(index: number, optionValue: string) {
+        const preferred = preferredRef.current ?? value;
+        const nextValue = changeOption(value, index, optionValue, scopes, preferred);
+        preferredRef.current = preferred.map((current, i) => (i <= index ? nextValue[i] : current));
+        onChange(nextValue);
     }
 
     function pickStepOption(optionValue: string) {
         const nextDraft = changeOption(draft, step, optionValue, scopes);
         if (step === dimensions.length - 1) {
             pick(nextDraft);
-            resetSteps();
         } else {
             setStepPicks(nextDraft.slice(0, step + 1));
             setStep(step + 1);
@@ -258,8 +278,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
             onOpenChange={(nextOpen) => {
                 onOpenChange(nextOpen);
                 if (!nextOpen) {
-                    setQuery("");
-                    resetSteps();
+                    reset();
                 }
             }}
             placement={placement}
@@ -360,7 +379,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
                             <BaseRadioGroup
                                 aria-labelledby={`${columnId}-${dimension.key}`}
                                 value={value[index] ?? null}
-                                onValueChange={(optionValue) => onChange(changeOption(value, index, String(optionValue), scopes))}
+                                onValueChange={(optionValue) => pickColumnOption(index, String(optionValue))}
                                 className={styles.columnOptions}
                             >
                                 {availableOptions(dimension, index, value, scopes).map((option) => (

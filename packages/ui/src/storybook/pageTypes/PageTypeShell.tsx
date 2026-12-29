@@ -41,8 +41,11 @@ function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
 }
 
 function SessionScopeSwitcher({ scope }: { scope: NonNullable<PrototypeSession["scope"]> }) {
-    const [open, setOpen] = useState(false);
-    return <ScopeSwitcher {...scope} open={open} onOpenChange={setOpen} />;
+    const prototype = usePrototypeNavigation();
+    const [ownOpen, setOwnOpen] = useState(false);
+    return (
+        <ScopeSwitcher {...scope} open={prototype?.scopeSwitcherOpen ?? ownOpen} onOpenChange={prototype?.onScopeSwitcherOpenChange ?? setOwnOpen} />
+    );
 }
 
 export interface PageTypeShellProps {
@@ -78,7 +81,7 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                         userMenu={<StoryUserMenu key={`user-${session?.userName}`} name={session?.userName} role={session?.userRole} />}
                     />
                 }
-                assistant={<StoryAssistant onClose={() => setAssistantOpen(false)} />}
+                assistant={<StoryAssistant context={session?.assistant} onClose={() => setAssistantOpen(false)} />}
                 assistantOpen={assistantOpen}
                 onAssistantOpenChange={setAssistantOpen}
                 navCollapsed={navCollapsed}

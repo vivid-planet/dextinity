@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -86,6 +86,53 @@ describe("ScopeSwitcher with limited scopes", () => {
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: "sw" } });
         expect(screen.getByRole("button", { name: "Switzerland · French" })).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Switzerland · German" })).toBeNull();
+    });
+
+    it("comes back to the values of the later dimensions after passing an option that lacks them", () => {
+        const countries = ["at", "de", "ch"].map((country) => ({ value: country, label: country }));
+        const languages = ["de", "fr"].map((language) => ({ value: language, label: language }));
+        function StatefulScopeSwitcher() {
+            const [value, setValue] = useState(["at", "fr"]);
+            return (
+                <ScopeSwitcher
+                    dimensions={[
+                        { key: "country", label: "Country", options: countries },
+                        { key: "language", label: "Language", options: languages },
+                    ]}
+                    scopes={[
+                        ["at", "fr"],
+                        ["de", "de"],
+                        ["ch", "de"],
+                        ["ch", "fr"],
+                    ]}
+                    value={value}
+                    onChange={setValue}
+                    open
+                    onOpenChange={vi.fn()}
+                />
+            );
+        }
+        render(<StatefulScopeSwitcher />);
+
+        const country = within(screen.getByRole("radiogroup", { name: "Country" }));
+        act(() => country.getByRole("radio", { name: "de" }).click());
+        expect(screen.getByRole("button", { name: "Change scope: de · de", hidden: true })).toBeTruthy();
+        act(() => country.getByRole("radio", { name: "ch" }).click());
+        expect(screen.getByRole("button", { name: "Change scope: ch · fr", hidden: true })).toBeTruthy();
+    });
+
+    it("shows the columns again when it reopens after a search", () => {
+        function StatefulScopeSwitcher() {
+            const [open, setOpen] = useState(true);
+            return <ScopeSwitcher dimensions={phoneDimensions} value={["at", "de"]} onChange={vi.fn()} open={open} onOpenChange={setOpen} />;
+        }
+        render(<StatefulScopeSwitcher />);
+
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: "sw fr" } });
+        act(() => screen.getByRole("button", { name: "Switzerland · French" }).click());
+        act(() => screen.getByRole("button", { name: /^Change scope/ }).click());
+        expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
+        expect(screen.getAllByRole("radiogroup")).toHaveLength(2);
     });
 });
 

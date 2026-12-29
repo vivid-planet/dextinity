@@ -22,7 +22,7 @@ import { ImpersonateDialog } from "./ImpersonateDialog";
 import { RoleAssignmentDialog } from "./RoleAssignmentDialog";
 import { UserPermissions } from "./UserPermissions";
 import styles from "./users.module.scss";
-import { type CmsUser, findPermission, findPermissionArea, findRole, getImpersonationBlocker, type RoleAssignment } from "./usersData";
+import { type CmsUser, currentUserId, findPermission, findPermissionArea, findRole, getImpersonationBlocker, type RoleAssignment } from "./usersData";
 
 /** What an access adjusts against its role, e.g. "+ Publish news · − Delete pages". */
 function describeOverrides(assignment: RoleAssignment) {
@@ -43,13 +43,16 @@ function AccessPanel({ user, readOnly = false }: { user: CmsUser; readOnly?: boo
     const openDialog = (assignment?: RoleAssignment) => setDialog({ assignment });
     const name = user.name.split(" ")[0];
     const isExternal = user.source === "entra";
+    const isCurrentUser = user.id === currentUserId;
     return (
         <Panel
             title="Access"
             description={
                 isExternal
                     ? "From the groups in Microsoft Entra ID."
-                    : `Where ${name} works and with which rights. Each access combines sites with a role as the base, adjusted as needed.`
+                    : isCurrentUser
+                      ? "Your own access. Another administrator changes it, so that you can't lock yourself out."
+                      : `Where ${name} works and with which rights. Each access combines sites with a role as the base, adjusted as needed.`
             }
             actions={
                 !readOnly && (
@@ -218,8 +221,8 @@ export function CmsUserDetail({ userId }: { userId: string }) {
                 )}
                 <div className={styles.columns}>
                     <div className={styles.main}>
-                        <AccessPanel user={user} readOnly={isExternal || !canManage} />
-                        <UserPermissions user={user} readOnly={isExternal || !canManage} />
+                        <AccessPanel user={user} readOnly={isExternal || !canManage || user.id === currentUserId} />
+                        <UserPermissions user={user} readOnly={isExternal || !canManage || user.id === currentUserId} />
                     </div>
                     <aside className={styles.aside}>
                         <Panel title="Account">

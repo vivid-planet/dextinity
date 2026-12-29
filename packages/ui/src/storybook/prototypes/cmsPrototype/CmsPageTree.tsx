@@ -336,11 +336,13 @@ function PageDetail({ page, pages, actions }: { page: SitePage; pages: SitePage[
 function SelectionDetail({
     selected,
     pages,
+    canDelete,
     onRemove,
     onClear,
 }: {
     selected: SitePage[];
     pages: SitePage[];
+    canDelete: boolean;
     onRemove: (id: string) => void;
     onClear: () => void;
 }) {
@@ -390,7 +392,8 @@ function SelectionDetail({
                     ))}
                 </ul>
                 <Typography variant="small">
-                    The bar below acts on all of them.{subpages > 0 ? ` Delete also removes the ${describePages(subpages, "subpage")} below.` : ""}
+                    The bar below acts on all of them.
+                    {canDelete && subpages > 0 ? ` Delete also removes the ${describePages(subpages, "subpage")} below.` : ""}
                 </Typography>
             </div>
         </Panel>
@@ -858,6 +861,7 @@ function PageTreeEditor({ scenario }: { scenario: Scenario }) {
                         <SelectionDetail
                             selected={checkedPages}
                             pages={pages}
+                            canDelete={canDelete}
                             onRemove={(id) => setCheckedIds((ids) => ids.filter((checkedId) => checkedId !== id))}
                             onClear={() => setCheckedIds([])}
                         />

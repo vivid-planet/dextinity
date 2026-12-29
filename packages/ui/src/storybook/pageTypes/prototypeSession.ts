@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext } from "react";
 
 import type { ScopeSwitcherProps } from "../../components/scopeSwitcher/ScopeSwitcher";
+import type { StoryAssistantContext } from "../StoryAssistant";
 
 export interface PrototypeSession {
     /** The user the top bar's user menu shows. */
@@ -10,6 +11,8 @@ export interface PrototypeSession {
     banner?: ReactNode;
     /** The content scope the top bar's scope switcher shows and changes. */
     scope?: Pick<ScopeSwitcherProps, "dimensions" | "scopes" | "value" | "onChange">;
+    /** What the AI assistant knows; without it, the assistant shows the career portal's conversation. */
+    assistant?: StoryAssistantContext;
 }
 
 /** Set by a prototype whose pages depend on who is signed in, e.g. one that can view the app as another user. */

@@ -7,7 +7,16 @@ import { Switch } from "../../../../components/switch/Switch";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { formatScope, formatScopeShort, isAllSites } from "./contentScope";
 import styles from "./users.module.scss";
-import { type CmsUser, findRole, getCaslRules, getPermissionGrant, type PermissionArea, permissionAreas, type PermissionGrant } from "./usersData";
+import {
+    type CmsUser,
+    findRole,
+    getCaslRules,
+    getPermissionGrant,
+    isProjectWide,
+    type PermissionArea,
+    permissionAreas,
+    type PermissionGrant,
+} from "./usersData";
 
 function firstName(user: CmsUser) {
     return user.name.split(" ")[0];
@@ -19,7 +28,7 @@ function joinWords(words: string[]) {
 
 /** Where a right applies, e.g. "Germany"; empty when it applies on all sites. */
 function describeGrantScope(grant: PermissionGrant) {
-    if (grant.fromAssignments.some((assignment) => isAllSites(assignment.scope))) {
+    if (isProjectWide(grant.permission) || grant.fromAssignments.some((assignment) => isAllSites(assignment.scope))) {
         return "";
     }
     return [...new Set(grant.fromAssignments.map((assignment) => formatScopeShort(assignment.scope)))].join(" or ");
@@ -47,7 +56,7 @@ function describeGrant(grant: PermissionGrant) {
         return "None of the accesses allows it.";
     }
     const accesses = joinWords(grant.fromAssignments.map((assignment) => `${findRole(assignment.roleId).label} · ${formatScope(assignment.scope)}`));
-    return `Allowed by ${accesses}${grant.adjusted ? ", adjusted against the role" : ""}.`;
+    return `Allowed by ${accesses}${grant.adjusted ? ", adjusted against the role" : ""}.${isProjectWide(grant.permission) ? " All sites share it." : ""}`;
 }
 
 function PermissionState({ grant }: { grant: PermissionGrant }) {

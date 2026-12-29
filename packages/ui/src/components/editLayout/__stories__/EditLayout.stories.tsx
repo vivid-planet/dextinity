@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PageTypeShell } from "../../../storybook/pageTypes/PageTypeShell";
@@ -29,13 +29,15 @@ import { useUndoToast } from "../../undoToast/useUndoToast";
 import { EditLayout, type EditLayoutProps } from "../EditLayout";
 import styles from "./EditLayout.stories.module.scss";
 import pageStyles from "./pageDetail.module.scss";
+import { BlockNavigator, BlockNavigatorTools, type FinderScope, useFinderShortcut } from "./pageDetailNavigator";
+import { initialSeoForm, PageSeoFields, structuredDataError } from "./pageDetailSeo";
 import {
     AddBlockDrawer,
     type BlockEditorActions,
     blockError,
     BlockFields,
     BlockLevelList,
-    BlockNavigation,
+    type BlockPlace,
     copyBlocks,
     createBlock,
     findPath,
@@ -43,10 +45,10 @@ import {
     initialPageBlocks,
     insertCopies,
     moveBlock,
+    outline,
     PagePreview,
     removeBlocks,
     restoreBlocks,
-    type SampleBlock,
     updateBlocks,
     updateList,
 } from "./pageDetailStoryParts";
@@ -76,7 +78,7 @@ function SampleSite() {
 }
 
 function Preview() {
-    const [device, setDevice] = useState<DevicePreviewDevice>("desktop");
+    const [device, setDevice] = useState<DevicePreviewDevice>("responsive");
     return (
         <DevicePreview url="example.com/careers/senior-ux-designer" device={device} onDeviceChange={setDevice}>
             <SampleSite />
@@ -168,11 +170,6 @@ function JobAdFields() {
     );
 }
 
-interface SeoForm {
-    metaTitle: string;
-    metaDescription: string;
-}
-
 interface SettingsForm {
     name: string;
     path: string;
@@ -180,47 +177,7 @@ interface SettingsForm {
     isInMenu: boolean;
 }
 
-const initialSeoForm: SeoForm = {
-    metaTitle: "Careers · Example Inc.",
-    metaDescription: "Work on software that lasts: open positions in Vienna and remote.",
-};
-
 const initialSettingsForm: SettingsForm = { name: "Careers", path: "careers", template: "content", isInMenu: true };
-
-/** The blocks with undo and redo. Typing into one field is one step, not one per key. */
-function useBlockHistory() {
-    const [history, setHistory] = useState({ blocks: initialPageBlocks, past: [] as SampleBlock[][], future: [] as SampleBlock[][], lastKey: "" });
-    return {
-        blocks: history.blocks,
-        canUndo: history.past.length > 0,
-        canRedo: history.future.length > 0,
-        change: (update: (blocks: SampleBlock[]) => SampleBlock[], key = "") =>
-            setHistory((current) => ({
-                blocks: update(current.blocks),
-                past: key !== "" && key === current.lastKey ? current.past : [...current.past, current.blocks],
-                future: [],
-                lastKey: key,
-            })),
-        endStep: () => setHistory((current) => ({ ...current, lastKey: "" })),
-        undo: () =>
-            setHistory((current) =>
-                current.past.length === 0
-                    ? current
-                    : {
-                          blocks: current.past[current.past.length - 1],
-                          past: current.past.slice(0, -1),
-                          future: [current.blocks, ...current.future],
-                          lastKey: "",
-                      },
-            ),
-        redo: () =>
-            setHistory((current) =>
-                current.future.length === 0
-                    ? current
-                    : { blocks: current.future[0], past: [...current.past, current.blocks], future: current.future.slice(1), lastKey: "" },
-            ),
-    };
-}
 
 /**
  * The page detail: the blocks, SEO and settings of a page in one editor with one save state, next to a preview that follows every change.
@@ -229,8 +186,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const [pane, setPane] = useState<Pane>(initialPane);
     const [tab, setTab] = useState("blocks");
     const [panelWidth, setPanelWidth] = useState<number>();
-    const history = useBlockHistory();
-    const { blocks } = history;
+    const [blocks, setBlocks] = useState(initialPageBlocks);
     const [savedBlocks, setSavedBlocks] = useState(blocks);
     const [seoForm, setSeoForm] = useState(initialSeoForm);
     const [savedSeoForm, setSavedSeoForm] = useState(seoForm);
@@ -241,18 +197,38 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const [openId, setOpenId] = useState<string | null>(null);
     const [hoveredId, setHoveredId] = useState<string | null>(null);
     const [addTarget, setAddTarget] = useState<{ parentId: string | null; index: number } | null>(null);
+    const [isFinderOpen, setIsFinderOpen] = useState(false);
+    const [finderScope, setFinderScope] = useState<FinderScope | null>(null);
+    const openBlockRef = useRef<HTMLDivElement>(null);
     const { toasts, add: addToast, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast });
     const isDirty = blocks !== savedBlocks || seoForm !== savedSeoForm || settingsForm !== savedSettingsForm;
     const saveState: SaveStateValue = isSaving ? "saving" : isDirty ? "dirty" : "saved";
     const openPath = openId != null ? (findPath(blocks, openId) ?? []) : [];
     const openBlock = openPath.at(-1);
+    const openParent = openPath.at(-2);
+    const openSiblings = openParent != null ? (openParent.children ?? []) : blocks;
+    const openIndex = openBlock != null ? openSiblings.findIndex((block) => block.id === openBlock.id) : -1;
+    const openPlace: BlockPlace = {
+        parentId: openParent?.id ?? null,
+        index: openIndex,
+        count: openSiblings.length,
+        previousId: openSiblings[openIndex - 1]?.id,
+        nextId: openSiblings[openIndex + 1]?.id,
+    };
+    const entries = outline(blocks);
     const hoveredIds = hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [];
 
     function open(id: string | null) {
         setOpenId(id);
         setTab("blocks");
     }
+
+    useFinderShortcut(() => {
+        setTab("blocks");
+        setPane("editor");
+        setIsFinderOpen(true);
+    });
 
     function save() {
         const invalid = flattenBlocks(blocks).filter((block) => blockError(block) != null);
@@ -265,9 +241,13 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
             );
             return;
         }
+        if (structuredDataError(seoForm.structuredData) != null) {
+            setTab("seo");
+            setPane("editor");
+            undoToast.block("The structured data is not valid JSON · nothing saved");
+            return;
+        }
         setSavedBlocks(blocks);
-        // Typing on in the same field after saving is a new step, so undo returns to the saved page
-        history.endStep();
         setSavedSeoForm(seoForm);
         setSavedSettingsForm(settingsForm);
         setIsSaving(true);
@@ -288,15 +268,14 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const actions: BlockEditorActions = {
         open,
         add: (parentId, index) => setAddTarget({ parentId, index }),
-        move: (parentId, fromIndex, toIndex) =>
-            history.change((current) => updateList(current, parentId, (list) => moveBlock(list, fromIndex, toIndex))),
+        move: (parentId, fromIndex, toIndex) => setBlocks((current) => updateList(current, parentId, (list) => moveBlock(list, fromIndex, toIndex))),
         // The toast's Undo reverses only its own action, since the page may have changed again while the toast is shown
         duplicate: (parentId, ids) => {
             const copies = copyBlocks(listOf(parentId), ids);
             const copyIds = [...copies.values()].map((block) => block.id);
             undoToast.perform({
-                run: () => history.change((current) => updateList(current, parentId, (list) => insertCopies(list, copies))),
-                undo: () => history.change((current) => updateList(current, parentId, (list) => removeBlocks(list, copyIds))),
+                run: () => setBlocks((current) => updateList(current, parentId, (list) => insertCopies(list, copies))),
+                undo: () => setBlocks((current) => updateList(current, parentId, (list) => removeBlocks(list, copyIds))),
                 message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`,
                 icon: <Icon name="duplicate" />,
             });
@@ -304,19 +283,16 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
         remove: (parentId, ids) => {
             const previousList = listOf(parentId);
             undoToast.perform({
-                run: () => history.change((current) => updateList(current, parentId, (list) => removeBlocks(list, ids))),
-                undo: () => history.change((current) => updateList(current, parentId, (list) => restoreBlocks(list, previousList, ids))),
+                run: () => setBlocks((current) => updateList(current, parentId, (list) => removeBlocks(list, ids))),
+                undo: () => setBlocks((current) => updateList(current, parentId, (list) => restoreBlocks(list, previousList, ids))),
                 message: ids.length === 1 ? "Block deleted" : `${ids.length} blocks deleted`,
                 undoneMessage: ids.length === 1 ? "Block restored" : `${ids.length} blocks restored`,
                 icon: <Icon name="trash" />,
             });
         },
-        setVisible: (ids, visible) => history.change((current) => updateBlocks(current, ids, (block) => ({ ...block, visible }))),
+        setVisible: (ids, visible) => setBlocks((current) => updateBlocks(current, ids, (block) => ({ ...block, visible }))),
         changeField: (id, key, value) =>
-            history.change(
-                (current) => updateBlocks(current, [id], (block) => ({ ...block, fields: { ...block.fields, [key]: value } })),
-                `${id}:${key}`,
-            ),
+            setBlocks((current) => updateBlocks(current, [id], (block) => ({ ...block, fields: { ...block.fields, [key]: value } }))),
         hover: setHoveredId,
     };
 
@@ -392,16 +368,19 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                         {
                             value: "blocks",
                             label: "Blocks",
-                            count: blocks.length,
                             panel: (
                                 <div className={pageStyles.blockLevel}>
-                                    <BlockNavigation
+                                    <BlockNavigator
+                                        entries={entries}
+                                        showErrors={showErrors}
                                         openPath={openPath}
                                         onOpen={open}
-                                        canUndo={history.canUndo}
-                                        canRedo={history.canRedo}
-                                        onUndo={history.undo}
-                                        onRedo={history.redo}
+                                        onHover={setHoveredId}
+                                        isOpen={isFinderOpen}
+                                        onOpenChange={setIsFinderOpen}
+                                        scope={finderScope}
+                                        onScopeChange={setFinderScope}
+                                        openBlockRef={openBlockRef}
                                     />
                                     {openBlock == null ? (
                                         <BlockLevelList
@@ -412,11 +391,24 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                             hoveredIds={hoveredIds}
                                             showErrors={showErrors}
                                             actions={actions}
+                                            tools={
+                                                <BlockNavigatorTools
+                                                    entries={entries}
+                                                    showErrors={showErrors}
+                                                    onOpenFinder={(scope) => {
+                                                        setFinderScope(scope);
+                                                        setIsFinderOpen(true);
+                                                    }}
+                                                />
+                                            }
                                         />
                                     ) : (
                                         <BlockFields
                                             key={openBlock.id}
+                                            rootRef={openBlockRef}
                                             block={openBlock}
+                                            place={openPlace}
+                                            isHiddenByParent={openPath.slice(0, -1).some((block) => !block.visible)}
                                             hoveredIds={hoveredIds}
                                             showErrors={showErrors}
                                             actions={actions}
@@ -428,32 +420,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                         {
                             value: "seo",
                             label: "SEO",
-                            panel: (
-                                <div className={pageStyles.tabFields}>
-                                    <Field label="Meta title" description="Shown as the title in search results.">
-                                        <Input
-                                            name="metaTitle"
-                                            value={seoForm.metaTitle}
-                                            onChange={(event) => setSeoForm({ ...seoForm, metaTitle: event.target.value })}
-                                        />
-                                    </Field>
-                                    <Field label="Meta description">
-                                        <Textarea
-                                            name="metaDescription"
-                                            rows={3}
-                                            value={seoForm.metaDescription}
-                                            onChange={(event) => setSeoForm({ ...seoForm, metaDescription: event.target.value })}
-                                            showCount
-                                            maxLength={160}
-                                        />
-                                    </Field>
-                                    <div className={pageStyles.searchResult} aria-label="Search result preview">
-                                        <span className={pageStyles.searchResultUrl}>example.com/{settingsForm.path}</span>
-                                        <span className={pageStyles.searchResultTitle}>{seoForm.metaTitle}</span>
-                                        <span>{seoForm.metaDescription}</span>
-                                    </div>
-                                </div>
-                            ),
+                            panel: <PageSeoFields page={{ name: settingsForm.name, path: settingsForm.path }} form={seoForm} onChange={setSeoForm} />,
                         },
                         {
                             value: "settings",
@@ -507,7 +474,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                 onSelect={(type) => {
                     if (addTarget != null) {
                         const block = createBlock(type);
-                        history.change((current) =>
+                        setBlocks((current) =>
                             updateList(current, addTarget.parentId, (list) => [
                                 ...list.slice(0, addTarget.index),
                                 block,
@@ -722,9 +689,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The editor shows one level of blocks at a time: the page's blocks, or the fields of the open block with its nested blocks below them.
- * A click on a block in the list or in the preview opens it; the breadcrumbs and "Up one level" lead back. Pointing at a block marks it in
- * both places. Saving checks the blocks first: with an error, nothing is saved, and the first block with an error opens.
+ * The editor shows one level of blocks at a time: the page's blocks, or the open block with its nested blocks below its fields. A click
+ * on a block in the list or in the preview opens it; the breadcrumbs and "Up one level" in their own row lead back. The open block's head
+ * names its type and whether it is live, and holds its visibility, the previous and the next block, and its menu. Pointing at a block
+ * marks it in both places. Saving checks the blocks first: with an error, nothing is saved, and the first block with an error opens.
  *
  * **Rules**
  *
@@ -738,8 +706,10 @@ export const Default: Story = {
         await expect(save).toBeDisabled();
 
         await userEvent.click(canvas.getByRole("heading", { name: "Why us" }));
+        await expect(canvas.getByRole("navigation", { name: "Open block" })).toHaveTextContent("Why us");
         const heading = canvas.getByRole("textbox", { name: "Heading" });
         await expect(heading).toHaveValue("Why us");
+        await expect(canvas.getByRole("button", { name: "Previous block" })).toBeEnabled();
         await userEvent.type(heading, " – and why now");
         await expect(save).toBeEnabled();
 
@@ -771,7 +741,86 @@ export const NestedBlocksAndBulkActions: Story = {
         const bulkActions = within(canvasElement.ownerDocument.body).getByRole("toolbar", { name: "Bulk actions" });
         await expect(bulkActions).toHaveTextContent("3 teasers selected");
         await userEvent.click(within(bulkActions).getByRole("button", { name: "Hide" }));
-        await expect(canvas.getByRole("switch", { name: /Live view · 3 hidden/ })).toBeVisible();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Up one level" }));
+        await expect(canvas.getByRole("button", { name: "Hidden blocks: 3" })).toBeVisible();
+        await expect(canvas.getByRole("button", { name: /^What we offer/ })).toHaveTextContent("3 hidden inside");
+    },
+};
+
+/**
+ * The finder jumps to any block on the page: `/` or the search button beside the checkbox opens it. Without a search, it lists the
+ * page as an outline, with the hidden blocks and, after saving was tried, the blocks with errors first. Their counts beside the
+ * search button open the finder with only these blocks. Typing finds blocks on all levels; Enter opens the chosen one, with the blocks it is in in the breadcrumbs.
+ */
+export const FindABlock: Story = {
+    args: { variant: "page" },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Find a block" }));
+        const finder = canvas.getByRole("combobox", { name: "Find a block" });
+        await expect(finder).toHaveFocus();
+        await expect(canvas.getByRole("listbox", { name: "Blocks on this page" })).toHaveTextContent("Hidden blocks");
+
+        await userEvent.type(finder, "remote");
+        await expect(canvas.getByRole("option", { name: /Remote days/ })).toHaveAttribute("aria-selected", "true");
+        await userEvent.keyboard("{Enter}");
+
+        await expect(canvas.getByRole("navigation", { name: "Open block" })).toHaveTextContent("What we offer");
+        await expect(canvas.getByRole("navigation", { name: "Open block" })).toHaveTextContent("Remote days");
+        await expect(canvas.getByText("Hidden, not live")).toBeVisible();
+        await userEvent.click(canvas.getByRole("button", { name: "Hide" }));
+        await expect(canvas.getByText("Visible")).toBeVisible();
+    },
+};
+
+/**
+ * The preview shows hidden blocks faded, and highlights spaces and anchors, which the website doesn't show. The toggles in the preview's
+ * bar take either out, to judge the page as it looks live.
+ */
+export const PreviewToggles: Story = {
+    args: { variant: "page" },
+    play: async ({ canvas, canvasElement }) => {
+        const hiddenTeaser = () => canvasElement.querySelector("[data-block-type='teaser'][data-hidden]");
+        const anchor = () => canvasElement.querySelector("[data-block-type='anchor']");
+        await expect(hiddenTeaser()).not.toBeNull();
+        await expect(anchor()).not.toBeNull();
+
+        const onlyVisible = canvas.getByRole("button", { name: "Show only visible blocks" });
+        await userEvent.click(onlyVisible);
+        await expect(onlyVisible).toHaveAttribute("aria-pressed", "true");
+        await expect(hiddenTeaser()).toBeNull();
+
+        const highlights = canvas.getByRole("button", { name: "Highlight spaces and anchors" });
+        await expect(highlights).toHaveAttribute("aria-pressed", "true");
+        await userEvent.click(highlights);
+        await expect(highlights).toHaveAttribute("aria-pressed", "false");
+        await expect(anchor()).toBeNull();
+    },
+};
+
+/**
+ * The SEO tab: how the page appears in search results and as a shared link, the sitemap, its addresses, and structured data. An empty
+ * field falls back to another, which its placeholder and the previews show: the shared link takes the search result's title and
+ * description, and the page's first image. Structured data that isn't valid JSON stops saving, like an error in a block.
+ */
+export const Seo: Story = {
+    args: { variant: "page" },
+    play: async ({ canvas }) => {
+        await userEvent.click(canvas.getByRole("tab", { name: "SEO" }));
+        const sharedLink = canvas.getByLabelText("Shared link preview");
+        await expect(sharedLink).toHaveTextContent("Careers · Example Inc.");
+        await expect(sharedLink).toHaveTextContent("careers-stage.jpg");
+
+        const [metaTitle, socialTitle] = canvas.getAllByRole("textbox", { name: "Title" });
+        await userEvent.clear(metaTitle);
+        await userEvent.type(metaTitle, "Jobs in Vienna");
+        await expect(canvas.getByLabelText("Search result preview")).toHaveTextContent("Jobs in Vienna");
+        await expect(socialTitle).toHaveAttribute("placeholder", "Jobs in Vienna");
+        await expect(sharedLink).toHaveTextContent("Jobs in Vienna");
+
+        await userEvent.type(socialTitle, "Join us");
+        await expect(sharedLink).toHaveTextContent("Join us");
+        await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     },
 };
 
@@ -874,7 +923,8 @@ export const LoadingFormWithBlocks: Story = {
 };
 
 /**
- * In narrow layouts only one pane fits: the pane switch chooses between the preview and the editor.
+ * In narrow layouts only one pane fits: the pane switch chooses between the preview and the editor. A page keeps its preview next to
+ * the editor down to a narrower width than the form variants, as long as the preview still shows a phone.
  */
 export const NarrowPaneSwitch: Story = {
     args: { variant: "page" },
@@ -948,13 +998,13 @@ export const Structure: Story = {
                         {
                             title: "Preview",
                             description:
-                                "Device switch, live view without the hidden blocks; a click opens the block, the pointer marks it in the panel too.",
+                                "Device frames, responsive by default; toggles for the hidden blocks and for highlighting spaces and anchors. A click opens the block, the pointer marks it in the panel too.",
                         },
                         { title: "Resize handle", description: "Between preview and panel; drag or arrow keys, double click resets." },
                         {
                             title: "Panel",
                             description:
-                                "Tabs Blocks, SEO, Settings. One level of blocks at a time: up one level and breadcrumbs, undo and redo. Checked blocks get the bulk actions.",
+                                "Tabs Blocks, SEO, Settings. One level of blocks at a time, with up one level and breadcrumbs in their own row. Beside the checkbox: find a block (/), the hidden and invalid blocks. Checked blocks get the bulk actions.",
                         },
                         { title: "Form", description: "Fields in sections, with translate at the label." },
                     ]}

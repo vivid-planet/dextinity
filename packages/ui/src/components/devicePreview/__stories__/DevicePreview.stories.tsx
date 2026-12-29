@@ -51,7 +51,7 @@ const meta = {
         overlay: { control: false },
         loadingIndicator: { control: false },
         actions: { control: false },
-        deviceWidths: { control: "object" },
+        deviceSizes: { control: "object" },
         labels: { control: false },
         className: { control: false },
         slotProps: { control: false },
@@ -78,7 +78,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The page is laid out at the device's width and scaled down when the space is narrower.
+ * Desktop, tablet, and phone lay the page out at a typical size, in a browser window, a tablet, or a phone, and scale it down to fit.
+ * The address field shows the size and the scale.
  *
  * **Rules**
  *
@@ -102,6 +103,13 @@ export const Mobile: Story = {
 };
 
 /**
+ * Pass `devices` to offer fewer devices, and `deviceSizes` to lay the page out at other sizes, e.g. the breakpoints of the site.
+ */
+export const CustomDevices: Story = {
+    args: { device: "tablet", devices: ["desktop", "tablet", "mobile"], deviceSizes: { tablet: { width: 1024, height: 768 } } },
+};
+
+/**
  * Further actions go to the end of the toolbar.
  */
 export const WithActions: Story = {
@@ -120,7 +128,7 @@ export const WithActions: Story = {
 };
 
 /**
- * An `iframe` filling the frame previews a real page.
+ * An `iframe` filling the screen previews a real page.
  */
 export const WithIframe: Story = {
     args: {
@@ -128,21 +136,22 @@ export const WithIframe: Story = {
             <iframe
                 className={styles.siteFrame}
                 title="Preview"
-                srcDoc="<body style='margin:0;font:16px Georgia,serif;background:#fbfaf7'><div style='padding:40px'><h1>Rendered in an iframe</h1><p>The frame lays the page out at the device's width.</p></div></body>"
+                srcDoc="<body style='margin:0;font:16px Georgia,serif;background:#fbfaf7'><div style='padding:40px'><h1>Rendered in an iframe</h1><p>The page is laid out at the device's size.</p></div></body>"
             />
         ),
     },
 };
 
 /**
- * `responsive` lays the page out at the available width instead of a fixed one; offer it with `devices`.
+ * `responsive` fills the available space at full scale, without a device frame. It's a good default while editing; the devices check
+ * the page at typical sizes.
  */
 export const Responsive: Story = {
-    args: { device: "responsive", devices: ["responsive", "desktop", "tablet", "mobile"] },
+    args: { device: "responsive" },
     play: async ({ args, canvas }) => {
         await userEvent.click(canvas.getByRole("radio", { name: "Tablet" }));
         await waitFor(() => expect(args.onDeviceChange).toHaveBeenLastCalledWith("tablet"));
-        await userEvent.click(canvas.getByRole("radio", { name: "Full width" }));
+        await userEvent.click(canvas.getByRole("radio", { name: "Responsive" }));
         await waitFor(() => expect(args.onDeviceChange).toHaveBeenLastCalledWith("responsive"));
     },
 };

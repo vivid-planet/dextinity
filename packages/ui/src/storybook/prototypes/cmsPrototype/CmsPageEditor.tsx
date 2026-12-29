@@ -56,12 +56,14 @@ import {
     findFirstInvalid,
     findLocation,
     findPath,
+    firstImage,
     flattenBlocks,
     initialPageBlocks,
     insertableTypes,
     insertIntoList,
     type InsertTarget,
     type ListAddress,
+    listBlocks,
     listDefinition,
     mapBlocks,
     moveAfter,
@@ -76,6 +78,7 @@ import {
     type PreviewDevice,
     removeFromList,
     restoreRemoved,
+    shownListBlocks,
     spaceSummary,
     takesNewBlock,
     updateBlock,
@@ -118,13 +121,6 @@ function isEqual(first: unknown, second: unknown) {
     return JSON.stringify(first) === JSON.stringify(second);
 }
 
-function listBlocks(blocks: PageBlock[], { parentId, listKey }: ListAddress) {
-    if (parentId == null) {
-        return blocks;
-    }
-    return findPath(blocks, parentId)?.at(-1)?.lists[listKey] ?? [];
-}
-
 function insertionPlace(pageBlocks: PageBlock[], { address, index }: InsertTarget, type?: PageBlockType) {
     if (type != null && needsContentGroup(address, type)) {
         return "In a new content group";
@@ -163,7 +159,7 @@ function isEditableTarget(target: EventTarget | null) {
 }
 
 function siblingIds(blocks: PageBlock[], address: ListAddress, index: number) {
-    const siblings = listBlocks(blocks, address);
+    const siblings = shownListBlocks(blocks, address);
     return { previousId: siblings[index - 1]?.id, nextId: siblings[index + 1]?.id };
 }
 
@@ -411,6 +407,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             shouldFocusFields.current = true;
             open(block.id);
             setPane("editor");
+        } else {
+            pickerTarget?.anchor.focus();
         }
         closePicker();
     }
@@ -1029,7 +1027,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                             address: openLocation.address,
                                                             list: listDefinition(openLocation.address, blocks),
                                                             index: openLocation.index,
-                                                            count: listBlocks(blocks, openLocation.address).length,
+                                                            count: shownListBlocks(blocks, openLocation.address).length,
                                                             ...siblingIds(blocks, openLocation.address, openLocation.index),
                                                         }}
                                                     />
@@ -1039,7 +1037,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                     </BlockEditorContext.Provider>
                                 ),
                             },
-                            { value: "seo", label: "SEO", panel: <PageSeoFields page={page} form={seoForm} onChange={setSeoForm} /> },
+                            {
+                                value: "seo",
+                                label: "SEO",
+                                panel: <PageSeoFields page={page} pageImage={firstImage(blocks)} form={seoForm} onChange={setSeoForm} />,
+                            },
                             {
                                 value: "settings",
                                 label: "Settings",

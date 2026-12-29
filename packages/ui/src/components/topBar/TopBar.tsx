@@ -14,7 +14,7 @@ import { TopBarProvider } from "./topBarPopupPositioning";
 export interface TopBarLabels {
     /** The search trigger's text and accessible name. */
     search: string;
-    /** The menu button that opens the navigation on narrow windows. */
+    /** The menu button that opens the navigation on tablets and phones. */
     menu: string;
 }
 
@@ -54,7 +54,7 @@ export interface TopBarProps extends Omit<HTMLAttributes<HTMLElement>, "classNam
     infoMenu?: ReactNode;
     /** The user menu, usually a `UserMenu`. */
     userMenu?: ReactNode;
-    /** Shows the menu button on narrow windows. Inside `AppShell`, leave it unset: the button opens the navigation drawer. */
+    /** Shows the menu button below 1280px. Inside `AppShell`, leave it unset: the button opens the navigation drawer. */
     onMenuClick?: () => void;
     /** The built-in texts. */
     labels?: Partial<TopBarLabels>;
@@ -65,7 +65,7 @@ export interface TopBarProps extends Omit<HTMLAttributes<HTMLElement>, "classNam
 /**
  * The glass bar above the content: search, the app's own actions, scope, AI assistant, help, and user menu. It looks the same on every page; a page's own
  * back and actions belong in its `PageHeader`. The app name never appears here, only in the navigation. In an `AppShell` with an
- * `environment`, it shows the instance's label on narrow windows, where the navigation is a drawer, and only its first letter where the bar
+ * `environment`, it shows the instance's label below 1280px, where the navigation is a drawer, and only its first letter where the bar
  * is too narrow for the whole label.
  */
 export const TopBar = forwardRef<HTMLElement, TopBarProps>(function TopBar(
@@ -85,8 +85,8 @@ export const TopBar = forwardRef<HTMLElement, TopBarProps>(function TopBar(
     ref,
 ) {
     const shell = useAppShellContext();
-    // On narrow windows the navigation is a drawer, so the top bar takes over the instance's label
-    const environment = shell?.layout === "narrow" ? shell.environment : undefined;
+    // Below 1280px the navigation is a drawer, so the top bar takes over the instance's label
+    const environment = shell?.layout != null && shell.layout !== "wide" ? shell.environment : undefined;
     const labels = { ...defaultLabels, ...labelsProp };
     const onMenuClick = onMenuClickProp ?? shell?.onNavDrawerOpen;
     const searchKeyShortcuts = useAriaKeyShortcuts(searchKeyboardShortcut);

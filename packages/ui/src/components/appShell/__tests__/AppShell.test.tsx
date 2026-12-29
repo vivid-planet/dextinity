@@ -76,32 +76,6 @@ describe("AppShell", () => {
         expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(true);
     });
 
-    it("collapses the navigation on medium windows and expands it over the content, apart from the user setting", () => {
-        windowWidth = 1000;
-        const onNavCollapsedChange = vi.fn();
-        const { container } = renderShell({ onNavCollapsedChange });
-        const root = container.querySelector<HTMLElement>(".dextinityAppShell");
-
-        expect(root?.dataset.layout).toBe("medium");
-        expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(true);
-        fireEvent.keyDown(document, { key: "\\", ctrlKey: true });
-        expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(false);
-        expect(root?.hasAttribute("data-navoverlay")).toBe(true);
-        expect(onNavCollapsedChange).not.toHaveBeenCalled();
-        fireEvent.keyDown(document, { key: "Escape" });
-        expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(true);
-    });
-
-    it("moves the focus to the expand button when Escape collapses the navigation over the content", () => {
-        windowWidth = 1000;
-        renderShell();
-
-        fireEvent.keyDown(document, { key: "\\", ctrlKey: true });
-        screen.getByRole("link", { name: "Job ads" }).focus();
-        fireEvent.keyDown(document.activeElement ?? document, { key: "Escape" });
-        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Expand" }));
-    });
-
     it("toggles the navigation with Ctrl+\\ on wide windows", () => {
         windowWidth = 1440;
         const onNavCollapsedChange = vi.fn();
@@ -132,24 +106,67 @@ describe("AppShell", () => {
         expect(onNavCollapsedChange).toHaveBeenCalledWith(true);
     });
 
-    it("moves the navigation into a drawer behind the top bar's menu button on narrow windows", () => {
-        windowWidth = 600;
-        renderShell();
+    it.each([
+        ["phones", 600, "narrow"],
+        ["tablets", 1180, "medium"],
+    ])("moves the navigation into a drawer behind the top bar's menu button on %s, also when it is collapsed on wide windows", (_, width, layout) => {
+        windowWidth = width;
+        const { container } = renderShell({ navCollapsed: true });
 
+        expect(container.querySelector<HTMLElement>(".dextinityAppShell")?.dataset.layout).toBe(layout);
         expect(screen.queryByRole("navigation")).toBeNull();
-        // jsdom's viewport is always 1024px wide, so the stylesheet hides the menu button that only narrow windows show
-        act(() => screen.getByLabelText("Open navigation").click());
+        act(() => screen.getByRole("button", { name: "Open navigation" }).click());
         expect(screen.getByRole("dialog", { name: "Navigation" })).toBeTruthy();
         expect(screen.getByRole("navigation").hasAttribute("data-collapsed")).toBe(false);
     });
 
-    it("closes the navigation drawer with its close button, as the drawer can cover the whole window", async () => {
+    it("keeps the drawer closed when the window shrinks again after it was wide", () => {
+        windowWidth = 1000;
+        const renderShellElement = () => (
+            <AppShell nav={<nav />} topBar={<TopBar />}>
+                Content
+            </AppShell>
+        );
+        const { rerender } = render(renderShellElement());
+        act(() => screen.getByRole("button", { name: "Open navigation" }).click());
+        windowWidth = 1440;
+        rerender(renderShellElement());
+        windowWidth = 1000;
+        rerender(renderShellElement());
+        expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
+    });
+
+    it("closes the navigation drawer with its close button, as the drawer covers the whole window", async () => {
         windowWidth = 600;
         renderShell();
 
         act(() => screen.getByLabelText("Open navigation").click());
         act(() => screen.getByRole("button", { name: "Close navigation" }).click());
         await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull());
+    });
+
+    it("keeps the navigation's state while the drawer is closed", async () => {
+        windowWidth = 1000;
+        function StatefulNav() {
+            const [expanded, setExpanded] = useState(false);
+            return (
+                <button type="button" aria-expanded={expanded} onClick={() => setExpanded(true)}>
+                    Structured data
+                </button>
+            );
+        }
+        render(
+            <AppShell nav={<StatefulNav />} topBar={<TopBar />}>
+                Content
+            </AppShell>,
+        );
+        act(() => screen.getByRole("button", { name: "Open navigation" }).click());
+        act(() => screen.getByRole("button", { name: "Structured data" }).click());
+        act(() => screen.getByRole("button", { name: "Close navigation" }).click());
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull());
+
+        act(() => screen.getByRole("button", { name: "Open navigation" }).click());
+        expect(screen.getByRole("button", { name: "Structured data" }).getAttribute("aria-expanded")).toBe("true");
     });
 
     it("leaves out the top bar's menu button on narrow windows when there is no navigation to open", () => {
@@ -265,7 +282,7 @@ describe("AppShell", () => {
         expect(screen.getByRole("banner").textContent).not.toContain("Staging");
     });
 
-    it("moves the instance's label into the top bar on narrow windows, where the navigation is a drawer", () => {
+    it("moves the instance's label into the top bar on small windows, where the navigation is a drawer", () => {
         windowWidth = 600;
         const { container } = renderShell({ environment: { label: "Test", color: "success" } });
 

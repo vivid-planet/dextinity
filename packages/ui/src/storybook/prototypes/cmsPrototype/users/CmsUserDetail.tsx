@@ -35,7 +35,7 @@ function describeOverrides(assignment: RoleAssignment) {
 }
 
 /** The user's accesses: each a combination of sites and a role as the base, with its rights adjusted for exactly that combination. */
-function AccessPanel({ user, readOnly }: { user: CmsUser; readOnly: boolean }) {
+function AccessPanel({ user, readOnly = false }: { user: CmsUser; readOnly?: boolean }) {
     const { setRoles } = useCmsUsers();
     // A dialog closes before the next one opens, so its key changes with each opening and it starts afresh
     const [dialog, setDialog] = useState<{ assignment?: RoleAssignment } | null>(null);

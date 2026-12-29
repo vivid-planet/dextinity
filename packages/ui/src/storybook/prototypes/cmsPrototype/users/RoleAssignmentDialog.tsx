@@ -10,7 +10,17 @@ import { SegmentedControl } from "../../../../components/segmentedControl/Segmen
 import { Select } from "../../../../components/select/Select";
 import { Tooltip } from "../../../../components/tooltip/Tooltip";
 import { useCmsUsers } from "./CmsUsersContext";
-import { type ContentScope, formatScope, formatSite, getOptionLabel, getScopeSites, scopeDimensions, type Site, sites } from "./contentScope";
+import {
+    allSites,
+    type ContentScope,
+    formatScope,
+    formatSite,
+    getOptionLabel,
+    getScopeSites,
+    scopeDimensions,
+    type Site,
+    sites,
+} from "./contentScope";
 import styles from "./users.module.scss";
 import { findRole, getAssignmentGrant, permissionAreas, type PermissionOverride, type RoleAssignment, type RoleId, roles, today } from "./usersData";
 
@@ -177,18 +187,17 @@ export function RoleAssignmentDialog({
     const [overrides, setOverrides] = useState<PermissionOverride[]>(assignment?.overrides ?? []);
     const [mode, setMode] = useState<ScopeMode>(initialScope?.kind ?? "layers");
     const [layerValues, setLayerValues] = useState<Record<string, string[]>>(initialScope?.kind === "layers" ? initialScope.values : {});
-    const [siteIds, setSiteIds] = useState<string[]>(initialScope != null ? getScopeSites(initialScope).map((candidate) => candidate.id) : []);
+    const [siteIds, setSiteIds] = useState<string[]>(getScopeSites(initialScope ?? allSites).map((candidate) => candidate.id));
     const scope: ContentScope = mode === "layers" ? { kind: "layers", values: layerValues } : { kind: "sites", siteIds };
     const coveredSites = getScopeSites(scope);
     const options = roles.map((role) => ({ value: role.id, label: role.label, icon: <Icon name={role.icon} /> }));
     const role = roleId != null ? findRole(roleId) : undefined;
 
-    function changeMode(nextMode: ScopeMode) {
-        // Picking sites starts from the sites the layers cover, so switching keeps what was chosen
-        if (nextMode === "sites") {
-            setSiteIds(getScopeSites({ kind: "layers", values: layerValues }).map((candidate) => candidate.id));
-        }
-        setMode(nextMode);
+    function changeLayer(key: string, values: string[]) {
+        const nextLayerValues = { ...layerValues, [key]: values };
+        setLayerValues(nextLayerValues);
+        // Picking sites starts from the sites the layers cover. Without a change to the layers, the sites picked before stay
+        setSiteIds(getScopeSites({ kind: "layers", values: nextLayerValues }).map((candidate) => candidate.id));
     }
 
     return (
@@ -230,7 +239,7 @@ export function RoleAssignmentDialog({
                             : "For combinations the layers can't express. Sites added later aren't included."
                     }
                 >
-                    <SegmentedControl aria-label="Choose sites by" options={modeOptions} value={mode} onChange={changeMode} />
+                    <SegmentedControl aria-label="Choose sites by" options={modeOptions} value={mode} onChange={setMode} />
                 </Field>
                 {mode === "layers" ? (
                     scopeDimensions.map((dimension) => (
@@ -239,7 +248,7 @@ export function RoleAssignmentDialog({
                                 name={dimension.key}
                                 multiple
                                 value={layerValues[dimension.key] ?? []}
-                                onChange={(values) => setLayerValues((current) => ({ ...current, [dimension.key]: values }))}
+                                onChange={(values) => changeLayer(dimension.key, values)}
                                 options={dimension.options}
                                 placeholder={`All ${dimension.pluralLabel}`}
                             />

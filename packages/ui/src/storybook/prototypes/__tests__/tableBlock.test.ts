@@ -89,6 +89,12 @@ describe("undoTableChange", () => {
         ]);
     });
 
+    it("brings back the texts of a deleted row that saving dropped", () => {
+        const before = table();
+        const after = removeLine(before, "row", readTable(before).rows[1].id);
+        expect(texts(undoTableChange(withoutUnusedCells(after), before, after))).toEqual(texts(before));
+    });
+
     it("leaves nothing of pasted cells", () => {
         const before = table();
         const after = pasteCells(before, 1, 2, [["1", "2"]]);

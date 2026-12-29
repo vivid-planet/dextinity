@@ -67,10 +67,10 @@ interface PreviewProps {
     selectedId: string | null;
     hoveredId: string | null;
     device: PreviewDevice;
-    /** Leaves out hidden and unfinished blocks and the editor's marks, so the page looks as it does live. */
-    isLiveView: boolean;
+    /** Leaves out the blocks the website doesn't show. A click still opens a block. */
+    isLiveView?: boolean;
     /** Shows spaces as hatched areas and anchors by their name; without, both are left as empty as on the website. */
-    showLayoutHighlights: boolean;
+    showLayoutHighlights?: boolean;
     onSelect: (id: string) => void;
     /** Opens a block in the editor without leaving the preview. */
     onFollow: (id: string) => void;
@@ -78,7 +78,7 @@ interface PreviewProps {
     onSpaceChange: (id: string, fields: Record<string, string>, source: SpaceChangeSource) => void;
     blockRef: (id: string) => (element: HTMLElement | null) => void;
     /** Dims every block but the selected one and the blocks around it. */
-    isFocusMode: boolean;
+    isFocusMode?: boolean;
     /** The type dragged from the sidebar: the preview marks where it goes. */
     dragType: PageBlockType | null;
     /** The file dragged from the sidebar: it can also be dropped on a media block, to replace what it shows. */
@@ -110,7 +110,7 @@ interface RenderState extends PreviewProps {
     /** What dropping the dragged block or image at the pointer does. */
     drop: PreviewDrop | null;
     selectedPathIds: string[];
-    isInsideSelected: boolean;
+    isInsideSelected?: boolean;
     /** Where the last block was to be inserted: its + stays until the focus is back on it and has moved on. */
     keptInsertTarget: InsertTarget | null;
     onInsertBlur: () => void;
@@ -118,7 +118,7 @@ interface RenderState extends PreviewProps {
     galleryAspectRatio?: string;
 }
 
-function previewChildren(block: PageBlock, listKey: string, isLiveView: boolean) {
+function previewChildren(block: PageBlock, listKey: string, isLiveView = false) {
     const list = blockTypes[block.type].lists?.find(({ key }) => key === listKey);
     return list == null ? [] : shownBlocks(block, list).filter((child) => isOnWebsite(child) || !isLiveView);
 }
@@ -545,7 +545,13 @@ function TablePreview({ block, ...props }: RenderState & { block: PageBlock }) {
         const isEditing = props.editing?.id === block.id && props.editing.fieldKey === key;
         if (isRepeated) {
             // Only the first one can be edited, as the focus can't be in all of them
-            return <div data-text-field={key} className={styles.previewRichText} dangerouslySetInnerHTML={{ __html: cleanRichText(fields[key]) }} />;
+            return (
+                <div
+                    data-text-field={key}
+                    className={styles.previewRichText}
+                    dangerouslySetInnerHTML={{ __html: cleanRichText(fields[key] ?? "") }}
+                />
+            );
         }
         // An empty cell is nothing unusual, so only a new table has placeholders
         return !isEmpty && !isEditing && plainText(fields[key]) === "" ? (

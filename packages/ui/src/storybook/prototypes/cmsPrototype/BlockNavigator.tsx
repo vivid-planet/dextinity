@@ -96,7 +96,7 @@ interface BlockNavigatorProps {
     entries: OutlineEntry[];
     changedIds: Set<string>;
     /** Whether the blocks' errors are shown, i.e. after saving was tried. */
-    showErrors: boolean;
+    showErrors?: boolean;
     /** The open block and the blocks it is in below the root, outermost first; empty on the root's level. */
     openPath: PageBlock[];
     /** Where the open block's path starts: the page, or the stage with its own blocks. */

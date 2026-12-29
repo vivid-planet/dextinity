@@ -73,6 +73,7 @@ describe("links of a rich text", () => {
 
     it.each([
         ["mailto:office@example.com?subject=Hi", "office@example.com"],
+        ["mailto:100%@example.com", "100%@example.com"],
         ["tel:+431234", "+431234"],
         ["https://example.com", "https://example.com"],
         ["/contact#facts", "Contact · #facts"],

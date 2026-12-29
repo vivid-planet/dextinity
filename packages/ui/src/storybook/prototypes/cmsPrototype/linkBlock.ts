@@ -184,6 +184,15 @@ export function linkToHref(fields: Fields) {
     return `${linkHrefPrefix}${new URLSearchParams([["activeType", type], ...used])}`;
 }
 
+/** Pasted addresses aren't always encoded, and a lone `%` can't be decoded. */
+function decodeEmail(email: string) {
+    try {
+        return decodeURIComponent(email);
+    } catch {
+        return email;
+    }
+}
+
 /** Also reads the targets of pasted links. */
 export function hrefToLink(href: string | null): Fields {
     const empty = createLinkFields();
@@ -192,7 +201,7 @@ export function hrefToLink(href: string | null): Fields {
         return { ...empty, ...Object.fromEntries(new URLSearchParams(text.slice(linkHrefPrefix.length))) };
     }
     if (/^mailto:/i.test(text)) {
-        return { ...empty, activeType: "email", [linkKeys.email]: decodeURIComponent(text.slice(7).split("?")[0]) };
+        return { ...empty, activeType: "email", [linkKeys.email]: decodeEmail(text.slice(7).split("?")[0]) };
     }
     if (/^tel:/i.test(text)) {
         return { ...empty, activeType: "phone", [linkKeys.phone]: text.slice(4) };

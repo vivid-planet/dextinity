@@ -1,5 +1,6 @@
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
+    CrudMoreActionsMenu,
     FieldSet,
     FillSpace,
     FinalForm,
@@ -15,15 +16,17 @@ import {
     ToolbarItem,
     ToolbarTitleItem,
 } from "@dextinity/admin";
+import { Time } from "@dextinity/admin-icons";
 import { Card, CardContent, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { format } from "date-fns";
 import { deepEqual } from "fast-equals";
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Link as RouterLink } from "react-router";
 import ReactSplit from "react-split";
 
+import { ActionLogDialog } from "../../actionLog/actionLog/actionLogDialog/ActionLogDialog";
 import { AiModeFormToolset } from "../../aiMode/AiModeFormToolset";
 import type { AiModeFormField } from "../../aiMode/formTools";
 import { fullCropArea } from "../../common/image/cropArea";
@@ -34,6 +37,7 @@ import type { GQLDamFileAiContentType, GQLFocalPoint, GQLImageCropAreaInput, GQL
 import { useUserPermissionCheck } from "../../userPermissions/hooks/currentUser";
 import { useDamConfig, useVideoPerformanceWarning } from "../config/damConfig";
 import { useDamAcceptedMimeTypes } from "../config/useDamAcceptedMimeTypes";
+import { useDamScope } from "../config/useDamScope";
 import { useIsDamAiModeEnabled } from "../DamAiModeContext";
 import { damFileAiModeEntityName } from "../damAiModeTools";
 import { ArchivedTag } from "../DataGrid/tags/ArchivedTag";
@@ -126,6 +130,8 @@ const EditFileInner = ({ file, id, contentScopeIndicator }: EditFileInnerProps) 
     const { isVideoTooLarge } = useVideoPerformanceWarning();
     const apolloClient = useApolloClient();
     const isAllowed = useUserPermissionCheck();
+    const damScope = useDamScope();
+    const [isActionLogOpen, setIsActionLogOpen] = useState(false);
 
     const onSubmit = useCallback(
         async (values: EditFileFormValues) => {
@@ -281,6 +287,23 @@ const EditFileInner = ({ file, id, contentScopeIndicator }: EditFileInnerProps) 
                             )}
                         <FillSpace />
                         <ToolbarActions>
+                            <CrudMoreActionsMenu
+                                overallActions={[
+                                    {
+                                        label: <FormattedMessage id="dextinity.actionLogButton.title" defaultMessage="Action Log" />,
+                                        icon: <Time />,
+                                        onClick: () => setIsActionLogOpen(true),
+                                    },
+                                ]}
+                            />
+                            <ActionLogDialog
+                                entity="DamFile"
+                                entityId={file.id}
+                                name={file.name}
+                                scope={damScope}
+                                open={isActionLogOpen}
+                                onClose={() => setIsActionLogOpen(false)}
+                            />
                             <FinalFormSaveButton />
                         </ToolbarActions>
                     </Toolbar>

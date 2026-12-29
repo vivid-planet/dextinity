@@ -13,7 +13,7 @@ import { Switch } from "../../../components/switch/Switch";
 import { AssetDialog } from "./AssetDialog";
 import { useAssetLibrary } from "./assetLibrary/AssetLibraryContext";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
-import { assetHref, findImage, findVideo, isMediaAsset, takeLibraryAsset } from "./blockAssets";
+import { assetHref, findImage, findVideo, isLargeVideo, isPixelImage, selectableAssets, takeLibraryAsset } from "./blockAssets";
 import type { Asset } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import {
@@ -46,14 +46,28 @@ interface MediaBlockFieldsProps {
     dragAsset: LibraryAsset | null;
     /** Shows the dropped file in the block, as an image or a video. */
     onDropMedia: (asset: LibraryAsset) => void;
+    /** Moves the entered link to the other video service, which can be undone. */
+    onMoveVideo: (fields: Record<string, string>, message: string) => void;
 }
 
 /** Marks its content as a place for the dragged file. */
-function AssetDropArea({ isPossible, onDrop, children }: { isPossible: boolean; onDrop: () => void; children: ReactNode }) {
+function AssetDropArea({
+    isPossible,
+    isNeeded = false,
+    onDrop,
+    children,
+}: {
+    isPossible: boolean;
+    /** Whether the website shows the block only with this file. */
+    isNeeded?: boolean;
+    onDrop: () => void;
+    children: ReactNode;
+}) {
     const [isOver, setIsOver] = useState(false);
     return (
         <div
             className={styles.assetDropArea}
+            data-needed={isNeeded ? "" : undefined}
             data-drop={isPossible ? (isOver ? "over" : "possible") : undefined}
             onDragOver={(event) => {
                 if (isPossible) {
@@ -79,9 +93,12 @@ function AssetPicker({
     kind,
     value,
     placeholder,
+    isPossible = () => true,
     onChange,
 }: {
     kind: "image" | "video";
+    /** Limits the files to choose from. */
+    isPossible?: (asset: Asset) => boolean;
     value: Asset | null;
     placeholder: string;
     onChange: (id: string) => void;
@@ -103,9 +120,7 @@ function AssetPicker({
                     open={isDialogOpen}
                     onOpenChange={setIsDialogOpen}
                     kind={kind}
-                    files={
-                        kind === "video" ? assets.filter((asset) => asset.kind === "video" && isMediaAsset(asset)).map(takeLibraryAsset) : undefined
-                    }
+                    files={selectableAssets(assets, kind).filter(isPossible)}
                     value={value}
                     onChange={(asset) => onChange(asset.id)}
                 />
@@ -128,14 +143,17 @@ function altTextInfo(image: Asset | null) {
     );
 }
 
-function captionsInfo(video: Asset | null, isDecorative: boolean) {
-    if (video == null || isDecorative) {
+function videoInfo(video: Asset | null, isDecorative: boolean) {
+    if (video == null) {
         return undefined;
     }
     const hasCaptions = (video.captions ?? []).length > 0;
     return (
         <>
-            {hasCaptions ? `Captions: ${video.captions?.join(", ")}` : "No captions, so people who can’t hear the video miss what is said"} ·{" "}
+            {isLargeVideo(video) && `Large file (${video.size}): it’s delivered without optimization, so it may load slowly. `}
+            {!isDecorative &&
+                (hasCaptions ? `Captions: ${video.captions?.join(", ")}` : "No captions, so people who can’t hear the video miss what is said")}
+            {!isDecorative && " · "}
             <Link href={assetHref(video)}>Edit in Assets</Link>
         </>
     );
@@ -147,12 +165,12 @@ function VideoFileField({ id, fields, onChange, dragAsset, onDropMedia }: MediaB
     const { isDecorative } = videoOptions(fields, "damVideo");
     const isMissingCaptions = video != null && !isDecorative && (video.captions ?? []).length === 0;
     return (
-        <AssetDropArea isPossible={dragAsset != null} onDrop={() => dragAsset != null && onDropMedia(dragAsset)}>
+        <AssetDropArea isNeeded isPossible={dragAsset != null} onDrop={() => dragAsset != null && onDropMedia(dragAsset)}>
             <Field
                 controlId={`${id}-video`}
                 label="Video file"
-                description={captionsInfo(video, isDecorative)}
-                state={isMissingCaptions ? "warning" : "default"}
+                description={videoInfo(video, isDecorative)}
+                state={isMissingCaptions || (video != null && isLargeVideo(video)) ? "warning" : "default"}
             >
                 <AssetPicker kind="video" value={video} placeholder="No video" onChange={(videoId) => onChange({ ...fields, [key]: videoId })} />
             </Field>
@@ -164,7 +182,7 @@ function ImageField({ id, fields, onChange, dragAsset, onDropMedia }: MediaBlock
     const key = mediaSourceKeys.image;
     const image = findImage(fields[key]);
     return (
-        <AssetDropArea isPossible={dragAsset != null} onDrop={() => dragAsset != null && onDropMedia(dragAsset)}>
+        <AssetDropArea isNeeded isPossible={dragAsset != null} onDrop={() => dragAsset != null && onDropMedia(dragAsset)}>
             <Field controlId={`${id}-image`} label="Image" description={altTextInfo(image)}>
                 <AssetPicker kind="image" value={image} placeholder="No image" onChange={(imageId) => onChange({ ...fields, [key]: imageId })} />
             </Field>
@@ -177,18 +195,19 @@ function EmbeddedVideoField({
     fields,
     showErrors,
     onChange,
-}: Pick<MediaBlockFieldsProps, "fields" | "showErrors" | "onChange"> & { type: "youTubeVideo" | "vimeoVideo" }) {
+    onMoveVideo,
+}: Pick<MediaBlockFieldsProps, "fields" | "showErrors" | "onChange" | "onMoveVideo"> & { type: "youTubeVideo" | "vimeoVideo" }) {
     // A link being typed isn't wrong yet
-    const [wasLeft, setWasLeft] = useState(false);
+    const [leftType, setLeftType] = useState<VideoType | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const key = mediaSourceKeys[type];
     const service = mediaTypeLabels[type];
     const value = fields[key];
     const suggestedType = suggestedVideoType(fields);
-    const canShowError = showErrors || wasLeft;
+    const canShowError = showErrors || leftType === type;
     const error = canShowError && suggestedType == null ? validateMedia(fields)[key] : undefined;
     return (
-        <div className={styles.embeddedVideo}>
+        <div className={styles.embeddedVideo} data-needed="">
             <Field
                 label={`${service} link or video ID`}
                 description={type === "youTubeVideo" ? "For example https://www.youtube.com/watch?v=…" : "For example https://vimeo.com/123456789"}
@@ -202,7 +221,7 @@ function EmbeddedVideoField({
                     autoComplete="off"
                     value={value}
                     onChange={(event) => onChange({ ...fields, [key]: event.target.value })}
-                    onBlur={() => setWasLeft(true)}
+                    onBlur={() => setLeftType(type)}
                 />
             </Field>
             {suggestedType != null && (
@@ -211,7 +230,7 @@ function EmbeddedVideoField({
                     color="secondary"
                     size="small"
                     onClick={() => {
-                        onChange(moveToVideoType(fields, type, suggestedType));
+                        onMoveVideo(moveToVideoType(fields, type, suggestedType), `Used as ${mediaTypeLabels[suggestedType]} video`);
                         // The button is gone then, the link is still in the same input
                         inputRef.current?.focus();
                     }}
@@ -234,7 +253,7 @@ function VideoOptionFields({ type, fields, onChange }: Pick<MediaBlockFieldsProp
             ? "Has no effect with a preview image: the video starts with a click."
             : "The video starts by itself, without sound.",
         loop: "The video starts again when it ends.",
-        showControls: "Play, pause, and volume.",
+        showControls: options.showControls ? "Play, pause, and volume." : "The website only shows a pause button.",
         isDecorative: options.showControls ? "Only without controls." : "Hides the video from screen readers.",
     };
     const labels: Record<VideoOption, string> = {
@@ -287,9 +306,12 @@ function PreviewImageField({
     const key = previewImageKey(type);
     const change = (imageId: string) => onChange({ ...fields, [key]: imageId });
     return (
-        <AssetDropArea isPossible={dragAsset?.kind === "image"} onDrop={() => dragAsset != null && change(takeLibraryAsset(dragAsset).id)}>
+        <AssetDropArea
+            isPossible={dragAsset?.kind === "image" && isPixelImage(dragAsset)}
+            onDrop={() => dragAsset != null && change(takeLibraryAsset(dragAsset).id)}
+        >
             <Field label="Preview image" description="Shown until someone starts the video with a click.">
-                <AssetPicker kind="image" value={findImage(fields[key])} placeholder="No preview image" onChange={change} />
+                <AssetPicker kind="image" value={findImage(fields[key])} placeholder="No preview image" isPossible={isPixelImage} onChange={change} />
             </Field>
         </AssetDropArea>
     );

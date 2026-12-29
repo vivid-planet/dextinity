@@ -422,7 +422,7 @@
             content: "";
             position: absolute;
             inset: 0;
-            background: repeating-linear-gradient(-45deg, rgb(0 0 0 / 7%) 0 6px, transparent 6px 12px);
+            background: repeating-linear-gradient(-45deg, var(--preview-stripe, rgb(0 0 0 / 7%)) 0 6px, transparent 6px 12px);
             pointer-events: none;
         }
 
@@ -457,6 +457,9 @@
 
     // Dark, so everything inside is shown inverted
     &[data-background="Background 4"] {
+        --preview-stripe: rgb(255 255 255 / 18%);
+        --preview-stripe-gap: rgb(255 255 255 / 6%);
+
         background-color: #16181d;
         color: #fff;
     }
@@ -496,19 +499,25 @@
     z-index: 2;
     inset-block-start: 4px;
     inset-inline-end: 4px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: linear-gradient(var(--dextinity-color-warning-soft) 0 0), #fff;
-    color: var(--dextinity-color-warning-text);
+    max-inline-size: calc(100% - 8px);
+    padding: 1px 8px;
+    border-radius: 10px;
+
+    // Fixed colors, because the website doesn't follow the color scheme of the CMS
+    background: #fcf2e1;
+    color: #7c4607;
     font-family: system-ui, sans-serif;
     font-size: 11px;
     line-height: 1.5;
-    white-space: nowrap;
     pointer-events: none;
 
-    // Beside a button, which is too small for it
-    .previewBlock[data-type="callToAction"] > & {
-        inset-inline: calc(100% + 8px) auto;
+    // Below a button or an anchor, which are too small for it
+    .previewBlock[data-type="callToAction"] > &,
+    .previewBlock[data-type="anchor"] > & {
+        inset-block-start: calc(100% + 2px);
+        inset-inline: 0 auto;
+        inline-size: max-content;
+        max-inline-size: 240px;
     }
 }
 
@@ -527,7 +536,11 @@
     transition: block-size var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
 
     &[data-mode="fixed"] {
-        background: repeating-linear-gradient(-45deg, rgb(0 0 0 / 9%) 0 4px, rgb(0 0 0 / 3%) 4px 8px);
+        background: repeating-linear-gradient(
+            -45deg,
+            var(--preview-stripe, rgb(0 0 0 / 9%)) 0 4px,
+            var(--preview-stripe-gap, rgb(0 0 0 / 3%)) 4px 8px
+        );
         box-shadow: none;
     }
 
@@ -687,6 +700,19 @@
         inline-size: 24px;
         block-size: 24px;
     }
+}
+
+// The website's only control of a video without controls
+.previewVideoPause {
+    position: absolute;
+    inset-block-end: 8px;
+    inset-inline-start: 8px;
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 65%);
 }
 
 .previewVideoControls {
@@ -1675,6 +1701,10 @@
         background: var(--dextinity-color-warning-soft);
         color: inherit;
     }
+}
+
+.navigatorText .navigatorMissing {
+    color: var(--dextinity-color-warning-text);
 }
 
 .navigatorCount {

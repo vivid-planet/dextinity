@@ -143,7 +143,7 @@ export function suggestedVideoType(fields: Fields): "youTubeVideo" | "vimeoVideo
     return null;
 }
 
-/** Moves the entered link to the other video service, with the options and preview image chosen so far. */
+/** Moves the entered link to the other video service, with the options and, if there is one, the preview image chosen so far. */
 export function moveToVideoType(fields: Fields, from: VideoType, to: VideoType): Fields {
     const moved = Object.fromEntries(Object.entries(videoOptions(fields, from)).map(([option, isOn]) => [`${to}.${option}`, isOn ? "true" : ""]));
     return {
@@ -152,7 +152,7 @@ export function moveToVideoType(fields: Fields, from: VideoType, to: VideoType):
         activeType: to,
         [mediaSourceKeys[to]]: fields[mediaSourceKeys[from]].trim(),
         [mediaSourceKeys[from]]: "",
-        [previewImageKey(to)]: fields[previewImageKey(from)],
+        [previewImageKey(to)]: fields[previewImageKey(from)] || fields[previewImageKey(to)],
     };
 }
 

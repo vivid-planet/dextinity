@@ -56,6 +56,8 @@ export interface PageBlockActions {
     insertDragged: (address: ListAddress, index: number, list: BlockListDefinition) => void;
     /** Shows a file of the asset library in a media block. */
     replaceMedia: (id: string, asset: LibraryAsset) => void;
+    /** Changes several fields of a block at once, with a toast to undo it. */
+    changeFieldsUndoable: (id: string, fields: Record<string, string>, message: string) => void;
     reorder: (address: ListAddress, fromIndex: number, toIndex: number) => void;
     duplicate: (address: ListAddress, ids: string[]) => void;
     copy: (blocks: PageBlock[]) => void;
@@ -390,13 +392,23 @@ function BlockFieldControl({
     const { showErrors } = useBlockEditor();
     const value = block.fields[field.key] ?? "";
     const name = `${block.id}-${field.key}`;
+    // Where typing goes on after adding the block
+    const needed = field.isNeeded === true ? "" : undefined;
     let control: ReactNode;
     switch (field.kind) {
         case "text":
-            control = <Input name={name} value={value} onChange={(event) => onChange(event.target.value)} />;
+            control = <Input name={name} data-needed={needed} value={value} onChange={(event) => onChange(event.target.value)} />;
             break;
         case "textarea":
-            control = <Textarea name={name} rows={field.key === "text" ? 6 : 3} value={value} onChange={(event) => onChange(event.target.value)} />;
+            control = (
+                <Textarea
+                    name={name}
+                    data-needed={needed}
+                    rows={field.key === "text" ? 6 : 3}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            );
             break;
         case "select":
             control = <Select name={name} value={value} onChange={(next) => onChange(next ?? "")} options={field.options} />;
@@ -590,6 +602,7 @@ export function PageBlockFields({ block, place, isHiddenByParent }: { block: Pag
                     dragAsset={dragAsset}
                     onChange={(fields) => actions.changeFields(block.id, fields)}
                     onDropMedia={(asset) => actions.replaceMedia(block.id, asset)}
+                    onMoveVideo={(fields, message) => actions.changeFieldsUndoable(block.id, fields, message)}
                 />
             )}
             {shownFields.map((field) => (

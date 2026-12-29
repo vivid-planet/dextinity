@@ -77,6 +77,11 @@ describe("suggestedVideoType", () => {
         expect(videoOptions(moved, "vimeoVideo").loop).toBe(true);
         expect(mediaSummary(moved)).toBe("Vimeo · 76979871");
     });
+
+    it("keeps the other service's preview image when the moved video has none", () => {
+        const fields = { ...youTube("https://vimeo.com/76979871"), "vimeoVideo.previewImage": "home-stage" };
+        expect(moveToVideoType(fields, "youTubeVideo", "vimeoVideo")["vimeoVideo.previewImage"]).toBe("home-stage");
+    });
 });
 
 describe("missingMedia and validateMedia", () => {
@@ -85,6 +90,10 @@ describe("missingMedia and validateMedia", () => {
         expect(missingMedia(createMediaFields())).toBe("Image missing");
         expect(validateMedia(youTube(""))).toEqual({});
         expect(missingMedia(youTube(""))).toBe("YouTube link missing");
+    });
+
+    it("know files of the asset library that weren't chosen since the page was loaded", () => {
+        expect(missingMedia({ ...createMediaFields(), activeType: "damVideo", "damVideo.damFileId": "library:customer-story" })).toBeUndefined();
     });
 
     it("check only the shown type", () => {

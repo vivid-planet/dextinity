@@ -204,6 +204,7 @@ export interface Asset {
     duration?: string;
     badges?: AssetThumbnailBadge[];
     size: string;
+    bytes?: number;
     dimensions?: string;
     uploaded: string;
     alt?: string;

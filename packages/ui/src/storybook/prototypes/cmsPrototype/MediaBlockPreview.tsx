@@ -39,6 +39,11 @@ function VideoPreview({ fields, type }: { fields: Record<string, string>; type: 
                     <Icon name="play" />
                 </span>
             )}
+            {!showControls && !hasPreviewImage && (
+                <span className={styles.previewVideoPause}>
+                    <Icon name="pause" />
+                </span>
+            )}
             {showControls && !hasPreviewImage && (
                 <span className={styles.previewVideoControls}>
                     <Icon name={isWaiting ? "play" : "pause"} />

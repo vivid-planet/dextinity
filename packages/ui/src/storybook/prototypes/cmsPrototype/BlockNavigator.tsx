@@ -67,6 +67,16 @@ function highlight(text: string, words: string[]): ReactNode {
     return text.split(pattern).map((part, index) => (index % 2 === 1 ? <mark key={index}>{part}</mark> : part));
 }
 
+/** A mark at the end of a block's row, with its meaning for screen readers. */
+function NavigatorMark({ icon, label }: { icon: ReactNode; label: string }) {
+    return (
+        <>
+            {icon}
+            <span className={styles.visuallyHidden}>{label}</span>
+        </>
+    );
+}
+
 interface BlockNavigatorProps {
     entries: OutlineEntry[];
     changedIds: Set<string>;
@@ -284,6 +294,7 @@ export function BlockNavigator({
                             const { block, ancestors } = option.entry;
                             const title = blockTitle(block);
                             const label = blockLabel(block);
+                            const missing = isIncomplete(option.entry) ? missingContent(block) : undefined;
                             const isHiddenByParent = ancestors.some((ancestor) => !ancestor.visible);
                             return (
                                 <Fragment key={block.id}>
@@ -305,6 +316,12 @@ export function BlockNavigator({
                                         <span className={styles.navigatorText}>
                                             <strong>{highlight(title, words)}</strong>
                                             <span>
+                                                {missing != null && (
+                                                    <span className={styles.navigatorMissing}>
+                                                        <span className={styles.visuallyHidden}>Not on the website: </span>
+                                                        {missing} ·{" "}
+                                                    </span>
+                                                )}
                                                 {isBrowsing
                                                     ? title !== label
                                                         ? label
@@ -312,10 +329,12 @@ export function BlockNavigator({
                                                     : ["Page", ...ancestors.map(blockLabel), label].join(" › ")}
                                             </span>
                                         </span>
-                                        {!block.visible && <Icon name="eye-off" />}
-                                        {isIncomplete(option.entry) && <Icon name="pencil-line" />}
-                                        {showErrors && hasOwnError(option.entry) && <span className={styles.navigatorErrorDot} />}
-                                        {changedIds.has(block.id) && <span className={styles.changedDot} />}
+                                        {!block.visible && <NavigatorMark icon={<Icon name="eye-off" />} label="Hidden" />}
+                                        {missing != null && <Icon name="pencil-line" />}
+                                        {showErrors && hasOwnError(option.entry) && (
+                                            <NavigatorMark icon={<span className={styles.navigatorErrorDot} />} label="Has errors" />
+                                        )}
+                                        {changedIds.has(block.id) && <NavigatorMark icon={<span className={styles.changedDot} />} label="Changed" />}
                                     </li>
                                 </Fragment>
                             );

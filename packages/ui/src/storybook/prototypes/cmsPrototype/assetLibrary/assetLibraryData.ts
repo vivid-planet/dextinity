@@ -186,7 +186,10 @@ function image(input: AssetInput & { width: number; height: number; variant?: nu
     };
 }
 
-function video(input: AssetInput & { duration: number; captions?: string[]; width?: number; height?: number }, index: number): LibraryAsset {
+function video(
+    input: AssetInput & { duration: number; captions?: string[]; bytes?: number; width?: number; height?: number },
+    index: number,
+): LibraryAsset {
     nextHue = (nextHue + 47) % 360;
     const { width = 1920, height = 1080 } = input;
     return {
@@ -197,7 +200,7 @@ function video(input: AssetInput & { duration: number; captions?: string[]; widt
         height,
         duration: input.duration,
         captions: input.captions,
-        bytes: input.duration * 1_450_000,
+        bytes: input.bytes ?? input.duration * 1_450_000,
     };
 }
 
@@ -369,6 +372,7 @@ const inputs: ((index: number) => LibraryAsset)[] = [
                 folderId: "video",
                 duration: 84,
                 captions: ["English", "German"],
+                bytes: 8_400_000,
                 usages: uses(["products", "Stage"], ["cms", "Two columns"]),
             },
             index,

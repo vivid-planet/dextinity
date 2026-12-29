@@ -770,7 +770,7 @@ export function initialPageBlocks(pageLabel: string): PageBlock[] {
         contentGroup("Background 4", [
             space("l"),
             newBlock("heading", { eyebrow: "Product tour", headline: "See it in action" }),
-            newBlock("media", { activeType: "damVideo", "damVideo.damFileId": "video" }),
+            newBlock("media", { activeType: "damVideo", "damVideo.damFileId": "library:product-tour" }),
             space("l"),
         ]),
         contentGroup("Background 1", [

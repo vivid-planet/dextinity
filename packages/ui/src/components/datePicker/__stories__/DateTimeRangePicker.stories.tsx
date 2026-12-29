@@ -207,6 +207,8 @@ export const DisabledDates: Story = {
         const grid = await screen.findByRole("grid", { name: "August 2027" });
         await expect(within(grid).getByRole("button", { name: "Saturday, 7 August 2027" })).toHaveAttribute("aria-disabled", "true");
         await userEvent.keyboard("{Escape}");
+        const start = canvas.getByRole("textbox", { name: "Availability Start" });
+        await waitFor(() => expect(start).toHaveFocus());
 
         const end = canvas.getByRole("textbox", { name: "Availability End" });
         await userEvent.clear(end);
@@ -218,7 +220,6 @@ export const DisabledDates: Story = {
         await userEvent.keyboard("{Escape}");
         await expect(end).toHaveValue("06/08/2027");
 
-        const start = canvas.getByRole("textbox", { name: "Availability Start" });
         await userEvent.clear(start);
         await userEvent.type(start, "09/08/2027");
         await userEvent.tab();

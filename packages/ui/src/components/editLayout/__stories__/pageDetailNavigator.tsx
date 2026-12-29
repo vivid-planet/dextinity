@@ -350,12 +350,10 @@ export function BlockNavigator({
 
 interface BlockNavigatorToolsProps extends Pick<BlockNavigatorProps, "entries" | "showErrors"> {
     onOpenFinder: (scope: FinderScope | null) => void;
-    /** The editor's own options, e.g. undo and redo. */
-    menu: ReactNode;
 }
 
-/** Beside the checkbox of the page's blocks: the finder's button, the number of hidden and of invalid blocks, each opening the finder limited to them, and the editor's menu. */
-export function BlockNavigatorTools({ entries, showErrors, onOpenFinder, menu }: BlockNavigatorToolsProps) {
+/** Beside the checkbox of the page's blocks: the finder's button, and the number of hidden and of invalid blocks, each opening the finder limited to them. */
+export function BlockNavigatorTools({ entries, showErrors, onOpenFinder }: BlockNavigatorToolsProps) {
     const counts = countScopes(entries, showErrors);
     const statusScopes = scopes.filter(({ value }) => counts[value] > 0);
     return (
@@ -378,7 +376,6 @@ export function BlockNavigatorTools({ entries, showErrors, onOpenFinder, menu }:
                     </button>
                 </Tooltip>
             ))}
-            {menu}
         </>
     );
 }

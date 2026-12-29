@@ -11,12 +11,9 @@ import { Button } from "../../button/Button";
 import { DevicePreview, type DevicePreviewDevice } from "../../devicePreview/DevicePreview";
 import { Field } from "../../field/Field";
 import { Icon } from "../../icon/Icon";
-import { IconButton } from "../../iconButton/IconButton";
 import { Input } from "../../input/Input";
 import { useKeyboardShortcut } from "../../keyboardShortcut/useKeyboardShortcut";
 import { KeyValueList } from "../../keyValueList/KeyValueList";
-import { Menu } from "../../menu/Menu";
-import { MenuItem } from "../../menu/MenuItem";
 import { PageHeader, type PageHeaderAction } from "../../pageHeader/PageHeader";
 import { Panel } from "../../panel/Panel";
 import { SaveState, type SaveStateValue } from "../../saveState/SaveState";
@@ -52,7 +49,6 @@ import {
     PagePreview,
     removeBlocks,
     restoreBlocks,
-    type SampleBlock,
     updateBlocks,
     updateList,
 } from "./pageDetailStoryParts";
@@ -183,41 +179,6 @@ interface SettingsForm {
 
 const initialSettingsForm: SettingsForm = { name: "Careers", path: "careers", template: "content", isInMenu: true };
 
-/** The blocks with undo and redo. Typing into one field is one step, not one per key. */
-function useBlockHistory() {
-    const [history, setHistory] = useState({ blocks: initialPageBlocks, past: [] as SampleBlock[][], future: [] as SampleBlock[][], lastKey: "" });
-    return {
-        blocks: history.blocks,
-        canUndo: history.past.length > 0,
-        canRedo: history.future.length > 0,
-        change: (update: (blocks: SampleBlock[]) => SampleBlock[], key = "") =>
-            setHistory((current) => ({
-                blocks: update(current.blocks),
-                past: key !== "" && key === current.lastKey ? current.past : [...current.past, current.blocks],
-                future: [],
-                lastKey: key,
-            })),
-        endStep: () => setHistory((current) => ({ ...current, lastKey: "" })),
-        undo: () =>
-            setHistory((current) =>
-                current.past.length === 0
-                    ? current
-                    : {
-                          blocks: current.past[current.past.length - 1],
-                          past: current.past.slice(0, -1),
-                          future: [current.blocks, ...current.future],
-                          lastKey: "",
-                      },
-            ),
-        redo: () =>
-            setHistory((current) =>
-                current.future.length === 0
-                    ? current
-                    : { blocks: current.future[0], past: [...current.past, current.blocks], future: current.future.slice(1), lastKey: "" },
-            ),
-    };
-}
-
 /**
  * The page detail: the blocks, SEO and settings of a page in one editor with one save state, next to a preview that follows every change.
  */
@@ -225,8 +186,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const [pane, setPane] = useState<Pane>(initialPane);
     const [tab, setTab] = useState("blocks");
     const [panelWidth, setPanelWidth] = useState<number>();
-    const history = useBlockHistory();
-    const { blocks } = history;
+    const [blocks, setBlocks] = useState(initialPageBlocks);
     const [savedBlocks, setSavedBlocks] = useState(blocks);
     const [seoForm, setSeoForm] = useState(initialSeoForm);
     const [savedSeoForm, setSavedSeoForm] = useState(seoForm);
@@ -240,7 +200,6 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const [isFinderOpen, setIsFinderOpen] = useState(false);
     const [finderScope, setFinderScope] = useState<FinderScope | null>(null);
     const openBlockRef = useRef<HTMLDivElement>(null);
-    const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
     const { toasts, add: addToast, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast });
     const isDirty = blocks !== savedBlocks || seoForm !== savedSeoForm || settingsForm !== savedSettingsForm;
@@ -283,8 +242,6 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
             return;
         }
         setSavedBlocks(blocks);
-        // Typing on in the same field after saving is a new step, so undo returns to the saved page
-        history.endStep();
         setSavedSeoForm(seoForm);
         setSavedSettingsForm(settingsForm);
         setIsSaving(true);
@@ -297,26 +254,6 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
             save();
         }
     });
-    // The history holds only the blocks, so in the other tabs and in the finder the shortcuts keep the undo of the text field
-    const isEditingBlocks = tab === "blocks" && !isFinderOpen;
-    useKeyboardShortcut("mod+z", history.undo, { enabled: isEditingBlocks && history.canUndo });
-    useKeyboardShortcut("mod+shift+z", history.redo, { enabled: isEditingBlocks && history.canRedo });
-
-    const optionsMenu = (
-        <Menu
-            open={isOptionsMenuOpen}
-            onOpenChange={setIsOptionsMenuOpen}
-            placement="bottom-end"
-            trigger={
-                <IconButton variant="text" color="secondary" size="small" aria-label="Editor options">
-                    <Icon name="more-horizontal" />
-                </IconButton>
-            }
-        >
-            <MenuItem label="Undo" icon={<Icon name="undo" />} keyboardShortcut="mod+z" disabled={!history.canUndo} onClick={history.undo} />
-            <MenuItem label="Redo" icon={<Icon name="redo" />} keyboardShortcut="mod+shift+z" disabled={!history.canRedo} onClick={history.redo} />
-        </Menu>
-    );
 
     function listOf(parentId: string | null) {
         return parentId == null ? blocks : (findPath(blocks, parentId)?.at(-1)?.children ?? []);
@@ -325,15 +262,14 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
     const actions: BlockEditorActions = {
         open,
         add: (parentId, index) => setAddTarget({ parentId, index }),
-        move: (parentId, fromIndex, toIndex) =>
-            history.change((current) => updateList(current, parentId, (list) => moveBlock(list, fromIndex, toIndex))),
+        move: (parentId, fromIndex, toIndex) => setBlocks((current) => updateList(current, parentId, (list) => moveBlock(list, fromIndex, toIndex))),
         // The toast's Undo reverses only its own action, since the page may have changed again while the toast is shown
         duplicate: (parentId, ids) => {
             const copies = copyBlocks(listOf(parentId), ids);
             const copyIds = [...copies.values()].map((block) => block.id);
             undoToast.perform({
-                run: () => history.change((current) => updateList(current, parentId, (list) => insertCopies(list, copies))),
-                undo: () => history.change((current) => updateList(current, parentId, (list) => removeBlocks(list, copyIds))),
+                run: () => setBlocks((current) => updateList(current, parentId, (list) => insertCopies(list, copies))),
+                undo: () => setBlocks((current) => updateList(current, parentId, (list) => removeBlocks(list, copyIds))),
                 message: ids.length === 1 ? "Block duplicated" : `${ids.length} blocks duplicated`,
                 icon: <Icon name="duplicate" />,
             });
@@ -341,19 +277,16 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
         remove: (parentId, ids) => {
             const previousList = listOf(parentId);
             undoToast.perform({
-                run: () => history.change((current) => updateList(current, parentId, (list) => removeBlocks(list, ids))),
-                undo: () => history.change((current) => updateList(current, parentId, (list) => restoreBlocks(list, previousList, ids))),
+                run: () => setBlocks((current) => updateList(current, parentId, (list) => removeBlocks(list, ids))),
+                undo: () => setBlocks((current) => updateList(current, parentId, (list) => restoreBlocks(list, previousList, ids))),
                 message: ids.length === 1 ? "Block deleted" : `${ids.length} blocks deleted`,
                 undoneMessage: ids.length === 1 ? "Block restored" : `${ids.length} blocks restored`,
                 icon: <Icon name="trash" />,
             });
         },
-        setVisible: (ids, visible) => history.change((current) => updateBlocks(current, ids, (block) => ({ ...block, visible }))),
+        setVisible: (ids, visible) => setBlocks((current) => updateBlocks(current, ids, (block) => ({ ...block, visible }))),
         changeField: (id, key, value) =>
-            history.change(
-                (current) => updateBlocks(current, [id], (block) => ({ ...block, fields: { ...block.fields, [key]: value } })),
-                `${id}:${key}`,
-            ),
+            setBlocks((current) => updateBlocks(current, [id], (block) => ({ ...block, fields: { ...block.fields, [key]: value } }))),
         hover: setHoveredId,
     };
 
@@ -465,7 +398,6 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                                                         setFinderScope(scope);
                                                         setIsFinderOpen(true);
                                                     }}
-                                                    menu={optionsMenu}
                                                 />
                                             }
                                         />
@@ -541,7 +473,7 @@ function PageDetail({ loading, stickyHeader, initialPane = "editor" }: { loading
                 onSelect={(type) => {
                     if (addTarget != null) {
                         const block = createBlock(type);
-                        history.change((current) =>
+                        setBlocks((current) =>
                             updateList(current, addTarget.parentId, (list) => [
                                 ...list.slice(0, addTarget.index),
                                 block,
@@ -1071,7 +1003,7 @@ export const Structure: Story = {
                         {
                             title: "Panel",
                             description:
-                                "Tabs Blocks, SEO, Settings. One level of blocks at a time, with up one level and breadcrumbs in their own row. Beside the checkbox: find a block (/), the hidden and invalid blocks, undo and redo in the menu. Checked blocks get the bulk actions.",
+                                "Tabs Blocks, SEO, Settings. One level of blocks at a time, with up one level and breadcrumbs in their own row. Beside the checkbox: find a block (/), the hidden and invalid blocks. Checked blocks get the bulk actions.",
                         },
                         { title: "Form", description: "Fields in sections, with translate at the label." },
                     ]}

@@ -17,8 +17,6 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const undoKeys = navigator.platform.startsWith("Mac") ? "{Meta>}z{/Meta}" : "{Control>}z{/Control}";
-
 export const ResizeEditorWithLimitsInRem: Story = {
     decorators: [
         (Story) => (
@@ -59,42 +57,6 @@ export const UndoOfADeletionKeepsLaterChanges: Story = {
         await expect(canvas.getByRole("textbox", { name: "Heading" })).toHaveValue("Why us!");
         await userEvent.click(canvas.getByRole("button", { name: "Up one level" }));
         await expect(canvas.getByRole("list", { name: "Blocks" })).toHaveTextContent(/What we offer.*Open positions.*Apply now/);
-    },
-};
-
-export const UndoReturnsToTheSavedPage: Story = {
-    play: async ({ canvas, canvasElement }) => {
-        await userEvent.click(canvas.getByRole("button", { name: /^Apply now/ }));
-        const link = canvas.getByRole("textbox", { name: "Link" });
-        const save = canvas.getByRole("button", { name: "Save" });
-        await userEvent.type(link, "/apply");
-        await userEvent.click(save);
-        await waitFor(() => expect(save).toBeDisabled());
-        await userEvent.type(link, "-now");
-        await userEvent.click(canvas.getByRole("button", { name: "Up one level" }));
-        await userEvent.click(canvas.getByRole("button", { name: "Editor options" }));
-        await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: /^Undo/ }));
-        await userEvent.click(canvas.getByRole("button", { name: /^Apply now/ }));
-        await expect(canvas.getByRole("textbox", { name: "Link" })).toHaveValue("/apply");
-        await expect(save).toBeDisabled();
-    },
-};
-
-export const UndoShortcutOutsideTheBlocksKeepsThem: Story = {
-    play: async ({ canvas }) => {
-        await userEvent.click(canvas.getByRole("heading", { name: "Why us" }));
-        const heading = canvas.getByRole("textbox", { name: "Heading" });
-        await userEvent.type(heading, "!");
-
-        await userEvent.click(canvas.getByRole("tab", { name: "SEO" }));
-        await userEvent.click(canvas.getAllByRole("textbox", { name: "Title" })[0]);
-        await userEvent.keyboard(undoKeys);
-        await userEvent.click(canvas.getByRole("tab", { name: /^Blocks/ }));
-        await expect(canvas.getByRole("textbox", { name: "Heading" })).toHaveValue("Why us!");
-
-        await userEvent.click(canvas.getByRole("textbox", { name: "Heading" }));
-        await userEvent.keyboard(undoKeys);
-        await expect(canvas.getByRole("textbox", { name: "Heading" })).toHaveValue("Why us");
     },
 };
 

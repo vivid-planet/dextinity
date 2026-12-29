@@ -1,0 +1,191 @@
+.blockLevel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+    padding-block-start: var(--dextinity-space-3);
+}
+
+.blockNavigation {
+    display: flex;
+    gap: var(--dextinity-space-2);
+    align-items: center;
+    min-inline-size: 0;
+    padding-block-end: var(--dextinity-space-3);
+    border-block-end: 1px solid var(--dextinity-color-line);
+}
+
+.historyActions {
+    display: flex;
+    gap: var(--dextinity-space-0-5);
+    align-items: center;
+    margin-inline-start: auto;
+}
+
+.blockFields,
+.tabFields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-density-form-gap);
+}
+
+.tabFields {
+    padding-block-start: var(--dextinity-space-4);
+}
+
+.blockRow[data-hovered] {
+    border-radius: var(--dextinity-radius-item);
+    box-shadow: 0 0 0 1.5px var(--dextinity-color-accent);
+}
+
+.hint {
+    margin: 0;
+    color: var(--dextinity-color-text-subtle);
+    font-size: var(--dextinity-typography-small-size);
+}
+
+.searchResult {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 16px;
+    border-radius: var(--dextinity-radius-item);
+    background: var(--dextinity-color-surface-sunken);
+    font-size: 13px;
+}
+
+.searchResultUrl {
+    color: var(--dextinity-color-text-subtle);
+}
+
+.searchResultTitle {
+    color: var(--dextinity-color-accent);
+    font-size: 16px;
+}
+
+.liveViewSwitch {
+    white-space: nowrap;
+}
+
+// The previewed site has its own design, independent of the admin theme
+.site {
+    min-block-size: 100%;
+    background: #fbfaf7;
+    color: #1d1f24;
+    font-family: Georgia, serif;
+    font-size: 15px;
+    line-height: 1.55;
+
+    h1,
+    h2 {
+        margin: 0 0 0.4em;
+        font-weight: 500;
+        line-height: 1.15;
+    }
+
+    h1 {
+        font-size: 36px;
+    }
+
+    h2 {
+        font-size: 24px;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.siteHeader {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    padding: 14px 26px;
+    border-block-end: 1px solid #e6e2da;
+    background: #fff;
+    font-family: system-ui, sans-serif;
+}
+
+.siteLogo {
+    font-weight: 700;
+}
+
+.siteNav {
+    display: flex;
+    gap: 18px;
+    margin-inline-start: auto;
+    color: #646a73;
+    font-size: 14px;
+}
+
+.siteStage {
+    display: flex;
+    align-items: flex-end;
+    min-block-size: 220px;
+    padding: 26px;
+    background: linear-gradient(#4b8acb, #b4bdf2);
+    color: #fff;
+}
+
+.siteSection {
+    padding: 22px 26px;
+}
+
+.siteTeasers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+}
+
+.siteTeaser {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border: 1px solid #e6e2da;
+    background: #fff;
+
+    span {
+        color: #646a73;
+        font-size: 14px;
+    }
+}
+
+.siteJob {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-block-start: 1px solid #e6e2da;
+
+    span:last-child {
+        color: #646a73;
+        font-family: system-ui, sans-serif;
+        font-size: 13px;
+    }
+}
+
+.siteButton {
+    display: inline-block;
+    padding: 10px 20px;
+    background: #1d1f24;
+    color: #fff;
+    font-family: system-ui, sans-serif;
+}
+
+// The marks of the editor: the block under the pointer, the selected block, and hidden blocks
+.previewBlock {
+    position: relative;
+    cursor: pointer;
+    transition: box-shadow var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+
+    &[data-hovered] {
+        box-shadow: inset 0 0 0 1.5px var(--dextinity-color-accent);
+    }
+
+    &[data-selected] {
+        box-shadow: inset 0 0 0 2px var(--dextinity-color-accent);
+    }
+
+    &[data-hidden] {
+        opacity: 0.45;
+    }
+}

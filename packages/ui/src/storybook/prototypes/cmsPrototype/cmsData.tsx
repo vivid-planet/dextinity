@@ -185,7 +185,14 @@ export interface Asset {
     dimensions?: string;
     uploaded: string;
     alt?: string;
+    /** The part of the image that stays visible when it is cropped, from 0 to 1. */
+    focalPoint?: { x: number; y: number };
     usedOn: { label: string; href: string }[];
+}
+
+/** The `object-position` that keeps the image's focal point visible. */
+export function focalPosition({ focalPoint }: Asset) {
+    return focalPoint != null ? `${focalPoint.x * 100}% ${focalPoint.y * 100}%` : undefined;
 }
 
 export const assets: Asset[] = [

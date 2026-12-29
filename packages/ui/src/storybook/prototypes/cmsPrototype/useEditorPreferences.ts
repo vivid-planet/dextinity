@@ -7,7 +7,11 @@ export interface EditorPreferences {
     favoriteTypes: PageBlockType[];
     /** What a + opens. */
     addBlockWith: "drawer" | "quickMenu";
-    /** In pixels; unset, the editor has its default width. */
+    /** Shows the blocks and assets in a sidebar beside the preview, to drag them to their place. */
+    isSidebarOpen: boolean;
+    sidebarTab: "blocks" | "assets";
+    /** In pixels; unset, the sidebar and the editor have their default widths. */
+    sidebarWidth?: number;
     editorWidth?: number;
     shouldEditAfterAdding: boolean;
     galleryView: "grid" | "list";
@@ -22,6 +26,8 @@ export interface EditorPreferences {
 const defaultPreferences: EditorPreferences = {
     favoriteTypes: ["heading", "richText"],
     addBlockWith: "drawer",
+    isSidebarOpen: false,
+    sidebarTab: "blocks",
     shouldEditAfterAdding: true,
     galleryView: "grid",
     isFocusMode: false,

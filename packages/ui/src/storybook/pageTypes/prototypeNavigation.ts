@@ -12,6 +12,8 @@ export interface PrototypeNavigation {
     /** The navigation shows only icons; kept across pages, as in the app. */
     navCollapsed: boolean;
     onNavCollapsedChange: (collapsed: boolean) => void;
+    /** Collapses the navigation while a page needs its room, e.g. for a sidebar; ends with `false` or when the user expands it. */
+    setNavYields?: (yields: boolean) => void;
     /** The AI assistant is open; kept across pages, as in the app. */
     assistantOpen?: boolean;
     onAssistantOpenChange?: (open: boolean) => void;

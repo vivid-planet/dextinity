@@ -10,6 +10,8 @@ interface SampleSiteProps {
     /** The previewed device, for an editor whose fields depend on it. Without it, the preview keeps the device itself. */
     device?: DevicePreviewDevice;
     onDeviceChange?: (device: DevicePreviewDevice) => void;
+    /** Actions at the start of the preview's toolbar. */
+    startActions?: ReactNode;
     /** Further actions at the end of the preview's toolbar. */
     actions?: ReactNode;
 }
@@ -17,7 +19,16 @@ interface SampleSiteProps {
 /**
  * The website the CMS edits, in the preview of an editor.
  */
-export function SampleSite({ url, image, hideStage, device: deviceProp, onDeviceChange, actions, children }: PropsWithChildren<SampleSiteProps>) {
+export function SampleSite({
+    url,
+    image,
+    hideStage,
+    device: deviceProp,
+    onDeviceChange,
+    startActions,
+    actions,
+    children,
+}: PropsWithChildren<SampleSiteProps>) {
     const [ownDevice, setOwnDevice] = useState<DevicePreviewDevice>("responsive");
     const device = deviceProp ?? ownDevice;
     return (
@@ -28,6 +39,7 @@ export function SampleSite({ url, image, hideStage, device: deviceProp, onDevice
                 setOwnDevice(next);
                 onDeviceChange?.(next);
             }}
+            startActions={startActions}
             actions={actions}
         >
             <div className={styles.site}>

@@ -50,6 +50,7 @@ const meta = {
         children: { control: false },
         overlay: { control: false },
         loadingIndicator: { control: false },
+        startActions: { control: false },
         actions: { control: false },
         deviceSizes: { control: "object" },
         labels: { control: false },
@@ -123,6 +124,19 @@ export const WithActions: Story = {
                     <Icon name="window" />
                 </IconButton>
             </>
+        ),
+    },
+};
+
+/**
+ * `startActions` go before the device switch, e.g. a button that opens a sidebar next to the preview.
+ */
+export const WithStartActions: Story = {
+    args: {
+        startActions: (
+            <IconButton variant="text" color="secondary" size="small" aria-label="Open the sidebar">
+                <Icon name="sidebar-open" />
+            </IconButton>
         ),
     },
 };

@@ -82,8 +82,10 @@ export const Default: Story = {
         await expect(within(popup).getByText("All systems operational")).toBeVisible();
         await userEvent.click(within(popup).getByRole("tab", { name: "What's new" }));
         await waitFor(() => expect(within(popup).getByRole("heading", { level: 2, name: "Version 10.17.0" })).toBeVisible());
+        // While the tabs change, the panel of the tab before is still there, so this waits until only one is left
+        const tabPanel = await within(popup).findByRole("tabpanel");
         // The tab already names the release, so the eyebrow above the version is left out
-        await expect(within(within(popup).getByRole("tabpanel")).queryByText("What's new")).toBeNull();
+        await expect(within(tabPanel).queryByText("What's new")).toBeNull();
         const improved = within(popup).getByRole("region", { name: "Improved" });
         await expect(
             within(improved)

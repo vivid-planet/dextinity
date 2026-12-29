@@ -14,6 +14,7 @@ import {
     videoOptions,
     type VideoType,
 } from "./mediaBlock";
+import { MediaPlaceholder } from "./PreviewPlaceholders";
 
 function VideoPreview({ fields, type }: { fields: Record<string, string>; type: VideoType }) {
     const { autoplay, showControls } = videoOptions(fields, type);
@@ -22,7 +23,7 @@ function VideoPreview({ fields, type }: { fields: Record<string, string>; type: 
     const video = type === "damVideo" ? findVideo(fields[mediaSourceKeys.damVideo]) : null;
     const id = type !== "damVideo" ? embeddedVideoId(fields, type) : null;
     if (video == null && id == null) {
-        return <div className={styles.previewMediaPlaceholder} />;
+        return <MediaPlaceholder kind="video" />;
     }
     // With a preview image, the website waits for a click before it loads the player
     const isWaiting = hasPreviewImage || !autoplay;
@@ -66,7 +67,7 @@ export function MediaBlockPreview({ fields }: { fields: Record<string, string> }
     return (
         <div className={styles.previewMedia} style={{ "--ratio": cssAspectRatio(fields.aspectRatio) } as CSSProperties}>
             {type !== "image" && <VideoPreview fields={fields} type={type} />}
-            {type === "image" && (image != null ? <img src={image.src} alt={image.alt ?? ""} /> : <div className={styles.previewMediaPlaceholder} />)}
+            {type === "image" && (image != null ? <img src={image.src} alt={image.alt ?? ""} /> : <MediaPlaceholder kind="image" />)}
         </div>
     );
 }

@@ -5,11 +5,14 @@ import { blockTypes, type PageBlockType } from "./pageBlocks";
 /** The editor's personal settings, kept in the browser like a user's preferences. */
 export interface EditorPreferences {
     favoriteTypes: PageBlockType[];
-    /** What a + opens while the sidebar with the blocks is closed. */
+    /** What a + opens. */
     addBlockWith: "drawer" | "quickMenu";
     /** Shows the blocks and assets in a sidebar beside the preview, to drag them to their place. */
     isSidebarOpen: boolean;
     sidebarTab: "blocks" | "assets";
+    /** In pixels; unset, the sidebar and the editor have their default widths. */
+    sidebarWidth?: number;
+    editorWidth?: number;
     shouldEditAfterAdding: boolean;
     galleryView: "grid" | "list";
     /** Dims all but the selected block in the preview. */

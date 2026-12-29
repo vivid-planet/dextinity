@@ -159,7 +159,8 @@ export const InList: Story = {
 
         await step("The actions stay visible while the focus is in their open menu", async () => {
             await userEvent.keyboard("{Enter}");
-            await expect(await screen.findByRole("menuitem", { name: "Duplicate" })).toBeVisible();
+            const menuItem = await screen.findByRole("menuitem", { name: "Duplicate" });
+            await waitFor(() => expect(menuItem).toBeVisible());
             await waitFor(() => expect(trigger).not.toHaveFocus());
             await expectOpacity(actions, "1");
             await userEvent.keyboard("{Escape}");

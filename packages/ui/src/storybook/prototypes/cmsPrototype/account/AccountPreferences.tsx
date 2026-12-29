@@ -99,6 +99,7 @@ export function AccountPreferences() {
             >
                 <RadioGroup
                     name="appearance"
+                    aria-label="Appearance"
                     variant="card"
                     orientation="horizontal"
                     value={appearance}
@@ -117,6 +118,7 @@ export function AccountPreferences() {
             <Panel title="Density" description="How much fits on the screen." actions={<SettingReachControl setting="density" label="density" />}>
                 <RadioGroup
                     name="density"
+                    aria-label="Density"
                     variant="card"
                     orientation="horizontal"
                     value={density}

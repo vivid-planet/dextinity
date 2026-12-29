@@ -266,8 +266,8 @@ export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps
                         onBlur={endDraft.commit}
                         onKeyDown={onKeyDown(endDraft)}
                     />
-                    <input type="hidden" name={`${name}.start`} value={start ?? ""} />
-                    <input type="hidden" name={`${name}.end`} value={end ?? ""} />
+                    <input type="hidden" name={`${name}.start`} value={start ?? ""} disabled={disabled} />
+                    <input type="hidden" name={`${name}.end`} value={end ?? ""} disabled={disabled} />
                     {clearable && editable && (start != null || end != null) && (
                         <button
                             type="button"

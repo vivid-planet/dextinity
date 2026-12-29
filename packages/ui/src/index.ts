@@ -78,7 +78,9 @@ export { DateTimePicker, type DateTimePickerLabels, type DateTimePickerOwnerStat
 export { type DateTimePickerProps } from "./components/datePicker/DateTimePicker";
 export { type DateTimeRange, DateTimeRangePicker, type DateTimeRangePickerLabels } from "./components/datePicker/DateTimeRangePicker";
 export { type DateTimeRangePickerOwnerState, type DateTimeRangePickerProps } from "./components/datePicker/DateTimeRangePicker";
-export { type DateInputErrorLabels } from "./components/datePicker/typedDay";
+export { TimePicker, type TimePickerLabels, type TimePickerListProps, type TimePickerOwnerState } from "./components/datePicker/TimePicker";
+export { type TimePickerProps } from "./components/datePicker/TimePicker";
+export { type DateInputErrorLabels, type TimeInputErrorLabels } from "./components/datePicker/typedDay";
 export type { DevicePreviewDevice, DevicePreviewLabels, DevicePreviewSize } from "./components/devicePreview/DevicePreview";
 export {
     DevicePreview,
@@ -339,6 +341,12 @@ export {
 } from "./components/treeViewExpandButtons/TreeViewExpandButtons";
 export { Typography, type TypographyOwnerState, type TypographyProps } from "./components/typography/Typography";
 export { type UndoableAction, type UndoToastLabels, type UndoToastOptions, useUndoToast } from "./components/undoToast/useUndoToast";
-export { UserMenu, type UserMenuLabels, type UserMenuOwnerState, type UserMenuProps } from "./components/userMenu/UserMenu";
+export {
+    UserMenu,
+    type UserMenuImpersonatedUser,
+    type UserMenuLabels,
+    type UserMenuOwnerState,
+    type UserMenuProps,
+} from "./components/userMenu/UserMenu";
 export type { LayoutSpace, ThemeBrand, ThemeColorScheme, ThemeDensity } from "./theme/types";
 export { useThemePortalContainer } from "./utils/themePortalContainer";

@@ -449,8 +449,8 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
                             onKeyDown={onKeyDown(endDateDraft, () => setOpen(true))}
                         />
                         {timeInput("end")}
-                        <input type="hidden" name={`${name}.start`} value={instants.start ?? ""} />
-                        <input type="hidden" name={`${name}.end`} value={instants.end ?? ""} />
+                        <input type="hidden" name={`${name}.start`} value={instants.start ?? ""} disabled={disabled} />
+                        <input type="hidden" name={`${name}.end`} value={instants.end ?? ""} disabled={disabled} />
                         {clearable && editable && (instants.start != null || instants.end != null) && (
                             <button
                                 type="button"

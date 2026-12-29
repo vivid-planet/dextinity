@@ -66,6 +66,8 @@ export interface DrawerProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
     modal?: boolean;
     /** The element focused when the drawer opens. Without it, the first focusable element gets focus. */
     initialFocus?: RefObject<HTMLElement | null>;
+    /** The element focused when the drawer closes. Without it, the element that had focus before gets it back. */
+    finalFocus?: RefObject<HTMLElement | null>;
     /** Built-in texts, e.g. the close button's accessible name. */
     labels?: Partial<typeof defaultLabels>;
     /** The content, usually a form. */
@@ -90,6 +92,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         width = "default",
         modal = false,
         initialFocus,
+        finalFocus,
         labels: labelsProp,
         className,
         slotProps,
@@ -148,6 +151,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
                             {...restProps}
                             ref={ref}
                             initialFocus={initialFocus}
+                            finalFocus={finalFocus}
                             data-width={ownerState.width}
                             data-modal={ownerState.modal ? "" : undefined}
                             className={clsx(styles.root, className)}

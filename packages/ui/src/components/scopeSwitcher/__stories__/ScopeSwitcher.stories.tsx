@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { useControlledArg } from "../../../storybook/storyArgs";
 import { themeDecorator } from "../../../storybook/themeDecorator";
@@ -141,14 +141,51 @@ export const Recent: Story = {
 };
 
 /**
- * A third dimension, e.g. the area of a multi-site installation. On phones, where the columns don't fit, the picker shows one dimension
- * after the other and changes the scope after the last. Choose a phone viewport to see it.
+ * A third dimension, e.g. the area of a multi-site installation.
  */
 export const ThreeDimensions: Story = {
     args: {
         open: true,
         dimensions: [areas, countries, languages],
         value: ["careers", "at", "de"],
+    },
+};
+
+/**
+ * On phones, where the columns don't fit, the picker fills the screen. It lists every dimension with its current option, so it's clear
+ * how many there are, and a dimension opens its options. The button at the bottom applies all changes together; closing the picker
+ * discards them. A search result or a recent scope switches at once. In a top bar, the trigger names only the last two
+ * dimensions. Choose a phone viewport to see it.
+ */
+export const OnPhones: Story = {
+    globals: { viewport: { value: "mobile1" } },
+    args: {
+        dimensions: [areas, countries, languages],
+        value: ["careers", "at", "de"],
+        recent: [
+            ["careers", "ch", "fr"],
+            ["investors", "de", "en"],
+        ],
+    },
+    play: async ({ args, canvas }) => {
+        const trigger = canvas.getByRole("button", { name: "Change scope: Careers · Austria · German" });
+        await userEvent.click(trigger);
+        const picker = await screen.findByRole("dialog", { name: "Change scope" });
+        await expect(within(picker).getByRole("searchbox")).not.toHaveFocus();
+
+        await userEvent.click(within(picker).getByRole("button", { name: /Country/ }));
+        await waitFor(() => expect(within(picker).getByRole("button", { name: "Austria" })).toHaveFocus());
+        await userEvent.click(within(picker).getByRole("button", { name: /Switzerland/ }));
+        await waitFor(() => expect(within(picker).getByRole("button", { name: /Country/ })).toHaveFocus());
+        await userEvent.click(within(picker).getByRole("button", { name: /Language/ }));
+        await userEvent.click(within(picker).getByRole("button", { name: /French/ }));
+        await expect(args.onChange).not.toHaveBeenCalled();
+
+        await userEvent.click(within(picker).getByRole("button", { name: "Switch to Careers · CH · fr" }));
+        await expect(args.onChange).toHaveBeenCalledTimes(1);
+        await expect(args.onChange).toHaveBeenCalledWith(["careers", "ch", "fr"]);
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        await waitFor(() => expect(canvas.getByRole("button", { name: "Change scope: Careers · Switzerland · French" })).toHaveFocus());
     },
 };
 

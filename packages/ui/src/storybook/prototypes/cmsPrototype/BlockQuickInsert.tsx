@@ -45,11 +45,15 @@ export function BlockQuickInsert({ anchor, onClose, place, types, pasteLabel, ..
     }
     const content = lastContent.current;
     const [lastAnchor, setLastAnchor] = useState(anchor);
+    const [wasOpen, setWasOpen] = useState(anchor != null);
     // Set once on opening, so the menu doesn't change sides when the results get fewer
     const [side, setSide] = useState<"top" | "bottom">("bottom");
-    if (anchor != null && anchor !== lastAnchor) {
-        setLastAnchor(anchor);
-        setSide(chooseSide(anchor));
+    if (wasOpen !== (anchor != null) || (anchor != null && anchor !== lastAnchor)) {
+        setWasOpen(anchor != null);
+        if (anchor != null) {
+            setLastAnchor(anchor);
+            setSide(chooseSide(anchor));
+        }
     }
     const inputRef = useRef<HTMLInputElement>(null);
     const isDismissed = useRef(false);

@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import type { BlockPickerCategory } from "../../../components/blockPicker/BlockPicker";
 import { Icon } from "../../../components/icon/Icon";
 import type { IconName } from "../../../components/icon/iconRegistry";
-import { assets } from "./cmsData";
+import { formatBytes, type LibraryAsset } from "./assetLibrary/assetLibraryData";
+import { type Asset, assets } from "./cmsData";
 
 export type PageBlockType =
     "contentGroup" | "space" | "heading" | "richText" | "columns" | "column" | "image" | "keyFacts" | "keyFact" | "callToAction" | "anchor";
@@ -344,8 +345,28 @@ export function countHidden(blocks: PageBlock[]) {
     return flattenBlocks(blocks).filter((block) => !block.visible).length;
 }
 
+// The images taken from the asset library, which may have been uploaded or duplicated while the prototype runs
+const libraryImages = new Map<string, Asset>();
+
+/** Makes an image of the asset library available to `findImage` and returns the ID to use in a block. */
+export function takeLibraryImage(asset: LibraryAsset) {
+    const id = `library:${asset.id}`;
+    libraryImages.set(id, {
+        id,
+        name: asset.name,
+        folderId: asset.folderId,
+        type: "image",
+        src: asset.src,
+        size: formatBytes(asset.bytes),
+        uploaded: `${asset.modified} by ${asset.uploadedBy}`,
+        alt: asset.alt,
+        usedOn: [],
+    });
+    return id;
+}
+
 export function findImage(imageId: string | undefined) {
-    return assets.find((asset) => asset.id === imageId && asset.type === "image") ?? null;
+    return libraryImages.get(imageId ?? "") ?? assets.find((asset) => asset.id === imageId && asset.type === "image") ?? null;
 }
 
 export function blockLabel(block: PageBlock) {
@@ -430,6 +451,39 @@ export function needsContentGroup({ parentId }: ListAddress, type: PageBlockType
 export function takesNewBlock(address: ListAddress, list: BlockListDefinition, blocks: PageBlock[], type: PageBlockType) {
     const startsPage = address.parentId == null && insertableTypes.includes(type) && !blocks.some((block) => block.type === "contentGroup");
     return list.allowedTypes.includes(type) || startsPage;
+}
+
+/**
+ * Where a block of the type goes when the user picks no place: into the open block, else after it or after the closest block around it.
+ * With no open block, it goes to the end of the page. A type the page doesn't take goes into the content group closest above.
+ */
+export function defaultInsertTarget(blocks: PageBlock[], openId: string | null, type: PageBlockType): InsertTarget {
+    const fits = (list: BlockListDefinition) => !list.isFixed && list.allowedTypes.includes(type);
+    const endOf = (block: PageBlock): InsertTarget | null => {
+        const list = blockTypes[block.type].lists?.find(fits);
+        return list == null ? null : { address: { parentId: block.id, listKey: list.key }, index: block.lists[list.key]?.length ?? 0, list };
+    };
+    const path = openId != null ? (findPath(blocks, openId) ?? []) : [];
+    const openBlock = path.at(-1);
+    const inside = openBlock != null ? endOf(openBlock) : null;
+    if (inside != null) {
+        return inside;
+    }
+    for (const block of path.toReversed()) {
+        const location = findLocation(blocks, block.id);
+        const list = location != null ? listDefinition(location.address, blocks) : null;
+        if (location != null && list != null && fits(list)) {
+            return { address: location.address, index: location.index + 1, list };
+        }
+    }
+    const pageIndex = path.length > 0 ? blocks.indexOf(path[0]) + 1 : blocks.length;
+    const pageTarget = { address: pageListAddress, index: pageIndex, list: pageListDefinition };
+    if (fits(pageListDefinition)) {
+        return pageTarget;
+    }
+    const isGroup = (block: PageBlock) => block.type === "contentGroup";
+    const group = blocks.slice(0, pageIndex).findLast(isGroup) ?? blocks.find(isGroup);
+    return (group != null ? endOf(group) : null) ?? pageTarget;
 }
 
 export function mapBlocks(blocks: PageBlock[], update: (block: PageBlock) => PageBlock): PageBlock[] {

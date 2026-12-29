@@ -1,6 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Icon } from "../../../components/icon/Icon";
+import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import styles from "./cmsPrototype.module.scss";
 import {
     blockLabel,
@@ -25,6 +26,7 @@ import {
     spacingScale,
 } from "./pageBlocks";
 import { EmptyList, ImagePlaceholder, TextPlaceholder } from "./PreviewPlaceholders";
+import { type PreviewDrop, usePreviewDrop } from "./usePreviewDrop";
 
 const columnTemplates: Record<string, string> = {
     weightedLeft: "2fr 1fr",
@@ -49,9 +51,17 @@ interface PreviewProps {
     blockRef: (id: string) => (element: HTMLElement | null) => void;
     /** Dims every block but the selected one and the blocks around it. */
     isFocusMode: boolean;
+    /** The type dragged from the sidebar: the preview marks where it goes. */
+    dragType: PageBlockType | null;
+    /** The image dragged from the sidebar: it can also be dropped on an image block, to replace its image. */
+    dragAsset: LibraryAsset | null;
+    onReplaceImage: (id: string, asset: LibraryAsset) => void;
     onInsert: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
     /** Where a block is being inserted: its + stays until the block is chosen. */
     insertTarget: InsertTarget | null;
+    onDropType: (address: ListAddress, index: number, list: BlockListDefinition) => void;
+    /** Describes a place for the dragged type, e.g. "After “Heading”". */
+    getPlace: (target: InsertTarget, type: PageBlockType) => string;
     onTextChange: (id: string, fieldKey: string, text: string) => void;
 }
 
@@ -59,6 +69,8 @@ interface PreviewProps {
 interface RenderState extends PreviewProps {
     editingId: string | null;
     onEditingChange: (id: string | null) => void;
+    /** What dropping the dragged block or image at the pointer does. */
+    drop: PreviewDrop | null;
     selectedPathIds: string[];
     isInsideSelected: boolean;
     /** Where the last block was to be inserted: its + stays until the focus is back on it and has moved on. */
@@ -236,6 +248,14 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
             }
             return (
                 <figure className={styles.previewFigure}>
+                    {props.dragAsset != null && (
+                        <div
+                            className={styles.replaceZone}
+                            data-over={props.drop != null && "replaceId" in props.drop && props.drop.replaceId === block.id ? "" : undefined}
+                        >
+                            <span>{image != null ? "Replace the image" : "Use this image"}</span>
+                        </div>
+                    )}
                     {image?.src != null ? <img src={image.src} alt={image.alt ?? ""} /> : <ImagePlaceholder />}
                     {block.fields.caption !== "" && <figcaption>{block.fields.caption}</figcaption>}
                 </figure>
@@ -382,7 +402,7 @@ function PreviewBlock({
     const isHovered = props.hoveredId === block.id;
     const isDimmed = props.isFocusMode && props.selectedId != null && !props.isInsideSelected && !props.selectedPathIds.includes(block.id);
     const isInsertTarget = isTarget(props.insertTarget ?? props.keptInsertTarget, address, index + 1);
-    const canInsert = (isInsertTarget || (isHovered && props.insertTarget == null)) && !props.isLiveView && !list.isFixed;
+    const canInsert = (isInsertTarget || (isHovered && props.insertTarget == null)) && !props.isLiveView && !list.isFixed && props.dragType == null;
     return (
         // The preview stands in for the website in an iframe: a click picks the innermost block, the block list is the accessible way
         <div
@@ -466,8 +486,19 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
         return () => window.clearTimeout(timeout);
     }, [insertTarget, keptInsertTarget]);
 
+    const pageRef = useRef<HTMLDivElement>(null);
+    const { dragType } = props;
+    const drop = usePreviewDrop({
+        pageRef,
+        blocks,
+        dragType,
+        dragAsset: props.dragAsset,
+        onInsert: ({ address, index, list }) => props.onDropType(address, index, list),
+        onReplaceImage: props.onReplaceImage,
+    });
     return (
         <div
+            ref={pageRef}
             className={styles.previewPage}
             data-live={props.isLiveView ? "" : undefined}
             data-highlights={props.showLayoutHighlights ? "" : undefined}
@@ -475,6 +506,7 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
         >
             <PreviewBlocks
                 {...props}
+                drop={drop}
                 editingId={editingId}
                 onEditingChange={setEditingId}
                 keptInsertTarget={keptInsertTarget}
@@ -490,6 +522,26 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
                 allBlocks={blocks}
                 blocks={blocks.filter((block) => block.visible || !props.isLiveView)}
             />
+            {dragType != null && drop != null && "insert" in drop && (
+                <div
+                    className={styles.dropMark}
+                    data-shape={drop.mark.height == null ? "line" : "box"}
+                    style={
+                        {
+                            insetBlockStart: drop.mark.top,
+                            insetInlineStart: drop.mark.left,
+                            inlineSize: drop.mark.width,
+                            blockSize: drop.mark.height,
+                            "--_preview-scale": drop.mark.scale,
+                        } as CSSProperties
+                    }
+                >
+                    <span>
+                        {blockTypes[dragType].label}
+                        {drop.mark.height != null && ` · ${props.getPlace(drop.insert, dragType)}`}
+                    </span>
+                </div>
+            )}
         </div>
     );
 }

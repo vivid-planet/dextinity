@@ -50,6 +50,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
     const getPageLabelRef = useRef(getPageLabel);
     getPageLabelRef.current = getPageLabel;
     const [navCollapsed, setNavCollapsed] = useState(false);
+    const [navYields, setNavYields] = useState(false);
     const [assistantOpen, setAssistantOpen] = useState(false);
     const density = densitySetting.useValue();
     useTextLength();
@@ -148,8 +149,12 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
                     }
                     window.location.hash = id;
                 },
-                navCollapsed,
-                onNavCollapsedChange: setNavCollapsed,
+                navCollapsed: navCollapsed || navYields,
+                onNavCollapsedChange: (collapsed) => {
+                    setNavCollapsed(collapsed);
+                    setNavYields(false);
+                },
+                setNavYields,
                 assistantOpen,
                 onAssistantOpenChange: setAssistantOpen,
                 navGroups,

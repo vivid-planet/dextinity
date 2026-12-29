@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PropsWithChildren, type RefObject, useEffect, useRef, useState } from "react";
+import { type DragEvent, type KeyboardEvent, type PropsWithChildren, type RefObject, useEffect, useRef, useState } from "react";
 
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
@@ -9,6 +9,9 @@ import styles from "./cmsPrototype.module.scss";
 import { findNeighbor } from "./findNeighbor";
 import { blockTypes, groupBlockTypes, matchBlockTypes, type PageBlockType, toggleFavoriteType } from "./pageBlocks";
 import type { EditorPreferences } from "./useEditorPreferences";
+
+/** The data type of a dragged block type, so the preview and the block lists accept only drags from the sidebar. */
+export const blockTypeDragFormat = "application/x-dextinity-block-type";
 
 /**
  * A sketch of what a block looks like on the page, so a type can be recognized before it is added.
@@ -64,14 +67,30 @@ interface BlockGalleryProps {
     preferences: EditorPreferences;
     onPreferencesChange: (change: Partial<EditorPreferences>) => void;
     onSelect: (type: PageBlockType) => void;
+    /** `sidebar` fits the narrow sidebar, where blocks can be dragged to their place. */
+    placement: "drawer" | "sidebar";
     searchRef?: RefObject<HTMLInputElement | null>;
+    /** Where a click adds the type, e.g. "After “Heading”". */
+    getPlace?: (type: PageBlockType) => string | undefined;
+    /** Called while a type is dragged, to show where it can be dropped. Without it, blocks can't be dragged. */
+    onDragTypeChange?: (type: PageBlockType | null) => void;
 }
 
 /**
  * All blocks to add, each once and in the same groups in both views: as tiles with a sketch, or as a list with a description. From the
  * search, Enter adds the first result and the arrow keys go to the blocks.
  */
-export function BlockGallery({ types, preferences, onPreferencesChange, onSelect, searchRef, children }: PropsWithChildren<BlockGalleryProps>) {
+export function BlockGallery({
+    types,
+    preferences,
+    onPreferencesChange,
+    onSelect,
+    placement,
+    searchRef,
+    getPlace,
+    onDragTypeChange,
+    children,
+}: PropsWithChildren<BlockGalleryProps>) {
     const [query, setQuery] = useState("");
     const rootRef = useRef<HTMLDivElement>(null);
     const toggledType = useRef<PageBlockType | null>(null);
@@ -115,12 +134,12 @@ export function BlockGallery({ types, preferences, onPreferencesChange, onSelect
     }
 
     return (
-        <div ref={rootRef} className={styles.gallery} onKeyDown={onKeyDown}>
+        <div ref={rootRef} className={styles.gallery} data-placement={placement} onKeyDown={onKeyDown}>
             <div className={styles.galleryTools}>
                 <Input
                     type="search"
                     aria-label="Search blocks"
-                    placeholder="Search blocks"
+                    placeholder={placement === "sidebar" ? "Search" : "Search blocks"}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     startAdornment={<Icon name="search" />}
@@ -149,6 +168,7 @@ export function BlockGallery({ types, preferences, onPreferencesChange, onSelect
                                     key={type}
                                     type={type}
                                     view={preferences.galleryView}
+                                    place={getPlace?.(type)}
                                     isFirstResult={type === firstResult}
                                     isFavorite={preferences.favoriteTypes.includes(type)}
                                     onToggleFavorite={() => {
@@ -156,6 +176,7 @@ export function BlockGallery({ types, preferences, onPreferencesChange, onSelect
                                         onPreferencesChange({ favoriteTypes: toggleFavoriteType(preferences.favoriteTypes, type) });
                                     }}
                                     onSelect={() => onSelect(type)}
+                                    onDragTypeChange={onDragTypeChange}
                                 />
                             ))}
                         </ul>
@@ -169,22 +190,40 @@ export function BlockGallery({ types, preferences, onPreferencesChange, onSelect
 function GalleryItem({
     type,
     view,
+    place,
     isFirstResult,
     isFavorite,
     onToggleFavorite,
     onSelect,
+    onDragTypeChange,
 }: {
     type: PageBlockType;
     view: EditorPreferences["galleryView"];
+    place?: string;
     /** Whether Enter in the search adds this block. */
     isFirstResult: boolean;
     isFavorite: boolean;
     onToggleFavorite: () => void;
     onSelect: () => void;
+    onDragTypeChange?: (type: PageBlockType | null) => void;
 }) {
     const { label, description } = blockTypes[type];
+    const hint = [view === "grid" ? description : undefined, place].filter(Boolean).join(" · ");
     const button = (
-        <button type="button" className={styles.galleryButton} data-gallery-item data-active={isFirstResult ? "" : undefined} onClick={onSelect}>
+        <button
+            type="button"
+            className={styles.galleryButton}
+            data-gallery-item
+            data-active={isFirstResult ? "" : undefined}
+            draggable={onDragTypeChange != null}
+            onDragStart={(event: DragEvent<HTMLButtonElement>) => {
+                event.dataTransfer.setData(blockTypeDragFormat, type);
+                event.dataTransfer.effectAllowed = "copy";
+                onDragTypeChange?.(type);
+            }}
+            onDragEnd={() => onDragTypeChange?.(null)}
+            onClick={onSelect}
+        >
             <BlockTypeSketch type={type} />
             <span className={styles.galleryText}>
                 <span className={styles.galleryLabel}>{label}</span>
@@ -195,7 +234,7 @@ function GalleryItem({
 
     return (
         <li className={styles.galleryItem}>
-            {view === "grid" ? <Tooltip content={description}>{button}</Tooltip> : button}
+            {hint !== "" ? <Tooltip content={hint}>{button}</Tooltip> : button}
             <Tooltip content={isFavorite ? "Remove from favorites" : "Add to favorites"}>
                 <IconButton
                     variant="text"

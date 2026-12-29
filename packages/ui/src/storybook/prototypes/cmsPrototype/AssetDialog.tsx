@@ -23,6 +23,8 @@ export function AssetDialog({
     onChange: (asset: Asset) => void;
 }) {
     const [selectedId, setSelectedId] = useState(value?.id);
+    // An image from the asset library isn't one of the sample images
+    const files = value != null && !imageAssets.includes(value) ? [value, ...imageAssets] : imageAssets;
     return (
         <Dialog
             open={open}
@@ -38,7 +40,7 @@ export function AssetDialog({
                     <Button
                         disabled={selectedId == null}
                         onClick={() => {
-                            const asset = imageAssets.find((candidate) => candidate.id === selectedId);
+                            const asset = files.find((candidate) => candidate.id === selectedId);
                             if (asset) {
                                 onChange(asset);
                             }
@@ -51,7 +53,7 @@ export function AssetDialog({
             }
         >
             <ul className={styles.assetChoices}>
-                {imageAssets.map((asset) => (
+                {files.map((asset) => (
                     <li key={asset.id}>
                         <button
                             type="button"

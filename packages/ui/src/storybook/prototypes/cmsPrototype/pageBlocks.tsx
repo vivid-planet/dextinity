@@ -136,7 +136,7 @@ function firstLine(text: string | undefined) {
         ?.trim();
 }
 
-export const blockCategories: BlockPickerCategory[] = [
+const blockCategories: BlockPickerCategory[] = [
     { value: "layout", label: "Layout" },
     { value: "text", label: "Text" },
     { value: "media", label: "Media" },
@@ -529,6 +529,35 @@ export interface RemovedBlock {
     address: ListAddress;
     index: number;
     block: PageBlock;
+}
+
+/** The types in the groups every view of the blocks shows: the favorites, then the other types by category, each type once. */
+export function groupBlockTypes(types: PageBlockType[], favoriteTypes: PageBlockType[]) {
+    const favorites = favoriteTypes.filter((type) => types.includes(type));
+    const others = types.filter((type) => !favorites.includes(type));
+    return [
+        { title: "Favorites", types: favorites },
+        ...blockCategories.map(({ value, label }) => ({ title: label, types: others.filter((type) => blockTypes[type].category === value) })),
+        { title: "Other", types: others.filter((type) => !blockCategories.some(({ value }) => blockTypes[type].category === value)) },
+    ].filter((group) => group.types.length > 0);
+}
+
+export function toggleFavoriteType(favoriteTypes: PageBlockType[], type: PageBlockType) {
+    return favoriteTypes.includes(type) ? favoriteTypes.filter((favorite) => favorite !== type) : [...favoriteTypes, type];
+}
+
+/** The types whose name, description, or keywords contain every word. Types whose name starts with the search come first. */
+export function matchBlockTypes(types: PageBlockType[], query: string) {
+    const text = query.trim().toLowerCase();
+    const words = text.split(/\s+/).filter(Boolean);
+    const startsWithQuery = (type: PageBlockType) => blockTypes[type].label.toLowerCase().startsWith(text);
+    return types
+        .filter((type) => {
+            const { label, description, keywords = [] } = blockTypes[type];
+            const searchText = [label, description, ...keywords].join(" ").toLowerCase();
+            return words.every((word) => searchText.includes(word));
+        })
+        .sort((first, second) => Number(startsWithQuery(second)) - Number(startsWithQuery(first)));
 }
 
 /** Removes the blocks of one list and returns where they were, to put them back on undo. */

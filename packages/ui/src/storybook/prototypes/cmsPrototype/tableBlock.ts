@@ -186,7 +186,9 @@ export function undoTableChange(current: Fields, before: Fields, after: Fields):
         return JSON.stringify(restored);
     };
     const changedCells = Object.keys(after).filter((key) => isCellKey(key) && after[key] !== before[key]);
-    const undone: Fields = { ...current, rows: order("rows"), columns: order("columns") };
+    // Saving in between drops the texts of deleted rows and columns
+    const savedAway = Object.fromEntries(Object.entries(before).filter(([key]) => isCellKey(key) && current[key] == null));
+    const undone: Fields = { ...current, ...savedAway, rows: order("rows"), columns: order("columns") };
     for (const key of changedCells) {
         if (before[key] == null) {
             delete undone[key];

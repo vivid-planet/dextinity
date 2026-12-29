@@ -545,7 +545,13 @@ function TablePreview({ block, ...props }: RenderState & { block: PageBlock }) {
         const isEditing = props.editing?.id === block.id && props.editing.fieldKey === key;
         if (isRepeated) {
             // Only the first one can be edited, as the focus can't be in all of them
-            return <div data-text-field={key} className={styles.previewRichText} dangerouslySetInnerHTML={{ __html: cleanRichText(fields[key]) }} />;
+            return (
+                <div
+                    data-text-field={key}
+                    className={styles.previewRichText}
+                    dangerouslySetInnerHTML={{ __html: cleanRichText(fields[key] ?? "") }}
+                />
+            );
         }
         // An empty cell is nothing unusual, so only a new table has placeholders
         return !isEmpty && !isEditing && plainText(fields[key]) === "" ? (

@@ -5,6 +5,7 @@ import { ToastViewport } from "../../../../components/toast/ToastViewport";
 import { type NewToast, useToasts } from "../../../../components/toast/useToasts";
 import { useUndoToast } from "../../../../components/undoToast/useUndoToast";
 import { applyScenario, getCopyId, lengthen, type Scenario } from "../../../scenario";
+import { useCmsAccess } from "../users/CmsAccessContext";
 import { type AssetKind, type LibraryAsset, libraryAssets, type LibraryFolder, libraryFolders } from "./assetLibraryData";
 
 export type LibraryView = "tiles" | "list";
@@ -85,6 +86,15 @@ export function AssetLibraryProvider({
     const [location, setLocation] = useState<LibraryLocation>({ ...initialLocation, ...initial });
     const { toasts, add, dismiss } = useToasts();
     const undoToast = useUndoToast({ addToast: add });
+    // A toast ends with the user it was for, so that nobody undoes what they have no right to change
+    const { user } = useCmsAccess();
+    const [toastUserId, setToastUserId] = useState(user.id);
+    if (user.id !== toastUserId) {
+        setToastUserId(user.id);
+        for (const toast of toasts) {
+            dismiss(toast.id);
+        }
+    }
 
     const updateAsset = (id: string, changes: Partial<LibraryAsset>) =>
         setAssets((current) => current.map((asset) => (asset.id === id ? { ...asset, ...changes } : asset)));

@@ -40,6 +40,9 @@ import {
     templateFor,
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
+import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
+import { useCmsAccess } from "./users/CmsAccessContext";
+import { ViewOnlyChip } from "./ViewOnlyChip";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
 
@@ -71,13 +74,13 @@ function initialBlocks(page: SitePage): PageBlock[] {
     ];
 }
 
-function BlockFields({ block, onChange }: { block: PageBlock; onChange: (block: PageBlock) => void }) {
+function BlockFields({ block, onChange, readOnly = false }: { block: PageBlock; onChange: (block: PageBlock) => void; readOnly?: boolean }) {
     return (
         <div className={styles.blockFields}>
-            <Field label={block.type === "cta" ? "Button label" : "Heading"}>
+            <Field label={block.type === "cta" ? "Button label" : "Heading"} readOnly={readOnly}>
                 <Input name={`${block.id}-title`} value={block.title} onChange={(event) => onChange({ ...block, title: event.target.value })} />
             </Field>
-            <Field label={block.type === "cta" ? "Link" : block.type === "teasers" ? "Teasers" : "Text"}>
+            <Field label={block.type === "cta" ? "Link" : block.type === "teasers" ? "Teasers" : "Text"} readOnly={readOnly}>
                 {block.type === "cta" ? (
                     <Input name={`${block.id}-text`} value={block.text} onChange={(event) => onChange({ ...block, text: event.target.value })} />
                 ) : (
@@ -131,20 +134,30 @@ function PreviewBlock({ block, selected, onSelect }: { block: PageBlock; selecte
     );
 }
 
-function SeoFields({ page }: { page: SitePage }) {
+function SeoFields({ page, onChange, readOnly = false }: { page: SitePage; onChange: () => void; readOnly?: boolean }) {
     const [metaTitle, setMetaTitle] = useState(`${page.label} · Example Inc.`);
     const [metaDescription, setMetaDescription] = useState("Software that lasts: content management, commerce, and analytics from Vienna.");
     return (
         <div className={styles.tabFields}>
-            <Field label="Meta title" description="Shown as the title in search results.">
-                <Input name="metaTitle" value={metaTitle} onChange={(event) => setMetaTitle(event.target.value)} />
+            <Field label="Meta title" description="Shown as the title in search results." readOnly={readOnly}>
+                <Input
+                    name="metaTitle"
+                    value={metaTitle}
+                    onChange={(event) => {
+                        setMetaTitle(event.target.value);
+                        onChange();
+                    }}
+                />
             </Field>
-            <Field label="Meta description">
+            <Field label="Meta description" readOnly={readOnly}>
                 <Textarea
                     name="metaDescription"
                     rows={3}
                     value={metaDescription}
-                    onChange={(event) => setMetaDescription(event.target.value)}
+                    onChange={(event) => {
+                        setMetaDescription(event.target.value);
+                        onChange();
+                    }}
                     showCount
                     maxLength={160}
                 />
@@ -169,6 +182,7 @@ function SettingsFields({
     pathChanges,
     pages,
     isInPageTree,
+    readOnly = false,
 }: {
     page: SitePage;
     parentPath: string;
@@ -179,6 +193,7 @@ function SettingsFields({
     /** The pages after saving. */
     pages: SitePage[];
     isInPageTree: boolean;
+    readOnly?: boolean;
 }) {
     if (!isInPageTree) {
         return (
@@ -189,9 +204,16 @@ function SettingsFields({
     }
     return (
         <div className={styles.tabFields}>
-            <PageSettingsFields form={form} onChange={onChange} parentPath={parentPath} errors={errors} isHomePage={page.path === "/"} />
+            <PageSettingsFields
+                form={form}
+                onChange={onChange}
+                parentPath={parentPath}
+                errors={errors}
+                isHomePage={page.path === "/"}
+                readOnly={readOnly}
+            />
             {form.documentType === "page" && (
-                <Field label="Template">
+                <Field label="Template" readOnly={readOnly}>
                     <Select
                         name="template"
                         value={templateFor("page", form.template)}
@@ -206,6 +228,8 @@ function SettingsFields({
 }
 
 export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage[] }) {
+    const { can } = useCmsAccess();
+    const canEdit = can("Page.update");
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
     const [blocks, setBlocks] = useState(() => initialBlocks(page));
@@ -231,13 +255,14 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setSaveState("dirty");
     }
 
-    // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state
+    // The settings go into the page tree with the editor's Save, like the blocks, so the page has one save state.
+    // Returns whether the page was saved
     function save() {
         if (hasSettingsChanges) {
             if (hasPageSettingsErrors(getPageSettingsErrors(settingsForm, { isSubmitted: true, isPathTaken, redirectedPaths, isHomePage }))) {
                 setIsSettingsSubmitted(true);
                 setTab("settings");
-                return;
+                return false;
             }
             setPages(settingsChange.pages);
             setRedirects(
@@ -249,11 +274,27 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             setHasSettingsChanges(false);
         }
         setSaveState("saving");
-        window.setTimeout(() => setSaveState("saved"), 800);
+        window.setTimeout(() => setSaveState((current) => (current === "saving" ? "saved" : current)), 800);
+        return true;
     }
 
     function updateBlock(updated: PageBlock) {
         setBlocks((current) => current.map((block) => (block.id === updated.id ? updated : block)));
+        setSaveState("dirty");
+    }
+
+    function moveBlock(fromIndex: number, toIndex: number) {
+        setBlocks((current) => {
+            const next = [...current];
+            const [moved] = next.splice(fromIndex, 1);
+            next.splice(toIndex, 0, moved);
+            return next;
+        });
+        setSaveState("dirty");
+    }
+
+    function setBlockVisible(id: string, visible: boolean) {
+        setHiddenIds((ids) => (visible ? ids.filter((hiddenId) => hiddenId !== id) : [...ids, id]));
         setSaveState("dirty");
     }
 
@@ -279,14 +320,20 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 <span>Last saved by {page.editor ?? "Anna Klein"}</span>
                             </span>
                         }
-                        actionStatus={<SaveState state={saveState} />}
+                        actionStatus={canEdit ? <SaveState state={saveState} /> : <ViewOnlyChip />}
                         secondaryActions={[
                             { label: "Preview on the website", icon: <Icon name="external-link" /> },
-                            { label: "Duplicate", icon: <Icon name="copy" /> },
-                            { label: "Move …", icon: <Icon name="folder" /> },
-                            { label: "Delete …", icon: <Icon name="trash" />, color: "error", separatorBefore: true },
+                            ...(canEdit
+                                ? [
+                                      { label: "Duplicate", icon: <Icon name="copy" /> },
+                                      { label: "Move …", icon: <Icon name="folder" /> },
+                                  ]
+                                : []),
+                            ...(can("Page.delete")
+                                ? [{ label: "Delete …", icon: <Icon name="trash" />, color: "error" as const, separatorBefore: true }]
+                                : []),
                         ]}
-                        primaryAction={{ label: "Save", icon: <Icon name="check" />, onClick: save }}
+                        primaryAction={canEdit ? { label: "Save", icon: <Icon name="check" />, onClick: save } : undefined}
                     />
                 }
                 preview={
@@ -329,16 +376,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 panel: (
                                     <BlockList
                                         aria-label="Blocks"
-                                        onReorder={(fromIndex, toIndex) => {
-                                            setBlocks((current) => {
-                                                const next = [...current];
-                                                const [moved] = next.splice(fromIndex, 1);
-                                                next.splice(toIndex, 0, moved);
-                                                return next;
-                                            });
-                                            setSaveState("dirty");
-                                        }}
-                                        onAdd={() => undefined}
+                                        onReorder={canEdit ? moveBlock : undefined}
+                                        onAdd={canEdit ? () => undefined : undefined}
                                     >
                                         {blocks.map((block) => (
                                             <Block
@@ -351,18 +390,19 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                 onExpandedChange={(expanded) => setSelectedId(expanded ? block.id : null)}
                                                 onSelect={() => setSelectedId(selectedId === block.id ? null : block.id)}
                                                 visible={!hiddenIds.includes(block.id)}
-                                                onVisibleChange={(visible) => {
-                                                    setHiddenIds((ids) => (visible ? ids.filter((id) => id !== block.id) : [...ids, block.id]));
-                                                    setSaveState("dirty");
-                                                }}
+                                                onVisibleChange={canEdit ? (visible) => setBlockVisible(block.id, visible) : undefined}
                                             >
-                                                <BlockFields block={block} onChange={updateBlock} />
+                                                <BlockFields block={block} onChange={updateBlock} readOnly={!canEdit} />
                                             </Block>
                                         ))}
                                     </BlockList>
                                 ),
                             },
-                            { value: "seo", label: "SEO", panel: <SeoFields page={page} /> },
+                            {
+                                value: "seo",
+                                label: "SEO",
+                                panel: <SeoFields page={page} onChange={() => setSaveState("dirty")} readOnly={!canEdit} />,
+                            },
                             {
                                 value: "settings",
                                 label: "Settings",
@@ -376,6 +416,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                         pathChanges={settingsChange.pathChanges}
                                         pages={settingsChange.pages}
                                         isInPageTree={isInPageTree}
+                                        readOnly={!canEdit}
                                     />
                                 ),
                             },
@@ -383,6 +424,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     />
                 </Panel>
             </EditLayout>
+            <UnsavedChangesDialog dirty={saveState === "dirty"} description="This page has changes that aren’t saved." onSave={save} />
         </PageTypeShell>
     );
 }

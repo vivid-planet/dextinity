@@ -7,6 +7,8 @@ import type { FlowEdgeKind } from "../prototypes/workbenchStorage";
 export type LeaveGuard = (leave: () => void) => void;
 
 export interface PrototypeNavigation {
+    /** The page that is open. */
+    pageId?: string;
     /** Opens a page, e.g. `job-ads`: from a link on the page, or with `via` `navigation` from the app's navigation. */
     navigate: (id: string, via?: FlowEdgeKind) => void;
     /** The navigation shows only icons; kept across pages, as in the app. */
@@ -15,9 +17,14 @@ export interface PrototypeNavigation {
     /** The AI assistant is open; kept across pages, as in the app. */
     assistantOpen?: boolean;
     onAssistantOpenChange?: (open: boolean) => void;
+    /** The scope switcher is open; kept while its choice replaces the page, e.g. because the user has no access to it there. */
+    scopeSwitcherOpen?: boolean;
+    onScopeSwitcherOpenChange?: (open: boolean) => void;
     navGroups: SideNavGroup[];
     /** Sets the guard asked before leaving the current page, `null` to leave freely. Ends with the page. */
     setLeaveGuard?: (guard: LeaveGuard | null) => void;
+    /** Goes on with something that ends the current page's work, after asking its guard. */
+    confirmLeave?: (leave: () => void) => void;
 }
 
 /**

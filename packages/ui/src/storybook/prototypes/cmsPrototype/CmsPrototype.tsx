@@ -1,3 +1,13 @@
+import { Fragment } from "react";
+
+import { Banner } from "../../../components/banner/Banner";
+import { Button } from "../../../components/button/Button";
+import { EmptyState } from "../../../components/emptyState/EmptyState";
+import { Icon } from "../../../components/icon/Icon";
+import type { SideNavGroup, SideNavItem } from "../../../components/sideNav/SideNav";
+import { PageTypeShell } from "../../pageTypes/PageTypeShell";
+import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
+import { type PrototypeSession, PrototypeSessionContext } from "../../pageTypes/prototypeSession";
 import { useScenario } from "../../scenario";
 import { PrototypeApp } from "../PrototypeApp";
 import { cmsPrototype } from "../prototypes";
@@ -13,6 +23,12 @@ import { CmsPageTree } from "./CmsPageTree";
 import { CmsRedirects } from "./CmsRedirects";
 import { CmsSiteProvider, useCmsSite } from "./CmsSiteContext";
 import { findInTree, findTrail } from "./pageTreeState";
+import { CmsAccessProvider, useCmsAccess } from "./users/CmsAccessContext";
+import { CmsUserDetail } from "./users/CmsUserDetail";
+import { CmsUsers } from "./users/CmsUsers";
+import { CmsUsersProvider, useCmsUsers } from "./users/CmsUsersContext";
+import { formatSite, getSiteValue, scopeDimensions } from "./users/contentScope";
+import { type CmsUser, getRoleLabels } from "./users/usersData";
 
 function findTreePage(pages: SitePage[], pageId: string) {
     const [section, id] = pageId.split("/");
@@ -39,6 +55,9 @@ function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string)
     if (section === "assets" && id != null) {
         return <AssetDetail assetId={id} />;
     }
+    if (section === "users" && id != null) {
+        return <CmsUserDetail userId={id} />;
+    }
     if (section === "news" && id != null) {
         return <CmsNewsEditor article={findArticle(id)} />;
     }
@@ -53,39 +72,141 @@ function renderPage(pages: SitePage[], initialPages: SitePage[], pageId: string)
             return <AssetLibrary />;
         case "redirects":
             return <CmsRedirects />;
+        case "users":
+            return <CmsUsers />;
         default:
             return undefined;
     }
 }
 
-// The page tree changes while the prototype runs, so its pages, e.g. one just added, open from the tree's current state
+function filterNavItems(items: SideNavItem[], canOpen: (pageId: string) => boolean): SideNavItem[] {
+    return items
+        .filter((item) => canOpen(item.id))
+        .map((item) => (item.children ? { ...item, children: filterNavItems(item.children, canOpen) } : item));
+}
+
+/** The navigation as a user sees it: only the entries their rights allow. */
+function getNavGroups(canOpen: (pageId: string) => boolean): SideNavGroup[] {
+    return cmsNavGroups.map((group) => ({ ...group, items: filterNavItems(group.items, canOpen) })).filter((group) => group.items.length > 0);
+}
+
+/** Doesn't say whether the page exists, so that users don't learn about parts of the CMS they have no access to. */
+function PageNotAvailable() {
+    return (
+        <PageTypeShell currentId="">
+            <EmptyState
+                icon={<Icon name="page-search" />}
+                title="This page isn’t available"
+                description="It doesn’t exist, or you don’t have access to it in this scope."
+                actions={<Button href="#dashboard">Go to the overview</Button>}
+            />
+        </PageTypeShell>
+    );
+}
+
+function ImpersonationBanner({ user }: { user: CmsUser }) {
+    const { endImpersonation } = useCmsUsers();
+    const prototype = usePrototypeNavigation();
+    return (
+        <Banner
+            color="warning"
+            icon={<Icon name="impersonate" />}
+            action={
+                <Button
+                    size="small"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={() =>
+                        prototype?.confirmLeave?.(() => {
+                            endImpersonation();
+                            prototype.navigate(`users/${user.id}`);
+                        })
+                    }
+                >
+                    End
+                </Button>
+            }
+        >
+            You're viewing the CMS as <strong>{user.name}</strong> ({getRoleLabels(user)}). Your changes are saved under your name.
+        </Banner>
+    );
+}
+
+// The page tree and the users change while the prototype runs, so their pages, e.g. of a user just invited, open from the current state
 function CmsApp() {
     const { pages, initialPages } = useCmsSite();
+    const { users, impersonatedUser } = useCmsUsers();
+    const { user, site, sites, setSite, canOpen, getAccessKey } = useCmsAccess();
+    const findSite = (value: string[]) => sites.find((candidate) => getSiteValue(candidate).join() === value.join());
+    const session: PrototypeSession = {
+        userName: user.name,
+        userRole: getRoleLabels(user),
+        banner: impersonatedUser && <ImpersonationBanner user={impersonatedUser} />,
+        scope: {
+            dimensions: scopeDimensions,
+            scopes: sites.map(getSiteValue),
+            value: getSiteValue(site),
+            onChange: (value) => {
+                const nextSite = findSite(value);
+                if (nextSite != null) {
+                    setSite(nextSite.id);
+                }
+            },
+            replacesPage: (value, pageId) => getAccessKey(pageId) !== getAccessKey(pageId, findSite(value)),
+        },
+        assistant: {
+            app: "website",
+            scope: formatSite(site),
+            suggestions: ["What changed since yesterday?", "Which pages haven't been reviewed for long?", "Summarize the latest news"],
+        },
+    };
     return (
-        <PrototypeApp
-            prototype={cmsPrototype}
-            navGroups={cmsNavGroups}
-            renderPage={(pageId) => renderPage(pages, initialPages, pageId)}
-            getPageLabel={(pageId) =>
-                pageId.startsWith("page-tree/")
-                    ? (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label
-                    : getCmsPageLabel(pageId)
-            }
-        />
+        <PrototypeSessionContext.Provider value={session}>
+            <PrototypeApp
+                prototype={cmsPrototype}
+                navGroups={getNavGroups(canOpen)}
+                canOpen={canOpen}
+                renderPage={(pageId) => {
+                    if (!canOpen(pageId)) {
+                        return <PageNotAvailable />;
+                    }
+                    const page = renderPage(pages, initialPages, pageId);
+                    // Starts afresh when the rights change, so that no draft, selection, or undo stays that the user may not have anymore
+                    return page != null ? <Fragment key={getAccessKey(pageId)}>{page}</Fragment> : undefined;
+                }}
+                getPageLabel={(pageId) => {
+                    if (!canOpen(pageId)) {
+                        return "Page not available";
+                    }
+                    const [section, id] = pageId.split("/");
+                    if (section === "page-tree" && id != null) {
+                        return (findTreePage(pages, pageId) ?? findOmittedSamplePage(initialPages, pageId))?.label;
+                    }
+                    if (section === "users" && id != null) {
+                        return users.find((candidate) => candidate.id === id)?.name;
+                    }
+                    return getCmsPageLabel(pageId);
+                }}
+            />
+        </PrototypeSessionContext.Provider>
     );
 }
 
 /**
  * A classic website CMS: the overview, the page tree with the page editor, structured data (news) with list and form, and the asset
- * library with the detail page of an asset, and the redirects that moving pages creates.
+ * library with the detail page of an asset, the redirects that moving pages creates, and the users with their roles and rights.
  */
 export function CmsPrototype() {
     const scenario = useScenario();
     return (
         <CmsSiteProvider key={scenario} scenario={scenario}>
-            <AssetLibraryProvider key={scenario} scenario={scenario}>
-                <CmsApp />
-            </AssetLibraryProvider>
+            <CmsUsersProvider>
+                <CmsAccessProvider>
+                    <AssetLibraryProvider key={scenario} scenario={scenario}>
+                        <CmsApp />
+                    </AssetLibraryProvider>
+                </CmsAccessProvider>
+            </CmsUsersProvider>
         </CmsSiteProvider>
     );
 }

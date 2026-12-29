@@ -81,6 +81,11 @@ export interface ScopeSwitcherProps extends Omit<HTMLAttributes<HTMLButtonElemen
     value: string[];
     /** Called with the new scope. The app then reloads the content in place. */
     onChange: (value: string[]) => void;
+    /**
+     * The scopes to choose from, each with one value per dimension in the order of `dimensions`, e.g. the ones the user has access to.
+     * Options that none of them combines with the dimensions before aren't shown. Without it, every combination is a scope.
+     */
+    scopes?: string[][];
     /** Whether the picker is open. */
     open: boolean;
     /** Called when the picker opens or closes. */
@@ -126,6 +131,35 @@ function combinations(dimensions: ScopeSwitcherDimension[]): ScopeSwitcherOption
     );
 }
 
+function isSameScope(scope: string[], other: string[]) {
+    return scope.every((optionValue, index) => optionValue === other[index]);
+}
+
+/** The options of a dimension that exist together with the values of the dimensions before it. */
+function availableOptions(dimension: ScopeSwitcherDimension, index: number, value: string[], scopes: string[][] | undefined) {
+    if (scopes == null) {
+        return dimension.options;
+    }
+    const matching = scopes.filter((scope) => isSameScope(scope.slice(0, index), value));
+    return dimension.options.filter((option) => matching.some((scope) => scope[index] === option.value));
+}
+
+/**
+ * The scope after picking an option: keeps the values before it and the preferred ones after it, or takes the closest scope when they
+ * don't exist together.
+ */
+function changeOption(value: string[], index: number, optionValue: string, scopes: string[][] | undefined, preferred = value) {
+    const changed = value.map((current, i) => (i === index ? optionValue : i < index ? current : preferred[i]));
+    if (scopes == null) {
+        return changed;
+    }
+    const countSame = (scope: string[]) => scope.filter((candidate, i) => candidate === changed[i]).length;
+    const [closest] = scopes
+        .filter((scope) => isSameScope(scope.slice(0, index + 1), changed))
+        .sort((scope, other) => countSame(other) - countSame(scope));
+    return closest ?? changed;
+}
+
 function matchesQuery(combo: ScopeSwitcherOption[], terms: string[]) {
     const words = combo.flatMap((option) => [option.label, option.shortLabel ?? "", option.value].map((word) => word.toLowerCase()));
     return terms.every((term) => words.some((word) => word.startsWith(term)));
@@ -140,9 +174,10 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
         dimensions,
         value,
         onChange,
+        scopes,
         open,
         onOpenChange,
-        recent,
+        recent: recentProp,
         searchable = true,
         placement = "bottom-end",
         labels: labelsProp,
@@ -159,32 +194,60 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
     // The values picked in the steps so far; the other dimensions show the current scope, so a reopened picker starts from it
     const [stepPicks, setStepPicks] = useState<string[]>([]);
     const draft = value.map((current, index) => stepPicks[index] ?? current);
+    // The values the user had or picked since the picker opened. Moving through a column with the arrow keys passes scopes that lack
+    // them, which must not replace them
+    const preferredRef = useRef<string[] | null>(null);
     const previousStep = useRef(step);
     const stepOptionsRef = useRef<HTMLDivElement>(null);
     const columnId = useId();
+    const recent = scopes == null ? recentProp : recentProp?.filter((scope) => scopes.some((candidate) => isSameScope(candidate, scope)));
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const results =
         terms.length > 0
             ? combinations(dimensions)
+                  .filter(
+                      (combo) =>
+                          scopes == null ||
+                          scopes.some((scope) =>
+                              isSameScope(
+                                  scope,
+                                  combo.map((option) => option.value),
+                              ),
+                          ),
+                  )
                   .filter((combo) => matchesQuery(combo, terms))
                   .slice(0, maxSearchResults)
             : [];
 
-    function pick(nextValue: string[]) {
-        onChange(nextValue);
-        onOpenChange(false);
-    }
+    useEffect(() => {
+        if (!open) {
+            preferredRef.current = null;
+        }
+    }, [open]);
 
-    function resetSteps() {
+    function reset() {
+        setQuery("");
         setStep(0);
         setStepPicks([]);
     }
 
+    function pick(nextValue: string[]) {
+        onChange(nextValue);
+        onOpenChange(false);
+        reset();
+    }
+
+    function pickColumnOption(index: number, optionValue: string) {
+        const preferred = preferredRef.current ?? value;
+        const nextValue = changeOption(value, index, optionValue, scopes, preferred);
+        preferredRef.current = preferred.map((current, i) => (i <= index ? nextValue[i] : current));
+        onChange(nextValue);
+    }
+
     function pickStepOption(optionValue: string) {
-        const nextDraft = draft.map((current, index) => (index === step ? optionValue : current));
+        const nextDraft = changeOption(draft, step, optionValue, scopes);
         if (step === dimensions.length - 1) {
             pick(nextDraft);
-            resetSteps();
         } else {
             setStepPicks(nextDraft.slice(0, step + 1));
             setStep(step + 1);
@@ -215,8 +278,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
             onOpenChange={(nextOpen) => {
                 onOpenChange(nextOpen);
                 if (!nextOpen) {
-                    setQuery("");
-                    resetSteps();
+                    reset();
                 }
             }}
             placement={placement}
@@ -293,7 +355,7 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
                         <span className={styles.stepCount}>{labels.step(step + 1, dimensions.length)}</span>
                     </div>
                     <div ref={stepOptionsRef} role="group" aria-labelledby={`${columnId}-step`} className={styles.columnOptions}>
-                        {dimensions[step].options.map((option) => (
+                        {availableOptions(dimensions[step], step, draft, scopes).map((option) => (
                             <button
                                 key={option.value}
                                 type="button"
@@ -317,10 +379,10 @@ export const ScopeSwitcher = forwardRef<HTMLButtonElement, ScopeSwitcherProps>(f
                             <BaseRadioGroup
                                 aria-labelledby={`${columnId}-${dimension.key}`}
                                 value={value[index] ?? null}
-                                onValueChange={(optionValue) => onChange(value.map((current, i) => (i === index ? String(optionValue) : current)))}
+                                onValueChange={(optionValue) => pickColumnOption(index, String(optionValue))}
                                 className={styles.columnOptions}
                             >
-                                {dimension.options.map((option) => (
+                                {availableOptions(dimension, index, value, scopes).map((option) => (
                                     <BaseRadio.Root key={option.value} value={option.value} className={styles.option}>
                                         <span className={styles.optionLabel}>{option.label}</span>
                                         {option.shortLabel != null && <span className={styles.optionShortLabel}>{option.shortLabel}</span>}

@@ -187,7 +187,7 @@ export function AssetTable({ items, sorting, onSortingChange, ...contextValue }:
                     selected: handlers.isSelected(item.id),
                     className: styles.row,
                     "data-dragging": handlers.draggingIds.includes(item.id) ? "" : undefined,
-                    draggable: handlers.renamingId !== item.id,
+                    draggable: handlers.canEdit && handlers.renamingId !== item.id,
                     tabIndex: 0,
                     onClick: (event) => handlers.onItemClick(item, event),
                     onKeyDown: (event) => handlers.onItemKeyDown(item, event),

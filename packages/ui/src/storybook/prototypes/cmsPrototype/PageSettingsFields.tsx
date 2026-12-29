@@ -92,6 +92,7 @@ export function PageSettingsFields({
     parentPath,
     errors,
     isHomePage = false,
+    readOnly = false,
     autoFocus = false,
     parentField,
 }: {
@@ -101,13 +102,21 @@ export function PageSettingsFields({
     parentPath: string;
     errors: PageSettingsErrors;
     isHomePage?: boolean;
+    /** Shows the settings without letting the user change them. */
+    readOnly?: boolean;
     autoFocus?: boolean;
     /** Shown after the address, where creating a page chooses where it goes. */
     parentField?: ReactNode;
 }) {
     return (
         <>
-            <Field label="Name" required state={errors.name != null ? "error" : "default"} validationMessage={errors.name}>
+            <Field
+                label="Name"
+                required={!readOnly}
+                readOnly={readOnly}
+                state={errors.name != null ? "error" : "default"}
+                validationMessage={errors.name}
+            >
                 <Input
                     name="name"
                     autoFocus={autoFocus}
@@ -120,7 +129,8 @@ export function PageSettingsFields({
             {form.documentType === "link" ? (
                 <Field
                     label="Link target"
-                    required
+                    required={!readOnly}
+                    readOnly={readOnly}
                     description="The page leads to this address, also from the menu."
                     state={errors.address != null ? "error" : "default"}
                     validationMessage={errors.address}
@@ -136,8 +146,8 @@ export function PageSettingsFields({
             ) : (
                 <Field
                     label="Slug"
-                    required={!isHomePage}
-                    readOnly={isHomePage}
+                    required={!isHomePage && !readOnly}
+                    readOnly={isHomePage || readOnly}
                     prefix={`${parentPath}/`}
                     description={isHomePage ? "The home page is the root of the site." : `Complete path: example.com${formPath(form, parentPath)}`}
                     state={errors.address != null ? "error" : "default"}
@@ -146,7 +156,7 @@ export function PageSettingsFields({
                     <Input
                         name="slug"
                         value={form.slug}
-                        readOnly={isHomePage}
+                        readOnly={isHomePage || readOnly}
                         onChange={(event) =>
                             onChange({ ...form, slug: slugify(event.target.value, { keepTrailingHyphen: true }), isSlugEdited: true })
                         }
@@ -156,19 +166,19 @@ export function PageSettingsFields({
             {parentField}
             <Field
                 label="Document type"
-                required={!isHomePage}
-                readOnly={isHomePage}
+                required={!isHomePage && !readOnly}
+                readOnly={isHomePage || readOnly}
                 description={isHomePage ? "The home page always stays a page." : undefined}
             >
                 <Select
                     name="documentType"
-                    readOnly={isHomePage}
+                    readOnly={isHomePage || readOnly}
                     value={form.documentType}
                     onChange={(value) => onChange({ ...form, documentType: value ?? "page" })}
                     options={documentTypes}
                 />
             </Field>
-            <Field label="Menu visibility" layout="group">
+            <Field label="Menu visibility" layout="group" readOnly={readOnly}>
                 <Checkbox name="hiddenInMenu" checked={form.hiddenInMenu} onChange={(hiddenInMenu) => onChange({ ...form, hiddenInMenu })}>
                     Hide in menu
                 </Checkbox>

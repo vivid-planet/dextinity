@@ -29,6 +29,8 @@ interface PrototypeAppProps {
     renderPage: (pageId: string) => ReactNode;
     /** The label of a page, for pages that change while the prototype runs, e.g. pages added in it; without it, the prototype's. */
     getPageLabel?: PageLabelGetter;
+    /** Whether the current user has access to a page; without it, to all of them. */
+    canOpen?: (pageId: string) => boolean;
 }
 
 type PageLabelGetter = (pageId: string) => string | undefined;
@@ -45,12 +47,13 @@ function readPageId({ startPageId }: Prototype, getPageLabel: PageLabelGetter) {
 /**
  * A clickable prototype of an app: its navigation and links open the pages, which are kept in the location's hash.
  */
-export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel }: PrototypeAppProps) {
+export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = prototype.getPageLabel, canOpen = () => true }: PrototypeAppProps) {
     const [pageId, setPageId] = useState(() => readPageId(prototype, getPageLabel));
     const getPageLabelRef = useRef(getPageLabel);
     getPageLabelRef.current = getPageLabel;
     const [navCollapsed, setNavCollapsed] = useState(false);
     const [assistantOpen, setAssistantOpen] = useState(false);
+    const [scopeSwitcherOpen, setScopeSwitcherOpen] = useState(false);
     const density = densitySetting.useValue();
     useTextLength();
     const pageIdRef = useRef(pageId);
@@ -142,6 +145,7 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
     return (
         <PrototypeNavigationContext.Provider
             value={{
+                pageId,
                 navigate: (id, via = "link") => {
                     if (id !== pageIdRef.current) {
                         nextViaRef.current = { via };
@@ -152,14 +156,30 @@ export function PrototypeApp({ prototype, navGroups, renderPage, getPageLabel = 
                 onNavCollapsedChange: setNavCollapsed,
                 assistantOpen,
                 onAssistantOpenChange: setAssistantOpen,
+                scopeSwitcherOpen,
+                onScopeSwitcherOpenChange: setScopeSwitcherOpen,
                 navGroups,
                 setLeaveGuard: (guard) => {
                     leaveGuardRef.current = guard;
                 },
+                confirmLeave: (leave) => {
+                    const leaveAndEndGuard = () => {
+                        leaveGuardRef.current = null;
+                        leave();
+                    };
+                    if (leaveGuardRef.current != null) {
+                        setScopeSwitcherOpen(false);
+                        leaveGuardRef.current(leaveAndEndGuard);
+                    } else {
+                        leaveAndEndGuard();
+                    }
+                },
             }}
         >
             <Fragment key={pageId}>
-                {page ?? <PageNotInPrototype getPageLabel={getPageLabel} designedPageIds={prototype.designedPageIds} pageId={pageId} />}
+                {page ?? (
+                    <PageNotInPrototype getPageLabel={getPageLabel} designedPageIds={prototype.designedPageIds.filter(canOpen)} pageId={pageId} />
+                )}
             </Fragment>
         </PrototypeNavigationContext.Provider>
     );

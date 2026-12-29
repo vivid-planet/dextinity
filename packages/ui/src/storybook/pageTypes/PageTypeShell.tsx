@@ -2,6 +2,7 @@ import { type PropsWithChildren, type ReactNode, useState } from "react";
 
 import { AiAssistantSwitch } from "../../components/aiAssistantSwitch/AiAssistantSwitch";
 import { AppShell } from "../../components/appShell/AppShell";
+import { ScopeSwitcher } from "../../components/scopeSwitcher/ScopeSwitcher";
 import { sideNavGroups } from "../../components/sideNav/__stories__/sideNavStoryData";
 import { getSideNavAncestorIds, SideNav } from "../../components/sideNav/SideNav";
 import { SideNavHeader } from "../../components/sideNavHeader/SideNavHeader";
@@ -11,6 +12,7 @@ import { ProductLogo, ProductSign } from "../ProductLogo";
 import { StoryAssistant } from "../StoryAssistant";
 import styles from "./PageTypeShell.module.scss";
 import { usePrototypeNavigation } from "./prototypeNavigation";
+import { type PrototypeSession, usePrototypeSession } from "./prototypeSession";
 import { ShellCommandPalette } from "./ShellCommandPalette";
 
 function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
@@ -38,6 +40,25 @@ function ShellNav({ initialCurrentId }: { initialCurrentId: string }) {
     );
 }
 
+function SessionScopeSwitcher({ scope: { replacesPage, onChange, ...scope } }: { scope: NonNullable<PrototypeSession["scope"]> }) {
+    const prototype = usePrototypeNavigation();
+    const [ownOpen, setOwnOpen] = useState(false);
+    return (
+        <ScopeSwitcher
+            {...scope}
+            onChange={(value) => {
+                if (prototype?.confirmLeave != null && prototype.pageId != null && replacesPage?.(value, prototype.pageId)) {
+                    prototype.confirmLeave(() => onChange(value));
+                } else {
+                    onChange(value);
+                }
+            }}
+            open={prototype?.scopeSwitcherOpen ?? ownOpen}
+            onOpenChange={prototype?.onScopeSwitcherOpenChange ?? setOwnOpen}
+        />
+    );
+}
+
 export interface PageTypeShellProps {
     /** The navigation item of the page, e.g. `job-ads`. */
     currentId: string;
@@ -50,6 +71,7 @@ export interface PageTypeShellProps {
  */
 export function PageTypeShell({ currentId, overlay, children }: PropsWithChildren<PageTypeShellProps>) {
     const prototype = usePrototypeNavigation();
+    const session = usePrototypeSession();
     const [ownNavCollapsed, setOwnNavCollapsed] = useState(false);
     const navCollapsed = prototype?.navCollapsed ?? ownNavCollapsed;
     const setNavCollapsed = prototype?.onNavCollapsedChange ?? setOwnNavCollapsed;
@@ -64,19 +86,20 @@ export function PageTypeShell({ currentId, overlay, children }: PropsWithChildre
                 topBar={
                     <TopBar
                         onSearchClick={() => setCommandPaletteOpen(true)}
-                        scope={<StoryScopeSwitcher />}
+                        scope={session?.scope != null ? <SessionScopeSwitcher scope={session.scope} /> : <StoryScopeSwitcher />}
                         assistantSwitch={<AiAssistantSwitch />}
                         infoMenu={<StoryInfoMenu />}
-                        userMenu={<StoryUserMenu />}
+                        userMenu={<StoryUserMenu key={`user-${session?.userName}`} name={session?.userName} role={session?.userRole} />}
                     />
                 }
-                assistant={<StoryAssistant onClose={() => setAssistantOpen(false)} />}
+                assistant={<StoryAssistant context={session?.assistant} onClose={() => setAssistantOpen(false)} />}
                 assistantOpen={assistantOpen}
                 onAssistantOpenChange={setAssistantOpen}
                 navCollapsed={navCollapsed}
                 onNavCollapsedChange={setNavCollapsed}
                 disableKeyboardShortcuts
             >
+                {session?.banner != null && <div className={styles.sessionBanner}>{session.banner}</div>}
                 {children}
             </AppShell>
             <ShellCommandPalette

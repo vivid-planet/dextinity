@@ -10,9 +10,11 @@ import { MiniChart } from "../../../components/miniChart/MiniChart";
 import { OverviewLayout } from "../../../components/overviewLayout/OverviewLayout";
 import { StatusIndicator } from "../../../components/statusIndicator/StatusIndicator";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
+import { usePrototypeSession } from "../../pageTypes/prototypeSession";
 import { applyScenario, getCopyId, lengthen, type Scenario, ScenarioContent, useScenario } from "../../scenario";
 import { newsArticles } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
+import { useCmsAccess } from "./users/CmsAccessContext";
 
 const recentlyEdited = [
     { title: "Home", subtitle: "Page · /", href: "#page-tree/home", editor: "Anna Klein", time: "12 min ago" },
@@ -63,8 +65,35 @@ function CardList({ scenario, emptyTitle, children }: PropsWithChildren<{ scenar
 }
 
 export function CmsDashboard() {
+    const session = usePrototypeSession();
     const scenario = useScenario();
-    const recentRows = applyScenario(recentlyEdited, scenario, {
+    const { can, canOpen } = useCmsAccess();
+    const isAvailable = ({ href }: { href: string }) => canOpen(href.slice(1));
+    const updates = [
+        canOpen("page-tree") && (
+            <a key="pages" href="#page-tree">
+                4 pages were edited
+            </a>
+        ),
+        canOpen("news") && (
+            <a key="news" href="#news">
+                2 articles published
+            </a>
+        ),
+    ].filter(Boolean);
+    const quickActions = [
+        can("News.update") && (
+            <Button key="article" startIcon={<Icon name="plus" />} href="#news/new">
+                Write an article
+            </Button>
+        ),
+        can("Asset.update") && (
+            <Button key="upload" variant="outlined" color="secondary" startIcon={<Icon name="cloud-upload" />} href="#assets">
+                Upload files
+            </Button>
+        ),
+    ].filter(Boolean);
+    const recentRows = applyScenario(recentlyEdited.filter(isAvailable), scenario, {
         copy: (item, round) => ({ ...item, title: `${item.title} (${round + 1})` }),
         stretch: (item) => ({ ...item, title: lengthen(item.title), editor: lengthen(item.editor) }),
     });
@@ -72,7 +101,7 @@ export function CmsDashboard() {
         copy: (article, round) => ({ ...article, id: getCopyId(article.id, round), title: `${article.title} (${round + 1})` }),
         stretch: (article) => ({ ...article, title: lengthen(article.title) }),
     });
-    const warningRows = applyScenario(warnings, scenario, {
+    const warningRows = applyScenario(warnings.filter(isAvailable), scenario, {
         copy: (warning, round) => ({ ...warning, title: `${warning.title} (${round + 1})` }),
         stretch: (warning) => ({ ...warning, title: lengthen(warning.title), context: lengthen(warning.context) }),
     });
@@ -80,29 +109,25 @@ export function CmsDashboard() {
         <PageTypeShell currentId="dashboard">
             <OverviewLayout
                 eyebrow="Website · Overview"
-                title="Good morning, Max"
+                title={`Good morning, ${(session?.userName ?? "Max Mustermann").split(" ")[0]}`}
                 summary={
-                    <>
-                        Since yesterday, <a href="#page-tree">4 pages were edited</a> and <a href="#news">2 articles published</a>.
-                    </>
+                    updates.length > 0 && (
+                        <>
+                            Since yesterday, {updates[0]}
+                            {updates.length > 1 && <> and {updates[1]}</>}.
+                        </>
+                    )
                 }
-                aside={
-                    <div className={styles.quickActions}>
-                        <Button startIcon={<Icon name="plus" />} href="#news/new">
-                            Write an article
-                        </Button>
-                        <Button variant="outlined" color="secondary" startIcon={<Icon name="cloud-upload" />} href="#assets">
-                            Upload files
-                        </Button>
-                    </div>
-                }
+                aside={quickActions.length > 0 && <div className={styles.quickActions}>{quickActions}</div>}
             >
                 <Card
                     title="Recently edited"
                     actions={
-                        <Link href="#page-tree" endIcon={<Icon name="arrow-right" />}>
-                            Page tree
-                        </Link>
+                        canOpen("page-tree") && (
+                            <Link href="#page-tree" endIcon={<Icon name="arrow-right" />}>
+                                Page tree
+                            </Link>
+                        )
                     }
                 >
                     <CardList scenario={scenario} emptyTitle="Nothing edited yet">
@@ -122,27 +147,29 @@ export function CmsDashboard() {
                         ))}
                     </CardList>
                 </Card>
-                <Card
-                    title="Unpublished news"
-                    meta={`${scheduledRows.length} drafts`}
-                    actions={
-                        <Link href="#news" endIcon={<Icon name="arrow-right" />}>
-                            News
-                        </Link>
-                    }
-                >
-                    <CardList scenario={scenario} emptyTitle="No drafts">
-                        {scheduledRows.map((article) => (
-                            <Row
-                                key={article.id}
-                                title={article.title}
-                                subtitle={`${article.category} · ${article.author}`}
-                                href={`#news/${article.id}`}
-                                end={formatDate(article.date)}
-                            />
-                        ))}
-                    </CardList>
-                </Card>
+                {canOpen("news") && (
+                    <Card
+                        title="Unpublished news"
+                        meta={`${scheduledRows.length} drafts`}
+                        actions={
+                            <Link href="#news" endIcon={<Icon name="arrow-right" />}>
+                                News
+                            </Link>
+                        }
+                    >
+                        <CardList scenario={scenario} emptyTitle="No drafts">
+                            {scheduledRows.map((article) => (
+                                <Row
+                                    key={article.id}
+                                    title={article.title}
+                                    subtitle={`${article.category} · ${article.author}`}
+                                    href={`#news/${article.id}`}
+                                    end={formatDate(article.date)}
+                                />
+                            ))}
+                        </CardList>
+                    </Card>
+                )}
                 <Card title="Published" meta="30 days">
                     <div className={styles.published}>
                         <div className={styles.publishedHead}>

@@ -10,8 +10,8 @@ import { Tabs } from "../../../../components/tabs/Tabs";
 import { PageTypeShell } from "../../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../../pageTypes/prototypeNavigation";
 import { appVersion, documentationHref, identityProvider, keyboardShortcutGroups } from "../../../pageTypes/userSettings";
+import { useCmsAccess } from "../users/CmsAccessContext";
 import { UserRoleChips } from "../users/CmsUsers";
-import { useCmsUsers } from "../users/CmsUsersContext";
 import styles from "./account.module.scss";
 import { AccountActivity } from "./AccountActivity";
 import { openSourceLicenses } from "./accountData";
@@ -33,8 +33,7 @@ export const accountSections = [
 export type AccountSection = (typeof accountSections)[number]["value"];
 
 function Profile() {
-    const { currentUser, impersonatedUser } = useCmsUsers();
-    const user = impersonatedUser ?? currentUser;
+    const { user } = useCmsAccess();
     return (
         <div className={styles.sections}>
             <div className={styles.columns}>
@@ -125,8 +124,7 @@ const sectionContent: Record<AccountSection, ComponentType> = {
  */
 export function CmsAccount({ section }: { section: AccountSection }) {
     const prototype = usePrototypeNavigation();
-    const { currentUser, impersonatedUser } = useCmsUsers();
-    const user = impersonatedUser ?? currentUser;
+    const { user } = useCmsAccess();
     const Content = sectionContent[section];
     return (
         <PageTypeShell currentId="account">

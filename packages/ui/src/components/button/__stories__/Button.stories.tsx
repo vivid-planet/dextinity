@@ -48,9 +48,12 @@ const meta = {
             options: Object.keys(iconOptions),
             mapping: iconOptions,
         },
+        href: { control: "text" },
+        external: { control: "boolean" },
         className: { control: false },
         slots: { control: false },
         slotProps: { control: false },
+        render: { control: false },
     },
 } satisfies Meta<typeof Button>;
 
@@ -348,13 +351,64 @@ export const WithIcons: Story = {
 };
 
 /**
- * With `href`, the button renders as a link.
+ * With `href`, the button is a link that looks like a button: it navigates instead of triggering an action. With `render`, a
+ * router's link component takes the place of the link, e.g. `render={<RouterLink to="/pages" />}`.
+ *
+ * **Rules**
+ *
+ * - Use it for navigation that needs the weight of a button, e.g. "Open preview". Use `Link` within text.
  */
 export const AsLink: Story = {
     args: {
         href: "#",
         variant: "outlined",
         color: "secondary",
-        endIcon: <Icon name="window" />,
+        children: "Open page",
+    },
+    play: async ({ canvas }) => {
+        const link = canvas.getByRole("link", { name: "Open page" });
+        await expect(link).toHaveAttribute("href", "#");
+        await expect(canvas.queryByRole("button")).toBeNull();
+        await userEvent.tab();
+        await expect(link).toHaveFocus();
+    },
+};
+
+/**
+ * With `external`, the link opens in a new tab, shows the external-link icon, and tells assistive technology about the new tab.
+ * Translate that text with `labels.opensInNewTab`.
+ */
+export const ExternalLink: Story = {
+    args: {
+        href: "https://example.com",
+        external: true,
+        variant: "outlined",
+        color: "secondary",
+        children: "Site",
+    },
+    play: async ({ canvas }) => {
+        const link = canvas.getByRole("link", { name: "Site (opens in a new tab)" });
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    },
+};
+
+/**
+ * A disabled link has no destination and leaves the tab order, but is still announced as a link.
+ */
+export const DisabledLink: Story = {
+    args: {
+        href: "#",
+        disabled: true,
+        variant: "outlined",
+        color: "secondary",
+        children: "Open page",
+    },
+    play: async ({ args, canvas }) => {
+        const link = canvas.getByRole("link", { name: "Open page" });
+        await expect(link).toHaveAttribute("aria-disabled", "true");
+        await expect(link).not.toHaveAttribute("href");
+        await userEvent.click(link);
+        await expect(args.onClick).not.toHaveBeenCalled();
     },
 };

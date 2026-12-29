@@ -1,16 +1,20 @@
 import { Button as BaseButton } from "@base-ui/react/button";
+import { useRender } from "@base-ui/react/use-render";
 import { clsx } from "clsx";
 import {
     type ButtonHTMLAttributes,
     type ElementType,
     type ForwardedRef,
     forwardRef,
+    type HTMLAttributes,
     type ReactNode,
+    type Ref,
     type RefAttributes,
     type SyntheticEvent,
 } from "react";
 
 import { resolveSlotProps, type SlotPropsValue } from "../../utils/slotProps";
+import { Icon } from "../icon/Icon";
 import { Spinner } from "../spinner/Spinner";
 import styles from "./Button.module.scss";
 
@@ -27,6 +31,7 @@ export type ButtonOwnerState = {
     size: ButtonSize;
     disabled: boolean;
     loading: boolean;
+    external: boolean;
 };
 
 interface ButtonSlots<StartIcon extends ElementType, EndIcon extends ElementType, LoadingSpinner extends ElementType> {
@@ -57,13 +62,24 @@ interface ButtonSlotProps<StartIcon extends ElementType, EndIcon extends Element
     endIcon?: SlotPropsValue<ButtonOwnerState, EndIcon>;
     /** Props for the `loadingSpinner` slot. */
     loadingSpinner?: SlotPropsValue<ButtonOwnerState, LoadingSpinner>;
+    /** Props for the `externalHint` slot, the visually hidden text announced for external links. */
+    externalHint?: SlotPropsValue<ButtonOwnerState, "span">;
 }
+
+export interface ButtonLabels {
+    /** Announced after the text of an external link. */
+    opensInNewTab: string;
+}
+
+const defaultLabels: ButtonLabels = {
+    opensInNewTab: "(opens in a new tab)",
+};
 
 export interface ButtonProps<
     StartIcon extends ElementType = "span",
     EndIcon extends ElementType = "span",
     LoadingSpinner extends ElementType = typeof Spinner,
-> extends Omit<BaseButton.Props, "className" | "children" | "ref"> {
+> extends Omit<BaseButton.Props, "className" | "children" | "ref" | "render"> {
     /**
      * Visual emphasis: `contained` for the main action, `outlined` and `text` for less important ones.
      *
@@ -83,7 +99,7 @@ export interface ButtonProps<
      */
     size?: ButtonSize;
     /**
-     * Prevents interaction with the button.
+     * Prevents interaction with the button. A disabled link loses its destination and leaves the tab order.
      *
      * @defaultValue `false`
      */
@@ -117,14 +133,58 @@ export interface ButtonProps<
     endIcon?: ReactNode;
     /** Renders the button as a link to this URL, keeping the button's look. */
     href?: string;
+    /**
+     * Opens the link in a new tab and shows the external-link icon, unless an `endIcon` is given. Ignored without `href`.
+     *
+     * @defaultValue `false`
+     */
+    external?: boolean;
+    /** Built-in text for assistive technology. */
+    labels?: Partial<ButtonLabels>;
+    /**
+     * Render a custom root element instead of the button, or with `href` instead of the link, e.g. the router's link component.
+     * Without `href`, set `nativeButton` to `false` when the element isn't a `<button>`.
+     *
+     * @example
+     * ```tsx
+     * <Button href="/pages" render={<RouterLink to="/pages" />}>Page tree</Button>
+     * ```
+     */
+    render?: useRender.RenderProp<ButtonOwnerState>;
 }
 
 function preventDefault(event: SyntheticEvent) {
     event.preventDefault();
 }
 
+interface ButtonLinkProps extends Omit<HTMLAttributes<HTMLElement>, "style"> {
+    href?: string;
+    style?: BaseButton.Props["style"];
+    render?: useRender.RenderProp<ButtonOwnerState>;
+    ownerState: ButtonOwnerState;
+    elementRef: Ref<HTMLButtonElement>;
+}
+
+function ButtonLink({ href, render, ownerState, elementRef, onClick, style, ...restProps }: ButtonLinkProps) {
+    return useRender({
+        ref: elementRef,
+        render,
+        defaultTagName: "a",
+        props: {
+            ...(ownerState.external ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+            ...restProps,
+            style: typeof style === "function" ? style({ disabled: ownerState.disabled }) : style,
+            // Without `href`, an anchor is no link, so the disabled link keeps its role explicitly
+            ...(ownerState.disabled ? { role: "link", "aria-disabled": true } : { href }),
+            "data-disabled": ownerState.disabled ? "" : undefined,
+            "data-external": ownerState.external ? "" : undefined,
+            onClick: ownerState.disabled || ownerState.loading ? preventDefault : onClick,
+        },
+    });
+}
+
 /**
- * A button for triggering actions.
+ * A button for triggering actions, or for navigating with the weight of a button.
  */
 export const Button: <
     StartIcon extends ElementType = "span",
@@ -150,13 +210,28 @@ export const Button: <
         startIcon,
         endIcon,
         href,
+        external,
+        labels: labelsProp,
+        render,
+        nativeButton,
+        focusableWhenDisabled,
         children,
         onClick,
         ...restProps
     }: ButtonProps<StartIcon, EndIcon, LoadingSpinner>,
     ref: ForwardedRef<HTMLButtonElement>,
 ) {
-    const ownerState: ButtonOwnerState = { variant, color, size, disabled: disabled === true, loading: loading === true };
+    const isLink = href != null;
+    const ownerState: ButtonOwnerState = {
+        variant,
+        color,
+        size,
+        disabled: disabled === true,
+        loading: loading === true,
+        external: isLink && external === true,
+    };
+    const labels = { ...defaultLabels, ...labelsProp };
+    const resolvedEndIcon = endIcon ?? (ownerState.external ? <Icon name="window" /> : undefined);
 
     const StartIconSlot: ElementType = slots?.startIcon ?? "span";
     const EndIconSlot: ElementType = slots?.endIcon ?? "span";
@@ -177,30 +252,48 @@ export const Button: <
         slotProps: slotProps?.loadingSpinner,
         ownerState,
     });
+    const externalHintProps = resolveSlotProps<ButtonOwnerState, "span", "span">({
+        ownProps: { className: styles.externalHint },
+        slotProps: slotProps?.externalHint,
+        ownerState,
+    });
+
+    const sharedProps = {
+        "data-variant": ownerState.variant,
+        "data-color": ownerState.color,
+        "data-size": ownerState.size,
+        "data-loading": ownerState.loading ? "" : undefined,
+        "aria-busy": ownerState.loading || undefined,
+        className: clsx(styles.root, className),
+        children: (
+            <>
+                {ownerState.loading ? (
+                    <LoadingSpinnerSlot {...loadingSpinnerProps} />
+                ) : (
+                    startIcon != null && <StartIconSlot {...startIconProps}>{startIcon}</StartIconSlot>
+                )}
+                {children}
+                {ownerState.external && <span {...externalHintProps}>{labels.opensInNewTab}</span>}
+                {resolvedEndIcon != null && <EndIconSlot {...endIconProps}>{resolvedEndIcon}</EndIconSlot>}
+            </>
+        ),
+    };
+
+    if (isLink) {
+        return <ButtonLink {...restProps} {...sharedProps} href={href} render={render} ownerState={ownerState} elementRef={ref} onClick={onClick} />;
+    }
 
     return (
         <BaseButton
             {...restProps}
+            {...sharedProps}
             ref={ref}
-            type={href == null ? type : undefined}
-            nativeButton={href == null}
-            render={href == null ? undefined : <a href={href} />}
+            type={nativeButton === false ? undefined : type}
+            nativeButton={nativeButton}
+            focusableWhenDisabled={focusableWhenDisabled}
+            render={typeof render === "function" ? (props) => render(props, ownerState) : render}
             disabled={ownerState.disabled}
-            data-variant={ownerState.variant}
-            data-color={ownerState.color}
-            data-size={ownerState.size}
-            data-loading={ownerState.loading ? "" : undefined}
-            aria-busy={ownerState.loading || undefined}
             onClick={ownerState.loading ? preventDefault : onClick}
-            className={clsx(styles.root, className)}
-        >
-            {ownerState.loading ? (
-                <LoadingSpinnerSlot {...loadingSpinnerProps} />
-            ) : (
-                startIcon != null && <StartIconSlot {...startIconProps}>{startIcon}</StartIconSlot>
-            )}
-            {children}
-            {endIcon != null && <EndIconSlot {...endIconProps}>{endIcon}</EndIconSlot>}
-        </BaseButton>
+        />
     );
 });

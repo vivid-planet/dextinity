@@ -89,3 +89,87 @@ describe("Button slots", () => {
         expect(startIcon.className).toContain("startIcon");
     });
 });
+
+describe("Button with href", () => {
+    it("renders a link with the button's contract, not a button", () => {
+        render(
+            <Button href="/pages" variant="outlined">
+                Pages
+            </Button>,
+        );
+
+        const pages = screen.getByRole("link", { name: "Pages" });
+        expect(pages.tagName).toBe("A");
+        expect(pages.getAttribute("href")).toBe("/pages");
+        expect(pages.hasAttribute("role")).toBe(false);
+        expect(pages.hasAttribute("type")).toBe(false);
+        expect(pages.className).toContain("dextinityButton");
+        expect(pages.dataset.variant).toBe("outlined");
+        expect(screen.queryByRole("button")).toBeNull();
+    });
+
+    it("keeps a disabled link announced as a link, without a destination", () => {
+        render(
+            <Button href="/pages" disabled>
+                Pages
+            </Button>,
+        );
+
+        const pages = screen.getByRole("link", { name: "Pages" });
+        expect([pages.hasAttribute("href"), pages.getAttribute("aria-disabled"), pages.dataset.disabled]).toStrictEqual([false, "true", ""]);
+    });
+
+    it("opens an external link in a new tab, with the external icon and a hint for assistive technology", () => {
+        render(
+            <>
+                <Button href="https://example.com" external>
+                    Site
+                </Button>
+                <Button href="https://example.com/admin" external labels={{ opensInNewTab: "(neuer Tab)" }}>
+                    Admin
+                </Button>
+            </>,
+        );
+
+        const site = screen.getByRole("link", { name: "Site (opens in a new tab)" });
+        expect([site.getAttribute("target"), site.getAttribute("rel"), site.dataset.external]).toStrictEqual(["_blank", "noopener noreferrer", ""]);
+        expect(site.querySelector(".dextinityButton__endIcon")).not.toBeNull();
+        expect(site.querySelector(".dextinityButton__externalHint")).not.toBeNull();
+        expect(screen.getByRole("link", { name: "Admin (neuer Tab)" })).toBeDefined();
+    });
+
+    it("ignores `external` without href", () => {
+        render(<Button external>Save</Button>);
+
+        const save = screen.getByRole("button", { name: "Save" });
+        expect([save.hasAttribute("data-external"), save.hasAttribute("target")]).toStrictEqual([false, false]);
+    });
+});
+
+describe("Button render", () => {
+    it("renders the element of `render` as the link", () => {
+        render(
+            <Button href="/pages" render={<a data-router-link="" />}>
+                Pages
+            </Button>,
+        );
+
+        const pages = screen.getByRole("link", { name: "Pages" });
+        expect([pages.dataset.routerLink, pages.getAttribute("href"), pages.className.includes("dextinityButton")]).toStrictEqual([
+            "",
+            "/pages",
+            true,
+        ]);
+    });
+
+    it("renders the element of `render` as the button, passing the owner state to a render function", () => {
+        render(
+            <Button nativeButton={false} size="small" render={(props, state) => <span {...props} data-render-size={state.size} />}>
+                Save
+            </Button>,
+        );
+
+        const save = screen.getByRole("button", { name: "Save" });
+        expect([save.tagName, save.dataset.renderSize, save.hasAttribute("type")]).toStrictEqual(["SPAN", "small", false]);
+    });
+});

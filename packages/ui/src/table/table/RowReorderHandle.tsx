@@ -29,7 +29,7 @@ export function RowReorderHandle({ rowId, name, labels }: RowReorderHandleProps)
         }
     }, [focusHandle, onHandleFocused]);
 
-    if (context == null || (!context.enabled && !context.sorted)) {
+    if (context == null || !context.supported) {
         return null;
     }
     const { enabled, rows } = context;

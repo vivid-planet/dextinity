@@ -1088,6 +1088,15 @@ export const RowReorderingByDragging: Story = {
         fireEvent.dragOver(target, { dataTransfer, clientX: rect.left + 10, clientY: rect.top + 2 });
         await waitFor(() => expect(target).toHaveAttribute("data-drop", "before"));
         await expect(rows()[3]).toHaveAttribute("data-dragging");
+
+        // The line stays while the pointer is over the rows and goes when it leaves them
+        fireEvent.dragLeave(target, { dataTransfer, relatedTarget: rows()[2] });
+        await expect(target).toHaveAttribute("data-drop", "before");
+        fireEvent.dragLeave(target, { dataTransfer, relatedTarget: document.body });
+        await waitFor(() => expect(target).not.toHaveAttribute("data-drop"));
+
+        fireEvent.dragOver(target, { dataTransfer, clientX: rect.left + 10, clientY: rect.top + 2 });
+        await waitFor(() => expect(target).toHaveAttribute("data-drop", "before"));
         fireEvent.drop(target, { dataTransfer, clientX: rect.left + 10, clientY: rect.top + 2 });
 
         await waitFor(() => expect(namesOf(table)).toStrictEqual(["Shoes", "Bags", "Shirts", "Jackets"]));

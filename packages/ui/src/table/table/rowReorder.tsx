@@ -30,9 +30,10 @@ interface DropTarget {
 }
 
 export interface RowReorderContextValue {
-    /** Whether the page handles moves and the table isn't sorted. */
+    /** Whether the page handles moves, i.e. whether the table has `onRowMove`. */
+    supported: boolean;
+    /** Whether rows can be moved now. While the table is sorted, they can't. */
     enabled: boolean;
-    sorted: boolean;
     /** The shown rows in their order. */
     rows: ReorderableRow[];
     draggedRowId: string | undefined;
@@ -56,7 +57,7 @@ function toIndexOf(fromIndex: number, insertionIndex: number) {
     return insertionIndex > fromIndex ? insertionIndex - 1 : insertionIndex;
 }
 
-type RowReorderRowProps = Pick<HTMLAttributes<HTMLTableRowElement>, "onDragOver" | "onDrop"> & {
+type RowReorderRowProps = Pick<HTMLAttributes<HTMLTableRowElement>, "onDragOver" | "onDragLeave" | "onDrop"> & {
     "data-drop"?: "before" | "after";
     "data-dragging"?: "";
 };
@@ -71,7 +72,8 @@ interface UseRowReorderOptions {
  * The state of moving rows by dragging or with the keyboard, shared by `Table` and the handles of `reorderColumn`.
  */
 export function useRowReorder({ sorted, rows, onRowMove }: UseRowReorderOptions) {
-    const enabled = onRowMove != null && !sorted;
+    const supported = onRowMove != null;
+    const enabled = supported && !sorted;
     const [draggedRowId, setDraggedRowId] = useState<string>();
     const [dropTarget, setDropTarget] = useState<DropTarget>();
     const [announcement, setAnnouncement] = useState("");
@@ -90,8 +92,8 @@ export function useRowReorder({ sorted, rows, onRowMove }: UseRowReorderOptions)
     };
 
     const contextValue: RowReorderContextValue = {
+        supported,
         enabled,
-        sorted,
         rows,
         draggedRowId,
         focusHandleRowId,
@@ -132,6 +134,15 @@ export function useRowReorder({ sorted, rows, onRowMove }: UseRowReorderOptions)
                     setDropTarget(next);
                 }
             },
+            onDragLeave: (event: DragEvent<HTMLTableRowElement>) => {
+                rowProps?.onDragLeave?.(event);
+                const { currentTarget, relatedTarget } = event;
+                // Another row sets its own line as soon as the pointer is over it
+                const staysInRows = relatedTarget instanceof Node && currentTarget.parentElement?.contains(relatedTarget) === true;
+                if (!staysInRows) {
+                    setDropTarget(undefined);
+                }
+            },
             onDrop: (event: DragEvent<HTMLTableRowElement>) => {
                 rowProps?.onDrop?.(event);
                 if (draggedRowId == null) {
@@ -148,12 +159,11 @@ export function useRowReorder({ sorted, rows, onRowMove }: UseRowReorderOptions)
         };
     }
 
-    const liveRegion: ReactNode =
-        onRowMove != null ? (
-            <span className={styles.announcement} aria-live="assertive" aria-atomic>
-                {announcement}
-            </span>
-        ) : null;
+    const liveRegion: ReactNode = supported ? (
+        <span className={styles.announcement} aria-live="assertive" aria-atomic>
+            {announcement}
+        </span>
+    ) : null;
 
     return { contextValue, getRowProps, liveRegion };
 }

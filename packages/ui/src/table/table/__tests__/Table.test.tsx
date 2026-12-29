@@ -277,5 +277,23 @@ describe("Table", () => {
 
         expect(draggedRow).toHaveAttribute("data-dragging", "");
         expect(targetRow).toHaveAttribute("data-drop", "after");
+
+        fireEvent.dragLeave(targetRow, { dataTransfer });
+        expect(targetRow).not.toHaveAttribute("data-drop");
+    });
+
+    it("shows no row handles without onRowMove, also while it is sorted", () => {
+        function SortedTable() {
+            const table = useTable({
+                columns: reorderableColumns,
+                data: [{ id: "1", title: "Senior UX Designer", applicants: 12 }],
+                getRowId: (jobAd) => jobAd.id,
+                initialState: { sorting: [{ id: "title", desc: false }] },
+            });
+            return <Table table={table} aria-label="Job ads" />;
+        }
+        render(<SortedTable />);
+
+        expect(screen.queryByRole("button", { name: "Move Senior UX Designer" })).not.toBeInTheDocument();
     });
 });

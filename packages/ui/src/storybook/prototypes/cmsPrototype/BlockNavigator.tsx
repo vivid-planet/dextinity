@@ -333,12 +333,10 @@ export function BlockNavigator({
 
 interface BlockNavigatorToolsProps extends Pick<BlockNavigatorProps, "entries" | "changedIds" | "showErrors"> {
     onOpenFinder: (scope: FinderScope | null) => void;
-    /** The editor's own options, e.g. undo and the personal settings. */
-    menu: ReactNode;
 }
 
-/** The finder's button, the number of hidden, invalid, and changed blocks, each opening the finder limited to them, and the editor's menu. */
-export function BlockNavigatorTools({ entries, changedIds, showErrors, onOpenFinder, menu }: BlockNavigatorToolsProps) {
+/** The finder's button, and the number of hidden, invalid, and changed blocks, each opening the finder limited to them. */
+export function BlockNavigatorTools({ entries, changedIds, showErrors, onOpenFinder }: BlockNavigatorToolsProps) {
     const counts = countScopes({ entries, changedIds, showErrors });
     const statusScopes = scopes.filter(({ value }) => counts[value] > 0);
     return (
@@ -361,7 +359,6 @@ export function BlockNavigatorTools({ entries, changedIds, showErrors, onOpenFin
                     </button>
                 </Tooltip>
             ))}
-            {menu}
         </>
     );
 }

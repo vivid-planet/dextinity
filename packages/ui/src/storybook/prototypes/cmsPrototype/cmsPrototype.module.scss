@@ -1656,3 +1656,19 @@
         margin-inline-start: 2px;
     }
 }
+
+.editorSettings {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    block-size: var(--dextinity-tabs-height);
+    inline-size: fit-content;
+    margin-block-end: calc(-1 * var(--dextinity-tabs-height));
+    margin-inline-start: auto;
+}
+
+.editorTabs {
+    padding-inline-end: var(--dextinity-space-12);
+}

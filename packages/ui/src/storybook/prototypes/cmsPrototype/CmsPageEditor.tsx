@@ -8,11 +8,9 @@ import { EditLayout, type EditLayoutProps } from "../../../components/editLayout
 import { Field } from "../../../components/field/Field";
 import { Icon } from "../../../components/icon/Icon";
 import { IconButton } from "../../../components/iconButton/IconButton";
-import { matchesKeyboardShortcut, useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
+import { useKeyboardShortcut } from "../../../components/keyboardShortcut/useKeyboardShortcut";
 import { Menu } from "../../../components/menu/Menu";
 import { MenuCheckboxItem } from "../../../components/menu/MenuCheckboxItem";
-import { MenuItem } from "../../../components/menu/MenuItem";
-import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { PageHeader } from "../../../components/pageHeader/PageHeader";
 import { Panel } from "../../../components/panel/Panel";
 import { SaveState, type SaveStateValue } from "../../../components/saveState/SaveState";
@@ -86,7 +84,6 @@ import {
     templateFor,
 } from "./pageTreeState";
 import { SampleSite } from "./SampleSite";
-import { useBlockHistory } from "./useBlockHistory";
 import { type BlockSnippet, useEditorPreferences } from "./useEditorPreferences";
 
 type Pane = NonNullable<EditLayoutProps["pane"]>;
@@ -203,12 +200,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const prototype = usePrototypeNavigation();
     const [pane, setPane] = useState<Pane>("editor");
     const [tab, setTab] = useState("blocks");
-    const history = useBlockHistory(() => initialPageBlocks(page.label));
-    const { blocks, setBlocks } = history;
+    const [blocks, setBlocks] = useState(() => initialPageBlocks(page.label));
     const [savedBlocks, setSavedBlocks] = useState(blocks);
     const [preferences, updatePreferences] = useEditorPreferences();
     const [dragType, setDragType] = useState<PageBlockType | null>(null);
-    const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
+    const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
     const [isFinderOpen, setIsFinderOpen] = useState(false);
     const [finderScope, setFinderScope] = useState<FinderScope | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
@@ -290,15 +286,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             if (isEditableTarget(event.target)) {
                 return;
             }
-            const isRedo = matchesKeyboardShortcut(event, "mod+shift+z") || matchesKeyboardShortcut(event, "mod+y");
-            if (isRedo || matchesKeyboardShortcut(event, "mod+z")) {
-                event.preventDefault();
-                if (isRedo) {
-                    history.redo();
-                } else {
-                    history.undo();
-                }
-            } else if (
+            if (
                 openBlock != null &&
                 openLocation != null &&
                 event.altKey &&
@@ -351,7 +339,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }
 
     function changeFields(id: string, fields: Record<string, string>) {
-        setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields })), `fields:${id}`);
+        setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields })));
     }
 
     function changeText(id: string, fieldKey: string, text: string) {
@@ -547,26 +535,18 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             ? preferences.snippets.filter((snippet) => snippet.blocks.some((block) => pickerTarget.list.allowedTypes.includes(block.type)))
             : [];
 
-    const optionsMenu = (
+    /** Beside the tabs, so it stays in every tab and inside a block. */
+    const settingsMenu = (
         <Menu
-            open={isOptionsMenuOpen}
-            onOpenChange={setIsOptionsMenuOpen}
+            open={isSettingsMenuOpen}
+            onOpenChange={setIsSettingsMenuOpen}
             placement="bottom-end"
             trigger={
-                <IconButton variant="text" color="secondary" size="small" aria-label="Editor options">
-                    <Icon name="more-horizontal" />
+                <IconButton variant="text" color="secondary" size="small" aria-label="Editor settings">
+                    <Icon name="settings" />
                 </IconButton>
             }
         >
-            <MenuItem label="Undo" icon={<Icon name="undo" />} keyboardShortcut="mod+z" disabled={history.undoCount === 0} onClick={history.undo} />
-            <MenuItem
-                label="Redo"
-                icon={<Icon name="redo" />}
-                keyboardShortcut="mod+shift+z"
-                disabled={history.redoCount === 0}
-                onClick={history.redo}
-            />
-            <MenuSeparator />
             <MenuCheckboxItem
                 label="Edit after adding"
                 checked={preferences.shouldEditAfterAdding}
@@ -711,8 +691,10 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 }
             >
                 <Panel>
+                    <div className={styles.editorSettings}>{settingsMenu}</div>
                     <Tabs
                         aria-label="Editor"
+                        slotProps={{ list: { className: styles.editorTabs } }}
                         value={tab}
                         onChange={setTab}
                         items={[
@@ -760,7 +742,6 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                                     setFinderScope(scope);
                                                                     setIsFinderOpen(true);
                                                                 }}
-                                                                menu={optionsMenu}
                                                             />
                                                         }
                                                     />

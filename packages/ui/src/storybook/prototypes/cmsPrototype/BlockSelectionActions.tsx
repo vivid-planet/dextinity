@@ -9,10 +9,20 @@ import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
 import styles from "./cmsPrototype.module.scss";
 
-function ActionButton({ label, icon, onClick }: { label: string; icon: IconName; onClick: () => void }) {
+function ActionButton({
+    label,
+    icon,
+    color = "secondary",
+    onClick,
+}: {
+    label: string;
+    icon: IconName;
+    color?: "secondary" | "error";
+    onClick: () => void;
+}) {
     return (
         <Tooltip content={label}>
-            <IconButton variant="text" color="secondary" size="small" aria-label={label} onClick={onClick}>
+            <IconButton variant="text" color={color} size="small" aria-label={label} onClick={onClick}>
                 <Icon name={icon} />
             </IconButton>
         </Tooltip>
@@ -63,7 +73,7 @@ export function BlockSelectionActions({
             {!isFixed && (
                 <>
                     <ActionButton label="Duplicate" icon="duplicate" onClick={onDuplicate} />
-                    <ActionButton label="Delete" icon="trash" onClick={onRemove} />
+                    <ActionButton label="Delete" icon="trash" color="error" onClick={onRemove} />
                 </>
             )}
             {(!isFixed || isMixed) && (

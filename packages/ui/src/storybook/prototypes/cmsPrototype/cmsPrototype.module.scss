@@ -1954,15 +1954,26 @@
     transform: none;
 }
 
-// The header of the block list while blocks are checked; it stays in view, so the actions are in reach in a long list
+// The header of the block list while blocks are checked looks like the `BulkActionBar` of tables. It stays in view, so the actions are in reach in a long list
 .selectionHeader {
     position: sticky;
     z-index: 2;
     inset-block-start: calc(var(--dextinity-layout-sticky-offset) + var(--dextinity-layout-sticky-stack, 0px));
-    border-radius: var(--dextinity-radius-field);
-    background: linear-gradient(var(--dextinity-color-accent-soft) 0 0), var(--dextinity-color-surface);
+    border-radius: var(--dextinity-bulk-action-bar-radius);
+    background: var(--dextinity-bulk-action-bar-background);
+
+    --dextinity-icon-button-foreground: var(--dextinity-bulk-action-bar-foreground);
+    --dextinity-icon-button-foreground-hover: var(--dextinity-bulk-action-bar-foreground);
+    --dextinity-icon-button-background-hover: var(--dextinity-bulk-action-bar-action-background-hover);
+    --dextinity-icon-button-background-expanded: var(--dextinity-bulk-action-bar-action-background-hover);
+    --dextinity-button-danger-foreground: var(--dextinity-bulk-action-bar-action-foreground-error);
+    --dextinity-focus-ring: var(--dextinity-bulk-action-bar-focus-ring);
 
     @include forced-colors.edge;
+
+    > div[data-selecting] {
+        color: var(--dextinity-bulk-action-bar-foreground);
+    }
 }
 
 .selectionActions {

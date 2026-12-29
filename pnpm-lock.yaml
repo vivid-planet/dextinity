@@ -775,8 +775,8 @@ importers:
         specifier: ^6.2.0
         version: 6.2.0(supports-color@8.1.1)
       lru-cache:
-        specifier: ^11.6.6
-        version: 11.6.6
+        specifier: ^11.6.8
+        version: 11.6.8
       mjml:
         specifier: ^4.18.0
         version: 4.18.0
@@ -14595,8 +14595,8 @@ packages:
   lru-cache@10.4.3:
     resolution: {integrity: sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==}
 
-  lru-cache@11.6.6:
-    resolution: {integrity: sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==}
+  lru-cache@11.6.8:
+    resolution: {integrity: sha512-i5hM0ZXY5JtjWdztpdosleuUR+K6aeGoSVFH/Z7lDjIqUnnBtE/2HtDUvlunLvWM1o/iGRUmjzV6mN1iDgtCyA==}
     engines: {node: 20 || >=22}
 
   lru-cache@5.1.1:
@@ -19402,7 +19402,7 @@ snapshots:
       finalhandler: 2.1.1(supports-color@8.1.1)
       graphql: 16.15.0
       loglevel: 1.9.2
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
       negotiator: 1.1.0
       whatwg-mimetype: 4.0.0
     transitivePeerDependencies:
@@ -19428,7 +19428,7 @@ snapshots:
   '@apollo/utils.keyvaluecache@4.0.0':
     dependencies:
       '@apollo/utils.logger': 3.0.0
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
 
   '@apollo/utils.logger@3.0.0': {}
 
@@ -19515,7 +19515,7 @@ snapshots:
       bidi-js: 1.1.0
       css-tree: 3.2.1
       is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
 
   '@asamuzakjp/generational-cache@1.0.1': {}
 
@@ -29402,7 +29402,7 @@ snapshots:
       '@asamuzakjp/css-color': 5.1.11
       '@csstools/css-syntax-patches-for-csstree': 1.1.17(css-tree@3.2.1)
       css-tree: 3.2.1
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
 
   csstype@3.2.4: {}
 
@@ -31571,7 +31571,7 @@ snapshots:
 
   hosted-git-info@9.0.3:
     dependencies:
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
 
   hpack.js@2.1.6:
     dependencies:
@@ -32393,7 +32393,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       jose: 6.3.1
       limiter: 1.1.5
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
       lru-memoizer: 3.0.0
     transitivePeerDependencies:
       - supports-color
@@ -32755,7 +32755,7 @@ snapshots:
 
   lru-cache@10.4.3: {}
 
-  lru-cache@11.6.6: {}
+  lru-cache@11.6.8: {}
 
   lru-cache@5.1.1:
     dependencies:
@@ -32768,7 +32768,7 @@ snapshots:
   lru-memoizer@3.0.0:
     dependencies:
       lodash.clonedeep: 4.5.0
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
 
   luxon@3.7.2: {}
 
@@ -34485,12 +34485,12 @@ snapshots:
 
   path-scurry@2.0.2:
     dependencies:
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
       minipass: 7.1.3
 
   path-scurry@3.0.3:
     dependencies:
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
       minipass: 7.1.3
 
   path-scurry@4.1.6: {}

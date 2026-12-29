@@ -360,6 +360,7 @@ export function takeLibraryImage(asset: LibraryAsset) {
         size: formatBytes(asset.bytes),
         uploaded: `${asset.modified} by ${asset.uploadedBy}`,
         alt: asset.alt,
+        focalPoint: asset.focalPoint,
         usedOn: [],
     });
     return id;

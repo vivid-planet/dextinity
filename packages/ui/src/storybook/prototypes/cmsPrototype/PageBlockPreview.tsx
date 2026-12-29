@@ -2,6 +2,7 @@ import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEv
 
 import { Icon } from "../../../components/icon/Icon";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
+import { focalPosition } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import {
     blockLabel,
@@ -256,7 +257,11 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
                             <span>{image != null ? "Replace the image" : "Use this image"}</span>
                         </div>
                     )}
-                    {image?.src != null ? <img src={image.src} alt={image.alt ?? ""} /> : <ImagePlaceholder />}
+                    {image?.src != null ? (
+                        <img src={image.src} alt={image.alt ?? ""} style={{ objectPosition: focalPosition(image) }} />
+                    ) : (
+                        <ImagePlaceholder />
+                    )}
                     {block.fields.caption !== "" && <figcaption>{block.fields.caption}</figcaption>}
                 </figure>
             );

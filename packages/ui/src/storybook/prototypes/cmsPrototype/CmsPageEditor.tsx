@@ -27,7 +27,7 @@ import { Tooltip } from "../../../components/tooltip/Tooltip";
 import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
-import { BlockNavigator, BlockNavigatorTools, type FinderScope } from "./BlockNavigator";
+import { BlockNavigator, BlockNavigatorTools, type FinderScope, useFinderShortcut } from "./BlockNavigator";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
@@ -303,7 +303,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     }, [openId]);
 
     useEffect(() => {
-        // After adding a block, typing goes on in its first required field, e.g. the headline and not the eyebrow
+        // After adding a block or finding one, typing goes on in its first required field, e.g. the headline and not the eyebrow
         if (openId != null && shouldFocusFields.current) {
             shouldFocusFields.current = false;
             const frame = requestAnimationFrame(() => {
@@ -313,7 +313,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                     ) ?? []),
                 ];
                 const field = fields.find((element) => element.matches("[required], [aria-required='true']")) ?? fields[0];
-                field?.focus({ preventScroll: true });
+                (field ?? fieldsRef.current?.querySelector<HTMLElement>("button:not(:disabled)"))?.focus({ preventScroll: true });
             });
             return () => cancelAnimationFrame(frame);
         }
@@ -370,6 +370,18 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setOpenId(id);
         setTab("blocks");
     }
+
+    function openFromNavigator(id: string | null) {
+        // The finder, which had the focus, is gone once a block is chosen
+        shouldFocusFields.current = isFinderOpen && id !== openId;
+        open(id);
+    }
+
+    useFinderShortcut(() => {
+        setTab("blocks");
+        setPane("editor");
+        setIsFinderOpen(true);
+    });
 
     function insertBlock(type: PageBlockType, { address, index }: InsertTarget) {
         const block = createBlock(type);
@@ -784,7 +796,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                 changedIds={changedIds}
                                                 showErrors={isBlocksSubmitted}
                                                 openPath={openPath}
-                                                onOpen={open}
+                                                onOpen={openFromNavigator}
                                                 onHover={setHoveredId}
                                                 isOpen={isFinderOpen}
                                                 onOpenChange={setIsFinderOpen}

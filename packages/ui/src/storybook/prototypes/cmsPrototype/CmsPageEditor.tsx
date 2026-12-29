@@ -1,5 +1,4 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 
 import { Banner } from "../../../components/banner/Banner";
 import { ConfirmDialog } from "../../../components/confirmDialog/ConfirmDialog";
@@ -38,21 +37,24 @@ import { BlockQuickInsert } from "./BlockQuickInsert";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
+import { isInverted } from "./contentGroupBlock";
 import { EditorSidebar, useSidebarRoom } from "./EditorSidebar";
+import { LinkingPageContext } from "./LinkFields";
 import { mediaFieldsFor, mediaSummary, missingMedia } from "./mediaBlock";
 import { BlockEditorContext, BlockListEditor, type PageBlockActions, PageBlockFields } from "./PageBlockFields";
 import { PageBlockPreview, type SpaceChangeSource } from "./PageBlockPreview";
 import {
     type BlockListDefinition,
     blockTitle,
+    blockTypes,
     changedBlockIds,
+    completeBlocks,
     copyBlocks,
     countHidden,
     countIncomplete,
     countInvalid,
     createBlock,
     defaultInsertTarget,
-    duplicateBlock,
     findFirstInvalid,
     findLocation,
     findPath,
@@ -83,6 +85,7 @@ import {
     takesNewBlock,
     updateBlock,
     updateList,
+    withoutBlocks,
     wrapInContentGroup,
 } from "./pageBlocks";
 import { hasSeoErrors, initialSeoForm, PageSeoFields, type SeoForm } from "./PageSeoFields";
@@ -318,7 +321,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                 const controls =
                     "input:not([type='hidden'], [type='checkbox'], [type='radio']), textarea, [contenteditable='true'], [role='combobox']";
                 const field =
-                    fieldsRef.current?.querySelector<HTMLElement>(`:is(${controls})[data-needed], [data-needed] :is(${controls}, button)`) ??
+                    fieldsRef.current?.querySelector<HTMLElement>(`:is(${controls})[data-needed], [data-needed] :is(${controls})`) ??
+                    fieldsRef.current?.querySelector<HTMLElement>("[data-needed] button") ??
                     fieldsRef.current?.querySelector<HTMLElement>(controls) ??
                     fieldsRef.current?.querySelector<HTMLElement>("button:not(:disabled)");
                 field?.focus({ preventScroll: true });
@@ -351,19 +355,10 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         prototype?.setLeaveGuard?.(isDirty ? (leavePage) => setLeave(() => leavePage) : null);
     }, [isDirty, prototype]);
 
-    const saveChanges = useRef<() => void>(undefined);
-    saveChanges.current = () => {
+    useKeyboardShortcut("mod+s", () => {
         if (isDirty) {
             save();
         }
-    };
-    useKeyboardShortcut("mod+s", () => {
-        // Text edited in place in the preview is only taken over when it loses the focus
-        const editedText = document.activeElement?.closest<HTMLElement>("[data-editing]");
-        if (editedText != null) {
-            flushSync(() => editedText.blur());
-        }
-        saveChanges.current?.();
     });
 
     useEffect(() => {
@@ -418,7 +413,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setBlocks((current) => insertIntoList(current, address, index, [inserted]));
         if (preferences.shouldEditAfterAdding) {
             shouldFocusFields.current = true;
-            open(block.id);
+            const firstItem = blockTypes[type].opensFirstItem === true ? Object.values(block.lists).flat().at(0) : undefined;
+            open((firstItem ?? block).id);
             setPane("editor");
         } else {
             pickerTarget?.anchor.focus();
@@ -503,16 +499,10 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields })));
     }
 
-    function changeText(id: string, fieldKey: string, text: string) {
-        const previous = findPath(blocks, id)?.at(-1)?.fields;
-        if (previous == null) {
-            return;
-        }
-        const setText = (value: string) =>
-            setBlocks((current) => updateBlock(current, id, (block) => ({ ...block, fields: { ...block.fields, [fieldKey]: value } })));
+    function changeText(id: string, fieldKey: string, text: string, previousText: string) {
         undoToast.perform({
-            run: () => setText(text),
-            undo: () => setText(previous[fieldKey] ?? ""),
+            run: () => mergeFields(id, { [fieldKey]: text }),
+            undo: () => mergeFields(id, { [fieldKey]: previousText }),
             message: "Text changed",
             undoneMessage: "Text restored",
             icon: <Icon name="edit" />,
@@ -552,9 +542,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             });
         },
         duplicate: (address, ids) => {
-            const copies = new Map(
-                listBlocks(blocks, address).flatMap((block) => (ids.includes(block.id) ? [[block.id, duplicateBlock(block)]] : [])),
-            );
+            const originals = listBlocks(blocks, address).filter((block) => ids.includes(block.id));
+            const copies = new Map(copyBlocks(originals, blocks).map((copy, index) => [originals[index].id, copy]));
             const copyIds = [...copies.values()].map((copy) => copy.id);
             undoToast.perform({
                 run: () =>
@@ -580,19 +569,24 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             });
         },
         cut: (address, cut) => {
-            setBlockClipboard({ blocks: cut, sourcePageLabel: page.label });
+            setBlockClipboard({ blocks: cut, sourcePageLabel: page.label, wereCut: true });
             const ids = cut.map((block) => block.id);
             const { removed } = removeFromList(blocks, address, ids);
             undoToast.perform({
                 run: () => setBlocks((current) => removeFromList(current, address, ids).blocks),
-                undo: () => setBlocks((current) => restoreRemoved(current, removed)),
+                // Pasted already, the blocks move back
+                undo: () => setBlocks((current) => restoreRemoved(withoutBlocks(current, ids), removed)),
                 message: `${blocksNoun(cut.length, cut[0] != null ? blockTitle(cut[0]) : "")} cut · paste here or on another page`,
                 undoneMessage: "Cut undone",
                 icon: <Icon name="cut" />,
             });
         },
         paste: (address, index, list) => {
-            const pasted = copyBlocks(clipboard.filter((block) => list.allowedTypes.includes(block.type)));
+            const pasted = copyBlocks(
+                clipboard.filter((block) => list.allowedTypes.includes(block.type)),
+                blocks,
+                { wereCut: blockClipboard?.wereCut },
+            );
             const skippedCount = clipboard.length - pasted.length;
             if (pasted.length === 0) {
                 undoToast.block(`The copied blocks don’t fit into “${list.label}”`);
@@ -647,18 +641,13 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         if (openId !== id) {
             open(id);
         }
-        if (isEqual(previous, fields)) {
+        const change = changeOf(previous, fields);
+        if (change == null) {
             return;
         }
         undoToast.perform({
-            run: () => changeFields(id, fields),
-            undo: () =>
-                setBlocks((current) =>
-                    updateBlock(current, id, (block) => {
-                        const changedKeys = Object.keys(fields).filter((key) => fields[key] !== previous[key]);
-                        return { ...block, fields: { ...block.fields, ...Object.fromEntries(changedKeys.map((key) => [key, previous[key]])) } };
-                    }),
-                ),
+            run: () => mergeFields(id, change.next),
+            undo: () => mergeFields(id, change.previous),
             message: `Space: ${spaceSummary(fields)}`,
             undoneMessage: `Space: ${spaceSummary(previous)}`,
             icon: <Icon name="maximize" />,
@@ -673,10 +662,11 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
         if (hasInvalidSettings) {
             setIsSettingsSubmitted(true);
         }
-        const invalidCount = countInvalid(blocks);
+        const completedBlocks = completeBlocks(blocks);
+        const invalidCount = countInvalid(completedBlocks);
         if (invalidCount > 0) {
             setIsBlocksSubmitted(true);
-            open(findFirstInvalid(blocks)?.id ?? null);
+            open(findFirstInvalid(completedBlocks)?.id ?? null);
             setPane("editor");
             undoToast.block(invalidCount === 1 ? "A block contains errors · nothing saved" : `${invalidCount} blocks contain errors · nothing saved`);
             return false;
@@ -701,7 +691,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
             );
             setSavedSettingsForm(settingsForm);
         }
-        setSavedBlocks(blocks);
+        setBlocks(completedBlocks);
+        setSavedBlocks(completedBlocks);
         setIsBlocksSubmitted(false);
         setIsSettingsSubmitted(false);
         setSavedSeoForm(seoForm);
@@ -955,6 +946,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 onReplaceMedia={replaceMedia}
                                 onDropType={insertDragged}
                                 getPlace={(target, type) => insertionPlace(blocks, target, type)}
+                                onTextInput={(id, fieldKey, text) => mergeFields(id, { [fieldKey]: text })}
                                 onTextChange={changeText}
                             />
                         </SampleSite>
@@ -983,71 +975,76 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                 value: "blocks",
                                 label: "Blocks",
                                 panel: (
-                                    <BlockEditorContext.Provider
-                                        value={{
-                                            actions,
-                                            clipboard,
-                                            dragType,
-                                            dragAsset,
-                                            hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
-                                            device: previewDevice,
-                                            showErrors: isBlocksSubmitted,
-                                            changedIds,
-                                            rowRef: trackElement(rowElements.current),
-                                        }}
-                                    >
-                                        <div className={styles.blockLevel}>
-                                            <BlockNavigator
-                                                entries={outlineEntries}
-                                                changedIds={changedIds}
-                                                showErrors={isBlocksSubmitted}
-                                                openPath={openPath}
-                                                onOpen={openFromNavigator}
-                                                onHover={setHoveredId}
-                                                isOpen={isFinderOpen}
-                                                onOpenChange={setIsFinderOpen}
-                                                scope={finderScope}
-                                                onScopeChange={setFinderScope}
-                                            />
-                                            <div
-                                                ref={fieldsRef}
-                                                key={openId ?? "page"}
-                                                className={styles.blockLevelContent}
-                                                data-direction={direction ?? undefined}
-                                            >
-                                                {openBlock == null || openLocation == null ? (
-                                                    <BlockListEditor
-                                                        address={pageListAddress}
-                                                        list={pageListDefinition}
-                                                        blocks={blocks}
-                                                        headerActions={
-                                                            <BlockNavigatorTools
-                                                                entries={outlineEntries}
-                                                                changedIds={changedIds}
-                                                                showErrors={isBlocksSubmitted}
-                                                                onOpenFinder={(scope) => {
-                                                                    setFinderScope(scope);
-                                                                    setIsFinderOpen(true);
-                                                                }}
-                                                            />
-                                                        }
-                                                    />
-                                                ) : (
-                                                    <PageBlockFields
-                                                        block={openBlock}
-                                                        isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
-                                                        place={{
-                                                            address: openLocation.address,
-                                                            list: listDefinition(openLocation.address, blocks),
-                                                            index: openLocation.index,
-                                                            count: shownListBlocks(blocks, openLocation.address).length,
-                                                            ...siblingIds(blocks, openLocation.address, openLocation.index),
-                                                        }}
-                                                    />
-                                                )}
+                                    <LinkingPageContext.Provider value={{ page, blocks }}>
+                                        <BlockEditorContext.Provider
+                                            value={{
+                                                actions,
+                                                clipboard,
+                                                dragType,
+                                                dragAsset,
+                                                hoveredIds: hoveredId != null ? (findPath(blocks, hoveredId) ?? []).map((block) => block.id) : [],
+                                                device: previewDevice,
+                                                showErrors: isBlocksSubmitted,
+                                                changedIds,
+                                                rowRef: trackElement(rowElements.current),
+                                            }}
+                                        >
+                                            <div className={styles.blockLevel}>
+                                                <BlockNavigator
+                                                    entries={outlineEntries}
+                                                    changedIds={changedIds}
+                                                    showErrors={isBlocksSubmitted}
+                                                    openPath={openPath}
+                                                    onOpen={openFromNavigator}
+                                                    onHover={setHoveredId}
+                                                    isOpen={isFinderOpen}
+                                                    onOpenChange={setIsFinderOpen}
+                                                    scope={finderScope}
+                                                    onScopeChange={setFinderScope}
+                                                />
+                                                <div
+                                                    ref={fieldsRef}
+                                                    key={openId ?? "page"}
+                                                    className={styles.blockLevelContent}
+                                                    data-direction={direction ?? undefined}
+                                                >
+                                                    {openBlock == null || openLocation == null ? (
+                                                        <BlockListEditor
+                                                            address={pageListAddress}
+                                                            list={pageListDefinition}
+                                                            blocks={blocks}
+                                                            headerActions={
+                                                                <BlockNavigatorTools
+                                                                    entries={outlineEntries}
+                                                                    changedIds={changedIds}
+                                                                    showErrors={isBlocksSubmitted}
+                                                                    onOpenFinder={(scope) => {
+                                                                        setFinderScope(scope);
+                                                                        setIsFinderOpen(true);
+                                                                    }}
+                                                                />
+                                                            }
+                                                        />
+                                                    ) : (
+                                                        <PageBlockFields
+                                                            block={openBlock}
+                                                            isInverted={openPath
+                                                                .slice(0, -1)
+                                                                .some(({ type, fields }) => type === "contentGroup" && isInverted(fields))}
+                                                            isHiddenByParent={openPath.slice(0, -1).some((ancestor) => !ancestor.visible)}
+                                                            place={{
+                                                                address: openLocation.address,
+                                                                list: listDefinition(openLocation.address, blocks),
+                                                                index: openLocation.index,
+                                                                count: shownListBlocks(blocks, openLocation.address).length,
+                                                                ...siblingIds(blocks, openLocation.address, openLocation.index),
+                                                            }}
+                                                        />
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    </BlockEditorContext.Provider>
+                                        </BlockEditorContext.Provider>
+                                    </LinkingPageContext.Provider>
                                 ),
                             },
                             {

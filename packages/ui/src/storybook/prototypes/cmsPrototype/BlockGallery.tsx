@@ -53,7 +53,7 @@ function BlockTypeSketch({ type }: { type: PageBlockType }) {
                     ))}
                 </span>
             )}
-            {type === "callToAction" && <span className={styles.sketchButton} />}
+            {type === "callToActionList" && <span className={styles.sketchButton} />}
             {type === "anchor" && <span className={styles.sketchAnchor}>#</span>}
             {type === "space" && <span className={styles.sketchSpace} />}
             {type === "contentGroup" && (

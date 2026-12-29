@@ -10,6 +10,7 @@ import {
     useState,
 } from "react";
 
+import { Icon } from "../../../components/icon/Icon";
 import { blockTypeDragFormat } from "./BlockGallery";
 import styles from "./cmsPrototype.module.scss";
 import {
@@ -83,16 +84,17 @@ function spaceValueText(fields: Record<string, string>, height: number, device: 
 }
 
 /**
- * A space as the editor shows it: a hatched area with its value, whose bottom edge can be dragged, or moved with the arrow keys, to
+ * A space as the editor shows it: a hatched area, whose bottom edge with its value can be dragged, or moved with the arrow keys, to
  * change its size. Dynamic spaces snap to the size of the scale closest on the previewed device, fixed ones to 4 px.
  */
 function SpacePreview({ block, device, onChange }: { block: PageBlock; device: PreviewDevice; onChange: PreviewProps["onSpaceChange"] }) {
     const [draft, setDraft] = useState<Record<string, string> | null>(null);
     const drag = useRef<{ startY: number; startHeight: number; scale: number } | null>(null);
+    const hasDragged = useRef(false);
     const fields = draft ?? block.fields;
     const isFixed = fields.mode === "fixed";
     const height = spaceHeight(fields, device);
-    const pill = isFixed ? `${height} px` : `${spaceStep(fields).label} · ${height} px`;
+    const value = isFixed ? `${height} px` : `${spaceStep(fields).label} · ${height} px`;
 
     function fieldsForHeight(nextHeight: number) {
         return isFixed
@@ -108,12 +110,16 @@ function SpacePreview({ block, device, onChange }: { block: PageBlock; device: P
         // The preview scales the page down to fit, so a pixel of the pointer is more than a pixel of the page
         const scale = area != null && area.offsetWidth > 0 ? area.getBoundingClientRect().width / area.offsetWidth : 1;
         drag.current = { startY: event.clientY, startHeight: height, scale };
-        setDraft(block.fields);
+        hasDragged.current = false;
     }
 
     function onPointerMove(event: PointerEvent<HTMLDivElement>) {
         if (drag.current != null) {
             const { startY, startHeight, scale } = drag.current;
+            if (!hasDragged.current && Math.abs(event.clientY - startY) < 3) {
+                return;
+            }
+            hasDragged.current = true;
             setDraft(fieldsForHeight(startHeight + (event.clientY - startY) / scale));
         }
     }
@@ -149,7 +155,6 @@ function SpacePreview({ block, device, onChange }: { block: PageBlock; device: P
             data-dragging={draft != null ? "" : undefined}
             style={{ "--space": `${height}px` } as CSSProperties}
         >
-            <span className={styles.previewSpacePill}>{pill}</span>
             <div
                 role="slider"
                 tabIndex={0}
@@ -164,9 +169,19 @@ function SpacePreview({ block, device, onChange }: { block: PageBlock; device: P
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
-                onClick={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                    // A click selects the space like a click on the rest of it; only the end of a drag doesn't
+                    if (hasDragged.current) {
+                        event.stopPropagation();
+                    }
+                }}
                 onKeyDown={onKeyDown}
-            />
+            >
+                <span className={styles.previewSpaceGrip}>
+                    <Icon name="move-vertical" />
+                    {value}
+                </span>
+            </div>
         </div>
     );
 }

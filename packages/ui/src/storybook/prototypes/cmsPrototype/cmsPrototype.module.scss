@@ -520,17 +520,28 @@
     }
 }
 
-.previewSpacePill,
+// The whole bottom edge changes the size. The value is its grip, at the end of the edge, because + for the next block sits in the middle.
 .previewSpaceHandle {
     position: absolute;
     z-index: 3;
-    inset-inline-start: 50%;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    block-size: 12px;
+    padding-inline: 12px;
     opacity: 0;
+    outline: none;
+    cursor: ns-resize;
+    transform: translateY(50%);
     transition: opacity var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
+    touch-action: none;
 
     .previewBlock[data-hovered] > .previewSpace &,
     .previewBlock[data-selected] > .previewSpace &,
-    .previewSpace[data-dragging] & {
+    .previewSpace[data-dragging] &,
+    &:focus-visible {
         opacity: 1;
     }
 
@@ -539,46 +550,30 @@
     }
 }
 
-// Beside the handle, so even a small space shows both
-.previewSpacePill {
-    inset-block-end: 0;
-    margin-inline-start: 30px;
-    padding: 1px 8px;
+.previewSpaceGrip {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    align-items: center;
+    block-size: 24px;
+    padding-inline: 6px 10px;
+    border: 2px solid #fff;
     border-radius: 999px;
     background: var(--dextinity-color-accent);
     color: var(--dextinity-color-accent-foreground);
     font-family: var(--dextinity-font-family-mono);
     font-size: 11px;
-    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    transform: translateY(50%);
-    pointer-events: none;
-}
+    box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+    user-select: none;
 
-.previewSpaceHandle {
-    inset-block-end: 0;
-    inline-size: 44px;
-    block-size: 14px;
-    border: 2px solid var(--dextinity-color-accent);
-    border-radius: 999px;
-    background: #fff;
-    cursor: ns-resize;
-    transform: translate(-50%, 50%);
-    touch-action: none;
-
-    &::after {
-        content: "";
-        position: absolute;
-        inset: 50% 12px auto;
-        block-size: 2px;
-        border-radius: 1px;
-        background: var(--dextinity-color-accent);
-        transform: translateY(-50%);
+    svg {
+        inline-size: 14px;
+        block-size: 14px;
     }
 
-    &:focus-visible {
-        opacity: 1;
-        outline: none;
+    .previewSpaceHandle:focus-visible > & {
         box-shadow: var(--dextinity-focus-ring);
     }
 }
@@ -1325,6 +1320,10 @@
     transform: translate(-50%, 50%);
     box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
 
+    .previewSpace[data-dragging] + & {
+        display: none;
+    }
+
     &:focus-visible {
         outline: none;
         box-shadow: var(--dextinity-focus-ring);
@@ -1429,7 +1428,7 @@
 
 .navigatorStatus {
     display: flex;
-    gap: var(--dextinity-space-2);
+    gap: var(--dextinity-space-1);
     align-items: center;
     padding-block: var(--dextinity-space-0-5);
     padding-inline: var(--dextinity-space-2);
@@ -1451,12 +1450,6 @@
         outline: none;
         box-shadow: var(--dextinity-focus-ring);
     }
-}
-
-.navigatorStatusItem {
-    display: flex;
-    gap: var(--dextinity-space-1);
-    align-items: center;
 
     svg {
         inline-size: 14px;
@@ -1539,10 +1532,10 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: var(--dextinity-radius-item);
-    background: var(--dextinity-color-surface-raised);
+    border-radius: var(--dextinity-radius-field);
+    background: var(--dextinity-color-surface);
     box-shadow:
-        0 0 0 1px var(--dextinity-color-line),
+        0 0 0 1px var(--dextinity-color-line-strong),
         var(--dextinity-shadow-3);
     animation: navigator-popup var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
 }
@@ -1558,7 +1551,7 @@
     max-block-size: min(60vh, 480px);
     overflow-y: auto;
     margin: 0;
-    padding: var(--dextinity-space-1);
+    padding: var(--dextinity-space-1-5);
     list-style: none;
 }
 

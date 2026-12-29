@@ -27,7 +27,7 @@ import { useUndoToast } from "../../../components/undoToast/useUndoToast";
 import { PageTypeShell } from "../../pageTypes/PageTypeShell";
 import { usePrototypeNavigation } from "../../pageTypes/prototypeNavigation";
 import { BlockGallery } from "./BlockGallery";
-import { BlockNavigator, BlockNavigatorTools } from "./BlockNavigator";
+import { BlockNavigator, BlockNavigatorTools, type FinderScope } from "./BlockNavigator";
 import type { SitePage } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
 import { useCmsSite } from "./CmsSiteContext";
@@ -210,6 +210,7 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
     const [dragType, setDragType] = useState<PageBlockType | null>(null);
     const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
     const [isFinderOpen, setIsFinderOpen] = useState(false);
+    const [finderScope, setFinderScope] = useState<FinderScope | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
     const [direction, setDirection] = useState<"forward" | "back" | null>(null);
     const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -718,7 +719,6 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                             {
                                 value: "blocks",
                                 label: "Blocks",
-                                count: blocks.length,
                                 panel: (
                                     <BlockEditorContext.Provider
                                         value={{
@@ -742,6 +742,8 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                 onHover={setHoveredId}
                                                 isOpen={isFinderOpen}
                                                 onOpenChange={setIsFinderOpen}
+                                                scope={finderScope}
+                                                onScopeChange={setFinderScope}
                                             />
                                             <div key={openId ?? "page"} className={styles.blockLevelContent} data-direction={direction ?? undefined}>
                                                 {openBlock == null || openLocation == null ? (
@@ -754,7 +756,10 @@ export function CmsPageEditor({ page, trail }: { page: SitePage; trail: SitePage
                                                                 entries={outlineEntries}
                                                                 changedIds={changedIds}
                                                                 showErrors={isBlocksSubmitted}
-                                                                onOpenFinder={() => setIsFinderOpen(true)}
+                                                                onOpenFinder={(scope) => {
+                                                                    setFinderScope(scope);
+                                                                    setIsFinderOpen(true);
+                                                                }}
                                                                 menu={optionsMenu}
                                                             />
                                                         }

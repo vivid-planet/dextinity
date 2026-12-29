@@ -109,8 +109,8 @@ export function changeVideoOption(fields: Fields, type: VideoType, option: Video
 
 const youTubeUrl =
     /(https?:\/\/)?(((m|www)\.)?(youtube(-nocookie)?|youtube\.googleapis)\.com.*(v\/|v=|vi=|vi\/|e\/|embed\/|user\/.*\/u\/\d+\/)|youtu\.be\/)([\w-]+)/;
-// The first number is the ID, also of an unlisted video, whose link ends with a hash; only a showcase has its own number before it
-const vimeoUrl = /^(?:https?:\/\/)?(?:www\.|player\.)?vimeo\.com\/(?:showcase\/\d+\/)?(?:[\w-]+\/)*?([0-9]{6,11})(?:[/?#].*)?$/;
+// The number after `video/`, which the links of showcases, albums and groups have, or else the first one; an unlisted video's hash follows it
+const vimeoUrl = /^(?:https?:\/\/)?(?:www\.|player\.)?vimeo\.com\/(?:(?:[\w-]+\/)*videos?\/|(?:[\w-]+\/)*?)([0-9]{6,11})(?:[/?#].*)?$/;
 
 /** The ID of the video a YouTube link leads to, or that was entered on its own; `null` for anything else. */
 export function youTubeId(source: string) {

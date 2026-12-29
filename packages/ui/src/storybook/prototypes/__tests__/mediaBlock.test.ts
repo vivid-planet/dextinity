@@ -52,6 +52,9 @@ describe("video links", () => {
         "https://vimeo.com/76979871",
         "https://vimeo.com/76979871/8272103f6e",
         "https://vimeo.com/showcase/7008490/video/76979871",
+        "https://vimeo.com/album/7008490/video/76979871",
+        "https://vimeo.com/groups/7008490/videos/76979871",
+        "https://vimeo.com/channels/staffpicks/76979871",
         "https://player.vimeo.com/video/76979871?h=8272103f6e",
         "76979871",
     ])("finds the Vimeo ID in %s", (source) => {

@@ -687,11 +687,6 @@
     font:
         12px/1.4 system-ui,
         sans-serif;
-
-    svg {
-        inline-size: 16px;
-        block-size: 16px;
-    }
 }
 
 .previewVideoTitle {
@@ -715,10 +710,7 @@
     border-radius: 50%;
     background: rgb(0 0 0 / 65%);
 
-    svg {
-        inline-size: 24px;
-        block-size: 24px;
-    }
+    --dextinity-icon-size: 24px;
 }
 
 // The website's only control of a video without controls
@@ -1477,12 +1469,9 @@
     place-items: center;
     block-size: 100%;
     background: linear-gradient(135deg, var(--dextinity-color-accent-soft), var(--dextinity-color-fill-strong));
+    color: var(--dextinity-color-accent);
 
-    svg {
-        inline-size: 18px;
-        block-size: 18px;
-        color: var(--dextinity-color-accent);
-    }
+    --dextinity-icon-size: 18px;
 }
 
 .sketchFact {

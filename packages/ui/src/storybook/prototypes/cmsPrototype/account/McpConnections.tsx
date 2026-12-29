@@ -11,7 +11,8 @@ import { Icon } from "../../../../components/icon/Icon";
 import { Panel } from "../../../../components/panel/Panel";
 import { RadioGroup } from "../../../../components/radioGroup/RadioGroup";
 import styles from "./account.module.scss";
-import { initialMcpConnections, type McpAccess, mcpAccessLabels, type McpConnection, mcpServerUrl } from "./accountData";
+import { useCmsAccount } from "./AccountContext";
+import { type McpAccess, mcpAccessLabels, type McpConnection, mcpServerUrl } from "./accountData";
 
 function ConnectClientDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const [access, setAccess] = useState<McpAccess>("read");
@@ -47,7 +48,7 @@ function ConnectClientDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
 /** The AI clients the user connected, managed only here; the user menu links to this section. */
 export function McpConnections() {
-    const [connections, setConnections] = useState(initialMcpConnections);
+    const { mcpConnections: connections, setMcpConnections: setConnections } = useCmsAccount();
     const [connectOpen, setConnectOpen] = useState(false);
     // The connection stays set while the dialog closes, so its name doesn't disappear from the title
     const [revoking, setRevoking] = useState<McpConnection | null>(null);

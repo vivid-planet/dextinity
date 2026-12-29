@@ -7,6 +7,7 @@ import { type PrototypeSession, PrototypeSessionContext } from "../../pageTypes/
 import { useScenario } from "../../scenario";
 import { PrototypeApp } from "../PrototypeApp";
 import { cmsPrototype } from "../prototypes";
+import { CmsAccountProvider } from "./account/AccountContext";
 import { accountSections, CmsAccount } from "./account/CmsAccount";
 import { AssetDetail } from "./assetLibrary/AssetDetail";
 import { AssetLibrary } from "./assetLibrary/AssetLibrary";
@@ -177,7 +178,9 @@ export function CmsPrototype() {
         <CmsSiteProvider key={scenario} scenario={scenario}>
             <AssetLibraryProvider key={scenario} scenario={scenario}>
                 <CmsUsersProvider>
-                    <CmsApp />
+                    <CmsAccountProvider>
+                        <CmsApp />
+                    </CmsAccountProvider>
                 </CmsUsersProvider>
             </AssetLibraryProvider>
         </CmsSiteProvider>

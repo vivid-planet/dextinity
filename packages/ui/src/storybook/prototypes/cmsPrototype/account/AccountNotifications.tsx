@@ -1,10 +1,9 @@
-import { useState } from "react";
-
 import { Checkbox } from "../../../../components/checkbox/Checkbox";
 import { Field } from "../../../../components/field/Field";
 import { Panel } from "../../../../components/panel/Panel";
 import { SegmentedControl } from "../../../../components/segmentedControl/SegmentedControl";
 import styles from "./account.module.scss";
+import { type NotificationDigest, useCmsAccount } from "./AccountContext";
 import { type NotificationChannel, notificationEvents } from "./accountData";
 
 const channels: { value: NotificationChannel; label: string }[] = [
@@ -12,9 +11,7 @@ const channels: { value: NotificationChannel; label: string }[] = [
     { value: "email", label: "Email" },
 ];
 
-type Digest = "immediately" | "daily" | "weekly";
-
-const digestOptions: { value: Digest; label: string }[] = [
+const digestOptions: { value: NotificationDigest; label: string }[] = [
     { value: "immediately", label: "Right away" },
     { value: "daily", label: "Once a day" },
     { value: "weekly", label: "Once a week" },
@@ -22,8 +19,12 @@ const digestOptions: { value: Digest; label: string }[] = [
 
 /** Which events reach the user, and where: in the CMS's notifications or by email, right away or bundled. */
 export function AccountNotifications() {
-    const [choices, setChoices] = useState(() => Object.fromEntries(notificationEvents.map((event) => [event.id, event.defaults])));
-    const [digest, setDigest] = useState<Digest>("daily");
+    const {
+        notificationChoices: choices,
+        setNotificationChoices: setChoices,
+        notificationDigest: digest,
+        setNotificationDigest: setDigest,
+    } = useCmsAccount();
     const emailCount = notificationEvents.filter((event) => choices[event.id].email).length;
 
     return (
@@ -71,14 +72,8 @@ export function AccountNotifications() {
                 </div>
             </Panel>
             <Panel title="Emails" description={emailCount === 0 ? "You get no emails." : `For ${emailCount} of ${notificationEvents.length} events.`}>
-                <Field label="Send them" layout="group" description="Reviews you're asked for always come right away.">
-                    <SegmentedControl
-                        aria-label="Send them"
-                        options={digestOptions}
-                        value={digest}
-                        onChange={setDigest}
-                        disabled={emailCount === 0}
-                    />
+                <Field label="Send them" layout="group" description="Reviews you're asked for always come right away." disabled={emailCount === 0}>
+                    <SegmentedControl aria-label="Send them" options={digestOptions} value={digest} onChange={setDigest} />
                 </Field>
             </Panel>
         </div>

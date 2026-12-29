@@ -1,15 +1,13 @@
-import { useState } from "react";
-
 import { Button } from "../../../../components/button/Button";
 import { Chip } from "../../../../components/chip/Chip";
 import { Icon } from "../../../../components/icon/Icon";
 import { Panel } from "../../../../components/panel/Panel";
 import styles from "./account.module.scss";
-import { initialSessions } from "./accountData";
+import { useCmsAccount } from "./AccountContext";
 
 /** Where the user is signed in; a device they don't recognize or lost can be signed out from here. */
 export function SignInSessions() {
-    const [sessions, setSessions] = useState(initialSessions);
+    const { sessions, setSessions } = useCmsAccount();
     const otherCount = sessions.filter((session) => session.isCurrent !== true).length;
     return (
         <Panel

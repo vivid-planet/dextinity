@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Dialog } from "../../components/dialog/Dialog";
 import { Icon } from "../../components/icon/Icon";
+import { useKeyboardShortcut } from "../../components/keyboardShortcut/useKeyboardShortcut";
 import { KeyboardShortcutList } from "../../components/keyboardShortcutList/KeyboardShortcutList";
 import { Link } from "../../components/link/Link";
 import { MenuItem } from "../../components/menu/MenuItem";
@@ -90,6 +91,8 @@ export function ShellUserMenu() {
     const appearance = colorSchemeSetting.useValue();
     const density = densitySetting.useValue();
     const language = interfaceLanguageSetting.useValue();
+    // The docs can show several shells on one page, so the shortcut only works in a prototype
+    useKeyboardShortcut("?", () => setShortcutsOpen(true), { enabled: prototype != null });
     const accountPageId = prototype != null ? session?.accountPageId : undefined;
 
     function navigate(pageId: string) {

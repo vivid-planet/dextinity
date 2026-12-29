@@ -46,7 +46,7 @@ export interface BlockClipboard {
     sourcePageLabel: string;
 }
 
-const blockClipboardKey = "dextinity-cms-prototype-block-clipboard";
+const blockClipboardKey = "dextinity-cms-prototype-block-clipboard-v2";
 
 function readBlockClipboard(): BlockClipboard | null {
     try {

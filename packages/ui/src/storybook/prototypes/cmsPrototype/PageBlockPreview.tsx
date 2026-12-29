@@ -2,17 +2,18 @@ import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEv
 
 import { Icon } from "../../../components/icon/Icon";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
-import { focalPosition } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
+import { MediaBlockPreview } from "./MediaBlockPreview";
 import {
     blockLabel,
     type BlockListDefinition,
     blockTypes,
-    findImage,
     fixedSpaceHeight,
     inlineTextFields,
     type InsertTarget,
+    isOnWebsite,
     type ListAddress,
+    missingContent,
     nearestSpaceSize,
     type PageBlock,
     type PageBlockType,
@@ -26,7 +27,7 @@ import {
     spaceStep,
     spacingScale,
 } from "./pageBlocks";
-import { EmptyList, ImagePlaceholder, TextPlaceholder } from "./PreviewPlaceholders";
+import { EmptyList, TextPlaceholder } from "./PreviewPlaceholders";
 import { type PreviewDrop, usePreviewDrop } from "./usePreviewDrop";
 
 const columnTemplates: Record<string, string> = {
@@ -54,9 +55,9 @@ interface PreviewProps {
     isFocusMode?: boolean;
     /** The type dragged from the sidebar: the preview marks where it goes. */
     dragType: PageBlockType | null;
-    /** The image dragged from the sidebar: it can also be dropped on an image block, to replace its image. */
+    /** The file dragged from the sidebar: it can also be dropped on a media block, to replace what it shows. */
     dragAsset: LibraryAsset | null;
-    onReplaceImage: (id: string, asset: LibraryAsset) => void;
+    onReplaceMedia: (id: string, asset: LibraryAsset) => void;
     onInsert: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
     /** Where a block is being inserted: its + stays until the block is chosen. */
     insertTarget: InsertTarget | null;
@@ -81,7 +82,7 @@ interface RenderState extends PreviewProps {
 
 function previewChildren(block: PageBlock, listKey: string, isLiveView = false) {
     const list = blockTypes[block.type].lists?.find(({ key }) => key === listKey);
-    return list == null ? [] : shownBlocks(block, list).filter((child) => child.visible || !isLiveView);
+    return list == null ? [] : shownBlocks(block, list).filter((child) => isOnWebsite(child) || !isLiveView);
 }
 
 function spaceValueText(fields: Record<string, string>, height: number, device: PreviewDevice) {
@@ -242,36 +243,23 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
             );
         case "column":
             return children("content");
-        case "image": {
-            const image = findImage(block.fields.imageId);
-            if (image?.src == null && props.isLiveView) {
-                return null;
-            }
+        case "media":
             return (
-                <figure className={styles.previewFigure}>
+                <>
                     {props.dragAsset != null && (
                         <div
                             className={styles.replaceZone}
                             data-over={props.drop != null && "replaceId" in props.drop && props.drop.replaceId === block.id ? "" : undefined}
                         >
-                            <span>{image != null ? "Replace the image" : "Use this image"}</span>
+                            <span>{props.dragAsset.kind === "video" ? "Show this video here" : "Show this image here"}</span>
                         </div>
                     )}
-                    {image?.src != null ? (
-                        <img src={image.src} alt={image.alt ?? ""} style={{ objectPosition: focalPosition(image) }} />
-                    ) : (
-                        <ImagePlaceholder />
-                    )}
-                    {block.fields.caption !== "" && <figcaption>{block.fields.caption}</figcaption>}
-                </figure>
+                    <MediaBlockPreview fields={block.fields} />
+                </>
             );
-        }
         case "keyFacts":
             return block.lists.facts.length > 0 ? <div className={styles.previewFacts}>{children("facts")}</div> : children("facts");
         case "keyFact":
-            if (props.isLiveView && block.fields.label === "" && block.fields.description === "") {
-                return null;
-            }
             return (
                 <>
                     <span className={styles.previewFactIcon} aria-hidden>
@@ -279,7 +267,7 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
                     </span>
                     {text("label", "strong", styles.previewFactLabel)}
                     <span>
-                        {block.fields.description === "" && block.fields.label === "" && !props.isLiveView ? (
+                        {block.fields.description === "" && block.fields.label === "" ? (
                             <TextPlaceholder widths={["90%", "60%"]} />
                         ) : (
                             block.fields.description
@@ -291,9 +279,7 @@ function BlockContent({ block, ...props }: RenderState & { block: PageBlock }): 
             return text("label", "span", styles.siteButton);
         case "anchor":
             return (
-                <span className={styles.previewAnchor}>
-                    #{block.fields.name === "" && !props.isLiveView ? <TextPlaceholder widths={["56px"]} /> : block.fields.name}
-                </span>
+                <span className={styles.previewAnchor}>#{block.fields.name === "" ? <TextPlaceholder widths={["56px"]} /> : block.fields.name}</span>
             );
     }
 }
@@ -405,6 +391,7 @@ function PreviewBlock({
 }: RenderState & { block: PageBlock; address: ListAddress; list: BlockListDefinition; index: number }) {
     const isSelected = props.selectedId === block.id;
     const isHovered = props.hoveredId === block.id;
+    const missing = block.visible ? missingContent(block) : undefined;
     const isDimmed = props.isFocusMode && props.selectedId != null && !props.isInsideSelected && !props.selectedPathIds.includes(block.id);
     const isInsertTarget = isTarget(props.insertTarget ?? props.keptInsertTarget, address, index + 1);
     const canInsert = (isInsertTarget || (isHovered && props.insertTarget == null)) && !props.isLiveView && !list.isFixed && props.dragType == null;
@@ -419,6 +406,7 @@ function PreviewBlock({
             data-selected={isSelected ? "" : undefined}
             data-hovered={isHovered ? "" : undefined}
             data-hidden={!block.visible ? "" : undefined}
+            data-incomplete={missing != null ? "" : undefined}
             data-dimmed={isDimmed ? "" : undefined}
             title={inlineTextFields[block.type] != null && !props.isLiveView ? "Double-click to edit the text" : undefined}
             onClick={(event: MouseEvent) => {
@@ -440,6 +428,7 @@ function PreviewBlock({
         >
             {(isSelected || isHovered) && <span className={styles.previewTag}>{blockLabel(block)}</span>}
             {!block.visible && <span className={styles.previewHiddenBadge}>Hidden</span>}
+            {missing != null && <span className={styles.previewHiddenBadge}>Not on the website · {missing}</span>}
             <BlockContent {...props} block={block} isInsideSelected={props.isInsideSelected || isSelected} />
             {canInsert && (
                 <button
@@ -500,7 +489,7 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
         dragType,
         dragAsset: props.dragAsset,
         onInsert: ({ address, index, list }) => props.onDropType(address, index, list),
-        onReplaceImage: props.onReplaceImage,
+        onReplaceMedia: props.onReplaceMedia,
     });
     return (
         <div
@@ -526,7 +515,7 @@ export function PageBlockPreview({ blocks, selectedPathIds, ...props }: PreviewP
                 address={pageListAddress}
                 list={pageListDefinition}
                 allBlocks={blocks}
-                blocks={blocks.filter((block) => block.visible || !props.isLiveView)}
+                blocks={blocks.filter((block) => isOnWebsite(block) || !props.isLiveView)}
             />
             {dragType != null && drop != null && "insert" in drop && (
                 <div

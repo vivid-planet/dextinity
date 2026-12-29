@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import { blockTypeDragFormat } from "./BlockGallery";
 import styles from "./cmsPrototype.module.scss";
+import { missingMedia } from "./mediaBlock";
 import {
     blockTypes,
     type InsertTarget,
@@ -24,7 +25,7 @@ interface MarkBox {
     scale: number;
 }
 
-/** What dropping at the pointer does: add a block at a place, or replace the image of a block. */
+/** What dropping at the pointer does: add a block at a place, or replace what a media block shows. */
 export type PreviewDrop = { insert: InsertTarget; mark: MarkBox } | { replaceId: string };
 
 interface DropList {
@@ -113,15 +114,15 @@ function findInsertion(root: HTMLElement, pageBlocks: PageBlock[], type: PageBlo
     return { insert, mark: toPage({ top, left, width: right - left }) };
 }
 
-/** The image block under the pointer whose image the dragged one replaces. The edges of a filled one stay for adding a block beside it. */
+/** The media block under the pointer whose image or video the dragged file replaces. The edges of a filled one stay for adding a block beside it. */
 function findReplacement(root: HTMLElement, blocks: PageBlock[], x: number, y: number): PreviewDrop | null {
     for (const block of blocks) {
         const rect = findElement(root, block.id)?.getBoundingClientRect();
         if (rect == null || distance(rect, x, y) > 0) {
             continue;
         }
-        if (block.type === "image") {
-            const edge = block.fields.imageId === "" ? outerEdge : rect.height / 4;
+        if (block.type === "media") {
+            const edge = missingMedia(block.fields) != null ? outerEdge : rect.height / 4;
             return Math.min(y - rect.top, rect.bottom - y) >= edge ? { replaceId: block.id } : null;
         }
         for (const list of blockTypes[block.type].lists ?? []) {
@@ -140,11 +141,11 @@ interface PreviewDropOptions {
     dragType: PageBlockType | null;
     dragAsset: LibraryAsset | null;
     onInsert: (target: InsertTarget) => void;
-    onReplaceImage: (id: string, asset: LibraryAsset) => void;
+    onReplaceMedia: (id: string, asset: LibraryAsset) => void;
 }
 
 /**
- * Finds where a block or image dragged from the sidebar would go. The page keeps its layout while dragging, so the places don't move
+ * Finds where a block or file dragged from the sidebar would go. The page keeps its layout while dragging, so the places don't move
  * away under the pointer.
  */
 export function usePreviewDrop({ pageRef, ...options }: PreviewDropOptions) {
@@ -190,7 +191,7 @@ export function usePreviewDrop({ pageRef, ...options }: PreviewDropOptions) {
         }
 
         function onDrop(event: globalThis.DragEvent) {
-            const { dragAsset, onInsert, onReplaceImage } = latest.current;
+            const { dragAsset, onInsert, onReplaceMedia } = latest.current;
             const found = find(event);
             if (found == null) {
                 return;
@@ -199,7 +200,7 @@ export function usePreviewDrop({ pageRef, ...options }: PreviewDropOptions) {
             if ("insert" in found) {
                 onInsert(found.insert);
             } else if (dragAsset != null) {
-                onReplaceImage(found.replaceId, dragAsset);
+                onReplaceMedia(found.replaceId, dragAsset);
             }
         }
 

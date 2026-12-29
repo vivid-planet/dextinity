@@ -446,7 +446,7 @@
             content: "";
             position: absolute;
             inset: 0;
-            background: repeating-linear-gradient(-45deg, rgb(0 0 0 / 7%) 0 6px, transparent 6px 12px);
+            background: repeating-linear-gradient(-45deg, var(--preview-stripe, rgb(0 0 0 / 7%)) 0 6px, transparent 6px 12px);
             pointer-events: none;
         }
 
@@ -457,6 +457,13 @@
                 content: none;
             }
         }
+    }
+
+    // Unfinished blocks may have nothing to show, but stay visible and clickable here; the website leaves them out
+    &[data-incomplete] {
+        min-block-size: 32px;
+        outline: 1px dashed var(--dextinity-color-warning);
+        outline-offset: -1px;
     }
 
     &[data-type="contentGroup"] {
@@ -475,6 +482,15 @@
 
     &[data-background="Background 3"] {
         background-color: #eaf1fb;
+    }
+
+    // Dark, so everything inside is shown inverted
+    &[data-background="Background 4"] {
+        --preview-stripe: rgb(255 255 255 / 18%);
+        --preview-stripe-gap: rgb(255 255 255 / 6%);
+
+        background-color: #16181d;
+        color: #fff;
     }
 
     &[data-type="keyFact"] {
@@ -512,14 +528,26 @@
     z-index: 2;
     inset-block-start: 4px;
     inset-inline-end: 4px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--dextinity-color-warning-soft);
-    color: var(--dextinity-color-warning-text);
+    max-inline-size: calc(100% - 8px);
+    padding: 1px 8px;
+    border-radius: 10px;
+
+    // Fixed colors, because the website doesn't follow the color scheme of the CMS
+    background: #fcf2e1;
+    color: #7c4607;
     font-family: system-ui, sans-serif;
     font-size: 11px;
     line-height: 1.5;
     pointer-events: none;
+
+    // Below a button or an anchor, which are too small for it
+    .previewBlock[data-type="callToAction"] > &,
+    .previewBlock[data-type="anchor"] > & {
+        inset-block-start: calc(100% + 2px);
+        inset-inline: 0 auto;
+        inline-size: max-content;
+        max-inline-size: 240px;
+    }
 }
 
 // The editor shows spaces, which are empty on the website, as hatched areas with their value
@@ -537,7 +565,11 @@
     transition: block-size var(--dextinity-motion-duration-short) var(--dextinity-motion-easing);
 
     &[data-mode="fixed"] {
-        background: repeating-linear-gradient(-45deg, rgb(0 0 0 / 9%) 0 4px, rgb(0 0 0 / 3%) 4px 8px);
+        background: repeating-linear-gradient(
+            -45deg,
+            var(--preview-stripe, rgb(0 0 0 / 9%)) 0 4px,
+            var(--preview-stripe-gap, rgb(0 0 0 / 3%)) 4px 8px
+        );
         box-shadow: none;
     }
 
@@ -638,27 +670,91 @@
     gap: 28px;
 }
 
-.previewFigure {
-    position: relative;
-    margin: 0;
+.previewMedia {
+    aspect-ratio: var(--ratio);
 
     img {
         display: block;
         inline-size: 100%;
-        aspect-ratio: 16 / 7;
+        block-size: 100%;
         object-fit: cover;
-    }
-
-    figcaption {
-        margin-block-start: 6px;
-        font-size: 13px;
     }
 }
 
-.previewImagePlaceholder {
+.previewVideo {
+    position: relative;
+    overflow: hidden;
+    block-size: 100%;
+    background: #101216;
+    color: #fff;
+    font:
+        12px/1.4 system-ui,
+        sans-serif;
+}
+
+.previewVideoTitle {
+    position: absolute;
+    // Below the tag with the block's name
+    inset-block-start: 28px;
+    inset-inline: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.previewVideoPlay {
+    position: absolute;
+    inset: 0;
     display: grid;
     place-items: center;
-    aspect-ratio: 16 / 7;
+    inline-size: 52px;
+    block-size: 52px;
+    margin: auto;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 65%);
+
+    --dextinity-icon-size: 24px;
+}
+
+// The website's only control of a video without controls
+.previewVideoPause {
+    position: absolute;
+    inset-block-end: 8px;
+    inset-inline-start: 8px;
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 65%);
+}
+
+.previewVideoControls {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 18px 12px 10px;
+    background: linear-gradient(transparent, rgb(0 0 0 / 75%));
+
+    > * {
+        flex: none;
+    }
+}
+
+.previewVideoTimeline {
+    flex: 1;
+    block-size: 3px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 45%);
+}
+
+.previewMediaPlaceholder {
+    display: grid;
+    place-items: center;
+    block-size: 100%;
     background: color-mix(in srgb, currentcolor 10%, transparent);
 
     --dextinity-icon-size: 40px;
@@ -708,6 +804,11 @@
     color: #fff;
     font-family: system-ui, sans-serif;
     font-size: 14px;
+
+    .previewBlock[data-background="Background 4"] &:not([data-empty]) {
+        background: #fff;
+        color: #16181d;
+    }
 
     &[data-empty] {
         background: color-mix(in srgb, currentcolor 14%, transparent);
@@ -988,6 +1089,10 @@
     flex: none;
     gap: var(--dextinity-space-1);
     align-items: center;
+}
+
+.missingContent {
+    color: var(--dextinity-color-warning-text);
 }
 
 .openBlockState {
@@ -1366,8 +1471,13 @@
 }
 
 .sketchImage {
+    display: grid;
+    place-items: center;
     block-size: 100%;
     background: linear-gradient(135deg, var(--dextinity-color-accent-soft), var(--dextinity-color-fill-strong));
+    color: var(--dextinity-color-accent);
+
+    --dextinity-icon-size: 18px;
 }
 
 .sketchFact {
@@ -1788,6 +1898,10 @@
     }
 }
 
+.navigatorText .navigatorMissing {
+    color: var(--dextinity-color-warning-text);
+}
+
 .navigatorCount {
     color: var(--dextinity-color-text-subtle);
     font-variant-numeric: tabular-nums;
@@ -2151,7 +2265,7 @@
     font-size: var(--dextinity-typography-small-size);
 }
 
-.imageField[data-drop] {
+.assetDropArea[data-drop] {
     border-radius: var(--dextinity-radius-field);
     outline: 1.5px dashed var(--dextinity-color-accent);
     outline-offset: 2px;
@@ -2162,8 +2276,73 @@
     }
 }
 
+// All four types in one row, also in the narrow editor
+.mediaTypes {
+    inline-size: 100%;
+}
+
+.mediaTypeOptions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    inline-size: 100%;
+}
+
+.mediaTypeOption {
+    flex-direction: column;
+    gap: 2px;
+    justify-content: center;
+    block-size: auto;
+    padding: var(--dextinity-space-2) var(--dextinity-space-1);
+}
+
+.embeddedVideo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2);
+    align-items: flex-start;
+
+    > :first-child {
+        inline-size: 100%;
+    }
+}
+
+.videoOptions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-3);
+
+    > strong {
+        font-weight: 500;
+    }
+}
+
+.videoOptionReason {
+    color: var(--dextinity-color-accent-text);
+}
+
+.ratioIcon {
+    display: grid;
+    place-items: center;
+    inline-size: 20px;
+    block-size: 20px;
+
+    > span {
+        aspect-ratio: var(--ratio);
+        inline-size: 100%;
+        border: 1.5px solid currentcolor;
+        border-radius: 2px;
+
+        &[data-orientation="Portrait"] {
+            inline-size: auto;
+            block-size: 100%;
+        }
+    }
+}
+
 .replaceZone {
     position: absolute;
+    // Above a video, which has parts of its own on top
+    z-index: 3;
     inset: 0;
     display: grid;
     place-items: center;

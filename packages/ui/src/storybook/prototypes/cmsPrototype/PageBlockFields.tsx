@@ -12,18 +12,16 @@ import { Menu } from "../../../components/menu/Menu";
 import { MenuItem } from "../../../components/menu/MenuItem";
 import { MenuSeparator } from "../../../components/menu/MenuSeparator";
 import { NumberInput } from "../../../components/numberInput/NumberInput";
-import { Picker } from "../../../components/picker/Picker";
 import { SegmentedControl } from "../../../components/segmentedControl/SegmentedControl";
 import { Select } from "../../../components/select/Select";
 import { Slider } from "../../../components/slider/Slider";
 import { Textarea } from "../../../components/textarea/Textarea";
 import { Tooltip } from "../../../components/tooltip/Tooltip";
-import { AssetDialog } from "./AssetDialog";
 import type { LibraryAsset } from "./assetLibrary/assetLibraryData";
 import { blockTypeDragFormat } from "./BlockGallery";
 import { BlockSelectionActions } from "./BlockSelectionActions";
-import type { Asset } from "./cmsData";
 import styles from "./cmsPrototype.module.scss";
+import { MediaBlockFields } from "./MediaBlockFields";
 import {
     blockError,
     type BlockFieldDefinition,
@@ -34,10 +32,11 @@ import {
     blockTitle,
     blockTypes,
     countHidden,
-    findImage,
     fixedSpaceHeight,
     getOwnErrors,
+    isOnWebsite,
     type ListAddress,
+    missingContent,
     type PageBlock,
     type PageBlockType,
     type PreviewDevice,
@@ -53,10 +52,12 @@ export interface PageBlockActions {
     open: (id: string) => void;
     /** Asks for the type of the new block, e.g. in a drawer, which gives the focus back to the button that was clicked. */
     add: (address: ListAddress, index: number, list: BlockListDefinition, button: HTMLElement) => void;
-    /** Adds the block or image dragged from the sidebar. */
+    /** Adds the block or file dragged from the sidebar. */
     insertDragged: (address: ListAddress, index: number, list: BlockListDefinition) => void;
-    /** Uses an image of the asset library in an image block. */
-    replaceImage: (id: string, asset: LibraryAsset) => void;
+    /** Shows a file of the asset library in a media block. */
+    replaceMedia: (id: string, asset: LibraryAsset) => void;
+    /** Changes several fields of a block at once, with a toast to undo it. */
+    changeFieldsUndoable: (id: string, fields: Record<string, string>, message: string) => void;
     reorder: (address: ListAddress, fromIndex: number, toIndex: number) => void;
     duplicate: (address: ListAddress, ids: string[]) => void;
     copy: (blocks: PageBlock[]) => void;
@@ -77,7 +78,7 @@ interface BlockEditorState {
     hoveredIds: string[];
     /** The type dragged from the sidebar, which the lists that take it accept. */
     dragType: PageBlockType | null;
-    /** The image dragged from the sidebar, which an image field accepts. */
+    /** The file dragged from the sidebar, which the fields of a media block accept. */
     dragAsset: LibraryAsset | null;
     /** The device of the preview, for values that depend on it. */
     device: PreviewDevice;
@@ -92,6 +93,19 @@ interface BlockEditorState {
 function withHiddenInside(block: PageBlock) {
     const hiddenCount = countHidden(Object.values(block.lists).flat());
     return [hiddenCount > 0 ? `${hiddenCount} hidden inside` : undefined, blockSummary(block)].filter(Boolean).join(" · ") || undefined;
+}
+
+/** The details of a row, first of all what keeps the block off the website. */
+function RowSummary({ block }: { block: PageBlock }) {
+    const missing = block.visible ? missingContent(block) : undefined;
+    const summary = withHiddenInside(block);
+    return (
+        <>
+            {missing != null && <span className={styles.missingContent}>{missing}</span>}
+            {missing != null && summary != null && " · "}
+            {summary}
+        </>
+    );
 }
 
 export const BlockEditorContext = createContext<BlockEditorState | null>(null);
@@ -363,7 +377,7 @@ export function BlockListEditor({
                         onMouseEnter={() => actions.hover(block.id)}
                         onMouseLeave={() => actions.hover(null)}
                         title={blockTitle(block)}
-                        summary={withHiddenInside(block)}
+                        summary={<RowSummary block={block} />}
                         icon={<BlockIcon block={block} />}
                         onSelect={() => actions.open(block.id)}
                         slotProps={{ main: openButtonProps }}
@@ -394,18 +408,26 @@ function BlockFieldControl({
     error?: string;
     onChange: (value: string) => void;
 }) {
-    const { showErrors, dragAsset, actions } = useBlockEditor();
-    const [isOver, setIsOver] = useState(false);
-    const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false);
+    const { showErrors } = useBlockEditor();
     const value = block.fields[field.key] ?? "";
     const name = `${block.id}-${field.key}`;
+    // Where typing goes on after adding the block
+    const needed = field.isNeeded === true ? "" : undefined;
     let control: ReactNode;
     switch (field.kind) {
         case "text":
-            control = <Input name={name} value={value} onChange={(event) => onChange(event.target.value)} />;
+            control = <Input name={name} data-needed={needed} value={value} onChange={(event) => onChange(event.target.value)} />;
             break;
         case "textarea":
-            control = <Textarea name={name} rows={field.key === "text" ? 6 : 3} value={value} onChange={(event) => onChange(event.target.value)} />;
+            control = (
+                <Textarea
+                    name={name}
+                    data-needed={needed}
+                    rows={field.key === "text" ? 6 : 3}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            );
             break;
         case "select":
             control = <Select name={name} value={value} onChange={(next) => onChange(next ?? "")} options={field.options} />;
@@ -413,67 +435,17 @@ function BlockFieldControl({
         case "segmented":
             control = <SegmentedControl aria-label={field.label} value={value} onChange={onChange} options={field.options} />;
             break;
-        case "image": {
-            const image = findImage(value);
-            control = (
-                <>
-                    <Picker<Asset>
-                        value={image}
-                        renderValue={(asset) => asset.name}
-                        icon={<Icon name="image" />}
-                        placeholder="No image"
-                        onOpen={() => setIsAssetDialogOpen(true)}
-                        onClear={() => onChange("")}
-                    />
-                    {isAssetDialogOpen && (
-                        <AssetDialog
-                            open={isAssetDialogOpen}
-                            onOpenChange={setIsAssetDialogOpen}
-                            value={image}
-                            onChange={(asset) => onChange(asset.id)}
-                        />
-                    )}
-                </>
-            );
-            break;
-        }
     }
-    const fieldElement = (
+    return (
         <Field
             label={field.label}
             description={field.description}
-            required={field.required}
             layout={field.kind === "segmented" ? "group" : undefined}
             state={fieldState(error, showErrors)}
             validationMessage={error}
         >
             {control}
         </Field>
-    );
-    if (field.kind !== "image") {
-        return fieldElement;
-    }
-    return (
-        <div
-            className={styles.imageField}
-            data-drop={dragAsset != null ? (isOver ? "over" : "possible") : undefined}
-            onDragOver={(event) => {
-                if (dragAsset != null) {
-                    event.preventDefault();
-                    setIsOver(true);
-                }
-            }}
-            onDragLeave={() => setIsOver(false)}
-            onDrop={(event) => {
-                if (dragAsset != null) {
-                    event.preventDefault();
-                    setIsOver(false);
-                    actions.replaceImage(block.id, dragAsset);
-                }
-            }}
-        >
-            {fieldElement}
-        </div>
     );
 }
 
@@ -570,18 +542,22 @@ function visibilityText(block: PageBlock, isHiddenByParent: boolean) {
     if (isHiddenByParent) {
         return "Hidden by a parent block";
     }
-    return block.visible ? "Visible" : "Hidden, not live";
+    if (!block.visible) {
+        return "Hidden, not live";
+    }
+    const missing = missingContent(block);
+    return missing != null ? `Not on the website yet · ${missing}` : "Visible";
 }
 
 /**
  * The open block: a head with its type, visibility, and actions, then its fields and its lists of nested blocks.
  */
 export function PageBlockFields({ block, place, isHiddenByParent }: { block: PageBlock; place: BlockPlace; isHiddenByParent: boolean }) {
-    const { actions } = useBlockEditor();
+    const { actions, showErrors, dragAsset } = useBlockEditor();
     const definition = blockTypes[block.type];
     const errors = getOwnErrors(block);
     const shownFields = definition.fields.filter((field) => field.isShown?.(block.fields) ?? true);
-    const isEmpty = block.type !== "space" && shownFields.length === 0 && (definition.lists ?? []).length === 0;
+    const isEmpty = block.type !== "space" && block.type !== "media" && shownFields.length === 0 && (definition.lists ?? []).length === 0;
     return (
         <div className={styles.blockFields}>
             <div className={styles.openBlockHead}>
@@ -590,7 +566,7 @@ export function PageBlockFields({ block, place, isHiddenByParent }: { block: Pag
                 </span>
                 <span className={styles.openBlockName}>
                     <strong>{blockLabel(block)}</strong>
-                    <span className={styles.openBlockState} data-hidden={!block.visible || isHiddenByParent ? "" : undefined}>
+                    <span className={styles.openBlockState} data-hidden={!isOnWebsite(block) || isHiddenByParent ? "" : undefined}>
                         {visibilityText(block, isHiddenByParent)}
                     </span>
                 </span>
@@ -637,27 +613,37 @@ export function PageBlockFields({ block, place, isHiddenByParent }: { block: Pag
                 </span>
             </div>
             {block.type === "space" && <SpaceFields block={block} />}
+            {block.type === "media" && (
+                <MediaBlockFields
+                    id={block.id}
+                    fields={block.fields}
+                    showErrors={showErrors}
+                    dragAsset={dragAsset}
+                    onChange={(fields) => actions.changeFields(block.id, fields)}
+                    onDropMedia={(asset) => actions.replaceMedia(block.id, asset)}
+                    onMoveVideo={(fields, message) => actions.changeFieldsUndoable(block.id, fields, message)}
+                />
+            )}
             {shownFields.map((field) => (
                 <BlockFieldControl
                     key={field.key}
                     block={block}
                     field={field}
-                    error={errors.fields[field.key]}
+                    error={errors[field.key]}
                     onChange={(value) => actions.changeFields(block.id, { ...block.fields, [field.key]: value })}
                 />
             ))}
             {(definition.lists ?? []).map((list) => (
-                <NestedList key={list.key} block={block} list={list} error={errors.lists[list.key]} />
+                <NestedList key={list.key} block={block} list={list} />
             ))}
             {isEmpty && <p className={styles.insertionHint}>This block has no settings.</p>}
         </div>
     );
 }
 
-function NestedList({ block, list, error }: { block: PageBlock; list: BlockListDefinition; error?: string }) {
-    const { showErrors } = useBlockEditor();
+function NestedList({ block, list }: { block: PageBlock; list: BlockListDefinition }) {
     return (
-        <Field label={list.label} layout="group" state={fieldState(error, showErrors)} validationMessage={error}>
+        <Field label={list.label} layout="group">
             <BlockListEditor key={block.id} address={{ parentId: block.id, listKey: list.key }} list={list} blocks={shownBlocks(block, list)} />
         </Field>
     );

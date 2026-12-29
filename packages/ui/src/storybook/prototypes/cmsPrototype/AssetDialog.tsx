@@ -9,28 +9,31 @@ import styles from "./cmsPrototype.module.scss";
 const imageAssets = assets.filter((asset) => asset.type === "image");
 
 /**
- * Chooses an image from the assets, for an image field of an editor.
+ * Chooses an image or a video from the assets, for a field of an editor.
  */
 export function AssetDialog({
     open,
     onOpenChange,
+    kind = "image",
+    files = imageAssets,
     value,
     onChange,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    kind?: "image" | "video";
+    /** The files to choose from; without it, the sample images. */
+    files?: Asset[];
     value: Asset | null;
     onChange: (asset: Asset) => void;
 }) {
     const [selectedId, setSelectedId] = useState(value?.id);
-    // An image from the asset library isn't one of the sample images
-    const files = value != null && !imageAssets.includes(value) ? [value, ...imageAssets] : imageAssets;
     return (
         <Dialog
             open={open}
             onOpenChange={onOpenChange}
-            title="Choose an image"
-            description="From the assets, shared by all scopes."
+            title={kind === "image" ? "Choose an image" : "Choose a video"}
+            description={`${kind === "image" ? "Images" : "MP4 and WebM videos"} from the assets, shared by all scopes.`}
             size="large"
             footer={
                 <>
@@ -66,9 +69,10 @@ export function AssetDialog({
                             }}
                         >
                             <AssetThumbnail
-                                type="image"
+                                type={kind}
                                 src={asset.src}
                                 badges={asset.badges}
+                                duration={asset.duration}
                                 title={asset.name}
                                 meta={asset.size}
                                 selected={selectedId === asset.id}

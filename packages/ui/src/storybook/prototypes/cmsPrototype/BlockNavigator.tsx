@@ -59,6 +59,21 @@ function highlight(text: string, words: string[]): ReactNode {
     return text.split(pattern).map((part, index) => (index % 2 === 1 ? <mark key={index}>{part}</mark> : part));
 }
 
+/** Opens the finder with `/`, also from the other tabs, where the `BlockNavigator` isn't rendered. */
+export function useFinderShortcut(onOpen: () => void) {
+    useEffect(() => {
+        function onKeyDown(event: KeyboardEvent) {
+            const isShortcut = event.key === "/" && !isEditableTarget(event.target);
+            if (isShortcut && document.querySelector("[role='dialog'], [role='menu']") == null) {
+                event.preventDefault();
+                onOpen();
+            }
+        }
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    });
+}
+
 interface BlockNavigatorProps {
     entries: OutlineEntry[];
     changedIds: Set<string>;
@@ -96,6 +111,7 @@ export function BlockNavigator({
     const [query, setQuery] = useState("");
     const [activeIndex, setActiveIndex] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
+    const openerRef = useRef<HTMLElement | null>(null);
     const listId = useId();
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const inScope = scopeFilters(changedIds);
@@ -114,13 +130,10 @@ export function BlockNavigator({
     const active = options[Math.min(activeIndex, options.length - 1)];
     const optionId = (index: number) => `${listId}-${index}`;
 
-    function open() {
-        onOpenChange(true);
-    }
-
     useEffect(() => {
         if (isOpen) {
             setActiveIndex(0);
+            openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             inputRef.current?.focus();
         }
     }, [isOpen]);
@@ -149,18 +162,6 @@ export function BlockNavigator({
         onHover(option?.kind === "block" ? option.entry.block.id : null);
         document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" });
     }
-
-    useEffect(() => {
-        function onKeyDown(event: KeyboardEvent) {
-            const isShortcut = event.key === "/" && !isEditableTarget(event.target);
-            if (isShortcut && document.querySelector("[role='dialog'], [role='menu']") == null) {
-                event.preventDefault();
-                open();
-            }
-        }
-        document.addEventListener("keydown", onKeyDown);
-        return () => document.removeEventListener("keydown", onKeyDown);
-    });
 
     return (
         <div className={styles.navigator}>
@@ -206,6 +207,7 @@ export function BlockNavigator({
                             } else if (event.key === "Escape") {
                                 event.preventDefault();
                                 event.stopPropagation();
+                                openerRef.current?.focus();
                                 close();
                             } else if (event.key === "Backspace" && query === "" && scope != null) {
                                 onScopeChange(null);

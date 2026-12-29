@@ -2240,6 +2240,8 @@
 
 .replaceZone {
     position: absolute;
+    // Above a video, which has parts of its own on top
+    z-index: 3;
     inset: 0;
     display: grid;
     place-items: center;

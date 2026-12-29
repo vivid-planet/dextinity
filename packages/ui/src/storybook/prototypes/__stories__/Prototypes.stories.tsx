@@ -5,8 +5,7 @@ import { ContentLibraryPrototype } from "../contentLibraryPrototype/ContentLibra
 import { HistoryPrototype } from "../historyPrototype/HistoryPrototype";
 
 /**
- * Clickable prototypes of whole apps, to get a feel for the user experience: the navigation opens the pages, which are the live
- * examples of the page types.
+ * Clickable prototypes of whole apps, to get a feel for the user experience.
  */
 const meta = {
     title: "Prototypes",

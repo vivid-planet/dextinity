@@ -1,6 +1,8 @@
 @use "../../theme/forcedColors" as forced-colors;
+@use "../../theme/textStyles" as text-styles;
 
 .root {
+    position: relative;
     display: inline-grid;
     flex: none;
     place-items: center;
@@ -27,6 +29,30 @@
 
 .avatar {
     pointer-events: none;
+
+    .root[data-impersonating] & {
+        box-shadow: var(--dextinity-user-menu-impersonation-ring);
+        @include forced-colors.edge(2px, Highlight);
+    }
+}
+
+.impersonationBadge {
+    position: absolute;
+    inset-block-end: var(--dextinity-user-menu-impersonation-badge-offset);
+    inset-inline-end: var(--dextinity-user-menu-impersonation-badge-offset);
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--dextinity-user-menu-impersonation-badge-size);
+    block-size: var(--dextinity-user-menu-impersonation-badge-size);
+    border-radius: 50%;
+    background: var(--dextinity-user-menu-impersonation-badge-background);
+    color: var(--dextinity-user-menu-impersonation-badge-foreground);
+    pointer-events: none;
+
+    --dextinity-icon-size: var(--dextinity-user-menu-impersonation-badge-icon-size);
+
+    @include forced-colors.surface;
+    @include forced-colors.edge;
 }
 
 .popup {
@@ -47,6 +73,12 @@
     min-inline-size: 0;
 }
 
+.identityLabel {
+    color: var(--dextinity-user-menu-identity-label-color);
+    @include text-styles.label;
+    line-height: 1.2;
+}
+
 .name {
     overflow: hidden;
     color: var(--dextinity-user-menu-name-color);
@@ -61,4 +93,37 @@
     font-size: var(--dextinity-typography-small-size);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.impersonation {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dextinity-space-2-5);
+    padding: var(--dextinity-space-2-5);
+    border-radius: var(--dextinity-user-menu-impersonation-radius);
+    background: var(--dextinity-user-menu-impersonation-background);
+    box-shadow: var(--dextinity-user-menu-impersonation-shadow);
+
+    @include forced-colors.edge;
+}
+
+.impersonatedUser {
+    display: flex;
+    align-items: center;
+    gap: var(--dextinity-space-3);
+}
+
+.stopImpersonation {
+    --dextinity-menu-item-background-highlight: var(--dextinity-user-menu-stop-impersonation-background-highlight);
+
+    background: var(--dextinity-user-menu-stop-impersonation-background);
+    box-shadow: var(--dextinity-user-menu-stop-impersonation-shadow);
+    font-weight: var(--dextinity-font-weight-medium);
+
+    // Keeps its edge, next to the outline of a highlighted item
+    &[data-highlighted] {
+        box-shadow: var(--dextinity-menu-item-shadow-highlight), var(--dextinity-user-menu-stop-impersonation-shadow);
+    }
+
+    @include forced-colors.edge;
 }

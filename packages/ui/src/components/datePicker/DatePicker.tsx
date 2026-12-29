@@ -166,7 +166,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
                         onBlur={draft.commit}
                         onKeyDown={onKeyDown}
                     />
-                    <input type="hidden" name={name} value={date ?? ""} />
+                    <input type="hidden" name={name} value={date ?? ""} disabled={disabled} />
                     {clearable && editable && date != null && (
                         <button
                             type="button"

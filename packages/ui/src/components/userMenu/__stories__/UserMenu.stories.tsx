@@ -75,7 +75,7 @@ const meta = {
     argTypes: {
         placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end"] },
         children: { control: false },
-        footer: { control: "text" },
+        footer: { control: false },
         impersonatedUser: { control: "object" },
         labels: { control: false },
         className: { control: false },
